@@ -205,6 +205,19 @@ func (o order) join(tokens []token) []alternative {
 	return out
 }
 
+// overlap reports that two intervals share versions. Bounds that only meet do not count.
+func (o order) overlap(alternatives []alternative) bool {
+	before := func(low, high string) bool { return low == "" || high == "" || o.compare(low, high) < 0 }
+	for i, a := range alternatives {
+		for _, b := range alternatives[:i] {
+			if before(a.low, b.high) && before(b.low, a.high) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // isLine reports a version with a wildcard or placeholder.
 func (t token) isLine() bool { return t.start != "" && t.start != t.version }
 

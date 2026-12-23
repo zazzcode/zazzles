@@ -73,7 +73,7 @@ func (p *publishers) env() Env {
 }
 
 func (p *publishers) asked(name string) bool {
-	return slices.ContainsFunc(p.requests, func(req *http.Request) bool { return strings.Contains(req.URL.Path, name) })
+	return slices.ContainsFunc(p.requests, func(req *http.Request) bool { return strings.Contains(req.URL.String(), name) })
 }
 
 // checkPublishers ingests a fixture with --publisher-advisories and returns the saved check.

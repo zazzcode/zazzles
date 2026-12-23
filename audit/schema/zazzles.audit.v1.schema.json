@@ -3501,6 +3501,7 @@
           "enum": [
             "no_repository",
             "not_on_github",
+            "published_elsewhere",
             "not_public",
             "repository_not_found",
             "no_access",

@@ -128,7 +128,7 @@ func TestPublisherStates(t *testing.T) {
 		advisories    int
 	}{
 		{"answered", func(*http.Request) *http.Response { return reply(200, advisories) }, "done", Checked, "", 1, 19},
-		{"no advisories", func(*http.Request) *http.Response { return reply(200, "[]") }, "done", Checked, "", 1, 0},
+		{"no advisories", func(*http.Request) *http.Response { return reply(200, "[]") }, "done", Checked, "", 2, 0},
 		{"second page", func(req *http.Request) *http.Response {
 			if later(req) {
 				return reply(200, second)
@@ -143,7 +143,7 @@ func TestPublisherStates(t *testing.T) {
 		}, "done", Checked, "", 2, 19},
 		{"draft", func(*http.Request) *http.Response {
 			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"draft","vulnerabilities":[]}]`)
-		}, "done", Checked, "", 1, 0},
+		}, "done", Checked, "", 2, 0},
 		{"too large", func(*http.Request) *http.Response { return reply(200, "[]"+strings.Repeat(" ", maxBody)) },
 			Failed, Failed, "unrecognized response", 1, 0},
 		{"second page fails", func(req *http.Request) *http.Response {
@@ -246,11 +246,13 @@ func TestRateLimitAndCache(t *testing.T) {
 	ready := make(chan struct{})
 	go func() { direct.Wait(); close(ready) }()
 	s := &stub{}
-	s.reply = func(*http.Request) *http.Response {
+	s.reply = func(req *http.Request) *http.Response {
 		if len(s.requests) > allowed {
 			return reply(403, "", "X-RateLimit-Remaining", "0")
 		}
-		return reply(200, "[]")
+		// Each list names its package, so that GitHub's database is not asked.
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[{"package":{"ecosystem":"pip","name":"`+
+			strings.Split(req.URL.Path, "/")[3]+`"}}]}]`)
 	}
 	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
 	if err != nil {
@@ -380,10 +382,224 @@ func TestSharedRepository(t *testing.T) {
 	for _, p := range saved.Packages {
 		states = append(states, p.State)
 	}
-	if !slices.Equal(states, []string{Checked, NotOnGitHub, Checked}) || len(saved.Repositories) != 1 || len(s.requests) != 1 {
+	if !slices.Equal(states, []string{Checked, NotOnGitHub, Checked}) || len(saved.Repositories) != 1 || len(s.requests) != 2 {
 		t.Fatalf("%v, %d repositories, %d requests", states, len(saved.Repositories), len(s.requests))
 	}
 	roundTrip(t, saved)
+}
+
+// An empty list is no "none" for a package whose advisories are published in another place.
+func TestOrigins(t *testing.T) {
+	origins := recordedAnswer(t, "origins.json")
+	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &stub{}
+	answer := func(req *http.Request) *http.Response {
+		switch req.URL.Path {
+		case "/advisories":
+			return reply(200, origins)
+		case "/repos/sebastianbergmann/phpunit/security-advisories":
+			return reply(200, recordedAnswer(t, "phpunit.json"))
+		}
+		return reply(200, "[]")
+	}
+	installed := []Installed{
+		{Ecosystem: "php", Name: "phpunit/phpunit", Version: "9.6.32", Public: true, Addresses: []string{"https://github.com/mirror/phpunit"}},
+		{Ecosystem: "python", Name: "django", Version: "5.0", Public: true, Direct: true}, {Ecosystem: "python", Name: "quiet", Version: "1.0", Public: true},
+	}
+	fetch := func(change func(*http.Request) *http.Response, keep bool, offline bool) (states []string, saved Saved) {
+		s.requests, s.reply = nil, change
+		o := options(s)
+		o.Offline = offline
+		if keep {
+			o.Store = store
+		}
+		saved = Fetch(context.Background(), o, installed, nil)
+		for _, p := range saved.Packages {
+			states = append(states, p.State)
+		}
+		roundTrip(t, saved)
+		return states, saved
+	}
+
+	states, saved := fetch(answer, true, false)
+	want := []string{Checked, PublishedElsewhere, Checked}
+	if !slices.Equal(states, want) || !slices.Equal(saved.Packages[0].Repositories, []string{"mirror/phpunit", "sebastianbergmann/phpunit"}) ||
+		saved.State(false) != "partial" {
+		t.Fatalf("%v %+v", states, saved.Packages)
+	}
+	if _, stated, _ := saved.Of("php", "phpunit/phpunit"); len(stated) != 3 {
+		t.Errorf("%d advisories of the repository that was found", len(stated))
+	}
+	var asked []string
+	for _, req := range s.requests {
+		if q := req.URL.Query(); q.Has("affects") {
+			asked = append(asked, q.Get("ecosystem")+" "+q.Get("affects"))
+		}
+	}
+	if slices.Sort(asked); !slices.Equal(asked, []string{"composer phpunit/phpunit", "pip django", "pip quiet"}) {
+		t.Errorf("questions: %v", asked)
+	}
+	if states, _ = fetch(answer, true, true); !slices.Equal(states, want) || len(s.requests) != 0 {
+		t.Errorf("from the cache: %v after %d requests", states, len(s.requests))
+	}
+
+	for name, tc := range map[string]struct {
+		answer *http.Response
+		want   string
+	}{
+		"limit": {reply(403, "", "X-RateLimit-Remaining", "0"), RateLimited}, "broken": {reply(200, "{}"), Failed},
+		"missing": {reply(404, ""), Failed}, "elsewhere": {reply(200, "[]", "Link", `<https://example.com/>; rel="next"`), Failed},
+		"withdrawn": {reply(200, `[{"withdrawn_at":"2026-01-01T00:00:00Z","vulnerabilities":[{"package":{"ecosystem":"pip","name":"Django"}}]}]`), Checked},
+		"other host": {reply(200, `[{"repository_advisory_url":"https://example.com/repos/a/b/security-advisories/GHSA-2222-2222-2222",`+
+			`"vulnerabilities":[{"package":{"ecosystem":"pip","name":"Django"}}]}]`), PublishedElsewhere},
+	} {
+		installed = one("django")
+		states, _ = fetch(func(req *http.Request) *http.Response {
+			if req.URL.Path == "/advisories" {
+				return tc.answer
+			}
+			return reply(200, "[]")
+		}, false, false)
+		if states[0] != tc.want {
+			t.Errorf("%s: %s", name, states[0])
+		}
+	}
+	if states, _ = fetch(answer, false, true); states[0] != Offline {
+		t.Errorf("offline: %v", states)
+	}
+}
+
+// A list that names other packages only says nothing about this one, and neither does a repository
+// that the database names but that lists nothing for it.
+func TestOriginsOfUnnamed(t *testing.T) {
+	const known = `[{"repository_advisory_url":%s,"vulnerabilities":[{"package":{"ecosystem":"composer","name":"symfony/ux-live-component"}}]}]`
+	const address = `"https://api.github.com/repos/symfony/ux/security-advisories/GHSA-5j3w-5pcr-f8hg"`
+	const own = `[{"ghsa_id":"GHSA-5j3w-5pcr-f8hg","state":"published","vulnerabilities":[{"package":{"ecosystem":"composer","name":"symfony/ux-live-component"},` +
+		`"vulnerable_version_range":"<2.25.1","patched_versions":"2.25.1"}]}]`
+	const unnamed = `[{"ghsa_id":"GHSA-5j3w-5pcr-f8hg","state":"published","vulnerabilities":[{"package":{"ecosystem":"","name":""}}]}]`
+	for _, tc := range []struct {
+		name, database, main, found, want string
+		repositories, stated              int
+	}{
+		{"found", fmt.Sprintf(known, address), recordedAnswer(t, "symfony.json"), own, Checked, 3, 1},
+		{"found and silent", fmt.Sprintf(known, address), "[]", "[]", PublishedElsewhere, 3, 0},
+		{"no place", fmt.Sprintf(known, "null"), recordedAnswer(t, "symfony.json"), "", PublishedElsewhere, 2, 0},
+		{"an entry without a name", fmt.Sprintf(known, "null"), unnamed, "", PublishedElsewhere, 2, 1},
+		{"nothing known", "[]", recordedAnswer(t, "symfony.json"), "", Checked, 2, 0},
+	} {
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			switch req.URL.Path {
+			case "/advisories":
+				return reply(200, tc.database)
+			case "/repos/symfony/symfony/security-advisories":
+				return reply(200, tc.main)
+			case "/repos/symfony/ux/security-advisories":
+				return reply(200, tc.found)
+			}
+			return reply(200, "[]")
+		}}
+		saved := Fetch(context.Background(), options(s), []Installed{{Ecosystem: "php", Name: "symfony/ux-live-component", Version: "2.20.0",
+			Public: true, Addresses: []string{"https://github.com/symfony/ux-live-component"}}}, nil)
+		roundTrip(t, saved)
+		p, stated, _ := saved.Of("php", "symfony/ux-live-component")
+		if p.State != tc.want || len(p.Repositories) != tc.repositories || len(stated) != tc.stated {
+			t.Errorf("%s: %+v, %d advisories", tc.name, p, len(stated))
+		}
+	}
+}
+
+// GitHub finds a Python name only with the separators its database uses, and refuses a long address.
+func TestOriginQuestions(t *testing.T) {
+	s := &stub{reply: func(req *http.Request) *http.Response {
+		if slices.Contains(strings.Split(req.URL.Query().Get("affects"), ","), "jaraco.context") {
+			return reply(200, `[{"vulnerabilities":[{"package":{"ecosystem":"pip","name":"jaraco.context"}}]}]`)
+		}
+		return reply(200, "[]")
+	}}
+	if p := Fetch(context.Background(), options(s), one("jaraco-context"), nil).Packages[0]; p.State != PublishedElsewhere {
+		t.Errorf("another separator: %+v", p)
+	}
+
+	var installed []Installed
+	for i := range 250 {
+		name := fmt.Sprintf("p%03d", i)
+		if i < 50 {
+			name += strings.Repeat("x", 200)
+		}
+		installed = append(installed, one(name)...)
+	}
+	s.requests = nil
+	o := options(s)
+	o.PyPI = func(context.Context, string) ([]string, string, string) {
+		return []string{"https://github.com/python/all"}, "", ""
+	}
+	saved := Fetch(context.Background(), o, installed, nil)
+	asked := map[string]bool{}
+	for _, req := range s.requests {
+		if req.URL.Path != "/advisories" {
+			continue
+		}
+		names := strings.Split(req.URL.Query().Get("affects"), ",")
+		if len(names) > batch || len(req.URL.String()) > 5000 {
+			t.Errorf("%d names in an address of %d characters", len(names), len(req.URL.String()))
+		}
+		for _, name := range names {
+			asked[name] = true
+		}
+	}
+	if len(asked) != len(installed) || saved.State(false) != "done" {
+		t.Errorf("asked for %d of %d packages: %s", len(asked), len(installed), saved.State(false))
+	}
+}
+
+// An advisory that lists two packages in one field is kept and read for both.
+func TestListedNames(t *testing.T) {
+	s := &stub{reply: func(req *http.Request) *http.Response {
+		if strings.Contains(req.URL.Path, "laravel") {
+			return reply(200, recordedAnswer(t, "laravel.json"))
+		}
+		return reply(200, "[]")
+	}}
+	php := func(name string) Installed {
+		return Installed{Ecosystem: "php", Name: name, Version: "8.22.0", Public: true, Addresses: []string{"https://github.com/" + name}}
+	}
+	saved := Fetch(context.Background(), options(s), []Installed{php("laravel/framework"), php("illuminate/database")}, nil)
+	for _, name := range []string{"laravel/framework", "illuminate/database"} {
+		_, stated, _ := saved.Of("php", name)
+		if len(stated) != 3 || slices.ContainsFunc(stated, func(a Stated) bool { return a.State("8.22.0") != Affected }) {
+			t.Errorf("%s: %d advisories", name, len(stated))
+		}
+	}
+}
+
+// A list of names is never cut or joined. One that is too long to read names no package.
+func TestLongNameLists(t *testing.T) {
+	names := "vendor/first" + strings.Repeat(", vendor/another-component", 12)
+	for _, tc := range []struct {
+		name, written string
+		want          State
+	}{
+		{"long", names + ", vendor/last", Affected},
+		{"lines", `vendor/first\r\nvendor/last`, Affected},
+		{"too long", strings.Repeat(names+", ", 5) + "vendor/last", Undecided},
+	} {
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			if req.URL.Path == "/advisories" {
+				return reply(200, "[]")
+			}
+			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[{"package":{"ecosystem":"composer","name":"`+
+				tc.written+`"},"vulnerable_version_range":"<2.0.0","patched_versions":"2.0.0"}]}]`)
+		}}
+		saved := Fetch(context.Background(), options(s), []Installed{{Ecosystem: "php", Name: "vendor/last", Version: "1.0.0", Public: true,
+			Addresses: []string{"https://github.com/vendor/all"}}}, nil)
+		roundTrip(t, saved)
+		if _, stated, _ := saved.Of("php", "vendor/last"); len(stated) != 1 || stated[0].State("1.0.0") != tc.want {
+			t.Errorf("%s: %+v", tc.name, stated)
+		}
+	}
 }
 
 // The token goes to the GitHub API only, and an answer that holds it is not kept.
@@ -413,7 +629,19 @@ func TestToken(t *testing.T) {
 	if p := Fetch(context.Background(), unread, one("urllib3"), nil).Packages[0]; p.State != Failed {
 		t.Errorf("an answer with the token in another field: %+v", p)
 	}
-	for _, req := range s.requests {
+	escaped := &stub{reply: func(req *http.Request) *http.Response {
+		if req.URL.Path != "/advisories" {
+			return reply(200, "[]")
+		}
+		return reply(200, `[{"repository_advisory_url":"https://api.github.com/repos/a/made\u005fup_token/security-advisories/GHSA-2222-2222-2222",`+
+			`"vulnerabilities":[{"package":{"ecosystem":"pip","name":"quiet"}}]}]`)
+	}}
+	origin := options(escaped)
+	origin.Token, origin.Store = token, store
+	if p := Fetch(context.Background(), origin, one("quiet"), nil).Packages[0]; p.State != Failed || len(p.Repositories) != 1 {
+		t.Errorf("an address with the token: %+v", p)
+	}
+	for _, req := range append(s.requests, escaped.requests...) {
 		if sent := req.Header.Get("Authorization") != ""; sent != (req.URL.Host == "api.github.com") {
 			t.Errorf("%s: token sent %v", req.URL.Host, sent)
 		}
@@ -433,7 +661,8 @@ func TestToken(t *testing.T) {
 		}
 		return err
 	})
-	if err != nil || entries != 1 {
+	// The address of undici and the empty list of python/quiet.
+	if err != nil || entries != 2 {
 		t.Fatalf("%v, %d cache entries", err, entries)
 	}
 }
@@ -478,6 +707,7 @@ func TestSavedText(t *testing.T) {
 		"path":            {`"name":"pkg","repositories"`, `"name":"/Users/someone","repositories"`},
 		"repository name": {`"name":"python/pkg"`, `"name":"python/.."`},
 		"space":           {`"keyed":false`, `"keyed": false`},
+		"no repository":   {`"repositories":["python/pkg"],"state":"checked"`, `"state":"published_elsewhere"`},
 	} {
 		changed := strings.Replace(string(data), change[0], change[1], 1)
 		if _, err := Load([]byte(changed)); changed == string(data) || err == nil {

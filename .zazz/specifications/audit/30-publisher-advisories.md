@@ -3,7 +3,7 @@
 **Issue:** #523
 **Feature:** Dependency Audit (`audit/`), [series index](README.md)
 **Integration branch:** `stage`
-**Delivery topology:** one stack of six draft pull requests ([slices](#8-slices))
+**Delivery topology:** one stack of seven draft pull requests ([slices](#8-slices))
 **Drafted:** 2026-12-23
 **Evaluator change:** none. The same saved inputs give the same recommendations. New saved input
 (the publisher file) is what changes a target.
@@ -60,9 +60,45 @@ advisory without entries is `undecided` for each.
 **Split repositories.** A small table in the code maps a vendor's split packages to the repository
 that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`, `twig/*`
 to `twigphp/Twig`. Such a package is checked with its own repository **and** that one, and is
-`checked` only when both answered. Audit cannot recognize another vendor's split from the lockfile
-without marking most PHP vendors. So `checked` means "asked at the address the package states", the
-saved file lists the repositories asked for each package, and the report's limits say this.
+`checked` only when both answered. So `checked` means "asked at the address the package states and,
+when no advisory there names it, where its known advisories were published". The saved file lists the
+repositories asked for each package, and the report's limits say this.
+
+**A list that does not name the package** is no proof by itself: a read-only copy, or a project that
+publishes on its own site, answers with an empty list. Of `symfony/http-foundation`, `illuminate/database`
+and `django/django` each list is empty, although GitHub's database has 15, 5 and more than 90 reviewed
+advisories for the packages. A list with advisories for other packages only is no better:
+`symfony/ux-live-component` is named neither by its own repository nor by `symfony/symfony`, but by
+`symfony/ux`. For a package whose repositories all answered and that no advisory in them names, Audit asks
+GitHub's Advisory Database where the known advisories for it were published: `GET
+https://api.github.com/advisories` with `affects=` and up to 100 public package names of one ecosystem, up
+to 10 pages. Because GitHub refuses a long address (414), the names of one question take at most 4,000
+characters. GitHub ignores case but not separators: `jaraco-context` finds nothing, `jaraco.context` does.
+So a Python name with `-` is also asked with `_` and with `.`. The answer names the repository in
+`repository_advisory_url`; only an address on `api.github.com` with a safe name is used.
+
+| Answer | Result |
+|---|---|
+| It names repositories that were not asked | They are asked too. The package is `checked` when all answered and one of them names it |
+| Advisories, but still no list names the package | `published_elsewhere`: not checked |
+| No advisory | `checked`: nothing speaks for another place |
+| No answer | The state of that failure |
+
+So the main repository is found from data. The table of split vendors stays for the first advisory of a
+component, which the database does not know yet. A repository that a reviewed advisory names may speak for
+the package, although the package does not state it. GitHub reviewed that advisory, not later ones, so a
+wrong later one can give a false finding. Findings come from the repository's own list, and the saved file
+names the repository. The answer for each package is cached like a repository's; the saved
+file holds its result as the package's repositories and state, not the time of that answer. Direct packages
+are finished before the others. This sends public package names to GitHub, which until now received
+repository names only.
+
+These cases still read as `checked`, and the report's limits say so:
+
+- A component of a vendor outside the table, for which no advisory is known yet.
+- A package that at least one list names, while its publisher announces others in a second place, for example
+  when most of the database's advisories for it name no repository.
+- A Python name that mixes separators, such as `backports.ssl_match_hostname`, when no list names it.
 
 **The advisory request** is `GET https://api.github.com/repos/OWNER/REPO/security-advisories`
 with `state=published&per_page=100` and up to 10 pages. It holds the public repository name and
@@ -107,6 +143,7 @@ when no package was checked.
 | Package reason | Meaning |
 |---|---|
 | `no_repository`, `not_on_github` | No usable address, or one elsewhere |
+| `published_elsewhere` | GitHub's database has advisories for it, but no list that was asked names it |
 | `not_public` | A private or unproven source; no request was made |
 | `repository_not_found` | 404: missing, private or renamed away |
 | `no_access` | 401, 403 or 451 without a used-up limit |
@@ -158,8 +195,11 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    such as "none" mean that there is no fix. Text or lists far beyond what publishers write are not
    read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
-   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal,
-   `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
+   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. A field that lists several names,
+   separated by a comma, `;`, `&` or `and`, names each of them, and the entry's range is for all of
+   them. With as many ranges as names, or with ranges that overlap, a range can be for one name only,
+   so the range counts as unreadable.
+   A word next to other words is a near miss. The ecosystem must be equal, `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
    becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
    package. All fixes used are fixes of this package.
 8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An
@@ -188,7 +228,7 @@ would block every version; the report says so.
 
 | File | Change |
 |---|---|
-| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
+| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`. Text that is too long is never cut: a range or fix is saved as unreadable, and a list of names as an entry that names no package. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
 | `findings.json` | Optional top-level `publisher_advisories`: state, time span, counts of repositories and packages, `not_checked[]`, `undecided[]`. Advisory: `source: "publisher"`, `publisher_only`, `publisher` (repository, original range, publication date). `totals.publisher_only` by severity and `totals.publisher_not_compared` |
 | `dependencies.jsonl`, `remediation.json`, copies | No new field. They carry the advisory ID as for any other finding |
 | `evidence.json` | Only when the object is present: one source row `publisher` for each project and scope, and the existing disagreement `advisory_absent_from_source` with `publisher` as the claiming source |
@@ -215,6 +255,8 @@ would block every version; the report says so.
   those whose whole line is `undecided`, which section 5 keeps out of target selection. When no
   named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
+  An advisory that only the audit tool reports, without a named fix, stays there until enrichment,
+  because a later source can name a higher one.
   An advisory whose whole line is `undecided` is not in it; it stands in
   `publisher_advisories.undecided[]` only.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
@@ -258,7 +300,8 @@ OSV-style intervals have no exclusive lower bound, so `>2` also rejects 2 itself
 | 2 Read ranges and match | `audit-publisher-match` | slice 1 | 8 | Design review | Recorded entries of section 2; no network code; no caller yet |
 | 3 Fetch, map, save | `audit-publisher-fetch` | slice 2 | 30 | Matching | Every state; an entry without a package name; no request for a private package; token never saved |
 | 4 Findings, totals, fix, evidence, queries, compare | `audit-publisher-findings` | slice 3 | 40 | Saved answers | A1, A2, A4, A5, A9, A11; old bundles keep their bytes |
-| 5 Targets and plan | `audit-publisher-targets` | slice 4 | 12 | Findings | A3 in all ecosystems |
+| 4b Empty lists and lists of names | `audit-publisher-elsewhere` | slice 4 | 14 | Findings | A6 for empty lists; no request with a name that is not public |
+| 5 Targets and plan | `audit-publisher-targets` | slice 4b | 12 | Findings | A3 in all ecosystems |
 | 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | #525 merged to `stage`, or merged into this branch once reviewed | Verdict, run conditions, actions, marks, limits |
 
 Slice 3 owns the change of the run manifest: it saves the answers and writes nothing to
@@ -293,7 +336,9 @@ All with recorded answers and no live network.
 - [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has
   (`TestPublisherAbsent`).
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
-  that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`).
+  that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`). A package
+  that no list names is checked where its known advisories were published, or is
+  `published_elsewhere` (`TestOrigins`, `TestOriginsOfUnnamed`, `TestOriginQuestions`).
 - [ ] A7: No request is made for a package that is not public. The token appears in no file, no
   output and no request but those to `api.github.com` (`TestPublisherPrivacy`).
 - [ ] A8: Rate limit, offline, 404, 403, redirect, second page and broken answer each give their

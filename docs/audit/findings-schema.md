@@ -431,7 +431,7 @@ also part of the other totals.
 | absent | The publishers were not checked |
 | `state` | `done` only when every installed package was checked and every advisory decided; else `partial`, `rate_limited`, `failed` or `offline` |
 | `from`, `to` | Times of the oldest and newest answer |
-| `packages`, `packages_checked` | Installed packages from a public registry, and those whose repositories all answered |
+| `packages`, `packages_checked` | Installed packages from a public registry, and those whose repositories all answered, without the ones that are `published_elsewhere` |
 | `repositories`, `repositories_answered` | Repositories to ask, and those that answered |
 | `not_checked[]` | Packages and projects that were not checked, with `reason` and, after a failure, `cause` |
 | `undecided[]` | Advisories whose text does not settle whether they affect an installed version. They are not findings. `every_version` marks a text that settles no version at all |

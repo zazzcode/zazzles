@@ -26,7 +26,8 @@ var (
 // queries with every digest-bound value replaced by its key: written by the build of
 // rule 3 (the parent of the rule 4 commit of step 06), read by every later build. Rule 5
 // (step 07) rewrites packet v2 of each capture with a function without a name, which gains
-// function_id and its row in functions.
+// function_id and its row in functions, and every packet, whose first shared code note says
+// that several entries reach the function, not each operation in it.
 const registrationsParityFile = "testdata/registrations-parity/pins.json"
 
 // parityPin is one normalized answer: the exit code, the size and digest of the normalized

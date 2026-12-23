@@ -20,6 +20,17 @@ JavaScript and TypeScript ones end some requests early, since the Express reader
 middleware that can. It is scanned into `../capture/inline/findings.json`, which
 `TestRule5InlineFunctionCards` reads.
 
+`blocks/` is the fixture of the block of a function (07.16), in JavaScript, TypeScript, Python
+and PHP: middleware, a shared helper and a method with problems in their callbacks, functions
+that a setup function returns or hands over, and a class that is handed over. It is scanned into
+`../capture/blocks/findings.json`, which `TestRule5BlockCards` and `TestRule5BlockRepair` read.
+
+`pages/` has a PHP file that one page includes and that a request can open directly. Its method
+is handed over too, so its own function entry reaches the operation beside the page's two: the
+method has a card and the page does not own it. It is scanned into
+`../capture/pages/findings.json`, which `TestSharedCodeRegistrations` and the Agent's
+`TestRule5Corpus` read.
+
 `handed/` proves the rule that no registration gives an entry to a card
 ([contract 07](../../../../../.zazz/specifications/report-shared-code-middleware/07-middleware-report.md#4-decisions)):
 functions handed over, the results of calls, marks, a base class, their helpers and functions

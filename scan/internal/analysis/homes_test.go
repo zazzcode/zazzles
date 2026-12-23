@@ -1188,6 +1188,39 @@ func TestRule5OneCardPerFunction(t *testing.T) {
 		if len(h.Pages) != 0 {
 			t.Errorf("three entries: pages %+v", h.Pages)
 		}
+		// The function's own function entry is no caller of it, so the function is still reached
+		// by the page's two. An operation that it reaches with one of them, or with both, belongs
+		// to no page: the function has its card.
+		for name, reached := range map[string][]string{"with both": {"page", "direct", "own"}, "with the page": {"page", "own"}} {
+			x, both, lone := build(false)
+			f := x.r.Functions[len(x.r.Functions)-1]
+			x.r.Entries = append(x.r.Entries, EntryPoint{ID: "own", Kind: "function", Location: Evidence{Span: f.Span, SHA256: f.SHA256}})
+			records := []int{both, lone}
+			for _, entry := range reached {
+				records = append(records, x.add(entry, op{"inc/lib.php", 30, 440, 460, "fn-inc"}, "sql-injection", "needs_review"))
+			}
+			h := buildHomes(t, x.r)
+			on(t, x.r, h, "fn-inc", records...)
+			if len(h.Pages) != 0 {
+				t.Errorf("its own entry %s: pages %+v", name, h.Pages)
+			}
+		}
+	})
+	t.Run("an operation read in two file versions", func(t *testing.T) {
+		// A saved report cannot hold this: both readers refuse two digests of one file. The
+		// writer leaves the operation off every card, also off the card of its function.
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		x.function("fn", "requireRole")
+		for _, id := range routes {
+			x.add(id, line("auth.js", 10, "fn"), "sql-injection", "needs_review")
+			x.add(id, line("auth.js", 20, "fn"), "log-injection", "needs_review")
+		}
+		x.r.Uses[len(x.r.Uses)-1].Sink.SHA256 = strings.Repeat("b", 64)
+		s := SharedCode(x.r)
+		if want := []string{SharedPlaceID(SharedRoleOperation, x.r.Uses[0].Sink.Span, homeDigest)}; len(s.Cards) != 1 || !slices.Equal(s.Cards[0].PlaceIDs, want) {
+			t.Fatalf("cards %+v, want one of fn with the operation of line 10 only", s.Cards)
+		}
 	})
 }
 

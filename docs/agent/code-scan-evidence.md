@@ -526,7 +526,7 @@ a packet for that work ID to read it.
 
 ```json
 "shared_code_recorded": true,
-"shared_code_notes": ["Several entries reach these places in the code. ...",
+"shared_code_notes": ["Several entries reach each of these places, or the function that holds it, so ...",
   "Middleware is not listed in this report. ...", "Only entries with a recorded use are listed, ..."],
 "shared_places": [
   { "id": "place:v1:…", "role": "value_step", "evidence_kind": "helper_definition",

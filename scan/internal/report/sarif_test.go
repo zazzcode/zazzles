@@ -3,6 +3,10 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -60,5 +64,63 @@ func TestSARIFDoesNotInventRegistrationValueFlow(t *testing.T) {
 	result := run["results"].([]any)[0].(map[string]any)
 	if _, ok := result["codeFlows"]; ok {
 		t.Fatal("fabricated a value-flow path for a modeled persistence mapping")
+	}
+}
+
+// TestSARIFRule5Cards is 07.12 for the texts of a card: in the capture of readers/functions two
+// routes reach lookup(), each of its two operations by one of them. Each problem is a result on
+// the one card, and its related location gives the operation's own count beside that of the
+// function. The terminal line says of the card, not of the places, that several reach it.
+func TestSARIFRule5Cards(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "cli", "testdata", "registrations", "capture", "functions", "findings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(SARIFPrepared(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Results []struct {
+				Properties       map[string]any
+				RelatedLocations []struct {
+					Message    struct{ Text string }
+					Properties map[string]string
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(encoded, &log); err != nil {
+		t.Fatal(err)
+	}
+	var texts []string
+	for _, result := range log.Runs[0].Results {
+		for _, loc := range result.RelatedLocations {
+			if loc.Properties["scan.sharedPlaceId"] == "" {
+				continue
+			}
+			texts = append(texts, loc.Message.Text)
+			if result.Properties["scan.home"] != "shared" || result.Properties["scan.cardId"] != r.SharedCode.Cards[0].ID {
+				t.Errorf("a result with a shared place is at %v, card %v", result.Properties["scan.home"], result.Properties["scan.cardId"])
+			}
+		}
+	}
+	const place = "Shared code: operation, reached by 1 of the 2 entries that reach its function, vulnerable=0 exposed=0 poor-practice=0"
+	if !slices.Equal(texts, []string{place, place}) {
+		t.Errorf("related locations %q, want two of %q", texts, place)
+	}
+	var line strings.Builder
+	SharedCodeConsoleLinePrepared(&line, p)
+	if want := "scan: shared code and middleware: 2 places on 1 card, each card reached by 2+ entries, hold 2 problems to check "; !strings.HasPrefix(line.String(), want) {
+		t.Errorf("terminal line %q, want it to begin %q", line.String(), want)
 	}
 }

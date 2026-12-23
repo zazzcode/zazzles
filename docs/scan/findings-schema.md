@@ -318,7 +318,8 @@ in [`function_id`](#shared-code).
 
 The top-level `shared_code` object is optional. A report from a build before
 shared code has none. When present it is never null. It lists the places in the
-code that two or more entries reach, computed after the final statuses from saved
+code that two or more entries reach, and every operation on the card of a function,
+also one that a single entry reaches. It is computed after the final statuses from saved
 fields only. Sharing is a fact. It does not show that one repair is enough, that a
 control is missing, or that an entry without a finding is safe.
 

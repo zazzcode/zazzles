@@ -55,8 +55,9 @@ shows a flaw, and turn it around in the draft that fixes the flaw.
 - A few files, and every later draft builds on the first one: a commit of their
   own before the upgrade, in the first upgrade's draft.
 - Otherwise: a draft of their own, the first one after the prepared text. It can
-  be merged alone. Base the runtime layer
-  and the independent units on it.
+  be merged alone. Base the runtime layer and the independent units on it. Where
+  another card says to plan, branch or trial on the base or the original base,
+  use this draft. Compare Audit results with the original baseline as before.
 - Every later draft must be able to run these tests, also in the hosted checks.
 - Report how tests are written and run, so the team can put the answer in
   `.zazzles/standards/project-preferences.md`.

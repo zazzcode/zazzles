@@ -5,8 +5,8 @@ on Node.js.
 
 - **Framework.** Keep the one in use, such as Jest, Vitest, Mocha or the Node.js
   test runner. Without one, use Vitest in a Vite project and otherwise the
-  Node.js test runner, which adds no dependency. It needs Node.js 18 or later;
-  for an older application, follow rule 1 of the general rules.
+  Node.js test runner, which adds no dependency. It needs Node.js 16.17 or
+  later; for an older application, follow rule 1 of the general rules.
 - **Web requests.** Start the application on a free port, or use the project's
   request test client. Close servers, timers and database connections.
 - **Browser.** Keep Playwright or Cypress if present. Add one only for behavior

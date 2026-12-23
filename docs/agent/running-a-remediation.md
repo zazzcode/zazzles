@@ -72,7 +72,8 @@ check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base.
+actions on the original base, or on the draft with the
+[working tests](#make-the-tests-work-first) when there is one.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected

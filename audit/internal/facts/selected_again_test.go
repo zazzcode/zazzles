@@ -95,6 +95,8 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 		// yarnKeeps marks a copy that Yarn clears without doubt, which installs no missing peer
 		// and reuses a locked copy only for a range the lockfile has.
 		yarnKeeps bool
+		// pnpmDoubt marks a copy that only a peer brings back: pnpm can take it from elsewhere.
+		pnpmDoubt bool
 	}{
 		"the target needs a package that needs the old version": {back: "alpha", shape: againShape{
 			locked: map[string]string{"alpha": "1.0.0"}, edges: []string{">alpha 1.0.0"}, affected: []string{"alpha <=1.9.9"},
@@ -117,7 +119,7 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "1.0.0")})},
 		"another upgrade needs a new package that reuses it from the lock": {doubt: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "^1.0.0")})},
-		"another upgrade needs a new package with the peer that is the old version": {back: "child", yarnKeeps: true,
+		"another upgrade needs a new package with the peer that is the old version": {back: "child", yarnKeeps: true, pnpmDoubt: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": peers("child", "1.0.0")})},
 		"another upgrade needs a new package with an optional peer": {
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": optionalPeer("child", "1.0.0")})},
@@ -129,6 +131,9 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 			t.Run(name+"/"+ecosystem, func(t *testing.T) {
 				if c.yarnKeeps && ecosystem == "yarn" {
 					c.back, c.doubt = "", ""
+				}
+				if c.pnpmDoubt && ecosystem == "pnpm" {
+					c.back, c.doubt = "", c.back
 				}
 				plan := c.shape.plan(t, ecosystem)
 				for _, line := range c.shape.affected {
@@ -302,6 +307,17 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 			edges:    []string{">keep 1.0.0", "parent>child 1.0.0", "keep>child ^1.0.0 peer"},
 			releases: map[string]Release{"keep@1.0.0": peers("child", "^1.0.0"), "host@1.0.1": deps(), "child@1.0.5": deps()},
 			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"pnpm takes a peer from the dependent that provides another version": {ecosystem: "pnpm", childAffected: "<=1.9.9",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{"parent>child 1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("child", "2.0.0", "plugin", "^1.0.0"), "plugin@1.0.0": peers("child", "^1.0.0"), "child@2.0.0": deps()},
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"a cycle of new packages still brings the old version": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes: []string{"child=child@1.0.0"},
+			edges: []string{"parent>child 1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("hub", "^1.0.0"), "hub@1.0.0": deps("pin", "1.0.0"), "hub@1.5.0": deps("ally", "1.0.0"),
+				"pin@1.0.0": deps("ally", "1.0.0", "child", "1.0.0"), "ally@1.0.0": deps("pin", "1.0.0")},
+			covered: []string{"host"}},
 		"npm can add an affected version for a peer that excludes the installed one": {ecosystem: "npm", childAffected: "<=1.9.9",
 			nodes:    []string{n + "child=child@2.0.0", n + "parent/node_modules/child=child@1.0.0"},
 			edges:    []string{">" + n + "child ^2.0.0", n + "parent>" + n + "parent/node_modules/child 1.0.0"},

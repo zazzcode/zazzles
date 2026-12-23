@@ -140,12 +140,18 @@ func TestDigestShortEntryKeepsUnconfirmed(t *testing.T) {
 // member of a joint pick and the last of two removals.
 func TestDigestDoubtOnTheCountingRow(t *testing.T) {
 	removals := func(t *testing.T) *fixture {
-		f := againFixture(t)
-		f.declare("zz-parent2", "^1.0.0", "prod", "1.0.0")
-		f.node(loc("zz-parent2"), loc("zz-child"), "zz-child", "1.0.0", "1.0.0")
-		f.plan.Remaining, f.plan.Reconciled = nil, nil
+		f := newFixture(t)
+		f.confirm = &allConfirmed
+		for _, name := range []string{"zz-a", "zz-b", "zz-host"} {
+			f.declare(name, "^1.0.0", "prod", "1.0.0")
+		}
+		f.node(loc("zz-a"), loc("zz-child"), "zz-child", "1.0.0", "1.0.0")
+		f.node(loc("zz-b"), loc("zz-child"), "zz-child", "1.0.0", "1.0.0")
+		f.affected(loc("zz-child"), "zz-child", "1.0.0", "prod", "high", "zz-a", "zz-b")
+		f.rec("rec-a", "zz-a", "candidate-found", loc("zz-child"))
+		f.action("parent-upgrade", "zz-a", loc("zz-a"), "1.0.0", "1.0.1", "patch", "rec-a")
 		f.cover(loc("zz-child"))
-		f.usage = unused("zz-parent", "zz-parent2")
+		f.usage = unused("zz-a", "zz-b")
 		return f
 	}
 	for name, c := range map[string]struct {

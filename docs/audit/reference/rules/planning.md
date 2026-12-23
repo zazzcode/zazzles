@@ -219,7 +219,7 @@ not change the chosen releases. It has three results.
 | Result | When | Where it stands |
 |---|---|---|
 | Comes back | After every planned change, an affected version is installed whichever release the package manager picks for each range | The copy moves from `covered` to `remaining` with `selected_again` and a version in `target` |
-| Can stay or come back | It depends on the order of the upgrades, on today's lockfile, or on the release the package manager picks | The copy stays counted. `plan.unconfirmed` names it with `affected_version_may_remain` |
+| Can stay or come back | The order of the upgrades or today's lockfile can keep it, or the highest releases bring it back but another choice would not | The copy stays counted. `plan.unconfirmed` names it with `affected_version_may_remain` |
 | Not known | The release metadata the run read ends, an override is not verified, or 20,000 dependencies were followed | The copies stay counted. `plan.unconfirmed` names the planned release and where the check stopped |
 
 Two situations are common. A planned release admits the locked version and is installed before the change
@@ -230,8 +230,9 @@ after the last step.
 What a package gets depends on the package manager. npm takes the nearest copy above it, pnpm any locked
 copy, and Yarn a locked copy only for a range the lockfile already has. npm and pnpm also install a
 missing peer that is not optional. A verified root override replaces the range. For a range without such
-a copy, the highest release is the likely one, not a certain one: a package manager can share a release
-another package needs, or prefer the `latest` one.
+a copy, Audit follows the highest release. That is the likely one, not a certain one: a package manager
+can share a release another package needs, or prefer the `latest` one. A lower release that would bring
+the affected version while the highest does not gives no doubt: that would mark almost every row.
 
 Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
 another package's archive; a copy that only the removal of an unused dependency clears; a row that is a

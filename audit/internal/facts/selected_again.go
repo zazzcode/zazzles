@@ -57,10 +57,12 @@ type againCheck struct {
 	// old holds the locked copies the current release can keep at the version the plan changes.
 	old map[string]bool
 	// sure remembers the dependencies that bring a copy back whatever release is picked.
-	sure  map[string]bool
-	tries int
-	stop  string
-	at    string
+	sure map[string]bool
+	// open holds the dependencies being judged; loops counts how often one was met again.
+	open         map[string]bool
+	loops, tries int
+	stop         string
+	at           string
 }
 
 // Rule: a copy counts as cleared unless a release the plan installs needs it, or another affected
@@ -291,7 +293,7 @@ func (c *againCheck) earlyRefresh(location string) {
 // certain reports whether the release at a moved location brings an affected version of a covered
 // copy's package back whatever release the package manager picks for the ranges on the way.
 func (c *againCheck) certain(location, copy string) bool {
-	c.sure = map[string]bool{}
+	c.sure, c.open = map[string]bool{}, map[string]bool{}
 	return c.brings(location, c.snapshot(c.graph.nodes[location]).Releases[c.moved[location]], copy)
 }
 
@@ -304,9 +306,19 @@ func (c *againCheck) brings(from string, release Release, copy string) bool {
 		if sure, ok := c.sure[key]; ok {
 			return sure
 		}
-		c.sure[key] = false // a cycle proves nothing
-		c.sure[key] = c.always(item, copy)
-		return c.sure[key]
+		if c.open[key] {
+			c.loops++ // a cycle proves nothing
+			return false
+		}
+		loops := c.loops
+		c.open[key] = true
+		sure := c.always(item, copy)
+		delete(c.open, key)
+		// Not proved inside a cycle can still be proved from outside it.
+		if sure || loops == c.loops {
+			c.sure[key] = sure
+		}
+		return sure
 	})
 }
 
@@ -321,7 +333,11 @@ func (c *againCheck) always(item againItem, copy string) bool {
 	if reused, known := c.find(item, name, selector, false); reused != "" || !known {
 		return false
 	}
-	// npm can leave a peer unmet where another version of the package is installed.
+	// pnpm takes a peer from what the dependents above provide, also outside its range. npm can
+	// leave one unmet where another version of the package is installed.
+	if item.peer && !c.npmPaths() {
+		return false
+	}
 	if item.peer && slices.ContainsFunc(c.graph.byName[name], func(at string) bool { return !c.leaves(at) && c.stays(at) }) {
 		return false
 	}
@@ -334,7 +350,8 @@ func (c *againCheck) always(item againItem, copy string) bool {
 		return false
 	}
 	at, fits := c.placed(item), 0
-	for version, release := range snapshot.Releases {
+	for _, version := range slices.Sorted(maps.Keys(snapshot.Releases)) {
+		release := snapshot.Releases[version]
 		admitted, known := c.match(version, selector)
 		if !known {
 			return false

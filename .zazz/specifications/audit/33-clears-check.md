@@ -21,8 +21,8 @@ After the plan is chosen, Audit follows what each planned release installs.
   for each range, the copy moves from `covered` to `remaining` with `selected_again`. It is in no row's `clears`, and
   removing an unused dependency does not clear it while a kept upgrade selects it. Its entry names the version, which can
   be another affected version than the locked one.
-- **Can stay or come back.** When it depends on today's lockfile, on the order of the upgrades or on the release that is
-  picked, the count stays. `plan.unconfirmed` names the copy with `affected_version_may_remain`.
+- **Can stay or come back.** When today's lockfile or the order of the upgrades can keep it, or when the highest releases
+  bring it back but another choice would not, the count stays. `plan.unconfirmed` names the copy with `affected_version_may_remain`.
 - **Not known.** The check reads only metadata the run already read. Where that ends, the count stays and
   `plan.unconfirmed` names the release and the reason.
 
@@ -49,6 +49,8 @@ The results change, so the evaluator version goes from 13 to 14.
 - A row that is a step for a copy left open, not part of the plan.
 - An in-range command, such as `npm update`, that installs a release above the planned target. This is an older difference
   between the plan and its command, and is not changed here.
+- A lower release that brings the affected version while the highest that fits does not, for example when `latest` points
+  to it. A doubt for each of these would mark almost every row.
 - The counts in `report.html` have no mark.
 
 ## Acceptance

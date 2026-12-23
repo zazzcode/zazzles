@@ -10,11 +10,11 @@ changes stand side by side.
 
 **Why.** A small change can be reviewed carefully and undone alone.
 
-**Example.** A runtime upgrade is the first draft. A package that needs the new runtime is a second
-draft on top of it. A fix in another part of the project is a separate draft.
+**Example.** A runtime upgrade is one draft. A package that needs the new runtime is a second draft on
+top of it. A fix in another part of the project is a separate draft.
 
 **In the pull request.** You see which draft it builds on, the planned size and the real size. A draft
-that had to be larger gives the reason. Merge a stack from the bottom up.
+that had to be larger gives the reason. When drafts build on each other, merge the lowest one first.
 
 **Can you change it?** Yes. Your project's own rules on size, branches and changes that belong together
 come first. The usual limits are in [Plan review units](../../agent/planning-review-units.md).
@@ -35,7 +35,8 @@ findings and how to undo it. The agent recommends one. Merge only one of them.
 
 **Can you change it?** You choose the solution. The agent does not close the other draft.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/stack.md#compare-mutually-exclusive-options)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/stack.md#compare-mutually-exclusive-options)
 
 ## Never weaken a check to get a green result
 
@@ -64,12 +65,31 @@ evidence. The first agent fixes the findings. The final version is reviewed agai
 **Example.** The reviewer finds a route without a test. The agent adds the test and runs the checks
 again. The reviewer then looks at the new version.
 
-**In the pull request.** Open checks and problems are listed. The review reports are kept with the agent's
-private records of the run, so ask for them if you want to read them.
+**In the pull request.** A new draft can still be waiting for its review. Open checks and problems are
+listed. The review reports are kept with the agent's private records of the run, so ask for them if you want
+to read them.
 
 **Can you change it?** You can add your own reviewers and rules. The agent does not drop its own review.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/stack.md#publish-and-maintain)
+
+## Keep secrets out
+
+**What the agent does.** It keeps passwords, keys and real user data out of drafts, reports and tests. It
+tests with invented data. Raw logs and recorded requests stay in its private records of the run.
+
+**Why.** Many people can read a pull request, and its text stays in the history.
+
+**Example.** A test for a login log uses an invented name and password. It checks that neither appears in
+the log.
+
+**In the pull request.** You see the cause and the result, but no secrets and no raw logs. The tests in the
+draft use harmless inputs.
+
+**Can you change it?** You can add fields that must not appear in logs: see
+[what you can change](../README.md#what-you-can-change). You cannot switch the rule off.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#pr-body)
 
 ## Leave every decision to merge to you
 

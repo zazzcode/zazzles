@@ -1,6 +1,7 @@
 # Fix your own code
 
-[How the remediation agent works](../README.md) · [Shared rules](../shared/README.md) · [Packages and runtimes](../audit/README.md)
+[How the remediation agent works](../README.md) · [Shared rules](../shared/README.md) · [Packages and
+runtimes](../audit/README.md)
 
 This work starts from a [Code Scan](../../scan/README.md). It finds places in your code that can be
 dangerous, such as a database query that contains text from a request. The agent reads the code,
@@ -15,5 +16,6 @@ repairs it and proves the repair.
 These shared rules apply too: [before a change](../shared/before-a-change.md),
 [proof](../shared/proof.md) and [pull requests](../shared/pull-requests.md).
 
-[Interpreting Code Scan results](../../scan/interpreting-results.md) explains the words in a report. For the
+A report marks a finding as Vulnerable, Exposed, Poor practice or Review.
+[Result statuses](../../scan/interpreting-results.md#result-statuses) explains these words. For the
 commands and saved files, read [Import Code Scan evidence](../../agent/code-scan-evidence.md).

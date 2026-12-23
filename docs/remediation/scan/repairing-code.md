@@ -71,13 +71,15 @@ your code shows one clear limit, the agent adds it with its own test.
 route checks the owner of the order, so the agent adds the same check.
 
 **In the pull request.** You see the added limit and the route that it came from. If your code shows no clear
-limit, you get a question with two or three possible answers.
+limit, the first repair stays in the draft, and you get a question with two or three possible answers.
 
 **Can you change it?** Yes. Write in your preferences who may read and change which records, and commit it
 before the work starts. The agent adds the limit that you state. It calls the finding
-repaired only if another place in your project shows the same limit.
+repaired only if another place in your project shows the same limit. If your answer allows more than your code
+shows, you get a question.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/sources.md#check-what-a-plain-value-reaches)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/sources.md#check-what-a-plain-value-reaches)
 
 ## Keep ordinary input working
 
@@ -105,7 +107,7 @@ keeps what is proven.
 
 **Why.** Endless attempts cost time and make the code worse. After three, a person should look at it.
 
-**Example.** Three different repairs of an upload each broke another page. The agent undoes the third one and
+**Example.** Three different repairs of an upload each broke another page. The agent undoes its changes and
 reports what it tried.
 
 **In the pull request.** A failed attempt is not proposed as a fix. The report at the end of the run lists
@@ -114,4 +116,5 @@ what waits for you.
 **Can you change it?** You cannot change the number in advance. You can answer in your own words that the
 agent should change something else, leave the finding, or try again.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/sources.md#limit-attempts-and-report-to-the-owner)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/sources.md#limit-attempts-and-report-to-the-owner)

@@ -10,7 +10,8 @@ explains its rules. The rules here say what the agent does with these suggestion
 **What the agent does.** It uses one plan for the whole run, made from the first audit. It starts with
 updates that need no change in your code. It tries each step in a separate copy and compares it with the
 fix that your package manager offers, where there is one. A later audit checks what was fixed. It does not
-replace the plan without a reason.
+replace the plan without a reason. One part comes later: the steps that need a new runtime are taken from
+an audit on that runtime.
 
 **Why.** Each new audit can suggest something different. Without one plan, later drafts could undo
 earlier ones.
@@ -24,7 +25,8 @@ reasons.
 **Can you change it?** Yes, in part. Your preferences can name libraries to use or avoid, and say who
 approves a new one. There is no setting to skip the trials.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#keep-one-plan-for-the-stack)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/dependencies.md#keep-one-plan-for-the-stack)
 
 ## Remove a package that nothing uses
 
@@ -37,7 +39,7 @@ other action that Audit's plan names, such as an upgrade.
 easy to miss.
 
 **Example.** No code imports a formatting tool, but a script calls it. The agent finds the call and
-keeps the package.
+upgrades the package instead.
 
 **In the pull request.** The removed package is part of the change, and the tests run without it.
 
@@ -72,7 +74,8 @@ that a later move needs.
 **Can you change it?** There is no setting. The draft gives you the comparison, and you can ask for the
 other version.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack)
 
 ## Prove a forced version
 
@@ -88,7 +91,8 @@ fail.
 a PDF with an image in it.
 
 **In the pull request.** You see the forced version and its test. If your application never reaches that code,
-the text says so. If the agent cannot test the version at all, it reports it as not proven.
+the text says so. If the agent cannot test the version at all, it holds the change and reports it as not
+proven.
 
 **Can you change it?** Yes. The agent forces a version without asking, unless your project's instructions
 require approval. The proof stays.
@@ -99,7 +103,7 @@ require approval. The proof stays.
 ## Compare options when no release helps
 
 **What the agent does.** Sometimes no release fixes the weakness, or a package seems abandoned. The agent
-first checks whether an upgrade of the parent removes the need for it. It then compares four options:
+first checks whether an upgrade of its parent, if it has one, solves the problem. It then compares four options:
 remove the function, use another maintained package, use what the platform offers, or write the code in
 your project. It moves your code only after a reviewed design.
 

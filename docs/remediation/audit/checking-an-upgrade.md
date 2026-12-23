@@ -8,7 +8,8 @@ The [shared rules on proof](../shared/proof.md) apply first. The rules here are 
 
 **What the agent does.** When an upgrade crosses a major version, it takes four steps:
 
-1. Read the publisher's upgrade guide and the changes up to the new version.
+1. Read the publisher's upgrade guide and the changes up to the new version. If a later small release
+   repairs a fault or a weakness of the new version, take that release.
 2. List what was removed, got a new default or became stricter, and what that affects in your application.
 3. Send the same requests to the old and the new application: normal and wrong input, data that was
    already stored, and a page opened by a second user.
@@ -29,7 +30,8 @@ because nobody can be sure of that.
 **Can you change it?** No setting turns this off. In your preferences you can name what must stay the
 same for existing users.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
+[Instructions for the
+agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
 
 ## Start the application
 
@@ -52,8 +54,9 @@ wrote for agents.
 
 ## Accept proof by version for upgrades only
 
-**What the agent does.** Sometimes [an attack cannot be tested](../shared/proof.md#stop-when-an-attack-cannot-be-tested).
-For a package upgrade, the agent then shows four things:
+**What the agent does.** Sometimes [an attack cannot be
+tested](../shared/proof.md#stop-when-an-attack-cannot-be-tested). For a package upgrade, the agent then
+shows four things:
 
 - The fixed version is in the lockfile and installed.
 - The running application, or the tool that uses the package, loads that version.

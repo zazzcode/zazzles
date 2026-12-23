@@ -23,12 +23,14 @@ apply to both.
 ## From start to end
 
 1. The agent prepares the project's texts and reads your team's rules.
-2. It fixes runtimes and packages first. An upgrade can change the code that a finding is in.
+2. It makes your tests work and then fixes runtimes and packages. This comes before your own code,
+   because an upgrade can change the code that a finding is in.
 3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
-4. It proves each change, has it reviewed by another agent and proposes it as a draft.
+4. It proves each change, proposes it as a draft and has the draft reviewed by another agent.
 5. It reports what is fixed, what is still open and why.
 
-You can also ask for only one kind of work. Then the agent skips the other part.
+You can also ask for only one kind of work. For your own code, say clearly that packages and runtimes are
+not part of it. Without that, the agent does both.
 
 ## Words used here
 
@@ -39,6 +41,7 @@ You can also ask for only one kind of work. Then the agent skips the other part.
 | Decision model | An AI model that Code Scan can ask about code that its own rules cannot settle |
 | Hosted checks | Tests and other checks that run automatically on a pull request, also called CI |
 | Lockfile | The file that records the exact version of each installed package |
+| Route | An address of your application that answers requests, such as `/orders/17` |
 | Runtime | The program that runs your application: Node.js, Python or PHP |
 | Major version | The first part of a version number. A new one can break existing code |
 | Owner | The person in your team who decides about the pull requests |
@@ -63,6 +66,7 @@ Each group follows the order in which things happen.
 | [Offer two solutions only when both are good](shared/pull-requests.md#offer-two-solutions-only-when-both-are-good) | Each solution gets its own draft, with a comparison and a recommendation. |
 | [Never weaken a check to get a green result](shared/pull-requests.md#never-weaken-a-check-to-get-a-green-result) | A failing check is explained and repaired, not skipped. |
 | [Have every change reviewed](shared/pull-requests.md#have-every-change-reviewed) | Another agent reviews the final version of each draft. |
+| [Keep secrets out](shared/pull-requests.md#keep-secrets-out) | Drafts hold no passwords, keys or real user data. |
 | [Leave every decision to merge to you](shared/pull-requests.md#leave-every-decision-to-merge-to-you) | The agent opens drafts only. It never marks one ready, merges or closes it. |
 | [Say what is still open](shared/pull-requests.md#say-what-is-still-open) | A problem stops only the work that depends on it, and it is reported. |
 
@@ -74,7 +78,7 @@ Each group follows the order in which things happen.
 | [Upgrade an old runtime first](audit/before-an-upgrade.md#upgrade-an-old-runtime-first) | A runtime without security fixes is upgraded before the packages that depend on it. |
 | [Follow one plan](audit/choosing-an-upgrade.md#follow-one-plan) | Audit's plan guides the work, and each step is tried before it is accepted. |
 | [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
-| [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the version that is supported longer. |
+| [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
 | [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
 | [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
@@ -105,18 +109,23 @@ Each group follows the order in which things happen.
 - **Team preferences.** `.zazzles/standards/project-preferences.md` in your project says how your team
   writes code. An entry marked `Not decided` never stops the work.
 - **Standards.** The other files in `.zazzles/standards/` hold rules for one topic, such as tests or
-  database queries. You can edit them and add your own.
+  database queries. You can edit them and add your own. A new file counts only when `index.yaml` in the
+  same folder lists it.
+- **Sensitive fields.** `.zazzles/policies/pii-redacted-fields.yaml` names the fields that must not
+  appear in logs. You can add the names that your project uses. Code Scan reads the same list, so it no
+  longer reports a name that you remove.
 - **Your project's instructions.** The agent also follows your contribution guide and your agent
   instructions, also when they are stricter than these rules.
 
 [How to customize the rules](../agent/installing.md#customize-remediation-policy) has the details. No
-setting can hide a finding or switch off the proof.
+preference or standard can hide a finding or switch off the proof.
 
 ## When these rules do not apply in full
 
-- **Packages.** The rules cover npm, pnpm and most Yarn 1 and Yarn 4 projects. Work on Python and PHP
-  packages needs supervision: the agent tests and proposes changes, but Zazzles cannot confirm the
-  result in the same way. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
+- **Packages.** The rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Work on other pnpm
+  versions and on Python and PHP packages needs supervision: the agent tests and proposes changes, but
+  Zazzles cannot confirm the result in the same way. Package work for any other package manager is on
+  hold, and the agent reports that. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work
   with an ordinary Audit run yet, so the agent reports its result
   [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture).

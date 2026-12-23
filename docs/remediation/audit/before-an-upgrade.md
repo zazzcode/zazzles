@@ -40,8 +40,10 @@ hosted checks and the version files together. Then it chooses the packages that 
 **In the pull request.** You see the old and the new version, the dates when support ends and the tests on the
 new version. If the agent took another version than Audit suggested, it gives the reason.
 
-**Can you change it?** You cannot switch off the check. If your hosting supports only some versions, write
-that in your project's instructions. The agent can then take Audit's second choice and record why.
+**Can you change it?** You cannot switch off the check. An old version with longer support from a vendor
+counts as supported only with dated proof for exactly your version. If your hosting supports only some
+versions, write that in your project's instructions. The agent can then take Audit's second choice and
+record why.
 
 [How Audit judges runtimes](../../audit/reference/rules/lifecycle.md) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/runtimes.md)

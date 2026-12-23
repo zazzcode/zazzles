@@ -30,8 +30,9 @@ the proof.
 
 **What the agent does.** It shows that the fix itself stopped the attack. If the fix is inside a
 package, it shows that the request still reaches that package. An error or log line can name the code
-that refused the attack. An ordinary request that differs only in the attack part also works, if its
-effect can be seen. If the fix is a new check in front, the agent shows that this check is the cause.
+that refused the attack. Another proof is an ordinary request that differs only in the attack part, if
+its effect can be seen. If the fix is a new check in front, or if code was removed, the agent shows that this
+is the cause.
 
 **Why.** An attack can fail for the wrong reason, such as a wrong address or a missing login. Then the
 weakness is still there.
@@ -74,8 +75,10 @@ trying. It does not rephrase the attack, split it into parts or give it to anoth
 **Example.** The agent's own safety rules do not allow it to build the attack from an advisory.
 
 **In the pull request.** The text never says that the attack is blocked. What happens next depends on the
-work. An upgrade can use [proof by version](../audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only).
-A repair of your own code or an unsafe setting [stays open](../scan/checking-a-repair.md#end-with-one-of-three-results).
+work. An upgrade can use [proof by
+version](../audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only). A repair of your own
+code or an unsafe setting stays open. Only some findings in your own code allow a [simpler
+proof](../scan/checking-a-repair.md#end-with-one-of-three-results).
 
 **Can you change it?** No. Your team can run the missing test itself.
 

@@ -52,8 +52,8 @@ func TestRemediationRulePages(t *testing.T) {
 				rest := body
 				for _, want := range ruleParts {
 					_, after, found := strings.Cut(rest, "\n"+want+" ")
-					if !found || strings.Count(body, want) != 1 {
-						t.Errorf("%s: rule %q needs %q once, in the order of the other rules", name, title, want)
+					if !found || strings.HasPrefix(strings.TrimLeft(after, " "), "\n") || strings.Count(body, want) != 1 {
+						t.Errorf("%s: rule %q needs %q once, with a text, in the order of the other rules", name, title, want)
 						break
 					}
 					rest = after

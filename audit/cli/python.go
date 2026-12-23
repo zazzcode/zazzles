@@ -166,9 +166,7 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 		info := model.PythonInput{Source: entry.Source, Scope: entry.Scope, Status: entry.Status, Reason: entry.Reason, Snapshot: entry.Snapshot, NotAudited: entry.NotAudited}
 		for _, line := range entry.NotAudited {
 			// A file read through an include is also an input of its own.
-			if !slices.Contains(skipped, line) {
-				skipped = append(skipped, line)
-			}
+			skipped = model.AddUnauditedLine(skipped, line)
 		}
 		for _, source := range entry.Sources {
 			if source.Source == "osv-scanner.toml" && p.Project.Tool.Name == run.OSVScanner {

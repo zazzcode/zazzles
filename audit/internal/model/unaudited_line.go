@@ -56,6 +56,19 @@ func (l UnauditedLine) String() string {
 	return fmt.Sprintf("%s line %d (%s)", CleanText(l.File), l.Line, what)
 }
 
+// AddUnauditedLine adds a line once. A file can be read as a constraint and as a requirement: the
+// requirement wins, because it installs the package.
+func AddUnauditedLine(lines []UnauditedLine, line UnauditedLine) []UnauditedLine {
+	i := slices.IndexFunc(lines, func(l UnauditedLine) bool { return l.File == line.File && l.Line == line.Line })
+	switch {
+	case i < 0:
+		return append(lines, line)
+	case lines[i].Kind == LineConstraint:
+		lines[i] = line
+	}
+	return lines
+}
+
 // maxNamedLines bounds the lines one sentence names; findings.json lists them all.
 const maxNamedLines = 20
 

@@ -118,6 +118,12 @@ func TestDriverInventoryKeepsSkippedRequirement(t *testing.T) {
 	if len(rows) != 1 || rows[0].Version != "" || rows[0].Reason != "requirements_not_fully_pinned" || len(limits) != 1 {
 		t.Fatalf("skipped driver requirement: %+v, %v", rows, limits)
 	}
+	// A constraint alone installs no driver.
+	writeDriverFixture(t, dir, "constraints.txt", "pymongo<5\n")
+	writeDriverFixture(t, dir, "requirements.txt", "flask==2.2.5\n-c constraints.txt\n")
+	if rows, _ := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}}, nil); len(rows) != 0 {
+		t.Fatalf("constraint listed as a driver: %+v", rows)
+	}
 }
 
 func TestDriverInventoryOmitsUnverifiedMarkerLiteral(t *testing.T) {

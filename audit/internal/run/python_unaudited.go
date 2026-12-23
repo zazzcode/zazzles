@@ -14,6 +14,7 @@ var requirementURL = regexp.MustCompile(`(?i)^([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?
 var requirementSpec = regexp.MustCompile(`(?i)^([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)\s*(?:\[[^\]]*\])?\s*([;<>=!~(].*)?$`)
 var requirementArchive = regexp.MustCompile(`(?i)\.(?:whl|zip|tar|tgz|tbz|tar\.(?:gz|bz2|xz))$`)
 var vcsScheme = regexp.MustCompile(`(?i)^(?:git|hg|svn|bzr)\+`)
+var requirementScheme = regexp.MustCompile(`(?i)^(?:[a-z0-9+.-]+://|file:)`)
 var eggName = regexp.MustCompile(`(?:^|&)egg=([^&\[]+)`)
 
 // unauditedLine describes a requirement without an exact pin. It keeps the package's name and a
@@ -29,11 +30,14 @@ func unauditedLine(file string, number int, line string, constraint bool) model.
 		}
 	}
 	name, target := "", line
-	if match := requirementURL.FindStringSubmatch(line); match != nil {
+	// Without a URL after it, the text before an @ can be the credential of a URL without its scheme.
+	if match := requirementURL.FindStringSubmatch(line); match != nil && requirementScheme.MatchString(match[2]) {
 		name, target = match[1], match[2]
 	}
 	// An environment marker or option follows a URL or path after a space.
-	target, _, _ = strings.Cut(target, " ")
+	if end := strings.IndexAny(target, " \t"); end >= 0 {
+		target = target[:end]
+	}
 	switch {
 	case !editable && strings.HasPrefix(line, "-"):
 		return out

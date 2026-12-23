@@ -20,6 +20,10 @@ func TestUnauditedLine(t *testing.T) {
 		"requests[socks] @ git+https://github.com/psf/requests@main":       "vcs requests github.com",
 		"foo @ https://github.com/o/foo/archive/v1.zip ; os_name=='posix'": "url foo github.com",
 		"https://user:s3cret@files.corp.example/foo-1.0.whl":               "url  ",
+		"git+https://github.com/o/tool\t; os_name=='posix'":                "vcs tool github.com",
+		"s3cret@github.com/o/repo":                                         "path  ",
+		"-e s3cret@github.com/o/repo":                                      "path  ",
+		"s3cret@example.org":                                               "unsupported  ",
 		"foo @ file:///home/me/foo":                                        "path foo ",
 		"-e .":                                                             "path  ",
 		"-e ./pkg":                                                         "path  ",
@@ -27,12 +31,12 @@ func TestUnauditedLine(t *testing.T) {
 		"foo-1.0.tar.gz":                                                   "path  ",
 		"flask":                                                            "unpinned flask ",
 		"flask[async]>=2,<3 ; python_version>'3'":                          "unpinned flask ",
-		"Flask==2.*":                     "unpinned Flask ",
-		"requests==1,==2":                "unpinned requests ",
-		"foo==1.0 --config-settings=a=b": "unsupported foo ",
-		"foo===1.0":                      "unsupported foo ",
-		"--no-binary :all:":              "unsupported  ",
-		"${SECRET}":                      "unsupported  ",
+		"Flask==2.*":                                                       "unpinned Flask ",
+		"requests==1,==2":                                                  "unpinned requests ",
+		"foo==1.0 --config-settings=a=b":                                   "unsupported foo ",
+		"foo===1.0":                                                        "unsupported foo ",
+		"--no-binary :all:":                                                "unsupported  ",
+		"${SECRET}":                                                        "unsupported  ",
 	} {
 		got := unauditedLine("requirements.txt", 3, line, false)
 		if s := got.Kind + " " + got.Package + " " + got.Host; s != want || !got.Valid() {
@@ -75,6 +79,12 @@ func TestPrepareRequirementsKeepsPins(t *testing.T) {
 	}
 	if !slices.Equal(got.NotAudited, want) {
 		t.Fatalf("not audited %v, want %v", got.NotAudited, want)
+	}
+	// A file that is a constraint and a requirement installs its packages: the line is a requirement.
+	write("requirements.txt", "Flask==2.2.5\n-c constraints.txt\n-r constraints.txt\n")
+	want = []model.UnauditedLine{{File: "constraints.txt", Line: 1, Kind: "unpinned", Package: "urllib3"}}
+	if got := PreparePython(dir, "requirements.txt"); !slices.Equal(got.NotAudited, want) {
+		t.Fatalf("constraint and requirement: %v, want %v", got.NotAudited, want)
 	}
 	// Without any pin there is nothing to check: the input keeps its status and lists its lines.
 	write("requirements.txt", "flask\n-e .\n")

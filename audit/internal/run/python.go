@@ -431,10 +431,7 @@ func (g *requirementGraph) skip(line model.UnauditedLine, status, reason string)
 	if g.gapStatus == "" {
 		g.gapStatus, g.gapReason = status, located(reason, line.File, line.Line)
 	}
-	same := func(l model.UnauditedLine) bool { return l.File == line.File && l.Line == line.Line }
-	if !slices.ContainsFunc(g.input.NotAudited, same) {
-		g.input.NotAudited = append(g.input.NotAudited, line)
-	}
+	g.input.NotAudited = model.AddUnauditedLine(g.input.NotAudited, line)
 }
 
 func (g *requirementGraph) skipInclude(file string, line int, reason string) {

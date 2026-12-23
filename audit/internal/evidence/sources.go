@@ -175,9 +175,7 @@ func (s sourceBuilder) detectorRow(i int, scope string, v verdict) SourceRow {
 			continue
 		}
 		for _, line := range input.NotAudited {
-			if !slices.Contains(row.NotAudited, line) {
-				row.NotAudited = append(row.NotAudited, line)
-			}
+			row.NotAudited = model.AddUnauditedLine(row.NotAudited, line)
 		}
 	}
 	if len(row.NotAudited) != 0 {

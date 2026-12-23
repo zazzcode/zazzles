@@ -785,7 +785,8 @@ the advisories of every other package in the file. Branch `audit-python-unchecka
   The lines are in `findings.json` (`python_inputs[].not_audited`), in `evidence.json` (the detector's
   source row, gap `requirement_not_auditable`), in the limits and in the count of the SBOM gap.
 - A package name comes from the line, or from the repository name of a Git URL. Only a public code host is
-  named. No other part of a URL or path is recorded, because it can hold a credential.
+  named. No other part of a URL or path is in these fields or a report, because it can hold a credential.
+  The original file stays byte for byte in the raw evidence, as for a fully pinned file (01, INVARIANT 7).
 - Without any exact pin nothing is checked: status and reason stay as before, and the lines are listed.
   An include cycle, too many inputs, and an unsafe or unreadable file named by the project still fail the input.
 

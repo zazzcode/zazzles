@@ -218,12 +218,25 @@ func TestRunPipAuditPartial(t *testing.T) {
 			if row := e.Sources[0]; !slices.Equal(row.NotAudited, []model.UnauditedLine{line}) || !slices.Contains(row.Gaps, "requirement_not_auditable") {
 				t.Fatalf("source row %+v", row)
 			}
-			for _, name := range []string{"findings.json", "evidence.json", "report.html", "summary.md"} {
+			for _, name := range []string{"findings.json", "evidence.json", "report.html", "summary.md", "sbom.cdx.json", "raw/run.json"} {
 				if strings.Contains(string(get(t, filepath.Join(out, name))), "s3cret") {
 					t.Errorf("%s holds the credential of the URL", name)
 				}
 			}
+			if !strings.Contains(string(get(t, filepath.Join(out, "sbom.cdx.json"))), "1 requirement lines not audited") {
+				t.Error("the SBOM does not count the line")
+			}
 			expect(t, 3, testEnv(), "report", "--out", out)
+			// A saved line can name only a public code host.
+			rewriteManifest(t, out, func(m map[string]any) {
+				input := m["projects"].([]any)[0].(map[string]any)["python"].([]any)[0].(map[string]any)
+				input["not_audited"].([]any)[0].(map[string]any)["host"] = "s3cret.example"
+			})
+			replay := filepath.Join(parent, "replay")
+			expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+			if _, err := os.Stat(filepath.Join(replay, "findings.json")); !os.IsNotExist(err) {
+				t.Fatalf("an altered line was published: %v", err)
+			}
 		})
 	}
 }

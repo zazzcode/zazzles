@@ -67,7 +67,8 @@ func (b *builder) runtimeOnlyStep() string {
 	case first.Before.Scope != first.After.Scope || len(missingScopePasses(before.p, after.p)) != 0:
 		return ReasonFirstStepScope
 	}
-	if !slices.Equal(lockedPackages(before.p, false), lockedPackages(after.p, false)) {
+	if !slices.Equal(lockedPackages(before.p, false), lockedPackages(after.p, false)) ||
+		!slices.Equal(before.p.BranchCommits, after.p.BranchCommits) {
 		return ReasonFirstStepPackages
 	}
 	if !slices.Equal(reportedAdvisories(before.p, false), reportedAdvisories(after.p, false)) {

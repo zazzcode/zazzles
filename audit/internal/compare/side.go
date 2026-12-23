@@ -54,6 +54,9 @@ type Project struct {
 	Findings       Evidence
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
+	// BranchCommits lists the commits of the packages locked on a branch, whose version stays the
+	// same when the branch moves (Composer). Only the first step of a chain reads it.
+	BranchCommits []string
 }
 
 // Pass is one native detector pass of a project.

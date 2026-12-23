@@ -534,14 +534,19 @@ func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool)
 	return composerBundleOn(t, side, "", allExit, prodExit, live)
 }
 
-// composerBundleOn is composerBundle with another PHP requirement in composer.json unless empty.
-func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, live bool) string {
+// composerBundleOn is composerBundle with another PHP requirement in composer.json unless empty, and
+// with the given packages added to the lock's development packages.
+func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, live bool, locked ...string) string {
 	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
 	if php != "" {
 		manifest := filepath.Join(target, "composer.json")
 		put(t, manifest, bytes.Replace(get(t, manifest), []byte(`"php": ">=8.1"`), []byte(`"php": "`+php+`"`), 1))
+	}
+	for _, entry := range locked {
+		lock := filepath.Join(target, "composer.lock")
+		put(t, lock, bytes.Replace(get(t, lock), []byte(`"packages-dev": [`), []byte(`"packages-dev": [`+entry+`,`), 1))
 	}
 	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
 	installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, all)), exit: allExit},

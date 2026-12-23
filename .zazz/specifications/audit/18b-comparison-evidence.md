@@ -789,7 +789,8 @@ reported `environment_changed` for every advisory.
   missing in the first step never counts.
 - The first step is compared for the whole project, not only for the row's package. A `composer.lock` names
   every package, so gaps of its graph (platform or virtual requirements) do not make it incomplete. A gap of
-  a Python graph can hide a package, so there it does.
+  a Python graph can hide a package, so there it does. A Composer package locked on a numbered branch
+  (`2.x-dev`) keeps its version when the branch moves, so its commit must be the same too.
 - Otherwise the row keeps `environment_changed` with one `first_step_*` or `second_step_not_cleared` reason.
   Each has its row in the table of §4.3, so the document and the page show it. When both steps hold and only the
   baseline's range fails, the row has that `predicate_*` reason alone.

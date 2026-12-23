@@ -246,6 +246,36 @@ func TestComparisonChainRuntimeStep(t *testing.T) {
 	}
 }
 
+// TestComparisonChainRuntimeStepBranch: a package locked on a numbered branch keeps its version when
+// the branch moves, so its commit tells whether the first step changed it.
+func TestComparisonChainRuntimeStepBranch(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	branch := func(field, commit string) string {
+		return `{"name":"acme/branch","version":"2.x-dev","` + field + `":{"type":"git","reference":"` + strings.Repeat(commit, 40) + `"}}`
+	}
+	for _, tc := range []struct {
+		name, field, middle string
+		cleared             int
+	}{
+		{"the same commit", "source", "a", 1},
+		{"another commit", "source", "b", 0},
+		{"another commit of an archive", "dist", "b", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := composerBundleOn(t, "before", "", 1, 1, true, branch(tc.field, "a"))
+			parent := composerBundleOn(t, "before", ">=8.4", 1, 1, true, branch(tc.field, tc.middle))
+			after := composerBundleOn(t, "after", ">=8.4", 1, 0, true, branch(tc.field, tc.middle))
+			e, _ := chainEvidence(t, before, parent, after)
+			full := e.Comparisons[2]
+			changed := slices.ContainsFunc(full.Inconclusive, func(g evidence.InconclusiveGroup) bool { return g.Reason == "first_step_packages_changed" })
+			if w := full.Associations.Whole; w.Cleared != tc.cleared || w.Inconclusive != 1-tc.cleared || changed != (tc.cleared == 0) {
+				t.Errorf("full stack = %+v %+v, want %d cleared", w, full.Inconclusive, tc.cleared)
+			}
+		})
+	}
+}
+
 // pythonBundle audits requirements pins with a fake pip-audit whose interpreter is a virtual
 // environment of the given Python version, and returns the bundle.
 func pythonBundle(t *testing.T, python, pins, report string) string {

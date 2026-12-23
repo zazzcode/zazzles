@@ -510,6 +510,7 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 		}
 		sp.Graph, sp.GraphReason, sp.EdgesAvailable = &graph, "", true
 		sp.Provided = composerProvided(b.Raw[pr.Lock.Path])
+		sp.BranchCommits = composerBranchCommits(b.Raw[pr.Lock.Path])
 	case p.Ecosystem == "python":
 		var declarations pythonDeclarations
 		if ref := pr.PythonDeclarations; ref != nil {
@@ -578,6 +579,33 @@ func composerProvided(lock []byte) []string {
 type composerProvides struct {
 	Replace map[string]string `json:"replace"`
 	Provide map[string]string `json:"provide"`
+}
+
+// composerBranchCommits lists the source and archive commits of the packages locked on a numbered
+// branch such as 2.x-dev. The lock already passed its reader; a malformed origin leaves no commit.
+func composerBranchCommits(lock []byte) []string {
+	type origin struct {
+		Reference string `json:"reference"`
+	}
+	type locked struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+		Source  origin `json:"source"`
+		Dist    origin `json:"dist"`
+	}
+	var doc struct {
+		Packages    []locked `json:"packages"`
+		PackagesDev []locked `json:"packages-dev"`
+	}
+	_ = json.Unmarshal(lock, &doc)
+	var commits []string
+	for _, p := range append(doc.Packages, doc.PackagesDev...) {
+		if strings.HasSuffix(strings.ToLower(p.Version), "-dev") {
+			commits = append(commits, strings.ToLower(p.Name)+" "+p.Source.Reference+" "+p.Dist.Reference)
+		}
+	}
+	slices.Sort(commits)
+	return commits
 }
 
 // checkReplayedFindings compares the project facts a comparison reads (status, reason, lockfile,

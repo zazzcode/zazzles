@@ -696,6 +696,12 @@ names it, copies in the application's own source, and files that install
 scripts download. The list also does not show whether the application loads a
 copy.
 
+`outcome` does not read this list yet. When it leaves an `unpaired_copies` row
+open, look up every entry of that package in `packages`. A version that the
+changed lockfile also has was checked by Audit. Any other version, and an entry
+without one, was not: look up its advisories, or report the copy with its path
+as open.
+
 ## Compare native and targeted trials
 
 Use the same original inventory and a separate capture for each candidate.

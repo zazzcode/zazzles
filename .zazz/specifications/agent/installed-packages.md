@@ -1,5 +1,8 @@
 # `remediate installed`: what an install really contains
 
+**Status:** the command (sections 2, 3 and 5) is built. Its use in `outcome` (section 4, acceptance 4 to 7) is designed, not
+built: [issue 561](https://github.com/zazzcode/zazzles/issues/561).
+
 ## 1. Capability
 
 A lockfile need not show every copy of a package that an install puts on disk. `remediate installed` lists the packages that

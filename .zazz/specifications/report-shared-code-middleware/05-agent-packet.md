@@ -237,7 +237,7 @@ installed guides keep every sentence that the existing install tests pin.
   | Kind | What it is | `id` | Keys that are null |
   | --- | --- | --- | --- |
   | `setting` | One [setting group](design.md#25-identity-validation-and-compatibility) of the settings part: the records whose home it is. One application's settings are one item whatever their qualifiers; a group of entries is one item by its qualifier and members; a setting problem whose scope is not recorded is an item of its own, labelled “scope not recorded”, with the records of that one problem. A single mount stays local, so its record is a route's record | The group's key, `setting:` and its hash, from `SettingGroupKey` (design 2.5), as the page and the pin of 04.7 hold it | `place_kind`, `entry_id`, `function_id`. Both counts when the group's reach is not recorded |
-  | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), and from 07 `registered` for a card that has `registered_in` | The `card:v1:` ID | `entry_id`. `function_id` when no function is recorded |
+  | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), and from 07 `registered` by the rule of [07](07-middleware-report.md#4-decisions) | The `card:v1:` ID | `entry_id`. `function_id` when no function is recorded |
   | `route` | The home's owner entry, of any kind, with 1 entry. It also holds the records of an included file that this page owns and records with an unknown home | The entry ID | `place_kind`, `function_id` |
 
   `count_sources` is the sorted list of what contributed to the count, and `entries_by_source`

@@ -694,6 +694,8 @@ change the place, and never record a result for it from this response.
 **What is left out.** A large place has more callers than a packet lists.
 Each cut list has its total and how many it left out, such as
 `members_total` and `members_omitted`, and `context_complete` is false.
+One cut does not make it false: the entries of a line or an object, which
+are no callers, have only their own `entries_omitted`.
 The counts of `cards`, `applications`, `setting_groups` and `repair_order`
 always cover the whole report. Where the rest of a cut list is:
 
@@ -745,11 +747,11 @@ and the listed cards.
 | Key | What it holds |
 | --- | --- |
 | `registrations` | One row for each saved line, with its own `placement`, `limits` and `lines_left_out` as saved |
-| `entries[].registration_ids` | The lines that name this entry. Null for an entry that is only context: request it by `entry_ids` |
+| `entries[].registration_ids` | The lines that name this entry. When `registrations_omitted` is not 0, some can be missing. Null for an entry that is only context: request it by `entry_ids` |
 | `objects` | What the functions are handed to, such as an application or a router, with its entries. `functions_total` counts the functions on it |
 | `registration_context` | One row for each function, with the counts of the report's page and the work IDs of the records inside it |
-| `packets[].registered_in`, `cards[].registered_in` | The function around this code, or null |
-| `repair_order[].place_kind` | `registered` for a card whose function is registered |
+| `packets[].registered_in`, `cards[].registered_in` | The function around this code, or null. For a card, the first one around its problems |
+| `repair_order[].place_kind` | `registered` for a card with a problem inside a registered function |
 
 Function entries are in none of these lists and counts, since no handler is
 known for them. `shared_code_notes` says what the rows mean:
@@ -757,9 +759,14 @@ known for them. `shared_code_notes` says what the rows mean:
 - **They are facts about lines.** An entry on a line means that the line names
   the function for it, not that the function runs for it. A line can also
   remove a function. Which routes a function runs for is not established,
-  unless the line's `placement` says so, and the packet names no route as
-  affected. No line says that a function protects something, and an entry
+  and the packet names no route as affected. No line says that a function protects something, and an entry
   without a line proves nothing.
+- **A `placement` settles one case.** With the `source` `reader`, the
+  `reach` `these_entries` and no `object_unresolved` in the line's `limits`,
+  its `runs` holds for exactly the entries of that line. With another
+  `reach` it is not known for which entry of the line it holds: in
+  `app.get('/two', first, check, last)` the check runs before `last` and not
+  before `first`. An answer of a model gives no route.
 - **Test a repair at the weak line.** Find a request that runs the weak line,
   not only the function: middleware often runs for nearly every request, and
   its weak line only behind a condition on the path, the method or a header.
@@ -779,7 +786,7 @@ A packet without a line says that this proves nothing about an entry.
 # The lines that name a function for each requested entry
 jq -c '.registrations as $lines | .entries[] | select(.registration_ids)
   | {path, lines: [.registration_ids[] as $id | $lines[] | select(.id == $id)
-    | {name, site, limits, runs: .placement.runs}]}' private/packet.json
+    | {name, site, limits, placement}]}' private/packet.json
 ```
 
 **The check answer.** Each item and each member has the answer of its own

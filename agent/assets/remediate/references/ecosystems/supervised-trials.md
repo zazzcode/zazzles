@@ -24,7 +24,8 @@ and for production:
 3. The new locked version is outside the affected range that the first Audit run
    recorded.
 
-An advisory that is only missing from the list proves nothing.
+For a package that only development uses, the full project is enough. An advisory that
+is only missing from the list proves nothing.
 
 `inventory` refuses these projects, so `inspect`, `outcome`, `trials` and
 `relations` have no input. Use these commands:
@@ -53,11 +54,16 @@ An advisory that is only missing from the list proves nothing.
      with the advisory's range in the baseline's `findings.json`, by the version
      rules of the package manager. Write both in the PR. If that does not settle it,
      it stays open.
+   - `binding_unbound`, for a package that you removed or replaced: there is no new
+     version to compare. It is fixed when no copy in an affected version is left, in the
+     lockfile and in a clean install, and the feature still works. With a list that
+     names only some packages, another one can still bring it in: check the
+     [full installed list](python.md#write-down-the-full-installed-list).
 4. For several drafts, check the branches with `stack REPO PLAN`, and compare each
    layer with the baseline and with the layer below it: add `--parent PARENT`.
 
-If the stack starts with a runtime upgrade, capture that layer before you change any
-package, and use this capture as `PARENT`. The output then has three comparisons, named
+If the stack has a runtime upgrade, capture that layer before you change any package
+on top of it, and use this capture as `PARENT`. The output then has three comparisons, named
 by `role`. `full_stack` can say `unverified` with `environment_changed` for every
 advisory, because the runtime changed. Then read the two steps. The advisory is fixed
 when both are true:
@@ -91,6 +97,8 @@ package that only development uses, the full project is enough:
    - Composer: the saved output lists only packages with an advisory. Read the trial's
      `composer.lock` instead: it has the fixed package with a version number, not a
      branch.
+   - For a package that you removed or replaced there is no new version. Follow
+     `binding_unbound` in step 3 of [Prove a fix](#prove-a-fix) in place of points 2 and 3.
 3. Points 2 and 3 above hold. `audit compare` can leave these advisories out. Then
    compare the new locked version with the affected range in the baseline's
    `findings.json`, and write both in the PR.

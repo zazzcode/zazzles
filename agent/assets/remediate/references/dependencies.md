@@ -14,17 +14,20 @@
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
    installed package.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
+2. Make the [tests work](tests.md) before the first upgrade. Then
+   [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
+   package manager. Then, for confirmed end of
    life, make the runtime upgrade the first implementation layer for affected work. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: put the `runtime` layer first for `required` or
    `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
-   `independent` actions on the base revision, or on the tests draft when there is
-   one. After a runtime change, verify the upgrade
+   `independent` actions on the base revision, or on the last of the
+   [tests and removals drafts](stack.md#choose-review-units) when there is one.
+   After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.
    Then select and resolve the dependent package changes on the new runtime; independent
-   actions proceed on the base or the tests draft. Use the [strategy](strategy.md) and
+   actions proceed where you planned them. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
    Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
    `remove-unused` rows. For a change of library, or a removal that needs code
@@ -146,6 +149,29 @@ now. Newer code is an upgrade and gets the checks of an upgrade.
 - Say in the PR's [overview](behavior.md#start-with-the-overview) that changes from
   that branch, also security fixes, no longer arrive by themselves.
 
+## Find out whether anything uses a package
+
+Do this for every package that you are about to upgrade, replace or override, also
+when its row says `replace` or that its use is inconclusive, or when it has no row.
+
+1. Search code, scripts, configuration, CI and container files for it. A mention in
+   a comment, a page or a document is not a use. A command in a document that people
+   follow is one.
+2. Check what the other packages need. A package that a used package needs is used.
+3. A package can act without being named, such as a bundle, a plugin or a middleware.
+   List what it registers in the application before and after the removal. Test one
+   normal and one refused request through what takes over.
+4. If nothing uses it, remove it and every package that only it needs. If something
+   does, or the removal breaks the install or the tests, keep it and go on with the
+   upgrade.
+
+Put the removals into their own draft, before the upgrades, also before a runtime
+upgrade. List each removed package there with the reason. The tests must pass before and
+after. When the tests cannot run yet, make them [work](tests.md) first.
+
+Base every later draft on this one. Where another card names the base or the tests
+draft, use this draft. Compare Audit results with the original baseline as before.
+
 ## Apply a plan row
 
 Audit's plan for an npm, pnpm or Yarn project is one row per declared direct
@@ -161,7 +187,10 @@ in these rows. Composer and Python projects have no rows; their plan is in
 Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
-says, and the rows in a row's `action.requires` before it. Apply the members of
+says, and the rows in a row's `action.requires` before it. Before all of them,
+[find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
+removals come first.
+Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
 order from its `cwd`, relative to the repository root. When
 `action.commands_more` is above zero, take the full command from `digest.md`
@@ -190,8 +219,8 @@ class this way:
   the project root. Member `package` records repeat the set's commands per
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
-  Confirm that no code, script, configuration or CI file references the package,
-  then run the remove command. If you find a reference, or the removal breaks the
+  [Find out whether anything uses it](#find-out-whether-anything-uses-a-package),
+  then run the remove command. If you find a use, or the removal breaks the
   install or tests, apply the record's `fallback` action instead (`digest.md`:
   "If a reference is found").
 - **`replace`**: no release clears the copies. Use the

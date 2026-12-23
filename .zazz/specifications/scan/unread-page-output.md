@@ -15,7 +15,7 @@ res.render('products', { q: req.query.q })   // Review today, and the model is n
 ```
 
 ```html
-<p>Results for <%- q %></p>                  <!-- the line that decides it -->
+<p>Results for <%- q %></p>
 ```
 
 In a scan of 19 applications on 2026-12-22, 73 records had this blocker, and 57 of them had no other one.
@@ -47,9 +47,12 @@ Stored values (step 3), other template defects such as a template built from req
    no engine. The page and the setup lines are then shown to the model, and the scanner concludes nothing.
 6. **When it is Confirmed.** All of these: the family question says vulnerable; `resolve_render_output` says `written_raw` or
    `escaped_not_enough`; no part of the template was left out of the request; the place of the output is known; and the answer about the paths
-   says that one is unprotected. An answer `unknown` about encoding or a sanitizer does not contradict this; the opposite answer does.
+   says that one is unprotected. An answer `unknown` about encoding or a sanitizer does not contradict this; the opposite answer does. With
+   `escaped_not_enough` at least one of the two has to be known, because the answer judges one of them.
 7. **Everything else is Review**, with the gap `render_output_unresolved` and the answer in its reason.
-8. **Comments in a template are masked for the model.** A comment can claim that a value is safe.
+8. **A result that is not shown is not raw.** When the output writes the result of a project function whose code is not in the request, the question asks for
+   `cannot_tell`.
+9. **Comments in a template are masked for the model.** A comment can claim that a value is safe.
 
 ### What a reader of Java or Go has to record
 
@@ -66,3 +69,55 @@ may be opened while the code changes. The second stays closed until a build is f
 
 A labeled place counts as Confirmed when a Confirmed XSS finding names its output line, or names the call that renders it. A finding that names only the
 call does not count against a safe value when the same call also writes a weak one.
+
+## 3. Acceptance
+
+| # | Proof |
+| --- | --- |
+| 1 | A record is sent when the request shows the page, and stays held back without it or with another blocker (`judge/render_output_test.go`) |
+| 2 | One case for each condition of rule 6 and for each answer of rule 7 (same file) |
+| 3 | Hand-built records with files of every supported language and of Java and Go pass the gate and the policy in the same way |
+| 4 | The request of every other record is byte-identical, over the sample suite (free comparison) |
+| 5 | The right page or none, its parts, masked comments and long pages (`parse/page_templates_test.go`); the setup rule of each reader (`langjs` and `langpy`, `page_templates_test.go`) |
+| 6 | A replay of the saved answer gives the same result |
+
+## 4. Results
+
+All runs on 2026-12-22 with `gemini-decision-1`.
+
+| Records | Weak Confirmed (goal 60 %) | Safe Confirmed (goal 10 %) |
+| --- | --- | --- |
+| The 36 labeled records of the first experiment | 11 of 15 (73 %) | 1 of 21 (5 %) |
+| First set, open while the code changed | 14 of 23 (61 %) | 1 of 29 (3 %) |
+| **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
+
+The table shows the final build. The second set decided on an earlier build, before two corrections that a scan of the samples led to (rule 8 and the last sentence of
+rule 6); the final build gives the same numbers on it. No weak place was Protected. Before this step all records of the blocker were in Review without a request.
+
+**The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the
+other 8, 7 are Confirmed. The scanner does not see a page call in these forms:
+
+| Form | Weak places without a record |
+| --- | --- |
+| `reply.view('board', { … })` of an application whose routes are in a plugin | 3 |
+| A function of the project that gets the page name and the values, `page(ctx, 'list.mst', { … })` | 2 |
+| A route decorator that names the page, with a handler that returns the values | 3 |
+| A template function that gets only the name of the page, `mako_template('estimate', model=model)` | 2 |
+| PHP template objects and view functions, `$smarty->display('cake.tpl')`, `view('songs.show', …)` | 5 |
+
+The first set has six such places too (plain PHP, Twig of a framework that is not read, and a Django include that renames a value). Finding them is new detection and gets
+its own pull request. The rule for it exists here in part: a call that names one page of the project and hands request values to it.
+
+Known errors of the model in these runs: an escape call in a `match` branch and a check of the scheme in a helper, both in the request, were not seen; a serializer
+package was not taken as a cleaner of a script value in two places. A weak link in the second set stays in Review because the scanner recorded text as the
+place of the output and the model answered a link.
+
+Over 19 applications, 5,163 requests kept their bytes and 58 records that were held back are now sent.
+
+## 5. Files
+
+- `scan/internal/judge`: `render_output.go` (new), `client.go`, `trace.go`, `resolution.go`, `policy.go`, `xss.go`
+- `scan/internal/analysispacks/render_output.go`, `scan/internal/analysis/template_evidence.go`, `scan/internal/parse/page_templates.go` (new)
+- `scan/internal/langjs` and `scan/internal/langpy`: `page_templates.go` (new) and the render calls that use it
+- `scan/internal/report`: the finding text and the repair guidance of such a record
+- Not touched: `agent/internal/codescan`, `internal/scanmeaning`

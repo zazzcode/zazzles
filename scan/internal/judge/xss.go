@@ -64,10 +64,12 @@ func applyXSSPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		// Where the output question was asked, its unsafe answer says what the encoding is. An
 		// "unknown" beside it leaves open what was already answered; an opposite answer still
 		// contradicts it, and the answer about the paths has to name an unprotected one.
-		open := func(answer string) bool {
-			return answer == "unknown" && analysispacks.UnsafeOutput(a.Resolutions) != ""
-		}
+		// "Not enough" is a judgment of an encoding or a sanitizer, so one of them has to be known.
 		encoding, sanitizer := ans["encoding_adequacy"], ans["sanitizer_effectiveness"]
+		output := analysispacks.UnsafeOutput(a.Resolutions)
+		open := func(answer string) bool {
+			return answer == "unknown" && (output == "raw" || output == "ineffective" && encoding != sanitizer)
+		}
 		if ans["xss_all_paths_protected"] != "no" || (encoding != "inadequate" && encoding != "not_present" && !open(encoding)) ||
 			(sanitizer != "ineffective" && sanitizer != "absent" && !open(sanitizer)) ||
 			facts.OutputContext == "unknown" ||

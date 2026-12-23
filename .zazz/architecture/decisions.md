@@ -70,7 +70,7 @@ These records are settled without a request, and each saves its reason:
 | `analysis.StoredDocumentOnly` | A verified MarsDB insert, which has no selector | Not applicable |
 | `validationGate` | A field-validation record without a field policy or another required role, unless `--checks` names it or `--only-family` names `input-validation` | Not run, `validation_evidence_missing` |
 | `configuredDestinationOnly` | A logged configuration value whose only known role is an outbound destination | Not run, `configured_destination_credential_role_unresolved` |
-| `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it. A helper that was not read (`input_helper_unresolved`) does not hold a record back; see below | Review, `blocker_unresolvable` |
+| `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it. A helper that was not read (`input_helper_unresolved`), or an output whose code the request shows (`render_protection_unresolved`), does not hold a record back; see below | Review, `blocker_unresolvable` |
 | `AssessableUse` | An outbound observation, or JSON data with no rendering | Not run |
 | `overLimit` | The evidence that must be sent is over the request limit | Not run, `evidence_too_large` |
 
@@ -100,6 +100,13 @@ outcome, it is a limit in the same way (`unread_helper.go`): the record is sent,
 Another blocker still holds the record back. `attachUnreadHelpers` adds the calls to the request before the plan, as `unread_helpers`, with the source of a helper when
 the reader recorded which code the call runs (`analysis.UnreadCall`). A call that only receives the result of the operation is kept in the context as `unread_helper_around` and is not asked about. The question `resolve_unread_calls` (`unread-calls-v2`) asks what the calls let through, and `applyUnreadCalls`
 keeps a Confirmed vulnerability for `value_unchanged`, and for `still_unsafe` when the code of every named call is shown; everything else gives Review with the gap `unread_call_unresolved`. The rule reads the kind of the gap only, so it is the same for every language.
+
+`render_protection_unresolved` says that the scanner did not establish what an XSS output does with the request value. When the request shows the code that writes the value,
+it is a limit in the same way (`render_output.go`). For an operation that only names a template (`analysis.TemplateRender`) that code is the source of the template, which the reader
+finds with `parse.PageTemplates`. The question `resolve_render_output` (`render-output-v1`) asks what happens to the value. For `written_raw` and `escaped_not_enough`, `judgedOutput` hands the
+policy of the family that output instead of the unknown one, unless a part of the template was left out of the request. The policy then needs a known place and an answer that
+one path is unprotected; `unknown` about encoding or a sanitizer does not contradict it, except both beside `escaped_not_enough`. Everything else gives Review with the gap `render_output_unresolved`. Nothing is
+Protected ([specification](../specifications/scan/unread-page-output.md)).
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
 start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the

@@ -91,6 +91,8 @@ func TestUnreadPageAnswers(t *testing.T) {
 		{"raw", raw, nil, confirmed},
 		{"not enough", weak, map[string]string{"output_context": "url", "encoding_adequacy": "inadequate"}, confirmed},
 		{"open details", raw, map[string]string{"encoding_adequacy": "unknown", "sanitizer_effectiveness": "unknown"}, confirmed},
+		{"not enough, one detail open", weak, map[string]string{"encoding_adequacy": "unknown"}, confirmed},
+		{"not enough, nothing known", weak, map[string]string{"encoding_adequacy": "unknown", "sanitizer_effectiveness": "unknown"}, review},
 		{"cleaned before", analysispacks.OutputCleaned, nil, review},
 		{"made safe", analysispacks.OutputMadeSafe, nil, review},
 		{"not written", analysispacks.OutputNotWritten, nil, review},

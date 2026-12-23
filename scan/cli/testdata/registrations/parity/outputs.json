@@ -25,9 +25,9 @@
     "sarif_sha256": "86d16cdc09773d2bc03bb1d2da05388136fa894a7e14748014a4c852c987535a"
   },
   "testdata/operation-function/capture-py.json": {
-    "html_sha256": "c175a7ecde69c9b75b85e3585e30b2a9008c33570ed56f046a6ea0707cbb3c0c",
-    "text_sha256": "a5e418ef38041fa14015d3190ddea4b36bb8a5b60ef9f0b01c5783f6d554352b",
-    "sarif_sha256": "6c2f4d4b91d031b45199c26da741d812e02775f04190dba8f2065368e398c69d"
+    "html_sha256": "435434b76feae9658239d96e31c6ec762f4dc2c57c45b683f383fccb8352daf7",
+    "text_sha256": "dde5949caeea4724090ec2ead2d584507f488c7ac5078cd2e843c332e47a11c1",
+    "sarif_sha256": "95a8f5c1a3775e4ea9d59fc148393a0d6cd60f973ff306261b588af69d059d1e"
   },
   "testdata/operation-function/capture-ts.json": {
     "html_sha256": "e59afb3eafa2303e304195a05f22e291547886fb8cd65a7cd8e4c2086f0d1cc7",
@@ -120,8 +120,8 @@
     "sarif_sha256": "c0b3b3cd8416ebdcdd5a52a8300acaad3400b888bf054819adec953190ba091f"
   },
   "testdata/strategy-capture/python/findings.json": {
-    "html_sha256": "afa3c0f0eb6a1ade23c0957d61eedb30ba6f20c4a9f9aae2ea47e125a990c58e",
-    "text_sha256": "8d31dd5260c3b10fbf55cc18a478b8fb75b79e75e2f8d69cc1ff90ad9c304dd8",
-    "sarif_sha256": "725773043510f359054be8e0758151fcdc6e2eb6d2163c5350bedb1c52fa871e"
+    "html_sha256": "93ecc52b6afc1ff3d8dbcc8b1a7a46bfba14ce184fe165b51d712b476f240909",
+    "text_sha256": "990713108762b6862751051ea05a24fade1bdc69265d6b7e1c596033d4c543c5",
+    "sarif_sha256": "81f72a2b30158391e6823fb08718dbc8a5b01c1562d1650ece7ae657f42602b6"
   }
 }

@@ -34,10 +34,19 @@ results, not request data.
 
 Static Express render configuration links render locals to EJS and Handlebars template outputs.
 Raw EJS `<%- … %>` and Handlebars `{{{…}}}` output is distinguished from escaped `<%= … %>` and
-`{{…}}`. Custom unresolved engines stay Review. Templates are bounded to the target root and their
+`{{…}}`. A page of another engine is read by the decision model, as described below. Templates are bounded to the target root and their
 source locations/hashes appear in the evidence. Template expressions not yet resolved do not become
 protected claims. Pug raw/escaped output and verified file-read/replacement/compile/render flows are also modeled.
 Unresolved template expressions and configured file origins stay Review.
+
+When the scanner cannot read what a page does with a value, it adds the page to the request: the one template file that the call names,
+the templates that it includes, the project helpers that it uses and the lines that set up its engine. The decision model is then asked what
+happens to the value. The finding is a Confirmed vulnerability only when the shown code writes the value raw or escapes it in a way that is
+not enough at that place. Every other answer stays Review, and nothing is Protected this way. A page that is not found, or a name that
+fits two files, is not sent.
+
+For Express, the template folder and engine can be set in another file than the route, when one file of the package sets them. A page that
+the scanner reads itself gives a finding on the line of the template, so one page can have several findings.
 
 These contracts follow the official [Express response API](https://expressjs.com/en/api.html#res.send),
 [EJS tags](https://ejs.co/index.html), and [Handlebars escaping](https://handlebarsjs.com/guide/security.html).

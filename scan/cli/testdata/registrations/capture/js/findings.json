@@ -5836,7 +5836,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "340c1b448f3a3ffef67a5214de103edc61bdd2a5ea3e326ed43212ecd73b937a",
+        "request_digest": "4fb9570246e2a7b502df806d484f0c717e9dcdef1518c13cfd43461168658531",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
@@ -7094,7 +7094,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "015ec59d93b55d7c29fe9a3b7953589be68a20957c9688e394bc537b438feee1",
+        "request_digest": "f121b141eb6069d211cf17fd92d0d9f82aad3da24a69ac21b2a33c78b4535fd7",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
@@ -8392,7 +8392,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "34bb7282d5de2eba27af336188b785355ed0879696d09af55431692ab1266b47",
+        "request_digest": "2775c248c98fb66064b1216f89c887941b02194d904e3720e7cc3ac25eba4141",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
@@ -10300,7 +10300,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "09cb06dc08fc0ffbd9c3cc6d956145e4f02a3b3dc0844032589aabb3c50f9c0b",
+        "request_digest": "a05d19b6324c5e49fca8a4d390e69e879f6f9fd472f6c423beeb06dead9f9e2a",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",

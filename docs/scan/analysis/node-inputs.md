@@ -293,8 +293,8 @@ never those of `isAuthorized`. Nothing links it to `app.use(...)` or to the rout
 ## Registered functions
 
 The saved file lists each line that hands a function of the project to other code, such as `app.use(requireLogin)`. What is saved in
-JavaScript and TypeScript, and what it does not say: [middleware and shared
-code](../how-it-works/middleware-and-shared-code.md#javascript-and-typescript).
+JavaScript and TypeScript, and what it does not say: [middleware by
+language](../how-it-works/middleware-by-language.md#javascript-and-typescript).
 
 ## Type facts and semantic judgment
 

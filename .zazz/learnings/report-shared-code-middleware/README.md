@@ -168,8 +168,8 @@ State on 2026-12-23.
 
 ## Read more
 
-- [Middleware and shared code](../../../docs/scan/how-it-works/middleware-and-shared-code.md): how the scan works today, with its
-  limits.
+- [Shared code](../../../docs/scan/how-it-works/shared-code.md), [middleware](../../../docs/scan/how-it-works/middleware.md) and
+  [the routes of a middleware](../../../docs/scan/how-it-works/middleware-routes.md): how the scan works today, with its limits.
 - [Where each problem is shown](../../../docs/scan/interpreting-results.md#where-each-problem-is-shown): how to read the report.
 - [The specification series](../../specifications/report-shared-code-middleware/README.md): the plan and the owner's decisions.
 - [What a middleware function does](../detection-generalization/middleware-behavior-questions.md): a different question to the

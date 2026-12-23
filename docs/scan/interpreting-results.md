@@ -677,7 +677,7 @@ How to read the other sentences:
 - **"Recorded for 3 routes"**: the same, counted at the function. It is no count of routes that reach it. That count stands under **Entries behind it** and has only entries that the scan followed into the
   function, so the two can differ.
 - **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
-  Read the named line in your code to find them.
+  Read the weak line and its conditions to find them ([how](how-it-works/middleware-routes.md#what-you-do-instead)).
 - **"Runs before the handler (read by the scan)"**: an existing reader, such as the one for
   Express, read the order for each entry of this line. The sentence is missing when a line has a handler on each
   side of the function, or when the route has a second handler that this line does not cover.

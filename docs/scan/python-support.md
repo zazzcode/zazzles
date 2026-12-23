@@ -58,7 +58,8 @@ the rule gives a class that has no method for a request, the last function or cl
 `app.post('/files', Item, view_func=show)` gives `show`.
 
 A function that is not the handler, such as `audit`, has no route of its own. A command, SQL or a file path in it is found
-[under the function](#functions-without-a-route). HTML that it returns is not found, because that needs a route.
+[under the function](#functions-without-a-route). Most HTML that it returns is not found, because that needs a route
+([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 
@@ -187,7 +188,7 @@ What is found under the function instead of the route, and what is not right or 
 ### Registered functions
 
 The saved file lists each line that hands a function of the project to other code, such as `app.before_request(check)`. What is saved in
-Python, and what it does not say: [middleware and shared code, Python](how-it-works/middleware-and-shared-code.md#python).
+Python, and what it does not say: [middleware by language, Python](how-it-works/middleware-by-language.md#python).
 
 ### WSGI applications
 
@@ -368,7 +369,7 @@ Each limit is explained on the page that describes the mechanism:
   language](how-it-works/bounds-and-gaps.md#limits-by-language)).
 - Packages without routes, generated files and optional conditions take longer ([code that takes
   long](how-it-works/bounds-and-gaps.md#slow-code)).
-- Middleware is not linked to the routes that it runs for ([middleware](how-it-works/middleware-and-shared-code.md#limits-and-nuances)).
+- Middleware is not linked to the routes that it runs for ([why](how-it-works/middleware-routes.md)).
 - Settings are not read in Python ([settings](how-it-works/settings-and-configuration.md#how-it-works)).
 
 References: [Flask templates](https://flask.palletsprojects.com/en/stable/templating/) ·

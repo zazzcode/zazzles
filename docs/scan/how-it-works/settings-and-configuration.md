@@ -38,7 +38,7 @@ shown once ([settings in the report](../interpreting-results.md#settings)).
 - **Not on the list:** Kubernetes, Helm, Terraform, Ansible, docker-compose and CI files
   ([not recorded](../detection-capabilities/insecure-configuration.md#not-recorded)).
 - **What only the running system shows,** such as the settings of a live server, is outside of a source scan.
-- **A list of middleware in the settings** is another topic ([middleware](middleware-and-shared-code.md#limits-and-nuances)).
+- **A list of middleware in the settings** is another topic ([middleware by language](middleware-by-language.md)).
 
 ## Known cases in the samples
 

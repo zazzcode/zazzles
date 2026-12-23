@@ -143,16 +143,17 @@ func supportRest(p ProjectSupport, dated, unknown, skipped int, more, indirect b
 	case p.Reason == SupportNoLockfile:
 		parts = append(parts, "No lockfile, so the dates are unknown.")
 	case p.Reason != "" && len(p.Packages) > 0:
-		parts = append(parts, "Another input could not be read, so the dates of its packages are unknown.")
+		parts = append(parts, "The installed versions of another input could not be read, so the dates of its packages are unknown.")
 	case p.Reason != "":
 		parts = append(parts, "The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.")
-	case len(p.Packages) == 0:
+	case len(p.Packages) == 0 && skipped == 0:
 		parts = append(parts, "No direct dependencies.")
 	}
+	// Such a line can install one package, those of a whole file, or none when it is an option.
 	if skipped == 1 {
-		parts = append(parts, "1 requirements line was not audited, so the end of its package is unknown. That does not mean supported.")
+		parts = append(parts, "1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported.")
 	} else if skipped > 1 {
-		parts = append(parts, fmt.Sprintf("%d requirements lines were not audited, so the ends of their packages are unknown. That does not mean supported.", skipped))
+		parts = append(parts, fmt.Sprintf("%d requirements lines were not audited. The end of any package that they install is unknown. That does not mean supported.", skipped))
 	}
 	return strings.Join(parts, " ")
 }

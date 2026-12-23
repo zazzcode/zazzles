@@ -89,11 +89,14 @@ func TestSupportTextsGaps(t *testing.T) {
 		unread bool
 		rest   string
 	}{
-		"an included file read twice": {text("", django, one, one), true, dated + " 1 requirements line was not audited, so the end of its package is unknown. That does not mean supported."},
-		"two lines":                   {text("", django, []UnauditedLine{line(2, LineUnpinned), line(3, LineVCS)}), true, dated + " 2 requirements lines were not audited, so the ends of their packages are unknown. That does not mean supported."},
-		"a constraint":                {text("", django, []UnauditedLine{line(2, LineConstraint)}), false, dated},
+		"an included file read twice": {text("", django, one, one), true, dated + " 1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported."},
+		"two lines":                   {text("", django, []UnauditedLine{line(2, LineUnpinned), line(3, LineVCS)}), true, dated + " 2 requirements lines were not audited. The end of any package that they install is unknown. That does not mean supported."},
+		"a pin list beside its source": {text(SupportLockfileNotReadable, django, one), true, dated + " The installed versions of another input could not be read, so the dates of its packages are unknown. " +
+			"1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported."},
+		"no pin that applies": {text("", nil, one), true, "1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported."},
+		"a constraint":        {text("", django, []UnauditedLine{line(2, LineConstraint)}), false, dated},
 		"no pin at all": {text(SupportLockfileNotReadable, nil, one), true, "The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. " +
-			"1 requirements line was not audited, so the end of its package is unknown. That does not mean supported."},
+			"1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported."},
 	} {
 		if c.got.Rest != c.rest || c.got.Unread != c.unread {
 			t.Errorf("%s: unread %v, %s", name, c.got.Unread, c.got.Rest)

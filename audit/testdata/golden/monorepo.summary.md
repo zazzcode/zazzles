@@ -81,7 +81,7 @@ Until when each version line gets security fixes. This is information: it change
   - `semver` `7.3.7`: end unknown (no source has a date for this package). Fix target `7.8.6`: end unknown (no source has a date for this package). Newest release: not known.
   - `yargs` `4.8.1`: end unknown (no source has a date for this package). Fix target `18.2.0`: end unknown (no source has a date for this package). Newest release: not known.
 - `services/ml` (python): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. 1 requirements line was not audited, so the end of its package is unknown. That does not mean supported.
+  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. 1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported.
 - `tools/gen` (go): Status on 2026-11-29, from dates read on or after 2026-11-29.
   - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.
 

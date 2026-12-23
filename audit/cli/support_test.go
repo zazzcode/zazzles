@@ -736,7 +736,7 @@ func TestSupportReport(t *testing.T) {
 	env.packageTransport = adviceTransport(noAdvisoryLookup)
 	expect(t, 3, ownEnv(t, env), "run", "--target", target, "--out", partial, "--no-input", "--ecosystems", "python")
 	for name, text := range sections(partial) {
-		if !strings.Contains(text, "1 installed package: security fixes for more than twelve months. 1 requirements line was not audited, so the end of its package is unknown.") {
+		if !strings.Contains(text, "1 installed package: security fixes for more than twelve months. 1 requirements line was not audited. The end of any package that it installs is unknown.") {
 			t.Errorf("%s of a partly audited project:\n%s", name, text)
 		}
 	}

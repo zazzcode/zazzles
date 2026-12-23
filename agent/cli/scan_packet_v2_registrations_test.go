@@ -408,6 +408,39 @@ func TestPacketV2RegistrationItems(t *testing.T) {
 	}
 }
 
+// TestPacketV2RegistrationCard is the function follow, which no line registers around two
+// callbacks that a line does: its card names the first, both are listed with their lines, and
+// it is registered also when only the second is more than named.
+func TestPacketV2RegistrationCard(t *testing.T) {
+	t.Parallel()
+	report := registrationReport(t, "routes")
+	entry := entryNamed(t, report, "GET /follow")
+	check := func(what string) {
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		doc := askPacketV2(t, dir, "entry_ids", entry)
+		cards, defs := tableRows(doc, "cards"), tableRows(doc, "registration_context")
+		if len(cards) != 1 || len(defs) != 2 {
+			t.Fatalf("%s: %d cards, %d functions", what, len(cards), len(defs))
+		}
+		if defs[0]["start_line"].(float64) > defs[1]["start_line"].(float64) || cards[0]["registered_in"] != defs[0]["id"] || cards[0]["function_id"] == defs[0]["id"] {
+			t.Errorf("%s: the card %v stands in %v of %v", what, cards[0]["function_id"], cards[0]["registered_in"], defs)
+		}
+		if kind := rowsBy(doc, "repair_order", "id")[cards[0]["id"].(string)]["place_kind"]; kind != "registered" {
+			t.Errorf("%s: the card is %v", what, kind)
+		}
+		for _, p := range tableRows(doc, "packets") {
+			if n := len(tableRows(askPacketV2(t, dir, "work_ids", p["work_id"].(string)), "registration_context")); n != 2 {
+				t.Errorf("%s: the packet of one item lists %d functions of its card", what, n)
+			}
+		}
+	}
+	check("two callbacks")
+	first := tableRows(report["shared_code"].(map[string]any), "registrations")
+	n := slices.IndexFunc(first, func(g map[string]any) bool { return g["name"] == nil })
+	first[n]["object_id"], first[n]["object_tie"], first[n]["placement"], first[n]["site_kind"] = nil, "none", nil, "value"
+	check("the first only named")
+}
+
 // TestPacketV2RegistrationObjects lists the objects that an entry's object is handed to, and
 // those that these are handed to.
 func TestPacketV2RegistrationObjects(t *testing.T) {

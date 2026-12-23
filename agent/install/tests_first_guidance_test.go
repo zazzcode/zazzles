@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// pastTestsDraft finds a sentence that sends independent work to the plain base.
+var pastTestsDraft = regexp.MustCompile("independent`? actions [^.]*the (original )?base\\.")
+
 // TestInstallTestsFirst holds the rule that the tests work before the first
 // upgrade: the card says what to do, and every card that puts the runtime
 // first names it, in both copies.
@@ -30,7 +33,8 @@ func TestInstallTestsFirst(t *testing.T) {
 			"every later draft builds on the first one", "succeeds with zero tests counts as no tests", "change no application code",
 			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "base the independent units on it too", "on the old version, before any upgrade",
 			"cover only the code that uses a package that will change", "missing, empty and wrong-typed input",
-			"what the application does today", "every later draft must be able to run these tests"}},
+			"what the application does today", "every later draft must be able to run these tests",
+			"on the base or the original base, use this draft", "compare audit results with the original baseline"}},
 	} {
 		for _, dir := range []string{skillDir, guidesDir} {
 			t.Run(dir+"/"+tc.file, func(t *testing.T) {
@@ -41,10 +45,26 @@ func TestInstallTestsFirst(t *testing.T) {
 					}
 				}
 				// Without the tests draft, a sibling loses the new tests.
-				if m := regexp.MustCompile("independent`? actions (proceed|stay|from|on)( on)? the base\\.").FindString(body); m != "" {
+				if m := pastTestsDraft.FindString(body); m != "" {
 					t.Errorf("%s sends independent work past the tests draft: %q", tc.file, m)
 				}
 			})
+		}
+	}
+}
+
+// TestGuidesPutTestsFirst holds the same order in the public guides.
+func TestGuidesPutTestsFirst(t *testing.T) {
+	for file, want := range map[string]string{
+		"running-a-remediation.md": "or on the draft with the [working tests](#make-the-tests-work-first) when there is one",
+		"planning-review-units.md": "missing or broken tests come first",
+	} {
+		body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, filepath.Join("..", ".."), "docs/agent/"+file))), " ")
+		if !strings.Contains(body, want) {
+			t.Errorf("%s omits %q", file, want)
+		}
+		if m := pastTestsDraft.FindString(body); m != "" {
+			t.Errorf("%s sends independent work past the tests draft: %q", file, m)
 		}
 	}
 }
@@ -59,7 +79,7 @@ func TestWritingTestsStandards(t *testing.T) {
 	for file, want := range map[string][]string{
 		testsStandard: {"on the old version first", "runs on both the old and the new runtime", "a request that must be refused", "one table of cases", "local stand-in",
 			"in any order", "see the test fail", "never delete, skip or loosen a test", "when no tests run"},
-		testsJavaScript: {"(writing-tests.md)", "it needs node.js 18 or later", "counts a file without any test as one passed test", "mocha 9.1 or later with `--fail-zero --forbid-only`", "await or return every one", "can skip install scripts"},
+		testsJavaScript: {"(writing-tests.md)", "it needs node.js 16.17 or later", "counts a file without any test as one passed test", "mocha 9.1 or later with `--fail-zero --forbid-only`", "await or return every one", "can skip install scripts"},
 		testsPython:     {"(writing-tests.md)", "`xfail_strict = true`", "`unittest` succeeds with zero tests before python 3.12", "a mocked library call does not test"},
 		testsPHP:        {"(writing-tests.md)", "`--fail-on-empty-test-suite`", "`--fail-on-warning`", "`--fail-on-risky`", "production settings"},
 	} {

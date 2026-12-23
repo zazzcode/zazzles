@@ -28,6 +28,7 @@ written, and the team can change them.
 | Before a required runtime upgrade come only working tests, with their tool, and a compatibility slice when one is needed | `SKILL.md`, `dependencies.md`, `stack.md`, `runtimes.md`, `strategy.md` |
 | Tests get a draft of their own when they are more than a few files or siblings follow; it is the base of the runtime layer and the independent units | `tests.md`, `stack.md`, `strategy.md`, `dependencies.md`, `runtimes.md`, `recommendations.md` |
 | When tool and runtime share a draft, it is the tests draft and also carries the independent units | `tests.md`, `stack.md` |
+| Once there is a tests draft, it replaces "the base" in every card as the place to plan, branch and trial; comparisons keep the original baseline | `tests.md` |
 | Tests for any repair follow the seeded standard | `behavior.md` |
 | The public guides put the tests first too | `running-a-remediation.md`, `planning-review-units.md` |
 | General rules for writing tests name no language's tool | `writing-tests.md` |
@@ -51,7 +52,7 @@ answer. An agent proposes it in its report and never fills it in.
 |---|---|
 | Node.js 24.21 test runner, no matching file | exit 0 |
 | Node.js 24.21 test runner, a file without a test | exit 0, reported as one passed test |
-| Node.js 10.24, 12.22 and 14.21 | have no test runner |
+| Node.js 10.24, 12.22 and 14.21 | have no test runner; the Node.js documentation gives 16.17 as its first 16.x version |
 | Mocha 12.0.3, a file without a test, or `.only` beside a failing test | exit 0; exit 1 with `--fail-zero --forbid-only` |
 | Mocha 2.5.3 and 5.2.0; 8.4.0 and 9.0.3; 9.1.0 and 9.2.2 | reject `--fail-zero`; ignore it and exit 0; honor it |
 | PHPUnit 8.5.52; 9.6.39 and 10.5.67 | reject `--fail-on-empty-test-suite`; honor it |
@@ -65,6 +66,7 @@ answer. An agent proposes it in its report and never fills it in.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold `tests.md`, and every card that puts the runtime first names it. `TestInstallTestsFirst`.
+   The public guides agree. `TestGuidesPutTestsFirst`.
 2. A fresh install seeds the four standards, the index routes each, the links resolve, the general file names no
    language's tool, and each language file names its false green result. `TestWritingTestsStandards`,
    `TestInstallRemediationStandards`.

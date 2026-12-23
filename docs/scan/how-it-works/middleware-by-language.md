@@ -20,8 +20,8 @@ object, as in `app.use(check)`. A tie is not a call: Express runs `app.use(check
 **The result of a call:** a weakness in the returned function stands under its own entry, `(no name)` with file and line when it has no name.
 The report says there: "Registered function `limit()`, its result handed to `app`".
 
-**A line on a parameter,** as in `function init (app) { app.use(audit) }`, is saved when the project calls `init(app)` by that name and this `app`
-has a route or another saved line. The report then says "Routes: not established". Otherwise it names no line, as with `mw.init(app)`,
+**A line on a parameter,** as in `function init (app) { app.use(audit) }`, is saved when the project calls it directly by a plain name, as in `init(app)`, and this
+`app` has a route or another saved line. The report then says "Routes: not established". Otherwise it names no line, as with `mw.init(app)`,
 `require('./init')(app)` or a second function between the two. A command in `audit` is found in both cases.
 
 **Only counted:** a value that leads to no function, such as `cors()`, is counted when another line on the object is saved.

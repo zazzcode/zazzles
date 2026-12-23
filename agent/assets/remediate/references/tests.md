@@ -2,8 +2,8 @@
 
 Do this before the first dependency or runtime change. "All tests pass" proves
 something only when the tests run and cover the code that the upgrade touches.
-Write tests as `.zazzles/standards/writing-tests.md` and its file for the
-language say, where the project has them.
+Write tests as the project's indexed standards for tests say (starters
+`.zazzles/standards/writing-tests.md` and its file for the language).
 
 ## Check what is there
 
@@ -16,6 +16,10 @@ On the unchanged project, record:
 
 A command that succeeds with zero tests counts as no tests.
 
+If a suite does not run on the unchanged project, find the first failing step
+and repair the setup without changing application code. Record tests that
+already fail. Do not delete or skip them.
+
 ## Upgrade the test tool if needed
 
 Upgrade the test tool first when it does not install or run on the runtime
@@ -24,7 +28,8 @@ version that the plan moves to.
 - Change no application code in this step.
 - Run the old and the new tool against the same unchanged application. Compare
   the number of tests and each result. Explain every test that was dropped,
-  skipped or reworded.
+  skipped or reworded. If the old tool cannot run anywhere, say so and rely on
+  the next check.
 - Break the application once on purpose, in a throwaway copy. The new suite
   must fail.
 - If the new tool cannot run on the old runtime, upgrade the tool and the
@@ -45,10 +50,10 @@ shows a flaw, and turn it around in the draft that fixes the flaw.
 
 ## Deliver the tests
 
-- A few files: a commit of their own before the upgrade, in the first upgrade's
-  draft.
-- More than that: the first draft, which can be merged alone. Base the runtime
-  layer and the independent units on it.
+- A few files, and every later draft builds on the first one: a commit of their
+  own before the upgrade, in the first upgrade's draft.
+- Otherwise: the first draft, which can be merged alone. Base the runtime layer
+  and the independent units on it.
 - Every later draft must be able to run these tests, also in the hosted checks.
 - Report how tests are written and run, so the team can put the answer in
   `.zazzles/standards/project-preferences.md`.

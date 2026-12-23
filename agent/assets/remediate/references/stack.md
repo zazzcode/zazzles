@@ -20,8 +20,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
-- Put [working tests](tests.md) first when they need a draft of their own. That
-  draft is then the base for the runtime layer and the `independent` actions.
+- Put [working tests](tests.md) first. They need a draft of their own when they
+  are more than a few files or when sibling drafts follow. That draft is then
+  the base for the runtime layer and the `independent` actions.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the
   packages. Use the Audit target by default and the fallback only for a
   recorded reason.

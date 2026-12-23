@@ -7,8 +7,11 @@ repair. Read the file for the project's language too:
 general advice with the project's own choices.
 
 1. Use the project's test framework, folders, names and command. Without a
-   framework, choose the usual one for the language, and propose recording it
-   here. Do not add a second framework beside a working one.
+   framework, choose the usual one for the language, in a version that runs on
+   both the old and the new runtime, and propose recording it here. If no
+   version runs on both, start the old application on its old runtime and send
+   it requests from tests that run on a newer one. Do not add a second framework
+   beside a working one.
 2. Write and run the test on the old version first. Test what a user or caller
    can see: the status, the content of the page or response, stored data and
    refused requests. Do not test private functions or the library itself.

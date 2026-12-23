@@ -17,7 +17,8 @@
    `runtime_layer.state`: put the `runtime` layer first for `required` or
    `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
-   `independent` actions on the base revision. After a runtime change, verify the upgrade
+   `independent` actions on the base revision, or on the tests draft when there is
+   one. After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.
    Then select and resolve the dependent package changes on the new runtime; independent
    actions proceed on the base. Use the [strategy](strategy.md) and

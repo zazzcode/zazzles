@@ -77,9 +77,11 @@ For dependency-only and combined work, check runtime support before package
 selection or resolution, including when Audit reports zero package findings.
 Use the [runtime lifecycle card](references/runtimes.md) to start from
 `audit query runtime` and Audit's runtime layer, verify target pins and make a
-required end-of-life upgrade the first implementation layer. Only
-[working tests](references/tests.md) come before it. Use the Audit target by
-default and use the fallback only for a recorded reason.
+required end-of-life upgrade the first implementation layer.
+[Working tests](references/tests.md) come before it, and so does a
+[preceding compatibility slice](references/stack.md#size-review-units) when one
+is needed. No package upgrade does, except the test tool's. Use the Audit
+target by default and use the fallback only for a recorded reason.
 Capture and read Audit recommendation evidence where supported and authorized.
 Use the [recommendation evidence card](references/recommendations.md) to check
 coverage and recover missing evidence before relying on a package plan.

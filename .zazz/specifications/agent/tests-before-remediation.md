@@ -24,8 +24,9 @@ written, and the team can change them.
 | Check which tests exist, whether they run and whether a wrong value fails them; zero tests count as none | `tests.md` |
 | Upgrade the test tool before the runtime, without application changes; in the same draft when the new tool cannot run on the old runtime | `tests.md` |
 | Add missing tests on the old version, only for code that uses a package that will change | `tests.md` |
-| Working tests are the only work before a required runtime upgrade | `SKILL.md`, `dependencies.md`, `stack.md`, `runtimes.md`, `strategy.md` |
-| Tests in a draft of their own are the base of the runtime layer and the independent units | `tests.md`, `stack.md` |
+| Repair a suite that does not run today without changing application code | `tests.md` |
+| Before a required runtime upgrade come only working tests, with their tool, and a compatibility slice when one is needed | `SKILL.md`, `dependencies.md`, `stack.md`, `runtimes.md`, `strategy.md` |
+| Tests get a draft of their own when they are more than a few files or siblings follow; it is the base of the runtime layer and the independent units | `tests.md`, `stack.md`, `strategy.md`, `dependencies.md`, `runtimes.md` |
 | Tests for any repair follow the seeded standard | `behavior.md` |
 | The public guides put the tests first too | `running-a-remediation.md`, `planning-review-units.md` |
 | General rules for writing tests name no language's tool | `writing-tests.md` |
@@ -47,7 +48,10 @@ answer. An agent proposes it in its report and never fills it in.
 
 | Tool | Result |
 |---|---|
-| Node.js 24.21 test runner, no tests | exit 0 |
+| Node.js 24.21 test runner, no matching file | exit 0 |
+| Node.js 24.21 test runner, a file without a test | exit 0, reported as one passed test |
+| Node.js 10.24, 12.22 and 14.21 | have no test runner |
+| Mocha 12.0.3, a file without a test, or `.only` beside a failing test | exit 0; exit 1 with `--fail-zero --forbid-only` |
 | Vitest 5.1.2, Jest 30.5.2, no tests | exit 1; exit 0 with `passWithNoTests` |
 | Vitest 5.1.2, promise neither awaited nor returned | passes although its check fails later |
 | Jest and Vitest, `.only` beside a failing test | exit 0 locally; Vitest fails when `CI` is set |
@@ -64,7 +68,7 @@ answer. An agent proposes it in its report and never fills it in.
 3. A team's edited copy survives install, refresh, verify, rollback and remove, and a symbolic link at its path is
    refused. `TestOwnerStandardsSurviveInstallation`, `TestStandardsRejectUnsafePaths`.
 4. An upgraded target keeps its own index and is asked to review the routes. `TestPreferencesRefreshKeepsProjectIndex`
-   covers this path for every starter.
+   covers this path; the code is the same for every starter.
 
 Not proved here: that an agent follows the card. The first run to show it is a new remediation of NodeGoat, where the
 test tool must be upgraded at or before the runtime.

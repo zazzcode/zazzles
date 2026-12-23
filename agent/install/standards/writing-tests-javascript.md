@@ -5,7 +5,8 @@ on Node.js.
 
 - **Framework.** Keep the one in use, such as Jest, Vitest, Mocha or the Node.js
   test runner. Without one, use Vitest in a Vite project and otherwise the
-  Node.js test runner, which adds no dependency.
+  Node.js test runner, which adds no dependency. It needs Node.js 18 or later;
+  for an older application, follow rule 1 of the general rules.
 - **Web requests.** Start the application on a free port, or use the project's
   request test client. Close servers, timers and database connections.
 - **Browser.** Keep Playwright or Cypress if present. Add one only for behavior
@@ -13,6 +14,8 @@ on Node.js.
   browser: a package manager can skip install scripts without an error.
 - **Promises.** Await or return every one. Otherwise a test can pass before its
   check has run.
-- **False green.** The Node.js test runner succeeds with zero tests, so check
-  the count. Leave no `.only` behind, and do not use `passWithNoTests` or a task
-  runner option that continues after a failure.
+- **False green.** The Node.js test runner succeeds when no file matches, and
+  counts a file without any test as one passed test: check the test names, not
+  only the count. Run Mocha with `--fail-zero --forbid-only`. Leave no `.only`
+  behind, and do not use `passWithNoTests` or a task runner option that continues
+  after a failure.

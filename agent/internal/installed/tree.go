@@ -71,6 +71,18 @@ func (t *tree) bindInputs() error {
 	return nil
 }
 
+// bindCopies binds the local folders that the package manager copies instead of linking.
+func (t *tree) bindCopies(entries []lockEntry) error {
+	for _, e := range entries {
+		if e.folder != "" {
+			if err := t.bindFolder(path.Join(t.committed.Project.Dir, e.folder)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // bindFolder requires every committed file of an installed local folder to be unchanged.
 func (t *tree) bindFolder(dir string) error {
 	files := t.committed.Folder(dir)
@@ -168,7 +180,7 @@ func (t *tree) visit(dir string) {
 }
 
 func (t *tree) folder(dir string) error {
-	f, err := t.root.Open(dir)
+	f, err := t.root.OpenFile(dir, os.O_RDONLY|nonblock, 0)
 	if err != nil {
 		return fmt.Errorf("%s: %w", clean(dir), err)
 	}
@@ -209,14 +221,20 @@ func (t *tree) link(name string) error {
 		return nil
 	}
 	if err != nil {
-		t.reasons = append(t.reasons, clean(name)+": "+err.Error())
+		t.reasons = append(t.reasons, clean(name+": "+err.Error()))
 		return nil
 	}
 	info, err := t.root.Lstat(target)
-	if err != nil || !info.IsDir() || t.seen[target] || t.members[target] {
+	if err != nil || !info.IsDir() || t.members[target] {
 		return err
 	}
-	if !slices.Contains(strings.Split(target, "/"), "node_modules") {
+	if holdsPackages(name) && !holdsPackages(target) {
+		t.reasons = append(t.reasons, clean(name)+" links to a folder that is no node_modules")
+	}
+	if err := t.nameless(name, target); err != nil {
+		return err
+	}
+	if !slices.Contains(strings.Split(target, "/"), "node_modules") && t.found[target].Position != Own {
 		if target == "." || strings.HasPrefix(t.committed.Project.Dir+"/", target+"/") {
 			t.reasons = append(t.reasons, clean(name)+" links to a folder that holds the project")
 			return nil
@@ -282,6 +300,12 @@ func installedName(dir string) (string, bool) {
 	return name, path.Base(parent) == "node_modules" && !strings.HasPrefix(name, ".") && (name[0] != '@' || strings.Contains(name, "/"))
 }
 
+// holdsPackages tells a node_modules folder, or a scope in one, by its path.
+func holdsPackages(dir string) bool {
+	_, ok := installedName(path.Join(dir, "x"))
+	return ok
+}
+
 // folderName is the last part of a path, with the scope when it has one.
 func folderName(dir string) string {
 	if scope := path.Base(path.Dir(dir)); strings.HasPrefix(scope, "@") {
@@ -292,7 +316,7 @@ func folderName(dir string) string {
 
 // add records the package in dir. A folder of its own is a package even without a manifest.
 func (t *tree) add(dir, position string) error {
-	if _, ok := t.found[dir]; ok {
+	if p, ok := t.found[dir]; ok && (p.Position == Own || position == Inside) {
 		return nil
 	}
 	folder, inModules := installedName(dir)
@@ -311,25 +335,46 @@ func (t *tree) add(dir, position string) error {
 	default:
 		p.Name, p.Version = name, version
 	}
-	if len(t.found) >= entryLimit {
-		return fmt.Errorf("the install has more than %d packages", entryLimit)
+	if err := t.record(dir, p); err != nil {
+		return err
 	}
-	t.found[dir] = p
 	if position == Own && t.ownFolder(dir) {
 		t.own[p.Name] = append(t.own[p.Name], p)
 	}
 	return nil
 }
 
+func (t *tree) record(at string, p Package) error {
+	if len(t.found) >= entryLimit {
+		return fmt.Errorf("the install has more than %d packages", entryLimit)
+	}
+	t.found[at] = p
+	return nil
+}
+
+// nameless records a link in node_modules to a folder elsewhere that does not say its name: the
+// application loads it under the link's name.
+func (t *tree) nameless(link, target string) error {
+	folder, own := installedName(link)
+	if _, named := installedName(target); !own || named || !yarnlock.ValidName(folder) {
+		return nil
+	}
+	if name, _, err := readManifest(t.read(path.Join(target, "package.json"), manifestLimit)); err == nil && yarnlock.ValidName(name) {
+		return nil
+	}
+	return t.record(link, Package{Name: folder, Path: clean(link), Position: Own})
+}
+
 // ownFolder tells a package's own folder from a copy inside another package: its node_modules is
-// the project's, a member's or one in pnpm's virtual store.
+// the project's, a member's or one in the project's virtual store of pnpm. A local folder or a
+// member is no lockfile package of pnpm.
 func (t *tree) ownFolder(dir string) bool {
 	index := strings.LastIndex("/"+dir, "/node_modules/")
 	if index < 0 {
-		return true // an installed local folder
+		return false
 	}
 	holder := path.Clean(strings.TrimPrefix(("/" + dir)[:index], "/"))
-	return t.members[holder] || path.Base(path.Dir(holder)) == ".pnpm"
+	return t.members[holder] || path.Dir(holder) == path.Join(t.committed.Project.Dir, "node_modules/.pnpm")
 }
 
 var versionText = regexp.MustCompile(`^[0-9][0-9A-Za-z.+-]{0,255}$`)

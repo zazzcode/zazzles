@@ -3,12 +3,16 @@ package installed
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
 
 // A checkout is a commit with files, and then what an install adds. A value that starts with
@@ -166,8 +170,10 @@ func TestNPMInstall(t *testing.T) {
 }
 
 // pnpmCommit and pnpmInstall follow a real install with pnpm 11.25.0.
-func pnpmCommit(t *testing.T) checkout {
-	return commit(t, "pnpm:.", map[string]string{
+func pnpmCommit(t *testing.T) checkout { return commit(t, "pnpm:.", pnpmFiles()) }
+
+func pnpmFiles() map[string]string {
+	return map[string]string{
 		"package.json":            `{"name":"app","dependencies":{"other":"file:./local","nested":"1.0.0"},"devDependencies":{"carrier":"1.0.0"}}`,
 		"packages/x/package.json": `{"name":"x","dependencies":{"leaf":"2.1.0"}}`,
 		"pnpm-workspace.yaml":     "packages:\n  - packages/*\n",
@@ -230,7 +236,7 @@ snapshots:
 
   other@file:local: {}
 `,
-	})
+	}
 }
 
 func pnpmInstall() map[string]string {
@@ -381,5 +387,238 @@ func TestHostileManifests(t *testing.T) {
 	data, err := json.Marshal(l)
 	if err != nil || strings.Contains(string(data), `\u001b`) {
 		t.Fatalf("control characters in the list: %v", err)
+	}
+}
+
+// A small npm project: files are committed, install is what is on disk after it.
+func npmList(t *testing.T, packages string, files, install map[string]string) List {
+	t.Helper()
+	c := commit(t, "npm:.", merge(map[string]string{
+		"package.json":      `{"name":"app","workspaces":["packages/*"]}`,
+		"package-lock.json": `{"name":"app","lockfileVersion":3,"packages":{"":{"name":"app"},` + packages + `}}`,
+	}, files))
+	c.write(t, merge(map[string]string{"node_modules/.package-lock.json": "{}"}, install))
+	return c.list(t)
+}
+
+func merge(all ...map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, m := range all {
+		maps.Copy(out, m)
+	}
+	return out
+}
+
+// npm marks what the project itself bundles as inBundle too, and installs it from the lockfile.
+func TestBundledByTheProjectIsCompared(t *testing.T) {
+	l := npmList(t, `"node_modules/leaf":{"version":"2.0.0","inBundle":true},
+		"node_modules/x":{"resolved":"packages/x","link":true},
+		"packages/x":{"version":"1.0.0","bundleDependencies":["leaf"]},
+		"packages/x/node_modules/leaf":{"version":"2.1.0","inBundle":true}`,
+		map[string]string{"packages/x/package.json": pkg("x", "1.0.0")},
+		map[string]string{"node_modules/x": "->../packages/x", "node_modules/leaf/package.json": pkg("leaf", "1.5.0")})
+	reasons := strings.Join(l.Reasons, "\n")
+	if l.Complete || !strings.Contains(reasons, "node_modules/leaf holds leaf@1.5.0") || !strings.Contains(reasons, "leaf@2.1.0 is in the lockfile") {
+		t.Fatalf("complete %t, reasons %v", l.Complete, l.Reasons)
+	}
+}
+
+// npm marks a package that a development and an optional package need as devOptional.
+func TestDevOptionalIsRequired(t *testing.T) {
+	l := npmList(t, `"node_modules/opt":{"version":"1.0.0","optional":true},"node_modules/y":{"version":"1.0.0","devOptional":true}`, nil, nil)
+	if want := []string{"y@1.0.0 is in the lockfile, is not optional and is not installed"}; l.Complete || !slices.Equal(l.Reasons, want) {
+		t.Fatalf("complete %t, reasons %v", l.Complete, l.Reasons)
+	}
+}
+
+func TestCopiesOfAMissingBundlerAreNotInstalled(t *testing.T) {
+	l := npmList(t, `"node_modules/mac":{"version":"1.0.0","optional":true,"bundleDependencies":["mid"]},
+		"node_modules/mac/node_modules/mid":{"version":"1.0.0","optional":true,"inBundle":true},
+		"node_modules/mac/node_modules/leaf":{"version":"1.5.0","optional":true,"inBundle":true},
+		"node_modules/here":{"version":"1.0.0","bundleDependencies":["gone"]},
+		"node_modules/here/node_modules/gone":{"version":"1.0.0","inBundle":true}`,
+		nil, map[string]string{"node_modules/here/package.json": pkg("here", "1.0.0")})
+	var names []string
+	for _, m := range l.NotInstalled {
+		names = append(names, m.Name+"@"+m.Version)
+	}
+	if !l.Complete || !slices.Equal(names, []string{"mac@1.0.0", "leaf@1.5.0", "mid@1.0.0"}) {
+		t.Errorf("complete %t, not installed %v", l.Complete, names)
+	}
+	if want := []Difference{{"node_modules/here/node_modules/gone", "gone@1.0.0", ""}}; !slices.Equal(l.LockDiffers, want) {
+		t.Errorf("differences %+v", l.LockDiffers)
+	}
+}
+
+func TestLockTextIsCleaned(t *testing.T) {
+	l := npmList(t, `"node_modules/a":{"name":"a\u001b\u202e","version":"1\u001b","optional":true,"bundleDependencies":["b\u001b"]}`, nil,
+		map[string]string{"node_modules/file": "", "node_modules/l\x1bk": "->file/sub"})
+	data, err := json.Marshal(l)
+	if err != nil || strings.Contains(string(data), `\u001b`) || strings.Contains(string(data), "\u202e") {
+		t.Fatalf("control characters in the list: %s %v", data, err)
+	}
+}
+
+func TestLinkToANamelessFolder(t *testing.T) {
+	l := npmList(t, `"node_modules/leaf":{"resolved":"forks/one","link":true},"forks/one":{}`,
+		map[string]string{"forks/one/package.json": `{"main":"a.js"}`},
+		map[string]string{
+			"node_modules/leaf":              "->../forks/one",
+			"node_modules/uses/lib/main.js":  "",
+			"node_modules/inner":             "->uses/lib",
+			"node_modules/uses/package.json": pkg("uses", "1.0.0"),
+		})
+	if !l.Complete {
+		t.Errorf("incomplete: %v", l.Reasons)
+	}
+	l.has(t, "leaf", "", "node_modules/leaf", Own)
+	l.has(t, "one", "", "forks/one", Own)
+	l.has(t, "inner", "", "node_modules/inner", Own)
+}
+
+func TestLinkedNodeModules(t *testing.T) {
+	l := npmList(t, `"node_modules/uses":{"version":"1.0.0"}`, nil, map[string]string{
+		"node_modules/uses/package.json":  pkg("uses", "1.0.0"),
+		"node_modules/uses/lib/leaf/a.js": "",
+		"node_modules/uses/node_modules":  "->lib",
+		"node_modules/@s":                 "->uses/lib",
+	})
+	for _, name := range []string{"node_modules/uses/node_modules", "node_modules/@s"} {
+		if l.Complete || !slices.Contains(l.Reasons, name+" links to a folder that is no node_modules") {
+			t.Errorf("complete %t, reasons %v", l.Complete, l.Reasons)
+		}
+	}
+}
+
+// Whichever way leads there first, a linked folder inside another one is an installed folder.
+func TestLinkIntoALinkedFolder(t *testing.T) {
+	l := npmList(t, `"node_modules/a":{"resolved":"local","link":true},"local":{"name":"a","version":"1.0.0"},
+		"packages/x":{},"packages/z":{},"packages/x/node_modules/b":{"resolved":"local/sub","link":true},"local/sub":{"name":"b","version":"1.0.0"}`,
+		map[string]string{"local/package.json": pkg("a", "1.0.0"), "local/sub/package.json": pkg("b", "1.0.0"), "packages/x/package.json": `{"name":"x"}`, "packages/z/package.json": `{"name":"z"}`},
+		map[string]string{"node_modules/a": "->../local", "packages/x/node_modules/b": "->../../../local/sub", "packages/z/node_modules/a": "->../../../local"})
+	if !l.Complete {
+		t.Errorf("incomplete: %v", l.Reasons)
+	}
+	l.has(t, "b", "1.0.0", "local/sub", Own)
+}
+
+func TestErrorIsCleaned(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root can read every folder")
+	}
+	c := npmCommit(t)
+	c.write(t, map[string]string{"node_modules/a\x1b/index.js": ""})
+	closed := filepath.Join(c.dir, "node_modules/a\x1b")
+	if err := os.Chmod(closed, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0700) })
+	if _, err := c.read(); err == nil || strings.Contains(err.Error(), "\x1b") {
+		t.Fatalf("error %q", err)
+	}
+}
+
+// A package is optional only when the lockfile says so for each of its peer variants.
+func TestPNPMOptional(t *testing.T) {
+	entries, err := readPNPM([]byte("lockfileVersion: '9.0'\npackages:\n  a@1.0.0: {}\n  b@1.0.0: {}\n  c@1.0.0: {}\n" +
+		"snapshots:\n  a@1.0.0(p@1.0.0): {optional: true}\n  a@1.0.0(p@2.0.0): {}\n  a@1.0.0(p@3.0.0): {optional: true}\n  b@1.0.0(p@1.0.0): {optional: true}\n"))
+	if err != nil || len(entries) != 3 || entries[0].optional || !entries[1].optional || entries[2].optional {
+		t.Fatalf("entries %+v, error %v", entries, err)
+	}
+}
+
+// Nothing else stands in for a missing package of pnpm.
+func TestPNPMStandIns(t *testing.T) {
+	const store = "node_modules/.pnpm/"
+	for name, tc := range map[string]struct {
+		files, install map[string]string
+		gone, reason   string
+	}{
+		"a virtual store inside a package": {
+			install: map[string]string{store + "nested@1.0.0/node_modules/nested/.pnpm/carrier@1.0.0/node_modules/carrier/package.json": pkg("carrier", "1.0.0")},
+			gone:    "carrier@1.0.0", reason: "carrier@1.0.0 is in the lockfile",
+		},
+		"a linked local folder": {
+			files:   map[string]string{"fork/package.json": pkg("carrier", "1.0.0")},
+			install: map[string]string{"packages/x/node_modules/carrier": "->../../../fork"},
+			gone:    "carrier@1.0.0", reason: "carrier@1.0.0 is in the lockfile",
+		},
+		"a member": {
+			files: map[string]string{"packages/x/package.json": `{"name":"carrier","version":"1.0.0","dependencies":{"leaf":"2.1.0"}}`},
+			gone:  "carrier@1.0.0", reason: "carrier@1.0.0 is in the lockfile",
+		},
+		"another version, for a local folder": {
+			files: map[string]string{"local/package.json": pkg("leaf", "1.0.0")},
+			gone:  "other@file+local", reason: "leaf@ is in the lockfile",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			lock := pnpmFiles()["pnpm-lock.yaml"]
+			if strings.HasPrefix(tc.gone, "other") {
+				lock = strings.ReplaceAll(lock, "other@file:local", "leaf@file:local")
+			}
+			c := commit(t, "pnpm:.", merge(pnpmFiles(), tc.files, map[string]string{"pnpm-lock.yaml": lock}))
+			install := merge(pnpmInstall(), tc.install)
+			maps.DeleteFunc(install, func(file, _ string) bool { return strings.HasPrefix(file, store+tc.gone+"/") })
+			c.write(t, install)
+			if l := c.list(t); l.Complete || !strings.Contains(strings.Join(l.Reasons, "\n"), tc.reason) {
+				t.Fatalf("complete %t, reasons %v", l.Complete, l.Reasons)
+			}
+		})
+	}
+}
+
+// pnpm copies a file: folder, and npm does with install-links.
+func TestChangedFolderThatWasCopied(t *testing.T) {
+	c := pnpmCommit(t)
+	c.write(t, pnpmInstall())
+	c.write(t, map[string]string{"local/package.json": pkg("other", "2.0.0")})
+	if l, err := c.read(); err == nil || !strings.Contains(err.Error(), "local/package.json in the checkout is not the committed one") {
+		t.Errorf("pnpm: complete %t, error %v", l.Complete, err)
+	}
+	c = commit(t, "npm:.", map[string]string{
+		"package.json": `{"name":"app"}`, "local/package.json": pkg("other", "1.0.0"),
+		"package-lock.json": `{"lockfileVersion":3,"packages":{"":{},"node_modules/other":{"version":"1.0.0","resolved":"file:local"}}}`,
+	})
+	c.write(t, map[string]string{"node_modules/other/package.json": pkg("other", "1.0.0")})
+	if l := c.list(t); !l.Complete {
+		t.Errorf("npm: %v", l.Reasons)
+	}
+	c.write(t, map[string]string{"local/package.json": pkg("other", "2.0.0")})
+	if l, err := c.read(); err == nil {
+		t.Errorf("npm: accepted, complete %t", l.Complete)
+	}
+}
+
+// Of a workspace member only the manifest is bound: a build may write its source folder.
+func TestMemberSourceIsNotBound(t *testing.T) {
+	l := npmList(t, `"node_modules/x":{"resolved":"packages/x","link":true},"packages/x":{}`,
+		map[string]string{"packages/x/package.json": `{"name":"x"}`, "packages/x/built.js": "old"},
+		map[string]string{"packages/x/built.js": "new", "node_modules/x": "->../packages/x"})
+	if !l.Complete {
+		t.Fatalf("reasons %v", l.Reasons)
+	}
+}
+
+// A folder can become a named pipe after it was listed.
+func TestPipeInPlaceOfAFolder(t *testing.T) {
+	dir := t.TempDir()
+	if out, err := exec.Command("mkfifo", filepath.Join(dir, "pipe")).CombinedOutput(); err != nil {
+		t.Fatalf("mkfifo: %v %s", err, out)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	done := make(chan error, 1)
+	go func() { done <- newTree(root, intake.Committed{}).folder("pipe") }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("a pipe was read as a folder")
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("the read waits for ever")
 	}
 }

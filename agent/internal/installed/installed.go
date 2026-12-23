@@ -102,11 +102,15 @@ func Read(repository, revision, checkout string, statement Statement) (List, err
 	}
 	defer root.Close()
 	t := newTree(root, committed)
-	if err := t.bindInputs(); err != nil {
-		return List{}, err
+	err = t.bindInputs()
+	if err == nil {
+		err = t.bindCopies(entries)
 	}
-	if err := t.walk(); err != nil {
-		return List{}, err
+	if err == nil {
+		err = t.walk()
+	}
+	if err != nil {
+		return List{}, errors.New(clean(err.Error()))
 	}
 	list := List{
 		Schema: schema, Revision: revision, Project: p.ID, LockSHA256: p.ExpectedLockSHA256, Declared: statement,
@@ -123,23 +127,25 @@ func Read(repository, revision, checkout string, statement Statement) (List, err
 
 // compare holds the lockfile against the disk.
 func (l *List) compare(t *tree, entries []lockEntry) {
+	missing := map[string]bool{}
 	for _, e := range entries {
 		disk, found := t.find(e)
 		switch locked := e.name + "@" + e.version; {
-		case !found && e.inBundle:
+		case !found && e.bundler != "" && !missing[e.bundler]:
 			l.LockDiffers = append(l.LockDiffers, Difference{Path: clean(e.location), Locked: locked})
 		case !found:
+			missing[e.location] = true
 			l.NotInstalled = append(l.NotInstalled, Missing{e.name, e.version, e.optional, e.bundles})
 			if !e.optional {
-				l.Reasons = append(l.Reasons, clean(locked)+" is in the lockfile, is not optional and is not installed")
+				l.Reasons = append(l.Reasons, locked+" is in the lockfile, is not optional and is not installed")
 			} else if len(e.bundles) != 0 {
-				l.NotCovered = append(l.NotCovered, "what "+clean(locked)+" carries: it declares bundled dependencies and is not installed")
+				l.NotCovered = append(l.NotCovered, "what "+locked+" carries: it declares bundled dependencies and is not installed")
 			}
 		case disk.Name != e.name || e.version != "" && disk.Version != e.version:
 			d := Difference{disk.Path, locked, disk.Name + "@" + disk.Version}
 			l.LockDiffers = append(l.LockDiffers, d)
-			if !e.inBundle {
-				l.Reasons = append(l.Reasons, fmt.Sprintf("%s holds %s, but the lockfile says %s", d.Path, d.Disk, clean(locked)))
+			if e.bundler == "" {
+				l.Reasons = append(l.Reasons, fmt.Sprintf("%s holds %s, but the lockfile says %s", d.Path, d.Disk, locked))
 			}
 		}
 	}
@@ -159,7 +165,8 @@ func (t *tree) packages() []Package {
 }
 
 // find returns the package on disk that a lockfile entry stands for. An npm entry has one place.
-// A pnpm entry has a folder of its own; a copy inside another package does not count.
+// A pnpm entry has a folder of its own: no other entry can have it, and a copy inside another
+// package does not count.
 func (t *tree) find(e lockEntry) (Package, bool) {
 	if e.location != "" {
 		real, err := t.resolve(path.Join(t.committed.Project.Dir, e.location))
@@ -169,8 +176,9 @@ func (t *tree) find(e lockEntry) (Package, bool) {
 		p, ok := t.found[real]
 		return p, ok
 	}
-	for _, p := range t.own[e.name] {
+	for i, p := range t.own[e.name] {
 		if e.version == "" || p.Version == e.version {
+			t.own[e.name] = slices.Delete(t.own[e.name], i, i+1)
 			return p, true
 		}
 	}

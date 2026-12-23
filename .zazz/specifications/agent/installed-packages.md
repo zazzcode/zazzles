@@ -53,14 +53,16 @@ folder that is installed must equal the committed ones, or the command fails.
    bundled packages, and pnpm's `.pnpm`. Of a member only its manifest and its `node_modules` are read. A local folder that
    is installed and is no member is read whole.
 2. A link is followed only inside `CHECKOUT`, and each real directory is read once. A link out of it is not followed and makes
-   the list incomplete.
+   the list incomplete, as does a link from a `node_modules` or scope folder to a folder that is none.
 3. An entry has name, version, path and position. Position `installed` is a folder `node_modules/NAME` or
    `node_modules/@SCOPE/NAME`, a member or an installed local folder; `inside` is any other folder with a `package.json`. The
    name comes from the manifest, so an alias is listed under its real name.
 4. At position `installed`, a folder without a manifest or whose manifest has no name is an entry with the folder's name and no
-   version. At position `inside`, a manifest without a name, such as `{"type":"module"}`, is no package. A manifest that cannot
-   be read is an entry with the folder's name and no version. A manifest is read as npm reads it: a byte order mark is skipped,
-   keys are matched exactly and the last of two equal keys counts.
+   version. A link `node_modules/NAME` to a folder elsewhere whose manifest gives no name is an entry with the link's name and
+   no version, because the application loads the folder under it. At position `inside`, a manifest without a name, such as
+   `{"type":"module"}`, is no package. A manifest that cannot be read is an entry with the folder's name and no version. A
+   manifest is read as npm reads it: a byte order mark is skipped, keys are matched exactly and the last of two equal keys
+   counts.
 5. All reads go through a handle on `CHECKOUT`, also when a link changes during the walk. Only regular files are opened. A name
    or version that is not valid for npm is not copied; the entry then has the folder's name and no version. Paths are cleaned
    of control characters.
@@ -69,20 +71,22 @@ folder that is installed must equal the committed ones, or the command fails.
 
 ### 3.3 Complete
 
-`complete` is true only when no link leaves `CHECKOUT` and the install matches the lockfile. Supported are npm lockfiles 2 and 3
+`complete` is true only when every link is as in 3.2 and the install matches the lockfile. Supported are npm lockfiles 2 and 3
 and pnpm lockfile 9. Others, and Yarn, are refused.
 
 - **npm:** each lockfile entry under `node_modules` is on disk at its path with its name and version. A link is compared with its
   target.
 - **pnpm:** each lockfile package is on disk with its name and version in a folder of its own, `.pnpm/*/node_modules/NAME` or a
   hoisted `node_modules/NAME`. A copy inside another package does not count, so a hoisted layout that nests a second
-  version is incomplete.
+  version is incomplete. Each lockfile package needs a folder of its own.
 - A field that the lockfile does not have is not compared.
 - An entry that is not on disk is listed in `not_installed`. It is allowed only when the lockfile marks it optional. A missing
-  development package, as after `--omit=dev`, makes the list incomplete.
+  development package, as after `--omit=dev`, makes the list incomplete; npm's mark `devOptional` is one of these.
 - An entry with another name or version on disk makes the list incomplete. The exception is npm's entries inside a package
-  that declares bundled dependencies, because the lockfile can be wrong there. The disk counts; the difference is listed in
-  `lock_differs`.
+  that declares bundled dependencies, because the lockfile can be wrong there. The disk counts; the difference, also
+  a copy that is gone, is listed in `lock_differs`. When the bundling package itself is not on disk, its copies are in
+  `not_installed`. The project, its members and local folders are no such packages: npm installs what they bundle from the
+  lockfile.
 
 `reasons` says in words what made the list incomplete.
 

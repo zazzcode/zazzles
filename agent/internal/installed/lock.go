@@ -13,10 +13,12 @@ import (
 )
 
 // lockEntry is one package that the lockfile installs. location is npm's place for it; pnpm has
-// none. An empty version is not compared.
+// none. An empty version is not compared. bundler is the outermost package around the entry that
+// declares bundled dependencies. folder is the committed folder that the package is made from.
 type lockEntry struct {
 	name, version, location string
-	optional, inBundle      bool
+	bundler, folder         string
+	optional                bool
 	bundles                 []string
 }
 
@@ -32,9 +34,9 @@ func readLock(manager string, raw []byte) ([]lockEntry, error) {
 
 func readNPM(raw []byte) ([]lockEntry, error) {
 	type entry struct {
-		Name, Version, Resolved               string
-		Link, Optional, DevOptional, InBundle bool
-		BundleDependencies                    json.RawMessage
+		Name, Version, Resolved string
+		Link, Optional          bool
+		BundleDependencies      json.RawMessage
 	}
 	var lock struct {
 		LockfileVersion int
@@ -53,7 +55,7 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 		if !ok {
 			continue
 		}
-		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional || p.DevOptional, inBundle: p.InBundle}
+		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional}
 		if p.Name != "" {
 			e.name = p.Name
 		}
@@ -65,12 +67,23 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 				e.name = target.Name
 			}
 		}
-		e.bundles = bundled(p.BundleDependencies)
-		for !e.inBundle && parent != "" {
-			e.inBundle = len(bundled(lock.Packages[parent].BundleDependencies)) != 0
-			parent, _, _ = nodelocal.Installation(parent)
+		if folder, copied := strings.CutPrefix(p.Resolved, "file:"); copied {
+			e.folder = folder
 		}
-		out = append(out, e)
+		e.bundles = bundled(p.BundleDependencies)
+		// npm installs what the project, a member or a local folder bundles from the lockfile, so
+		// only a bundler in node_modules counts. npm's own inBundle does not make that difference.
+		for {
+			up, _, ok := nodelocal.Installation(parent)
+			if !ok {
+				break
+			}
+			if len(bundled(lock.Packages[parent].BundleDependencies)) != 0 {
+				e.bundler = parent
+			}
+			parent = up
+		}
+		out = append(out, e.clean())
 	}
 	return out, nil
 }
@@ -79,8 +92,11 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 	var lock struct {
 		Version  string `yaml:"lockfileVersion"`
 		Packages map[string]struct {
-			Version string    `yaml:"version"`
-			Bundled yaml.Node `yaml:"bundledDependencies"`
+			Version    string    `yaml:"version"`
+			Bundled    yaml.Node `yaml:"bundledDependencies"`
+			Resolution struct {
+				Directory string `yaml:"directory"`
+			} `yaml:"resolution"`
 		} `yaml:"packages"`
 		Snapshots map[string]struct {
 			Optional bool `yaml:"optional"`
@@ -92,10 +108,11 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 	if lock.Version != "9.0" {
 		return nil, errors.New("only pnpm-lock.yaml version 9.0 can be compared with an install")
 	}
-	needed := map[string]bool{}
+	optional := map[string]bool{}
 	for key, snapshot := range lock.Snapshots {
 		key, _, _ = strings.Cut(key, "(")
-		needed[key] = needed[key] || !snapshot.Optional
+		other, seen := optional[key]
+		optional[key] = snapshot.Optional && (other || !seen)
 	}
 	var out []lockEntry
 	for _, key := range slices.Sorted(maps.Keys(lock.Packages)) {
@@ -105,7 +122,7 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 		if index <= 0 {
 			return nil, fmt.Errorf("pnpm-lock.yaml has an unsupported package key %q", clean(key))
 		}
-		e := lockEntry{name: key[:index], version: key[index+1:], optional: !needed[key]}
+		e := lockEntry{name: key[:index], version: key[index+1:], folder: p.Resolution.Directory, optional: optional[key]}
 		if strings.ContainsAny(e.version, ":/") {
 			// A folder, archive or Git source: pnpm may write the version beside it.
 			e.version = p.Version
@@ -116,9 +133,18 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 			data, _ := json.Marshal(value)
 			e.bundles = bundled(data)
 		}
-		out = append(out, e)
+		out = append(out, e.clean())
 	}
 	return out, nil
+}
+
+// clean makes the text that reaches the list safe.
+func (e lockEntry) clean() lockEntry {
+	e.name, e.version = clean(e.name), clean(e.version)
+	for i, name := range e.bundles {
+		e.bundles[i] = clean(name)
+	}
+	return e
 }
 
 // bundled reads the names of a bundledDependencies field, "*" when it bundles without naming.

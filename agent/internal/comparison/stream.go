@@ -106,8 +106,7 @@ type detailRow struct {
 		Present bool   `json:"present"`
 		Value   string `json:"value"`
 		Units   []struct {
-			ID      string `json:"id"`
-			Version string `json:"version"`
+			ID string `json:"id"`
 		} `json:"units"`
 	} `json:"before"`
 	After struct {

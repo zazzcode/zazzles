@@ -629,9 +629,15 @@ installed versions. The association stays undecided when:
 
 - the changed capture is incomplete for the project, or the two captures are
   not bound to one baseline or used a different detector
-- the range or an installed version cannot be read, or a copy is a prerelease,
-  a link or comes from a Git or file source
+- the advisory has no range, the range or an installed version cannot be read,
+  or a copy is a prerelease
+- a copy is a workspace member or another directory of the project, comes from
+  a Git, file or URL source instead of a registry, or is bundled in another
+  package according to `pnpm-lock.yaml`
 - a copy is in the range, even if the advisory is no longer reported
+
+A copy bundled inside another package is not visible when the lockfile does not
+mention it; `yarn.lock` never does.
 
 `comparison` keeps Audit's own answer and its holds, so an `observed_zero` can
 stand beside `target_inconclusive` holds. `trials`, `compare` and the signed

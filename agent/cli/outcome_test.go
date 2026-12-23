@@ -257,6 +257,8 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 		copies[location] = entry
 		return copies
 	}
+	linked := with("node_modules/other", `{"resolved":"vendor/leaf","link":true}`)
+	linked["vendor/leaf"] = version("1.5.0")
 	tests := []struct {
 		name            string
 		affected        string
@@ -272,6 +274,8 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 		{name: "unreadable range", affected: "<2.0.0 || newest", after: fixed, state: "inconclusive"},
 		{name: "prerelease copy", affected: "<2.0.0", after: with(hostB, version("2.0.0-rc.1")), state: "inconclusive"},
 		{name: "copy without a version", affected: "<2.0.0", after: with(hostB, `{"resolved":"git+https://example.invalid/leaf.git"}`), state: "inconclusive"},
+		{name: "copy from a Git host's archive", affected: "<2.0.0", after: with(hostB, `{"version":"2.1.0","resolved":"https://codeload.github.com/acme/leaf/tar.gz/0123456789012345678901234567890123456789"}`), state: "inconclusive"},
+		{name: "directory linked under another name", affected: "<2.0.0", after: linked, state: "inconclusive"},
 		{name: "incomplete dependency graph", affected: "<2.0.0", after: fixed, extra: `,"lost":"*"`, state: "refused"},
 	}
 	for _, tt := range tests {

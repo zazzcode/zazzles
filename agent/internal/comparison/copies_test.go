@@ -13,7 +13,7 @@ import (
 const unpairedRow = `{"kind":"advisory","id":"r-1","project":{"dir":".","ecosystem":"npm"},"outcome":"inconclusive","match_basis":"ambiguous",
 	"subject":"leaf","reasons":["ambiguous_lineage"],"objective_keys":["copy|npm:.|c-1|GHSA-a","copy|npm:.|c-2|GHSA-a"],
 	"advisory":{"key":"GHSA-a@npm/leaf","before":{"ids":["GHSA-a"]},"after":null},
-	"before":{"present":true,"units":[{"id":"c-1","version":"1.0.0"},{"id":"c-2","version":"1.0.1"}]},
+	"before":{"present":true,"units":[{"id":"c-1"},{"id":"c-2"}]},
 	"after":{"present":true,"affected":[],"units":[{"id":"c-3","name":"leaf","version":"2.0.0"},{"id":"c-4","name":"leaf","version":"2.1.0"},{"id":"c-5","name":"leaf","version":"2.1.0"}]}}`
 
 // copiesCase is a comparison whose one row is settled; each test case takes one thing away.
@@ -85,14 +85,18 @@ func TestSeveralCopiesStayUndecided(t *testing.T) {
 		"no range": func(c *copiesCase) {
 			c.findings = `{"projects":[{"dir":".","ecosystem":"npm","libraries":[{"name":"leaf","advisories":[{"ids":["GHSA-a"]}]}]}]}`
 		},
+		"fix versions and no range": func(c *copiesCase) {
+			c.findings = `{"projects":[{"dir":".","ecosystem":"npm","libraries":[{"name":"leaf","advisories":[{"ids":["GHSA-a"],"fix_versions":["1.5.0"]}]}]}]}`
+		},
 		"a second range of the advisory under a linked ID": func(c *copiesCase) {
 			c.findings = `{"projects":[{"dir":".","ecosystem":"npm","libraries":[{"name":"leaf","advisories":[{"ids":["CVE-1"],"affected":">=2.0.0 <2.0.5"},{"ids":["GHSA-a","CVE-1"],"affected":"<2.0.0"}]}]}]}`
 		},
-		"findings that cannot be read": func(c *copiesCase) { c.findings = `{` },
-		"version that cannot be read":  func(c *copiesCase) { c.installed.Versions["npm:."]["leaf"] = []string{"2.0.0", "2.1.0", "latest"} },
-		"prerelease copy":              func(c *copiesCase) { c.installed.Versions["npm:."]["leaf"] = []string{"2.0.0", "2.1.0", "3.0.0-rc.1"} },
-		"copy without a version":       func(c *copiesCase) { c.installed.Unread["npm:."]["leaf"] = true },
-		"package missing in the lock":  func(c *copiesCase) { delete(c.installed.Versions["npm:."], "leaf") },
+		"findings that cannot be read":  func(c *copiesCase) { c.findings = `{` },
+		"version that cannot be read":   func(c *copiesCase) { c.installed.Versions["npm:."]["leaf"] = []string{"2.0.0", "2.1.0", "latest"} },
+		"prerelease copy":               func(c *copiesCase) { c.installed.Versions["npm:."]["leaf"] = []string{"2.0.0", "2.1.0", "3.0.0-rc.1"} },
+		"copy without a version":        func(c *copiesCase) { c.installed.Unread["npm:."]["leaf"] = true },
+		"copies the lock does not name": func(c *copiesCase) { c.installed.Unread["npm:."]["*"] = true },
+		"package missing in the lock":   func(c *copiesCase) { delete(c.installed.Versions["npm:."], "leaf") },
 		"audited copy missing in the lock": func(c *copiesCase) {
 			c.installed.Versions["npm:."]["leaf"] = []string{"2.0.0"}
 		},

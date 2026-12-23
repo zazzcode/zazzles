@@ -23,6 +23,10 @@ func TestLockVersionsNameUnreadEntries(t *testing.T) {
 		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{"resolved":"vendor/p","link":true},"node_modules/q":{"version":"1"}}}`},
 		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{},"node_modules/q":{"version":"1"}}}`},
 		{"npm", `{"packages":{"node_modules/p":{"version":"1","resolved":"https://registry.npmjs.org/p/-/p-1.tgz"},"node_modules/y/node_modules/p":{"version":"1","resolved":"git+ssh://git@host/p.git#abc"},"node_modules/q":{"version":"1"}}}`},
+		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/other":{"resolved":"vendor/p","link":true},"vendor/p":{"version":"1"},"node_modules/q":{"version":"1"}}}`},
+		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/other":{"resolved":"vendor/x","link":true},"vendor/x":{"name":"p","version":"1"},"node_modules/q":{"version":"1"}}}`},
+		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{"version":"1","resolved":"https://codeload.github.com/acme/p/tar.gz/abc"},"node_modules/q":{"version":"1","resolved":"https://npm.example.com/q/-/q-1.tgz"}}}`},
+		{"pnpm", "packages:\n  p@1: {}\n  q@1:\n    bundledDependencies:\n      - p\n"},
 		{"pnpm", "packages:\n  p@1: {}\n  'p@git+ssh://git@host/p': {}\n  q@1: {}\n"},
 	} {
 		v, unread, err := lockVersions(tc.manager, []byte(tc.lock))
@@ -62,5 +66,39 @@ func TestLockVersionsYarn(t *testing.T) {
 	}
 	if _, _, err := lockVersions("yarn", []byte("not a lockfile\n")); err == nil {
 		t.Fatal("an unreadable yarn.lock gave versions")
+	}
+}
+
+// pnpm writes true when a package bundles all its dependencies, and then names none of them.
+func TestLockVersionsUnnamedBundledPackages(t *testing.T) {
+	for value, want := range map[string]bool{"true": true, "false": false, "[]": false} {
+		_, unread, err := lockVersions("pnpm", []byte("packages:\n  q@1:\n    bundledDependencies: "+value+"\n"))
+		if err != nil || unread[AnyPackage] != want {
+			t.Errorf("%s: unread %v, %v", value, unread, err)
+		}
+	}
+}
+
+// A workspace member or a local directory is a copy of the package its own manifest names. pnpm
+// and Yarn 1 write no member name in the lockfile, and Yarn only the name a directory is linked
+// under.
+func TestLocalPackagesComeFromTheirManifests(t *testing.T) {
+	s := &committedSnapshot{objects: map[string]gitTreeObject{}, blobs: map[string]committedBlob{}}
+	for dir, name := range map[string]string{"app": "root", "app/packages/a": "member", "app/vendor/x": "vendored"} {
+		s.objects[dir+"/package.json"] = gitTreeObject{kind: "blob", id: name}
+		s.blobs[name] = committedBlob{data: []byte(`{"name":"` + name + `"}`)}
+	}
+	yarn := "# yarn lockfile v1\n\n\n\"other@file:./vendor/x\":\n  version \"1.0.0\"\n"
+	for _, tc := range []struct {
+		manager, lock string
+		want          []string
+	}{
+		{"pnpm", "", []string{"member"}},
+		{"yarn", yarn, []string{"member", "vendored"}},
+	} {
+		got := s.localPackages(Project{Dir: "app", Ecosystem: tc.manager, Members: []string{".", "packages/a"}}, []byte(tc.lock))
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.manager, got, tc.want)
+		}
 	}
 }

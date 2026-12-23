@@ -18,10 +18,14 @@ type Versions map[string]map[string][]string
 // Locked is what the committed lockfiles say is installed.
 type Locked struct {
 	Versions Versions
-	// Unread names, by project, each package with a locked entry whose release Versions does not
-	// show: a link, a Git or file source, or an entry without a version.
+	// Unread names, by project, each package with a copy whose release Versions does not show:
+	// a directory of the project, a Git, file or URL source, an entry without a version, or a
+	// copy that ships inside another package. AnyPackage stands for every package.
 	Unread map[string]map[string]bool
 }
+
+// AnyPackage is the Unread name for copies the lockfile announces without naming them.
+const AnyPackage = "*"
 
 // BoundVersions uses the same immutable Git snapshot as the input check.
 func BoundVersions(repo string, req Request, base string) (Locked, error) {
@@ -39,13 +43,44 @@ func BoundVersions(repo string, req Request, base string) (Locked, error) {
 		if err != nil {
 			return Locked{}, fmt.Errorf("%s: %w", p.ID, err)
 		}
+		for _, name := range s.localPackages(p, b.data) {
+			unread[name] = true
+		}
 		locked.Versions[p.ID], locked.Unread[p.ID] = versions, unread
 	}
 	return locked, nil
 }
 
-// lockVersions returns the locked versions of each package and the packages with an entry that
-// that does not show its release there.
+// localPackages reads the package names of the workspace members and of Yarn's local
+// directories from their committed manifests. pnpm and Yarn 1 write no such name in the
+// lockfile, and Yarn writes only the name the directory is linked under.
+func (s *committedSnapshot) localPackages(p Project, lock []byte) []string {
+	dirs := slices.DeleteFunc(slices.Clone(p.Members), func(dir string) bool { return dir == "." })
+	if p.Ecosystem == "yarn" {
+		if parsed, err := yarnlock.Read(lock); err == nil {
+			for _, e := range parsed.Entries {
+				if e.Kind == yarnlock.Local {
+					dirs = append(dirs, e.Path)
+				}
+			}
+		}
+	}
+	var names []string
+	for _, dir := range dirs {
+		object, ok := s.objects[path.Join(p.Dir, dir, "package.json")]
+		if !ok || object.kind != "blob" {
+			continue
+		}
+		var manifest struct{ Name string }
+		if b, err := s.blob(object.id, largeLimit); err == nil && json.Unmarshal(b.data, &manifest) == nil && manifest.Name != "" {
+			names = append(names, manifest.Name)
+		}
+	}
+	return names
+}
+
+// lockVersions returns the locked versions of each package, and the packages with an entry that
+// does not show its release there.
 func lockVersions(manager string, raw []byte) (map[string][]string, map[string]bool, error) {
 	versions, unread := map[string][]string{}, map[string]bool{}
 	switch manager {
@@ -63,6 +98,10 @@ func lockVersions(manager string, raw []byte) (map[string][]string, map[string]b
 			const prefix = "node_modules/"
 			index := strings.LastIndex(location, prefix)
 			if index < 0 || index > 0 && location[index-1] != '/' {
+				// A directory of the project, which a link may install under another name.
+				if location != "" {
+					unread[directoryPackage(location, p.Name)] = true
+				}
 				continue
 			}
 			name := p.Name
@@ -73,8 +112,8 @@ func lockVersions(manager string, raw []byte) (map[string][]string, map[string]b
 				unread[name] = true
 				continue
 			}
-			if scheme, _, ok := strings.Cut(p.Resolved, ":"); ok && scheme != "http" && scheme != "https" {
-				// A Git or file source names its own version, which need not be the release's.
+			if p.Resolved != "" && !yarnlock.RegistryTarball(name, p.Version, p.Resolved) {
+				// Any other source names its own version, which need not be the release's.
 				unread[name] = true
 			}
 			versions[name] = append(versions[name], p.Version)
@@ -84,7 +123,10 @@ func lockVersions(manager string, raw []byte) (map[string][]string, map[string]b
 		if err := yaml.Unmarshal(raw, &lock); err != nil {
 			return nil, nil, err
 		}
-		for spec := range lock.Packages {
+		for spec, entry := range lock.Packages {
+			for _, name := range bundledPackages(entry) {
+				unread[name] = true
+			}
 			index := strings.LastIndexByte(spec, '@')
 			if index <= 0 || index == len(spec)-1 {
 				continue
@@ -118,4 +160,37 @@ func lockVersions(manager string, raw []byte) (map[string][]string, map[string]b
 		versions[name] = slices.Compact(all)
 	}
 	return versions, unread, nil
+}
+
+// directoryPackage names the package of a directory entry in package-lock.json. npm leaves the
+// name out when it equals the directory's.
+func directoryPackage(location, name string) string {
+	if name != "" {
+		return name
+	}
+	if scope := path.Base(path.Dir(location)); strings.HasPrefix(scope, "@") {
+		return scope + "/" + path.Base(location)
+	}
+	return path.Base(location)
+}
+
+// bundledPackages lists the packages that a pnpm entry says ship inside its archive. pnpm locks
+// no version for them.
+func bundledPackages(entry yaml.Node) []string {
+	var fields struct {
+		Bundled yaml.Node `yaml:"bundledDependencies"`
+	}
+	if entry.Decode(&fields) != nil {
+		return []string{AnyPackage}
+	}
+	var all bool
+	var names []string
+	switch {
+	case fields.Bundled.IsZero() || fields.Bundled.Decode(&all) == nil && !all:
+		return nil
+	case fields.Bundled.Decode(&names) == nil:
+		return names
+	default:
+		return []string{AnyPackage}
+	}
 }

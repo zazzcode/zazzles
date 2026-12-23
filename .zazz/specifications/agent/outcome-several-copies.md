@@ -26,8 +26,11 @@ An inconclusive row is settled only when all of these hold:
    discovery is complete, and detection is comparable between the captures. The two captures are bound to one baseline.
 3. The changed capture does not report the advisory for the package, and the advisory's identity is not in doubt.
 4. Every version of the package in the changed lock lies outside every range the baseline saved for the advisory, by the
-   rules Audit uses for a single matched copy. A range or version that cannot be read, a prerelease, a link and a copy from
-   a Git or file source leave the row open.
+   matcher Audit uses for a single matched copy. An advisory without a range leaves the row open, also when it lists fix
+   versions; so do a range or version that cannot be read and a prerelease.
+5. The changed lock shows the release of every copy. These leave the row open: a directory of the project whose package has
+   that name, under whatever name it is linked, workspace members included; a copy from a Git, file or URL source that is no
+   registry tarball; and a copy that pnpm says is bundled in another package.
 
 An association is cleared when every row that names it is settled. A missing advisory alone never clears one.
 
@@ -46,12 +49,12 @@ An association is cleared when every row that names it is settled. A missing adv
 |---|---|---|
 | 1 | Two copies before and three after, none affected: both associations cleared with the reason, state `observed_zero` | `TestOutcomeClearsSeveralCopiesWhenNoneIsAffected/none_affected` |
 | 2 | One of the three is still affected, reported or not: not cleared | The same test, `one_still_reported` and `one_in_the_range_but_not_reported` |
-| 3 | Unreadable range or version, a prerelease, a copy without a release: undecided | The same test, and `TestSeveralCopiesStayUndecided` |
+| 3 | Unreadable or missing range, unreadable version, a prerelease, a copy without a proven release: undecided | The same test, `TestSeveralCopiesStayUndecided`, `TestLockVersionsNameUnreadEntries`, `TestLockVersionsUnnamedBundledPackages` and `TestLocalPackagesComeFromTheirManifests` |
 | 4 | Incomplete capture or a missing scope: undecided, or the command refuses the capture | Both tests |
 | 5 | The comparison and its receipt do not change | `TestOutcomeClearsSeveralCopiesWhenNoneIsAffected`, `TestSeveralCopiesStayOutOfTheReceipt` |
 | 6 | The user guide says when the rule applies and what it leaves open | [Running a remediation](../../../docs/agent/running-a-remediation.md#report-observed-dependency-changes) |
 
-One pull request, about 14 counted files, on `stage`.
+One pull request, about 17 counted files, on `stage`.
 
 ## 6. Out of scope
 
@@ -59,3 +62,5 @@ One pull request, about 14 counted files, on `stage`.
 - One removed copy and one new copy under another parent: Audit cannot tell whether the copy moved, and it is not a case of
   several copies.
 - Python and PHP projects, which `outcome` does not take.
+- A copy bundled inside another package that the lockfile does not mention. `yarn.lock` never does, and pnpm names only the
+  packages a dependency declares as bundled. Audit does not see such a copy either, before or after.

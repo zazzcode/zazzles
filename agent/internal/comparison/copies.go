@@ -26,9 +26,8 @@ type CopiesClear struct {
 
 // predicate is what one saved advisory says is affected.
 type predicate struct {
-	IDs         []string `json:"ids"`
-	Affected    string   `json:"affected"`
-	FixVersions []string `json:"fix_versions"`
+	IDs      []string `json:"ids"`
+	Affected string   `json:"affected"`
 }
 
 // undecided keeps the rows Audit left inconclusive and what is needed to judge their copies.
@@ -164,7 +163,8 @@ func (r Result) SeveralCopiesCleared(after intake.Locked) (clears []CopiesClear,
 func (u undecided) settles(row detailRow, after intake.Locked) ([]string, bool) {
 	project := projectKey(row.Project.Dir, row.Project.Ecosystem)
 	installed := after.Versions[project][row.Subject]
-	if !u.bound || u.held[""] || u.held[project] || !unpairedCopies(row) || len(installed) == 0 || after.Unread[project][row.Subject] {
+	if !u.bound || u.held[""] || u.held[project] || !unpairedCopies(row) || len(installed) == 0 ||
+		after.Unread[project][row.Subject] || after.Unread[project][intake.AnyPackage] {
 		return nil, false
 	}
 	// The changed capture must not report the advisory for the package under any of its names.
@@ -178,25 +178,17 @@ func (u undecided) settles(row detailRow, after intake.Locked) ([]string, bool) 
 		}
 	}
 	predicates := sameAdvisory(u.predicates[project+"|"+row.Subject], row.Advisory.Before.IDs)
-	from := row.targetVersions()
-	if len(predicates) == 0 || len(from) == 0 {
+	if len(predicates) == 0 {
 		return nil, false
 	}
 	var ranges []string
 	for _, p := range predicates {
 		for _, version := range installed {
-			for _, affected := range from {
-				outside, readable := auditcli.OutsideAdvisoryRange(row.Project.Ecosystem, p.Affected, p.FixVersions, affected, version)
-				if !readable || !outside {
-					return nil, false
-				}
+			if outside, readable := auditcli.OutsideAdvisoryRange(row.Project.Ecosystem, p.Affected, version); !readable || !outside {
+				return nil, false
 			}
 		}
-		if p.Affected != "" {
-			ranges = append(ranges, p.Affected)
-		} else {
-			ranges = append(ranges, "fixed in "+strings.Join(p.FixVersions, ", "))
-		}
+		ranges = append(ranges, p.Affected)
 	}
 	return ranges, true
 }
@@ -208,20 +200,6 @@ func unpairedCopies(row detailRow) bool {
 		!slices.ContainsFunc(row.Reasons, func(reason string) bool {
 			return reason != "ambiguous_lineage" && reason != "ambiguous_replacement"
 		}) && len(row.Before.Units) != 0 && len(row.After.Units) != 0 && len(row.Before.Units)+len(row.After.Units) > 2
-}
-
-// targetVersions lists the baseline versions of the copies the row's keys name.
-func (r detailRow) targetVersions() []string {
-	var versions []string
-	for _, unit := range r.Before.Units {
-		if slices.ContainsFunc(r.Keys, func(key string) bool {
-			fields := strings.Split(key, "|")
-			return len(fields) == 4 && fields[2] == unit.ID
-		}) {
-			versions = append(versions, unit.Version)
-		}
-	}
-	return sortedUnique(versions)
 }
 
 // sameAdvisory selects every saved entry of one advisory. One advisory can be saved more than

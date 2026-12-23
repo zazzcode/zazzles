@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -126,10 +127,10 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 		settled               bool
 	}{
 		{"complete", "2.1.0", "<=2.10.1", []string{"BIT-example-2025-1", "CVE-2025-0001"}, []string{"CVE-2025-0001"}, true},
-		{"no tool range", "2.1.0", "", nil, nil, true},
+		{"tool range missing", "2.1.0", "", nil, nil, false},
 		{"tool range holds the target", "2.1.0", "<=3.0.0", nil, nil, false},
 		{"tool range unreadable", "2.1.0", "unknown", nil, nil, false},
-		{"OSV leaves the installed version out", "2.11.0", "", nil, nil, false},
+		{"OSV leaves the installed version out", "2.11.0", "<=2.12.0", nil, nil, false},
 		{"alias not read", "2.1.0", "<=2.10.1", []string{"CVE-2025-0001"}, nil, false},
 		{"alias Audit cannot look up", "2.1.0", "<=2.10.1", []string{"MAL-2025-1"}, nil, false},
 	} {
@@ -170,6 +171,7 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 		{"2.15.0-beta.1", []string{"<=2.10.1"}, true},
 		{"2.15.0-beta.1", []string{"<=1.0.0 || >=2.0.0 <=3.0.0"}, false},
 		{"2.15.0-beta.1", []string{"<2.15.0"}, false},
+		{"2.10.1+build.1", []string{"<=2.9.0"}, false},
 	} {
 		if fix := settle(tc.target, tc.ranges...); (len(fix.Unresolved) == 0) != tc.settled || (len(fix.AboveLastAffected) == 1) != tc.settled {
 			t.Errorf("target %s, tool ranges %q: fix %+v", tc.target, tc.ranges, fix)
@@ -190,6 +192,52 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 		if got := toolRangeAdmits(versionPolicy("python"), model.Advisory{PythonFix: &tc.evidence}, tc.target); got != tc.admits {
 			t.Errorf("target %s, tool evidence %+v: admits %t, want %t", tc.target, tc.evidence, got, tc.admits)
 		}
+	}
+	// Only pip-audit has no range to give.
+	for source, admits := range map[string]bool{"pip-audit": true, "osv-scanner": false} {
+		if got := toolRangeAdmits(versionPolicy("python"), model.Advisory{Source: source}, "2.15.0"); got != admits {
+			t.Errorf("%s without a range: admits %t, want %t", source, got, admits)
+		}
+	}
+}
+
+// A later enrich reads OSV-Scanner's ranges from the raw evidence, because findings.json does not
+// hold them. Without that evidence the advisory stays undecided.
+func TestEnrichKeepsToolRange(t *testing.T) {
+	const cve, pysec = "CVE-2025-45768", "PYSEC-2025-183"
+	setenv(t, "PATH", t.TempDir())
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		if id := path.Base(req.URL.Path); id == cve || id == pysec {
+			return releaseReply(get(t, "../testdata/enrich/osv/"+id+".json"))
+		}
+		return noAdvisoryLookup(req)
+	})
+	vulnerability := func(id, end string) string {
+		return `{"id":"` + id + `","affected":[{"package":{"ecosystem":"PyPI","name":"pyjwt"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}` + end + `]}]}]}`
+	}
+	for end, settled := range map[string]bool{"": false, `,{"last_affected":"2.10.1"}`: true} {
+		dir := t.TempDir()
+		target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
+		put(t, filepath.Join(target, "uv.lock"), []byte("version = 1\n\n[[package]]\nname = \"pyjwt\"\nversion = \"2.1.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n"))
+		put(t, filepath.Join(target, "osv-scanner.toml"), []byte("# config\n"))
+		pythonTool(t, "osv-scanner", "2.7.1", "", []byte(`{"results":[{"source":{"path":"uv.lock","type":"lockfile"},"packages":[{"package":{"name":"pyjwt","version":"2.1.0","ecosystem":"PyPI"},"vulnerabilities":[`+
+			vulnerability("PYSEC-2026-4141", `,{"fixed":"2.15.0"}`)+`,`+vulnerability(pysec, end)+`]}]}]}`), 1)
+		check := func(step string, want bool) {
+			t.Helper()
+			if fix := findings(t, out).Projects[0].Libraries[0].Fix; fix.Target != "2.15.0" || (len(fix.Unresolved) == 0) != want || (len(fix.AboveLastAffected) == 1) != want {
+				t.Errorf("tool range end %q, %s: fix %+v", end, step, fix)
+			}
+		}
+		expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--no-input")
+		check("run", settled)
+		expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
+		check("enrich", settled)
+		if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
+			t.Fatal(err)
+		}
+		expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
+		check("enrich without raw evidence", false)
 	}
 }
 

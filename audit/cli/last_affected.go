@@ -7,6 +7,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 // everyAliasRead returns the advisory's OSV entries for the package when the record of every
@@ -26,14 +27,15 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 	return entries
 }
 
-// toolRangeAdmits reports whether the audit tool's own range, when it gave one, leaves version out.
+// toolRangeAdmits reports whether the audit tool's own range leaves version out. Only pip-audit
+// gives no range; when the range of another tool is missing here, it could still hold version.
 func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version string) bool {
 	if a.PythonFix != nil && a.PythonFix.Holds(version) {
 		return false // Also when other parts of the evidence, such as commits, are unreadable.
 	}
 	affected := a.Affected
 	if affected == "" {
-		return true
+		return a.PythonFix != nil || a.Source == run.PipAudit
 	}
 	if policy.NPM && !policy.Stable(version) {
 		// npm audit orders a prerelease within a range, while a plain match leaves it out unless
@@ -61,6 +63,8 @@ func settleLastAffected(f *model.Findings) {
 				continue
 			}
 			original := l.Fix
+			// Build metadata and a Python local label do not put a release above its own version.
+			target, _, _ := strings.Cut(l.Fix.Target, "+")
 			open := []string{}
 			var above []model.LastAffected
 			for _, id := range l.Fix.Unresolved {
@@ -71,8 +75,8 @@ func settleLastAffected(f *model.Findings) {
 					}
 					// npm gives each range of an advisory its own record with the same ID.
 					last = ""
-					if toolRangeAdmits(policy, a, l.Fix.Target) {
-						last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, *l, a), l.Fix.Target)
+					if toolRangeAdmits(policy, a, target) {
+						last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, *l, a), target)
 					}
 					if last == "" {
 						break

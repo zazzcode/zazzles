@@ -64,6 +64,10 @@ func TestReadAliases(t *testing.T) {
 			}
 		})
 	}
+	// The tool can name a malware record that the preferred record does not list.
+	if _, readable := AliasIDs(cve, []string{cve, "MAL-2025-1"}, nil); readable {
+		t.Fatal("the tool's MAL record counts as read")
+	}
 	// An offline run whose cache lacks the alias adds nothing.
 	store := openTestStore(t, t.TempDir(), time.Now, time.Hour)
 	client := newClient("dev", "", roundTripFunc(func(req *http.Request) (*http.Response, error) {

@@ -925,13 +925,16 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
 
 - When the OSV record of an advisory names no fixed release for the installed version, Audit reads the record of
   every alias and adds its entries for the package. Each added entry names its record. If one lookup fails, or an
-  alias is withdrawn or has an ID that Audit cannot look up, none is added and the advisory stays undecided. Bitnami
-  (`BIT-`) records name only Bitnami packages and are not read. Other advisories cost no further request.
+  alias is withdrawn or has an ID that Audit cannot look up (also a `MAL-` ID that only the tool names), none is
+  added and the advisory stays undecided. Bitnami (`BIT-`) records name only Bitnami packages and are not read.
+  Other advisories cost no further request.
 - An advisory without a fixed release leaves `fix.unresolved` when the target is outside every range of every
   record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
   says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
 - The advisory stays undecided when no range of the entries holds the installed version that the audit tool reports,
   or when a range of the tool holds the target. Prereleases are ordered within the tool's range, as npm audit does.
+  Only pip-audit gives no range; for another tool a missing range also leaves the advisory undecided. A later
+  `audit enrich` reads the ranges of OSV-Scanner from the raw evidence.
 - `audit compare` uses the same entries when the audit tool of a Python project gives neither a range nor a fixed
   release above the installed version. The tools of the other ecosystems already report a range with its end.
 - A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
@@ -940,4 +943,5 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
 **Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records),
 `TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
 `TestReadAliases` (which records are read), `TestSettleLastAffectedEvidence` (evidence that contradicts the tool),
+`TestEnrichKeepsToolRange` (OSV-Scanner's range in a later enrich),
 `TestOSVRangesHold` (lists of versions) and `TestComparePythonRange` (when the comparison uses the OSV range).

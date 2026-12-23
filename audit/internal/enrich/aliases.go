@@ -30,10 +30,11 @@ func lookupOSV(ctx context.Context, cache *Cache, ids []string, found map[string
 }
 
 // AliasIDs lists the IDs, other than the record's own, that name an OSV record. It returns false
-// when the record has an alias that Audit cannot look up. OSV publishes no Packagist (PKSA)
-// records, and a Bitnami (BIT) record names only Bitnami packages.
+// when the record or the audit tool names an alias that Audit cannot look up. OSV publishes no
+// Packagist (PKSA) records, and a Bitnami (BIT) record names only Bitnami packages.
 func AliasIDs(record string, toolIDs, aliases []string) ([]string, bool) {
-	if slices.ContainsFunc(aliases, func(id string) bool { return !osvID(id) && !strings.HasPrefix(id, "BIT-") }) {
+	if slices.ContainsFunc(aliases, func(id string) bool { return !osvID(id) && !strings.HasPrefix(id, "BIT-") }) ||
+		slices.ContainsFunc(toolIDs, func(id string) bool { return strings.HasPrefix(id, "MAL-") }) {
 		return nil, false
 	}
 	return slices.DeleteFunc(distinct(slices.Concat(toolIDs, aliases)), func(id string) bool {

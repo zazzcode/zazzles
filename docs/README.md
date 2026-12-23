@@ -63,8 +63,8 @@ The tools also work independently.
   the complete run folder, including the manifest.
 - [Interpret results](scan/interpreting-results.md) explains what each result means.
   [Glossary](scan/glossary.md) explains the labels in a report.
-- [How Code Scan works](scan/how-it-works.md) covers entries in each framework, functions that nobody
-  calls, the decision model's questions and the limits of a scan.
+- [How Code Scan works](scan/how-it-works.md) follows one finding from start to end. Its
+  [topic pages](scan/how-it-works.md#topics) give the strengths and limits of each part, from routes and middleware to the decision model.
 - The [saved evidence workflow](agent/code-scan-evidence.md) lets a coding agent inspect each caller,
   compare rescans and prepare evidence for an independent review.
 - [Detection capabilities](scan/detection-capabilities.md) lists what is found in which language and

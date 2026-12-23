@@ -251,7 +251,7 @@ supported literal conditions; raw HTML concatenation is associated with its actu
 An unrelated unknown template-content value does not erase an established raw-output witness, while
 unknown transformations or relevant guards still prevent protection claims. Runtime registration data,
 mutation, unknown wrappers, unresolved callbacks and reached limits remain explicit gaps. See the
-[Python subset and limits](../python-support.md#finite-generated-http-routes).
+[Python subset and limits](../how-it-works/entries.md#python-generated-routes).
 
 ## Symfony
 

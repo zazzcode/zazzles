@@ -38,43 +38,8 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
-A closure that only registers routes is the body of a group, not the handler of a route, also when none of its
-routes is found because their targets are names in text or arrays:
-`$routes->scope('/', function ($r) { $r->connect('/a', ['controller' => 'Articles']); })` gives no route `ANY /`.
-This is asked only when the call that gets the closure names no HTTP verb and no route (`get`, `'GET /a'`,
-`route`, `any`, `match`, `addRoute`): such a call is always a route. The closure is a group body when every
-statement of its body is one chain of calls on one of its own parameters, with nothing done with the result, and
-one of these calls hands over a path with a slash and after it an array, a text that is no path, or a closure
-that is a group body itself. Each call is made by a plain name, and each argument is a fixed value: a text
-without a variable in it, a number, `true`, `false`, `null`, an array of these, a constant or class name, a class
-constant, these joined or negated, a value the closure took with `use`, or a closure whose own `use` takes only
-such values; a text with a variable is fixed only when the variable is such a value. Any other statement, and
-any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`, `yield`, an arrow function), makes it a
-handler: an assignment, a condition, a loop, a `return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
-field, a class, a variable it takes over with `use`). The dangerous calls of a closure handed over in a group body
-are found under the function.
-
-Limits of this rule:
-
-- A handler is taken for a group body, and its dangerous calls are then found under the function and not under
-  the route, when the call that gets it names no verb the reader can read and no route (a verb given by a
-  constant, `$app->map([Request::METHOD_GET], '/a', ...)`, counts as none) and its body is made only of calls on its own
-  parameters, one of them with a path and after it an array or a text that is no path:
-  `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`. The parameter can be any
-  object the closure gets, such as a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`) or a validator,
-  and the call around it can be a function or `new`. Inside a group, such a handler makes the group a group too,
-  so neither gives a route. A value the closure took with `use` may stand whole in the
-  arguments (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }` is taken for a group body). One
-  more statement of another kind (`$id = $req->id;`, `exec(...)`, `return`) or an argument that is no fixed value
-  keeps the route.
-- A group body stays the handler of a route `ANY <path>` when it is an arrow function, when its routes have no
-  slash before the path or a path or target that is built (`'/' . $name`), when it holds any other statement (a
-  kept result `$x = $r->connect(...)`, a condition, a loop, `more_routes($r);`), when an argument in it is no fixed
-  value (`new Csrf([...])`, `self::T`, a heredoc, a cast, `$this`), when it registers on something
-  that is no parameter of its own (the object of the call around it taken over with `use ($app)`, `$this`, a field
-  such as `$this->router` or `$app->router`, a class), when its only registration is a group whose call has no
-  path (`$r->resources('articles', function ($r) { ... })`), or when the call around it names a route
-  (`$app->route('/v1', function ($r) { ... })`).
+A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
+[a closure that only registers routes](how-it-works/entries.md#php-route-groups).
 
 A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
 route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash
@@ -90,7 +55,7 @@ record of such a route what it is asked about a [function without a route](#func
 the values that the dangerous call receives. It sees the name and the source of the handler, the registration as the
 line that hands it over, and that the scanner took it for a route only by that form. A method is named with its class
 (`PingCtl::show`); a function written in the call has no name. With `outside` the record keeps its status, with
-`cannot_tell` it is Review. The record shows the registration only ([Limits](#limits)), so `operator` and
+`cannot_tell` it is Review. The record shows the registration only ([why](how-it-works/following-values.md#routes-known-by-their-form)), so `operator` and
 `project_code_only` do not close the record: an injection stays in Review.
 
 ### Functions without a route
@@ -138,43 +103,13 @@ stop. Such a function that is not read is a gap `work_limit`: past the bound it 
 were left out; when a scan reads one entry file, the gap is at the function and counts the calls where flows stopped.
 A failure in one function is a gap `php_analysis_failed`, and the scan goes on.
 
-**Found under the function instead of the route:** `Route::resource`, `Route::controller(...)->group(...)`,
-routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML files or comments outside Symfony.
-
-**Not found:**
-
-- A field that only a setter fills, or that the constructor of a subclass fills for a method of the base class.
-- A public field of a class that extends no class of a package, and a field that the base class of a package makes
-  (`class Job extends Model`, then `$this->dir`).
-- An object in the constructor of a class that the project does not make: `__construct(private Video $v)`, then `$this->v->path`.
-- Data that a service gives, such as `$this->queue->pop()`, and the arguments of a command line (`$argv`).
-- Functions of a file with a syntax error.
-- A function that only a function of a package calls, without a mark, an argument or a base class of that package.
-- Functions beyond the bound of work in a large library: the gap `work_limit` names how many.
+What is found under the function instead of the route, and what is not found:
+[other entries, PHP](how-it-works/other-entries.md#php).
 
 ### Registered functions
 
-The saved file lists each line that hands a function of the project to other code under
-`shared_code.registrations`, with the object it is handed to and the entries tied to it
-([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
-and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
-
-- **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
-  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes.
-- **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`.
-- **An inline function**, `$app->add(function ($req, $next) { ... })`.
-- **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
-  or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
-  tied to no entry: it is saved, but no route list shows it.
-
-A row is tied to the entries that have the line as their own, such as the routes of a marked
-controller, and else to the entries registered on the same object. A tie is not a call: it says
-that the function is registered beside the routes, not that it runs for them. A variable bound to a
-closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
-that names no definition, such as a parameter or an array element, is counted on the object
-(`unresolved_values`), not saved. `$app->mount('/reports', Reports::class)` is no entry today, so
-the rows beside it are tied to `function` entries or to none
-([issue 271](https://github.com/zazzcode/zazzles/issues/271)).
+The saved file lists each line that hands a function of the project to other code, such as `$app->add([Auth::class, 'check'])`. What is saved
+in PHP, and what it does not say: [middleware and shared code, PHP](how-it-works/middleware-and-shared-code.md#php).
 
 ## What is checked
 
@@ -252,39 +187,22 @@ Laravel's `e()` is not read as escaping yet, so such output stays in Review.
 
 ## How values are followed
 
-Values are followed through assignments, string building, conditions, `switch`, loops, `die` and
-`exit`, helper functions with global variables, constants, and `include` and `require` with a path
-that the source fixes.
-
-**Classes.** A class is found by its namespace and `use` lines, when exactly one declaration has the
-name. Otherwise `php_class_unresolved` gives the reason. `new C(...)`, `$obj->m()`, `$this->m()`,
-`self::`, `static::` and `parent::` are followed through traits and up to 4 parent classes, and
-properties are tracked. A class or property name that is chosen at run time is not followed.
-
-**Stored values.** A read of a column is linked to the writes of the same column. The link shows
-that the value can flow there, not that a row exists or which request came first. A write whose
-values do not match its column list is not linked. A value with no known writer stays in Review, and
-one that only the server generates is no request value.
+Values, classes and stored values are followed as described in [following values, PHP](how-it-works/following-values.md#php).
 
 ## Limits
 
-- **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
-  other lines that hand the handler over: a queue, a pool or a second registration. With
-  `$app->get('/ping', [PingCtl::class, 'show'])` beside `$queue->consume('jobs', [PingCtl::class, 'show'])`, the
-  model sees the route and not the queue. So an answer that nobody outside sets the values does not close such a
-  record; it stays in Review ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
-- Not followed completely: loops, references, functions called by a variable name, calls through an
-  interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
-  mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never
-  counts as protection.
-- Helper calls are followed to depth 4 and 256 calls per entry, includes to depth 8. A source file
-  can have 2 MiB and a value 64 paths. [Limits for Symfony](symfony-support.md#bounds)
-- A function without a route follows 24 helpers, and all such functions of a scan share 2,000 steps
-  ([Functions without a route](#functions-without-a-route)). An argument of a constructor that
-  nothing gives has the gap `php_argument_unresolved`; in a Symfony project the gap is
-  `symfony_argument_unresolved`.
-- **Scan time grows with optional conditions.** A file that adds 22 optional filters to one query
-  scans in seconds; 26 take one to two minutes, and each further one multiplies the time.
+Each limit is explained on the page that describes the mechanism:
+
+- A record of a route known by its form shows its registration only ([following values](how-it-works/following-values.md#routes-known-by-their-form)).
+- A closure that only registers routes can be taken for a handler, and the other way round ([entries](how-it-works/entries.md#php-route-groups)).
+- Loops, references, calls by a variable name or through an interface, and includes with a path that is not fixed are not followed completely
+  ([following values](how-it-works/following-values.md#php)).
+- Some routes are found under their function, and some calls are not found ([other entries](how-it-works/other-entries.md#php)).
+- Helpers, includes, file size and functions without a route have fixed bounds ([limits by
+  language](how-it-works/bounds-and-gaps.md#limits-by-language)).
+- Scan time grows with optional conditions ([code that takes long](how-it-works/bounds-and-gaps.md#slow-code)).
+- Middleware is not linked to the routes that it runs for ([middleware](how-it-works/middleware-and-shared-code.md#limits-and-nuances)).
+- Settings written in code are mostly not read ([settings](how-it-works/settings-and-configuration.md#limits-and-nuances)).
 
 References: [mysqli](https://www.php.net/manual/en/book.mysqli.php) ·
 [PDO](https://www.php.net/manual/en/book.pdo.php) ·

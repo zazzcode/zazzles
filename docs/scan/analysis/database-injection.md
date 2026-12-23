@@ -439,7 +439,7 @@ Generated Python handlers can now retain source-derived registry selection, capt
 local callback arguments and helper-returned SQLite connection/cursor provenance. A callback call by
 itself is not value flow: the report includes the captured input and actual cursor/SQL-slot witnesses.
 Unresolved or mutated registry/callback bindings remain gaps; schema setup and constant SELECT text
-are not request-derived SQL findings. See the [bounded Python subset](../python-support.md#finite-generated-http-routes).
+are not request-derived SQL findings. See the [bounded Python subset](../how-it-works/entries.md#python-generated-routes).
 
 ## PHP adapter
 

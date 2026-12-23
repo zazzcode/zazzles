@@ -879,7 +879,7 @@ kind `router_handover`: the first such call, in file order and then source order
 
 A call that gets one such object alone gives no field: `new http.Server(app)`, `console.log(router)`,
 and `plugins.register(router)` of a package that holds the application
-([known limit](analysis/node-inputs.md#values-of-a-route)). A mount that the scanner reads, a call that
+([known limit](how-it-works/entries.md#a-path-that-can-lack-a-prefix)). A mount that the scanner reads, a call that
 it reads as a route, and a call of a function of the project that only uses its parameter as the
 object of a member access do not count. Routes that a function of the project writes on its parameter
 get the field of the router that the call passes, and the routes of a router mounted on a router with

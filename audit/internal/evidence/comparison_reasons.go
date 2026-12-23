@@ -23,6 +23,7 @@ var (
 	needUnitStatus  = need{"unit_status", "Resolve the copy's unknown reason"}
 	needEnvironment = need{"environment_capture", "Capture runtime and platform on both sides"}
 	needRuntimeStep = need{"runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"}
+	needDiscovery   = need{"complete_discovery", "Make every directory of the target readable, and audit each state again"}
 	needSecondStep  = need{"second_step_clear", "Inspect the advisory in the immediate comparison"}
 	needProvider    = need{"provider_evidence", "Inspect the providing package"}
 	needAlias       = need{"alias_evidence", "Inspect the linked advisory IDs"}
@@ -61,6 +62,7 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonFirstStepPackages:            needRuntimeStep,
 	compare.ReasonFirstStepAdvisories:          needRuntimeStep,
 	compare.ReasonSecondStepNotCleared:         needSecondStep,
+	compare.ReasonDiscoveryIncomplete:          needDiscovery,
 	compare.ReasonReplacedOrProvided:           needProvider,
 	compare.ReasonAliasConflict:                needAlias,
 	compare.ReasonIdentityAmbiguous:            needAlias,
@@ -88,7 +90,7 @@ var otherReasons = []string{
 	compare.ReasonCaptureAbsentBefore, compare.ReasonCaptureAbsentAfter, compare.ReasonLineageConflict,
 	compare.ReasonBaselineRevisionDiffers, compare.ReasonInputsChangedPrefix, compare.ReasonRootUnobservedPrefix,
 	compare.ReasonWeakProvenance, compare.ReasonProjectAbsentBefore, compare.ReasonProjectAbsentAfter,
-	compare.ReasonLockRoleChanged, compare.ReasonNoProjectOnBothSides, compare.ReasonDiscoveryIncomplete,
+	compare.ReasonLockRoleChanged, compare.ReasonNoProjectOnBothSides,
 	compare.ReasonInconclusiveRows, compare.ReasonLegacyEvidence, compare.ReasonIncomparable, compare.ReasonCopyProofRequired,
 	compare.ReasonTargetRowsDisagree, compare.ReasonTargetInconclusive, compare.ReasonMemberAttribution,
 	compare.ReasonSelectedUnresolved, compare.ReasonObjectiveInconclusive, compare.ReasonResidualAffectedUnits,

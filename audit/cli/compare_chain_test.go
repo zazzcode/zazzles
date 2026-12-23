@@ -279,6 +279,63 @@ func TestComparisonChainRuntimeStepBranch(t *testing.T) {
 	}
 }
 
+// TestComparisonChainRuntimeStepDiscovery: a state whose search for projects missed a part keeps
+// the clear when the run names that part, and the comparison says so. When it cannot name the part,
+// the row stays undecided.
+func TestComparisonChainRuntimeStepDiscovery(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	memberLock := func(target string) {
+		put(t, filepath.Join(target, "package.json"), []byte(`{"name":"web","private":true,"workspaces":["web"]}`))
+		put(t, filepath.Join(target, "package-lock.json"), []byte(`{"name":"web","lockfileVersion":3,"packages":{}}`))
+		put(t, filepath.Join(target, "web", "package.json"), []byte(`{"name":"member"}`))
+		put(t, filepath.Join(target, "web", "package-lock.json"), []byte(`{"name":"member","lockfileVersion":3,"packages":{}}`))
+	}
+	unreadable := func(target string) {
+		dir := filepath.Join(target, "closed")
+		if err := os.Mkdir(dir, 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+		if _, err := os.ReadDir(dir); err == nil {
+			t.Skip("this user can read every directory")
+		}
+	}
+	var whole func(string)
+	bundle := func(t *testing.T, side, php string, prodExit int, edit func(string)) string {
+		if edit == nil {
+			return composerBundleIn(t, "all", side, php, 1, prodExit, true)
+		}
+		return composerBundleEdited(t, "all", side, php, 1, prodExit, true, 3, edit)
+	}
+	for _, tc := range []struct {
+		name                  string
+		before, parent, after func(string)
+		cleared               int
+	}{
+		{"named in the middle", whole, memberLock, whole, 1},
+		{"not named in the baseline", unreadable, whole, whole, 0},
+		{"not named in the middle", whole, unreadable, whole, 0},
+		{"not named in the final state", whole, whole, unreadable, 0},
+		{"one part named and one not", whole, func(target string) { memberLock(target); unreadable(target) }, whole, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := bundle(t, "before", "", 1, tc.before)
+			parent := bundle(t, "before", ">=8.4", 1, tc.parent)
+			after := bundle(t, "after", ">=8.4", 0, tc.after)
+			e, _ := chainEvidence(t, before, parent, after)
+			full := e.Comparisons[2]
+			named := slices.ContainsFunc(full.Inconclusive, func(g evidence.InconclusiveGroup) bool { return g.Reason == "discovery_incomplete" })
+			if w := full.Associations.Whole; w.Cleared != tc.cleared || w.Inconclusive != 1-tc.cleared || named != (tc.cleared == 0) {
+				t.Errorf("full stack = %+v %+v, want %d cleared", w, full.Inconclusive, tc.cleared)
+			}
+			if tc.cleared == 1 && (full.Status == "comparable" || !slices.Contains(full.StatusReasons, "discovery_incomplete")) {
+				t.Errorf("status %s %v does not name the limit", full.Status, full.StatusReasons)
+			}
+		})
+	}
+}
+
 // pythonBundle audits requirements pins with a fake pip-audit whose interpreter is a virtual
 // environment of the given Python version, and returns the bundle.
 func pythonBundle(t *testing.T, python, pins, report string) string {

@@ -372,7 +372,11 @@ cause, `inconclusive[]` and the page list `environment_changed` and one of these
 | `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
 | `first_step_scope_changed` | The audit scope or the scope of a package differs |
 | `first_step_detector_changed` | Another audit tool or tool version ran |
+| `discovery_incomplete` | In one of the three states Audit could not read a directory and cannot say which project it holds |
 | `second_step_not_cleared` | The step after the parent did not clear the advisory by version, or one of its captures is not bound |
+
+When Audit missed another part and names it, such as a workspace member with its own lockfile, a proven
+clear counts. The comparison's status then carries `discovery_incomplete` and is not complete.
 
 `--row` and a pair without `--parent` compare two folders only, so there the row stays undecided.
 

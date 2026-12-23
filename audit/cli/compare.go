@@ -21,6 +21,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -296,7 +297,7 @@ func loadSide(dir string) (*compare.Side, error) {
 		return nil, err
 	}
 	side := &compare.Side{AuditVersion: f.AuditVersion, Scope: f.Scope, FailOn: f.FailOn, AdvisoryDetails: f.AdvisoryDetails,
-		DiscoveryIncomplete: f.DiscoveryIncomplete}
+		DiscoveryIncomplete: f.DiscoveryIncomplete, DiscoveryUnlocated: f.DiscoveryIncomplete && !run.DiscoveryGapsNamed(f.Limits)}
 	findingsRef, err := readFindingsEvidence(q)
 	if err != nil {
 		return nil, err

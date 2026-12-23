@@ -26,6 +26,11 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 	if b.first == nil {
 		return g.inconclusive(ReasonEnvironmentChanged)
 	}
+	for _, s := range []*Side{b.first.Pair.Before, b.first.Pair.After, b.second.Pair.After} {
+		if s.DiscoveryUnlocated {
+			return g.inconclusive(ReasonEnvironmentChanged, ReasonDiscoveryIncomplete)
+		}
+	}
 	if reason := b.runtimeOnlyStep(); reason != "" {
 		return g.inconclusive(ReasonEnvironmentChanged, reason)
 	}
@@ -45,6 +50,11 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 		o.reasons = []string{ReasonSuccessorOutsideBeforePredicate}
 	}
 	o.basis = g.basis + BasisPartRuntimeSteps + suffix
+	// The clear counts, but the comparison is not complete: its status names the limit of the
+	// intermediate state as it does for the two others.
+	if b.first.Pair.After.DiscoveryIncomplete && !slices.Contains(b.d.reasons, ReasonDiscoveryIncomplete) {
+		b.d.reasons = append(b.d.reasons, ReasonDiscoveryIncomplete)
+	}
 	return o
 }
 

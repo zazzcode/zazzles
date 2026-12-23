@@ -183,6 +183,7 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 | `before_unit_unknown`, `after_unit_unknown` | `unit_status` | Resolve the copy's unknown reason |
 | `environment_changed`, `environment_unobserved` | `environment_capture` | Capture runtime and platform on both sides |
 | `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages, settings and `--comparison-context` lineage, and pass that folder as `--parent` |
+| `discovery_incomplete` | `complete_discovery` | Make every directory of the target readable, and audit each state again |
 | `second_step_not_cleared` | `second_step_clear` | Inspect the advisory in the immediate comparison |
 | `replaced_or_provided` | `provider_evidence` | Inspect the providing package |
 | `alias_conflict`, `identity_ambiguous` | `alias_evidence` | Inspect the linked advisory IDs |
@@ -791,7 +792,11 @@ reported `environment_changed` for every advisory.
   every package, so gaps of its graph (platform or virtual requirements) do not make it incomplete. A gap of
   a Python graph can hide a package, so there it does. A Composer package locked on a branch
   (`2.x-dev`, `dev-main`) keeps its version when the branch moves, so its commit must be the same too.
-- Otherwise the row keeps `environment_changed` with one `first_step_*` or `second_step_not_cleared` reason.
+- **Incomplete discovery, decided by the owner:** a proven fix counts although Audit missed another part of
+  the repository. When a state's limits name every missed part (a member lockfile, a workspace), the row may clear, because its own
+  project was audited in each state, and the status names `discovery_incomplete`, also for the middle state.
+  When a directory could not be read, no limit says which project it holds, so the row stays undecided with `discovery_incomplete`.
+- Otherwise the row keeps `environment_changed` with one `first_step_*`, `second_step_not_cleared` or `discovery_incomplete` reason.
   Each has its row in the table of §4.3, so the document and the page show it. When both steps hold and only the
   baseline's range fails, the row has that `predicate_*` reason alone.
 - No schema change: bases and reasons are free strings. A pair, `--row`, and copy-precision projects (npm, pnpm, Yarn), which

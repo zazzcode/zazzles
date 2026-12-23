@@ -22,7 +22,10 @@ type Side struct {
 	AdvisoryDetails     string
 	MinReleaseAge       string
 	DiscoveryIncomplete bool
-	Capture             *Capture
+	// DiscoveryUnlocated is set when the search for projects missed a part and the run does not
+	// name which one, so any project may have it. Only a clear by a runtime step reads it.
+	DiscoveryUnlocated bool
+	Capture            *Capture
 	// CaptureEvidence is the saved capture file's evidence, nil without a capture.
 	CaptureEvidence *Evidence
 	Projects        []Project

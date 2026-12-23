@@ -27,6 +27,8 @@ for that application.
 **False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python and 98 in
 vuln-django-play-plus. They are not a scanner's total, because results outside the keys were not reviewed. The keys of the other
 four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
+A safe place of a key counts once, however many of its lines a scanner reports. That differs from [counting rule 4](comparison-results.md#counting-rules),
+which counts locations: on capital, Semgrep CE reports four lines of `CAP-S04` and one of `CAP-S05`, and its cell is (2).
 
 Every found row is listed, so each cell can be checked:
 [Juice Shop, OopsSec Store, DVWA and VulnerableSymfony](javascript-php-samples-found-20261222.json) for Semgrep CE, OpenGrep and Bearer,
@@ -39,6 +41,9 @@ and [vuln-django-play-plus](django-lab-found-20261222.json).
   and Bearer, and `JS-NOSQL-01` for Semgrep and OpenGrep. `JS-XSS-07` counts for OpenGrep.
 - **Juice Shop, CodeQL.** `JS-NOSQL-01`, `JS-NOSQL-02` and `JS-PATH-03` count, although CodeQL calls them code injection and
   template object injection. They are the same flaws at the same lines.
+  **The `JS-X-SECRET-03` cell of tuned CodeQL is generous.** The row is the TOTP secret at `data/static/users.yml:151`. CodeQL reports
+  the password on line 150, which is the same kind within three lines. Semgrep CE and OpenGrep report line 151 itself. Without it,
+  tuned CodeQL has 12 on Juice Shop, not 13.
 - **Juice Shop, added rows.** `JS-X-CONF-05`, `JS-X-SECRET-02` and `JS-X-SECRET-03` count for Semgrep CE and OpenGrep, as in the
   earlier comparison. Their CORS and secret rules report these rows, and the matcher has no class for those rule names.
 - **Not counted.** `express-detect-notevil-usage` at `routes/b2bOrder.ts:23` is about an unmaintained package, not the code
@@ -53,6 +58,12 @@ and [vuln-django-play-plus](django-lab-found-20261222.json).
 - **vulnapp-python.** `VAP-09`, a container that runs as root, does not count for Semgrep's rule about the base image. `VAP-43`,
   template injection, does not count for Bearer's rule about raw HTML at that line. The secret rules report `portal/config.py:7`,
   which is `VAP-12`. The neighbours `VAP-11` and `VAP-13` do not count, because a result belongs to the nearest row.
+  **The `VAP-43` cell is strict for Bearer.** The [key](vulnapp-python-detection-guide.md) says that this line is also reflected
+  cross-site scripting, which is what Bearer's rule reports there. It is not counted because the row's kind is template injection.
+  With it, Bearer has 20 on vulnapp-python, not 19.
+- **One question for these cells.** `CAP-15`, `JS-X-SECRET-03` and `VAP-43` all follow the counting rule: file, kind and line. In the
+  first two a result counts although it describes something else, and the third does not count although the result describes a
+  real flaw of the row. The numbers follow the rule until the owner decides otherwise.
 
 ### How vuln-django-play-plus was scored
 

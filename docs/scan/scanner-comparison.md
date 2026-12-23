@@ -59,7 +59,8 @@ both the test and the answers. It is shown apart, because its many small cases w
 | Code Scan | | | | |
 
 **Detection rate** is the share of real cases that a scanner detected, and **false positive rate** the share of safe cases that it reported.
-**Score** is the first minus the second: 100 is perfect, and a scanner that reports at random gets about 0.
+**Score** is the first minus the second: 100 is perfect, and a scanner that reports at random gets about 0. It is calculated
+before rounding, so OpenGrep's 53.3 − 36.6 shows as 17.
 
 The rates are averages over 14 kinds of weakness, which is OWASP's method. That is why they differ from the counts divided by 452 and 778.
 

@@ -176,7 +176,7 @@ out audit queries and test folders.
 ## Not checked
 
 - **False positives of these runs were not reviewed**, except against the listed safe places of the three Python
-  applications.
+  applications and OWASP's safe cases.
 - **One operator.** One agent (Claude Opus 5.6) led the runs and the scoring. The Python keys were written by a separate agent
   that was given no scanner result. While searching public write-ups it saw one scanner rule name, for `CAP-08`, after it had
   found that row.

@@ -6,7 +6,7 @@
   "VAP-11": "The secret rules report line 7. A result belongs to the nearest row, VAP-12.",
   "VAP-13": "As VAP-11.",
   "VAP-09": "use-distroless-base-image is about image size and tools, not the user the container runs as. Not counted.",
-  "VAP-43": "Bearer reports raw HTML with user input at this line, not template injection. Not counted for Bearer."
+  "VAP-43": "Bearer reports raw HTML with user input at this line, not template injection. Not counted for Bearer. The key row says that the line is also reflected XSS, which is what Bearer reports, so this decision is strict for Bearer: counted, Bearer would have 20, not 19."
  },
  "apps": {
   "capital": {

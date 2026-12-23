@@ -32,6 +32,7 @@
   "JS-NOSQL-01, JS-NOSQL-02": "js/code-injection on the $where text is the same flaw.",
   "JS-PATH-03": "js/template-object-injection carries CWE-73 and is the same flaw.",
   "JS-HASH-02": "Default setup: the one result, line 41, belongs to JS-HASH-01. Tuned: js/hardcoded-credentials at line 42, counted as for the other scanners.",
+  "JS-X-SECRET-03": "Tuned: js/password-in-configuration-file at data/static/users.yml:150 reports the seeded password on the line above the TOTP secret of this row (line 151). Counted by the rule (file, class, within three lines); the rule did not report the TOTP secret. Without it the tuned total is 12.",
   "JS-X-EXPO-03": "js/remote-property-injection is not counted, as for Semgrep.",
   "JS-X-CSRF-01": "js/missing-token-validation is at server.ts:317, not in the files of the row."
  }

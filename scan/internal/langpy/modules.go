@@ -503,6 +503,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if err := parse.FinalizeEntries(out); err != nil {
 		return nil, err
 	}
+	s.readUnreadCalls(out)
 	// Last, while the trees are open. The uses of inline scripts have theirs.
 	if err := s.attachFunctions(out, 0); err != nil {
 		return nil, err

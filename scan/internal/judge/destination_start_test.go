@@ -1,7 +1,6 @@
 package judge
 
 import (
-	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -113,23 +112,6 @@ func TestDestinationStartThroughFlowGap(t *testing.T) {
 	}
 }
 
-// TestDestinationValues: the request shows what a constant before the own path holds.
-func TestDestinationValues(t *testing.T) {
-	_, r := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();
-const HOME = 'https://site.example';
-app.get('*',(req,res)=>{res.redirect(HOME + req.originalUrl);});`}, "open_redirect_candidate")
-	attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
-	c, _ := New("gemini", "", "key")
-	for _, u := range r.Uses {
-		if u.Kind != "open_redirect_candidate" {
-			continue
-		}
-		if p, err := c.payload(u); err != nil || !strings.Contains(string(p), `const HOME = 'https://site.example';`) {
-			t.Errorf("request %s %v", p, err)
-		}
-	}
-}
-
 // TestDestinationStartComputed: the scanner computes what the fixed text before a value
 // settles, and reads where the destination is the address of the request itself. Both facts
 // take a Confirmed away whatever the model answers, and neither gives Protected.
@@ -165,12 +147,15 @@ func TestDestinationStartComputed(t *testing.T) {
 		{"own address with another host", py("/<path:page>", `redirect(request.url.replace(netloc=request.args["h"]))`), "", false, "", "none"},
 		{"slash before a capture", js("res.redirect(`/${req.params[0]}`)"), "/", false, confirmed, "same_site_relative"},
 		{"slash before a changed capture", js("res.redirect(`/${req.params[0].trim()}`)"), "/", false, review, "same_site_relative"},
+		{"slash before a joined capture", js("res.redirect('/' + req.params[0])"), "/", false, confirmed, "same_site_relative"},
+		{"slash and a question mark", js("res.redirect('/' + '?' + req.params[0])"), "/", false, review, "same_site_relative"},
+		{"slash before another value", js("res.redirect('/' + base + req.params[0])"), "/", false, review, "same_site_relative"},
 		{"slash before a call", js("res.redirect('/' + encodeURI(req.params[0]))"), "/", false, review, "same_site_relative"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			u, _ := familyFixtureUse(t, tt.files, "open_redirect_candidate")
-			if text, _ := literalStart(u); text != tt.literal || ownAddress(u) != tt.own {
-				t.Fatalf("literal %q, own address %v: %+v", text, ownAddress(u), u.Context)
+			if start, _ := literalStart(u); start.Text != tt.literal || ownAddress(u) != tt.own {
+				t.Fatalf("literal %q, own address %v: %+v", start.Text, ownAddress(u), u.Context)
 			}
 			if tt.want == "" {
 				return
@@ -311,5 +296,60 @@ func TestFlowGapNeedsAKnownPath(t *testing.T) {
 	u.InputFacts = nil
 	if destinationStart(u) {
 		t.Error("asked without a recorded origin")
+	}
+}
+
+// TestSlashBeforeGuardedValue: the slash decides only when the scanner recorded raw values and
+// nothing that it could not read. With a check on the value, the answer that names a
+// restriction can mean that check, so the finding stays in Review.
+func TestSlashBeforeGuardedValue(t *testing.T) {
+	judged := func(u analysis.CandidateUse) analysis.Assessment {
+		a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "path_only", "destination_restriction": "same_site_relative", "protection_coverage": "incomplete"},
+			Resolutions: []analysis.Resolution{{Question: startQuestion, Answer: analysispacks.SenderChoosesStart}}}
+		applyPolicy(u, &a)
+		return a
+	}
+	fixture := func(before string) analysis.CandidateUse {
+		u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('/go/:x',(req,res)=>{` + before + `res.redirect('/'+req.params.x);});`}, "open_redirect_candidate")
+		if !slashBeforeValue(u) {
+			t.Fatalf("no slash before the value: %+v", u.Context)
+		}
+		return u
+	}
+	raw := fixture("")
+	if a := judged(raw); a.FindingStatus != "confirmed_vulnerability" {
+		t.Fatalf("raw: %s (%s)", a.FindingStatus, a.Reason)
+	}
+	for _, guard := range []string{`if(!/^[a-z]+$/.test(req.params.x)) return res.sendStatus(400);`, `if(!['a','b'].includes(req.params.x)) return res.sendStatus(400);`} {
+		if a := judged(fixture(guard)); a.FindingStatus != "needs_evidence" {
+			t.Errorf("%s: %s (%s)", guard, a.FindingStatus, a.Reason)
+		}
+	}
+	// A path that is raw and has a control, and a value with an unread step.
+	controlled, facts := raw, *raw.Redirect
+	facts.Paths = slices.Clone(facts.Paths)
+	facts.Paths[0].Controls = []int{0}
+	controlled.Redirect = &facts
+	unread, c := raw, *raw.Completeness
+	c.Blockers = append(slices.Clone(c.Blockers), analysis.Gap{Kind: "unknown_transfer", Detail: "a step was not read", At: raw.Dependencies[0].Source.Span})
+	unread.Completeness = &c
+	for name, u := range map[string]analysis.CandidateUse{"control": controlled, "unread step": unread} {
+		if a := judged(u); a.FindingStatus != "needs_evidence" {
+			t.Errorf("%s: %s (%s)", name, a.FindingStatus, a.Reason)
+		}
+	}
+}
+
+// TestWithoutStartFactsKeepsControls: the controls of a path point at the same evidence after
+// the facts before them are gone.
+func TestWithoutStartFactsKeepsControls(t *testing.T) {
+	use := analysis.CandidateUse{Redirect: &analysis.RedirectFacts{Paths: []analysis.CommandPath{{Controls: []int{3, 1}}}},
+		Context: []analysis.Evidence{{Kind: analysispacks.DestinationLiteralStart}, {Text: "first"}, {Kind: analysispacks.DestinationOwnAddress}, {Text: "second"}}}
+	got := withoutStartFacts(use)
+	if at := got.Redirect.Paths[0].Controls; len(got.Context) != 2 || got.Context[at[0]].Text != "second" || got.Context[at[1]].Text != "first" {
+		t.Errorf("controls %v of %+v", at, got.Context)
+	}
+	if use.Redirect.Paths[0].Controls[0] != 3 {
+		t.Error("the record itself changed")
 	}
 }

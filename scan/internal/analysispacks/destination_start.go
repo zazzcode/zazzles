@@ -18,7 +18,7 @@ import (
 const DestinationStartQuestion = "resolve_destination_start"
 
 // DestinationStartVersion versions the wording and the answers of the question.
-const DestinationStartVersion = "destination-start-v3"
+const DestinationStartVersion = "destination-start-v4"
 
 // The answers of the question.
 const (
@@ -28,7 +28,7 @@ const (
 )
 
 // DestinationStartInstructions is the question.
-const DestinationStartInstructions = "Can the sender of the request choose the characters at the start of the destination that this call receives: the whole value, or the text directly after one leading slash? destination_start names the call, the route that the scanner read and the lines that register it. The sender chooses a value from the query, the body, a header or a cookie, and a part of the path that the route captures. The path or URL of the request itself starts with the text that the registration, or a condition of the shown code that the path must pass before this call runs, must match at its start. Judge that from the registration lines and those conditions, and from what the value holds: the whole path, or only the rest of it after a mount point. values shows what other names of the call hold."
+const DestinationStartInstructions = "Can the sender of the request choose the characters at the start of the destination that this call receives: the whole value, or the text directly after one leading slash? destination_start names the call, the route that the scanner read and the lines that register it. The sender chooses a value from the query, the body, a header or a cookie, and a part of the path that the route captures. The path or URL of the request itself starts with the text that the registration, or a condition of the shown code that the path must pass before this call runs, must match at its start. Judge that from the registration lines and those conditions, and from what the value holds: the whole path, or only the rest of it after a mount point."
 
 // DestinationStartChoices returns the closed answers of the question.
 func DestinationStartChoices() []map[string]string {

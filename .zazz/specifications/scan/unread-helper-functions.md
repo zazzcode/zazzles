@@ -23,8 +23,8 @@ really check the value: the records had almost none.
 
 1. **The record is sent.** An unread helper is a limit that is left to the model. It can become Confirmed or stay in Review, never Protected.
    A record that another blocker holds back stays held back.
-2. **The request names the calls** that were not read (`unread_helpers`), with the source of a helper when the file says which code of the project
-   the call runs. One closed question, `resolve_unread_calls`, asks what the calls let through.
+2. **The request names the calls** that were not read (`unread_helpers`), with the source of a helper when the reader knows exactly which code of
+   the project the call runs. One closed question, `resolve_unread_calls`, asks what the calls let through.
 3. **A redirect to the request's own path is told from a redirect that the sender steers.** One closed question,
    `resolve_destination_start`, asks whether the sender can choose the characters at the start of the destination.
 
@@ -40,22 +40,21 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
    the behaviour when it records the gap `input_helper_unresolved` and the input origins; nothing in this step changes for it.
 2. **Requests that are sent today keep their bytes**, except redirect records that get the new question (rule 5).
 3. **Only a blocker that fixes the outcome moves.** A helper on the path of an operand, which the path families judge already, keeps its treatment.
-4. **Code that is shown is true.** A helper's source is added only when the source establishes it (`judge/called_code.go`): a function of the same file or of the file it is
-   imported from; a function of an imported file (`links.check(x)`); a method of an object that the call constructs itself, or whose only assignment in the function
-   around the call, or else in the file, constructs a class of the project that defines the method itself. A shared name is never enough. A language without these patterns gets no source, and the limit stays.
+4. **Code that is shown is true.** The reader of the language records what an unread call is (`analysis.UnreadCall`), from its own syntax tree, imports and scopes: whether its result is
+   used, whether it only receives the result of the operation, and which code it runs. The code is recorded only when the reader resolves it exactly: a function of the same file or an
+   imported one, a function of an imported module, or a method of an object that a known class constructs. A shared name is never enough. The judge reads these facts and guesses nothing.
 5. **Who gets the redirect question:** a record with a raw destination path whose input origin is the request's own path or URL, or is not known.
    A value known to come from the query, the body, a header or a cookie keeps today's rule and bytes.
 6. **What the start answer does.** It is read only when the family policy gave Confirmed. `sender_chooses_start` keeps it. `start_fixed`, `cannot_tell` and no answer give Review. Nothing becomes Protected or Not applicable.
-7. **What the answer about the calls does.** It only lowers a Confirmed finding. `value_unchanged` keeps it, and so does `still_unsafe` when the code of a call is in the
-   request. `made_safe`, `cannot_tell` and no answer give Review, with the gap `unread_call_unresolved` on each call.
+7. **What the answer about the calls does.** It only lowers a Confirmed finding. `value_unchanged` keeps it, and so does `still_unsafe` when the request
+   has the code of every named call. `made_safe`, `cannot_tell` and no answer give Review, with the gap `unread_call_unresolved` on each call.
 8. **The request states an unread helper as a limit, not as a blocker.** The model is told that nothing can fill a blocker, so it answered `unknown` to its other
-   questions too. The request also says when nothing uses the result of a call. A call that encloses the operation, such as one that sends its result, runs
-   after it: it is not asked about and holds nothing back.
+   questions too. The request also says when nothing uses the result of a call. A call that only receives the result of the operation, as in
+   `send(render(x))`, runs after it: it is not asked about and holds nothing back. A call that gets the operation inside a function, such as a validator with a callback, runs first and is asked about.
 9. **A redirect that only a flow gap holds back** (a call that the scanner does not follow, such as `path.lower()`) is asked the existing flow question and the question
    about the start, when the reader recorded that the value is the path of the request. Only a verified `value_preserved` together with `sender_chooses_start` can give
    Confirmed. An unknown origin is not asked: it is often the full address of the request. This goes beyond "another blocker stays held back" for this one case.
-10. **A parameter that a dependency provides is no request value.** The Python reader records it with the gap `python_parameter_unresolved`, also when another file names its type.
-11. **What the scanner can compute about the start of a redirect, it does not ask.** A reader records the fixed text that the code writes at the start of the destination
+10. **What the scanner can compute about the start of a redirect, it does not ask.** A reader records the fixed text that the code writes at the start of the destination
     (`redirect_literal_start`) and a destination that is the full address of the request itself (`redirect_own_address`). `analysispacks.LiteralStart` puts attack values
     after the text and reads the result as a browser does. When no value can change the host, a Confirmed finding becomes Review. When the text is only a
     slash directly before a raw value and the model answers `sender_chooses_start`, an answer of the family that names a restriction, or no control, is not taken against
@@ -67,10 +66,10 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
    the reader could not follow.
 2. The source of each helper that it did follow, as `helper_definition` evidence in the context.
 3. The origin of each input value (`http.url_path`, `http.query` and the others). An origin that it does not know is `unknown`, which asks the redirect question.
-4. The two facts of rule 11, with `analysispacks.LiteralStartEvidence` for the first one.
-5. Optional: a definition pattern in `snapshot.definitions` (`judge/followup.go`) and the imports and constructors in `judge/called_code.go`, so that the source of a helper that was not followed is sent too.
+4. The two facts of rule 10, with `analysispacks.LiteralStartEvidence` for the first one.
+5. Optional: `analysis.UnreadCall` for each gap of point 1. Without it the call is named without its code, and a call around the operation is asked about.
 
-The same list is a comment in `judge/unread_helper.go`, where the next person who adds a language works.
+The comments at `analysis.UnreadCall` and in `judge/unread_helper.go` say the same for the next person who adds a language.
 
 ## 2. Acceptance
 
@@ -106,10 +105,10 @@ knows its results.
 
 ## 4. Files
 
-- `scan/internal/judge`: `unread_helper.go`, `called_code.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `followup.go`, `function_origin.go`
+- `scan/internal/judge`: `unread_helper.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `code_redirect.go`, `path.go`
 - `scan/internal/analysispacks`: `unread_calls.go` and `destination_start.go` (new)
 - Documents: `docs/scan/analysis/open-redirect.md`, `docs/scan/interpreting-results.md` where it says what is held back, `.zazz/architecture/decisions.md`, `spec-index.md`
-- Readers: `langpy/input_facts.go` and `langpy/input_adapters.go` (rule 10); `langpy/redirect_start.go` (new) and `code_redirect.go` of `langpy`, `langjs` and `langphp` (rule 11)
+- Facts of the readers: `analysis/unread_calls.go`, `parse/unread_calls.go`, the resolvers in `langpy` and `langjs` (rule 4); `langpy/redirect_start.go` and `code_redirect.go` of `langpy`, `langjs` and `langphp` (rule 10)
 - Not touched: `agent/internal/codescan`, `internal/scanmeaning`
 
 ## 5. Results
@@ -124,14 +123,25 @@ build only while nobody who changes the build has opened it. Sets one to three w
 | Set two, unseen by the first build | 3 of 7 (43 %) | 1 of 6 (17 %) |
 | Set three, unseen by the second build | 10 of 18 (56 %) | 2 of 19 (11 %) |
 | **Set four, unseen by the third build** | **13 of 18 (72 %)** | **1 of 18 (6 %)** |
-| Set four, the final build | 12 of 18 (67 %) | 1 of 18 (6 %) |
+| Set four, the final build after review 1 | 12 of 18 (67 %) | 1 of 18 (6 %) |
 | Django sample and vulnerable-node, labeled before the first request | 9 of 13 (69 %) | 0 of 10 |
 
-None was Protected. Before this step all of these records were in Review without a request. The final build differs from the third one in the redirect rules (9 and 11) and in one
-correction: a call that the request does not name keeps the finding in Review. One redirect with a helper went to Review by rule 9.
+None was Protected. Before this step all of these records were in Review without a request. The first independent review changed how the code of a call is found (rule 4), so the final build
+was measured again on all sets.
+
+Set four by group:
+
+| Set four, final build | Weak Confirmed | Safe Confirmed |
+| --- | --- | --- |
+| A call of a package | 2 of 3 | 0 of 11 |
+| A call of the project without its code | 2 of 4 | 1 of 4 |
+| A call that has nothing to do with the operation, such as a log | 6 of 6 | 0 of 0 |
+| The code of the call is in the request | 2 of 5 | 0 of 3 |
+
+The package group meets the mark, so it stays in front of the gate. The request form without the named calls was compared only for the first design (safe 3 of 6 Confirmed without them, 2 of 6 with them).
 
 What changed between the builds: the request no longer states the helper as a blocker; the question says that a call which converts or parses can raise; the scanner
-states when a result is not used; the class of an object is found when two handlers use the same name for different objects.
+states when a result is not used; the reader records which code a call runs.
 
 ### Redirects miss the mark
 
@@ -140,10 +150,10 @@ The mark is 80 % of the attacks Confirmed. The step does not reach it, and it di
 | All five sets | Before this step | Final build |
 | --- | --- | --- |
 | Attacks Confirmed | 38 of 68 | 37 of 68 |
-| Safe redirects Confirmed | 27 of 69 | 5 of 69 |
+| Safe redirects Confirmed | 27 of 69 | 8 of 69 |
 
 On set five, unseen by the build it measured, the numbers were 13 of 24 attacks (16 before the step) and 6 of 24 safe redirects (6 before). Two rules were corrected after
-that set was opened: rule 9 asks only for a known path, and rule 11 also covers the answer "no control". The final build has 14 and 4 there. **No unseen set
+that set was opened: rule 9 asks only for a known path, and rule 10 also covers the answer "no control". The final build has 14 and 4 there. **No unseen set
 proves this last correction.** Two attacks of set five that were Confirmed before are in Review now, because the model answers that their start is fixed.
 
 What holds the other attacks back is older than this step, and each is work of its own:
@@ -152,15 +162,19 @@ What holds the other attacks back is older than this step, and each is work of i
 - a check whose effect is not established, such as an address parser that finds no host in `///evil.example`;
 - the Python reader does not record that `request.path` of Django is a path, so rule 9 does not ask about it;
 - fixed text without a closing slash before a value that arrives through a variable;
-- the JavaScript and PHP readers do not record the full address of the request (rule 11).
+- the JavaScript and PHP readers do not record the full address of the request (rule 10).
 
 ### Other findings of the measurement
 
-- **The JavaScript and PHP readers record an unread helper for few handlers.** Where they do not, the finding is judged as before this step, and a check in a function that was
+- **The JavaScript reader records an unread helper for few handlers, and the PHP reader for none.** Where they do not, the finding is judged as before this step, and a check in a function that was
   not read is not named to the model. The rules of this step apply as soon as a reader records the gap.
-- **Applications outside the experiment** hardly have such records: `vulnapp-python` 3, PyGoat and four others none. Two of the three were false alarms
-  (`avatars/{user.id}.png`) from an error of the Python reader, which rule 10 corrects. They are too few to confirm the marks, so the unseen set four is the proof.
+- **Applications outside the experiment** hardly have such records: `vulnapp-python` 3, PyGoat and four others none. Two of the three are **new false alarms**
+  (`avatars/{user.id}.png`): the Python reader records what a login dependency provides as a query value. A correction was built and taken out again, because it also lost true
+  findings where the dependency passes a query value on. It gets its own pull request. These records are too few to confirm the marks, so the unseen set four is the proof
+  instead of an outside application. This replaces a condition of section 3, and the owner decides whether to accept it.
+- **A Python validator that gets the operation in a `lambda`** is not recorded as an unread helper, as before this step.
+- **Python projects in a subfolder.** A module that is imported from a folder other than the repository root or `src/` is not resolved, so its calls are named without code.
 - **Re-scan of the samples.** Django sample: 6 records are newly Confirmed, all weak. vulnerable-node: 3, all weak. Damn-Vulnerable-GraphQL-Application and PyGoat: none.
   DVWA, old and new build judged on the same day: its redirect to `PHP_SELF` through a helper has 8 records that went up, 8 that went down and one that went from poor practice to
   Confirmed, all of one line. The model answers that line differently from record to record; this step does not correct it.
-- **Record ids.** The id of a redirect record changes when a reader records one of the facts of rule 11, because the id covers the context of the record.
+- **Record ids.** The id of a redirect record changes when a reader records one of the facts of rule 10, because the id covers the context of the record.

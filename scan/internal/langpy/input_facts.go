@@ -33,7 +33,7 @@ func (f *pythonFlow) recordInput(source analysis.Evidence, container, key string
 		}
 		if f.route.route.Framework == "fastapi" && params != nil {
 			p := parse.NodeAt(params, source.Span.StartByte, source.Span.EndByte)
-			if p != nil && f.pythonProvidedParameter(p) {
+			if p != nil && (f.pythonDependencyBinding(p.ChildByFieldName("value")) || f.pythonDependencyBinding(p.ChildByFieldName("type"))) {
 				// Dependency results may replace even a named path capture;
 				// the legacy parameter projection does not prove their origin.
 				origin = "unknown"
@@ -41,27 +41,6 @@ func (f *pythonFlow) recordInput(source analysis.Evidence, container, key string
 		}
 	}
 	inputs[source] = pythonInputSource{origin: origin}
-}
-
-// pythonProvidedParameter reports a parameter that the framework fills with what a function of
-// the application returns, and not with a value of the request: its default or its type says
-// so, or the type is a name that one assignment, here or in an imported file, gives such a type.
-func (f *pythonFlow) pythonProvidedParameter(p *sitter.Node) bool {
-	typ := p.ChildByFieldName("type")
-	if f.pythonDependencyBinding(p.ChildByFieldName("value")) || f.pythonDependencyBinding(typ) {
-		return true
-	}
-	name := pyText(f.module, typ)
-	if name == "" || f.set == nil {
-		return false
-	}
-	target, key := f.set.resolve(f.module, name, 0)
-	if target == nil || target.vars[key] == nil {
-		return false
-	}
-	// The functions of the package have the names that the other file gives them.
-	other := pythonFlow{set: f.set, module: target, route: f.route}
-	return other.pythonDependencyBinding(target.vars[key])
 }
 
 func (f *pythonFlow) pythonDependencyBinding(n *sitter.Node) bool {

@@ -120,8 +120,6 @@ func TestPythonInputAnnotationAndPathFacts(t *testing.T) {
 		{"annotated dependency alias path", "from typing import Annotated as A\nfrom fastapi import FastAPI,Depends as inject\napp=FastAPI()", "/{q}", "q: A[int, inject(external)]", "unknown"},
 		{"qualified annotated security", "import typing as t\nimport fastapi as api\napp=api.FastAPI()", "/", "q: t.Annotated[int, api.Security(external)]", "unknown"},
 		{"annotated security path", "from typing import Annotated\nfrom fastapi import FastAPI,Security\napp=FastAPI()", "/{q}", "q: Annotated[int, Security(external)]", "unknown"},
-		{"dependency type name", "from typing import Annotated\nfrom fastapi import FastAPI,Depends\nCurrent = Annotated[int, Depends(external)]\napp=FastAPI()", "/", "q: Current", "unknown"},
-		{"plain type name", "from typing import Annotated\nfrom fastapi import FastAPI\nCurrent = Annotated[int, 'metadata']\napp=FastAPI()", "/", "q: Current", "http.query"},
 		{"plain annotated query", "from typing import Annotated\nfrom fastapi import FastAPI\napp=FastAPI()", "/", "q: Annotated[int, 'metadata']", "http.query"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -213,31 +211,5 @@ func TestPythonInputSourceModuleIsolation(t *testing.T) {
 	f.recordInput(source, "query", "q")
 	if got := s.inputs[f.invocation.ID][source].origin; got != "http.query" {
 		t.Fatalf("helper borrowed route capture origin: %s", got)
-	}
-}
-
-// TestPythonProvidedParameter: what a dependency returns is no value of the request, also when
-// another file names its type. A plain parameter of the same handler stays one.
-func TestPythonProvidedParameter(t *testing.T) {
-	r, err := Analyze(pythonFixture(t, map[string]string{
-		"deps.py": "from typing import Annotated\nfrom fastapi import Depends as inject\ndef current(): ...\nCurrent = Annotated[object, inject(current)]\n",
-		"app.py":  "from fastapi import FastAPI\nfrom deps import Current\napp=FastAPI()\n@app.get('/a')\ndef a(user: Current):\n    return open(f'a/{user.id}.png').read()\n@app.get('/b')\ndef b(name: str):\n    return open(f'a/{name}.png').read()\n",
-	}), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seen := 0
-	for _, u := range r.Uses {
-		if u.Kind != "path_traversal_candidate" || u.Completeness == nil {
-			continue
-		}
-		seen++
-		provided := u.Sink.Span.StartLine == 6
-		if got := gapKind(u.Completeness.Blockers, "python_parameter_unresolved"); got != provided {
-			t.Errorf("line %d: gap %v, want %v", u.Sink.Span.StartLine, got, provided)
-		}
-	}
-	if seen != 2 {
-		t.Errorf("%d path records, want 2", seen)
 	}
 }

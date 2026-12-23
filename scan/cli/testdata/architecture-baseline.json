@@ -825,8 +825,8 @@
       {
         "id": "candidate:v1:6afc5edd690d5bc6f774a1a4561b896c0ae870e55191105c268260ca92175210",
         "kind": "open_redirect_candidate",
-        "request_sha256": "013fd8b2eda88b333fa18015e3d6d5a2e26612b5cad4e7d8a2fbb7cbc6f3d3a8",
-        "signature_sha256": "b024c5e27ca8c140f25bab8c1618d5dad3c20f58cd7319a99ea3f3e4b3a22783"
+        "request_sha256": "cf45fa33c30bda3cb1ef76d250cfe940061ec7e8acb5118c9abf08a9db8a6753",
+        "signature_sha256": "04d1eec6941a0432f3b97fb063a10d9ea8cc2e494a39234ddcd7b8b991f745e2"
       }
     ],
     "report_sha256": "4d6efdbb372be73eaeffc1191b94cdc07e89260dcad092e4a3fe4c473f27b97b",
@@ -1389,8 +1389,8 @@
       {
         "id": "candidate:v1:3cc53a610e6129aee0dbac33a9d791479f965beb1f72c7407a93a904c5c35dc8",
         "kind": "template_injection_candidate",
-        "request_sha256": "85a68fb46996c9ba43f0a08817ddeb290983c935bd0cd12c5e8abcde3030b19d",
-        "signature_sha256": "a3f7e9b0689407516cf29c86eb0559224f7cf84bc42307fb6c5f98d1386451e7"
+        "request_sha256": "4f7705e20437d3bb4d1bc8f93aeb9718ee99ed6952895ceb7476eac78a319bfe",
+        "signature_sha256": "135d5951f003e850bce40e946c1aac4740d15f1cb9965f734069fec3d50b8f5e"
       },
       {
         "id": "candidate:v1:f95fe867a565bd5e4edd246a92a3bf3bd20e3e15dfbcd611fbb85342c6d3a4ef",

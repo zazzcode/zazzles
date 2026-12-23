@@ -106,12 +106,6 @@ func (f *pythonFlow) parameters(fn *sitter.Node) {
 			}
 			if strings.Contains(f.route.route.PathPattern, "<int:"+key+">") {
 				v = pyProtect(v, "numeric")
-			} else if f.route.route.Framework == "fastapi" && f.pythonProvidedParameter(p) {
-				// What the providing function returns is not read: it can be a value of the
-				// request or a record of the application.
-				v = pyProtect(v, "unknown")
-				v.unknown = true
-				v.gaps = append(v.gaps, f.gap("python_parameter_unresolved", "A function that the framework calls provides this parameter; what it returns is not modeled", p))
 			}
 			f.env[key] = v
 		} else if f.general() {

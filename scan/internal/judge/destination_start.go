@@ -3,11 +3,10 @@ package judge
 import (
 	"fmt"
 	"maps"
-	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -73,50 +72,6 @@ func onlyFlowGaps(use analysis.CandidateUse, dependency int) bool {
 	return flow
 }
 
-// destinationValue is the evidence that shows what a name in the call of a redirect holds.
-const destinationValue = "destination_value"
-
-// attachDestinationValues shows the definition of each name in the call that its file
-// defines exactly once, such as a constant that stands before the path of the request.
-func (s *snapshot) attachDestinationValues(u *analysis.CandidateUse) {
-	if !destinationStart(*u) || slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == destinationValue }) {
-		return
-	}
-	file := u.Sink.Span.File
-	names := bareNames(u.Sink.Text)
-	u.Context = slices.Clone(u.Context)
-	for _, name := range names[:min(len(names), maxDestinationNames)] {
-		var here []analysis.Evidence
-		for _, d := range s.definitions("value_definition", name, filepath.Ext(file)) {
-			if d.Span.File == file {
-				here = append(here, d)
-			}
-		}
-		if d, ok := one(here); ok {
-			first, _, _ := strings.Cut(d.Text, "\n")
-			d.Kind, d.Text = destinationValue, first
-			d.ModelText = analysis.MaskComments(file, first)
-			d.Span.EndLine, d.Span.EndByte = d.Span.StartLine, d.Span.StartByte+len(first)
-			u.Context = append(u.Context, d)
-		}
-	}
-}
-
-const maxDestinationNames = 6
-
-// bareNames returns the names of a text that are no member of another one.
-func bareNames(text string) []string {
-	var out []string
-	for _, at := range word.FindAllStringIndex(text, -1) {
-		name := text[at[0]:at[1]]
-		if before := strings.TrimRight(text[:at[0]], " "); strings.HasSuffix(before, ".") || strings.HasSuffix(before, "->") || !bareName.MatchString(name) || slices.Contains(out, name) {
-			continue
-		}
-		out = append(out, name)
-	}
-	return out
-}
-
 const startNote = "Whether the request's own path stays on this site is judged by resolve_destination_start alone; destination_restriction is about checks in the shown code. Where a question named resolve_flow asks about a span, the other questions are answered as if the value passes that span unchanged."
 
 // withStartQuestion adds the question with the call and its registration. Other requests
@@ -128,12 +83,7 @@ func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([
 	line := func(e analysis.Evidence) map[string]string {
 		return map[string]string{"at": fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine), "text": shortText(e, maxOriginLine)}
 	}
-	registered, values := []map[string]string{}, []map[string]string{}
-	for _, e := range use.Context {
-		if e.Kind == destinationValue {
-			values = append(values, line(e))
-		}
-	}
+	registered := []map[string]string{}
 	facts := map[string]any{"call": line(use.Sink), "note": startNote}
 	if e := use.EntryFacts; e != nil {
 		switch {
@@ -153,9 +103,6 @@ func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([
 		}
 	}
 	facts["registered"] = registered
-	if len(values) > 0 {
-		facts["values"] = values
-	}
 	return c.withQuestion(payload, "destination_start", facts, startQuestion, analysispacks.DestinationStartInstructions, analysispacks.DestinationStartChoices())
 }
 
@@ -201,8 +148,8 @@ func applyDestinationStart(use analysis.CandidateUse, a *analysis.Assessment) {
 	}
 	// What the scanner computed about the start comes before what the model answered. It only
 	// takes a Confirmed away: the record stays open, and nothing is Protected by it.
-	if text, settles := literalStart(use); settles == analysispacks.StartKeepsHost {
-		review("The code writes " + strconv.Quote(text) + " at the start of the destination, and no value after this text can name another host")
+	if start, settles := literalStart(use); settles == analysispacks.StartKeepsHost {
+		review("The code writes " + strconv.Quote(start.Text) + " at the start of the destination, and no value after this text can name another host")
 		return
 	}
 	if ownAddress(use) {
@@ -229,17 +176,16 @@ func applyDestinationStart(use analysis.CandidateUse, a *analysis.Assessment) {
 
 // literalStart returns the fixed text that the reader recorded at the start of the
 // destination, and what it settles (analysispacks.LiteralStart). Two recorded texts give none.
-func literalStart(use analysis.CandidateUse) (string, string) {
-	var found []analysis.Evidence
+func literalStart(use analysis.CandidateUse) (start analysis.Evidence, settles string) {
 	for _, e := range use.Context {
 		if e.Kind == analysispacks.DestinationLiteralStart {
-			found = append(found, e)
+			if settles != "" || start.Text != "" {
+				return analysis.Evidence{}, ""
+			}
+			start, settles = e, analysispacks.LiteralStart(e.Text)
 		}
 	}
-	if e, ok := one(found); ok {
-		return e.Text, analysispacks.LiteralStart(e.Text)
-	}
-	return "", ""
+	return start, settles
 }
 
 // ownAddress reports a destination that the reader recorded as the full address of the request.
@@ -247,19 +193,17 @@ func ownAddress(use analysis.CandidateUse) bool {
 	return slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return e.Kind == analysispacks.DestinationOwnAddress })
 }
 
+// textToValue is what may stand between a fixed text and the value after it: the closing quote
+// and one operator that joins, or the opening of a placeholder.
+var textToValue = regexp.MustCompile("^(?:['\"`]\\s*[+.]\\s*|[$#]?\\{\\s*)?$")
+
 // slashBeforeValue reports a destination that the code starts with slashes only, directly
-// before a request value: between the two stands no name, number or call. A value that starts
-// with a slash or a backslash then names another host, so this text keeps nothing on the site.
+// before a request value. A value that starts with a slash or a backslash then names another
+// host, so this text keeps nothing on the site.
 func slashBeforeValue(use analysis.CandidateUse) bool {
-	text, settles := literalStart(use)
-	if settles != analysispacks.StartLeavesHost || strings.Trim(text, "/") != "" {
+	start, settles := literalStart(use)
+	if settles != analysispacks.StartLeavesHost || strings.Trim(start.Text, "/") != "" {
 		return false
-	}
-	var start analysis.Evidence
-	for _, e := range use.Context {
-		if e.Kind == analysispacks.DestinationLiteralStart {
-			start = e
-		}
 	}
 	sink := use.Sink
 	return slices.ContainsFunc(use.Dependencies, func(d analysis.Dependency) bool {
@@ -269,10 +213,7 @@ func slashBeforeValue(use analysis.CandidateUse) bool {
 			return false
 		}
 		// The value is written as it is read: nothing is called on it or taken from it.
-		if strings.ContainsRune(".[(-?", rune(sink.Text[end])) {
-			return false
-		}
-		return !strings.ContainsFunc(sink.Text[from:to], func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '(' || r == '_' })
+		return textToValue.MatchString(sink.Text[from:to]) && !strings.ContainsRune(".[(-?", rune(sink.Text[end]))
 	})
 }
 

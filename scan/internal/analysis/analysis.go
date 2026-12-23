@@ -225,6 +225,8 @@ type AnalysisReport struct {
 	// (step 06), carried to SharedCode, which saves them. A saved report holds them in
 	// SharedCode only.
 	Registered *RegisteredFunctions `json:"-"`
+	// UnreadCalls are the calls behind the gaps input_helper_unresolved; see UnreadCall.
+	UnreadCalls UnreadCalls `json:"-"`
 	// Applications are the project roots that settings name, with their
 	// entries. Older reports and reports without such a setting have none.
 	Applications []Application `json:"applications,omitempty"`

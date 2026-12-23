@@ -3,6 +3,7 @@ package judge
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"math/rand"
@@ -38,8 +39,9 @@ func withHelper(use analysis.CandidateUse, file, kind string, code bool) analysi
 
 // TestUnreadHelperInEveryFamily adds an unread helper to a record of every kind and contract
 // of the fixtures. The record is sent when it was sent before. Confirmed stays when the calls
-// leave the value alone, or when their code is shown and lets an unsafe value through, and is Review for every other answer about them and for none.
-// Protected becomes Review, and every other status stays.
+// leave the value alone, or when their code is shown and lets an unsafe value through, and is
+// Review for every other answer about them and for none. Protected becomes Review, and every
+// other status stays.
 func TestUnreadHelperInEveryFamily(t *testing.T) {
 	c, err := New("gemini", "", "key")
 	if err != nil {
@@ -142,83 +144,62 @@ func TestUnreadHelperBesideAnotherBlocker(t *testing.T) {
 	}
 }
 
-// TestAttachUnreadHelpers: a helper gets its source when the file says which code the call
-// runs, and never because a name is the same.
+// TestAttachUnreadHelpers: a record gets the calls with exactly what the reader wrote in the
+// table, whatever the language of the file is. Without a line in the table a call is named
+// alone, also when it stands around the operation and when a file defines the same name.
 func TestAttachUnreadHelpers(t *testing.T) {
-	for _, tt := range []struct {
-		name, file, head, call string
-		files                  map[string]string
-		source                 string
-	}{
-		{"python function", "a.py", "from b import check", "check(name)", map[string]string{"b.py": "def check(value):\n    # stops\n    raise ValueError(value)\n"}, "b.py"},
-		{"python function of several names", "a.py", "from lib.b import (\n    other,\n    check,\n)", "check(name)", map[string]string{"lib/b.py": "def check(value):\n    raise ValueError(value)\n"}, "lib/b.py"},
-		{"python function of a package with the same name", "a.py", "from checks import check", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n"}, ""},
-		{"python function that is not imported", "a.py", "x = 1", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n"}, ""},
-		{"python function of an imported file", "a.py", "from lib import b", "b.check(name)", map[string]string{"lib/b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, "lib/b.py"},
-		{"python method", "a.py", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        raise ValueError(value)\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, "b.py"},
-		{"python method of a parent class", "a.py", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger(Base):\n    pass\n"}, ""},
-		{"python object with two assignments", "a.py", "from b import Ledger\nledger = Ledger()\nledger = other()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n"}, ""},
-		{"python object of the same name in two handlers", "a.py", "from b import Ledger\nfrom c import Other\ndef one(name):\n    item = Other()\n    item.touch(name)\ndef two(name):\n    item = Ledger()", "item.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, "b.py"},
-		{"python object of another handler", "a.py", "from b import Ledger\ndef one(name):\n    item = Ledger()\ndef two(name, item):\n    pass", "item.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, ""},
-		{"python object constructed in the call", "a.py", "from b import Ledger", "Ledger(open('x')).touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, "b.py"},
-		{"python function result with the same method", "a.py", "from b import Ledger", "ledger(1).touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, ""},
-		{"javascript object constructed in the call", "a.js", "const { Ledger } = require('./b');", "new Ledger(1).touch(name)", map[string]string{"b.js": "class Ledger {\n  touch(value) {\n    throw new Error(value);\n  }\n}\n"}, "b.js"},
-		{"php object constructed in the call", "a.php", "<?php", "(new Ledger(1))->touch($name)", map[string]string{"b.php": "<?php\nclass Ledger {\n  public function touch($value) {\n    exit;\n  }\n}\n"}, "b.php"},
-		{"python object that is a parameter", "a.py", "from b import Ledger\nledger = Ledger()\ndef run(ledger, name):", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n"}, ""},
-		{"javascript function", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": "function check(value) {\n  throw new Error(value);\n}\n"}, "b.js"},
-		{"javascript default import", "a.js", "const check = require('./lib/b');", "check(name)", map[string]string{"lib/b.js": "function check(value) {\n  throw new Error(value);\n}\nmodule.exports = check;\n"}, "lib/b.js"},
-		{"typescript import", "a.ts", "import { check } from './b';", "check(name)", map[string]string{"b.ts": "export function check(value: string) {\n  throw new Error(value);\n}\n"}, "b.ts"},
-		{"javascript package with the same name", "a.js", "const check = require('check');", "check(name)", map[string]string{"check.js": "function check(value) {\n  return value;\n}\n"}, ""},
-		{"javascript method", "a.js", "const { Ledger } = require('./b');\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": "class Ledger {\n  touch(value) {\n    throw new Error(value);\n  }\n}\n"}, "b.js"},
-		{"php method", "a.php", "<?php\n$ledger = new Ledger();", "$ledger->touch($name)", map[string]string{"b.php": "<?php\nclass Ledger {\n  public function touch($value) {\n    exit;\n  }\n}\n"}, "b.php"},
-		{"php function", "a.php", "<?php", "check($name)", map[string]string{"b.php": "<?php\nfunction check($value) {\n  exit;\n}\n"}, "b.php"},
-		{"two definitions", "a.py", "from b import *\nx = 1", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, ""},
-		{"call on an object", "a.py", "from b import mkdir", "folder.mkdir(name)", map[string]string{"b.py": "def mkdir(value):\n    pass\n"}, ""},
-		{"no definition", "a.py", "from b import check", "check(name)", nil, ""},
-		// A language without a definition pattern gets no source of another language.
-		{"java", "A.java", "import b.check;", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
-		{"go", "a.go", "import \"b\"", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			head := tt.head + "\n"
-			files := map[string]string{tt.file: head + tt.call + "\n"}
-			maps.Copy(files, tt.files)
-			root := writeFixture(t, files)
-			r := &analysis.AnalysisReport{Root: root}
-			for name, text := range files {
-				r.Files = append(r.Files, analysis.Evidence{SHA256: digestOf(text), Span: analysis.Span{File: name}})
-			}
-			line := strings.Count(head, "\n") + 1
-			at := analysis.Span{File: tt.file, StartLine: line, EndLine: line, StartByte: len(head), EndByte: len(head) + len(tt.call)}
-			shared := make([]analysis.Evidence, 0, 8)
-			use := analysis.CandidateUse{ID: "u", Kind: "command_execution_candidate", Context: shared, Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: unreadHelperGap, At: at}}}}
-			r.Uses = []analysis.CandidateUse{use, {ID: "other", Kind: "command_execution_candidate", Context: shared, Completeness: &analysis.Completeness{}}}
-			for range 2 { // a second run adds nothing
-				attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
-			}
-			got := r.Uses[0].Context
-			if len(got) == 0 || got[0].Kind != unreadHelperStatement || got[0].Text != tt.call || len(r.Uses[1].Context) != 0 {
-				t.Fatalf("context %+v, other record %+v", got, r.Uses[1].Context)
-			}
-			source := ""
-			if len(got) == 2 && got[1].Kind == unreadHelperDefinition {
-				source = got[1].Span.File
-				if strings.Contains(got[1].ModelText, "stops") {
-					t.Error("the comment of the helper is sent")
+	const source, helper = "check(run(x));\n", "check(v) {\n  stop();\n}\n"
+	place := func(file, text, part string) analysis.Span {
+		i := strings.Index(text, part)
+		return analysis.Span{File: file, StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + len(part)}
+	}
+	for _, file := range helperFiles {
+		call, operation := place(file, source, "check(run(x))"), place(file, source, "run(x)")
+		other := filepath.Join("lib", file)
+		definition := &analysis.Evidence{Text: helper, ModelText: helper, Span: analysis.Span{File: other, StartLine: 1, EndLine: 3, EndByte: len(helper)}}
+		for _, tt := range []struct {
+			name  string
+			table analysis.UnreadCalls
+			kinds []string
+			asked bool
+		}{
+			{"nothing known", nil, []string{unreadHelperCall}, true},
+			{"result not used", analysis.UnreadCalls{call: {ResultUnused: true}}, []string{unreadHelperStatement}, true},
+			{"definition", analysis.UnreadCalls{call: {Definition: definition}}, []string{unreadHelperCall, unreadHelperDefinition}, true},
+			{"gets another operation", analysis.UnreadCalls{call: {Receives: []analysis.Span{call}}}, []string{unreadHelperCall}, true},
+			{"gets the operation", analysis.UnreadCalls{call: {ResultUnused: true, Receives: []analysis.Span{operation}, Definition: definition}}, []string{unreadHelperAround}, false},
+		} {
+			t.Run(file+" "+tt.name, func(t *testing.T) {
+				r := &analysis.AnalysisReport{Root: writeFixture(t, map[string]string{file: source, other: helper}), UnreadCalls: tt.table}
+				r.Files = []analysis.Evidence{{SHA256: digestOf(source), Span: analysis.Span{File: file}}, {SHA256: digestOf(helper), Span: analysis.Span{File: other}}}
+				shared := make([]analysis.Evidence, 0, 8)
+				use := analysis.CandidateUse{ID: "u", Kind: "command_execution_candidate", Sink: analysis.Evidence{Span: operation}, Context: shared, Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: unreadHelperGap, At: call}}}}
+				r.Uses = []analysis.CandidateUse{use, {ID: "other", Kind: "command_execution_candidate", Context: shared, Completeness: &analysis.Completeness{}}}
+				for range 2 { // a second run adds nothing
+					attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
 				}
-			}
-			if source != tt.source || len(got) > 2 {
-				t.Errorf("source %q, want %q (%d items)", source, tt.source, len(got))
-			}
-			c, _ := New("gemini", "", "key")
-			p, err := c.withUnreadQuestion([]byte(`{"input":"{\"use\":1}","questions":{}}`), r.Uses[0])
-			if err != nil || !strings.Contains(string(p), "unread_helpers") || !strings.Contains(string(p), unreadQuestion) || strings.Contains(string(p), `\"source\"`) != (tt.source != "") {
-				t.Errorf("request %s %v", p, err)
-			}
-			if p, _ := c.withUnreadQuestion([]byte(`{}`), r.Uses[1]); string(p) != `{}` {
-				t.Error("the request of another record changed")
-			}
-		})
+				kinds := []string{}
+				for _, e := range r.Uses[0].Context {
+					kinds = append(kinds, e.Kind)
+				}
+				if !slices.Equal(kinds, tt.kinds) || r.Uses[0].Context[0].Text != "check(run(x))" || len(r.Uses[1].Context) != 0 {
+					t.Fatalf("context %+v, other record %+v", r.Uses[0].Context, r.Uses[1].Context)
+				}
+				c, _ := New("gemini", "", "key")
+				p, err := c.withUnreadQuestion([]byte(`{"input":"{\"use\":1}","questions":{}}`), r.Uses[0])
+				if err != nil || strings.Contains(string(p), unreadQuestion) != tt.asked || strings.Contains(string(p), `\"source\"`) != slices.Contains(tt.kinds, unreadHelperDefinition) || strings.Contains(string(p), "not_used\\\"") != slices.Contains(tt.kinds, unreadHelperStatement) {
+					t.Errorf("request %s %v", p, err)
+				}
+				if p, _ := c.withUnreadQuestion([]byte(`{}`), r.Uses[1]); string(p) != `{}` {
+					t.Error("the request of another record changed")
+				}
+				// The code of the operation runs first, so the call holds nothing and lowers nothing.
+				a := analysis.Assessment{FindingStatus: "confirmed_vulnerability"}
+				if applyUnreadCalls(r.Uses[0], &a); (a.FindingStatus == "confirmed_vulnerability") == tt.asked {
+					t.Errorf("no answer about the call gives %s", a.FindingStatus)
+				}
+			})
+		}
 	}
 }
 
@@ -238,46 +219,156 @@ func TestCalleeOf(t *testing.T) {
 	}
 }
 
-// TestWholeStatement: a result counts as not used only for a call that is a statement.
-func TestWholeStatement(t *testing.T) {
-	for src, want := range map[string]bool{
-		"  «check(x)»\n  open(x)":        true,
-		"  await «check(x)»;\n":          true,
-		"if (a) { «check(x)»; }":         true,
-		"  «check(x)» # note\n":          true,
-		"ok = «check(x)»\n":              false,
-		"ok = (\n  «check(x)»\n)":        false,
-		"ok = a and \\\n  «check(x)»\n":  false,
-		"return «check(x)»\n":            false,
-		"if «check(x)»:\n":               false,
-		"  «check(x)»\n    .orFail()\n":  false,
-		"  «check(x)».orFail()\n":        false,
-		"run(a,\n  «check(x)»,\n  b)":    false,
-		"const f = x =>\n  «check(x)»\n": false,
+// TestCallAroundTheOperation goes from the source to the outcome. A call that gets the result of
+// the operation runs after it: it is not asked about and lowers nothing. A call that gets a
+// function which holds the operation decides whether it runs: it is named, asked about, and
+// takes a Confirmed away until the answer settles it. The readers of both languages have the
+// same cases for the fact itself (TestUnreadCallPlace).
+func TestCallAroundTheOperation(t *testing.T) {
+	for body, asked := range map[string]bool{
+		`check(req.query.url, () => { res.redirect(req.query.url); });`:              true,
+		`check(req.query.url, function () { return res.redirect(req.query.url); });`: true,
+		`check(req.query.url, res.redirect(req.query.url));`:                         false,
 	} {
-		start := strings.Index(src, "«")
-		text := strings.Replace(src, "«", "", 1)
-		end := strings.Index(text, "»")
-		text = strings.Replace(text, "»", "", 1)
-		if got := wholeStatement([]byte(text), analysis.Span{StartByte: start, EndByte: end}); got != want {
-			t.Errorf("%q: %v", src, got)
+		t.Run(body, func(t *testing.T) {
+			_, r := familyFixtureUse(t, map[string]string{"s.js": `const express=require('express');const {check}=require('v');const app=express();app.get('/go',(req,res)=>{ ` + body + ` });`}, "open_redirect_candidate")
+			attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
+			use := redirectOf(r)
+			if len(unreadHelpers(use)) != 1 {
+				t.Fatalf("unread helpers %+v", unreadHelpers(use))
+			}
+			if _, held := resolutionGate(use); held || len(callsBefore(use)) == 1 != asked || asksUnreadCalls(use) != asked {
+				t.Errorf("held %v, asked about %v", held, callsBefore(use))
+			}
+			sent := judgedApart(use)
+			if c := sent.Completeness; len(unreadHelpers(sent)) != 0 || !hasGapKind(c.Coverage, unreadHelperGap) {
+				t.Errorf("the request still states it as a blocker: %+v", c)
+			}
+			if slices.ContainsFunc(sent.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperAround }) {
+				t.Error("the request shows the evidence that only the policy reads")
+			}
+			for calls, want := range map[string]string{"": "needs_evidence", analysispacks.CallsMakeSafe: "needs_evidence", analysispacks.CallsLeaveValue: "confirmed_vulnerability"} {
+				if !asked {
+					want = "confirmed_vulnerability"
+				}
+				a := analysis.Assessment{FindingStatus: "confirmed_vulnerability", Resolutions: []analysis.Resolution{{Question: unreadQuestion, Answer: calls}}}
+				if applyUnreadCalls(use, &a); a.FindingStatus != want {
+					t.Errorf("%q: %s, want %s (%s)", calls, a.FindingStatus, want, a.Reason)
+				}
+			}
+		})
+	}
+}
+
+func redirectOf(r *analysis.AnalysisReport) analysis.CandidateUse {
+	return r.Uses[slices.IndexFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "open_redirect_candidate" })]
+}
+
+// TestStillUnsafeNeedsEveryDefinition: "the calls let unsafe values through" is read from code.
+// When one of the named calls has no code in the request, it can be the one that stops them.
+func TestStillUnsafeNeedsEveryDefinition(t *testing.T) {
+	const notes = "class Ledger:\n    def note(self, value):\n        self.items.append(value)\n"
+	judged := func(calls string, omitted bool) (string, int) {
+		_, r := familyFixtureUse(t, map[string]string{"notes.py": notes, "a.py": "from flask import Flask, redirect, request\nfrom notes import Ledger\nfrom pkg import check\napp = Flask(__name__)\nledger = Ledger()\n@app.get('/go')\ndef go():\n    u = request.args['u']\n    " + calls + "\n    return redirect(u)\n"}, "open_redirect_candidate")
+		attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
+		u := redirectOf(r)
+		a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "full_url", "destination_restriction": "none", "protection_coverage": "incomplete"},
+			Resolutions: []analysis.Resolution{{Question: unreadQuestion, Answer: analysispacks.CallsStillUnsafe}}}
+		for _, e := range u.Context {
+			if omitted && e.Kind == unreadHelperDefinition {
+				a.EvidenceOmissions = append(a.EvidenceOmissions, analysis.EvidenceOmission{Kind: e.Kind, Span: e.Span})
+			}
+		}
+		applyPolicy(u, &a)
+		return a.FindingStatus, len(callsBefore(u))
+	}
+	for _, tt := range []struct {
+		calls   string
+		omitted bool
+		named   int
+		want    string
+	}{
+		{"ledger.note(u)", false, 1, "confirmed_vulnerability"},
+		{"ledger.note(u); ledger.note(u)", false, 2, "confirmed_vulnerability"},
+		{"ledger.note(u)", true, 1, "needs_evidence"}, // the request had no room for the code
+		{"check(u)", false, 1, "needs_evidence"},
+		{"ledger.note(u); check(u)", false, 2, "needs_evidence"},
+		{"check(u); ledger.note(u)", false, 2, "needs_evidence"},
+	} {
+		if got, named := judged(tt.calls, tt.omitted); got != tt.want || named != tt.named {
+			t.Errorf("%s, omitted %v: %s with %d calls, want %s with %d", tt.calls, tt.omitted, got, named, tt.want, tt.named)
 		}
 	}
 }
 
-// TestCallAroundTheOperation: a call that encloses the operation runs after it, so it is not
-// asked about, holds nothing back and lowers nothing.
-func TestCallAroundTheOperation(t *testing.T) {
-	use := analysis.CandidateUse{Kind: "command_execution_candidate", Completeness: &analysis.Completeness{}}
-	use.Sink.Span = analysis.Span{File: "a.js", StartByte: 20, EndByte: 30}
-	use.Completeness.Blockers = []analysis.Gap{{Kind: unreadHelperGap, At: analysis.Span{File: "a.js", StartByte: 10, EndByte: 40}}}
-	a := analysis.Assessment{FindingStatus: "confirmed_vulnerability"}
-	applyUnreadCalls(use, &a)
-	if _, held := resolutionGate(use); held || len(callsBefore(use)) != 0 || a.FindingStatus != "confirmed_vulnerability" {
-		t.Errorf("held %v, asked about %v, %s", held, callsBefore(use), a.FindingStatus)
+// TestUnreadCallsReplay goes from the source through a scan and a saved record to a replay. The
+// table of the reader is not saved, so what the request and the policy need of it is in the
+// evidence of the record. The questions about the calls and about the start of a redirect cite
+// nothing, so each of them gives one resolution and no rejected citation.
+func TestUnreadCallsReplay(t *testing.T) {
+	js := func(body string) map[string]string {
+		return map[string]string{"s.js": `const express=require('express');const {check,wrap}=require('v');const app=express();app.get('*',(req,res)=>{ ` + body + ` });`}
 	}
-	if c := judgedApart(use).Completeness; len(c.Blockers) != 0 || len(c.Coverage) != 1 {
-		t.Errorf("the request still states it as a blocker: %+v", c)
+	for _, tt := range []struct {
+		question, answer string
+		files            map[string]string
+		calls, before    int
+		shown            string
+	}{
+		{unreadQuestion, analysispacks.CallsLeaveValue, js("check(req.query.to); wrap(res.redirect('/'+req.query.to), req.query.to);"), 2, 1, "check(req.query.to)"},
+		{unreadQuestion, analysispacks.CallsStillUnsafe, map[string]string{"notes.py": "class Ledger:\n    def note(self, value):\n        self.items.append(value)\n",
+			"a.py": "from flask import Flask, redirect, request\nfrom notes import Ledger\napp = Flask(__name__)\n@app.get('/go')\ndef go():\n    u = request.args['u']\n    Ledger().note(u)\n    return redirect(u)\n"}, 1, 1, "self.items.append(value)"},
+		{startQuestion, analysispacks.SenderChoosesStart, js("res.redirect(req.path);"), 0, 0, "res.redirect(req.path)"},
+	} {
+		t.Run(tt.question+" "+tt.answer, func(t *testing.T) {
+			stub := fixedAnswerStub(t, map[string]string{"destination_control": "path_only", "destination_restriction": "none", "protection_coverage": "incomplete", tt.question: tt.answer, neededQuestion: citeNone})
+			defer stub.Close()
+			c, _ := New("openai", "fixture-model", "key")
+			c.UseEndpoint(stub.URL, stub.Client())
+			_, r := familyFixtureUse(t, tt.files, "open_redirect_candidate")
+			attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
+			use := redirectOf(r)
+			if len(unreadHelpers(use)) != tt.calls || len(callsBefore(use)) != tt.before {
+				t.Fatalf("unread helpers %+v, before the operation %+v", unreadHelpers(use), callsBefore(use))
+			}
+			a, trace := c.AssessTrace(context.Background(), use)
+			if a.FindingStatus != "confirmed_vulnerability" || len(a.Resolutions) != 1 || a.Resolutions[0].Question != tt.question || a.Resolutions[0].Rejection != "" {
+				t.Errorf("%s (%s), resolutions %+v", a.FindingStatus, a.Reason, a.Resolutions)
+			}
+			if !strings.Contains(string(trace.Request), tt.shown) {
+				t.Errorf("the request does not show %s", tt.shown)
+			}
+			if strings.Contains(string(trace.Request), unreadHelperAround) {
+				t.Error("the request shows the evidence that only the policy reads")
+			}
+			data, err := json.Marshal(use)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var saved analysis.CandidateUse
+			if err := json.Unmarshal(data, &saved); err != nil {
+				t.Fatal(err)
+			}
+			again := use // the facts of its entry are kept in memory only
+			again.Context, again.Completeness, again.Gaps = saved.Context, saved.Completeness, saved.Gaps
+			if replay := c.Replay(again, trace); replay.RequestDigest != a.RequestDigest || replay.FindingStatus != a.FindingStatus || !sameJSON(replay.Resolutions, a.Resolutions) {
+				t.Errorf("replay %s (%s), %+v", replay.FindingStatus, replay.Reason, replay.Resolutions)
+			}
+		})
+	}
+}
+
+// TestNamedHelperIsNotOffered: the choice of one missing item does not list a call whose code
+// was already looked up, and still lists it when the request does not name it.
+func TestNamedHelperIsNotOffered(t *testing.T) {
+	g := analysis.Gap{Kind: unreadHelperGap, Detail: "a call was not followed: check", At: analysis.Span{File: "a.go", StartByte: 1, EndByte: 9}}
+	u := analysis.CandidateUse{Completeness: &analysis.Completeness{Blockers: []analysis.Gap{g}}}
+	if len(neededChoices(u)) != 2 {
+		t.Fatalf("choices %v", neededChoices(u))
+	}
+	u.Context = []analysis.Evidence{{Kind: unreadHelperCall, Span: g.At}}
+	if got := neededChoices(u); got != nil {
+		t.Errorf("choices %v", got)
 	}
 }
 
@@ -304,5 +395,32 @@ func TestUnnamedUnreadHelper(t *testing.T) {
 		if a := judged(unnamed, calls); a.FindingStatus != "needs_evidence" || !hasGapKind(a.BlockingGaps, unreadUnresolved) {
 			t.Errorf("%s, one call not named: %s (%s)", calls, a.FindingStatus, a.Reason)
 		}
+	}
+}
+
+// TestUnreadCallsInAScan: what the readers of two languages know about their calls reaches the
+// judge through a scan of one project, and each finding is judged with it.
+func TestUnreadCallsInAScan(t *testing.T) {
+	_, r := familyFixtureUse(t, map[string]string{
+		"s.js":     `const express=require('express');const {check}=require('v');const app=express();app.get('/a',(req,res)=>{ check(req.query.u); res.redirect(req.query.u); });`,
+		"notes.py": "class Ledger:\n    def note(self, value):\n        self.items.append(value)\n",
+		"a.py":     "from flask import Flask, redirect, request\nfrom notes import Ledger\napp = Flask(__name__)\n@app.get('/go')\ndef go():\n    u = request.args['u']\n    Ledger().note(u)\n    return redirect(u)\n"}, "open_redirect_candidate")
+	stub := fixedAnswerStub(t, map[string]string{"destination_control": "full_url", "destination_restriction": "none", "protection_coverage": "incomplete", unreadQuestion: analysispacks.CallsStillUnsafe, neededQuestion: citeNone})
+	defer stub.Close()
+	c, _ := New("openai", "fixture-model", "key")
+	c.UseEndpoint(stub.URL, stub.Client())
+	c.AssessScheduled(context.Background(), r, ScheduleOptions{Limit: 10, SkippedFamilies: []string{"xss"}})
+	got := map[string]string{}
+	for _, u := range r.Uses {
+		if u.Kind == "open_redirect_candidate" {
+			got[u.Sink.Span.File] = u.Assessment.FindingStatus
+			if !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperStatement }) {
+				t.Errorf("%s: the result of the call is not known to be unused: %+v", u.Sink.Span.File, u.Context)
+			}
+		}
+	}
+	// The code of the call in the Python file is shown, the one of the package is not.
+	if want := map[string]string{"a.py": "confirmed_vulnerability", "s.js": "needs_evidence"}; !maps.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

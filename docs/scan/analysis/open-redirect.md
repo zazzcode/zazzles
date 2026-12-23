@@ -55,7 +55,7 @@ The questions separate destination control (`full_url`, `host`, `path_only`, `fi
 **A redirect to the request's own path.** `redirect(request.path)` on the route `/settings` can only go to `/settings`. On a
 route that accepts any path, a request for `//evil.example` sends the visitor there. The questions above do not tell
 the two apart. When the destination comes from the request's own path or URL, or the scanner does not know which part of the
-request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v3`):
+request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v4`):
 can the sender choose the characters at the start of the destination? The model gets the call and the registered route.
 
 | Answer | A finding that would be Confirmed |

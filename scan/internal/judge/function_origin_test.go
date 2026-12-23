@@ -305,6 +305,7 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 			if err != nil {
 				continue // a fixture of one file
 			}
+			attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
 			for _, use := range r.Uses {
 				key := use.Kind
 				if use.APIModel != nil {

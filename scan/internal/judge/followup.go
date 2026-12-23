@@ -146,22 +146,12 @@ func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRe
 }
 
 // resolve returns the one definition of symbol's final name in files of the
-// record's language, or false when there is none or more than one. How a definition
-// looks is the only language knowledge here. A new language (Java and Go are planned)
-// adds its pattern below and leaves withoutDefinitionPattern; until then nothing
-// is resolved for it, and the limit stays on the record.
+// record's language, or false when there is none or more than one. A language that the
+// scanner knows and that has no pattern below resolves nothing: a definition of another
+// language must not answer for it.
 func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bool) {
-	hits := s.definitions(kind, symbol, language)
-	if len(hits) != 1 {
+	if l, _ := lang.Detect("file" + language); l == lang.Go || l == lang.Java {
 		return analysis.Evidence{}, false
-	}
-	return hits[0], true
-}
-
-// definitions returns every definition of symbol's final name in files of the language.
-func (s *snapshot) definitions(kind, symbol, language string) []analysis.Evidence {
-	if withoutDefinitionPattern(language) {
-		return nil
 	}
 	name := symbol[strings.LastIndex(symbol, ".")+1:]
 	name = strings.TrimPrefix(name, "$")
@@ -192,24 +182,11 @@ func (s *snapshot) definitions(kind, symbol, language string) []analysis.Evidenc
 			hits = append(hits, definitionEvidence(f, loc[0], language))
 		}
 	}
-	return hits
-}
-
-// withoutDefinitionPattern reports the extension of a language that the scanner reads and
-// that has no pattern in definitions. Every other extension is read as before: a file of the
-// JavaScript family that is not listed below (.mts, .cts, .vue), and a template, are looked
-// up in the files of that family.
-func withoutDefinitionPattern(extension string) bool {
-	switch l, _ := lang.Detect("file" + extension); l {
-	case lang.Go, lang.Java:
-		return true
+	if len(hits) != 1 {
+		return analysis.Evidence{}, false
 	}
-	return false
+	return hits[0], true
 }
-
-// definitionLanguages are the file extensions for which calledCode reads imports, assignments
-// and classes.
-var definitionLanguages = map[string]bool{".py": true, ".php": true, ".js": true, ".ts": true, ".jsx": true, ".tsx": true, ".mjs": true, ".cjs": true}
 
 func sameLanguage(path, language string) bool {
 	ext := filepath.Ext(path)

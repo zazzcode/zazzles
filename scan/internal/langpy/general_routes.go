@@ -170,16 +170,38 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 	return out
 }
 
-// handlersIn reads the handler among the operands beside a path. The last one counts:
-// what stands before it runs before it.
+// handlersIn reads the handler among the operands beside a path: an argument whose name
+// says that it is the handler, else the last one without a name (what stands before it
+// runs before it), else the last one with any other name. So guard=audit beside a function
+// is not the handler, and run=show is when it stands alone.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
-	for i := len(items) - 1; i >= 0; i-- {
-		if d, ok := g.handed(m, items[i], 0); ok {
-			return g.handlers(d, verbTable(m, items[i]))
+	var named, plain, other []*sitter.Node
+	for _, n := range items {
+		switch p := n.Parent(); {
+		case p == nil || p.Kind() != "keyword_argument":
+			plain = append(plain, n)
+		case handlerNames[pyText(m, p.ChildByFieldName("name"))]:
+			named = append(named, n)
+		default:
+			other = append(other, n)
+		}
+	}
+	for _, group := range [][]*sitter.Node{named, plain, other} {
+		for _, n := range slices.Backward(group) {
+			if d, ok := g.handed(m, n, 0); ok {
+				if out := g.handlers(d, verbTable(m, n)); len(out) > 0 {
+					return out
+				}
+				break // a class that answers nothing
+			}
 		}
 	}
 	return nil
 }
+
+// handlerNames are the words for what answers a request. They decide only which of
+// several functions in one call is the handler; a function that stands alone needs none.
+var handlerNames = map[string]bool{"handler": true, "view": true, "view_func": true, "endpoint": true, "callback": true, "controller": true}
 
 // verbTable reads {'get': 'list', 'post': 'create'}: which method answers which request.
 func verbTable(m *pythonModule, n *sitter.Node) map[string]string {

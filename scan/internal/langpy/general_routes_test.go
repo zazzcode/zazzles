@@ -38,6 +38,66 @@ func TestRoutesKnownByTheirShape(t *testing.T) {
 	}
 }
 
+// A function under a keyword is beside a path too, and is not always the handler. It is
+// when its name says so, or when no function stands in the call without a name. The
+// function that is not the handler keeps its weakness under an entry of its own.
+func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
+	const functions = "import os\nimport kit\nfrom kit import views\n" +
+		"def show(request, a):\n    os.system(a)\n" +
+		"def audit(request, b):\n    os.system(b)\n" +
+		"class Item(kit.Model):\n    name = 'b'\n" +
+		"class Plain:\n    name = 'b'\n" +
+		"class Page(kit.View):\n    def get(self, request):\n        os.system(request.GET['a'])\n" +
+		"class Edit(views.Update):\n    name = 'b'\n" +
+		"app = kit.App()\n"
+	const show, audit, page = "function show 5", "function audit 7", "function Page.get 14"
+	for name, tt := range map[string]struct {
+		call string
+		want []string
+	}{
+		"a function and a guard":                         {"app.get('/a', show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function, a list of verbs and a guard":        {"app.add('/a', show, methods=['GET', 'POST'], guard=audit)", []string{"GET /a 5", "POST /a 5", audit, page}},
+		"two functions and a guard":                      {"app.get('/a', audit, show, after=audit)", []string{"GET /a 5", audit, page}},
+		"a wrapped function and a guard":                 {"app.get('/a', kit.wrap(show), guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function and a class for the answer":          {"app.get('/a', show, model=Item)", []string{"GET /a 5", audit, page}},
+		"a function and a handler of errors":             {"app.get('/a', show, error_handler=audit)", []string{"GET /a 5", audit, page}},
+		"a class and a guard":                            {"app.add('/a', Page.as_view(), guard=audit)", []string{"GET /a 14", audit, show}},
+		"a class whose handler is inherited, a guard":    {"app.add('/a', Edit.as_view(), guard=audit)", []string{"ALL /a", audit, page, show}},
+		"only a keyword":                                 {"app.get('/a', run=show)", []string{"GET /a 5", audit, page}},
+		"only a keyword that names the handler":          {"app.get('/a', handler=show)", []string{"GET /a 5", audit, page}},
+		"a guard and a named handler":                    {"app.get('/a', audit, handler=show)", []string{"GET /a 5", audit, page}},
+		"a named handler before a named guard":           {"app.get('/a', view_func=show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a named handler after a named guard":            {"app.get(path='/a', guard=audit, endpoint=show)", []string{"GET /a 5", audit, page}},
+		"a class that answers nothing and a keyword":     {"app.get('/a', Plain, run=show)", []string{"GET /a 5", audit, page}},
+		"LIMIT: a guard and a keyword that says nothing": {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"main.py": functions + tt.call + "\n"})
+			got := entryRecords(t, r)
+			slices.Sort(got)
+			slices.Sort(tt.want)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// The line that hands the guard over is saved with the route that it belongs to.
+func TestAGuardUnderAKeywordHasARegistrationRow(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{"main.py": "import os\nimport kit\ndef show(request, a):\n    os.system(a)\ndef audit(request, b):\n    os.system(b)\napp = kit.App()\napp.get('/a', show, guard=audit)\n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, err := RunWithRegistrations(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Rows) != 1 || g.Rows[0].Definition.StartLine != 5 || len(g.Rows[0].Tied) != 1 || r.Entries[g.Rows[0].Tied[0]].Name != "GET /a" {
+		t.Errorf("rows %+v", g.Rows)
+	}
+}
+
 // The handler of these routes is inherited. The methods that the class does have are
 // called by the package, so a dangerous call in one belongs to the route.
 func TestRoutesOfClassesWithoutAHandler(t *testing.T) {

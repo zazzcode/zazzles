@@ -18,6 +18,8 @@ var (
 	specsReadme []byte
 	//go:embed specs/specs-index.md
 	specsIndex []byte
+	//go:embed runs/README.md
+	runsReadme []byte
 	//go:embed settings.yaml
 	settings []byte
 	//go:embed standards/index.yaml
@@ -63,6 +65,7 @@ type starter struct {
 var starters = []starter{
 	{specsDir + "/README.md", specsReadme},
 	{specsDir + "/specs-index.md", specsIndex},
+	{runsDir + "/README.md", runsReadme},
 	{".zazzles/settings.yaml", settings},
 	{sensitivefields.File, sensitivefields.FoundationFile()},
 	{".zazzles/standards/index.yaml", standards},

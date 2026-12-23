@@ -2,8 +2,9 @@
 
 [Middleware and shared code](README.md) · Before: [Asking the model](asking-the-model-for-routes.md) · Next: [Facts, not promises](facts-not-promises.md)
 
-**Finding (2026-12-23).** Even a perfect list of the routes that a middleware runs for would mislead. The function runs for nearly every request,
-and its weak line only behind a condition. This closed the question of a route finder ([how we chose](how-we-chose.md)).
+**Finding (2026-12-23).** Even a perfect list of the routes that a middleware runs for would mislead. In the four real cases that we have, the
+function runs for nearly every request and its weak line only behind a condition, by our reading of the code. This closed the question of a route
+finder ([how we chose](how-we-chose.md)).
 
 One agent studied whether a new approach was needed. A second one, which had not worked on it, attacked the study. It agreed with the
 result and showed that part of the reasoning was wrong. Where they differ, this page has the corrected version. Both were done on paper with a

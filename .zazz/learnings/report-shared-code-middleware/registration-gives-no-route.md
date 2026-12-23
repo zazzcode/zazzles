@@ -52,7 +52,7 @@ while the program runs, that list has no end.
 [PR 510](https://github.com/zazzcode/zazzles/pull/510) saved, for each registration, which function the line really runs. The
 author generated 863 Python programs, and none got a wrong route. Two forms that were already
 known as limits were left out. The
-[next reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more causes of wrong routes. A
+[next reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more forms of wrong routes. A
 generator only writes the forms that its author thought of. The pull request was
 [parked](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975953940) and later closed without a merge.
 
@@ -80,7 +80,8 @@ Handlers are held to a lower bar than middleware. In this program the scanner re
 def cart(): subprocess.run(...)
 ```
 
-For a handler we accept "the line of the route names it". Nobody has decided whether that difference is right.
+For a handler we accept "the line of the route names it". Nobody has decided whether that difference is right
+([what speaks for it](tradeoffs.md#why-a-handler-is-held-to-a-lower-bar)).
 
 ## If you try again
 

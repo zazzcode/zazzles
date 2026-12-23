@@ -12,7 +12,7 @@ the scope and merged.
 
 | Check | What it found |
 |---|---|
-| **A reviewer who did not write the code,** nearly always a new one for each pass | Nearly all wrong routes and false sentences on these pages. The authors had written down some limits themselves, and the paid tests found two more wrong routes |
+| **A reviewer who did not write the code,** nearly always a new one for each pass | Nearly all wrong routes and false sentences on these pages. The authors had written down some limits themselves, and the second paid test showed two wrong answers that named 15 routes |
 | **Twin programs:** the same code once in a function and once in a route. The two must get the same answer, unless there is a reason | The gaps in [the rule for Confirmed](say-what-was-read.md#javascript-when-may-a-finding-be-confirmed) |
 | **Reversed rules:** change one rule in a copy and see whether a test fails | Rules without a test. In the last pass of [PR 493](https://github.com/zazzcode/zazzles/pull/493#issuecomment-7978033479), 23 of 29 changes made a test fail |
 | **19 applications, scanned without a model** before and after a change | That nothing else moved. This came before any paid request |
@@ -20,7 +20,7 @@ the scope and merged.
 
 ## What did not find the faults
 
-- **Many generated programs.** 863 programs were clean, and the next reviewer found three more causes of wrong routes. A generator
+- **Many generated programs.** 863 programs were clean, and the next reviewer found three more forms of wrong routes. A generator
   writes the forms its author thought of.
 - **The 19 applications.** They show that nothing got lost. They seldom contain the odd form that breaks a new rule.
 - **A passing test suite.** It was green before each review.
@@ -89,7 +89,8 @@ State on 2026-12-23. Passes are counted from PR 493 to 519, the work of the nigh
 | [518](https://github.com/zazzcode/zazzles/pull/518) | Shows the lines on the page, as facts | Merged | 3, not the last commit, which changed only words |
 | [519](https://github.com/zazzcode/zazzles/pull/519) | Two tests no longer fail now and then | Merged | 2 |
 | [591](https://github.com/zazzcode/zazzles/pull/591) | The Agent gets the lines that hand a function over | Open draft |  |
-| [592](https://github.com/zazzcode/zazzles/pull/592) | The user guide on middleware and shared code, on four pages, and these pages | Open draft |  |
+| [592](https://github.com/zazzcode/zazzles/pull/592) | The user guide on middleware and shared code, on four pages | Open draft |  |
+| [596](https://github.com/zazzcode/zazzles/pull/596) | These pages: how we chose, and the tradeoffs | Open draft |  |
 
 ## Read more
 

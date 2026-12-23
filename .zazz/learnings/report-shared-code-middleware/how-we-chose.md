@@ -4,7 +4,7 @@
 
 **In short.** We wanted the report to say which routes a weak middleware runs for. Rules over the code, a saved fact and a decision model each
 named wrong routes. Then we asked what the list was for, and found that even a right one would mislead. So the report names the weak function, shows
-the line that hands it over, and says that its routes are not established.
+the line that hands it over if it was saved, and says that its routes are not established.
 
 ## The problem in one program
 
@@ -46,14 +46,15 @@ app.get("/a", before=[once(check)])   # once may drop check and return something
 ```
 
 **We learned** that our rule said yes by default and listed exceptions. In languages where any value can be replaced while the program runs, that list
-has no end. About 15 kinds of wrong routes came from [four causes](registration-gives-no-route.md#what-happened).
+has no end.
 
 ## 3. A saved fact: which function does the line really run?
 
 **We believed** that two parts of our program were each guessing, and that one saved answer would end it.
 
-**What we built:** [PR 510](https://github.com/zazzcode/zazzles/pull/510). 863 generated programs gave no wrong route. Then a
-[reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) wrote this:
+**What we built:** [PR 510](https://github.com/zazzcode/zazzles/pull/510). 863 generated programs gave no wrong route; two forms that we knew as
+limits were left out. Then a [reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more forms, among them
+this one:
 
 ```python
 beta = feature("beta")   # a decorator of the project that replaces the function
@@ -64,7 +65,8 @@ def cart(req): ...
 ```
 
 **We learned** that a generator writes only the forms that its author thought of, and that the claim itself was wrong. "It runs for this route" is a
-statement about a running program, and the text of the line cannot prove it.
+statement about a running program, and the text of the line cannot prove it. By now we had about 15 kinds of wrong routes, from [four
+causes](registration-gives-no-route.md#what-happened).
 
 **We decided** (the owner, 2026-12-22) to stop all repairs of this kind, also those already found, and to give no function a route because of such a line.
 [The bar](registration-gives-no-route.md#what-we-do-now): a wrong route is an error, a missing one is only counted. On the 19 applications we compare,
@@ -75,10 +77,12 @@ no card changed.
 **We believed** that a model knows many frameworks and can answer what the code cannot. A first trial had 11 of 12 right, on rows that had shaped the
 question.
 
-**What we tested:** two paid tests, with the rule for passing written down before. The second had 100 new rows, and an
-answer counted only when the model gave it again with the options in reverse order.
+**What we tested:** two paid tests, with the rule for passing written down before. The second had 100 new
+cases, and an answer counted only when the model gave it again with the possible answers listed in reverse order.
 
-**What broke it:** two wrong routes that came back in both orders. One was an error handler that a small framework had already passed:
+**What broke it:** both tests failed. In the first, a service that only runs inside handlers was taken for middleware, and one answer followed the
+order of the possible answers. In the second, two wrong answers came back in both orders. They named 15 routes, and all 15 were wrong: 13 for a guard
+that is only listed, and 2 for an error handler that a small framework had already passed:
 
 ```js
 shop.failed(showError)                                          // registered first
@@ -87,8 +91,8 @@ shop.get("/lamps/broken", () => { throw new Error("broken") })  // showError doe
 
 **We learned** that the answers were sensible guesses from names and habits, and that the code said otherwise, also when the request held that code.
 
-**We decided** to keep the rule: any wrong route means no routes, and no third wording. [Both tests](asking-the-model-for-routes.md) have their marks and
-numbers on a page of their own.
+**We decided** to keep the rule: any wrong route means no routes, and not to try a third wording of the question. [Both
+tests](asking-the-model-for-routes.md) have their marks and numbers on a page of their own.
 
 ## 5. The question behind the question
 
@@ -96,7 +100,7 @@ numbers on a page of their own.
 find one route for which it runs. A second agent, who had not worked on the study, attacked it.
 
 **What broke that reason:** functions like the one at the top of this page. `trace` runs for `/orders`, and nothing is wrong there. In the four real middleware
-functions with a weakness that we have, the function runs for nearly every request, and its weak line can run for
+functions with a weakness that we have, the function runs for nearly every request by our reading, and its weak line can run for
 [2 to 4 of 287 entries](the-weak-line.md), the places where a request comes in.
 
 **We learned** that we had asked for the wrong thing. A perfect list for the *function* would name nearly all 287 where at most 4 matter.

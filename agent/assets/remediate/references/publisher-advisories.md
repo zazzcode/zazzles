@@ -31,7 +31,7 @@ that you do not change:
    parts consist of letters, digits, `.`, `_` and `-`:
 
    ```sh
-   gh api --paginate "repos/OWNER/NAME/security-advisories?state=published&per_page=100"
+   gh api --hostname github.com --paginate "repos/OWNER/NAME/security-advisories?state=published&per_page=100"
    ```
 
    Run it outside the trial environment, with the read access that you were
@@ -48,8 +48,10 @@ that you do not change:
    packages. If the name is missing, holds several names or is not a real package
    (`next.js` for `next`), read the advisory's text. If the advisory covers several
    release lines, or its range has no upper bound, look for the fixed version of the
-   installed line. A range that you cannot read is undecided. Leave out a match that
-   Audit already lists for that version under the same GHSA or CVE number.
+   installed line. A comma in a range can also separate release lines:
+   `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11. A range that you cannot read is
+   undecided. Leave out a match that Audit already lists for that version under the
+   same GHSA or CVE number.
 5. **Plan** a match like a finding from Audit: choose a version outside the range,
    or report that there is none. Name the publisher as the source in the PR. Keep
    these findings apart from Audit's counts and from the signed records.
@@ -58,9 +60,9 @@ that you do not change:
 
 List each match with its advisory, package and version, and whether it is fixed or
 open. If neither Audit nor a publisher has an open one, write what was checked, and
-when: "No known advisories in OSV (Audit) and in 212 publisher repositories, checked
-2026-12-23. 9 packages could not be checked with their publisher." Never write only
-"all advisories cleared".
+when. Name the tool that Audit used: "No known advisories in npm audit (Audit) and in
+212 publisher repositories, checked 2026-12-23. 9 packages could not be checked with
+their publisher." Never write only "all advisories cleared".
 
 List each package that you could not check, with the reason: private, no source
 repository, no published advisories to read, no access or rate limit. List

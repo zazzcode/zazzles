@@ -36,11 +36,18 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 	for _, member := range members {
 		locals[member] = true
 	}
-	for _, entry := range lock.Packages {
-		if entry != nil && entry.Link && nodelocal.Inside(entry.Resolved) {
+	for location, entry := range lock.Packages {
+		if entry == nil || !entry.Link {
+			continue
+		}
+		if nodelocal.Inside(entry.Resolved) {
 			locals[entry.Resolved] = true
+		} else if _, name, installed := nodelocal.Installation(location); installed {
+			// A link to a folder outside the project has no node.
+			graph.SourceNames = append(graph.SourceNames, name)
 		}
 	}
+	slices.Sort(graph.SourceNames)
 	for location, entry := range lock.Packages {
 		if entry == nil || entry.Link || !nodelocal.Inside(location) {
 			continue

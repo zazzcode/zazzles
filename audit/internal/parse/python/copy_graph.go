@@ -93,8 +93,10 @@ type ProjectionGraph struct {
 	Environment map[string]string
 	Markers     []MarkerDependency
 	Flat        []FlatEntry
-	// Unpinned lists the entries of a Pipfile.lock without an exact version, such as git sources.
-	Unpinned []FlatEntry
+	// Unlisted lists the flat entries that Graph and Flat leave out: those of a Pipfile.lock
+	// without an exact version, such as git sources, which have no Version here, and the pins of
+	// a requirements file with a space before the version ("django == 5.2").
+	Unlisted []FlatEntry
 }
 
 type MarkerDependency struct {
@@ -231,6 +233,9 @@ func (g *graphReader) readPins(data []byte, public bool, scope string) {
 	for _, r := range pinnedRequirements(data) {
 		version := strings.TrimPrefix(r.Specifier, "==")
 		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras, public)
+		if spaced := strings.TrimSpace(version); g.projection && spaced != version && model.IsPythonVersion(spaced) {
+			g.Unlisted = append(g.Unlisted, FlatEntry{Name: r.Name, Version: spaced, Marker: r.Marker, Public: public})
+		}
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
 			g.gap("marker_unbound")
@@ -299,7 +304,7 @@ func (g *graphReader) readPipenv(data []byte) {
 			if pinned {
 				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, public)
 			} else if g.projection && model.PythonPackage(name) != "" {
-				g.Unpinned = append(g.Unpinned, FlatEntry{Name: model.PythonPackage(name), Marker: entry.Markers, Group: group.name, Source: !registry})
+				g.Unlisted = append(g.Unlisted, FlatEntry{Name: model.PythonPackage(name), Marker: entry.Markers, Group: group.name, Source: !registry})
 			}
 			active, known := model.PythonMarker(entry.Markers, g.environment)
 			if !known || len(entry.Extras) > 0 {
@@ -424,6 +429,10 @@ func (g *graphReader) readTOML(data, declaration []byte, workspace map[string][]
 		return strings.Compare(entryIdentity(a), entryIdentity(b))
 	})
 	for index, entry := range lock.Package {
+		if name := model.PythonPackage(entry.Name); name != "" && !model.IsPythonVersion(entry.Version) && entryOrigin(entry) == facts.OriginSource {
+			// A local package with a dynamic version is locked without one.
+			g.SourceNames = append(g.SourceNames, name)
+		}
 		if entry.Source != nil && (entry.Source.Virtual != "" || entry.Source.Editable != "") && !model.IsPythonVersion(entry.Version) {
 			continue
 		}

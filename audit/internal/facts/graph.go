@@ -12,6 +12,9 @@ type Graph struct {
 	Edges            []Edge
 	WorkspaceMembers []string
 	MemberReason     string
+	// SourceNames lists packages from a path, git or URL that are locked without a node, so a
+	// declaration of one is not taken for a missing release.
+	SourceNames []string
 }
 
 // Origins of a node that is no registry release.

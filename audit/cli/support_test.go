@@ -15,6 +15,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	pythonparse "github.com/zazzcode/zazzles/audit/internal/parse/python"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/support"
@@ -323,7 +324,13 @@ func TestSupportPython(t *testing.T) {
 		"pdm, default source":           {pdm(project), true, ""},
 		"pdm without the flag":          {pdm(project), true, ""},
 		"pdm, private source":           {pdm(project + "[[tool.pdm.source]]\nname = \"private\"\nurl = \"https://pypi.internal.example/simple\"\n"), true, "source_not_public"},
-		"pdm, broken pyproject":         {pdm("[project\n"), true, "source_not_public"},
+		"requirements, uv index setting": {map[string]string{"requirements.txt": "Django==5.2\n",
+			"pyproject.toml": "[tool.uv]\nindex-url = \"https://pypi.internal.example/simple\"\n"}, true, "source_not_public"},
+		"requirements, uv pip setting": {map[string]string{"requirements.txt": "Django==5.2\n",
+			"pyproject.toml": "[tool.uv.pip]\nextra-index-url = [\"https://pypi.internal.example/simple\"]\n"}, true, "source_not_public"},
+		"requirements, public uv setting": {map[string]string{"requirements.txt": "Django == 5.2\n",
+			"pyproject.toml": "[tool.uv]\nindex-url = \"https://pypi.org/simple\"\n"}, true, ""},
+		"pdm, broken pyproject": {pdm("[project\n"), true, "source_not_public"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			fakeTools(t)
@@ -501,6 +508,14 @@ func TestSupportRows(t *testing.T) {
 		{"name":"symfony/yaml","version":"7.4.x-dev",` + dist("symfony/yaml") + `},
 		{"name":"acme/deep","version":"1.0.0",` + dist("acme/deep") + `}],"packages-dev":[],"aliases":[]}`)
 	php := model.Project{Dir: ".", Ecosystem: "php"}
+	python := model.Project{Dir: ".", Ecosystem: "python"}
+	uvLock := []byte("version = 1\nrevision = 2\nrequires-python = \">=3.12\"\n[[package]]\nname = \"app\"\nsource = { virtual = \".\" }\n" +
+		"[[package]]\nname = \"django\"\nversion = \"5.2\"\nsource = { registry = \"https://pypi.org/simple\" }\n[[package]]\nname = \"member\"\nsource = { editable = \"member\" }\n")
+	sanitized, _ := pythonparse.SanitizeDeclarations([]byte("[project]\nname = \"app\"\ndependencies = [\"django\", \"member\"]\n"))
+	declarations, err := json.Marshal(pythonDeclarations{Manifest: sanitized})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, tc := range map[string]struct {
 		project model.Project
 		run     projectRun
@@ -522,6 +537,15 @@ func TestSupportRows(t *testing.T) {
 			{Source: "requirements-dev.txt", Scope: "dev"}}}, map[string][]byte{"lock": []byte(`{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
 			"default":{"django":{"version":"==5.2","index":"pypi"},"requests":{"git":"https://github.com/psf/requests.git","ref":"0123456789"}},"develop":{"celery":{"version":"==5.0.0","extras":["redis"],"index":"pypi"}}}`)},
 			"lockfile_not_readable", []string{"celery@5.0.0? dev unknown no_policy", "django@5.2? prod supported", "requests@? prod unknown not_a_release"}},
+		"requirements with spaces": {python, projectRun{Python: []pythonRun{{Source: "requirements.txt", Scope: "all", Snapshot: lock}}},
+			map[string][]byte{"lock": []byte("Django == 5.2\n")}, "", []string{"django@5.2? prod supported"}},
+		"uv, a member without a version": {python, projectRun{Python: []pythonRun{{Source: "uv.lock", Scope: "all", Snapshot: lock}}, PythonDeclarations: &model.Input{Path: "declarations"}},
+			map[string][]byte{"lock": uvLock, "declarations": declarations}, "", []string{"django@5.2 prod supported", "member@ prod unknown not_a_release"}},
+		"uv without its pyproject.toml": {python, projectRun{Python: []pythonRun{{Source: "uv.lock", Scope: "all", Snapshot: lock}}},
+			map[string][]byte{"lock": uvLock}, "", []string{"django@5.2? prod supported", "member@? prod unknown not_a_release"}},
+		"npm, a folder outside the project": {model.Project{Dir: ".", Ecosystem: "npm"}, projectRun{Lock: lock}, map[string][]byte{"lock": []byte(`{"lockfileVersion":3,"packages":{
+			"":{"dependencies":{"outside":"file:../outside","missing":"1.0.0"}},"node_modules/outside":{"resolved":"../outside","link":true},"../outside":{"version":"1.0.0"}}}`)}, "",
+			[]string{"missing@ prod unknown not_pinned", "outside@ prod unknown not_a_release"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			reason, rows := collect(tc.project, tc.run, tc.raw)
@@ -529,5 +553,41 @@ func TestSupportRows(t *testing.T) {
 				t.Errorf("reason %q rows\n%s\nwant %q\n%s", reason, strings.Join(rows, "\n"), tc.reason, strings.Join(tc.want, "\n"))
 			}
 		})
+	}
+}
+
+// TestSupportFixOfParent: npm names one release of the direct parent, which is no upgrade for a
+// workspace member that already has a newer one.
+func TestSupportFixOfParent(t *testing.T) {
+	postcss := model.Library{Name: "postcss", Version: "8.4.31", Fix: model.Fix{Package: "next", Target: "15.5.31"}}
+	for installed, want := range map[string][]int{"13.4.19 16.4.6": {1, 0}, "16.4.6": {1}} {
+		l := &supportList{project: model.Project{Ecosystem: "npm", Libraries: []model.Library{postcss}}}
+		for _, version := range strings.Fields(installed) {
+			l.add("next", version, "prod", true, true, false)
+		}
+		l.fixes()
+		for i, n := range want {
+			if len(l.rows[i].Proposed) != n {
+				t.Errorf("installed %s: next %s has %+v, want %d", installed, l.rows[i].Version, l.rows[i].Proposed, n)
+			}
+		}
+	}
+}
+
+// TestSupportIndexAboveProject: uv reads the pyproject.toml files above a project too.
+func TestSupportIndexAboveProject(t *testing.T) {
+	target := t.TempDir()
+	put(t, filepath.Join(target, "api", "requirements.txt"), []byte("Django==5.2\n"))
+	root, err := os.OpenRoot(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if !publicPyproject(root, "api") {
+		t.Error("without a pyproject.toml the index is not public")
+	}
+	put(t, filepath.Join(target, "pyproject.toml"), []byte("[[tool.uv.index]]\nurl = \"https://pypi.internal.example/simple\"\n"))
+	if publicPyproject(root, "api") {
+		t.Error("the private index above the project was missed")
 	}
 }

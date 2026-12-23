@@ -91,7 +91,8 @@ name. A git, URL or path dependency is not a registry release and is `unknown`, 
 gives it a name and a version. The same holds for a copy whose public registry source is not proven,
 because a private package can have the same name. The proof is the one that the candidates use. A
 requirements file, `poetry.lock` or `pdm.lock` often names no index. There the proof is that neither the
-pip, uv and PDM settings nor the index tables in `pyproject.toml` name another index. Both are saved today
+pip, uv and PDM settings nor the index settings in `pyproject.toml`, also one in a folder above the project,
+name another index. Both are saved today
 only with `--remediation-facts`, so the run reads both and saves one answer per project with the snapshot
 (section 6). For a requirements file this can be stricter than the candidates are: it then says "unknown".
 Index lines in a requirements file are read from its saved copy. A `pyproject.toml`
@@ -161,7 +162,8 @@ neighbouring line.
 - **`proposed[]`** lists the versions Audit proposes for that package, each with its `support` and a
   `role`: `fix` (the record's own fix), `recommended` or `alternative` (from `remediation.json`). A
   `fix` is listed under the package that it names, which for npm can be the direct parent of the
-  affected package, and never under the affected package. This is where Python and PHP targets are,
+  affected package, and never under the affected package. With several installed versions of that
+  parent it is listed under those below the fix. This is where Python and PHP targets are,
   since those projects have no records in `dependencies.jsonl`.
 - **`newest`** has `version`, `published`, `support` and `affected`. It is the highest version that is
   stable, not deprecated, yanked or without files, and old enough for the project's release age. It is

@@ -56,14 +56,21 @@ func (b *bundle) captureSupportDates(target string, env Env, now time.Time) {
 	b.Manifest.SupportDates, b.support = saved, snapshot
 }
 
-// publicPyproject reports whether a project's pyproject.toml is absent or names no index.
+// publicPyproject reports whether the pyproject.toml files of a project and of the folders above
+// it, which uv reads too, are absent or name no index.
 func publicPyproject(root *os.Root, dir string) bool {
-	name := path.Join(dir, "pyproject.toml")
-	if _, err := root.Lstat(name); errors.Is(err, os.ErrNotExist) {
-		return true
+	for ; ; dir = path.Dir(dir) {
+		name := path.Join(dir, "pyproject.toml")
+		if _, err := root.Lstat(name); !errors.Is(err, os.ErrNotExist) {
+			data, err := readBoundDeclaration(root, name)
+			if err != nil || !python.PublicIndexOnly(data) {
+				return false
+			}
+		}
+		if dir == path.Dir(dir) {
+			return true
+		}
 	}
-	data, err := readBoundDeclaration(root, name)
-	return err == nil && python.PublicIndexOnly(data)
 }
 
 // restoreSupportDates reads and checks the saved snapshot. A bundle without one has no support
@@ -253,9 +260,9 @@ func (l *supportList) collectPython(pr projectRun) string {
 			}
 		}
 		l.addGraph(graph.Graph, has(pythonUnrooted...))
-		for _, pin := range graph.Unpinned {
+		for _, pin := range graph.Unlisted {
 			if active, known := model.PythonMarker(pin.Marker, graph.Environment); active || !known {
-				l.add(pin.Name, "", pythonScope(pin.Group, entry.Scope), !pin.Source, false, true)
+				l.add(pin.Name, pin.Version, pythonScope(pin.Group, entry.Scope), !pin.Source, pin.Public, true)
 			}
 		}
 	}
@@ -301,6 +308,9 @@ func (l *supportList) addGraph(graph facts.Graph, directnessUnknown bool) {
 				addNode(location, node.Scope)
 			}
 		}
+		for _, name := range graph.SourceNames {
+			l.add(name, "", "prod", false, false, true)
+		}
 		return
 	}
 	for _, edge := range graph.Edges {
@@ -338,7 +348,8 @@ func (l *supportList) addGraph(graph facts.Graph, directnessUnknown bool) {
 			}
 			continue
 		}
-		source := edge.Reason == "unsupported_resolution" || edge.Reason == "unsupported_workspace_link"
+		source := edge.Reason == "unsupported_resolution" || edge.Reason == "unsupported_workspace_link" ||
+			slices.Contains(graph.SourceNames, edge.Name)
 		l.add(edge.Name, "", scope, !source, false, false)
 	}
 }
@@ -398,14 +409,22 @@ func (l *supportList) recommendations(candidates facts.ProjectCandidates) {
 }
 
 // fixes adds each record's own fix to the rows of the package it names, which for npm can be the
-// direct parent of the affected package.
+// direct parent of the affected package. With several installed versions of that parent, the fix
+// belongs to those below it.
 func (l *supportList) fixes() {
+	policy := versionPolicy(l.project.Ecosystem)
+	below := func(row supportRow, target string) bool {
+		return policy.Valid(row.Version) && policy.Valid(target) && policy.Compare(row.Version, target) < 0
+	}
 	for _, library := range l.project.Libraries {
 		if library.Fix.Target == "" {
 			continue
 		}
+		upgrades := slices.ContainsFunc(l.rows, func(row supportRow) bool {
+			return row.Name == library.Fix.Package && below(row, library.Fix.Target)
+		})
 		for i, row := range l.rows {
-			if library.Fix.Package == row.Name && library.Fix.Package != library.Name ||
+			if library.Fix.Package == row.Name && library.Fix.Package != library.Name && (!upgrades || below(row, library.Fix.Target)) ||
 				(library.Fix.Package == "" || library.Fix.Package == library.Name) && library.Name == row.Name && library.Version == row.Version {
 				l.propose(i, library.Fix.Target, model.ProposedFix)
 			}

@@ -149,10 +149,10 @@ func (b *projectBuilder) build() string {
 		b.classify()
 		b.applyRemovals()
 	}
-	b.placeDoubts()
 	b.placeResiduals()
 	b.classify()
 	b.order()
+	b.placeDoubts()
 	b.assignCommands()
 	return ""
 }

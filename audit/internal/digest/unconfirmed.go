@@ -3,6 +3,7 @@ package digest
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -12,31 +13,43 @@ import (
 const capDoubts = 3
 
 // placeDoubts gives each entry of plan.unconfirmed to the row whose count it concerns: the row
-// that clears the copy, or, when Audit could not follow a release, the row that installs it.
+// that counts the copy, or, when Audit could not follow a release, the row that installs it. It
+// runs once the order decided which row counts each copy.
 func (b *projectBuilder) placeDoubts() {
 	for i, r := range b.upgradeRows {
 		u := b.cand.Plan.Unconfirmed[i]
-		if u.Copy != "" {
-			r = nil
-			if c := b.affected[u.Copy]; c != nil {
-				r = c.cleared
-			}
-		}
-		if r == nil || !b.applied(u.Recommendations) {
+		if !b.applied(u.Recommendations) {
 			continue
 		}
 		doubt := Doubt{Package: u.Package, Reason: code(u.Reason)}
 		doubt.Check = doubt.text(doubt.Package)
-		if !slices.Contains(r.doubts, doubt) {
-			r.doubts = append(r.doubts, doubt)
+		if u.Copy == "" {
+			r.doubt(doubt)
+			continue
 		}
+		for _, r := range b.rows {
+			if slices.ContainsFunc(r.claimed, func(c *copyInfo) bool { return c.c.Location == u.Copy }) {
+				r.doubt(doubt)
+				for _, m := range r.members {
+					if m.clearSet[u.Copy] {
+						m.doubt(doubt)
+					}
+				}
+			}
+		}
+	}
+}
+
+func (r *row) doubt(d Doubt) {
+	if r != nil && !slices.Contains(r.doubts, d) {
+		r.doubts = append(r.doubts, d)
 	}
 }
 
 // text says in words what to check, with the package name as the caller writes it.
 func (d Doubt) text(name string) string {
-	if d.Reason == facts.ReasonOldVersionMayStay {
-		return fmt.Sprintf("%s can stay at its affected version, by the order of the upgrades: check this copy after the step and after the last step, and update it if it stayed.", name)
+	if d.Reason == facts.ReasonAffectedMayRemain {
+		return fmt.Sprintf("%s can still be at an affected version, by the order of the upgrades or the releases the package manager picks: check this copy after the step and after the last step, and update it if it is affected.", name)
 	}
 	return fmt.Sprintf("Audit could not follow what %s installs (%s): check the lockfile for affected versions after the step.", name, d.Reason)
 }
@@ -56,6 +69,16 @@ func addDoubts(rec *Record, rows ...*row) {
 	}
 	rec.Notes = appendUnique(rec.Notes, NoteClearsUnconfirmed)
 	rec.Clears.Unconfirmed, rec.Clears.UnconfirmedMore = capList(doubts, capDoubts)
+}
+
+// CountText is a cleared count as every table shows it: with a question mark when it must be
+// checked.
+func CountText(c *Cleared) string {
+	count := strconv.Itoa(c.Copies)
+	if len(c.Unconfirmed) > 0 {
+		count += "?"
+	}
+	return count
 }
 
 // doubtText is what digest.md says beside a row whose count is not confirmed.

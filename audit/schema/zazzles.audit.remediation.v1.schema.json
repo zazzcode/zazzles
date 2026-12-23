@@ -450,7 +450,7 @@
           }
         },
         "unconfirmed": {
-          "description": "Planned releases whose new dependencies the check for returning copies could not follow to the end, in location order. Omitted when empty.",
+          "description": "Planned releases after which a covered copy must be checked, in location order. Omitted when empty.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PlanUnconfirmed"
@@ -1114,7 +1114,7 @@
       "additionalProperties": false
     },
     "PlanUnconfirmed": {
-      "description": "PlanUnconfirmed is a planned release after which a covered copy must be checked: its locked version can stay, or the release's new dependencies could not all be followed.",
+      "description": "PlanUnconfirmed is a planned release after which a covered copy must be checked: an affected version can stay or come back, or the release's new dependencies could not all be followed.",
       "type": "object",
       "properties": {
         "location": {
@@ -1122,7 +1122,7 @@
           "type": "string"
         },
         "copy": {
-          "description": "Location of the covered copy to check. Absent when the check could not follow the release, so any covered copy could come back.",
+          "description": "Location of the covered copy to check, for affected_version_may_remain. Absent when the check could not follow the release, so any covered copy could come back.",
           "type": "string"
         },
         "package": {
@@ -1130,7 +1130,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "old_version_may_stay, or why the check stopped: a projection stop, override_unverified or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
+          "description": "affected_version_may_remain, or why the check stopped: a projection stop, override_unverified or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "recommendations": {

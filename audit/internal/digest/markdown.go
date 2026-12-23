@@ -569,11 +569,7 @@ func clearsCell(r Record, orderOf map[string]int) string {
 			return "in #" + strconv.Itoa(n)
 		}
 	}
-	count := strconv.Itoa(r.Clears.Copies)
-	if len(r.Clears.Unconfirmed) > 0 {
-		count += "?"
-	}
-	return count
+	return CountText(r.Clears)
 }
 
 func leavesCount(r Record) int {

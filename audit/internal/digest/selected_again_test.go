@@ -77,8 +77,8 @@ func TestDigestClearsUnconfirmed(t *testing.T) {
 		inText string
 	}{
 		"a copy that can stay": {noted: []string{"pkg:.:refresh:zz-leaf", set},
-			doubt:  facts.PlanUnconfirmed{Location: loc("zz-host"), Copy: loc("zz-leaf"), Package: "zz-leaf", Reason: facts.ReasonOldVersionMayStay, Recommendations: []string{"rec-host"}},
-			inText: "Clears 1 is not confirmed. `zz-leaf` can stay at its affected version, by the order of the upgrades: check this copy after the step"},
+			doubt:  facts.PlanUnconfirmed{Location: loc("zz-host"), Copy: loc("zz-leaf"), Package: "zz-leaf", Reason: facts.ReasonAffectedMayRemain, Recommendations: []string{"rec-host"}},
+			inText: "Clears 1 is not confirmed. `zz-leaf` can still be at an affected version, by the order of the upgrades or the releases the package manager picks: check this copy after the step"},
 		"a release that could not be followed": {noted: []string{hostID},
 			doubt:  facts.PlanUnconfirmed{Location: loc("zz-host"), Package: "zz-new", Reason: "projection_metadata_incomplete", Recommendations: []string{"rec-host"}},
 			inText: "Clears 1 is not confirmed. Audit could not follow what `zz-new` installs (projection_metadata_incomplete): check the lockfile"},
@@ -130,8 +130,57 @@ func TestDigestClearsUnconfirmed(t *testing.T) {
 // Every form of a table entry, also one shortened for its row, names what to check.
 func TestDigestShortEntryKeepsUnconfirmed(t *testing.T) {
 	r := Record{Kind: KindDependency, ID: "dep:package.json:zz-host", Scope: "dev", Clears: &Cleared{Copies: 2,
-		Unconfirmed: []Doubt{{Package: "zz-leaf", Reason: facts.ReasonOldVersionMayStay}}, UnconfirmedMore: 4}}
-	if text := entryText(r, view{}, nil, true); !strings.Contains(text, "Clears 2 is not confirmed. `zz-leaf` can stay") || !strings.Contains(text, "4 more to check") {
+		Unconfirmed: []Doubt{{Package: "zz-leaf", Reason: facts.ReasonAffectedMayRemain}}, UnconfirmedMore: 4}}
+	if text := entryText(r, view{}, nil, true); !strings.Contains(text, "Clears 2 is not confirmed. `zz-leaf` can still be") || !strings.Contains(text, "4 more to check") {
 		t.Fatalf("entry %q", text)
+	}
+}
+
+// The doubt stands on the row that counts the copy, also when the order decides that: the last
+// member of a joint pick and the last of two removals.
+func TestDigestDoubtOnTheCountingRow(t *testing.T) {
+	removals := func(t *testing.T) *fixture {
+		f := againFixture(t)
+		f.declare("zz-parent2", "^1.0.0", "prod", "1.0.0")
+		f.node(loc("zz-parent2"), loc("zz-child"), "zz-child", "1.0.0", "1.0.0")
+		f.plan.Remaining, f.plan.Reconciled = nil, nil
+		f.cover(loc("zz-child"))
+		f.usage = unused("zz-parent", "zz-parent2")
+		return f
+	}
+	for name, c := range map[string]struct {
+		fixture func(*testing.T) *fixture
+		copy    string
+	}{
+		"joint pick":   {func(t *testing.T) *fixture { return jointFixture(t, true) }, "zz-core"},
+		"two removals": {removals, "zz-child"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := c.fixture(t)
+			f.plan.Unconfirmed = []facts.PlanUnconfirmed{{Location: loc("zz-host"), Copy: loc(c.copy), Package: c.copy, Reason: facts.ReasonAffectedMayRemain, Recommendations: []string{"rec-other"}}}
+			out := built(t, f.input())
+			id := ""
+			for _, copy := range out.Copies {
+				if copy.Location == loc(c.copy) {
+					id = copy.ID
+				}
+			}
+			counted := 0
+			for _, r := range out.Records {
+				if r.Clears == nil || r.Order == nil {
+					continue
+				}
+				counts := slices.Contains(r.Clears.Refs, id)
+				if counts {
+					counted++
+				}
+				if counts != (len(r.Clears.Unconfirmed) == 1) {
+					t.Errorf("%s counts the copy: %v, clears %+v", r.ID, counts, r.Clears)
+				}
+			}
+			if counted != 1 {
+				t.Fatalf("%d rows count the copy", counted)
+			}
+		})
 	}
 }

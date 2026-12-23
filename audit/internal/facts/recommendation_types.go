@@ -159,7 +159,7 @@ type ConsolidatedPlan struct {
 	// Reconciled lists, in location order, the locations whose disposition or plan action
 	// changed when the plan was judged on the graph all its selected actions produce together.
 	Reconciled []PlanReconciliation `json:"reconciled,omitempty"`
-	// Unconfirmed names planned releases that could bring a covered copy back unseen.
+	// Unconfirmed names planned releases after which a covered copy must be checked.
 	Unconfirmed []PlanUnconfirmed `json:"unconfirmed,omitempty"`
 	// Joint lists the IDs of the joint recommendations the plan picked.
 	Joint []string `json:"joint,omitempty"`

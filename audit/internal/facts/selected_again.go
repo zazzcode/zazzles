@@ -14,9 +14,9 @@ const ReasonSelectedAgain = "selected_again"
 // againVisits bounds the dependencies one plan's check follows.
 const againVisits = 20000
 
-// ReasonOldVersionMayStay marks a covered copy whose locked version a planned release admits: it
-// can stay, or not, by the order in which the upgrades are applied.
-const ReasonOldVersionMayStay = "old_version_may_stay"
+// ReasonAffectedMayRemain marks a covered copy whose package can still be installed at an affected
+// version, by the order of the upgrades or by the releases the package manager picks.
+const ReasonAffectedMayRemain = "affected_version_may_remain"
 
 // PlanUnconfirmed is a planned release after which a covered copy must be checked. Copy is the
 // location of that copy; without it the check could not follow what the release installs, and any
@@ -44,24 +44,31 @@ type againCheck struct {
 	moved map[string]string
 	// replaced holds the moved locations whose locked version a planned release excludes.
 	replaced map[string]bool
-	covered  map[string]Copy
-	seen     map[string]bool
-	visits   int
+	// refreshed holds the moved locations an update inside the ranges moves.
+	refreshed map[string]bool
+	covered   map[string]Copy
+	seen      map[string]bool
+	visits    int
 	// kept holds the locked locations still installed after every change, built once.
 	kept map[string]bool
-	// returned maps each covered location the current release brings back to the version installed.
+	// returned maps each covered location the current release brings back to the version installed,
+	// when the package manager picks the highest release for every range.
 	returned map[string]string
 	// old holds the locked copies the current release can keep at the version the plan changes.
-	old  map[string]bool
-	stop string
-	at   string
+	old map[string]bool
+	// sure remembers the dependencies that bring a copy back whatever release is picked.
+	sure  map[string]bool
+	tries int
+	stop  string
+	at    string
 }
 
-// Rule: a copy counts as cleared only when no release the plan installs selects it, or another
-// affected version of its package, again: directly, through a package that is new, or through a
-// locked package that another change drops. That is judged on the state after every change. Where
-// only the lockfile of today suggests that the old version stays, or the metadata the run read
-// ends, the copy stays counted and Unconfirmed names what to check. The check runs after the plan
+// Rule: a copy counts as cleared unless a release the plan installs needs it, or another affected
+// version of its package, again: directly, through a package that is new, or through a locked
+// package that another change drops. That is judged on the state after every change, and only
+// where every release the package manager could pick leads there. Where one pick, the lockfile of
+// today or the order of the upgrades suggests it, or the metadata the run read ends, the copy
+// stays counted and Unconfirmed names what to check. The check runs after the plan
 // is chosen, changes no choice and makes no request. Ecosystems with one version per package are
 // not checked.
 func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
@@ -71,7 +78,7 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 	saved := p.search.source
 	p.search.source = &cachedSource{}
 	defer func() { p.search.source = saved }()
-	c := &againCheck{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, moved: map[string]string{}, replaced: map[string]bool{}, covered: map[string]Copy{}}
+	c := &againCheck{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, moved: map[string]string{}, replaced: map[string]bool{}, refreshed: map[string]bool{}, covered: map[string]Copy{}}
 	for _, copy := range p.affected {
 		if slices.Contains(plan.Covered, copy.Location) && (copy.Bundled == nil || !*copy.Bundled) {
 			c.covered[copy.Location] = copy
@@ -82,6 +89,7 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 		if version := cmp.Or(a.ResolvesTo, a.Target); version != "" && p.search.graph.nodes[a.Location].Name == a.Package {
 			c.moved[a.Location] = version
 			by[a.Location] = a.Recommendations
+			c.refreshed[a.Location] = a.Action == rangeRefresh || a.Action == "child-refresh" || a.Action == "intermediate-refresh"
 			c.replaced[a.Location] = slices.ContainsFunc(a.Selectors, func(e Edge) bool {
 				_, selector := c.constraint(e.Name, e.Range)
 				admitted, known := c.match(a.Current, selector)
@@ -93,15 +101,20 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 	for _, location := range slices.Sorted(maps.Keys(c.moved)) {
 		c.follow(location)
 		for copy, installed := range c.returned {
+			if !c.stays(location) || !c.certain(location, copy) {
+				c.old[copy] = true
+				continue
+			}
 			back[copy] = append(back[copy], by[location]...)
 			version[copy] = cmp.Or(version[copy], installed)
 		}
 		if c.stop != "" {
 			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, "", c.at, c.stop, by[location]})
 		}
+		c.earlyRefresh(location)
 		for _, old := range slices.Sorted(maps.Keys(c.old)) {
 			if copy, ok := c.covered[old]; ok {
-				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonOldVersionMayStay, by[location]})
+				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonAffectedMayRemain, by[location]})
 			}
 		}
 	}
@@ -237,8 +250,8 @@ func (c *againCheck) find(item againItem, name, selector string, before bool) (s
 		if !known && node.Name == name {
 			return "", false
 		}
-		// An installed copy that a peer range excludes is reported, not replaced.
-		if node.Name == name && (admitted || item.peer && !before) {
+		// pnpm reports an installed copy that a peer range excludes; npm can add another one.
+		if node.Name == name && (admitted || item.peer && !before && !c.npmPaths()) {
 			return location, true
 		}
 		if c.npmPaths() {
@@ -262,6 +275,86 @@ func (c *againCheck) keepsOld(location, selector string) {
 	}
 }
 
+// earlyRefresh adds a copy that stays because its refresh runs before the upgrade that opens
+// or drops the range excluding the new version, when the project or a dependent the plan leaves
+// alone admits the old version. pnpm gives that dependent the new version at once, except for a peer.
+func (c *againCheck) earlyRefresh(location string) {
+	for _, edge := range c.graph.incoming[location] {
+		_, moved := c.moved[edge.From]
+		if c.refreshed[location] && (c.npmPaths() || edge.Kind == "peer" && c.installsPeers()) && (edge.From == "" || !moved && c.stays(edge.From)) {
+			_, selector := c.constraint(edge.Name, edge.Range)
+			c.keepsOld(location, selector)
+		}
+	}
+}
+
+// certain reports whether the release at a moved location brings an affected version of a covered
+// copy's package back whatever release the package manager picks for the ranges on the way.
+func (c *againCheck) certain(location, copy string) bool {
+	c.sure = map[string]bool{}
+	return c.brings(location, c.snapshot(c.graph.nodes[location]).Releases[c.moved[location]], copy)
+}
+
+func (c *againCheck) brings(from string, release Release, copy string) bool {
+	if _, known := releaseDependencies(release); !known {
+		return false
+	}
+	return slices.ContainsFunc(c.dependencies(from, "", release), func(item againItem) bool {
+		key := fmt.Sprint(item)
+		if sure, ok := c.sure[key]; ok {
+			return sure
+		}
+		c.sure[key] = false // a cycle proves nothing
+		c.sure[key] = c.always(item, copy)
+		return c.sure[key]
+	})
+}
+
+// always reports whether every release that fits an item is an affected version of the copy's
+// package or brings one.
+func (c *againCheck) always(item againItem, copy string) bool {
+	name, selector := c.constraint(item.name, item.selector)
+	selector, verified := c.overridden(item, name, selector)
+	if c.tries++; c.tries > againVisits || !verified || name == "" || opaqueSelector(selector) {
+		return false
+	}
+	if reused, known := c.find(item, name, selector, false); reused != "" || !known {
+		return false
+	}
+	// npm can leave a peer unmet where another version of the package is installed.
+	if item.peer && slices.ContainsFunc(c.graph.byName[name], func(at string) bool { return !c.leaves(at) && c.stays(at) }) {
+		return false
+	}
+	node, reason := c.projectionNode(name)
+	if reason != "" {
+		return false
+	}
+	snapshot := c.snapshot(node)
+	if !snapshot.Complete {
+		return false
+	}
+	at, fits := c.placed(item), 0
+	for version, release := range snapshot.Releases {
+		admitted, known := c.match(version, selector)
+		if !known {
+			return false
+		}
+		if !admitted {
+			continue
+		}
+		fits++
+		if c.covered[copy].Name == name {
+			if status, _ := c.classifyVersion(c.covered[copy], version); status == rejected {
+				continue
+			}
+		}
+		if !c.brings(at, release, copy) {
+			return false
+		}
+	}
+	return fits != 0
+}
+
 // mayStay reports whether a copy the plan changes can keep its locked version for a selector that
 // admits it, because the release with that selector is installed first.
 func (c *againCheck) mayStay(location, selector string) bool {
@@ -270,7 +363,7 @@ func (c *againCheck) mayStay(location, selector string) bool {
 		return c.leaves(location) || !c.stays(location)
 	}
 	// A refresh that every range of today, or an override, admits works whenever it runs.
-	if c.graph.nodes[location].Override != nil || !slices.ContainsFunc(c.graph.incoming[location], func(e Edge) bool {
+	if c.graph.nodes[location].Override != nil || c.refreshed[location] && !slices.ContainsFunc(c.graph.incoming[location], func(e Edge) bool {
 		_, today := c.constraint(e.Name, e.Range)
 		admitted, known := c.match(version, today)
 		return !known || !admitted
@@ -279,9 +372,9 @@ func (c *againCheck) mayStay(location, selector string) bool {
 	}
 	// The refresh does nothing before the upgrade that opens the range, and pnpm and npm then keep
 	// the locked version. npm replaces it where a planned release excludes it, for every range
-	// that admits the new version, and moves a declared package for every dependent. pnpm and Yarn
-	// move a declared package for each range that admits the new version.
-	declared := slices.ContainsFunc(c.graph.roots, func(e Edge) bool { return e.To == location })
+	// that admits the new version. An upgrade of a package the project declares moves npm's
+	// copy for every dependent, and pnpm's and Yarn's for each range that admits the new version.
+	declared := !c.refreshed[location] && slices.ContainsFunc(c.graph.roots, func(e Edge) bool { return e.To == location })
 	if admitted, _ := c.match(version, selector); admitted {
 		return !declared && !(c.npmPaths() && c.replaced[location])
 	}
@@ -393,13 +486,16 @@ func (c *againCheck) stays(location string) bool {
 		}
 		c.kept[at] = true
 		version, moved := c.moved[at]
+		admits := func(selector string, to string) bool {
+			ok, clear := c.match(cmp.Or(c.moved[to], c.graph.nodes[to].Version), selector)
+			return ok || !clear
+		}
 		deps, known := releaseDependencies(c.snapshot(c.graph.nodes[at]).Releases[version])
 		for _, edge := range c.graph.outgoing[at] {
 			// A moved copy keeps a locked dependency that its new release still admits.
 			if !moved || !known || slices.ContainsFunc(deps, func(d releaseDependency) bool {
 				_, selector := c.constraint(d.name, d.selector)
-				ok, clear := c.match(c.graph.nodes[edge.To].Version, selector)
-				return d.name == edge.Name && (ok || !clear)
+				return d.name == edge.Name && admits(selector, edge.To)
 			}) {
 				queue = append(queue, edge)
 			}

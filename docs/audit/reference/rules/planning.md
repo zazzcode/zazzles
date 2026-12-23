@@ -218,20 +218,25 @@ not change the chosen releases. It has three results.
 
 | Result | When | Where it stands |
 |---|---|---|
-| Comes back | The state after every planned change holds the affected version | The copy moves from `covered` to `remaining` with `selected_again` and the version in `target` |
-| Can stay | Only the lockfile of today, or the order of the upgrades, suggests that the locked version stays | The copy stays counted. `plan.unconfirmed` names it with `old_version_may_stay` |
+| Comes back | After every planned change, an affected version is installed whichever release the package manager picks for each range | The copy moves from `covered` to `remaining` with `selected_again` and a version in `target` |
+| Can stay or come back | It depends on the order of the upgrades, on today's lockfile, or on the release the package manager picks | The copy stays counted. `plan.unconfirmed` names it with `affected_version_may_remain` |
 | Not known | The release metadata the run read ends, an override is not verified, or 20,000 dependencies were followed | The copies stay counted. `plan.unconfirmed` names the planned release and where the check stopped |
 
-A locked copy can stay when a planned release admits it and is installed before the change that moves
-or drops the copy. A refresh is such a change: before the upgrade that opens the range, it does nothing.
-So check a copy that can stay in the lockfile after the step and after the last step.
+Two situations are common. A planned release admits the locked version and is installed before the change
+that moves or drops the copy. Or a refresh runs before the upgrade that opens or drops the range which
+excludes the new version: it then does nothing. So look the package up in the lockfile after the step and
+after the last step.
 
 What a package gets depends on the package manager. npm takes the nearest copy above it, pnpm any locked
 copy, and Yarn a locked copy only for a range the lockfile already has. npm and pnpm also install a
-missing peer that is not optional. A verified root override replaces the range.
+missing peer that is not optional. A verified root override replaces the range. For a range without such
+a copy, the highest release is the likely one, not a certain one: a package manager can share a release
+another package needs, or prefer the `latest` one.
 
 Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
-another package's archive; and a copy that only the removal of an unused dependency clears.
+another package's archive; a copy that only the removal of an unused dependency clears; a row that is a
+step for a copy left open, not part of the plan; and a release above the planned target that an in-range
+command such as `npm update` installs instead.
 
 ## Digest rows
 
@@ -290,10 +295,10 @@ reached from, and when none is it is left with `own_action_removed`.
 
 A copy with `selected_again` is in no row's `clears`; it stays open. That also holds when the
 row that would clear it removes an unused dependency, unless every upgrade that selects the copy
-again is removed too. A count that is not confirmed has a `?` in the `Clears` column of `digest.md`,
-such as `2?`, and the row's entry says which package to check and why. In the record it is
-`clears.unconfirmed` with the note `clears_unconfirmed`. A copy that can stay is named on the row that
-clears it, and a release Audit could not follow on the row that installs it.
+again is removed too. A count that is not confirmed has a `?` in the `Clears` column of `digest.md` and
+`audit query`, such as `2?`, and the row's entry says which package to check and why. In the record it is
+`clears.unconfirmed` with the note `clears_unconfirmed`. A copy that can remain is named on the row that
+counts it, and a release Audit could not follow on the row that installs it.
 
 ## Override commands
 

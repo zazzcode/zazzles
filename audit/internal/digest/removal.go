@@ -70,7 +70,8 @@ func (b *projectBuilder) routeCut() bool {
 // applyRemovals applies ladder rule 1 after the ladder has classified every row without it.
 // A not-found dependency keeps that class as its fallback and becomes remove-unused with no
 // own action. An affected copy every path of which starts at a removed declaration is cleared
-// by a removal, unless a kept upgrade selects it again; a copy its own upgrade cleared that a kept declaration still reaches is left.
+// by a removal, unless a kept upgrade selects it again; a copy its own upgrade cleared that a
+// kept declaration still reaches is left.
 func (b *projectBuilder) applyRemovals() {
 	removed := map[string]*row{}
 	for _, id := range slices.Sorted(maps.Keys(b.deps)) {

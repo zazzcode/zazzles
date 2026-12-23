@@ -20,7 +20,7 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 		return nil
 	}
 	entries := facts.OSVAffectedFor(ecosystem, l.Name, a)
-	if false {
+	if !facts.OSVRangesHold(versionPolicy(ecosystem), entries, l.Version) {
 		return nil // The ranges do not describe what the audit tool reports.
 	}
 	return entries

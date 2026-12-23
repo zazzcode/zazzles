@@ -363,6 +363,7 @@ func prerelease(ecosystem, version string) bool {
 	case model.NodeEcosystem(ecosystem):
 		return strings.Contains(v, "-")
 	case model.ComposerEcosystem(ecosystem):
+		// evaluate already leaves such a version unsupported.
 		return !model.IsComposerStable(v)
 	default:
 		return pythonPrerelease.MatchString(strings.SplitN(v, "+", 2)[0])
@@ -376,7 +377,7 @@ func matcherFor(ecosystem string) matcher {
 	case model.NodeEcosystem(ecosystem):
 		return npm.MatchRange
 	case model.ComposerEcosystem(ecosystem):
-		return model.MatchComposerConstraint
+		return model.MatchComposerAdvisory
 	default:
 		return model.MatchPythonSpecifier
 	}

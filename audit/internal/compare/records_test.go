@@ -175,26 +175,34 @@ func TestCompareRecordPrecision(t *testing.T) {
 			t.Fatalf("platform change: clears %d rows %v", clears(res), advisoryRows(res, ""))
 		}
 	})
+}
+
+// PHP projects are judged by Composer's version rules, not by Python's.
+func TestCompareComposerRanges(t *testing.T) {
 	t.Run("composer ranges follow Composer's rules", func(t *testing.T) {
 		// Key: Packagist joins the ranges of several release lines with a single |, which Python's
-		// specifiers cannot read, and Composer puts 1.2.0-beta1 below 1.2.0, so <1.2.0 holds it.
+		// specifiers cannot read. Composer counts a prerelease of the lower bound as affected, so
+		// 2.0.0-beta1 must not clear; Audit reads no prerelease and leaves each one undecided.
 		const lines, single = ">=1.0.0,<1.2.0|>=2.0.0,<2.3.0", ">=1.0.0,<1.2.0"
 		side := func(name, version string, records ...Record) *Side {
 			return sideOf(name, composerProject(t, `{"require":{"php":">=8.1","acme/lib":"*"}}`,
 				`{"packages":[{"name":"acme/lib","version":"`+version+`"}],"packages-dev":[]}`, records...))
 		}
 		const cleared, undecided = "cleared/record/replacement", "inconclusive/inconclusive/replacement"
-		for _, tc := range []struct{ name, affected, to, frozen, live, reason string }{
-			{"fixed on its own line", lines, "1.2.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
-			{"moved into the next affected line", lines, "2.1.0", undecided, undecided, ReasonPredicateContradictsDetector},
-			{"fixed on the next line", lines, "v2.3.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
-			{"stable suffix", single, "1.2.0-stable", cleared + "+frozen_source", cleared + "+before_predicate", ""},
-			{"prerelease of the fix, one line", single, "1.2.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
-			{"prerelease of the fix, two lines", lines, "1.2.0-RC1", undecided, undecided, ReasonPredicateUnsupported},
+		for _, tc := range []struct{ name, affected, from, to, frozen, live, reason string }{
+			{"fixed on its own line", lines, "1.1.0", "1.2.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"moved into the next affected line", lines, "1.1.0", "2.1.0", undecided, undecided, ReasonPredicateContradictsDetector},
+			{"fixed on the next line", lines, "1.1.0", "v2.3.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"stable suffix", single, "1.1.0", "1.2.0-stable", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"prerelease of the fix, one line", single, "1.1.0", "1.2.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
+			{"prerelease of the fix, two lines", lines, "1.1.0", "1.2.0-RC1", undecided, undecided, ReasonPredicateUnsupported},
+			{"prerelease of the lower bound", ">=2.0.0,<2.3.0", "2.1.0", "2.0.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
+			{"range from a prerelease", ">=5.0.0-RC1,<5.11.0", "5.10.0", "5.11.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"below a patch bound", "<2.4.8-p3", "2.4.7", "2.4.8", undecided, undecided, ReasonPredicateContradictsDetector},
 		} {
 			adv := Advisory{IDs: []string{"PKSA-aaaa-bbbb-cccc"}, Severity: "high", Affected: tc.affected, Source: "composer"}
 			for _, frozen := range []bool{true, false} {
-				before, after := side("php-range-before", "1.1.0", rec("acme/lib", "1.1.0", adv)), side("php-range-"+tc.to, tc.to)
+				before, after := side("php-range-"+tc.from, tc.from, rec("acme/lib", tc.from, adv)), side("php-range-"+tc.to, tc.to)
 				bound(before, after)
 				want := tc.live
 				if frozen {

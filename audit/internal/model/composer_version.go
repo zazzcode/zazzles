@@ -58,6 +58,7 @@ func ComposerChangeSize(a, b string) string {
 
 var composerClause = regexp.MustCompile(`([!<>=~^]{1,2})\s+`)
 var composerWildcard = regexp.MustCompile(`(?i)^v?([0-9]+(?:\.[0-9]+){0,2})\.(?:x|\*)(?:\.(?:x|\*))*$`)
+var composerSuffixed = regexp.MustCompile(`^(?i)(v?[0-9]+(?:\.[0-9]+){0,3})[._-]?(alpha|beta|a|b|rc|patch|pl|p)[.-]?[0-9]*$`)
 var composerRuntimeBoundary = regexp.MustCompile(`[0-9]+(?:\.[0-9]+){0,3}`)
 
 // MinimumComposerPHP finds the lowest matching PHP release from the constraint's numeric
@@ -101,6 +102,18 @@ func MinimumComposerPHP(constraint, above string) string {
 // MatchComposerConstraint evaluates stable releases against numeric Composer
 // selectors. Branches and stability suffixes outside this subset stay unknown.
 func MatchComposerConstraint(version, constraint string) (bool, bool) {
+	return matchComposer(version, constraint, false)
+}
+
+// MatchComposerAdvisory evaluates a stable release against an advisory's affected range. Unlike
+// MatchComposerConstraint it also reads a bound with a stability or patch suffix, such as
+// >=5.0.0-RC1 or <2.4.8-p3. The recommendation evaluator does not use it: its results are saved
+// and replayed under a version.
+func MatchComposerAdvisory(version, affected string) (bool, bool) {
+	return matchComposer(version, affected, true)
+}
+
+func matchComposer(version, constraint string, suffixes bool) (bool, bool) {
 	v, n := composerVersion(version)
 	if n == 0 {
 		return false, false
@@ -108,7 +121,7 @@ func MatchComposerConstraint(version, constraint string) (bool, bool) {
 	constraint = strings.ReplaceAll(constraint, "||", "|")
 	allKnown := true
 	for _, alternative := range strings.Split(constraint, "|") {
-		selected, known := composerIntersection(v, strings.TrimSpace(alternative))
+		selected, known := composerIntersection(v, strings.TrimSpace(alternative), suffixes)
 		if selected && known {
 			return true, true
 		}
@@ -117,7 +130,7 @@ func MatchComposerConstraint(version, constraint string) (bool, bool) {
 	return false, allKnown
 }
 
-func composerIntersection(v [4]int64, constraint string) (bool, bool) {
+func composerIntersection(v [4]int64, constraint string, suffixes bool) (bool, bool) {
 	if from, to, rangeOK := strings.Cut(constraint, " - "); rangeOK {
 		low, n := composerVersion(from)
 		high, m := composerVersion(to)
@@ -136,7 +149,7 @@ func composerIntersection(v [4]int64, constraint string) (bool, bool) {
 	}
 	matched := true
 	for _, part := range parts {
-		ok, known := composerTerm(v, part)
+		ok, known := composerTerm(v, part, suffixes)
 		if !known {
 			return false, false
 		}
@@ -145,7 +158,7 @@ func composerIntersection(v [4]int64, constraint string) (bool, bool) {
 	return matched, true
 }
 
-func composerTerm(v [4]int64, term string) (bool, bool) {
+func composerTerm(v [4]int64, term string, suffixes bool) (bool, bool) {
 	if term == "*" || strings.EqualFold(term, "x") {
 		return true, true
 	}
@@ -171,11 +184,22 @@ func composerTerm(v [4]int64, term string) (bool, bool) {
 			return false, false
 		}
 	}
+	// A stable release is above an alpha, beta or RC of the same numbers and below a patch of them.
+	tie := 0
+	if m := composerSuffixed.FindStringSubmatch(term); suffixes && m != nil {
+		if operator == "^" || operator == "~" {
+			return false, false
+		}
+		term, tie = m[1], 1
+		if strings.HasPrefix(strings.ToLower(m[2]), "p") {
+			tie = -1
+		}
+	}
 	target, n := composerVersion(term)
 	if n == 0 {
 		return false, false
 	}
-	order := slices.Compare(v[:], target[:])
+	order := cmp.Or(slices.Compare(v[:], target[:]), tie)
 	switch operator {
 	case "^":
 		i := 0

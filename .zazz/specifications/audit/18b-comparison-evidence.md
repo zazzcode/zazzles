@@ -182,7 +182,7 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 | `baseline_incomplete`, `after_graph_incomplete` | `complete_lock_graph` | Resolve the listed graph gaps on that side |
 | `before_unit_unknown`, `after_unit_unknown` | `unit_status` | Resolve the copy's unknown reason |
 | `environment_changed`, `environment_unobserved` | `environment_capture` | Capture runtime and platform on both sides |
-| `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages and settings, and pass that folder as `--parent` |
+| `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages, settings and `--comparison-context` lineage, and pass that folder as `--parent` |
 | `second_step_not_cleared` | `second_step_clear` | Inspect the advisory in the immediate comparison |
 | `replaced_or_provided` | `provider_evidence` | Inspect the providing package |
 | `alias_conflict`, `identity_ambiguous` | `alias_evidence` | Inspect the linked advisory IDs |
@@ -781,7 +781,7 @@ first and the packages after it, so a comparison of a Python or Composer project
 reported `environment_changed` for every advisory.
 
 - A `full_stack` record row with that reason is cleared when the first step has the same locked packages,
-  scopes, advisories (by primary ID) and detector version on complete captures with an observed runtime, the second step cleared
+  scopes, advisories (by primary ID) and detector version on complete captures with an observed runtime version, the second step cleared
   the same record, successor and advisory by version, and the baseline's own range clears the
   successor. The basis is `<match>+runtime_steps<suffix>`, with the weaker suffix of the two decisions, so
   strengths, `basis_counts` and the claim read it as before.
@@ -795,4 +795,5 @@ reported `environment_changed` for every advisory.
   baseline's range fails, the row has that `predicate_*` reason alone.
 - No schema change: bases and reasons are free strings. A pair, `--row`, and copy-precision projects (npm, pnpm, Yarn), which
   never use this reason, are unchanged.
-- Tests: `TestCompareChainRuntimeStep*` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep` (`audit/cli`).
+- Python markers with an `unknown` version and a disabled PHP platform are not an observed runtime version.
+- Tests: `TestCompareChainRuntimeStep*` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep*` (`audit/cli`).

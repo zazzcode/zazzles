@@ -123,6 +123,13 @@ func TestCompareChainRuntimeStep(t *testing.T) {
 			s.parent.Projects[0] = vulnerable(pins+"uvicorn[standard]==0.30.0\n", current)
 		}, undecided, ReasonFirstStepIncomplete},
 		{"no runtime in the middle", func(s *sides) { s.parent.Projects[0].Runtime = "" }, undecided, ReasonFirstStepIncomplete},
+		{"an unknown Python version in the baseline", func(s *sides) {
+			s.before.Projects[0] = vulnerable(pins, &model.PythonMarkers{Version: "unknown", Platform: "linux", Machine: "x86_64"})
+		}, undecided, ReasonFirstStepIncomplete},
+		{"an unknown Python version from the middle on", func(s *sides) {
+			unknown := &model.PythonMarkers{Version: "unknown", Platform: "linux", Machine: "x86_64"}
+			s.parent.Projects[0], s.after.Projects[0] = vulnerable(pins, unknown), pythonProject(fixed, unknown)
+		}, undecided, ReasonFirstStepIncomplete},
 		{"a failed pass in the middle", func(s *sides) { s.parent.Projects[0].Passes[0].Reason = "timeout" }, undecided, ReasonFirstStepIncomplete},
 		{"no capture in the middle", func(s *sides) { s.parent.Capture = nil }, undecided, ReasonFirstStepIncomplete},
 		{"another lineage in the middle", func(s *sides) { s.parent.Capture.Declared.Lineage = "other" }, undecided, ReasonFirstStepIncomplete},
@@ -321,6 +328,8 @@ func TestCompareChainRuntimeStepComposer(t *testing.T) {
 			"inconclusive replacement", ReasonFirstStepPackages},
 		{"another package in the middle", project("8.4.0", "1.1.0", "2.0.1", rec("acme/lib", "1.1.0", advisory)),
 			"inconclusive replacement", ReasonFirstStepPackages},
+		{"PHP disabled in the middle", project("disabled", "1.1.0", "2.0.0", rec("acme/lib", "1.1.0", advisory)),
+			"inconclusive replacement", ReasonFirstStepIncomplete},
 		{"no lock graph in the middle", withoutGraph(project("8.4.0", "1.1.0", "2.0.0", rec("acme/lib", "1.1.0", advisory))),
 			"inconclusive replacement", ReasonFirstStepIncomplete},
 	} {

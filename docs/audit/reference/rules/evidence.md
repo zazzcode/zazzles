@@ -149,7 +149,8 @@ folders, and `--parent` adds a third. It decides no outcome of its own and appli
   units of different kinds.
 - **A new runtime first, then new packages.** For Python and PHP, one comparison from the old
   runtime to the final state cannot tell what made an advisory disappear, so it stays undecided. Capture
-  the state in the middle too. Example: `acme/lib` 1.1.0 on PHP 8.1, the same lock on PHP 8.4, then
+  the state in the middle too. Give all three runs a `--comparison-context` with the same `lineage`
+  and `baseline_revision`. Example: `acme/lib` 1.1.0 on PHP 8.1, the same lock on PHP 8.4, then
   1.2.0 on PHP 8.4. With the middle folder as `--parent`, the whole stack reads `cleared`, and its basis
   names `runtime_steps`. If a package, an advisory, a scope or the audit tool also changed in the first
   step, the row stays undecided and says which.

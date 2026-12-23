@@ -22,7 +22,7 @@ var (
 	needGraph       = need{"complete_lock_graph", "Resolve the listed graph gaps on that side"}
 	needUnitStatus  = need{"unit_status", "Resolve the copy's unknown reason"}
 	needEnvironment = need{"environment_capture", "Capture runtime and platform on both sides"}
-	needRuntimeStep = need{"runtime_only_step", "Audit right after the runtime change, with the same packages and settings, and pass that folder as --parent"}
+	needRuntimeStep = need{"runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"}
 	needSecondStep  = need{"second_step_clear", "Inspect the advisory in the immediate comparison"}
 	needProvider    = need{"provider_evidence", "Inspect the providing package"}
 	needAlias       = need{"alias_evidence", "Inspect the linked advisory IDs"}

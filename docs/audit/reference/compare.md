@@ -356,7 +356,8 @@ leaves an advisory undecided when the runtime and the package version both chang
 captured right after the runtime change, the row is cleared when both steps hold:
 
 1. `parent_step` changed only the runtime: the same locked packages, scopes, advisories and
-   detector, on complete captures.
+   detector, on complete captures. All three folders need a
+   [context declaration](#capture-context) with the same `lineage` and `baseline_revision`.
 2. `immediate` cleared the same advisory by version, and the baseline's own range clears the new
    version too.
 
@@ -366,7 +367,7 @@ cause, `inconclusive[]` and the page list `environment_changed` and one of these
 
 | Reason | Meaning |
 |---|---|
-| `first_step_incomplete` | A capture, pass, package list or runtime is missing or not bound |
+| `first_step_incomplete` | A capture, pass, package list or runtime version is missing, or a capture is not bound |
 | `first_step_packages_changed` | The parent has another package or version, or a Python marker drops a pin on the new runtime |
 | `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
 | `first_step_scope_changed` | The audit scope or the scope of a package differs |

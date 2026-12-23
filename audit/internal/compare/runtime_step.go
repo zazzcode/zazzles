@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 
@@ -59,7 +60,7 @@ func (b *builder) runtimeOnlyStep() string {
 	// The whole pair already needs a complete baseline detection to reach this decision.
 	detected, _ := detectionComplete(after.p)
 	switch {
-	case !detected || !packagesKnown(before) || !packagesKnown(after) || before.p.Runtime == "" || after.p.Runtime == "":
+	case !detected || !packagesKnown(before) || !packagesKnown(after) || !runtimeKnown(before.p) || !runtimeKnown(after.p):
 		return ReasonFirstStepIncomplete
 	case before.p.Tool != after.p.Tool || before.p.ToolVersion != after.p.ToolVersion:
 		return ReasonFirstStepDetector
@@ -99,6 +100,16 @@ func (b *builder) clearedInSecond(g group, e *entry) string {
 		}
 	}
 	return ""
+}
+
+// runtimeKnown reports whether the project's saved runtime names a version. Audit saves Python
+// markers also when it cannot read the interpreter's version, and Composer can disable PHP.
+func runtimeKnown(p *Project) bool {
+	if p.Ecosystem == "python" {
+		var markers model.PythonMarkers
+		return json.Unmarshal([]byte(p.Runtime), &markers) == nil && model.IsPythonVersion(markers.Version)
+	}
+	return p.Runtime != "" && p.Runtime != "php disabled"
 }
 
 // packagesKnown reports whether the saved lock names every locked package. composer.lock always

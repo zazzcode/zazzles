@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -241,5 +243,103 @@ func TestComparisonChainRuntimeStep(t *testing.T) {
 	page := expect(t, 0, testEnv(), compareArgs(before, after, "--parent", changed, "--format", "html")...).stdout
 	if !strings.Contains(page, `data-inconclusive="first_step_packages_changed"`) {
 		t.Error("the page does not name the changed packages")
+	}
+}
+
+// pythonBundle audits requirements pins with a fake pip-audit whose interpreter is a virtual
+// environment of the given Python version, and returns the bundle.
+func pythonBundle(t *testing.T, python, pins, report string) string {
+	t.Helper()
+	dir := t.TempDir()
+	target, venv := filepath.Join(dir, "target"), filepath.Join(dir, "venv")
+	put(t, filepath.Join(target, "requirements.txt"), []byte(pins))
+	put(t, filepath.Join(venv, "pyvenv.cfg"), []byte("version = "+python+"\n"))
+	interpreter := filepath.Join(venv, "bin", "python")
+	if err := os.MkdirAll(filepath.Dir(interpreter), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/bin/sh", interpreter); err != nil {
+		t.Fatal(err)
+	}
+	pythonTool(t, "pip-audit", "2.10.1", "", []byte(report), strings.Count(report, `"id"`))
+	tool := filepath.Join(getenv(t, "PATH"), "pip-audit")
+	put(t, tool, bytes.Replace(get(t, tool), []byte("#!/bin/sh\n"), []byte("#!"+interpreter+"\n"), 1))
+	out := auditTarget(t, target, filepath.Join(dir, "bundle"), "composer")
+	if m := findings(t, out).Projects[0].Markers; m == nil || m.Version != python {
+		t.Fatalf("captured markers %+v, want Python %s", m, python)
+	}
+	return out
+}
+
+// TestComparisonChainRuntimeStepPython: old Python → new Python with the same pins → new Python
+// with the fix, from saved bundles.
+func TestComparisonChainRuntimeStepPython(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	const pins, fixed = "flask==3.1.3\nrequests==2.32.3\n", "flask==3.1.3\nrequests==2.32.4\n"
+	report := func(flask, requests, vulns string) string {
+		return `{"dependencies":[{"name":"flask","version":"` + flask + `","vulns":[]},{"name":"requests","version":"` + requests + `","vulns":[` + vulns + `]}],"fixes":[]}`
+	}
+	const vuln = `{"id":"PYSEC-2026-1872","fix_versions":["2.32.4"],"aliases":["CVE-2024-47081"]}`
+	before := pythonBundle(t, "3.8.20", pins, report("3.1.3", "2.32.3", vuln))
+	parent := pythonBundle(t, "3.13.1", pins, report("3.1.3", "2.32.3", vuln))
+	after := pythonBundle(t, "3.13.1", fixed, report("3.1.3", "2.32.4", ""))
+	e, raw := chainEvidence(t, before, parent, after)
+	if w := e.Comparisons[2].Associations.Whole; w.Cleared != 1 || w.Inconclusive != 0 || !bytes.Contains(raw[2], []byte(`"replacement+runtime_steps+before_predicate"`)) {
+		t.Errorf("full stack = %+v", w)
+	}
+	pair, out := compareEvidence(t, before, after)
+	if w := pair.Comparisons[0].Associations.Whole; w.Cleared != 0 || w.Inconclusive != 1 || !strings.Contains(out, `"environment_changed"`) {
+		t.Errorf("pair without the parent = %+v", w)
+	}
+	for _, tc := range []struct{ name, parent, reason string }{
+		{"another version of another package", pythonBundle(t, "3.13.1", "flask==3.1.2\nrequests==2.32.3\n", report("3.1.2", "2.32.3", vuln)), "first_step_packages_changed"},
+		{"the advisory is only missing", pythonBundle(t, "3.13.1", pins, report("3.1.3", "2.32.3", "")), "first_step_advisories_changed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _ := chainEvidence(t, before, tc.parent, after)
+			full := e.Comparisons[2]
+			if w := full.Associations.Whole; w.Cleared != 0 || w.Inconclusive != 1 ||
+				!slices.ContainsFunc(full.Inconclusive, func(g evidence.InconclusiveGroup) bool { return g.Reason == tc.reason }) {
+				t.Errorf("full stack = %+v %+v, want undecided with %s", w, full.Inconclusive, tc.reason)
+			}
+		})
+	}
+}
+
+// TestComparisonChainRuntimeStepObjective: an objective selects a clear that rests on the two steps
+// like any other clear, and only in the full stack.
+func TestComparisonChainRuntimeStepObjective(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	before := composerBundle(t, "before", 1, 1, true)
+	parent := composerBundleOn(t, "before", ">=8.4", 1, 1, true)
+	after := composerBundleOn(t, "after", ">=8.4", 1, 0, true)
+	id := decodeSummary(t, expect(t, 0, testEnv(), compareArgs(before, after)...).stdout).BeforeID
+	for _, tc := range []struct {
+		kind, scope string
+		extra       map[string]any
+		want        compare.Transitions
+		claim       []string
+	}{
+		{"all", "prod", nil, compare.Transitions{Cleared: 1}, []string{"before_predicate_clears", "live_feed_basis"}},
+		{"all", "all", nil, compare.Transitions{Cleared: 1, Remaining: 1}, []string{"before_predicate_clears", "live_feed_basis", "remaining_transitions"}},
+		{"bounded", "all", map[string]any{"targets": []any{map[string]any{"dir": ".", "ecosystem": "php", "unit": "record", "id": "acme/lib@1.1.0", "advisory": "PKSA-aaaa-bbbb-cccc"}}},
+			compare.Transitions{Cleared: 1}, []string{"before_predicate_clears", "live_feed_basis"}},
+	} {
+		t.Run(tc.kind+" "+tc.scope, func(t *testing.T) {
+			o := map[string]any{"schema": compare.ObjectiveSchema, "kind": tc.kind, "before_id": id, "scope": tc.scope,
+				"projects": []map[string]any{{"dir": ".", "ecosystem": "php", "members": []string{"."}}}}
+			maps.Copy(o, tc.extra)
+			e, _ := chainEvidence(t, before, parent, after, "--objective", writeJSON(t, filepath.Join(t.TempDir(), "o.json"), o))
+			full := e.Comparisons[2]
+			if s := full.Associations.Selected; s == nil || *s != tc.want {
+				t.Errorf("selected = %+v, want %+v", s, tc.want)
+			}
+			checkClaim(t, full, "partial", tc.claim...)
+			if full.Claim.Scope != "objective" || e.Comparisons[0].Associations.Selected != nil || e.Comparisons[1].Associations.Selected != nil {
+				t.Errorf("claim scope %s, steps %+v %+v", full.Claim.Scope, e.Comparisons[0].Associations, e.Comparisons[1].Associations)
+			}
+		})
 	}
 }

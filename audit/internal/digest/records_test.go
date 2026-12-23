@@ -320,12 +320,18 @@ func TestDigestCommands(t *testing.T) {
 		{"npm development", npm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-dev zz-a@1.2.0"}, ""},
 		{"npm optional", npm12, subject{name: "zz-a", section: "optionalDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-optional zz-a@1.2.0"}, ""},
 		{"npm exact pin, scoped", npm12, subject{name: "@zz-scope/a", section: "dependencies", declared: "1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-exact @zz-scope/a@1.2.0"}, ""},
-		{"pnpm development", pnpm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add -D zz-a@1.2.0"}, ""},
-		{"pnpm workspace member", pnpm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "packages/web/package.json"}, "1.2.0", []string{"pnpm add --filter ./packages/web zz-a@1.2.0"}, ""},
-		{"pnpm workspace root", cc("pnpm", "12.23.0", true, allConfirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add -w zz-a@1.2.0"}, ""},
+		{"pnpm development", pnpm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts -D zz-a@1.2.0"}, ""},
+		{"pnpm workspace member", pnpm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "packages/web/package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts --filter ./packages/web zz-a@1.2.0"}, ""},
+		{"pnpm workspace root", cc("pnpm", "12.23.0", true, allConfirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts -w zz-a@1.2.0"}, ""},
+		// An install of the declared name would replace the alias by the package of that name.
+		{"npm alias", npm12, subject{name: "zz-alias", section: "dependencies", declared: "npm:zz-a@1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		{"pnpm alias", pnpm12, subject{name: "zz-alias", section: "dependencies", declared: "npm:zz-a@1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"name outside the grammar", npm12, subject{name: "ZZ A; rm", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"version outside the grammar", npm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0 && x", nil, commandUnverified},
 		{"no confirmation recorded", cc("npm", "12.2.0", false, Confirmations{}), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		// No pnpm template is confirmed: the check with the real pnpm found none to be right.
+		{"pnpm 12 is not confirmed", cc("pnpm", "12.23.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		{"pnpm 11 is not confirmed", cc("pnpm", "11.25.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"another major", cc("npm", "13.0.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"opaque declaration", npm12, subject{name: "zz-a", section: "dependencies", manifest: "package.json", opaque: &Opaque{Source: "git"}}, "1.2.0", nil, commandOpaque},
 		{"other ecosystem tool", cc("composer", "2.8.0", false, allConfirmed), subject{name: "zz/a", section: "require", declared: "^1.0", manifest: "composer.json"}, "1.2.0", nil, commandNotImpl},
@@ -333,6 +339,12 @@ func TestDigestCommands(t *testing.T) {
 		got, reason := tc.ctx.installCommand(&tc.s, tc.target, ".")
 		if !slices.Equal(got, tc.want) || reason != tc.reason {
 			t.Errorf("%s: %v %q, want %v %q", tc.name, got, reason, tc.want, tc.reason)
+		}
+	}
+	for _, version := range []string{"11.25.0", "12.23.0"} {
+		s := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+		if got, reason := cc("pnpm", version, false, confirmed).removeCommand(&s, "."); got != nil || reason != commandUnverified {
+			t.Errorf("pnpm %s remove: %v %q, want no command", version, got, reason)
 		}
 	}
 	if got, _ := npm12.refreshCommand([]string{"zz-b", "zz-a.js", "zz-b", "@zz-scope/c"}); !slices.Equal(got, []string{"npm update @zz-scope/c zz-a.js zz-b"}) {
@@ -349,8 +361,7 @@ func TestDigestCommands(t *testing.T) {
 	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: npm 12 templates and the pnpm 12 install template are confirmed;
-	// pnpm 12 refresh and override are not.
+	// The recorded table: the npm 12 templates are confirmed, and no pnpm template is.
 	pnpmRecorded := cc("pnpm", "12.23.0", false, confirmed)
 	if _, reason := pnpmRecorded.refreshCommand([]string{"zz-a"}); reason != commandUnverified {
 		t.Errorf("pnpm refresh reason %q", reason)

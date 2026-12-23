@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	pythonparse "github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -223,7 +224,10 @@ func TestSupportChangesNoTarget(t *testing.T) {
 	if !bytes.Equal(withoutSupport(t, out), withoutSupport(t, other)) {
 		t.Error("the dates changed another part of findings.json")
 	}
-	for _, name := range []string{companionName, dependenciesName, candidateInputsPath} {
+	if !bytes.Equal(recordsWithoutSupport(t, out), recordsWithoutSupport(t, other)) {
+		t.Error("the dates changed another part of dependencies.jsonl")
+	}
+	for _, name := range []string{companionName, candidateInputsPath} {
 		if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(other, name))) {
 			t.Errorf("the dates changed %s", name)
 		}
@@ -235,10 +239,32 @@ func TestSupportChangesNoTarget(t *testing.T) {
 	if findings(t, replay).Projects[0].Support != nil {
 		t.Error("a bundle without support dates got support fields")
 	}
+	if !bytes.Equal(recordsWithoutSupport(t, out), get(t, filepath.Join(replay, dependenciesName))) {
+		t.Error("the records differ without support dates")
+	}
 	if !bytes.Equal(withoutSupport(t, out), get(t, filepath.Join(replay, "findings.json"))) ||
 		!bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Error("the recommendations differ without support dates")
 	}
+}
+
+func recordsWithoutSupport(t *testing.T, out string) []byte {
+	t.Helper()
+	records, err := depdigest.Decode(get(t, filepath.Join(out, dependenciesName)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range records {
+		records[i].Support = nil
+		for n := range records[i].Alternatives {
+			records[i].Alternatives[n].Support = nil
+		}
+	}
+	data, err := depdigest.Encode(records)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }
 
 // dropSupportDates turns a bundle into one of an earlier build.
@@ -636,5 +662,133 @@ func TestKnownPinLines(t *testing.T) {
 		if knownPinLines([]byte("requests==2.32.3\n"+line+"\n")) != want {
 			t.Errorf("%q: want %v", line, want)
 		}
+	}
+}
+
+// supportRecord returns a record of a run's dependencies.jsonl.
+func supportRecord(t *testing.T, out, id string) depdigest.Record {
+	t.Helper()
+	records, err := depdigest.Decode(get(t, filepath.Join(out, dependenciesName)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range records {
+		if r.ID == id {
+			return r
+		}
+	}
+	t.Fatalf("no record %s", id)
+	return depdigest.Record{}
+}
+
+func TestSupportRecords(t *testing.T) {
+	var asked []string
+	out := supportRun(t, supportTarget(t), &asked)
+	next := supportRecord(t, out, "dep:package.json:next")
+	if next.Support == nil || next.Support.Installed.Until != "2024-12-21" || next.Support.Installed.Status != "ended" ||
+		next.Support.Target == nil || next.Target.Version != "15.5.31" || next.Support.Target.Until != "2027-01-31" || next.Support.Target.Status != "ending" {
+		t.Errorf("next: %+v", next.Support)
+	}
+	if got := supportRecord(t, out, "dep:package.json:mongodb").Support; got == nil || got.Installed.Reason != "no_policy" {
+		t.Errorf("mongodb: %+v", got)
+	}
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, supportEnv(supportTime.AddDate(5, 0, 0)), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, dependenciesName)), get(t, filepath.Join(replay, dependenciesName))) {
+		t.Error("the replay wrote other records")
+	}
+	dropSupportDates(t, out)
+	old := filepath.Join(t.TempDir(), "old")
+	expect(t, 0, supportEnv(supportTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", old)
+	if bytes.Contains(get(t, filepath.Join(old, dependenciesName)), []byte(`"support"`)) {
+		t.Error("records of a bundle without support dates have them")
+	}
+}
+
+// TestSupportRecordAlternative is the case of the issue: 15.5.31 is recommended for next, and
+// 16.4.6, which alone also clears a transitive package, is its alternative. The dates decide
+// neither, and a query that rebuilds the records gives the same dates.
+func TestSupportRecordAlternative(t *testing.T) {
+	target := supportTarget(t)
+	for _, name := range []string{"all", "prod"} {
+		file := filepath.Join(target, name+".json")
+		var m map[string]any
+		if err := json.Unmarshal(get(t, file), &m); err != nil {
+			t.Fatal(err)
+		}
+		m["vulnerabilities"].(map[string]any)["transitive"] = map[string]any{"name": "transitive", "isDirect": false, "severity": "high", "range": "<2.0.0",
+			"nodes": []string{"node_modules/transitive"}, "fixAvailable": false,
+			"via": []any{map[string]any{"source": 9303, "name": "transitive", "title": "Synthetic advisory", "severity": "high", "range": "<2.0.0"}}}
+		m["metadata"] = map[string]any{"vulnerabilities": map[string]int{"high": 3, "total": 3}}
+		writeJSON(t, file, m)
+	}
+	var asked []string
+	other := supportRegistry(&asked)
+	registry := func(req *http.Request) (*http.Response, error) {
+		one, two := map[string]string{"transitive": "1.0.0"}, map[string]string{"transitive": "2.0.0"}
+		releases := map[string]map[string]map[string]string{
+			"next":       {"13.4.19": one, "15.5.31": one, "16.4.6": two},
+			"transitive": {"1.0.0": {}, "2.0.0": {}},
+		}
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		if releases[name] == nil {
+			return other(req)
+		}
+		versions, times := map[string]any{}, map[string]string{}
+		for version, dependencies := range releases[name] {
+			versions[version] = map[string]any{"name": name, "version": version, "dependencies": dependencies,
+				"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+			times[version] = "2026-11-01T08:00:00Z"
+		}
+		data, _ := json.Marshal(map[string]any{"name": name, "versions": versions, "time": times})
+		return releaseReply(data)
+	}
+	bundleOf := func() string {
+		fakeTools(t, "npm")
+		out := filepath.Join(t.TempDir(), "out")
+		env := supportEnv(supportTime)
+		env.packageTransport = adviceTransport(registry)
+		expect(t, 0, env, "run", "--target", target, "--out", out, "--no-input", "--sources", "osv", "--remediation-facts")
+		return out
+	}
+	out := bundleOf()
+	next := supportRecord(t, out, "dep:package.json:next")
+	if next.Target == nil || next.Target.Version != "15.5.31" || len(next.Alternatives) != 1 || next.Alternatives[0].Target != "16.4.6" {
+		t.Fatalf("next: %+v, alternatives %+v", next.Target, next.Alternatives)
+	}
+	if want := (model.Support{Status: "ending", Line: "16", Until: "2027-10-22", Source: "https://endoflife.date/nextjs", Checked: "2026-12-23"}); next.Alternatives[0].Support == nil || *next.Alternatives[0].Support != want {
+		t.Errorf("alternative: %+v, want %+v", next.Alternatives[0].Support, want)
+	}
+
+	// A bundle without the records file is rebuilt from the saved snapshot, which is checked.
+	stored, err := depdigest.EncodeRecord(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(out, dependenciesName)); err != nil {
+		t.Fatal(err)
+	}
+	editSupportRun(t, out, func(m map[string]any) { delete(m, "dependencies") })
+	query := []string{"query", "dep", "dep:package.json:next", "--bundle", out}
+	if got := expect(t, 0, supportEnv(supportTime.AddDate(5, 0, 0)), query...); !strings.HasPrefix(got.stdout, string(stored)+"\n") {
+		t.Errorf("query: %s\nwant %s", got.stdout, stored)
+	}
+	editSupportRun(t, out, func(m map[string]any) { m["support_dates"].(map[string]any)["sha256"] = strings.Repeat("0", 64) })
+	expect(t, 3, supportEnv(supportTime), query...)
+
+	// Other dates: line 15 has ended, and 16 is supported for years.
+	useSupport(t, loadSupport(t, func(s string) string {
+		s = strings.Replace(s, `"line":"16","until":"2027-10-22"`, `"line":"16","until":"2036-10-22"`, 1)
+		return strings.Replace(s, `"line":"15","until":"2027-01-31"`, `"line":"15","until":"2025-01-31"`, 1)
+	}))
+	changed := supportRecord(t, bundleOf(), "dep:package.json:next")
+	if changed.Support.Target.Status != "ended" || changed.Alternatives[0].Support.Status != "supported" {
+		t.Fatalf("the other dates were not used: %+v", changed)
+	}
+	for _, r := range []*depdigest.Record{&next, &changed} {
+		r.Support, r.Alternatives[0].Support = nil, nil
+	}
+	if !reflect.DeepEqual(next, changed) {
+		t.Errorf("the dates changed the record: %+v\nwant %+v", changed, next)
 	}
 }

@@ -36,7 +36,8 @@ read the calls.
 **What gets a middleware repaired** is the weakness and the name of the function. The repair is made once, there, and a list of routes does not
 say what to repair. So the search for routes ended, and the work goes into finding the weakness. A gap from the same day shows the difference: HTML that a
 middleware returns [can be missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed). In Python and PHP the cause is
-two conditions in our own code. The fix is being built, and it is a small patch, not another attempt at routes.
+two conditions in our own code. A fix was tried on the same day and stopped, because it was one more rule for forms of code
+([why](../tried-and-dropped.md#finding-the-weak-code)). So the gap is open. No list of routes would close it.
 
 ## Verdicts
 

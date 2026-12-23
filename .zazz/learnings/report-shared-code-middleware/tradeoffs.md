@@ -27,7 +27,7 @@ it. A larger rule was wrong in only 6, but 19 programs then had no route, agains
 - **For a handler, a lost route can lose the weakness.** Most HTML that a handler returns is [found only under a
   route](https://github.com/zazzcode/zazzles/pull/513). So fewer wrong routes did not win.
 - **For a middleware, naming routes finds nothing more.** The function is read by itself. What it returns as HTML [can be
-  missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed), and the repair for that is in our own rule.
+  missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed), and the cause is in our own rules, not in the missing routes.
 
 **Open:** this reason does not cover each case. The scanner reports the command of `cart` at `GET /c` although a decorator [drops
 `cart`](registration-gives-no-route.md#an-honest-doubt), and a command would be found without the route too. Nobody has decided whether that is right.

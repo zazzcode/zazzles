@@ -15,11 +15,11 @@ through all five passes. So these are errors that the measurements could not see
 
 | Design | Found by | What went wrong |
 | --- | --- | --- |
-| Take the folder and the engine from any settings of the package, and let the scanner read the page | Pass 1 | Settings of another application or of a test replaced the page. A raw finding became Protected, and other records disappeared |
-| Show those settings to the model, and still use them to choose the page | Pass 2 | The page and its layout could still be those of another application |
-| JavaScript: the name has to fit one file of the package. Python: the nearest folder above the route | Pass 3 | The nearest folder was the wrong one for a Flask blueprint. The JavaScript rule held back ordinary projects with `views/index` and `views/users/index` |
-| One rule for all languages, which prefers the file with the shorter path | Pass 4 | A wrong page in eight project layouts, for example a start page above the template folder |
-| **Kept: the tied folder is final. Without one, exactly one file may have the name** | Pass 5 | Two smaller errors in how a folder is tied (below). The reviewer found the rule itself right |
+| Take the folder and the engine from any settings of the package, and let the scanner read the page | [Pass 1](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7978054748) | Settings of another application or of a test replaced the page. A raw finding became Protected, and other records disappeared |
+| Show those settings to the model, and still use them to choose the page | [Pass 2](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7978479028) | The page and its layout could still be those of another application |
+| JavaScript: the name has to fit one file of the package. Python: the nearest folder above the route | [Pass 3](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7979011457) | The nearest folder was the wrong one for a Flask blueprint. The JavaScript rule held back ordinary projects with `views/index` and `views/users/index` |
+| One rule for all languages, which prefers the file with the shorter path | [Pass 4](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7979935684) | A wrong page in eight project layouts, for example a start page above the template folder |
+| **Kept: the tied folder is final. Without one, exactly one file may have the name** | [Pass 5](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7980366676) | Two smaller errors in how a folder is tied (below). The reviewer found the rule itself right |
 
 Two things about this order are worth keeping:
 

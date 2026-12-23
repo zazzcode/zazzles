@@ -8,6 +8,7 @@ states the verdicts first.
 |---|---|
 | [Detection generalization](detection-generalization/README.md) | Detecting with general patterns and the decision model instead of an analyzer per driver, ORM, validator and version: an index by question, what was tried, which strategies were accepted, and the evidence behind the [scan design](../standards/scan-design.md) and [request](../standards/decision-model-requests.md) standards |
 | [Remediation framework](remediation-framework/README.md) | Turning scan findings into verified repairs: outcomes of the pilots, why repairs stay incomplete, reviews, stacks, isolation and unattended runs |
+| [Held-back findings](held-back-findings/README.md) | Asking the decision model about findings that our own code kept in Review: designs for helper functions and pages, which ones failed and why, and the prototype for page calls |
 | [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
 
 ## How to add to this

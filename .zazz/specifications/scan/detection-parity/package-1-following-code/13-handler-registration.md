@@ -70,10 +70,11 @@ of today.
   class (`View.as_view()`), each method named for an HTTP verb (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, as the HTTP standard
   names them, in any case) is the handler of that verb. A framework line may name a prefix for such methods (Falcon: `on_`). A verb
   method that the class inherits from the package gives an entry with the gap `handler_in_package` and no body.
-- **More than one callable in a call** (Python and PHP). The handler is the one whose argument name or array key says so (`handler`, `view`,
-  `endpoint`, `callback`, `controller`), else one by position (Python the last, PHP the first), else one under another name. The list of
-  words is closed: it finds no route, it only chooses between several functions of one call, and a function that stands alone needs none of them.
-  In Python an operand that can be the handler and is not read ends the search, so a guard under a keyword never takes its route.
+- **More than one callable in a call** (Python and PHP, one function: `parse.ChooseHandler`). The handler is the one whose argument name or
+  array key says so (`handler`, `view`, `endpoint`, `callback`, `controller`), else one by position (Python the last, PHP the first), else the
+  only one under another name. The list of words is closed: it finds no route, it only chooses between several functions of one call.
+  A part that can be the handler and is not read, by such a word or by position, ends the search when no function stands beside it there, so a
+  guard under a name never takes its route. Everything but a written value can be one.
 - A wrapper or decorator from the project is followed. A wrapper or decorator from a package that receives the handler as its only
   function argument gives an entry with the handler's body and the gap `handler_wrapper_unknown`. Its records are never Protected
   because of the wrapper.

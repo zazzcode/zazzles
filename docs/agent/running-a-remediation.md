@@ -161,8 +161,10 @@ git -C "$repo" -c core.quotePath=false ls-tree -r --name-only "$base" |
 ```
 
 Take vendored and build folders, such as `vendor` or `dist`, out of the list.
-If `inspect` reports that the roots differ, correct the declaration and capture
-again. Record the lineage, runtime
+After the capture, compare the roots you declared with the project directories in
+the first `inventory` output, `baseline.json`. If they differ, correct the
+declaration and capture again before you go on: `inspect` does not check this, and
+`outcome` refuses such a capture at the end. Record the lineage, runtime
 and resolver. The context must describe the actual capture. Run the inspection
 blocks as scripts with the paths above in scope.
 

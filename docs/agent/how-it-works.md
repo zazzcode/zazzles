@@ -186,8 +186,8 @@ projection.
 Shared children can appear under several parents. Count the association keys
 once and verify every child in the actual trial.
 
-Audit's digest rows are the plan: the agent applies each row's commands, or
-holds a row with no command, as the
+Audit's digest rows are the plan: the agent applies each row's commands, and
+tries a row with no command in a targeted trial or holds it, as the
 [plan row card](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
 says. By default it applies override rows, and removes a dependency that
 nothing in code, scripts, configuration or CI references, without an owner
@@ -202,8 +202,9 @@ migration. If no maintained clearing release works, compare removal, maintained
 alternatives, platform facilities, and owned code. Audit publication history
 supports that judgment. A year without a publication warrants considering
 replacement. Unknown publication dates and the age of the installed version
-are distinct facts. Where effort and risk are comparable, evaluate the minimum
-clearing release and the latest supported stable release on the same base.
+are distinct facts. When a fix crosses a major version, the
+agent also examines and tries the higher one before it
+[chooses the version for the whole stack](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack).
 
 Each proposed group requires verified prerequisites outside the group.
 A trial identity combines base, commit, version, resolver and runtime. A

@@ -74,7 +74,8 @@ clean agent after exposure.
 Hand off only authorized, bound repair items, their relevant source,
 ordinary behavior tests, project standards and installed strategies.
 Retain investigations and protected controls separately. For a shared
-contract or migration, link the reviewed design in the application draft.
+contract or migration, link the reviewed design in the application draft,
+unless it is kept in a private place.
 
 ## Build and rehearse
 

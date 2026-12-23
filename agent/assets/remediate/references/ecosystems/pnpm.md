@@ -2,7 +2,7 @@
 
 ## Support status
 
-The steps are verified on pnpm 11. On another major version, check each command
+The steps are verified on pnpm 11.25.0. On another major version, check each command
 in the installed help first and treat the work as a supervised trial.
 
 ## Files

@@ -24,6 +24,7 @@ func (b bundle) writeSBOM(stage string, f model.Findings) error {
 					continue
 				}
 				in.Source, in.Scope, in.Data = entry.Source, entry.Scope, nil
+				in.NotListed = len(entry.NotAudited)
 				if entry.Snapshot != nil {
 					in.Data = b.Raw[entry.Snapshot.Path]
 				}

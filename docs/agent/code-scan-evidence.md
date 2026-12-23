@@ -712,7 +712,8 @@ always cover the whole report. Where the rest of a cut list is:
 | `functions[].other_members` | `uses` of `findings.json` with the same `function_id` |
 | Entries of `applications`, `setting_groups` | `applications[].entry_ids` and `uses[].setting_scope.entry_ids` of `findings.json` |
 | `evidence_omitted` | The record's `use_id` in `uses` of `findings.json` |
-| Entries of a line named in `protection_ids`: `entries_omitted` | Every page of `protection_ids`. For those without an item past 256: `entries[].access.sources` of `findings.json` with the same file and byte range |
+| Entries of a line named in `protection_ids`: `entries_omitted` | Every page of `protection_ids` |
+| `entries_without_items_omitted`, only for `protection_ids` | `entries[].access.sources` of `findings.json` with the file and byte range of the line |
 | `registrations_omitted` | `shared_code.registrations` of `findings.json` |
 | Entries of `registrations` and `objects` | `entry_ids` of the same line or object in `shared_code` of `findings.json` |
 | `registration_context[].work_ids` | The intake: the items whose operation lies between the lines of the function |
@@ -817,7 +818,13 @@ what is behind it:
   that item's check, for its own claim. The line does not say that it protects
   anything.
 - **Entries without an item** are in `entries_without_items` of the first page,
-  at most 256. They still need a request after the change.
+  at most 256, with one of each requested line that has any. They still need a
+  request after the change, and so do those that no page names:
+  `entries_without_items_omitted` counts them on every page, and
+  `context_complete` is then false.
+- **Every requested line has a row in `protections`** on each page that lists
+  one of its entries, so on at least one. Read all pages before you say that a
+  line is missing.
 - **The requested line has counts for the whole report.** `entries_total` are the
   entries that record it and `entries_omitted` those not listed in this
   response. `entries_not_established` counts entries with an access source that

@@ -64,7 +64,7 @@ type roster struct {
 
 func newPacketContext(x packetIndex, h *homeIndex, access map[string]entryAccessDetail, s packetSelection) *packetContext {
 	p := &packetContext{packetIndex: x, homes: h, access: access, selected: s.records, lines: s.lines, accessLines: s.access, isOwn: map[int]bool{}, ownEntries: map[string]bool{},
-		entries: map[string]bool{}, records: map[int]bool{}, byUse: make(map[string]int, len(x.c.items)), complete: true, located: map[location]int{},
+		entries: map[string]bool{}, records: map[int]bool{}, byUse: make(map[string]int, len(x.c.items)), complete: s.emptyOmitted == nil || *s.emptyOmitted == 0, located: map[location]int{},
 		triggered: map[string]int{}, tables: contextTables{HoldTriggers: []HoldTrigger{}}}
 	for n, item := range x.c.items {
 		p.byUse[item.UseID] = n

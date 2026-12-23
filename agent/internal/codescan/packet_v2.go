@@ -52,6 +52,9 @@ type packetSelection struct {
 	records []int
 	empty   []string
 	cursor  *string
+	// emptyOmitted counts the entries without a record that no page names. Only a selection
+	// by access line has it.
+	emptyOmitted *int
 	// lines are the requested lines that name a function, by position among the saved ones,
 	// and access the requested access lines.
 	lines  []int
@@ -61,8 +64,9 @@ type packetSelection struct {
 type packetResponseV2 struct {
 	packetResponse
 	contextTables
-	Items      []packetItemV2
-	NextCursor *string
+	Items               []packetItemV2
+	NextCursor          *string
+	WithoutItemsOmitted *int
 }
 
 // packetItemV2 is one selected item. Every location is an index into
@@ -196,7 +200,7 @@ func packetV2Result(req packetRequestV2, request Request, c capture, prose map[s
 	if err != nil {
 		return packetResponseV2{}, err
 	}
-	result := packetResponseV2{NextCursor: selection.cursor}
+	result := packetResponseV2{NextCursor: selection.cursor, WithoutItemsOmitted: selection.emptyOmitted}
 	var judgments []intakeJudgment
 	result.packetResponse, judgments = packetHeader(c, intake)
 	result.EntriesWithoutItem = selection.empty
@@ -288,8 +292,7 @@ func selectPacketRecords(c capture, h *homeIndex, req packetRequestV2) (packetSe
 		if err := out.takeAccessLines(c, ids); err != nil {
 			return out, err
 		}
-		// The entries without a record stand on the first page, as many as a request can name.
-		if out.empty = out.empty[:min(len(out.empty), maxPacketItems)]; req.Cursor != nil {
+		if req.Cursor != nil { // the first page names the entries without a record
 			out.empty = []string{}
 		}
 		return out.page(c, key, ids, req.Cursor)
@@ -334,6 +337,9 @@ func encodePacketV2(result packetResponseV2, limit int) ([]byte, error) {
 	field("context_complete", result.ContextComplete)
 	responseTable(b, "entries", result.Entries)
 	field("entries_without_items", result.EntriesWithoutItem)
+	if result.WithoutItemsOmitted != nil {
+		field("entries_without_items_omitted", *result.WithoutItemsOmitted)
+	}
 	responseTable(b, "functions", result.Functions)
 	field("functions_recorded", result.FunctionsRecorded)
 	responseTable(b, "groups", result.Groups)

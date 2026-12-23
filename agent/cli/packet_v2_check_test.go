@@ -273,6 +273,8 @@ func (c packetV2Check) checkCounts() {
 func (c packetV2Check) checkComplete() {
 	c.t.Helper()
 	cut, _ := c.doc["registrations_omitted"].(float64)
+	idle, _ := c.doc["entries_without_items_omitted"].(float64)
+	cut += idle
 	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registration_context"} {
 		for _, row := range tableRows(c.doc, table) {
 			for key, v := range row {

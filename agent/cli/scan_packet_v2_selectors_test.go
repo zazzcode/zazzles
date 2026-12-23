@@ -271,8 +271,7 @@ func TestPacketV2SelectProtections(t *testing.T) {
 			t.Errorf("a selection by entry has %s or the note", key)
 		}
 	}
-	// A line with 300 entries that have no record: the response names 256 and counts the others,
-	// which leaves the context complete, as every entry list of a line does.
+	// A line with 300 entries that have no record: the response names 256 and counts the others.
 	for n := range 300 {
 		wide := decodeSaved(t, scanJSON(t, idle))
 		wide["id"] = builtEntryID(1000 + n)
@@ -281,11 +280,55 @@ func TestPacketV2SelectProtections(t *testing.T) {
 	}
 	third := accessLineID("auth.php", 90, 99)
 	doc = askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "protection_ids", third)
-	if row := rowsBy(doc, "protections", "id")[third]; row["entries_total"] != 300.0 || row["entries_omitted"] != 44.0 || doc["context_complete"] != true {
-		t.Errorf("of 300 entries %v are omitted, complete %v", row["entries_omitted"], doc["context_complete"])
+	if row := rowsBy(doc, "protections", "id")[third]; row["entries_total"] != 300.0 || row["entries_omitted"] != 44.0 || doc["entries_without_items_omitted"] != 44.0 || doc["context_complete"] != false {
+		t.Errorf("of 300 entries %v are omitted, %v without items, complete %v", row["entries_omitted"], doc["entries_without_items_omitted"], doc["context_complete"])
 	}
 	without := writeScanPair(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"), nil)
 	refusedSelections(t, selectorTexts(t, "protection_ids", "prot:v1:", "this report records no access lines", "access line", min(line, second), dir, without))
+}
+
+// TestPacketV2SelectLineKept is a requested access line whose entries have no record and stand
+// behind the cut of entries_without_items: it keeps its row, with one of its entries, and the
+// response says how many entries it does not name. Also as many lines as a request can hold.
+func TestPacketV2SelectLineKept(t *testing.T) {
+	t.Parallel()
+	report := buildReport(t, nil, [][]builtRecord{{{line: 100, like: likeReview}}})
+	first := report["entries"].([]any)[0]
+	idle := func(id, at int) string {
+		entry := decodeSaved(t, scanJSON(t, first))
+		entry["id"] = builtEntryID(id)
+		entry["access"] = map[string]any{"authentication": "required", "sources": []any{accessSource("auth.php", at, at+5)}}
+		report["entries"] = append(report["entries"].([]any), entry)
+		return accessLineID("auth.php", at, at+5)
+	}
+	var wide string
+	for n := range 256 {
+		wide = idle(1000+n, 10)
+	}
+	lines := []string{wide}
+	for n := range 255 {
+		lines = append(lines, idle(2000+n, 100+10*n))
+	}
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	for _, asked := range [][]string{lines[:2], lines} {
+		doc := askPacketV2(t, dir, "protection_ids", slices.Sorted(slices.Values(asked))...)
+		rows, others := rowsBy(doc, "protections", "id"), float64(len(asked)-1)
+		for _, line := range asked[1:] {
+			if row := rows[line]; row == nil || row["entries_total"] != 1.0 || row["entries_omitted"] != 0.0 {
+				t.Fatalf("%d lines: a requested line is %v", len(asked), row)
+			}
+		}
+		if row := rows[wide]; row == nil || row["entries_total"] != 256.0 || row["entries_omitted"] != others {
+			t.Errorf("%d lines: the line on 256 entries is %v omitted", len(asked), row["entries_omitted"])
+		}
+		if named := len(stringList(doc["entries_without_items"])); named != 256 || doc["entries_without_items_omitted"] != others || doc["context_complete"] != false {
+			t.Errorf("%d lines: %d entries named, %v omitted, complete %v", len(asked), named, doc["entries_without_items_omitted"], doc["context_complete"])
+		}
+	}
+	// Every other selection names each entry, and has no such number.
+	if _, ok := askPacketV2(t, dir, "entry_ids", builtEntryID(1000))["entries_without_items_omitted"]; ok {
+		t.Error("a selection by entry counts entries without items")
+	}
 }
 
 // selectionPages asks for every page of a selection and returns their sizes, the records and
@@ -348,6 +391,9 @@ func TestPacketV2SelectLinePages(t *testing.T) {
 			}
 			if got := len(stringList(doc["entries_without_items"])); got != want {
 				t.Errorf("page %d names %d entries without items, not %d", n, got, want)
+			}
+			if doc["entries_without_items_omitted"] != 44.0 {
+				t.Errorf("page %d says that %v entries without items are on no page", n, doc["entries_without_items_omitted"])
 			}
 			row := rowsBy(doc, "protections", "id")[line]
 			if row["entries_total"] != 900.0 || row["entries_omitted"] != float64(900-len(tableRows(row, "entries"))) || doc["context_complete"] != false {

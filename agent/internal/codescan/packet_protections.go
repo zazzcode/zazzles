@@ -146,7 +146,31 @@ func (s *packetSelection) takeAccessLines(c capture, ids []string) error {
 		maps.Copy(wanted, line.entries)
 	}
 	s.takeEntries(c, wanted)
+	s.cutEmpty()
 	return nil
+}
+
+// cutEmpty cuts the entries without a record to as many as a request can name, and counts the
+// others. Each requested line that has such an entry keeps its first one, so that it has a row
+// in the response: a request holds no more lines than the cut leaves entries.
+func (s *packetSelection) cutEmpty() {
+	kept := map[string]bool{}
+	if len(s.empty) > maxPacketItems {
+		for _, line := range s.access {
+			if n := slices.IndexFunc(s.empty, func(id string) bool { return line.entries[id] }); n >= 0 {
+				kept[s.empty[n]] = true
+			}
+		}
+	}
+	for _, id := range s.empty {
+		if len(kept) == maxPacketItems {
+			break
+		}
+		kept[id] = true
+	}
+	omitted := len(s.empty) - len(kept)
+	s.empty, s.emptyOmitted = slices.AppendSeq([]string{}, maps.Keys(kept)), &omitted
+	slices.Sort(s.empty)
 }
 
 // protectionLines collects the access lines of the entries of a response.

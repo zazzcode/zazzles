@@ -71,8 +71,11 @@ The form of a call does not always say which function is the handler. The scan t
 - Both have another keyword and `check` is the last: `app.get('/files', run=show, guard=check)`.
 - The handler stands in a list, a dictionary or parentheses, which are not read: `Router(path='/files', route_handlers=[show], before_request=check)`.
 
-With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last. Two calls with the same
-handler and path, `app.get('/files', show)` and `app.post('/files', show)`, give one route, the first.
+With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last.
+
+One handler on one path has a route for each method: `app.get('/files', show)` and `app.post('/files', show)` give `GET /files` and `POST /files`.
+The same method again gives no second route. Neither does a call without a method beside one with a method: the first of the two stays.
+A route of a framework with its own reader gets no further method from a line that is known only by its form.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

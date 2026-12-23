@@ -117,6 +117,44 @@ func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 	}
 }
 
+// One handler on one path has a route for each method. The same method again is the same
+// route, and so is a registration without a method beside one that has it.
+func TestOneHandlerOnOnePathWithTwoMethods(t *testing.T) {
+	const functions = "import os\nimport kit\ndef show(request, a):\n    os.system(a)\ndef audit(request, b):\n    os.system(b)\ndef third(request, c):\n    os.system(c)\n" +
+		"class Item(kit.Model):\n    name = 'b'\nclass Set(kit.View):\n    def list(self, request):\n        os.system(request.GET['a'])\napp = kit.App()\n"
+	const get, post, all, audit, set, third = "GET /a 4", "POST /a 4", "ALL /a 4", "function audit 6", "function Set.list 13", "function third 8"
+	for name, tt := range map[string]struct {
+		source string
+		want   []string
+	}{
+		"two calls":                           {"app.get('/a', show)\napp.post('/a', show)", []string{get, post, audit, set, third}},
+		"two calls with a guard":              {"app.get('/a', show, guard=audit)\napp.post('/a', show, guard=third)", []string{get, post, audit, set, third}},
+		"two calls with a class of data":      {"app.get('/a', show, model=Item)\napp.post('/a', show, model=Item)", []string{get, post, audit, set, third}},
+		"another function in the second call": {"app.get('/a', audit)\napp.post('/a', audit, view=show)", []string{"GET /a 6", "POST /a 6", set, "function show 4", third}},
+		"two marks":                           {"@app.get('/a')\n@app.post('/a')\ndef page(d):\n    os.system(d)", []string{"GET /a 18", "POST /a 18", audit, set, "function show 4", third}},
+		"two rows":                            {"ROUTES = [('GET', '/a', show), ('POST', '/a', show)]", []string{get, post, audit, set, third}},
+		"a list of methods and one more":      {"app.add('/a', show, methods=['GET', 'POST'])\napp.put('/a', show)", []string{get, post, "PUT /a 4", audit, set, third}},
+		"one method of a class for two verbs": {"app.add('/a', Set.as_view({'get': 'list', 'post': 'list'}))", []string{"GET /a 13", "POST /a 13", audit, "function show 4", third}},
+
+		"the same method twice":             {"app.get('/a', show)\napp.get('/a', show)", []string{get, audit, set, third}},
+		"the same method in two lists":      {"app.add('/a', show, methods=['GET', 'POST'])\napp.add('/a/', show, methods=['POST'])", []string{get, post, audit, set, third}},
+		"the same method twice in one list": {"app.add('/a', show, methods=['GET', 'get'])", []string{get, audit, set, third}},
+		"no method and then one":            {"app.add('/a', show)\napp.post('/a', show)", []string{all, audit, set, third}},
+		"one method and then none":          {"app.get('/a', show)\napp.add('/a', show)", []string{get, audit, set, third}},
+		"a mark beside a route of Flask":    {"from flask import Flask\nweb = Flask(__name__)\n@web.get('/a')\n@kit.doc('/a', methods=['PUT'])\ndef page():\n    pass", []string{"GET /a", audit, set, "function show 4", third}},
+		"a table of methods beside a guard": {"app.add('/a', Set.as_view({'get': 'list'}), guard=audit)", []string{"GET /a 13", audit, "function show 4", third}},
+		"a table of methods beside an item": {"app.add('/a', Item, view=Set.as_view({'get': 'list'}))", []string{"GET /a 13", audit, "function show 4", third}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := entryRecords(t, pythonReport(t, map[string]string{"main.py": functions + tt.source + "\n"}))
+			slices.Sort(tt.want)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // The line that hands the guard over is saved with the route that it belongs to.
 func TestAGuardUnderAKeywordHasARegistrationRow(t *testing.T) {
 	inv, err := testInventory(pythonFixture(t, map[string]string{"main.py": "import os\nimport kit\ndef show(request, a):\n    os.system(a)\ndef audit(request, b):\n    os.system(b)\napp = kit.App()\napp.get('/a', show, guard=audit)\n"}))

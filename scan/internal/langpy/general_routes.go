@@ -22,9 +22,10 @@ import (
 // known. So each parameter of the handler can hold data from outside, and the entry has
 // the gap framework_unknown. JavaScript has the same rule (langjs/general_routes.go).
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
-	g := &generalReader{set: s, taken: map[string]bool{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
+	g := &generalReader{set: s, taken: map[string][]string{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
-		g.taken[pythonDefinition{r.module, r.fn}.key()+"|"+strings.Trim(r.route.PathPattern, "/")] = true
+		// The reader of a framework knows the methods: another line adds none.
+		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, anyMethod)
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
 	}
 	for _, file := range s.files {
@@ -54,9 +55,9 @@ type generalReader struct {
 	// classes gives the route of a class that answers requests. A package calls its other
 	// methods too, so a dangerous call in one of them belongs to this route.
 	classes   map[string]pythonRoute
-	taken     map[string]bool // handler and path that have an entry
-	read      map[string]bool // registrations that have been read
-	registers map[string]bool // what is called by a registration that has been read
+	taken     map[string][]string // the methods that have an entry, by handler and path
+	read      map[string]bool     // registrations that have been read
+	registers map[string]bool     // what is called by a registration that has been read
 	later     []unreadCall
 	mounts    []pathMount
 	mountsSet bool
@@ -275,11 +276,15 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 				methods = []string{h.verb}
 			}
 			if h.node != nil {
-				key := h.key() + "|" + strings.Trim(path, "/")
-				if g.taken[key] {
+				var free []string
+				for _, verb := range methods {
+					if g.take(h.pythonDefinition, path, verb) {
+						free = append(free, verb)
+					}
+				}
+				if methods = free; len(methods) == 0 {
 					continue
 				}
-				g.taken[key] = true
 			}
 			if len(g.routes)+len(g.unread) >= 3333 {
 				if !g.full {
@@ -300,6 +305,18 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 			}
 		}
 	}
+}
+
+// take reports that a handler has no entry yet for a path and a method, and notes that it has
+// one now. A route without a method and one with a method are the same: the first one stays.
+func (g *generalReader) take(d pythonDefinition, path, verb string) bool {
+	key := d.key() + "|" + strings.Trim(path, "/")
+	known := g.taken[key]
+	if len(known) > 0 && (verb == anyMethod || slices.Contains(known, anyMethod) || slices.Contains(known, verb)) {
+		return false
+	}
+	g.taken[key] = append(known, verb)
+	return true
 }
 
 // remember keeps the first route of a class, for the class itself and then for its bases.

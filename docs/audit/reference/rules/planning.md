@@ -208,6 +208,19 @@ release companions in step. A target found only that way leaves the minimum unkn
 Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
 metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
+## Copies that come back
+
+A change that drops or moves an affected copy clears it only when nothing the plan installs
+selects the affected version again. After the plan is chosen, Audit follows what every planned
+release of an npm, pnpm or Yarn project installs: a new package, or a locked package that another
+change drops, can need the old version. Such a copy moves from `covered` to `remaining` with
+`selected_again`, also when it comes back for only one order of the changes. The chosen releases do
+not change. The check makes no request. Where the release metadata the run read ends, or after
+20,000 dependencies, `plan.unconfirmed` names the planned release and where the check stopped.
+
+Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
+another package's archive; and a copy that only the removal of an unused dependency clears.
+
 ## Digest rows
 
 `digest.md` and `dependencies.jsonl` turn the plan into one row per declared
@@ -262,6 +275,11 @@ member is applied, and in no member's `standalone_clears` or `leaves`. When a me
 `not-found`, the rows are not shown as joint: the removal claims what removal clears and the
 other members keep their rows; a copy only the combination cleared goes to a member it is
 reached from, and when none is it is left with `own_action_removed`.
+
+A copy with `selected_again` is in no row's `clears`; it stays open. That also holds when the
+row that would clear it removes an unused dependency, unless every upgrade that selects the copy
+again is removed too. A row with the note `clears_unconfirmed` installs packages Audit could not
+follow to the end, so check its `clears` in a preview.
 
 ## Override commands
 

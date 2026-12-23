@@ -76,6 +76,8 @@ func candidateReasonLabel(reason string) string {
 		return "adds no coverage"
 	case "becomes_locked_copy":
 		return "becomes another installed copy once the plan is applied"
+	case "selected_again":
+		return "installed again by a planned upgrade"
 	default:
 		return statusLabel(reason)
 	}

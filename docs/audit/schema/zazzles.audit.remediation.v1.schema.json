@@ -449,6 +449,13 @@
             "$ref": "#/$defs/PlanReconciliation"
           }
         },
+        "unconfirmed": {
+          "description": "Planned releases whose new dependencies the check for returning copies could not follow to the end, in location order. Omitted when empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanUnconfirmed"
+          }
+        },
         "joint": {
           "description": "IDs of the joint recommendations the plan picked, in set order. Omitted when none was picked.",
           "type": "array",
@@ -1101,6 +1108,38 @@
         "location",
         "name",
         "change",
+        "reason",
+        "recommendations"
+      ],
+      "additionalProperties": false
+    },
+    "PlanUnconfirmed": {
+      "description": "PlanUnconfirmed is a planned release through which a covered copy could come back, because its new dependencies could not all be followed.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "Locked location the plan moves to the release.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package at which the check stopped.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why the check stopped, a projection stop or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "recommendations": {
+          "description": "IDs of the recommendations that propose the release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "location",
+        "package",
         "reason",
         "recommendations"
       ],

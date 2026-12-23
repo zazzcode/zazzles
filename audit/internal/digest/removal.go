@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -69,7 +70,7 @@ func (b *projectBuilder) routeCut() bool {
 // applyRemovals applies ladder rule 1 after the ladder has classified every row without it.
 // A not-found dependency keeps that class as its fallback and becomes remove-unused with no
 // own action. An affected copy every path of which starts at a removed declaration is cleared
-// by a removal; a copy its own upgrade cleared that a kept declaration still reaches is left.
+// by a removal, unless a kept upgrade selects it again; a copy its own upgrade cleared that a kept declaration still reaches is left.
 func (b *projectBuilder) applyRemovals() {
 	removed := map[string]*row{}
 	for _, id := range slices.Sorted(maps.Keys(b.deps)) {
@@ -87,8 +88,9 @@ func (b *projectBuilder) applyRemovals() {
 		return
 	}
 	cut := b.routeCut()
+	again := b.selectedByKept(removed)
 	for _, c := range b.ordered {
-		clearable := !cut && len(c.subjects) > 0 && !slices.ContainsFunc(c.subjects, func(id string) bool { return removed[id] == nil })
+		clearable := !cut && !again[c.c.Location] && len(c.subjects) > 0 && !slices.ContainsFunc(c.subjects, func(id string) bool { return removed[id] == nil })
 		switch {
 		case clearable:
 			c.removal = true
@@ -106,6 +108,28 @@ func (b *projectBuilder) applyRemovals() {
 			}
 		}
 	}
+}
+
+// selectedByKept holds the copies that the upgrade of a dependency that is not removed selects
+// again, so a removal does not clear them.
+func (b *projectBuilder) selectedByKept(removed map[string]*row) map[string]bool {
+	again := map[string]bool{}
+	if b.cand == nil || b.cand.Plan == nil {
+		return again
+	}
+	for _, entry := range b.cand.Plan.Reconciled {
+		if entry.Reason == facts.ReasonSelectedAgain && slices.ContainsFunc(entry.Recommendations, func(id string) bool {
+			r := b.recs[id]
+			if r == nil {
+				return true
+			}
+			s := b.subjectAt(r.Controller.To, []string{id})
+			return s == nil || removed[s.id] == nil
+		}) {
+			again[entry.Location] = true
+		}
+	}
+	return again
 }
 
 // usageRecord is a dependency record's usage: the status with confidence hint, and the

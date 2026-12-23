@@ -83,6 +83,9 @@ const (
 	// NoteIntroducesAffected marks a row chosen over, or offering, a projected release that
 	// introduces affected package versions.
 	NoteIntroducesAffected = "introduces_affected"
+	// NoteClearsUnconfirmed marks a row whose upgrade installs packages Audit could not follow, so
+	// a copy the plan clears could come back through it.
+	NoteClearsUnconfirmed = "clears_unconfirmed"
 )
 
 // Builder reason codes.

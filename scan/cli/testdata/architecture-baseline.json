@@ -757,12 +757,12 @@
       {
         "id": "candidate:v1:43c42c76fae854b4cb65957a8820c2a4c2696f438af4c008f2e5c3ee5cc47b16",
         "kind": "command_execution_candidate",
-        "request_sha256": "faafb0e02da757f000d6112cc50cfd4590bf0b74d65513bd5a3371644ff544ec",
-        "signature_sha256": "ff194be680c884c2407831adca9c5b80a85956be1027f2b2d593b90da7bca896"
+        "request_sha256": "642d74ad6cc8bf3bfb0627a860f978fb64963eff87e2f88bc219f7b5a1137b0b",
+        "signature_sha256": "596a37ce48bcde126e0eed9598c40b75aebee16c08307329f99d1a33832a9c11"
       }
     ],
-    "report_sha256": "006f050a39e49003dd18381592b1ffeba8c36ff9fd03c950075ee626000debf9",
-    "sarif_sha256": "3eb3a834a1a7c5b71f340d77c2d55d09540eec2ca1d50812f17bfea99c1fae12",
+    "report_sha256": "82795e8f5cdcc10071641ba27b9d095bc976105e4d36ed6ba901f8f1f3f7a704",
+    "sarif_sha256": "a602118f9f807015d67f183a72504d2daedf09af93b2885a6a6717280dc6d7a7",
     "strategy_sha256": "315631a3333910bf51e0fb582a0041d105519b4bbe1f22a51bc9f653d0bf25e7",
     "shared_code_sha256": "70674f7cbbf2344b11a2b2a00f8cc985842b8c6380ddbfeb2361ec27d3b55056",
     "functions_sha256": "bef0b1c8b3e1a449dfcaea0af8260925e0636fe15425ed204485e50732a7b80c",
@@ -1211,12 +1211,12 @@
       {
         "id": "candidate:v1:e590c44f1a221b3ca7597e428aca7085cd99be9e69d20aa27937c3ac63c056e3",
         "kind": "path_traversal_candidate",
-        "request_sha256": "1aa5d31ba99f7998a537df42d030f38e32bf27ca4b131412591064496764ff03",
-        "signature_sha256": "ca35d210a90c4240002c8fabea1640a3a6d2ed418f5ab2cd0bcb221e138384a4"
+        "request_sha256": "687090c1527d3ce513b88effad9c98f69624e44333a61198e37bb8d1e6e029d0",
+        "signature_sha256": "909f57196514f6f593a498dfe3329286ca555cb9ad15961576a0fc5eecb089d1"
       }
     ],
-    "report_sha256": "106fced10eda7993fda051f453c474455eb0c4a0b55be0b8570b140cd47f5ff1",
-    "sarif_sha256": "388b5e0a9c11d849254eb79f6168f3476cae37db17eab008ca3e6cdff791fb05",
+    "report_sha256": "83bd4a247f10c7f67f2cfb0cd2fcc4f7055eb5217e70c6cb6e6ff4758b9e2be0",
+    "sarif_sha256": "ab3c9d12b371083897d4e4d5517b9aaf5b624a2b69cbbede90aa6dd8ffcc9f45",
     "strategy_sha256": "56b8dca298af973942fdc32439cc2e60f6f1f6bb02047f18fa5bd93a693030b5",
     "shared_code_sha256": "45819fba7fc2e22e14659190d2f0ccc8ccbad706e6512595305a3d24480ecafd",
     "functions_sha256": "36fe7a515ba8f2d95855effac2dfd5a038b21d3730995f1974589f0f43eb5faf",

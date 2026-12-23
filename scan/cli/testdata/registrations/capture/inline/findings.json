@@ -446,15 +446,15 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at node/server.js:6: exec(\"logger token \" + req.headers[\"x-token\"]). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at node/server.js:6: control_flow",
           "Resolve function_origin_unread at node/server.js:5: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Resolve input_helper_unresolved at node/server.js:7: call receiving checked input lacks a definition: exec",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -469,18 +469,6 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "node/server.js",
-            "start_line": 6,
-            "end_line": 6,
-            "start_byte": 135,
-            "end_byte": 181
-          }
-        },
-        {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
           "source": "policy",
@@ -490,6 +478,18 @@
             "end_line": 10,
             "start_byte": 111,
             "end_byte": 307
+          }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "source": "policy",
+          "at": {
+            "file": "node/server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 185,
+            "end_byte": 233
           }
         }
       ]
@@ -507,15 +507,15 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at node/server.js:7: exec(\"logger client \" + req.headers[\"x-client\"]). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at node/server.js:7: control_flow",
           "Resolve function_origin_unread at node/server.js:5: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Resolve input_helper_unresolved at node/server.js:6: call receiving checked input lacks a definition: exec",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -530,18 +530,6 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "node/server.js",
-            "start_line": 7,
-            "end_line": 7,
-            "start_byte": 185,
-            "end_byte": 233
-          }
-        },
-        {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
           "source": "policy",
@@ -551,6 +539,18 @@
             "end_line": 10,
             "start_byte": 111,
             "end_byte": 307
+          }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "source": "policy",
+          "at": {
+            "file": "node/server.js",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 135,
+            "end_byte": 181
           }
         }
       ]
@@ -568,15 +568,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at node/server.js:12: exec(\"ratectl hit \" + req.query.a). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at node/server.js:12: control_flow",
           "Resolve function_origin_unread at node/server.js:12: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -590,18 +589,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "node/server.js",
-            "start_line": 12,
-            "end_line": 12,
-            "start_byte": 388,
-            "end_byte": 422
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -629,15 +616,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at node/server.js:12: exec(\"ratectl miss \" + req.query.b). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at node/server.js:12: control_flow",
           "Resolve function_origin_unread at node/server.js:12: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -651,18 +637,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "node/server.js",
-            "start_line": 12,
-            "end_line": 12,
-            "start_byte": 511,
-            "end_byte": 546
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -690,15 +664,15 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at web/server.ts:7: exec(\"logger token \" + req.headers[\"x-token\"]). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at web/server.ts:7: control_flow",
           "Resolve function_origin_unread at web/server.ts:6: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Resolve input_helper_unresolved at web/server.ts:8: call receiving checked input lacks a definition: exec",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -713,18 +687,6 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "web/server.ts",
-            "start_line": 7,
-            "end_line": 7,
-            "start_byte": 220,
-            "end_byte": 266
-          }
-        },
-        {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
           "source": "policy",
@@ -734,6 +696,18 @@
             "end_line": 11,
             "start_byte": 139,
             "end_byte": 392
+          }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "source": "policy",
+          "at": {
+            "file": "web/server.ts",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 270,
+            "end_byte": 318
           }
         }
       ]
@@ -751,15 +725,15 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at web/server.ts:8: exec(\"logger client \" + req.headers[\"x-client\"]). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at web/server.ts:8: control_flow",
           "Resolve function_origin_unread at web/server.ts:6: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Resolve input_helper_unresolved at web/server.ts:7: call receiving checked input lacks a definition: exec",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -774,18 +748,6 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "web/server.ts",
-            "start_line": 8,
-            "end_line": 8,
-            "start_byte": 270,
-            "end_byte": 318
-          }
-        },
-        {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
           "source": "policy",
@@ -795,6 +757,18 @@
             "end_line": 11,
             "start_byte": 139,
             "end_byte": 392
+          }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "source": "policy",
+          "at": {
+            "file": "web/server.ts",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 220,
+            "end_byte": 266
           }
         }
       ]
@@ -7089,6 +7063,116 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 266,
+              "end_byte": 295
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 298,
+              "end_byte": 305
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 234
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger token \" + req.headers[\"x-token\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 135,
+              "end_byte": 182
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 234
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -7116,6 +7200,20 @@
                 "end_line": 6,
                 "start_byte": 140,
                 "end_byte": 180
+              },
+              "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  exec(\"logger token \" + req.headers[\"x-token\"]);\n  exec(\"logger client \" + req.headers[\"x-client\"]);\n  if (!req.headers[\"x-token\"]) return res.status(401).end();\n  next();\n}",
+              "span": {
+                "file": "node/server.js",
+                "start_line": 5,
+                "end_line": 10,
+                "start_byte": 131,
+                "end_byte": 307
               },
               "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
             }
@@ -7325,6 +7423,17 @@
         },
         "blockers": [
           {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 233
+            }
+          },
+          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -7531,6 +7640,19 @@
             "end_byte": 307
           },
           "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+        },
+        {
+          "model_text": "exec(\"logger client \" + req.headers[\"x-client\"])",
+          "kind": "unread_helper_statement",
+          "text": "exec(\"logger client \" + req.headers[\"x-client\"])",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 185,
+            "end_byte": 233
+          },
+          "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
         }
       ],
       "gaps": [
@@ -7544,10 +7666,21 @@
             "start_byte": 111,
             "end_byte": 307
           }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "at": {
+            "file": "node/server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 185,
+            "end_byte": 233
+          }
         }
       ],
       "assessment": {
-        "request_digest": "fd8e46d3cfda2fb0cc9af02fdec870f2f162ff3277946b6e83bd30442f6bc1ec",
+        "request_digest": "bcb68656a5e4599a992e94eb9386128177b94eb1ee391eb5f4b7410bef2f6e92",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -7603,17 +7736,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "node/server.js",
-              "start_line": 6,
-              "end_line": 6,
-              "start_byte": 135,
-              "end_byte": 181
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -7622,6 +7744,17 @@
               "end_line": 10,
               "start_byte": 111,
               "end_byte": 307
+            }
+          },
+          {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 233
             }
           }
         ],
@@ -7642,7 +7775,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -7658,6 +7791,15 @@
                 "end_byte": 307
               }
             },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
             "answer": "cannot_tell",
             "verified": false,
             "provider": "openai",
@@ -7765,6 +7907,116 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 266,
+              "end_byte": 295
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 298,
+              "end_byte": 305
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 234
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 240,
+              "end_byte": 265
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger token \" + req.headers[\"x-token\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 135,
+              "end_byte": 182
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 185,
+              "end_byte": 234
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -7792,6 +8044,20 @@
                 "end_line": 7,
                 "start_byte": 190,
                 "end_byte": 232
+              },
+              "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  exec(\"logger token \" + req.headers[\"x-token\"]);\n  exec(\"logger client \" + req.headers[\"x-client\"]);\n  if (!req.headers[\"x-token\"]) return res.status(401).end();\n  next();\n}",
+              "span": {
+                "file": "node/server.js",
+                "start_line": 5,
+                "end_line": 10,
+                "start_byte": 131,
+                "end_byte": 307
               },
               "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
             }
@@ -8001,6 +8267,17 @@
         },
         "blockers": [
           {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "node/server.js",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 135,
+              "end_byte": 181
+            }
+          },
+          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -8207,6 +8484,19 @@
             "end_byte": 307
           },
           "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+        },
+        {
+          "model_text": "exec(\"logger token \" + req.headers[\"x-token\"])",
+          "kind": "unread_helper_statement",
+          "text": "exec(\"logger token \" + req.headers[\"x-token\"])",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 135,
+            "end_byte": 181
+          },
+          "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
         }
       ],
       "gaps": [
@@ -8220,10 +8510,21 @@
             "start_byte": 111,
             "end_byte": 307
           }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "at": {
+            "file": "node/server.js",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 135,
+            "end_byte": 181
+          }
         }
       ],
       "assessment": {
-        "request_digest": "a7f1c8f7f5a36e05a74cbe7cbc825504bead3495976805ede15f180cb5f6ef26",
+        "request_digest": "21fd810f4cc5bd47a8beb40c249bb8e75c1ee079e4afe0753b466c330a02a2bb",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -8279,17 +8580,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "node/server.js",
-              "start_line": 7,
-              "end_line": 7,
-              "start_byte": 185,
-              "end_byte": 233
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -8298,6 +8588,17 @@
               "end_line": 10,
               "start_byte": 111,
               "end_byte": 307
+            }
+          },
+          {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "node/server.js",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 135,
+              "end_byte": 181
             }
           }
         ],
@@ -8318,7 +8619,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -8334,6 +8635,15 @@
                 "end_byte": 307
               }
             },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
             "answer": "cannot_tell",
             "verified": false,
             "provider": "openai",
@@ -8441,6 +8751,89 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 427,
+              "end_byte": 438
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 439,
+              "end_byte": 468
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 427,
+              "end_byte": 438
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 469,
+              "end_byte": 476
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"ratectl hit \" + req.query.a);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 388,
+              "end_byte": 423
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 427,
+              "end_byte": 438
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -8468,6 +8861,20 @@
                 "end_line": 12,
                 "start_byte": 393,
                 "end_byte": 421
+              },
+              "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{ exec(\"ratectl hit \" + req.query.a); if (!req.user) return res.status(401).end(); next(); }",
+              "span": {
+                "file": "node/server.js",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 386,
+                "end_byte": 478
               },
               "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
             }
@@ -8899,7 +9306,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "716c0b7c6d43df0050b1f4e170f3e382b7749bfa0f39936d8067c6d3d7a45883",
+        "request_digest": "98248c84fd26075eefd45446ac60d18881336d779074411b00f1e80cb25f6dbc",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -8955,17 +9362,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "node/server.js",
-              "start_line": 12,
-              "end_line": 12,
-              "start_byte": 388,
-              "end_byte": 422
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -8994,7 +9390,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -9117,6 +9513,89 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 551,
+              "end_byte": 562
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 563,
+              "end_byte": 592
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 551,
+              "end_byte": 562
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 593,
+              "end_byte": 600
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"ratectl miss \" + req.query.b);",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 511,
+              "end_byte": 547
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.user)",
+            "span": {
+              "file": "node/server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 551,
+              "end_byte": 562
+            },
+            "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -9144,6 +9623,20 @@
                 "end_line": 12,
                 "start_byte": 516,
                 "end_byte": 545
+              },
+              "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{ exec(\"ratectl miss \" + req.query.b); if (!req.user) return res.status(401).end(); next(); }",
+              "span": {
+                "file": "node/server.js",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 509,
+                "end_byte": 602
               },
               "sha256": "25a7579e9fa50c53f70c063a52513f3833cf7d32c1867dac1f569fad119e01fd"
             }
@@ -9575,7 +10068,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "fdbbf31a21eaf17e453e7491ea40d94ea1039d82dd9934b56887f34594dfa81d",
+        "request_digest": "6970ed267cf98b4cd2e0cb7b5c623873492d4ae1d58086a52ca56ab7c43dd228",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -9631,17 +10124,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "node/server.js",
-              "start_line": 12,
-              "end_line": 12,
-              "start_byte": 511,
-              "end_byte": 546
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -9670,7 +10152,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -9793,6 +10275,116 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 351,
+              "end_byte": 380
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 383,
+              "end_byte": 390
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 319
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "NEXT"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger token \" + req.headers[\"x-token\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 220,
+              "end_byte": 267
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 319
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -9820,6 +10412,20 @@
                 "end_line": 7,
                 "start_byte": 225,
                 "end_byte": 265
+              },
+              "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  exec(\"logger token \" + req.headers[\"x-token\"]);\n  exec(\"logger client \" + req.headers[\"x-client\"]);\n  if (!req.headers[\"x-token\"]) return res.status(401).end();\n  next();\n}",
+              "span": {
+                "file": "web/server.ts",
+                "start_line": 6,
+                "end_line": 11,
+                "start_byte": 216,
+                "end_byte": 392
               },
               "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
             }
@@ -10029,6 +10635,17 @@
         },
         "blockers": [
           {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 318
+            }
+          },
+          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -10235,6 +10852,19 @@
             "end_byte": 392
           },
           "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+        },
+        {
+          "model_text": "exec(\"logger client \" + req.headers[\"x-client\"])",
+          "kind": "unread_helper_statement",
+          "text": "exec(\"logger client \" + req.headers[\"x-client\"])",
+          "span": {
+            "file": "web/server.ts",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 270,
+            "end_byte": 318
+          },
+          "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
         }
       ],
       "gaps": [
@@ -10248,10 +10878,21 @@
             "start_byte": 139,
             "end_byte": 392
           }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "at": {
+            "file": "web/server.ts",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 270,
+            "end_byte": 318
+          }
         }
       ],
       "assessment": {
-        "request_digest": "c9b0414fafc1f3ea3a440e456a6e7126d89a3750a7b99e1e949dea06b8d9d979",
+        "request_digest": "a8066dc6ceb9294e711655b80d4bc0b69f922870f9d35aabcf630e425b724874",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -10307,17 +10948,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "web/server.ts",
-              "start_line": 7,
-              "end_line": 7,
-              "start_byte": 220,
-              "end_byte": 266
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -10326,6 +10956,17 @@
               "end_line": 11,
               "start_byte": 139,
               "end_byte": 392
+            }
+          },
+          {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 318
             }
           }
         ],
@@ -10346,7 +10987,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -10362,6 +11003,15 @@
                 "end_byte": 392
               }
             },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
             "answer": "cannot_tell",
             "verified": false,
             "provider": "openai",
@@ -10469,6 +11119,116 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return res.status(401).end();",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 351,
+              "end_byte": 380
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "TRUE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "condition",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 383,
+              "end_byte": 390
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "FALSE_BRANCH"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 319
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "(!req.headers[\"x-token\"])",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 325,
+              "end_byte": 350
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "NEXT"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(\"logger token \" + req.headers[\"x-token\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 220,
+              "end_byte": 267
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "exec(\"logger client \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "web/server.ts",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 270,
+              "end_byte": 319
+            },
+            "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -10496,6 +11256,20 @@
                 "end_line": 8,
                 "start_byte": 275,
                 "end_byte": 317
+              },
+              "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  exec(\"logger token \" + req.headers[\"x-token\"]);\n  exec(\"logger client \" + req.headers[\"x-client\"]);\n  if (!req.headers[\"x-token\"]) return res.status(401).end();\n  next();\n}",
+              "span": {
+                "file": "web/server.ts",
+                "start_line": 6,
+                "end_line": 11,
+                "start_byte": 216,
+                "end_byte": 392
               },
               "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
             }
@@ -10705,6 +11479,17 @@
         },
         "blockers": [
           {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "web/server.ts",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 220,
+              "end_byte": 266
+            }
+          },
+          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -10911,6 +11696,19 @@
             "end_byte": 392
           },
           "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
+        },
+        {
+          "model_text": "exec(\"logger token \" + req.headers[\"x-token\"])",
+          "kind": "unread_helper_statement",
+          "text": "exec(\"logger token \" + req.headers[\"x-token\"])",
+          "span": {
+            "file": "web/server.ts",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 220,
+            "end_byte": 266
+          },
+          "sha256": "97b275e749430782882961101fe69d2ce93d1eed86acc1af4e5a1acddcc5a564"
         }
       ],
       "gaps": [
@@ -10924,10 +11722,21 @@
             "start_byte": 139,
             "end_byte": 392
           }
+        },
+        {
+          "kind": "input_helper_unresolved",
+          "detail": "call receiving checked input lacks a definition: exec",
+          "at": {
+            "file": "web/server.ts",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 220,
+            "end_byte": 266
+          }
         }
       ],
       "assessment": {
-        "request_digest": "5597055f9db036b768332c3b25d1c9712e5974d3ae2b0cfd684f5811512df856",
+        "request_digest": "ab9a9d73dff8f031bd32390d8474a18bd7688f356fb5fda92a1feba281ee42fb",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -10983,17 +11792,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "web/server.ts",
-              "start_line": 8,
-              "end_line": 8,
-              "start_byte": 270,
-              "end_byte": 318
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -11002,6 +11800,17 @@
               "end_line": 11,
               "start_byte": 139,
               "end_byte": 392
+            }
+          },
+          {
+            "kind": "input_helper_unresolved",
+            "detail": "call receiving checked input lacks a definition: exec",
+            "at": {
+              "file": "web/server.ts",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 220,
+              "end_byte": 266
             }
           }
         ],
@@ -11022,7 +11831,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -11038,6 +11847,15 @@
                 "end_byte": 392
               }
             },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
             "answer": "cannot_tell",
             "verified": false,
             "provider": "openai",

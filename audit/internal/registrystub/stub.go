@@ -1,4 +1,5 @@
-package digest
+// Package registrystub is the local package registry of the checks that run real package managers.
+package registrystub
 
 import (
 	"archive/tar"
@@ -11,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -26,30 +29,36 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// The local registry stub and the npm environment shared by the template checks: the npm and
-// pnpm check (commands_integration_test.go, build tag pmintegration) and the Yarn harness
-// (yarn_harness_test.go, ZAZZLES_YARN_HARNESS=1). Nothing here starts a process.
+// The stub and the npm environment are shared by the template checks: the npm and pnpm checks
+// (build tag pmintegration) and the Yarn harness (ZAZZLES_YARN_HARNESS=1). Nothing here starts a
+// process, and only tests import the package.
 
-type stubRelease struct {
-	version string
-	deps    map[string]string
+// Release is one published release: its version and what its manifest declares.
+type Release struct {
+	Version string
+	Deps    map[string]string
+	// Peers are its peerDependencies.
+	Peers map[string]string
+	// Scripts are its lifecycle scripts.
+	Scripts map[string]string
 }
 
-// stubRegistry serves packuments and tarballs of the published releases, and records any
+// Registry serves packuments and tarballs of the published releases, and records any
 // request for another host, which fails the check that made it. It answers a proxy-form
 // request (an absolute URI) for its own origin as it answers the plain one, and tunnels a
 // CONNECT to its own origin back to itself, because a client whose proxy is the stub sends its
 // plain-HTTP requests for the stub one of those two ways.
-type stubRegistry struct {
-	mu        sync.Mutex
-	server    *httptest.Server
-	published map[string][]stubRelease
-	tarballs  map[string][]byte
-	foreign   []string // "METHOD host" of each refused request
-	agents    []string // the User-Agent of each refused request, for the log
-	proxied   int      // own-origin requests that arrived in proxy form
-	direct    int      // own-origin requests that arrived plain
-	tunneled  int      // CONNECTs to the stub's own origin, tunneled back to it
+type Registry struct {
+	mu         sync.Mutex
+	server     *httptest.Server
+	published  map[string][]Release
+	advisories map[string]string
+	tarballs   map[string][]byte
+	foreign    []string // "METHOD host" of each refused request
+	agents     []string // the User-Agent of each refused request, for the log
+	proxied    int      // own-origin requests that arrived in proxy form
+	direct     int      // own-origin requests that arrived plain
+	tunneled   int      // CONNECTs to the stub's own origin, tunneled back to it
 	// tunnels are the open connections of the tunnels; a tunnel removes its pair when it ends,
 	// and the cleanup closes those still open.
 	tunnels map[net.Conn]struct{}
@@ -57,8 +66,9 @@ type stubRegistry struct {
 	tunnelAgents []string
 }
 
-func newStubRegistry(t *testing.T) *stubRegistry {
-	r := &stubRegistry{published: map[string][]stubRelease{}, tarballs: map[string][]byte{}, tunnels: map[net.Conn]struct{}{}}
+// New starts a stub that stops with the test.
+func New(t *testing.T) *Registry {
+	r := &Registry{published: map[string][]Release{}, tarballs: map[string][]byte{}, tunnels: map[net.Conn]struct{}{}}
 	r.server = httptest.NewServer(http.HandlerFunc(r.serve))
 	t.Cleanup(r.server.Close)
 	t.Cleanup(func() {
@@ -76,13 +86,13 @@ func newStubRegistry(t *testing.T) *stubRegistry {
 // which then serves the requests sent through the tunnel as plain ones, refusing any whose Host
 // is not the stub. Only a CONNECT whose target is exactly the stub's host and port gets here, so
 // no other host can be reached this way.
-func (r *stubRegistry) tunnel(w http.ResponseWriter, agent string) {
+func (r *Registry) tunnel(w http.ResponseWriter, agent string) {
 	hijacker, ok := w.(http.Hijacker)
 	if !ok {
 		http.Error(w, "no tunnel", http.StatusInternalServerError)
 		return
 	}
-	upstream, err := net.Dial("tcp", r.host())
+	upstream, err := net.Dial("tcp", r.Host())
 	if err != nil {
 		http.Error(w, "no tunnel", http.StatusBadGateway)
 		return
@@ -115,15 +125,15 @@ func (r *stubRegistry) tunnel(w http.ResponseWriter, agent string) {
 	}()
 }
 
-// agentsTunneled returns the distinct User-Agents of the tunneled CONNECTs so far.
-func (r *stubRegistry) agentsTunneled() []string {
+// AgentsTunneled returns the distinct User-Agents of the tunneled CONNECTs so far.
+func (r *Registry) AgentsTunneled() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return slices.Clone(r.tunnelAgents)
 }
 
-// takeAgents returns the User-Agent of each refused request since the last call.
-func (r *stubRegistry) takeAgents() []string {
+// TakeAgents returns the User-Agent of each refused request since the last call.
+func (r *Registry) TakeAgents() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := r.agents
@@ -131,22 +141,64 @@ func (r *stubRegistry) takeAgents() []string {
 	return out
 }
 
-func (r *stubRegistry) host() string {
+// URL is the stub's origin.
+func (r *Registry) URL() string { return r.server.URL }
+
+// Foreign is the number of refused requests not yet taken.
+func (r *Registry) Foreign() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.foreign)
+}
+
+// Host is the stub's host and port.
+func (r *Registry) Host() string {
 	u, _ := url.Parse(r.server.URL)
 	return u.Host
 }
 
-func (r *stubRegistry) publish(name string, releases ...stubRelease) {
+// Publish adds releases of a package.
+func (r *Registry) Publish(name string, releases ...Release) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, release := range releases {
 		r.published[name] = append(r.published[name], release)
-		r.tarballs[tarballPath(name, release.version)] = packTarball(name, release)
+		r.tarballs[tarballPath(name, release.Version)] = packTarball(name, release)
 	}
 }
 
-// takeForeign returns the refused requests recorded since the last call and forgets them.
-func (r *stubRegistry) takeForeign() []string {
+// Advise makes the stub's bulk advisory endpoint, the one pnpm audit asks, report one advisory
+// for the versions of a package in a range.
+func (r *Registry) Advise(name, vulnerable string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.advisories == nil {
+		r.advisories = map[string]string{}
+	}
+	r.advisories[name] = vulnerable
+}
+
+// advise answers a bulk advisory request: every asked package with an advisory gets it, and the
+// client matches the versions.
+func (r *Registry) advise(w http.ResponseWriter, req *http.Request) {
+	var asked map[string][]string
+	if err := json.NewDecoder(io.LimitReader(req.Body, 1<<20)).Decode(&asked); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	out := map[string][]map[string]any{}
+	for i, name := range slices.Sorted(maps.Keys(r.advisories)) {
+		if _, ok := asked[name]; ok {
+			out[name] = []map[string]any{{"id": 1000 + i, "url": "https://example.invalid/advisories/" + strconv.Itoa(1000+i),
+				"title": "Stub advisory", "severity": "high", "vulnerable_versions": r.advisories[name]}}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// TakeForeign returns the refused requests recorded since the last call and forgets them.
+func (r *Registry) TakeForeign() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := r.foreign
@@ -154,9 +206,9 @@ func (r *stubRegistry) takeForeign() []string {
 	return out
 }
 
-// forms returns how many own-origin requests arrived in proxy form and plain, and how many
+// Forms returns how many own-origin requests arrived in proxy form and plain, and how many
 // CONNECTs to the stub's own origin were tunneled.
-func (r *stubRegistry) forms() (proxied, direct, tunneled int) {
+func (r *Registry) Forms() (proxied, direct, tunneled int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.proxied, r.direct, r.tunneled
@@ -177,10 +229,16 @@ var archiveTime = time.Date(1985, time.October, 26, 8, 15, 0, 0, time.UTC)
 // uncompressed inside a gzip stream whose header has no name, a zero time and a fixed
 // operating-system byte. Stored blocks do not depend on the compressor's version, so the
 // integrity hashes, and the checksums Yarn 4 records, are the same on every run.
-func packTarball(name string, release stubRelease) []byte {
-	fields := map[string]any{"name": name, "version": release.version}
-	if len(release.deps) > 0 {
-		fields["dependencies"] = release.deps
+func packTarball(name string, release Release) []byte {
+	fields := map[string]any{"name": name, "version": release.Version}
+	if len(release.Deps) > 0 {
+		fields["dependencies"] = release.Deps
+	}
+	if len(release.Peers) > 0 {
+		fields["peerDependencies"] = release.Peers
+	}
+	if len(release.Scripts) > 0 {
+		fields["scripts"] = release.Scripts
 	}
 	manifest, _ := json.Marshal(fields)
 	var buf bytes.Buffer
@@ -195,16 +253,16 @@ func packTarball(name string, release stubRelease) []byte {
 	return buf.Bytes()
 }
 
-func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
+func (r *Registry) serve(w http.ResponseWriter, req *http.Request) {
 	// A CONNECT's target is its request line's authority (RequestURI), never its Host header, and
 	// it must name the stub's host and port exactly: localhost, [::1] or another port is refused.
-	if req.Method == http.MethodConnect && req.RequestURI == r.host() {
+	if req.Method == http.MethodConnect && req.RequestURI == r.Host() {
 		r.tunnel(w, req.UserAgent())
 		return
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if req.Method == http.MethodConnect || req.URL.IsAbs() && req.URL.Host != r.host() || req.Host != "" && req.Host != r.host() {
+	if req.Method == http.MethodConnect || req.URL.IsAbs() && req.URL.Host != r.Host() || req.Host != "" && req.Host != r.Host() {
 		host := req.Host
 		switch {
 		case req.Method == http.MethodConnect:
@@ -222,6 +280,10 @@ func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
 	} else {
 		r.direct++
 	}
+	if req.Method == http.MethodPost && req.URL.Path == "/-/npm/v1/security/advisories/bulk" {
+		r.advise(w, req)
+		return
+	}
 	path, _ := url.PathUnescape(req.URL.Path)
 	if data, ok := r.tarballs[path]; ok {
 		w.Header().Set("Content-Type", "application/octet-stream")
@@ -238,29 +300,35 @@ func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
 	times := map[string]string{"created": "2020-01-01T00:00:00.000Z", "modified": "2020-02-01T00:00:00.000Z"}
 	latest := ""
 	for i, release := range releases {
-		data := r.tarballs[tarballPath(name, release.version)]
+		data := r.tarballs[tarballPath(name, release.Version)]
 		sum512 := sha512.Sum512(data)
 		sum1 := sha1.Sum(data)
-		entry := map[string]any{"name": name, "version": release.version,
-			"dist": map[string]string{"tarball": r.server.URL + tarballPath(name, release.version),
+		entry := map[string]any{"name": name, "version": release.Version,
+			"dist": map[string]string{"tarball": r.server.URL + tarballPath(name, release.Version),
 				"integrity": "sha512-" + base64.StdEncoding.EncodeToString(sum512[:]), "shasum": hex.EncodeToString(sum1[:])}}
-		if len(release.deps) > 0 {
-			entry["dependencies"] = release.deps
+		if len(release.Deps) > 0 {
+			entry["dependencies"] = release.Deps
 		}
-		versions[release.version] = entry
-		times[release.version] = fmt.Sprintf("2020-01-%02dT00:00:00.000Z", i+1)
-		if latest == "" || model.CompareVersions(release.version, latest) > 0 {
-			latest = release.version
+		if len(release.Peers) > 0 {
+			entry["peerDependencies"] = release.Peers
+		}
+		if len(release.Scripts) > 0 {
+			entry["scripts"], entry["hasInstallScript"] = release.Scripts, true
+		}
+		versions[release.Version] = entry
+		times[release.Version] = fmt.Sprintf("2020-01-%02dT00:00:00.000Z", i+1)
+		if latest == "" || model.CompareVersions(release.Version, latest) > 0 {
+			latest = release.Version
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"name": name, "dist-tags": map[string]string{"latest": latest}, "versions": versions, "time": times})
 }
 
-// npmSettings are the npm configuration settings of an isolated environment: empty user and
+// NPMSettings are the npm configuration settings of an isolated environment: empty user and
 // global configuration files, a scratch cache, the given registry and the stub as the https
 // proxy. It creates the files in home.
-func npmSettings(t *testing.T, home, registry, proxy string) []string {
+func NPMSettings(t *testing.T, home, registry, proxy string) []string {
 	t.Helper()
 	for _, file := range []string{"empty-userconfig", "empty-globalconfig"} {
 		if err := os.WriteFile(filepath.Join(home, file), nil, 0o644); err != nil {
@@ -285,9 +353,9 @@ func npmSettings(t *testing.T, home, registry, proxy string) []string {
 	}
 }
 
-// isolated is the complete environment of an npm or pnpm command: nothing is inherited but the
+// Isolated is the complete environment of an npm or pnpm command: nothing is inherited but the
 // search path, and every configuration, cache and store path is in the temporary home.
-func isolated(t *testing.T, home string, r *stubRegistry) []string {
+func Isolated(t *testing.T, home string, r *Registry) []string {
 	// corepack starts the cached pnpm release from its binary cache, never the network.
 	realHome, _ := os.UserHomeDir()
 	corepack := filepath.Join(realHome, ".cache", "node", "corepack")
@@ -306,7 +374,7 @@ func isolated(t *testing.T, home string, r *stubRegistry) []string {
 		"XDG_DATA_HOME=" + filepath.Join(home, "data"),
 		"XDG_STATE_HOME=" + filepath.Join(home, "state"),
 		"PNPM_HOME=" + filepath.Join(home, "pnpm-home"),
-	}, npmSettings(t, home, r.server.URL+"/", r.server.URL)...)
+	}, NPMSettings(t, home, r.server.URL+"/", r.server.URL)...)
 	return append(env,
 		"npm_config_store_dir="+filepath.Join(home, "store"),
 		"npm_config_cache_dir="+filepath.Join(home, "pnpm-cache"),
@@ -325,7 +393,8 @@ func isolated(t *testing.T, home string, r *stubRegistry) []string {
 	)
 }
 
-func read(t *testing.T, path string) []byte {
+// Read returns a file's content or fails the test.
+func Read(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {

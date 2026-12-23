@@ -26,6 +26,14 @@ Decision set: rows 1, 3. Open their records; every other row is complete here.
 - Limits: none.
 - Other units, not used below: 2 affected package versions; 2 advisories; 2 advisory ID sets; 2 occurrences.
 
+## Support ends within twelve months or is unknown
+
+Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
+
+- `.` (npm): Status on 2026-12-12, from dates read on or after 2026-11-29.
+  - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-easy`, `zz-hard`.
+  - 2 other direct dependencies: the end is unknown. That does not mean supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
@@ -42,7 +50,7 @@ Decision set: rows 1, 3. Open their records; every other row is complete here.
 
 ## Left open
 
-Nothing is left open.
+The plan covers all 2 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm.
 
 ## Not shown
 

@@ -20,7 +20,8 @@ notes do not live under this directory — they live under `.zazz/project/`,
 
 Load these on demand using [AGENTS.md](../../AGENTS.md#load-context-by-task); this directory is not an
 automatic context bundle. Orientation is the session entry point, execution discipline governs active
-work, and worktree setup owns layout/operations. The cheat sheet is for Worktrunk commands only.
+work, and worktree setup owns layout/operations. The terminal cheat sheet lists commands by purpose;
+load only the section you need.
 
 - [zazzles-agent-orientation.md](zazzles-agent-orientation.md) — **first-read** agent orientation: repo layout, branch model, routing (repo-specific)
 - [openai-decisions-setup.md](openai-decisions-setup.md) — key and Go setup for the OpenAI decision API
@@ -28,8 +29,9 @@ work, and worktree setup owns layout/operations. The cheat sheet is for Worktrun
 - [agent-tool-integrations.md](agent-tool-integrations.md) — per-tool session and worktree settings that keep each tool inside the sibling-worktree layout (repo-specific)
 - [agent-execution-discipline.md](agent-execution-discipline.md) — agent execution discipline (vendored)
 - [worktree-setup.md](worktree-setup.md) — worktree operating model setup (adapted: stage integration branch)
-- [wt-cheat-sheet.md](wt-cheat-sheet.md) — Worktrunk cheat sheet (adapted for this container)
+- [terminal-cheat-sheet.md](terminal-cheat-sheet.md) — commands by purpose: Worktrunk, plain Git, build and test, disk space, pull requests (repo-specific)
 - [using-gh-stack.md](using-gh-stack.md) — stacked PR lanes with `gh-stack`
+- [scan-remediation-iterative-improvement-guide.md](scan-remediation-iterative-improvement-guide.md) — for zazzles developers: improve Code Scan and the Remediation Framework with a pilot on one application (repo-specific)
 - [human-in-loop-pr-review-strategy.md](human-in-loop-pr-review-strategy.md) — human-in-the-loop PR review strategy
 - [zazz-methodology.md](zazz-methodology.md) — methodology entry point (adapted: project-folder doc model)
 

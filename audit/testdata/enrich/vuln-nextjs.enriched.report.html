@@ -1486,6 +1486,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </tbody></table></div>
 
 </section>
+<section class="scope" id="support" data-section="support"><h2>Support dates</h2>
+<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<h3><code>.</code> <small>pnpm</small></h3><p class="sub">Status on 2026-11-29, from dates read on or after 2026-11-29.</p><ul><li><code>next</code> <code>13.4.19</code>: warning, security fixes ended on 2024-12-21. Fix target <code>15.5.29</code>: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.</li><li><code>next</code> <code>15.0.4</code>: warning, security fixes end on 2027-01-31, within twelve months. Fix target <code>15.5.29</code>: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.</li></ul><p>13 other direct dependencies: the end is unknown. That does not mean supported.</p>
+</section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
 
@@ -1519,7 +1523,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>71 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 7 critical · 31 high · 30 moderate · 3 low · 0 info · 0 unknown</li>
 <li>By tool severity · 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown</li>
@@ -1556,7 +1560,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p><ul><li><code>graph_validation</code> · not_observed_by_audit · owner framework · <code>lock_only_partial:graph.inconsistent_edges,graph.unchecked_edges</code></li><li><code>hosted_checks</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_hosted_checks</code></li><li><code>installation</code> · not_observed_by_audit · owner framework · <code>audit_installs_nothing</code></li><li><code>installed_inventory</code> · not_observed_by_audit · owner framework · <code>installed_inventory_not_captured</code></li><li><code>tests</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_tests</code></li></ul>
 </section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 

@@ -71,13 +71,14 @@ If it did, inspect the project statuses and limits. [Failure rules](../reference
 ## Reading the job summary
 
 `summary.md` presents the verdict, run conditions, action tables and **Left open**.
+[What was found and what is open](results.md#what-was-found-and-what-is-open) explains the sentences.
 It also shows the `--fail-on` result with affected copies at or above the threshold
-by scope, incomplete or unaudited projects, run evidence and runtime rows needing
-attention. Names, versions, paths and commands appear in code spans. Review any
+by scope, incomplete or unaudited projects, run evidence, [support dates](../reference/rules/maintenance.md#support-dates)
+and runtime rows needing attention. Names, versions, paths and commands appear in code spans. Review any
 command before using it.
 
 The summary stays within 60,000 bytes, below the 65,536-character pull request
-comment limit. Development rows collapse first. The run evidence and runtime
+comment limit. Development rows collapse first. The run evidence, support date and runtime
 blocks then shrink to one line each. Audit cuts rows from the end of the action
 order, keeping production rows longest. Member rows may also be omitted.
 The closing line gives omitted counts by kind. Read `digest.md` for omitted rows or

@@ -15,12 +15,13 @@ type osvSeverity struct {
 }
 
 type osvRecord struct {
-	ID       string        `json:"id"`
-	Aliases  []string      `json:"aliases"`
-	Summary  string        `json:"summary"`
-	Details  string        `json:"details"`
-	Severity []osvSeverity `json:"severity"`
-	Database struct {
+	ID        string        `json:"id"`
+	Aliases   []string      `json:"aliases"`
+	Withdrawn string        `json:"withdrawn"`
+	Summary   string        `json:"summary"`
+	Details   string        `json:"details"`
+	Severity  []osvSeverity `json:"severity"`
+	Database  struct {
 		CWE      []string `json:"cwe_ids"`
 		Severity string   `json:"severity"`
 	} `json:"database_specific"`
@@ -76,7 +77,8 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 			if a.Package.Ecosystem != ecosystem || strings.ToLower(a.Package.Name) != pkg {
 				continue
 			}
-		} else if !strings.EqualFold(ecosystem, a.Package.Ecosystem) || pkg != a.Package.Name {
+		} else if !strings.EqualFold(ecosystem, a.Package.Ecosystem) || pkg != a.Package.Name &&
+			(ecosystem != "PyPI" || model.PythonPackage(pkg) != model.PythonPackage(a.Package.Name)) {
 			continue
 		}
 		d.Affected = append(d.Affected, model.OSVAffected{

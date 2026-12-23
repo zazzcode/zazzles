@@ -291,7 +291,7 @@ func checkInputs(t *testing.T, env Env, files map[string]string, args ...string)
 		args[i] = selector + "=" + filepath.Join(target, file)
 	}
 	got := invoke(ownEnv(t, env), append([]string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--publisher-advisories"}, args...)...)
-	if status := findings(t, out).Projects[0]; status.Status != "audited" {
+	if status := findings(t, out).Projects[0]; status.Status != "audited" && !partlyAudited(status) {
 		t.Fatalf("%s: %s\n%s", status.Status, status.Reason, got.stderr)
 	}
 	saved, err := publisher.Load(get(t, filepath.Join(out, "raw", "publisher-advisories.json")))
@@ -363,6 +363,10 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 			[]string{"--pip-all", ".=a.json"}, "colorama idna uvicorn", false, 0},
 		{"empty input", map[string]string{"requirements-dev.txt": "# none\n", "requirements.txt": "idna==3.7\n", "a.json": clean},
 			[]string{"--pip-all", ".::requirements-dev.txt=a.json", "--pip-all", ".::requirements.txt=a.json"}, "idna", false, 0},
+		{"lines that were not audited", map[string]string{"requirements.txt": "idna==3.7\nown @ git+https://git.example.com/own.git\nsix>=1.16\n", "a.json": clean},
+			[]string{"--pip-all", ".=a.json"}, "idna", true, 0},
+		{"space in a pin", map[string]string{"requirements.txt": "idna==3.7\nsix== 1.16.0\n", "a.json": clean},
+			[]string{"--pip-all", ".=a.json"}, "idna", true, 0},
 		{"unreadable marker", map[string]string{"requirements.txt": "idna==3.7\nsix==1.16.0 ; a:b\n", "a.json": clean},
 			[]string{"--pip-all", ".=a.json"}, "idna", true, 0},
 		{"Pipfile.lock", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},

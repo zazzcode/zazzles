@@ -30,19 +30,19 @@ func (cc commandContext) yarnGate(t Template) string {
 // yarnClassic reports whether the project's line is Yarn 1.
 func (cc commandContext) yarnClassic() bool { return cc.version == "1" }
 
-// yarnProtocol reports a declared range with a protocol the copy selectors keep (npm: with or
-// without an alias name, workspace:): a template would replace it with a plain range.
-func yarnProtocol(declared string) bool { return strings.Contains(declared, ":") }
+// declaredProtocol reports a declared range with a protocol the copy selectors keep (npm: with
+// or without an alias name, workspace:): a template would replace it with a plain range.
+func declaredProtocol(declared string) bool { return strings.Contains(declared, ":") }
 
-// yarnDir is a member directory a command may name unquoted.
-var yarnDir = regexp.MustCompile(`^[A-Za-z0-9_.@][A-Za-z0-9_.@+/-]*$`)
+// commandDir is a member directory a command may name unquoted.
+var commandDir = regexp.MustCompile(`^[A-Za-z0-9_.@][A-Za-z0-9_.@+/-]*$`)
 
 // yarnVerb starts a Yarn command for a member directory ("" at the project root): the verb and
 // the flag that keeps scripts off on the line.
 func (cc commandContext) yarnVerb(member, verb string) ([]string, bool) {
 	args := []string{"yarn"}
 	if member != "" {
-		if !yarnDir.MatchString(member) {
+		if !commandDir.MatchString(member) {
 			return nil, false
 		}
 		args = append(args, "--cwd", member)
@@ -64,7 +64,7 @@ func (cc commandContext) yarnPick(classic, berry string) string {
 // yarnInstall is the install template: yarn add with the section's flag, the exact flag for a
 // declared exact pin, a caret range otherwise, and -W at the root of a Yarn 1 workspace project.
 func (cc commandContext) yarnInstall(s *subject, target, projectDir string) ([]string, string) {
-	if yarnProtocol(s.declared) || s.section == "peerDependencies" {
+	if declaredProtocol(s.declared) || s.section == "peerDependencies" {
 		return nil, commandUnverified
 	}
 	if reason := cc.yarnGate(TemplateInstall); reason != "" {
@@ -101,7 +101,7 @@ func (cc commandContext) yarnRemove(s *subject, projectDir string) ([]string, st
 	if s.opaque != nil {
 		return nil, commandOpaque
 	}
-	if yarnProtocol(s.declared) {
+	if declaredProtocol(s.declared) {
 		return nil, commandUnverified
 	}
 	if reason := cc.yarnGate(TemplateRemove); reason != "" {

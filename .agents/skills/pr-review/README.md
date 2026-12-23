@@ -75,7 +75,7 @@ Example prompts:
 
 ```text
 Use pr-review.
-Review the current branch against dev and focus on standards conformance, test quality,
+Review the current branch against the integration branch and focus on standards conformance, test quality,
 and agentic slop.
 ```
 

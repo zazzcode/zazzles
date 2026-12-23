@@ -63,6 +63,9 @@ type Project struct {
 	// ReleaseAgePolicy is an npm, pnpm or Yarn project's captured release-age policy; nil when the
 	// declaration was not captured.
 	ReleaseAgePolicy *ReleaseAgePolicy `json:"release_age_policy,omitempty"`
+	// Support says until when the direct dependencies get security fixes; nil when the bundle did
+	// not record it, which does not mean that they are supported.
+	Support *ProjectSupport `json:"support,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`
@@ -104,6 +107,8 @@ type PythonInput struct {
 	Reason   string `json:"reason,omitempty"`
 	Snapshot *Input `json:"snapshot,omitempty"`
 	Output   *Input `json:"output,omitempty"`
+	// NotAudited lists the requirement lines Audit could not check.
+	NotAudited []UnauditedLine `json:"not_audited,omitempty"`
 }
 
 // Counts holds distinct advisories by severity and the number of library records.
@@ -177,6 +182,9 @@ type Advisory struct {
 	PythonFix   *PythonFixEvidence `json:"-"`
 	// Publisher is set on an advisory whose source is the publisher.
 	Publisher *PublisherStatement `json:"publisher,omitempty"`
+	// ToolRanges holds every range the audit tool gives for the advisory. It is empty when the tool
+	// gives none, when a part of them cannot be read, and in saved findings without raw evidence.
+	ToolRanges []ToolRange `json:"-"`
 }
 
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
@@ -245,6 +253,14 @@ type Fix struct {
 	Change     string   `json:"change"`
 	Source     string   `json:"source"`
 	Unresolved []string `json:"unresolved"`
+	// AboveLastAffected lists the advisories without a fixed release whose range ends below Target.
+	AboveLastAffected []LastAffected `json:"above_last_affected,omitempty"`
+}
+
+// LastAffected is an advisory with the last version its captured OSV range affects.
+type LastAffected struct {
+	ID      string `json:"id"`
+	Version string `json:"last_affected"`
 }
 
 // SeverityRank gives higher values to more severe advisories. Unknown always gates.

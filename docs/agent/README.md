@@ -11,6 +11,21 @@ Browse the [nine sample applications and their project repositories](../samples/
 to distinguish a proposed upgrade from a decision that needs investigation. Use a
 complete baseline for remediation. Public samples and SBOMs omit required run evidence.
 
+## How the skill is organized
+
+The installed skill starts at `SKILL.md`, which routes an agent to one card per task.
+
+| Part | What it covers | Where |
+|---|---|---|
+| Dependency work | The loop from capture to verification, runtimes, recommendations, choosing an upgrade, replacing a library | [Dependency loop](../../agent/assets/remediate/references/dependencies.md) and the cards it links |
+| Package managers | Files, commands and known holds of one manager, one card each | [Package managers](../../agent/assets/remediate/references/ecosystems/index.md) |
+| Code Scan work | Selecting, triaging, repairing and rechecking a finding, shared code, the review log | [Source handoff](../../agent/assets/remediate/references/sources.md) |
+| Repair strategies | One card per way to repair a Code Scan weakness | [Strategy index](../../agent/assets/remediate/references/strategies/index.md) |
+| Any change | Behavior proof and PR text, stacked drafts, refactors, CI, recovery | [Behavior and delivery](../../agent/assets/remediate/references/behavior.md), [branch management](../../agent/assets/remediate/references/stack.md) |
+| Project settings and signed runs | The team's own rules, and the signed control commands | [Project settings](../../agent/assets/remediate/references/project-settings.md), [control interface](../../agent/assets/remediate/references/control.md) |
+
+## Guides
+
 - [Install Remediation Skills](installing.md) in the application repository.
 - [Check runtime support](running-a-remediation.md#check-runtime-support-before-selecting-packages)
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning

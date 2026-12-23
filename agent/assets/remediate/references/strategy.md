@@ -64,11 +64,11 @@ an ignored file with the actual installed tool.
 
 ## Select the ecosystem
 
-- **Python**. Match the [lock producer and marker environment](ecosystems.md#python).
+- **Python**. Match the [lock producer and marker environment](ecosystems/python.md).
   Compare a native proposal with a scoped re-lock and clean installs.
-- **PHP**. Use [Composer](ecosystems.md#php-and-composer) constraints and
+- **PHP**. Use [Composer](ecosystems/composer.md) constraints and
   both locked scopes. Check platform requirements on the real runtime.
-- **Symfony**. Apply the [Flex and application checks](ecosystems.md#symfony)
+- **Symfony**. Apply the [Flex and application checks](ecosystems/symfony.md)
   alongside Composer. Keep recipe and caller changes reviewable.
 
 Python and PHP trials remain supervised and held for qualification. The
@@ -82,20 +82,17 @@ hooks and caches. Require permission for network access and dependency changes.
 Preserve the unchanged baseline. Keep the native trial separate from the
 targeted trial so both comparisons start from the same versions.
 
-- For npm, preview `npm audit fix --dry-run --package-lock-only --ignore-scripts --json`.
-  The preview can report the original count. In the isolated trial repeat
-  without `--dry-run` to materialize the proposed lock. Check each independent root.
-- For pnpm versions supporting update mode, try `pnpm audit --fix=update`
-  only in the isolated trial with scripts and workspace hooks disabled. Inspect
-  manifests too. The default fix may add overrides. Hold unsupported commands.
+- Use the native fix in the [manager's card](ecosystems/index.md). Where the
+  card gives none, skip this trial and record that.
 - Avoid force and the overrides a native fix adds by itself; Audit's override
   set is the planned route. Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 
-Check the installed graph after a clean install. For npm, run
-`npm ls --all --json` after `npm ci`. Repeat in a separate production install
-with `--omit=dev` on both commands. Investigate invalid edges, unmet peers
+Check the installed graph after a clean install, and again in a separate
+production-only install, with the commands in the manager's card. Where it
+gives none, use the installed manager's own list command from its help and
+record it. Investigate invalid edges, unmet peers
 and overrides outside parent ranges even if installation succeeded.
 Trace affected copies to every root. Test the affected callers and compare
 the resolved versions with the lock. Retain disagreements between sources

@@ -133,7 +133,7 @@ A shared version label alone cannot establish a matched comparison.
 
 ### Diagnose Python coverage
 
-Use [the ecosystem guide](../../agent/assets/remediate/references/ecosystems.md)
+Use [the coverage check](../../agent/assets/remediate/references/ecosystems/supervised-trials.md#check-both-scopes)
 to inspect one saved Audit scope at a time. The read-only `coverage`
 command inventories committed inputs and replays a bounded snapshot of
 the capture. It checks the revision in both reports. A normalized detector

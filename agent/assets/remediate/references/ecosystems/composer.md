@@ -1,0 +1,29 @@
+# PHP and Composer
+
+Read the [supervised trial rules](supervised-trials.md) first.
+
+Run the [strict coverage checks](supervised-trials.md#check-both-scopes) on both saved PHP scopes. Check the
+manifest and lock digests at every root, including nested applications.
+The all-scope bundle needs both all and production passes. A production
+bundle only reports the production pass. Read the recorded exits and
+reasons before using the observations. Track abandonment separately.
+A bound pair still needs content-hash validation, platform checks and
+artifact verification. Review the recipe lock separately for Symfony.
+
+1. Pair composer.json with composer.lock in every root. Record actual PHP,
+   extensions, Composer, platform overrides, plugins, repositories and scripts.
+   Use Audit with its qualified
+   Composer version and `--ecosystems php`. Reconcile packages and packages-dev against
+   locked all and no-dev evidence. Keep abandonment separate from advisories.
+2. Inspect the parent chain and constraints. In isolation, preview a
+   [Composer update](https://getcomposer.org/doc/03-cli.md) with
+   `composer --no-plugins --no-scripts --no-interaction update vendor/package --dry-run --minimal-changes`.
+   Use the installed version's supported flags. For a reviewed trial replace
+   `--dry-run` with `--no-install`. Explain blockers before widening the update.
+   Review the complete lock diff. Never bypass platform requirements.
+3. Keep plugins and scripts disabled for inspection. Run `composer validate --strict`
+   with those safeguards. Reproduce both full and `--no-dev` installs in clean
+   directories. Run `composer check-platform-reqs` on each actual runtime,
+   adding `--no-dev` for production. Check installed versions, replacements,
+   polyfills, extensions, origins and artifact digests. Re-audit both scopes. Hold failed or unversioned
+   inputs and discrepancies between passes.

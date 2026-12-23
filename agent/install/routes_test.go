@@ -18,6 +18,7 @@ func TestInstallRemediationRoutes(t *testing.T) {
 		{"library substitution", "substitution", []string{"(migration.md)", "transitive", "both scopes", "(dependencies.md)"}},
 		{"code scan remediation", "sources", []string{"(migration.md)", "scan-compare", "removal", "scan-verify"}},
 		{"refactor sequence", "migration", []string{"independent review", "(behavior.md)", "(sources.md)"}},
+		{"project's package manager", "ecosystems/index", []string{"(npm.md)", "(pnpm.md)", "(yarn.md)", "(python.md)", "(composer.md)", "never borrow another manager's commands"}},
 		{"regression", "behavior", []string{"original input", "unchanged", "pr body", "same entry"}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {

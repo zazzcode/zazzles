@@ -106,7 +106,7 @@ the project directory, its parents and each workspace member's own
 directory. Its recommendations are then read as an npm project's, a plan may
 change its `yarn.lock` and `package.json` (`propose` refuses a plan without a
 design that changes any other `yarn.lock`), and the agent applies the work with
-[the Yarn steps](../../agent/assets/remediate/references/dependencies.md#apply-and-verify-yarn-work):
+[the Yarn steps](../../agent/assets/remediate/references/ecosystems/yarn.md#apply-and-verify-yarn-work):
 it checks `yarn --version`, with Corepack enabled, against the
 `Commands: Yarn <n>` line of `digest.md`, runs the printed commands with
 scripts off, commits only `package.json` and `yarn.lock`, and verifies as for

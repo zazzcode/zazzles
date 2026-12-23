@@ -25,6 +25,7 @@ const (
 	builderSkill      = ".agents/skills/zazzles-spec-builder/SKILL.md"
 	builderGuide      = guidesDir + "/spec-builder.md"
 	strategiesDir     = "references/strategies"
+	ecosystemsDir     = "references/ecosystems"
 	setupPath         = ".zazzles/SETUP.md"
 	separateSetupPath = ".zazzles/REMEDIATION.md"
 )
@@ -66,7 +67,9 @@ command from the application directory that contains this .zazzles folder.
 `
 
 var (
-	tools         = []string{"audit", "remediate"}
+	tools = []string{"audit", "remediate"}
+	// The only directories below references. Each holds cards and nothing deeper.
+	cardDirs      = []string{strategiesDir, ecosystemsDir}
 	referenceName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*\.md$`)
 	//go:embed launcher.sh
 	launcher string
@@ -160,18 +163,17 @@ func (b bundle) addGuides(assetDir string) error {
 		}
 	}
 	cards := []string{"SKILL.md"}
-	for _, dir := range []string{"references", strategiesDir} {
+	for _, dir := range append([]string{"references"}, cardDirs...) {
 		entries, err := os.ReadDir(filepath.Join(assetDir, filepath.FromSlash(dir)))
-		if errors.Is(err, fs.ErrNotExist) && dir == strategiesDir {
-			break
+		if errors.Is(err, fs.ErrNotExist) && dir != "references" {
+			continue
 		}
 		if err != nil {
 			return err
 		}
 		for _, entry := range entries {
 			name := path.Join(dir, entry.Name())
-			// One directory of strategy cards is the only place below references.
-			if name == strategiesDir && entry.Type() == fs.ModeDir {
+			if slices.Contains(cardDirs, name) && entry.Type() == fs.ModeDir {
 				continue
 			}
 			if !entry.Type().IsRegular() || !referenceName.MatchString(entry.Name()) {
@@ -282,8 +284,8 @@ func managedFile(name string) (fs.FileMode, string, error) {
 	for _, dirs := range [][2]string{{skillDir, guidesDir}, {guidesDir, skillDir}} {
 		card, inGuide := strings.CutPrefix(name, dirs[0]+"/")
 		ref, inRefs := strings.CutPrefix(card, "references/")
-		if strategy, inStrategies := strings.CutPrefix(card, strategiesDir+"/"); inStrategies {
-			ref = strategy
+		if dir, file := path.Split(card); slices.Contains(cardDirs, strings.TrimSuffix(dir, "/")) {
+			ref = file
 		}
 		if inGuide && (card == "SKILL.md" || inRefs && referenceName.MatchString(ref)) {
 			return 0o644, path.Join(dirs[1], card), nil

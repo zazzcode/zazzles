@@ -38,6 +38,8 @@ The other 11 come from a review of the source, such as deleting the article of a
 | CodeQL, out of the box | 1 | 0 | 1 | 1 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
 | CodeQL, tuned | 2 | 21 | 100 | 95 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
+**These rows have all rules on.** The scanner comparison uses [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced), which give
+Semgrep CE 4 (2), OpenGrep 4 (3), Bearer 1 (7), tuned CodeQL 2 (2), as detected (false positives).
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
 False positives are places where the source shows that the reported weakness cannot occur.
 [Every verdict with its reason](../../../.zazz/evaluation/false-positive-review-20261222.json)

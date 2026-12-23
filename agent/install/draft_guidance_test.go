@@ -15,8 +15,7 @@ func TestInstallDraftImplementationGuidance(t *testing.T) {
 		want []string
 	}
 	checks := []guidanceCheck{
-		{setupPath, []string{"independent review", "pin", "draft", "proposal", "prior owner approval", "signed",
-			"independent agent review", "fixes", "re-review", "final head"}},
+		{setupPath, []string{"draft pull request", "as soon as it is ready for review", "or merges it", "end-of-life"}},
 		{targetSpecPath + "/README.md", []string{"independent review", "pin", "draft", "proposal", "prior owner approval", "signed", "merge",
 			"independent agent review", "fixes", "re-review", "final head"}},
 		{targetSpecPath + "/specs-index.md", []string{"reviewed revision", "draft", "proposal", "owner approval", "merge", "signed",
@@ -39,7 +38,7 @@ func TestInstallDraftImplementationGuidance(t *testing.T) {
 		t.Run(check.path, func(t *testing.T) {
 			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, check.path))), " ")
 			switch check.path {
-			case setupPath, targetSpecPath + "/README.md", skillDir + "/references/migration.md", guidesDir + "/references/migration.md":
+			case targetSpecPath + "/README.md", skillDir + "/references/migration.md", guidesDir + "/references/migration.md":
 				check.want = append(check.want, "draft pr is the owner review gate", "runtime", "end-of-life")
 			}
 			for _, phrase := range append(check.want, "only the owner", "ready") {

@@ -30,7 +30,8 @@ artifact verification. Review the recipe lock separately for Symfony.
    `composer validate --strict --no-check-publish` with those safeguards, first on the
    unchanged base. Leave `--no-check-publish` out only for a package that is published.
    A warning that the base has too, such as a missing license, is no fault of the
-   change. A new message is. Reproduce both full and `--no-dev` installs in clean
+   change. A new message is, except the warning about a commit that you
+   [pinned](../dependencies.md#pin-a-package-from-git-to-a-commit). Reproduce both full and `--no-dev` installs in clean
    directories. Run `composer check-platform-reqs` on each actual runtime,
    adding `--no-dev` for production. Check installed versions, replacements,
    polyfills, extensions, origins and artifact digests. Re-audit both scopes and

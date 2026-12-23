@@ -26,7 +26,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"`runtime` layer first", "only `dependent` actions", "`independent` actions on the base",
 			"audit compare --before", "--parent", "--format evidence", "--advisory", "--library",
 		}, []string{
-			"check [runtime lifecycle](runtimes.md)", "capture audit at that clean revision",
+			"check [runtime lifecycle](runtimes.md)", "[run audit](#run-audit) at that clean revision",
 			"make the runtime upgrade the first implementation layer", "select and resolve the dependent package changes on the new runtime",
 			"compare both scopes to the original baseline",
 		}},

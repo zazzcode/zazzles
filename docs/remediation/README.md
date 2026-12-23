@@ -52,6 +52,8 @@ not part of it. Without that, the agent does both.
 |---|---|
 | Cleared by version. Attack test: not done | The fixed version is in use, but [nobody tested the attack](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) |
 | Required follow-up | A weakness is still there, and [your team has to change something](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) |
+| Integration only, do not merge | A draft that only joins the package drafts, so that the work on your own code can build on all of them |
+| Code Scan: not run | There was no Code Scan report, so the weaknesses in your own code were not looked at |
 | `needs_owner` | The agent needs [an answer from the owner](scan/checking-a-repair.md#end-with-one-of-three-results) |
 | `no_change` | The agent claims that [the code was already safe](scan/checking-a-repair.md#end-with-one-of-three-results), and a test shows it |
 
@@ -75,6 +77,7 @@ Each group follows the order in which things happen.
 | [Offer two solutions only when both are good](shared/pull-requests.md#offer-two-solutions-only-when-both-are-good) | Each solution gets its own draft, with a comparison and a recommendation. |
 | [Never weaken a check to get a green result](shared/pull-requests.md#never-weaken-a-check-to-get-a-green-result) | A failing check is explained and repaired, not skipped. |
 | [Have every change reviewed](shared/pull-requests.md#have-every-change-reviewed) | Another agent reviews the final version of each draft. |
+| [Call in a stronger model when the work is stuck](shared/pull-requests.md#call-in-a-stronger-model-when-the-work-is-stuck) | After two failed attempts, a stronger model may help, with the same limits. |
 | [Keep secrets out](shared/pull-requests.md#keep-secrets-out) | Drafts hold no passwords, keys or real user data. |
 | [Leave every decision to merge to you](shared/pull-requests.md#leave-every-decision-to-merge-to-you) | The agent opens drafts only. It never marks one ready, merges or closes it. |
 | [Say what is fixed, what is not and why](shared/pull-requests.md#say-what-is-fixed-what-is-not-and-why) | Each draft starts with two tables. A problem stops only the work that depends on it. |
@@ -122,7 +125,8 @@ Each group follows the order in which things happen.
 ## What you can change
 
 - **Team preferences.** `.zazzles/standards/project-preferences.md` in your project says how your team
-  writes code. An entry marked `Not decided` never stops the work.
+  writes code, which dependencies it accepts and how much a pull request says about open weaknesses. An
+  entry marked `Not decided` never stops the work.
 - **Standards.** The other files in `.zazzles/standards/` hold rules for one topic, such as tests or
   database queries. You can edit them and add your own. A new file counts only when `index.yaml` in the
   same folder lists it.

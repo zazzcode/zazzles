@@ -1,9 +1,9 @@
 ---
-name: pr-feedback-resolution
-description: "Resolve review feedback on a pull request: verify each finding against the code, implement the ones that hold with failing-first evidence, reject the rest with evidence and settle each rejection with the PR owner, file proposed extensions as Feature issues, then commit, push and reply on the PR; use when asked to address, implement, triage, accept or challenge PR review comments, including feedback from a pr-review pass or another agent."
+name: pr-fix-findings
+description: "Fix one existing set of review findings on a pull request, whether they are comments by a person, a pr-review pass or another agent's review: verify each finding against the code, implement the ones that hold with failing-first evidence, reject the rest with evidence and settle each rejection with the PR owner, file proposed extensions as Feature issues, then commit, push and reply on the PR; use when asked to address, implement, triage, accept or challenge PR review comments or feedback. It starts no new review: use pr-review to make findings, and pr-review-fix-loop to take a draft through all passes and fixes."
 ---
 
-# PR feedback resolution
+# Fix the findings of a review
 
 ## Purpose
 
@@ -11,7 +11,9 @@ Turn a set of review findings into a resolved PR. Every `[boulder]`, `[rock]` an
 **rejected with evidence**; no finding is deferred (owner, 2026-12-17). A `[sand]` may stay, and a proposed extension
 becomes a Feature issue. Each disposition carries evidence, and the PR records which and why. This skill follows the
 `pr-review` skill: `pr-review` produces findings, this skill resolves them. The human owner still
-decides scope and approval.
+decides scope and approval. `pr-review-fix-loop` runs both skills in turn until a draft is ready. How many passes a PR gets
+stands in the [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series); "the last allowed pass" below
+means its limit.
 
 A finding is a claim, not an instruction. Read it the way you would read a bug report: reproduce
 it, then decide.
@@ -41,7 +43,7 @@ it, then decide.
 - **Change the approach instead of chasing forms.** When a third pass finds one more form of the same problem, do not
   fix that form. Propose a simpler rule that accepts only known safe forms, a smaller change, or splitting the part
   off. Record the decision on the PR. If it changes the scope of the specification, the owner decides.
-- **Fix valid feedback without asking**, except after the fourth pass. When a finding holds and its fix is in scope, fix it.
+- **Fix valid feedback without asking**, except after the last allowed pass. When a finding holds and its fix is in scope, fix it.
   Do not ask the owner for permission to fix it. Questions are for challenges.
 
 ## Dispositions
@@ -70,7 +72,8 @@ resolve the feedback, then merge the fixed branch into the upper branches and re
 **A stacked PR where another agent is working on a higher branch.** Read this only when it
 applies. A stacked lane normally keeps all its branches in one worktree. When another agent is
 working on a higher branch there, the PR's head branch is not checked out, and switching branches
-would break that agent's work. In that case:
+would break that agent's work. A subagent never creates a worktree
+([AGENTS.md](../../../AGENTS.md#delegated-agents) wins): it tells its lead and stops. Otherwise:
 
 1. **Do not switch, stash or reset the shared worktree.** Leave its branch, index and files as
    they are.
@@ -103,7 +106,7 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    the startup checks of `AGENTS.md`. Choose the checkout as "Where to work" describes. For a
    stack, list which branches sit above the head. Note what files they touch, so you know what a
    change here will cost them when they rebase.
-3. **Triage.** If this was the fourth or a later pass and it found something that needs a change, go to step 10 and fix
+3. **Triage.** If this was the last allowed pass or a later one and it found something that needs a change, go to step 10 and fix
    nothing until the owner has chosen. Otherwise, for each finding, reproduce it and assign a disposition. When a finding has a
    reasonable reading and the cited rule supports it, implement it. Challenge it only with
    evidence.
@@ -130,11 +133,11 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Another pass is due after pass 1, and after every pass that led to a change,
-   also when it found only `[pebble]`. The review ends with a pass that finds nothing that needs a change, pass 2 at the
-   earliest. After the fourth or a later pass that found something that needs a change, nothing is fixed yet: the author's
-   lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or fix it and
-   do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+10. **Hand over.** Name the new head commit. Say whether another pass is due by the PR process: one is due after
+   every pass that led to a change, also when it found only `[pebble]`, and as long as there were fewer passes than the least
+   number. After the last allowed pass or a later one that found something that needs a change, nothing is fixed yet: the
+   author's lead posts on the pull request what is open and why, with a proposal to split the change, simplify it, or fix it
+   and do one more pass, and tells the owner the same. The owner's choice is posted there too. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
    branch must now take in.
 
 ## Output
@@ -146,7 +149,8 @@ review.
 ## Halt conditions
 
 Challenges go through the dialog in step 6. The situations below need an answer before the
-affected work goes on, so raise each one as soon as it appears. Stop and ask the owner when:
+affected work goes on, so raise each one as soon as it appears: post the question on the pull request with the finding that it
+holds, resolve the other findings, and if nobody answers, end with your report. Stop that finding and ask the owner when:
 
 - the fix needs a paid or live run that no standing authorization covers;
 - the only way to do the work is to switch a checkout another session is using;

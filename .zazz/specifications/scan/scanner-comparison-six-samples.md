@@ -6,7 +6,7 @@
 - **Owner decisions, same day:** run CodeQL on GitHub in public copies of the applications. Show the other scanners in their
   best light: publish only tuned results for Semgrep CE, OpenGrep and Bearer, and both setups for CodeQL. Leave out OpenGrep's own
   rules. Code Scan's numbers are added later. Show each score as detected (false positives).
-  Add OWASP BenchmarkPython with its own table and discussion.
+  Add OWASP BenchmarkPython with its own table and discussion, and as a row of the main table.
 - **Builds on** [the comparison of 2026-11-24](juiceshop-nextjs-hardening-2.md), its
   [counting rules](../../evaluation/comparison-results.md#counting-rules) and the
   [sample reference policy](../../../docs/samples/reference-policy.md).

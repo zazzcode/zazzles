@@ -20,15 +20,16 @@ parentheses. Runs of 2026-12-22.
 | [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (2) | 4 (2) | 1 (2) | 1 (0) | 2 (0) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (4) | 21 (4) | 19 (5) | 21 (6) | 28 (9) |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (15) | 68 (18) | 39 (12) | 42 (8) | 49 (12) |
+| [OWASP BenchmarkPython](#owasp-benchmarkpython-2026-12-22), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
 A number without parentheses means that false positives were not measured for that application. The scanners are tuned with more free
 rules and stronger settings. CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
 default setup with its extended set of queries, which finds more than the set that GitHub turns on first. The Code Scan
 column is empty until it is run on these applications again. [Its earlier results](#earlier-runs-with-code-scan) are below.
 
-**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python and 98 in
-vuln-django-play-plus. They are not a scanner's total, because results outside the keys were not reviewed. The keys of the other
-four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
+**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python, 98 in
+vuln-django-play-plus and 778 in BenchmarkPython. They are not a scanner's total, because results outside the keys were not
+reviewed. The keys of the other four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
 
 ### Limits of these runs
 
@@ -47,7 +48,7 @@ four applications list too little safe code, or were written around Code Scan's 
 
 [BenchmarkPython](https://github.com/OWASP-Benchmark/BenchmarkPython) is OWASP's own test for scanners of Python code. It is not a real application but 1,230 small generated
 pages: 452 with a real vulnerability and 778 that look like one and are safe. OWASP wrote the answer key, so nobody can say that we wrote
-both the test and the answers. It is shown apart, because its many small cases would outweigh the applications above.
+both the test and the answers. This section adds the rates and the score that OWASP uses.
 
 | Scanner | Detected (false positives) | Detection rate | False positive rate | Score |
 |---|---:|---:|---:|---:|

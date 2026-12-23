@@ -23,10 +23,11 @@ for that application.
 | [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (2) | 4 (2) | 1 (2) | 1 (0) | 2 (0) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (4) | 21 (4) | 19 (5) | 21 (6) | 28 (9) |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (15) | 68 (18) | 39 (12) | 42 (8) | 49 (12) |
+| [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
-**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python and 98 in
-vuln-django-play-plus. They are not a scanner's total, because results outside the keys were not reviewed. The keys of the other
-four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
+**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python, 98 in
+vuln-django-play-plus and 778 in BenchmarkPython. They are not a scanner's total, because results outside the keys were not
+reviewed. The keys of the other four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
 A safe place of a key counts once, however many of its lines a scanner reports. That differs from [counting rule 4](comparison-results.md#counting-rules),
 which counts locations: on capital, Semgrep CE reports four lines of `CAP-S04` and one of `CAP-S05`, and its cell is (2).
 

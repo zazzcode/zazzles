@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
@@ -35,6 +36,7 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options.bind(fs, "")
 	var detail enrichmentFlags
 	detail.bind(fs)
+	detail.bindPublisher(fs)
 	var packageFreshness freshnessFlags
 	packageFreshness.bind(fs)
 	raw := fs.String("raw", "", "previous bundle directory, or its raw/ directory")
@@ -195,6 +197,9 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
+	if err := b.capturePublisherAdvisories(f, detail, env, rc, stderr); err != nil {
+		return operational(stderr, err)
+	}
 	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
@@ -471,6 +476,14 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			return bundle{}, err
 		}
 	}
+	if input := b.Manifest.PublisherAdvisories; input != nil {
+		if err := readEvidence(input.Path, input.SHA256, publisherAdvisoriesLimit); err != nil {
+			return bundle{}, err
+		}
+		if _, err := publisher.Load(b.Raw[input.Path]); err != nil {
+			return bundle{}, err
+		}
+	}
 	if input := b.Manifest.ComparisonContext; input != nil {
 		if err := readEvidence(input.Path, input.SHA256, contextLimit); err != nil {
 			return bundle{}, err
@@ -584,6 +597,10 @@ func (b bundle) validateManifest() error {
 	}
 	// The snapshot's 1 MiB bound applies to its canonical bytes, which restoring it measures.
 	if input := m.RuntimeSchedules; input != nil && (!sha256Pattern.MatchString(input.SHA256) || len(input.Snapshot) == 0) {
+		return invalid
+	}
+	if input := m.PublisherAdvisories; input != nil &&
+		(input.Path != publisherAdvisoriesPath || !sha256Pattern.MatchString(input.SHA256)) {
 		return invalid
 	}
 	if input := m.ComparisonContext; input != nil &&

@@ -32,6 +32,14 @@ type enrichmentFlags struct {
 	// candidate ledger to raw/evaluation-trace.jsonl.gz.
 	pretty          bool
 	evaluationTrace bool
+	// publisher reads the advisories in the packages' own repositories; audit enrich keeps the
+	// saved check and does not have the flag.
+	publisher bool
+}
+
+func (o *enrichmentFlags) bindPublisher(fs *flag.FlagSet) {
+	fs.BoolVar(&o.publisher, "publisher-advisories", false,
+		"read the advisories each installed public package's own GitHub repository publishes (not finished: the answers are only saved in raw/publisher-advisories.json)")
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {

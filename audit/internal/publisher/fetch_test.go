@@ -1,0 +1,377 @@
+package publisher
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
+)
+
+var started = time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+
+type stub struct {
+	mu       sync.Mutex
+	requests []*http.Request
+	reply    func(*http.Request) *http.Response
+}
+
+func (s *stub) RoundTrip(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.requests = append(s.requests, req)
+	if res := s.reply(req); res != nil {
+		return res, nil
+	}
+	return nil, timeout{}
+}
+
+type timeout struct{}
+
+func (timeout) Error() string { return "timeout" }
+func (timeout) Timeout() bool { return true }
+
+func reply(status int, body string, header ...string) *http.Response {
+	res := &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}
+	for i := 0; i+1 < len(header); i += 2 {
+		res.Header.Set(header[i], header[i+1])
+	}
+	return res
+}
+
+func recordedAnswer(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/publisher/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+// python maps every package to python/<name> without a request.
+func python(_ context.Context, name string) ([]string, string, string) {
+	return []string{"https://github.com/python/" + name}, "", ""
+}
+
+func options(s *stub) Options {
+	return Options{Version: "test", GitHub: s, Registry: s, FetchedAt: started, Now: func() time.Time { return started },
+		Wait: func(context.Context, time.Duration) error { return nil }, PyPI: python}
+}
+
+func one(name string) []Installed {
+	return []Installed{{Project: ".", Ecosystem: "python", Name: name, Version: "1.0.0", Public: true}}
+}
+
+func TestAddress(t *testing.T) {
+	for _, tc := range []struct {
+		raw, want string
+		npm       bool
+	}{
+		{"https://github.com/urllib3/urllib3", "urllib3/urllib3", false},
+		{"https://github.com/egulias/EmailValidator.git", "egulias/EmailValidator", false},
+		{"https://github.com/pallets/werkzeug/", "pallets/werkzeug", false},
+		{"git+https://github.com/nodejs/undici.git", "nodejs/undici", true},
+		{"git://github.com/vercel/next.js.git", "vercel/next.js", true},
+		{"git+ssh://git@github.com/a/b.git", "a/b", true},
+		{"ssh://git@github.com/a/b", "a/b", true},
+		{"git@github.com:a/b.git", "a/b", true},
+		{"github:a/b", "a/b", true},
+		{"a/b", "a/b", true},
+		{"a/b", NoRepository, false},
+		{"git://github.com/a/b", NoRepository, false},
+		{"", NoRepository, true},
+		{"https://github.com/a", NoRepository, true},
+		{"https://github.com/a/b/tree/main/packages/c", NoRepository, true},
+		{"https://github.com/a/..", NoRepository, true},
+		{"https://github.com/../user", NoRepository, true},
+		{"a/.git", NoRepository, true},
+		{"https://github.com/a/b?x=1", NoRepository, true},
+		{"https://github.com/a/b%2Fc", NoRepository, true},
+		{"https://gitlab.com/a/b", NotOnGitHub, true},
+		{"gitlab:a/b", NotOnGitHub, true},
+		{"https://github.com.evil.example/a/b", NotOnGitHub, true},
+		{"https://user:secret@example.com/a/b", NotOnGitHub, false},
+	} {
+		got, reason := Address(tc.raw, tc.npm)
+		if got+reason != tc.want {
+			t.Errorf("%q: %q %q, want %q", tc.raw, got, reason, tc.want)
+		}
+	}
+}
+
+// Each way in which a publisher can fail to answer gives its state, and none reads as clean.
+func TestPublisherStates(t *testing.T) {
+	advisories := recordedAnswer(t, "urllib3.json")
+	first, rest, _ := strings.Cut(advisories, ",\n")
+	first, second := first+"]", "["+rest
+	const next = `<https://api.github.com/repositories/1/security-advisories?after=x>; rel="next"`
+	later := func(req *http.Request) bool { return req.URL.Query().Has("after") }
+	for _, tc := range []struct {
+		name          string
+		reply         func(*http.Request) *http.Response
+		state, reason string
+		cause         string
+		requests      int
+		advisories    int
+	}{
+		{"answered", func(*http.Request) *http.Response { return reply(200, advisories) }, "done", Checked, "", 1, 19},
+		{"no advisories", func(*http.Request) *http.Response { return reply(200, "[]") }, "done", Checked, "", 1, 0},
+		{"second page", func(req *http.Request) *http.Response {
+			if later(req) {
+				return reply(200, second)
+			}
+			return reply(200, first, "Link", next)
+		}, "done", Checked, "", 2, 19},
+		{"second page fails", func(req *http.Request) *http.Response {
+			if later(req) {
+				return reply(500, "")
+			}
+			return reply(200, first, "Link", next)
+		}, Failed, Failed, "HTTP 500", 4, 0},
+		{"next page elsewhere", func(*http.Request) *http.Response {
+			return reply(200, first, "Link", `<https://example.com/x>; rel="next"`)
+		}, Failed, Failed, "unrecognized response", 1, 0},
+		{"endless pages", func(*http.Request) *http.Response { return reply(200, "[]", "Link", next) },
+			Failed, Failed, "too many pages", 10, 0},
+		{"renamed", func(req *http.Request) *http.Response {
+			if strings.HasPrefix(req.URL.Path, "/repos/") {
+				return reply(301, "", "Location", "https://api.github.com/repositories/1/security-advisories?state=published")
+			}
+			return reply(200, advisories)
+		}, "done", Checked, "", 2, 19},
+		{"redirect elsewhere", func(*http.Request) *http.Response { return reply(301, "", "Location", "https://example.com/") },
+			Failed, Failed, "unexpected redirect", 1, 0},
+		{"redirect loop", func(*http.Request) *http.Response {
+			return reply(301, "", "Location", "https://api.github.com/repositories/1/security-advisories")
+		}, Failed, Failed, "unexpected redirect", 3, 0},
+		{"missing", func(*http.Request) *http.Response { return reply(404, "") }, "partial", RepositoryNotFound, "", 1, 0},
+		{"no access", func(*http.Request) *http.Response { return reply(403, "") }, "partial", NoAccess, "HTTP 403", 1, 0},
+		{"bad token", func(*http.Request) *http.Response { return reply(401, "") }, "partial", NoAccess, "HTTP 401", 1, 0},
+		{"limit used up", func(*http.Request) *http.Response { return reply(403, "", "X-RateLimit-Remaining", "0") },
+			RateLimited, RateLimited, "", 1, 0},
+		{"retry later", func(*http.Request) *http.Response { return reply(403, "", "Retry-After", "60") },
+			RateLimited, RateLimited, "", 1, 0},
+		{"broken", func(*http.Request) *http.Response { return reply(200, `{"message":"x"}`) },
+			Failed, Failed, "unrecognized response", 1, 0},
+		{"no list", func(*http.Request) *http.Response { return reply(200, `null`) }, Failed, Failed, "unrecognized response", 1, 0},
+		{"timeouts", func(*http.Request) *http.Response { return nil }, Failed, Failed, "request failed", 3, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &stub{reply: tc.reply}
+			saved := Fetch(context.Background(), options(s), one("urllib3"), nil)
+			p := saved.Packages[0]
+			if saved.State(false) != tc.state || p.State != tc.reason || p.Cause != tc.cause || len(s.requests) != tc.requests ||
+				len(saved.Repositories[0].Advisories) != tc.advisories {
+				t.Fatalf("state %s, package %+v, %d requests, %d advisories", saved.State(false), p, len(s.requests), len(saved.Repositories[0].Advisories))
+			}
+			roundTrip(t, saved)
+		})
+	}
+}
+
+func roundTrip(t *testing.T, saved Saved) {
+	t.Helper()
+	data, err := saved.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(data); err != nil {
+		t.Fatalf("%v: %s", err, data)
+	}
+}
+
+func TestRunState(t *testing.T) {
+	packages := func(states ...string) Saved {
+		var s Saved
+		for _, state := range states {
+			s.Packages = append(s.Packages, Package{State: state})
+		}
+		return s
+	}
+	gap, private := packages(Checked), packages(Checked)
+	gap.Gaps, private.NotPublic = []Gap{{}}, []Private{{}}
+	for _, tc := range []struct {
+		saved     Saved
+		undecided bool
+		want      string
+	}{
+		{packages(), false, "done"}, {packages(Checked), false, "done"}, {packages(Checked), true, "partial"},
+		{gap, false, "partial"}, {private, false, "partial"}, {packages(NoRepository), false, "partial"},
+		{packages(Checked, Failed), false, "partial"}, {packages(NoRepository, Failed), false, Failed},
+		{packages(Checked, Failed, RateLimited), false, RateLimited}, {packages(Failed, RateLimited, Offline), false, Offline},
+	} {
+		if got := tc.saved.State(tc.undecided); got != tc.want {
+			t.Errorf("%+v: %s, want %s", tc.saved, got, tc.want)
+		}
+	}
+}
+
+// The first answer that reports a used-up limit ends the requests, direct packages come first, and a
+// later run goes on from the cache.
+func TestRateLimitAndCache(t *testing.T) {
+	var installed []Installed
+	for i := range 40 {
+		installed = append(installed, Installed{Ecosystem: "python", Name: fmt.Sprintf("p%02d", i), Version: "1.0.0", Public: true, Direct: i >= 30})
+	}
+	allowed := 20
+	s := &stub{}
+	s.reply = func(*http.Request) *http.Response {
+		if len(s.requests) > allowed {
+			return reply(403, "", "X-RateLimit-Remaining", "0")
+		}
+		return reply(200, "[]")
+	}
+	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := options(s)
+	o.Store = store
+	checked := func(saved Saved) (names []string) {
+		for _, p := range saved.Packages {
+			if p.State == Checked {
+				names = append(names, p.Name)
+			}
+		}
+		return names
+	}
+
+	saved := Fetch(context.Background(), o, installed, nil)
+	done := checked(saved)
+	if saved.State(false) != RateLimited || len(done) != 20 || len(s.requests) > 20+workers {
+		t.Fatalf("%s, %d checked, %d requests", saved.State(false), len(done), len(s.requests))
+	}
+	for _, in := range installed[30:] {
+		if !slices.Contains(done, in.Name) {
+			t.Errorf("the direct package %s was not asked first", in.Name)
+		}
+	}
+
+	s.requests, allowed = nil, 100
+	if saved = Fetch(context.Background(), o, installed, nil); saved.State(false) != "done" || len(s.requests) != 20 {
+		t.Fatalf("second run: %s, %d requests", saved.State(false), len(s.requests))
+	}
+	s.requests, o.Offline = nil, true
+	if saved = Fetch(context.Background(), o, append(installed, one("new")...), nil); saved.State(false) != Offline ||
+		len(checked(saved)) != 40 || len(s.requests) != 0 {
+		t.Fatalf("offline: %s, %d checked, %d requests", saved.State(false), len(checked(saved)), len(s.requests))
+	}
+}
+
+func TestTimeLimit(t *testing.T) {
+	now := started
+	s := &stub{reply: func(*http.Request) *http.Response { now = now.Add(2 * time.Minute); return reply(500, "") }}
+	o := options(s)
+	o.Now = func() time.Time { return now }
+	saved := Fetch(context.Background(), o, one("urllib3"), nil)
+	if p := saved.Packages[0]; p.State != Failed || p.Cause != timeLimit || len(s.requests) != 2 {
+		t.Fatalf("%+v after %d requests", p, len(s.requests))
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if p := Fetch(canceled, options(s), one("urllib3"), nil).Packages[0]; p.State != Failed || p.Cause != "canceled" {
+		t.Fatalf("canceled: %+v", p)
+	}
+}
+
+// The token goes to the GitHub API only, and an answer that holds it is not kept.
+func TestToken(t *testing.T) {
+	const token = "made_up_token"
+	s := &stub{reply: func(req *http.Request) *http.Response {
+		if req.URL.Host == "registry.npmjs.org" {
+			return reply(200, `{"name":"undici","repository":{"url":"git+https://github.com/nodejs/undici.git"}}`)
+		}
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","summary":"made\u005fup_token"}]`)
+	}}
+	dir := t.TempDir()
+	store, err := cachedir.Open(dir, func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour, cachedir.Repository: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := options(s)
+	o.Token, o.Store = token, store
+	saved := Fetch(context.Background(), o, []Installed{{Ecosystem: "yarn", Name: "undici", Version: "8.0.0", Public: true}}, nil)
+	if p := saved.Packages[0]; p.State != Failed || p.Ecosystem != "npm" || !saved.Keyed {
+		t.Fatalf("%+v", p)
+	}
+	for _, req := range s.requests {
+		if sent := req.Header.Get("Authorization") != ""; sent != (req.URL.Host == "api.github.com") {
+			t.Errorf("%s: token sent %v", req.URL.Host, sent)
+		}
+		if strings.Contains(req.URL.String(), token) {
+			t.Error("the token is in an address")
+		}
+	}
+	entries := 0
+	err = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		entries++
+		data, err := os.ReadFile(path)
+		if strings.Contains(string(data), "up_token") {
+			return errors.New("the cache holds the token")
+		}
+		return err
+	})
+	if err != nil || entries != 1 {
+		t.Fatalf("%v, %d cache entries", err, entries)
+	}
+}
+
+func TestSavedText(t *testing.T) {
+	s := &stub{reply: func(*http.Request) *http.Response {
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","cve_id":"no","severity":"HIGH","html_url":"https://example.com",
+			"summary":"see /Users/someone/x\u202e","published_at":"2026-12-15T08:04:26+01:00","cwe_ids":["CWE-1","x"],
+			"cvss_severities":{"cvss_v3":{"score":5,"vector_string":"CVSS:3.1/AV:N"},"cvss_v4":{"score":8.2,"vector_string":"CVSS:4.0/AV:N"}},
+			"vulnerabilities":[{"package":{"ecosystem":"pip","name":"pkg"},"vulnerable_version_range":"<1.0.0\r\n>=2.0.0,\t<2.1.0","patched_versions":"`+strings.Repeat("1.0.0,", 200)+`"},
+			{"package":{"ecosystem":"pip","name":"other"},"vulnerable_version_range":"*"}]},
+			{"ghsa_id":"GHSA-3333-3333-3333","state":"published","vulnerabilities":[{"package":{"ecosystem":"pip","name":"other"},"vulnerable_version_range":"*"}]},
+			{"ghsa_id":"GHSA-4444-4444-4444","state":"published","vulnerabilities":[]},
+			{"ghsa_id":"GHSA-5555-5555-5555","state":"published","withdrawn_at":"2026-12-15T08:04:26Z","vulnerabilities":[]}]`)
+	}}
+	saved := Fetch(context.Background(), options(s), one("pkg"), nil)
+	roundTrip(t, saved)
+	got := saved.Repositories[0].Advisories
+	if len(got) != 2 || got[0].ID != "GHSA-2222-2222-2222" || got[1].ID != "GHSA-4444-4444-4444" || len(got[0].Entries) != 1 {
+		t.Fatalf("%+v", got)
+	}
+	a, e := got[0], got[0].Entries[0]
+	if a.CVE != "" || a.Severity != "high" || a.URL != "https://github.com/python/pkg/security/advisories/"+a.ID || a.CVSS.Score != 8.2 ||
+		len(a.CWE) != 1 || strings.Contains(a.Title, "/Users") || strings.Contains(a.Title, "\u202e") || a.Published != "2026-12-15T07:04:26Z" ||
+		e.Range != "<1.0.0;>=2.0.0, <2.1.0" || e.Patched != tooLong {
+		t.Fatalf("%+v", a)
+	}
+	line, _ := Match("python", "pkg", got[0].Entries)
+	if line.State("0.9.0") != Affected || line.State("2.0.5") != Affected || line.Fix("0.9.0") != "" {
+		t.Error("the cleaned text reads differently")
+	}
+	if line, named := Match("python", "pkg", got[1].Entries); !named || line.State("1.0.0") != Undecided {
+		t.Error("an advisory without entries is not undecided")
+	}
+
+	data, _ := saved.Encode()
+	for name, change := range map[string][2]string{
+		"unknown field":   {`"keyed":false`, `"keyed":false,"x":1`},
+		"other link":      {"https://github.com/python/pkg/security", "https://example.com/python/pkg/security"},
+		"not asked":       {`"repositories":["python/pkg"]`, `"repositories":["python/other"]`},
+		"state":           {`"state":"checked","fetched_at"`, `"state":"rate_limited","fetched_at"`},
+		"path":            {`"name":"pkg","repositories"`, `"name":"/Users/someone","repositories"`},
+		"repository name": {`"name":"python/pkg"`, `"name":"python/.."`},
+		"space":           {`"keyed":false`, `"keyed": false`},
+	} {
+		changed := strings.Replace(string(data), change[0], change[1], 1)
+		if _, err := Load([]byte(changed)); changed == string(data) || err == nil {
+			t.Errorf("%s: a changed file is accepted", name)
+		}
+	}
+}

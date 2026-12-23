@@ -50,9 +50,14 @@ const (
 	versionLimit = 200
 )
 
-// Match reads the entries of one advisory for a package. It returns false when none names it.
+// Match reads the entries of one advisory for a package of its repository. It returns false when
+// they name other packages only. An advisory without entries settles nothing.
 func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 	l := Line{ecosystem: ecosystem, order: orderOf(ecosystem)}
+	if len(entries) == 0 {
+		l.parts = []part{{state: Undecided}}
+		return l, true
+	}
 	named := entriesFor(ecosystem, name, entries)
 	if len(named) == 0 {
 		return l, false
@@ -93,7 +98,7 @@ type namedEntry struct {
 }
 
 // entriesFor selects the entries that name a package. A near miss counts only without an exact
-// entry: another or no ecosystem, a trailing slash, an owner prefix or a .js suffix.
+// entry: another or no ecosystem, a trailing slash, an owner prefix, a .js suffix or no name at all.
 func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 	want, feed := normalName(ecosystem, name), feedName(ecosystem)
 	if want == "" {
@@ -108,6 +113,10 @@ func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 		written := strings.TrimSpace(e.Package)
 		if kind == feed && normalName(ecosystem, written) == want {
 			exact = append(exact, namedEntry{e, false})
+			continue
+		}
+		if written == "" {
+			near = append(near, namedEntry{e, true})
 			continue
 		}
 		written = strings.TrimSuffix(written, "/")

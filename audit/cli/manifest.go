@@ -67,6 +67,8 @@ type manifest struct {
 	// ingest_raw or enrich. Fresh runs and external ingests omit it.
 	LifecycleReplayedBy string      `json:"lifecycle_replayed_by,omitempty"`
 	PlatformEvidence    *model.File `json:"platform_evidence,omitempty"`
+	// PublisherAdvisories is what audit run --publisher-advisories asked and got.
+	PublisherAdvisories *model.File `json:"publisher_advisories,omitempty"`
 	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the

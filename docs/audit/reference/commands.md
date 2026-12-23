@@ -32,6 +32,7 @@ the original evidence must stay unchanged.
 |---|---|
 | Advisory lookups | [`--sources`, `--offline`, `--max-age`, `--cache-dir`, `--no-cache`](../advisory-sources.md). Native tools can still contact registries during a live run. |
 | Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. |
+| Publisher advisories | `--publisher-advisories` in a live run or external ingest. It is not finished: the answers are only saved in [`raw/publisher-advisories.json`](manifest.md#publisher-advisories). |
 | Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm, pnpm and Yarn reference scan. |
 | Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm, pnpm and Yarn in a live run or external ingest. |
 | Observed runtimes | [`--runtime-evidence` and `--php-runtime-evidence`](../how-it-works.md#runtime-lifecycle) for measured releases. |

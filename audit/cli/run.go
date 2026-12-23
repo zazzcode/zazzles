@@ -24,6 +24,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options.bind(fs, ".")
 	var detail enrichmentFlags
 	detail.bind(fs)
+	detail.bindPublisher(fs)
 	var packageFreshness freshnessFlags
 	packageFreshness.bind(fs)
 	var members []string
@@ -138,6 +139,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
+	if err := b.capturePublisherAdvisories(f, detail, env, rc, stderr); err != nil {
+		return operational(stderr, err)
+	}
 	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)

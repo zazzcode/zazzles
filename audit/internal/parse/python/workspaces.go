@@ -37,6 +37,22 @@ func WorkspaceDeclarations(lock, root []byte) []string {
 	return sorted[:min(len(sorted), 128)]
 }
 
+// OwnProjects returns name@version of the projects a lockfile installs from the checkout itself, as
+// uv.lock lists the root and its workspace members.
+func OwnProjects(data []byte) map[string]bool {
+	var lock lockInput
+	own := map[string]bool{}
+	if toml.Unmarshal(data, &lock) != nil {
+		return own
+	}
+	for _, entry := range append(lock.Package, lock.Packages...) {
+		if workspaceLocation(entry) != "" {
+			own[model.PythonPackage(entry.Name)+"@"+entry.Version] = true
+		}
+	}
+	return own
+}
+
 func workspaceLocation(entry lockEntry) string {
 	if entry.Source == nil {
 		return ""

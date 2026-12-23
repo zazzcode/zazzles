@@ -78,7 +78,7 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 		return cmp.Or(cmp.Compare(a.Project, b.Project), cmp.Compare(a.Ecosystem, b.Ecosystem), cmp.Compare(a.Source, b.Source), cmp.Compare(a.Scope, b.Scope))
 	})
 	for _, in := range inputs {
-		packages, gaps, err := inventory(in, scope)
+		packages, gaps, err := Inventory(in, scope)
 		components := sourceComponents(in, scope)
 		status := "captured"
 		if err != nil || len(in.Data) == 0 {
@@ -200,7 +200,8 @@ func sourceComponents(in Input, scope string) []maybe {
 	return out
 }
 
-func inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {
+// Inventory lists the registry packages of one saved input, and the reasons why it can miss some.
+func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {
 	if len(in.Data) == 0 {
 		return nil, nil, nil
 	}

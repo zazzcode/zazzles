@@ -2,7 +2,7 @@
 
 [Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
 
-[Run manifest schema](#run-manifest-schema) · [Layout and saved inputs](#layout-and-saved-inputs) · [Replay inputs](#replay-inputs) · [Runtime capture](#runtime-capture) · [Digest availability](#digest-availability) · [Comparison context](#comparison-context)
+[Run manifest schema](#run-manifest-schema) · [Layout and saved inputs](#layout-and-saved-inputs) · [Replay inputs](#replay-inputs) · [Runtime capture](#runtime-capture) · [Digest availability](#digest-availability) · [Comparison context](#comparison-context) · [Publisher advisories](#publisher-advisories)
 
 ## Run manifest schema
 
@@ -97,6 +97,23 @@ member's `package.json` declares that the lock's root entry lacks. A project's
 lacks. For a Yarn project it lists the declarations no `yarn.lock` entry resolves, computed from
 the saved lockfile and `yarn_declarations`. Neither records file content.
 
+## Publisher advisories
+
+`publisher_advisories` is present only on a run or external ingest given `--publisher-advisories`. It
+records the path `raw/publisher-advisories.json` and its SHA-256. That file holds what Audit asked
+and got; no finding is made from it yet.
+
+| Field | Meaning |
+| --- | --- |
+| `keyed` | Whether requests to GitHub carried `ZAZZLES_AUDIT_GITHUB_TOKEN`. The token is never saved |
+| `packages[]` | Each public package with the `repositories` asked and its `state`: `checked`, or the reason why not, with a short `cause` for a failure |
+| `repositories[]` | Each repository with `state`, `fetched_at` and the published advisories that concern the installed packages, with ranges and fixes as the publisher wrote them |
+| `not_public[]` | Installed versions not proven to come from a public registry. No request was made for them |
+| `gaps[]` | Projects that were not audited, or whose lockfile holds entries that are not listed |
+
+Without the token GitHub answers 60 requests an hour. Give a token without any permission. Audit
+sends it to `api.github.com` only, and does not read `GITHUB_TOKEN` or `GH_TOKEN`.
+
 ## Timings and cache
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
@@ -108,7 +125,7 @@ replay writes its own `timings` and omits `cache`, because it consults no source
 | `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
 | `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
 | `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
-| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher` and `repository`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
 
 ## Project passes and raw evidence
 

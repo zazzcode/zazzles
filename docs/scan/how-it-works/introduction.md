@@ -81,11 +81,11 @@ There are three weaknesses: the SQL text in `/shop/orders`, and a command and a 
 
 | Step | What this build does |
 |---|---|
-| Entries | It finds `GET /shop/orders`, `GET /shop/items` and `GET /health`, with the prefix of the mounted group. No code of the project calls `audit`, so `audit` is an entry of its own, of the kind `function`, with the gap `function_origin_unread` |
-| Records | It records the SQL query under `GET /shop/orders`, and the command and the file path under `function audit (audit.js:3)` |
+| Entries | It finds `GET /shop/orders`, `GET /shop/items` and `GET /health`, with the prefix of the mounted group, and `USE /shop` for the mounted router itself (gap `router_container`). No code of the project calls `audit`, so `audit` is an entry of its own, of the kind `function`, with the gap `function_origin_unread` |
+| Records | It records the SQL query under `GET /shop/orders`, and the command and the file path under `function audit (audit.js:4)` |
 | Result without a model | The query is a **Poor practice**: SQL text built from a request value is a weak construction by itself. The two records in `audit` stay in **Review** |
 | Questions to a model | For the query: what can the request change in this statement? For `audit`: is the operation unsafe, and [who can set the values](following-values.md#who-can-set-the-values-of-a-function) that it receives? |
-| Result with a model | An answer that the request changes the statement makes the query a **Confirmed vulnerability**. The two records in `audit` are never Protected, because how `audit` is called was not read. In JavaScript they also stay in Review after an unsafe answer today ([why](other-entries.md#limits-and-nuances)) |
+| Result with a model | An answer that the request changes the statement makes the query a **Confirmed vulnerability**. The two records in `audit` are never Protected, because how `audit` is called was not read. In JavaScript they also stay in Review after an unsafe answer ([known limit](other-entries.md#review-in-javascript-functions)) |
 | Hand-over | `findings.json` holds the line `shop.use(audit)`, tied to the two routes of `shop` and not to `/health`. No page of the report shows it yet, and it changes no result |
 
 **Planned, not in this build:** the decision model says for which routes a function such as `audit` runs, and the report shows `audit` once,

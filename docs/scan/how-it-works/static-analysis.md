@@ -3,7 +3,8 @@
 [How Code Scan works](../how-it-works.md) · [Introduction](introduction.md) · Next: [Entries](entries.md)
 
 Static analysis means that the scanner reads your source and never runs it. This page shows the parts of that analysis, what each part
-proves and where it stops. It then shows how the scanner works without a list of languages, frameworks and database drivers.
+proves and where it stops. It then shows how the scanner finds routes and SQL
+without needing the name of the framework or the database driver, and what it still knows by name.
 
 ## The parts
 
@@ -38,9 +39,15 @@ direction, not the state of every check ([where it stands](../../technical-appro
 | The forms in which it writes a route or hands a function over | The questions to the model and the rules for a result |
 | Known libraries and frameworks, where they add precision | The reports |
 
-**Why there is no code for each framework or driver.** Each such reader has to follow the methods, options and versions of its library, and
-the next library is missing again. Readers for some frameworks exist, for example Express, Next.js, Flask and Symfony. They add what the form
-cannot show, such as a login before the route.
+**What is general today.** Routes and hand-overs are found by the form of the code, in JavaScript, TypeScript, Python and PHP. SQL is recognized
+by its text, whatever the driver.
+
+**What still comes from a list.** Each language needs a reader of its own. Most other dangerous operations and many request inputs and
+protections are recognized by a known library, framework or name, so code that uses another one can give no record.
+
+**Why the name is not the starting point.** A reader for one framework has to follow its methods, options and versions, and the next framework
+is missing again. Readers for some frameworks exist, for example Express, Next.js, Flask and Symfony. They add what the form cannot show, such
+as a login before the route.
 
 <a id="the-same-shop-without-a-known-name"></a>
 
@@ -70,12 +77,13 @@ A scan of both versions without a model gives:
 | | Express and `mysql2` | `housemade` and `housemade-store` |
 |---|---|---|
 | Routes | `GET /shop/orders`, `GET /shop/items`, `GET /health` | The same three, each with the gap `framework_unknown` |
+| Mounted router | `USE /shop`, an entry with the gap `router_container` | No entry |
 | SQL query | Poor practice under `GET /shop/orders` | The same |
-| Command and file path in `audit` | Review, under `function audit (audit.js:3)` | The same |
+| Command and file path in `audit` | Review, under `function audit (audit.js:4)` | The same |
 | Hand-over `shop.use(audit)` | Saved, tied to the two routes of `shop` | The same |
 | Code of `audit` beside the SQL query | In the record: the Express reader knows that `audit` stands before the handler | Not in the record |
 
-The last row and the gap show **what the name adds**. The price of the unknown framework is that no record of these routes can be Protected,
+The last row, the mounted router and the gap show **what the name adds**. The price of the unknown framework is that no record of these routes can be Protected,
 because the code before the handler was not read. An unsafe answer of the model can still make a Confirmed vulnerability.
 
 The driver makes no difference here. `db.query` of `mysql2` and `db.run` of `housemade-store` are recorded by the same rule: an argument is SQL
@@ -92,11 +100,11 @@ each brings its data in its own form. It should not need to know the library tha
 | Kind | Example | Entry with a known library | Entry with any other library |
 |---|---|---|---|
 | HTTP | `shop.get('/orders', list)` | `GET /shop/orders` | The same route, with the gap `framework_unknown` |
-| GraphQL | `{ Query: { files: (parent, args) => ... } }` | `Query.files`, for Apollo Server | `function files (server.js:7)` |
-| gRPC | `{ List: (call, done) => ... }` | `files.Files/List`, for `@grpc/grpc-js` | `function Files.List (service.py:10)` |
-| Queue | `bus.subscribe('resize', resize)` | There is no kind for messages | `function resize (worker.js:8)` |
+| GraphQL | A resolver `files` | `Query.files`, for Apollo Server | `function Query.files` |
+| gRPC | A method `List` | `files.Files/List`, for `@grpc/grpc-js` | `function Files.List` |
+| Queue | A handler `resize` | There is no kind for messages | `function resize` |
 
-An entry of the kind `function` has the gap `function_origin_unread`. The dangerous call inside is recorded in each case. What is missing is the
+The code of the last three rows is in [other entries](other-entries.md#graphql). An entry of the kind `function` has the gap `function_origin_unread`. The dangerous call inside is recorded in each case. What is missing is the
 name in the schema and which argument is data from outside, so each parameter counts as such ([other entries](other-entries.md)). One rule for
 each kind and every library is planned ([issue 339](https://github.com/zazzcode/zazzles/issues/339)). How middleware of each kind is found is in
 [middleware and shared code](middleware-and-shared-code.md#one-example-for-each-kind-of-entry).

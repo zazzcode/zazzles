@@ -60,7 +60,7 @@ does not try to prove in its own code that a value is safe. That is the model's 
 | Page | What it answers |
 |---|---|
 | [Introduction](how-it-works/introduction.md) | What the parts are, what is new about asking a decision model, what it brings and what it costs. One small shop as the example |
-| [Static analysis](how-it-works/static-analysis.md) | What the scanner proves from the code, and why it needs no list of languages, frameworks and database drivers |
+| [Static analysis](how-it-works/static-analysis.md) | What the scanner proves from the code, how it finds routes and SQL without the name of the framework or the driver, and what still comes from a list |
 | [Entries: routes and frameworks](how-it-works/entries.md) | How a route is found, with an example for each web framework and for one that nobody knows |
 | [Other entries](how-it-works/other-entries.md) | GraphQL, gRPC, messages, jobs, tools for AI models, and the function that nobody calls |
 | [Middleware and shared code](how-it-works/middleware-and-shared-code.md) | Functions that are handed to the server once and run for many routes |

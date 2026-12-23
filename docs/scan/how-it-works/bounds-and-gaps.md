@@ -64,7 +64,7 @@ nothing was found, not that the application is safe ([coverage boundaries](../de
 members, 8 factory levels and 10,000 steps per module.
 
 **PHP.** Helper calls are followed to depth 4 and 256 calls per entry, includes to depth 8. A source file
-can have 2 MiB and a value 64 paths. [Limits for Symfony](../symfony-support.md#bounds) A function without a route follows 24 helpers, and all such functions of a scan share 2,000 steps
+can have 2 MiB and a value 64 paths. [Limits for Symfony](../symfony-support.md#bounds). A function without a route follows 24 helpers, and all such functions of a scan share 2,000 steps
 ([functions without a route](../php-support.md#functions-without-a-route)).
 
 <a id="slow-code"></a>

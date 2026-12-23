@@ -13,19 +13,34 @@ weakness inside it reaches every route without any of them showing it.
 
 **Middleware, in this build:**
 
-1. A dangerous call inside middleware is found, because the project does not call the function. It stands under an entry of the kind `function`
-   ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)), not on the routes that it runs for.
+1. A dangerous call inside middleware is found. Where it stands depends on how the function is handed over (the table below).
 2. The line that hands the function over is recorded from the form of the code, with no list of frameworks.
 
-What is recorded about such a line:
+<a id="where-a-weakness-in-middleware-stands"></a>
+
+`audit` is a function with a dangerous call, and `show` is the handler of the route:
+
+| How `audit` is handed over | Where its weakness stands | Row for the line in `findings.json` |
+|---|---|---|
+| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes |
+| In the route's own call, `app.get('/a', audit, show)`, in JavaScript and TypeScript | `GET /a`: a second entry with the name of the route, beside the one of `show` | No |
+| With a path in Express, `app.use('/shop', audit)` | `USE /shop`, an entry of its own | No |
+| The same line in an unknown framework | `function audit` | Yes |
+| Next.js `middleware.ts` | `function middleware` | Yes, tied to the routes that its matcher covers |
+
+In the second and third form the scan reads `audit` as a handler. A function that is read as a handler gets no row, also not for another line
+that hands it over. A login check without a dangerous call in the same place, `app.get('/a', check, show)`, does get its row.
+
+Python has the first form only: also `app.get('/a', audit, show)` gives `function audit`. In PHP the first function in the call of a route is
+read as its handler, so there `audit` stands under `GET /a` and `show` under `function show`.
+
+What is recorded about a line that has a row:
 
 - **It saves the hand-overs that the code proves, and nothing else.** A function named in a route's own registration is tied to that
   route. A function handed to the same object that routes are registered on is tied to that object and its routes. Each row is saved
   in `findings.json` under `shared_code.registrations` ([JSON reference](../findings-schema.md#registered-functions)).
 - **It shows them nowhere yet and changes no result.** No page, text export, SARIF result or Agent packet shows a row, and no row
   changes the status of a finding. A judged scan asks the decision model nothing about them.
-- **It keeps a longer list in memory for a later step.** That list also holds lines that the saved file only counts. It is not saved, shown or
-  sent to the model.
 
 ### One middleware function with two weaknesses
 
@@ -35,12 +50,12 @@ the request too. A scan of this build gives:
 
 | What | Where it stands |
 |---|---|
-| The command, line 4 of `audit.js` | Under `function audit (audit.js:3)`, a record of its own in Review |
-| The file path, line 5 of `audit.js` | Under the same entry, a second record in Review |
+| The command, line 5 of `audit.js` | Under `function audit (audit.js:4)`, a record of its own in Review |
+| The file path, line 6 of `audit.js` | Under the same entry, a second record in Review |
 | The line `shop.use(audit)` | In `findings.json` only: tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
 | The summary on the terminal | "middleware not listed" |
 
-The result is the same when the framework is one that the scanner does not know
+The lines are counted with the comment `// audit.js` as line 1. The result is the same when the framework is one that the scanner does not know
 ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
 
 **A tie is not a call.** It says that `audit` is registered beside these routes, not that it runs for them.
@@ -84,16 +99,16 @@ So the weakness is found for each kind. Which entries stand behind it is known f
 - **A weakness in middleware does not disappear** because no route calls the function.
 - **The form is enough.** A name as a value, the result of a factory, an inline function and a full name in a text are read, whatever the
   framework is called.
-- **Express and Next.js give the order too.** For these the saved row can say that a function runs before the handler: middleware that the
-  Express access evidence records, and a Next.js `middleware.ts` for the routes that its matcher covers.
+- **For some middleware the row says that it runs before the handler** (`placement`): a Next.js `middleware.ts`, and in Express a function that
+  is recorded as an access check, such as a login that can stop the request. `audit` is no such check, so its row has none.
 - **A record on an Express route shows the code of the middleware before it,** so the model sees a check there.
 
 ## Limits and nuances
 
-- **Middleware is not on the routes that it runs for.** A clean route can still have a weakness in its middleware. Look at the entries of the
-  kind `function` too.
-- **In JavaScript and TypeScript such a record often stays in Review,** also after an unsafe answer
-  ([other entries](other-entries.md#limits-and-nuances)).
+- **Middleware that is handed over with no path is not on the routes that it runs for.** A clean route can still have a weakness in its
+  middleware. Look at the entries of the kind `function`, and in Express at `USE`, too.
+- **In JavaScript and TypeScript most records under `function audit` stay in Review** ([known
+  limit](other-entries.md#review-in-javascript-functions)).
 - **One function with several weaknesses is several records** under its entry today.
 - **A list in the settings ties nothing,** such as the `MIDDLEWARE` texts of Django ([supported
   scenarios, row 7](../detection-capabilities.md#supported-scenarios)).
@@ -108,8 +123,8 @@ What is saved differs by language. In each one a row is a fact: it is found by t
 
 - **A name as a value**, `app.use(requireLogin)` or `router.get('/a', check, show)`, and a class or
   function named in a decorator, `@UseGuards(AuthGuard)` on a handler or on its class.
-- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is the
-  function that `isAuthorized` returns.
+- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is the factory
+  `isAuthorized` that the line calls, not the function that it returns.
 - **An inline function**, `app.use((req, res, next) => { ... })`.
 
 A row is tied to the entries that have the line as their own, such as the route of
@@ -140,7 +155,8 @@ file and line. The report names its code `function returned by isAuthorized`.
   nearest one upward, so `@login_required` written above `@app.route('/x')` wraps the function after
   it was registered and does not run for `/x`: it gets no tie by its own line. It can still be a row
   without a tie, or tied through its object.
-- **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`.
+- **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`, and its definition is the
+  factory `require_role`.
 - **An inline `lambda`**, `bus.use(lambda req: req)`.
 - **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
   `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
@@ -156,7 +172,7 @@ in `Flask(__name__)`, is no such value.
 
 - **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
   `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes.
-- **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`.
+- **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`, and its definition is the factory `limit`.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
   or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is

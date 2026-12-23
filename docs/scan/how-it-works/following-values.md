@@ -75,8 +75,7 @@ page keeps its result whoever calls it ([saved fields](../findings-schema.md#a-f
 ## Limits and nuances
 
 - **How far:** the numbers for each language are in [bounds and gaps](bounds-and-gaps.md#limits-by-language).
-- **The table of answers above is the general rule.** In JavaScript and TypeScript an unsafe call in a function that nobody calls often stays in
-  Review for another reason ([other entries](other-entries.md#limits-and-nuances)).
+- **The table of answers above has an exception in JavaScript and TypeScript** ([known limit](other-entries.md#review-in-javascript-functions)).
 - **Words for a call are a list for now.** Asking the model what an unread call does is planned
   ([issue 329](https://github.com/zazzcode/zazzles/issues/329)).
 

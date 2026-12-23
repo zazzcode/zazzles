@@ -1,0 +1,26 @@
+{
+  "tool": "CodeQL",
+  "version": "2.27.7",
+  "rules": "GitHubSecurityLab/CodeQL-Community-Packs at 7e4deb801728aa1e22ff411811640e1f610d86da: configs/synthetics.yml, and the audit suite of each language (pack 0.9.2)",
+  "options": "local threat model; synthetics.yml leaves out test folders; run on GitHub in https://github.com/zazzcode/codeql-capital",
+  "date": "2026-12-22",
+  "target_revision": "70c0bfd93d83b266f8e85fb7b21509718b657ac0",
+  "results": 100,
+  "distinct_locations": 95,
+  "results_sha256": "f7791776770e6c7851bbdf8aa0df765c3c30a886031e053bcb9e5431b5f041c8",
+  "raw_results_sha256": "0373a738721bdc4a964ddcd13c4ecb8c3f7100a1406d52b7f0b3b640e7432dc8",
+  "by_rule": {
+    "py/untrusted-data-to-external-api": 45,
+    "js/untrusted-data-to-external-api-more-sources": 32,
+    "js/hardcoded-credentials": 6,
+    "js/untrusted-data-to-external-api": 6,
+    "py/hardcoded-credentials": 5,
+    "githubsecuritylab/audit/command-line-injection": 1,
+    "javascript/ssrf": 1,
+    "js/remote-property-injection-more-sources": 1,
+    "js/request-forgery": 1,
+    "py/command-line-injection": 1,
+    "py/possible-timing-attack-sensitive-info": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only. Raw SARIF is under <TEST_FINDINGS>/capital/codeql-20261222-2-tuned/ and codeql-20261222-3-audit/."
+}

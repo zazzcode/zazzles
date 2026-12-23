@@ -93,9 +93,10 @@ The tools also work independently.
 - [Technical approach](technical-approach.md) explains why Code Scan combines static analysis with a
   decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
   it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
-- [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer against
-  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-03. The
-  [Semgrep CE cheat sheet](../.zazz/evaluation/semgrep-ce-cheat-sheet.md) explains how to run a local comparison.
+- [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL against
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-22. To run the others
+  yourself: [Semgrep CE](../.zazz/evaluation/semgrep-ce-cheat-sheet.md),
+  [Bearer](../.zazz/evaluation/bearer-cheat-sheet.md), [OpenGrep](../.zazz/evaluation/opengrep-cheat-sheet.md).
 
 ## Contribute
 

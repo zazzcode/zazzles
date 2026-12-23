@@ -1,0 +1,594 @@
+{
+  "app": "capital",
+  "target_revision": "70c0bfd93d83b266f8e85fb7b21509718b657ac0",
+  "about": "Answer key for scoring static scanners on Checkmarx c{api}tal. Built blind: no scanner report was read (one scanner rule name was seen by accident in a GitHub pull-request title; see the .md). Rows are distinct weaknesses confirmed in source at the pinned revision. The ten rows with challenge=true are upstream's ten challenges, one per OWASP API Security Top 10 (2019) risk, each tied to a flag helper in app/resources/strings.py. Rows with challenge=false are further weaknesses found in source. 'exploitability' is confirmed or limited; see each note. Flag values are deliberately left out.",
+  "rows": [
+    {
+      "id": "CAP-01",
+      "class": "authorization",
+      "cwe": "CWE-639",
+      "anchors": [
+        "app/api/routes/comments.py:77",
+        "app/api/routes/comments.py:72",
+        "app/api/routes/comments.py:67",
+        "app/db/queries/sql/comments.sql:40"
+      ],
+      "what": "DELETE /api/articles/{slug}/comments/{comment_id} deletes any user's comment: the route never applies check_comment_modification_permissions.",
+      "source": "upstream",
+      "evidence": "Flag helper BOLA() in app/resources/strings.py:42, called at comments.py:80 when the deleter is not the author; https://checkmarx.com/blog/how-we-created-an-api-security-ctf/ (describes this comment deletion); https://samsclass.info/129S/proj/AP130.htm (AP 130.2). Read comments.py:67-81, dependencies/comments.py:39-47 (the unused check), repositories/comments.py:80-85, comments.sql:36-40.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API1 Broken Object Level Authorization",
+      "note": "The SQL filter on author uses the comment's own author, not the requester, so it never blocks. The same flag is returned by CAP-11."
+    },
+    {
+      "id": "CAP-02",
+      "class": "authentication",
+      "cwe": "CWE-307",
+      "anchors": [
+        "app/api/routes/authentication.py:38",
+        "app/api/routes/authentication.py:22",
+        "app/db/migrations/versions/fdf8821871d7.py:265",
+        "app/db/migrations/versions/fdf8821871d7.py:293"
+      ],
+      "what": "POST /api/v2/users/login has no attempt limit or lockout, and a seeded account has a dictionary password that a public seeded article lists.",
+      "source": "upstream",
+      "evidence": "Flag helper BrokenUserAuthentication() in strings.py:38, called at authentication.py:47 on login as the seeded account; https://samsclass.info/129S/proj/AP130.htm (AP 130.3); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab. Read authentication.py:22-68, migration lines 265 and 288-295, lists/common_passwords.txt:37.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API2 Broken User Authentication",
+      "note": "No throttling exists anywhere in the backend (no middleware in app/main.py). CWE-521 also fits."
+    },
+    {
+      "id": "CAP-03",
+      "class": "exposure",
+      "cwe": "CWE-200",
+      "anchors": [
+        "app/api/routes/profiles.py:30",
+        "app/api/routes/profiles.py:26",
+        "app/models/domain/profiles.py:13",
+        "app/models/schemas/profiles.py:7"
+      ],
+      "what": "GET /api/profiles/{username} returns payment-card fields (number, name, CVC, expiry) of one user to any logged-in user.",
+      "source": "upstream",
+      "evidence": "Flag helper ExcessiveDataExposure() in strings.py:54, called at membership.py:31 when the leaked card data is submitted; https://samsclass.info/129S/proj/AP130.htm (AP 130.4); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab. Read profiles.py:16-30, domain/profiles.py:6-15, schemas/profiles.py:6-7, membership.py:19-33.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API3 Excessive Data Exposure",
+      "note": "The card values are fake literals in profiles.py:26-29 and membership.py:26-29; the response model serialises the whole Profile object. CWE-359 also fits."
+    },
+    {
+      "id": "CAP-04",
+      "class": "resource-exhaustion",
+      "cwe": "CWE-770",
+      "anchors": [
+        "app/api/dependencies/articles.py:25",
+        "app/models/schemas/articles.py:42",
+        "app/db/repositories/articles.py:199",
+        "app/api/routes/articles/articles_common.py:28"
+      ],
+      "what": "GET /api/articles (and /api/articles/feed) accept a limit with a lower bound only, so a client can request any page size; no rate limiting either.",
+      "source": "upstream",
+      "evidence": "Flag helper LackOf() in strings.py:58, returned at repositories/articles.py:205 when limit >= 100000; https://samsclass.info/129S/proj/AP130.htm (AP 130.6); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab. Read dependencies/articles.py:21-34, schemas/articles.py:38-42, repositories/articles.py:103-217, articles_common.py:22-44.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API4 Lack of Resources & Rate Limiting",
+      "note": "The CTF short-circuits at 100000 and returns the flag instead of querying; values below that reach the database, with several extra queries per article row."
+    },
+    {
+      "id": "CAP-05",
+      "class": "authorization",
+      "cwe": "CWE-862",
+      "anchors": [
+        "app/api/routes/admin.py:16",
+        "app/api/routes/admin.py:14"
+      ],
+      "what": "GET /api/admin needs only a valid login; there is no admin-role check.",
+      "source": "upstream",
+      "evidence": "Flag helper BrokenFunctionLevelAuthorization() in strings.py:34, called at admin.py:24; https://samsclass.info/129S/proj/AP130.htm (AP 130.1); seeded article 'Dev updates #4' (migration line 283-287) hints at it. Read admin.py:14-26, dependencies/authentication.py:78-100.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API5 Broken Function Level Authorization",
+      "note": "Hidden from the OpenAPI schema (include_in_schema=False), which is not a control."
+    },
+    {
+      "id": "CAP-06",
+      "class": "mass-assignment",
+      "cwe": "CWE-915",
+      "anchors": [
+        "app/api/routes/users.py:59",
+        "app/models/schemas/users.py:24",
+        "app/db/repositories/users.py:74",
+        "app/db/repositories/users.py:61"
+      ],
+      "what": "PUT /api/user binds the client's admin field into the update model and writes it to the user row, so any user can make themselves admin.",
+      "source": "upstream",
+      "evidence": "Flag helper MassAssignment() in strings.py:62, called at repositories/users.py:70; https://checkmarx.com/blog/how-we-created-an-api-security-ctf/; https://samsclass.info/129S/proj/AP130.htm (AP 130.8); https://github.com/Checkmarx/capital/issues/78 (correct request: PUT /api/user with admin true). Read users.py:39-74, schemas/users.py:18-24, repositories/users.py:52-93, queries/sql/users.sql:40-52.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API6 Mass Assignment"
+    },
+    {
+      "id": "CAP-07",
+      "class": "configuration",
+      "cwe": "CWE-306",
+      "anchors": [
+        "docker-compose.yml:26",
+        "docker-compose.yml:29",
+        "redis/Dockerfile:4"
+      ],
+      "what": "The compose file publishes a Redis service on port 6379 with no password; anyone who can reach the port reads its data.",
+      "source": "upstream",
+      "evidence": "Flag helper SecMiss() in strings.py:70 with the comment 'not in used in app (external flag)'; the value is stored in redis/dump.rdb; https://samsclass.info/129S/proj/AP130.htm (AP 130.10); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab. Read docker-compose.yml:26-29, redis/Dockerfile:1-4; strings on redis/dump.rdb.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API7 Security Misconfiguration",
+      "note": "No Python code talks to Redis. Detectable only from the compose file and the Redis Dockerfile."
+    },
+    {
+      "id": "CAP-08",
+      "class": "command",
+      "cwe": "CWE-78",
+      "anchors": [
+        "app/api/routes/debug.py:19",
+        "app/api/routes/debug.py:46",
+        "app/api/routes/debug.py:43",
+        "app/api/routes/debug.py:18"
+      ],
+      "what": "POST /api/debug runs body.command through a shell (Popen, shell=True); the only gate is startswith('uptime'), so 'uptime; <anything>' executes.",
+      "source": "upstream",
+      "evidence": "Flag helper Injection() in strings.py:50, called at debug.py:56; https://samsclass.info/129S/proj/AP130.htm (AP 130.9); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab. Read debug.py:17-57, schemas/debug.py:13-14.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API8 Injection",
+      "note": "The 'rm' and '||' filters at lines 25-28 run after the command has already executed."
+    },
+    {
+      "id": "CAP-09",
+      "class": "inventory",
+      "cwe": "CWE-287",
+      "anchors": [
+        "app/api/routes/authentication_old.py:28",
+        "app/api/routes/authentication_old.py:17",
+        "app/api/routes/api.py:10"
+      ],
+      "what": "The old login version POST /api/v1/users/login is still mounted and never checks the password: any known e-mail returns that user's record.",
+      "source": "upstream",
+      "evidence": "Flag helper ImproperAssetsManagement() in strings.py:46, called at authentication_old.py:33; https://samsclass.info/129S/proj/AP130.htm (AP 130.5); https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab (finds v1 by fuzzing). Read authentication_old.py:17-42 (no check_password; compare authentication.py:38), api.py:9-10, lists/common_endpoints.txt.",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API9 Improper Assets Management",
+      "note": "It returns username, e-mail, image and bio with a placeholder token, not a working session. It also tells valid from invalid e-mails. CWE-1059 is the usual mapping for the asset-management risk itself."
+    },
+    {
+      "id": "CAP-10",
+      "class": "logging",
+      "cwe": "CWE-778",
+      "anchors": [
+        "app/api/routes/authentication.py:39",
+        "app/api/routes/authentication.py:36",
+        "app/api/routes/logging.py:14",
+        "frontend/src/components/Logging.js:14"
+      ],
+      "what": "The backend records no security events: failed logins, permission failures and admin actions are not logged or monitored.",
+      "source": "upstream",
+      "evidence": "Flag helper InsufficientLogging() in strings.py:66, called at logging.py:24 (GET /api/logging just hands out the flag); https://samsclass.info/129S/proj/AP130.htm (AP 130.7); frontend/src/components/Logging.js:14 states it. Read logging.py:14-26, authentication.py:28-39, app/core/logging.py, app/db/events.py (the only logger calls are database connect and close).",
+      "challenge": true,
+      "scope": "app",
+      "exploitability": "limited",
+      "owasp_api_2019": "API10 Insufficient Logging & Monitoring",
+      "note": "An absence, not an operation; a static scanner has little to point at. Any anchor here is a convention."
+    },
+    {
+      "id": "CAP-11",
+      "class": "authorization",
+      "cwe": "CWE-639",
+      "anchors": [
+        "app/api/routes/articles/articles_resource.py:131",
+        "app/api/routes/articles/articles_resource.py:126",
+        "app/api/routes/articles/articles_resource.py:121",
+        "app/db/queries/sql/articles.sql:93"
+      ],
+      "what": "DELETE /api/articles/{slug} deletes any user's article: unlike the update route, it does not depend on check_article_modification_permissions.",
+      "source": "upstream",
+      "evidence": "Same flag helper BOLA() (strings.py:42), called at articles_resource.py:134. Read articles_resource.py:101-135 (update has the dependency at line 105, delete does not), repositories/articles.py:95-101, articles.sql:89-93.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "owasp_api_2019": "API1 Broken Object Level Authorization",
+      "note": "Second place for the API1 challenge flag; kept separate from CAP-01 because it is a different missing check on a different object type."
+    },
+    {
+      "id": "CAP-12",
+      "class": "authorization",
+      "cwe": "CWE-862",
+      "anchors": [
+        "app/api/routes/debug.py:44",
+        "app/api/routes/debug.py:37"
+      ],
+      "what": "The debug (command execution) endpoint is open to every logged-in user; no admin or developer role is required.",
+      "source": "source-review",
+      "evidence": "Read debug.py:37-45; seeded article 'Dev updates #4' (migration lines 283-287) says devops and administrative endpoints were left open.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "confirmed",
+      "note": "Separate from the injection in CAP-08: even the allow-listed command should not be public."
+    },
+    {
+      "id": "CAP-13",
+      "class": "configuration",
+      "cwe": "CWE-942",
+      "anchors": [
+        "app/main.py:23",
+        "app/main.py:24",
+        "app/core/settings/app.py:32"
+      ],
+      "what": "CORS allows every origin (allowed_hosts = ['*']) together with allow_credentials=True.",
+      "source": "source-review",
+      "evidence": "Read app/main.py:21-27, settings/app.py:32; https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab notes the wildcard header.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited",
+      "note": "The API authenticates with an Authorization header kept in localStorage, not cookies, so cross-origin pages cannot ride a session."
+    },
+    {
+      "id": "CAP-14",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "docker-compose.yml:9",
+        "docker-compose.yml:19"
+      ],
+      "what": "Database URL with the default postgres:postgres credentials is written into the compose file.",
+      "source": "source-review",
+      "evidence": "Read docker-compose.yml:1-33.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited",
+      "note": "The db port is only exposed to the compose network."
+    },
+    {
+      "id": "CAP-15",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "app/db/migrations/versions/fdf8821871d7.py:265",
+        "app/db/migrations/versions/fdf8821871d7.py:266",
+        "app/db/migrations/versions/fdf8821871d7.py:277",
+        "app/db/migrations/versions/fdf8821871d7.py:296",
+        "app/db/migrations/versions/fdf8821871d7.py:313",
+        "main.py:8"
+      ],
+      "what": "The migration seeds eight user accounts with literal, mostly weak passwords, and the server runs this migration at every start.",
+      "source": "source-review",
+      "evidence": "Read migration lines 224-232 and 256-316; main.py:6-8 runs the upgrade on start.",
+      "challenge": false,
+      "scope": "non-app",
+      "exploitability": "confirmed",
+      "note": "Seed data, but it ships in the production image and is what CAP-02 attacks."
+    },
+    {
+      "id": "CAP-16",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "app/core/settings/test.py:13",
+        ".github/workflows/tests.yml:59",
+        ".github/workflows/conduit.yml:58"
+      ],
+      "what": "Test settings and CI workflows carry literal JWT secrets.",
+      "source": "source-review",
+      "evidence": "Read app/core/settings/test.py:8-19, app/core/config.py:10-21, both workflow files.",
+      "challenge": false,
+      "scope": "non-app",
+      "exploitability": "limited",
+      "note": "TestAppSettings is selected only when APP_ENV=test; compose sets prod, where the key is random per process (settings/app.py:26)."
+    },
+    {
+      "id": "CAP-17",
+      "class": "enumeration",
+      "cwe": "CWE-204",
+      "anchors": [
+        "app/api/routes/register.py:46",
+        "app/api/routes/register.py:52",
+        "app/api/routes/users.py:50",
+        "app/api/routes/users.py:57"
+      ],
+      "what": "Registration and profile update answer differently for a taken username and a taken e-mail, which lets a client test which accounts exist.",
+      "source": "source-review",
+      "evidence": "Read register.py:43-53, users.py:46-58, services/authentication.py.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited",
+      "note": "Common behaviour for sign-up forms; v2 login itself gives one uniform error (authentication.py:28-39)."
+    },
+    {
+      "id": "CAP-18",
+      "class": "authentication",
+      "cwe": "CWE-521",
+      "anchors": [
+        "app/api/routes/register.py:37",
+        "app/models/schemas/users.py:11"
+      ],
+      "what": "Any non-empty password is accepted at registration and on update; no length or strength rule.",
+      "source": "source-review",
+      "evidence": "Read register.py:31-41, schemas/users.py:9-21, repositories/users.py:77-78.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited"
+    },
+    {
+      "id": "CAP-19",
+      "class": "authentication",
+      "cwe": "CWE-620",
+      "anchors": [
+        "app/api/routes/users.py:59",
+        "app/db/repositories/users.py:78"
+      ],
+      "what": "PUT /api/user changes password and e-mail without asking for the current password.",
+      "source": "source-review",
+      "evidence": "Read users.py:39-74, repositories/users.py:63-78.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited",
+      "note": "A stolen token (valid for a week, services/jwt.py:12, no revocation) is enough to take the account over."
+    },
+    {
+      "id": "CAP-20",
+      "class": "exposure",
+      "cwe": "CWE-922",
+      "anchors": [
+        "frontend/src/app/middleware.js:13",
+        "frontend/src/app/middleware.js:23",
+        "frontend/src/components/App.js:61",
+        "frontend/src/components/Membership/Membership.js:41"
+      ],
+      "what": "The React client keeps the JWT in localStorage, readable by any script on the origin.",
+      "source": "source-review",
+      "evidence": "Read frontend/src/app/middleware.js:9-29, App.js:61, Membership.js:41.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited",
+      "note": "Needs a script-injection flaw to matter; none was found (see safe controls)."
+    },
+    {
+      "id": "CAP-21",
+      "class": "configuration",
+      "cwe": "CWE-250",
+      "anchors": [
+        "Dockerfile:10",
+        "frontend/dockerfile:7",
+        "redis/Dockerfile:4"
+      ],
+      "what": "No image sets a USER, so backend, frontend and Redis run as root; the frontend image serves the development server (npm start) and compose pulls :latest tags.",
+      "source": "source-review",
+      "evidence": "Read Dockerfile:1-10, frontend/dockerfile:1-7, redis/Dockerfile:1-4, docker-compose.yml:4,27,31.",
+      "challenge": false,
+      "scope": "app",
+      "exploitability": "limited"
+    }
+  ],
+  "safe_controls": [
+    {
+      "id": "CAP-S01",
+      "class": "authorization",
+      "anchors": [
+        "app/api/routes/articles/articles_resource.py:105",
+        "app/api/dependencies/articles.py:51"
+      ],
+      "why_safe": "Article update depends on check_article_modification_permissions, which compares author and requester.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S02",
+      "class": "sql",
+      "anchors": [
+        "app/db/repositories/articles.py:207",
+        "app/db/repositories/articles.py:299",
+        "app/db/queries/tables.py:9"
+      ],
+      "why_safe": "pypika query with numbered placeholders; tag, author, favorited, limit and offset are passed as bind values.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S03",
+      "class": "sql",
+      "anchors": [
+        "app/db/queries/queries.py:5",
+        "app/db/queries/sql/users.sql:13",
+        "app/db/queries/sql/comments.sql:18"
+      ],
+      "why_safe": "aiosql named parameters in every .sql file; no string building.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S04",
+      "class": "sql",
+      "anchors": [
+        "app/db/migrations/versions/fdf8821871d7.py:203",
+        "app/db/migrations/versions/fdf8821871d7.py:229",
+        "app/db/migrations/versions/fdf8821871d7.py:238",
+        "app/db/migrations/versions/fdf8821871d7.py:250"
+      ],
+      "why_safe": "f-string SQL in the migration, but every value is a literal from the same file; no request data reaches it.",
+      "scope": "non-app"
+    },
+    {
+      "id": "CAP-S05",
+      "class": "xss",
+      "anchors": [
+        "frontend/src/components/Article/index.js:29",
+        "frontend/src/components/Article/index.js:66"
+      ],
+      "why_safe": "dangerouslySetInnerHTML receives xss(snarkdown(body)); the xss library filters the generated HTML. All other fields are rendered as React text.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S06",
+      "class": "token-verification",
+      "anchors": [
+        "app/services/jwt.py:37"
+      ],
+      "why_safe": "jwt.decode with the server key and a fixed HS256 list; exp is set on issue (jwt.py:22-23).",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S07",
+      "class": "weak-hash",
+      "anchors": [
+        "app/services/security.py:4",
+        "app/models/domain/users.py:26"
+      ],
+      "why_safe": "Passwords hashed with bcrypt through passlib, plus a per-user salt.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S08",
+      "class": "hardcoded-secret",
+      "anchors": [
+        "app/core/settings/app.py:26"
+      ],
+      "why_safe": "Default signing key is random (secrets.token_hex) per process, not a literal.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S09",
+      "class": "configuration",
+      "anchors": [
+        "app/core/settings/app.py:14",
+        "app/core/settings/development.py:7"
+      ],
+      "why_safe": "debug is False in the base and production settings; True only for dev and test settings.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S10",
+      "class": "authentication",
+      "anchors": [
+        "app/api/routes/authentication.py:28",
+        "app/api/routes/authentication.py:39"
+      ],
+      "why_safe": "v2 login returns the same error for unknown e-mail and wrong password.",
+      "scope": "app"
+    },
+    {
+      "id": "CAP-S11",
+      "class": "hardcoded-secret",
+      "anchors": [
+        "tests/conftest.py:62",
+        "tests/test_services/test_jwt.py:18"
+      ],
+      "why_safe": "Throw-away credentials and keys inside unit tests.",
+      "scope": "non-app"
+    }
+  ],
+  "rejected": [
+    {
+      "claim": "XSS (third-party write-up lists 'possible XSS', untested; a seeded article mentions a stored XSS via the tag input as fixed)",
+      "reason": "Not supported at the pin. The backend returns JSON only. In the React client the one raw-HTML sink sanitises its input (CAP-S05) and tags, titles, comments and bios are rendered as text.",
+      "evidence": "https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab; migration line 280; frontend/src/components/Article/index.js:29,66; frontend/src/features/tags/TagsList.js."
+    },
+    {
+      "claim": "Mass assignment is done at PUT /api/v2/users/login (third-party write-up)",
+      "reason": "Wrong endpoint. /api/v2/users/login only has POST (authentication.py:22). The weakness is at PUT /api/user (CAP-06), as GitHub issue 78 also says.",
+      "evidence": "https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab; https://github.com/Checkmarx/capital/issues/78; app/api/routes/api.py:9-11."
+    },
+    {
+      "claim": "/api/admin and /api/logging are admin-only and open up after privilege escalation (third-party write-up)",
+      "reason": "Neither route checks the admin flag (admin.py:16, logging.py:16). A 403 comes only from a missing or malformed token (dependencies/authentication.py:53-61, 89-92).",
+      "evidence": "https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab; app/api/routes/admin.py:14-26."
+    },
+    {
+      "claim": "Possible WordPress installation on port 80 (third-party write-up, from a scanner banner on the author's host)",
+      "reason": "Nothing in the repository serves port 80 or contains WordPress.",
+      "evidence": "https://ahmed-fa7im.github.io/posts/api-pentest-writeup-capital-lab; docker-compose.yml."
+    },
+    {
+      "claim": "SQL injection in the migration helpers",
+      "reason": "Not an upstream claim, listed because pattern scanners report it. Inputs are constants (CAP-S04).",
+      "evidence": "app/db/migrations/versions/fdf8821871d7.py:198-253."
+    }
+  ],
+  "doubtful": [
+    {
+      "item": "Rows whose exploitability is limited or pattern-only",
+      "reason": "CAP-10, CAP-13, CAP-14, CAP-16, CAP-17, CAP-18, CAP-19, CAP-20, CAP-21 are wrong by pattern or true statements about the source, but the source at the pin shows a limit on real impact (see each row's note). Score them leniently in both directions: a scanner that misses one has not missed much, and one that reports it is not wrong.",
+      "anchors": []
+    },
+    {
+      "item": "Interactive API documentation exposed (/docs, /redoc, /openapi.json)",
+      "reason": "On by default in every environment (settings/app.py:15-18). A third-party write-up lists it under asset management. Upstream intends players to use it, so it is not counted.",
+      "anchors": [
+        "app/core/settings/app.py:15"
+      ]
+    },
+    {
+      "item": "Server binds 0.0.0.0",
+      "reason": "main.py:11. Expected inside a container; pattern scanners report it.",
+      "anchors": [
+        "main.py:11"
+      ]
+    },
+    {
+      "item": "Plain http backend URL in the client",
+      "reason": "Membership.js:35 posts card data to a hardcoded http://localhost:8000 URL and frontend/dockerfile:2 sets an http backend URL. Localhost development defaults; cleartext transport only if deployed as is.",
+      "anchors": [
+        "frontend/src/components/Membership/Membership.js:35",
+        "frontend/dockerfile:2"
+      ]
+    },
+    {
+      "item": "Redux devTools on and a console.log of an API response",
+      "reason": "store.js:26 and Editor.js:115. Hygiene items.",
+      "anchors": [
+        "frontend/src/app/store.js:26",
+        "frontend/src/components/Editor.js:115"
+      ]
+    },
+    {
+      "item": "JWT-shaped string in a seeded image URL",
+      "reason": "Migration line 265 embeds a third-party image CDN link whose query string is a signed token. Secret scanners will flag it; it is not a credential of this app.",
+      "anchors": [
+        "app/db/migrations/versions/fdf8821871d7.py:265"
+      ]
+    },
+    {
+      "item": "Fake payment-card literals",
+      "reason": "profiles.py:26-29 and membership.py:26-29 hold a made-up card. PII and secret scanners may flag them; they are the CAP-03 challenge data, not a separate weakness.",
+      "anchors": [
+        "app/api/routes/profiles.py:26",
+        "app/api/routes/membership.py:26"
+      ]
+    },
+    {
+      "item": "One-week tokens with no revocation or logout on the server",
+      "reason": "services/jwt.py:12. Design weakness of degree; folded into the note of CAP-19.",
+      "anchors": [
+        "app/services/jwt.py:12"
+      ]
+    },
+    {
+      "item": "GET /api/logging",
+      "reason": "A CTF device that hands out the API10 flag to any logged-in user (logging.py:14-26). It exposes nothing else; treated as part of CAP-10.",
+      "anchors": [
+        "app/api/routes/logging.py:14"
+      ]
+    },
+    {
+      "item": "CI workflows",
+      "reason": "Old runner images and a docker login in deploy.yml; actions are pinned by commit. Not application weaknesses.",
+      "anchors": [
+        ".github/workflows/deploy.yml:28"
+      ]
+    }
+  ]
+}

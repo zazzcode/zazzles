@@ -281,7 +281,8 @@ frameworks. [Technical approach](docs/technical-approach.md)
 On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found 99 of 129
 known vulnerabilities, Semgrep CE 40 and Bearer 33. The runs are of 2026-11-24 to 2026-12-03, and
 later changes to Code Scan are not in these numbers. The applications were also used to develop Code
-Scan, so the numbers do not show how it does on other code.
+Scan, so the numbers do not show how it does on other code. Runs of 2026-12-22 add OpenGrep, CodeQL and
+more applications.
 [Results, misses, false positives and limits](docs/scan/scanner-comparison.md) ·
 [Scan speed](docs/scan/running-scans.md#scan-speed)
 

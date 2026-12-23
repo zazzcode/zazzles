@@ -1,7 +1,7 @@
 # Semgrep CE cheat sheet (local comparison runs)
 
-Semgrep Community Edition (CE) is the second local comparison scanner, alongside
-[Bearer](../../docs/samples/nodejs-goof/bearer-runbook.md). Use it to compare Zazzles results on
+Semgrep Community Edition (CE) is a local comparison scanner, alongside
+[Bearer](bearer-cheat-sheet.md) and [OpenGrep](opengrep-cheat-sheet.md). Use it to compare Zazzles results on
 the same pinned sample apps. Official docs:
 [Semgrep CE quickstart](https://docs.semgrep.dev/getting-started/quickstart-ce) ·
 [CLI reference](https://semgrep.dev/docs/cli-reference) ·
@@ -47,7 +47,9 @@ Curated baselines are copied into `docs/samples/<app>/semgrep/<YYYYMMDD>-baselin
 cd "$HOME/Dev/zazzcode/zazzles/_test-findings"
 RULES="semgrep-rules/$(date +%Y%m%d)"
 mkdir -p "$RULES"
-for pack in javascript typescript xss owasp-top-ten; do
+for pack in default security-audit owasp-top-ten cwe-top-25 secrets xss sql-injection command-injection \
+  javascript typescript nodejs expressjs react nodejsscan php phpcs-security-audit \
+  python flask fastapi django bandit jwt docker dockerfile nginx insecure-transport trailofbits r2c-security-audit; do
   curl -fsSL "https://semgrep.dev/c/p/$pack" -o "$RULES/$pack.yaml"
 done
 shasum -a 256 "$RULES"/*.yaml > "$RULES/SHA256SUMS"
@@ -55,7 +57,14 @@ semgrep --version > "$RULES/SEMGREP_VERSION"
 semgrep scan --metrics=off --validate --config "$RULES"
 ```
 
-Some packs arrive as JSON; Semgrep reads them as YAML. The 2026-11-01 snapshot holds 563 rules.
+Some packs arrive as JSON; Semgrep reads them as YAML. The 2026-12-22 snapshot of these 28 packs
+holds 1,460 unique rules. `p/nextjs` is empty; `p/symfony`, `p/jinja` and `p/sqlalchemy` do not exist.
+
+### The wider rule set
+
+The published comparison uses 1,592 community rules instead of these packs: Semgrep's whole public registry, filtered by
+language and purpose, and four other collections. [build-wide-rules.py](build-wide-rules.py) builds it, and the
+[test configuration](scanner-test-configuration.md#the-wide-rule-set) lists the sources.
 
 ## Scan an app
 
@@ -67,7 +76,8 @@ cd "$HOME/Dev/zazzcode/zazzles/_test-findings"
 APP=nodejs-goof                       # or juice-shop, vulnerable-typescript-app
 OUT="$APP/semgrep-$(date +%Y%m%d)-1"
 mkdir -p "$OUT"
-semgrep scan --metrics=off --config "$RULES" \
+semgrep scan --metrics=off --oss-only --disable-version-check --config "$RULES" \
+  --x-ignore-semgrepignore-files --timeout-threshold 0 --max-target-bytes 0 \
   --exclude node_modules --exclude .github --exclude exploits --exclude dist --exclude build \
   --exclude '*.min.js' --exclude 'public/js/bundle.js' --exclude 'frontend/src/assets/private/three.js' \
   --timeout 30 --dataflow-traces \
@@ -81,6 +91,12 @@ git -C "$HOME/Dev/$APP" status --porcelain --ignored   # must print nothing
 
 Yes, Semgrep writes SARIF 2.1.0 (`--sarif-output`). It embeds every rule definition, so expect about
 1 MB even for a few results. The exclusions match the Zazzles source scope, so file sets are comparable.
+
+**Test directories are skipped by default.** `--x-ignore-semgrepignore-files` turns that off without writing a
+`.semgrepignore` in the sample. It is an internal option, so check it after an upgrade. Without it, 51 of the 184
+Juice Shop results of 2026-12-22 would be missing. Runs before that date did not use it.
+
+**Exit status 0 does not mean full coverage.** Always read `.errors`. Taint traces appear only in the text output.
 
 ## Useful options
 

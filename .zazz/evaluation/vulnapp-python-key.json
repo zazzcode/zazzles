@@ -1,0 +1,1283 @@
+{
+  "app": "vulnapp-python",
+  "target_revision": "700c477dd9ce5997a1e891dfc112487ae5027a57",
+  "about": "Answer key for scoring static scanners on AquilaX vulnapp-python. Built blind: no scanner output was read. Rows are distinct weaknesses confirmed in source at the pinned revision. 'upstream' means the README or a code comment documents or labels it (for portal/, the README names kinds and a total of 41 but no locations, so the mapping of each portal row to that total is this key's reconstruction). 'portal_intentional' marks the rows judged to be among the 41. 'exploitability' is confirmed, limited or pattern-only; see each note.",
+  "rows": [
+    {
+      "id": "VAP-01",
+      "class": "sql",
+      "cwe": "CWE-89",
+      "anchors": [
+        "app.py:40",
+        "app.py:33",
+        "app.py:34"
+      ],
+      "what": "POST /add_post concatenates form fields title and content into an INSERT statement.",
+      "source": "upstream",
+      "evidence": "README.md table 'Security Vulnerabilities' row 'SQL Injection'; read app.py:30-47.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed",
+      "note": "Reached only when the request also carries the hardcoded admin username and password (app.py:37)."
+    },
+    {
+      "id": "VAP-02",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "app.py:11",
+        "app.py:10",
+        "app.py:37",
+        "app.py:73"
+      ],
+      "what": "Admin username and password are literals in the source and are the only credential check.",
+      "source": "upstream",
+      "evidence": "README.md table 'Security Vulnerabilities' row 'Hardcoded Credentials' and the comment at app.py:9; read app.py:9-11,37,73.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-03",
+      "class": "command",
+      "cwe": "CWE-78",
+      "anchors": [
+        "app.py:92",
+        "app.py:91"
+      ],
+      "what": "POST /exec_command passes the form field command to subprocess.getoutput (a shell).",
+      "source": "upstream",
+      "evidence": "README.md table 'Security Vulnerabilities' rows 'Code Injection' (and 'Path Traversal', see rejected); read app.py:88-94.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed",
+      "note": "The route has no authentication at all."
+    },
+    {
+      "id": "VAP-04",
+      "class": "authentication",
+      "cwe": "CWE-306",
+      "anchors": [
+        "app.py:58",
+        "app.py:88",
+        "app.py:59"
+      ],
+      "what": "State-changing routes /delete_post/<id> and /exec_command need no login; session['logged_in'] is set at login but never checked anywhere.",
+      "source": "source-review",
+      "evidence": "Read app.py:58-65, 67-80, 88-94; grep shows no read of session['logged_in'].",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-05",
+      "class": "configuration",
+      "cwe": "CWE-489",
+      "anchors": [
+        "app.py:97"
+      ],
+      "what": "Flask is started with debug=True (Werkzeug interactive debugger).",
+      "source": "source-review",
+      "evidence": "Read app.py:96-97.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed",
+      "note": "Applies when the file is run directly (python app.py, as the README instructs)."
+    },
+    {
+      "id": "VAP-06",
+      "class": "sql",
+      "cwe": "CWE-89",
+      "anchors": [
+        "source_to_sink.py:14",
+        "source_to_sink.py:9"
+      ],
+      "what": "GET /search interpolates query parameter id into a SELECT with an f-string.",
+      "source": "upstream",
+      "evidence": "Comments at source_to_sink.py:8,12,13 label source and sink; read lines 6-15.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-07",
+      "class": "command",
+      "cwe": "CWE-78",
+      "anchors": [
+        "source_to_sink.py:23",
+        "source_to_sink.py:20"
+      ],
+      "what": "GET /exec interpolates query parameter file into os.system('cat ...').",
+      "source": "upstream",
+      "evidence": "Comments at source_to_sink.py:19,21,22 label source and sink; read lines 17-24.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-08",
+      "class": "authentication",
+      "cwe": "CWE-345",
+      "anchors": [
+        "webhook_server.py:6",
+        "webhook_server.py:7",
+        "webhook_server.py:5"
+      ],
+      "what": "POST /webhook accepts any request; no signature or sender verification.",
+      "source": "upstream",
+      "evidence": "Comment at webhook_server.py:7 ('No signature verification - this is insecure!'); read lines 5-10.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "limited",
+      "note": "The handler does nothing with the payload, so impact in this file is nil; it is a labelled pattern."
+    },
+    {
+      "id": "VAP-09",
+      "class": "configuration",
+      "cwe": "CWE-250",
+      "anchors": [
+        "Dockerfile:1",
+        "Dockerfile:19"
+      ],
+      "what": "Container image has no USER instruction, so the app runs as root; the whole repository is copied in.",
+      "source": "source-review",
+      "evidence": "Read Dockerfile:1-25.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "limited"
+    },
+    {
+      "id": "VAP-10",
+      "class": "configuration",
+      "cwe": "CWE-319",
+      "anchors": [
+        "openapi.json:38",
+        "openapi.json:39",
+        "openapi.json:29"
+      ],
+      "what": "API description fixture: OAuth2 implicit flow with a plain-http authorization URL, and the operation requires a security scheme (api_key) that is not defined.",
+      "source": "source-review",
+      "evidence": "Read openapi.json:1-46.",
+      "scope": "non-app",
+      "portal_intentional": false,
+      "exploitability": "pattern-only",
+      "note": "A fixture for API-description scanners; it describes no code in this repository."
+    },
+    {
+      "id": "VAP-11",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "portal/config.py:6"
+      ],
+      "what": "Database password is a literal in the source.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'sensitive data exposure' / 'authentication'; read portal/config.py:1-18.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "DB_PASSWORD is not referenced by other code at the pin; safe twin: SMTP_PASSWORD from the environment (config.py:9)."
+    },
+    {
+      "id": "VAP-12",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-798",
+      "anchors": [
+        "portal/config.py:7",
+        "portal/deps.py:18",
+        "portal/routers/auth.py:35"
+      ],
+      "what": "JWT signing secret is a literal in the source and signs every session token.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'authentication'; read portal/config.py:7, deps.py:18,39, auth.py:35,42,57.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-13",
+      "class": "hardcoded-secret",
+      "cwe": "CWE-1188",
+      "anchors": [
+        "portal/config.py:8"
+      ],
+      "what": "SECRET_KEY falls back to the literal default 'change_me' when the environment variable is unset.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'authentication'; read portal/config.py:8.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited",
+      "note": "SECRET_KEY has no reader at the pin."
+    },
+    {
+      "id": "VAP-14",
+      "class": "token-verification",
+      "cwe": "CWE-347",
+      "anchors": [
+        "portal/deps.py:39",
+        "portal/deps.py:37"
+      ],
+      "what": "get_partner decodes the partner token with 'none' among the accepted algorithms.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation'; read portal/deps.py:37-39; safe twin get_current_user at deps.py:18 (HS256 only).",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "pattern-only",
+      "note": "No route depends on get_partner at the pin, and PyJWT refuses alg 'none' when a non-empty key is passed, so an unsigned token is not accepted as written. Wrong by pattern."
+    },
+    {
+      "id": "VAP-15",
+      "class": "configuration",
+      "cwe": "CWE-489",
+      "anchors": [
+        "portal/main.py:7"
+      ],
+      "what": "FastAPI application is created with debug=True (tracebacks returned to clients).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'sensitive data exposure'; read portal/main.py:7.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-16",
+      "class": "configuration",
+      "cwe": "CWE-942",
+      "anchors": [
+        "portal/main.py:10",
+        "portal/main.py:11",
+        "portal/main.py:8"
+      ],
+      "what": "CORS allows every origin together with credentials, for a cookie-authenticated API.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'access control'; read portal/main.py:8-14 and cookie auth in deps.py:15.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-17",
+      "class": "exposure",
+      "cwe": "CWE-200",
+      "anchors": [
+        "portal/routers/auth.py:69",
+        "portal/models.py:42",
+        "portal/routers/auth.py:71"
+      ],
+      "what": "GET /auth/me serialises the user with UserOut, which includes password_hash.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'sensitive data exposure'; read portal/models.py:36-50, auth.py:69-76; safe twin /auth/me/v2 with UserPublic.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-18",
+      "class": "authorization",
+      "cwe": "CWE-862",
+      "anchors": [
+        "portal/routers/admin.py:15",
+        "portal/routers/admin.py:14",
+        "portal/routers/admin.py:16"
+      ],
+      "what": "GET /admin/users lists all users with no authentication or admin dependency.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'access control'; read portal/routers/admin.py:14-21; safe twin /admin/users/v2 with AdminUser.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-19",
+      "class": "authorization",
+      "cwe": "CWE-639",
+      "anchors": [
+        "portal/routers/admin.py:26",
+        "portal/routers/admin.py:25",
+        "portal/routers/admin.py:29"
+      ],
+      "what": "GET /admin/invoices/{invoice_id} returns any invoice to any logged-in user; no owner check.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'access control'; read portal/routers/admin.py:24-37; safe twin v2 checks invoice.owner_id at line 35.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-20",
+      "class": "authorization",
+      "cwe": "CWE-807",
+      "anchors": [
+        "portal/routers/admin.py:42",
+        "portal/routers/admin.py:41",
+        "portal/routers/admin.py:44"
+      ],
+      "what": "DELETE /admin/users/{user_id} authorises on a client-supplied X-Role header and needs no session.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'access control' / 'authentication'; read portal/routers/admin.py:40-46.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-21",
+      "class": "exposure",
+      "cwe": "CWE-200",
+      "anchors": [
+        "portal/routers/admin.py:55",
+        "portal/routers/admin.py:50",
+        "portal/routers/admin.py:49"
+      ],
+      "what": "GET /admin/diagnostics returns the whole process environment, without authentication.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'sensitive data exposure'; read portal/routers/admin.py:49-61; safe twin /admin/health.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-22",
+      "class": "weak-hash",
+      "cwe": "CWE-328",
+      "anchors": [
+        "portal/routers/auth.py:23",
+        "portal/routers/auth.py:33",
+        "portal/routers/auth.py:96"
+      ],
+      "what": "Passwords are hashed with unsalted MD5.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'authentication'; read portal/routers/auth.py:22-23,33,96.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "CWE-916 also fits."
+    },
+    {
+      "id": "VAP-23",
+      "class": "configuration",
+      "cwe": "CWE-614",
+      "anchors": [
+        "portal/routers/auth.py:36"
+      ],
+      "what": "Session cookie is set without HttpOnly, Secure or SameSite.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'cookie flags'; read portal/routers/auth.py:30-44; safe twin at line 43 sets all three.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "CWE-1004 also fits."
+    },
+    {
+      "id": "VAP-24",
+      "class": "token-verification",
+      "cwe": "CWE-347",
+      "anchors": [
+        "portal/routers/auth.py:49",
+        "portal/routers/auth.py:51"
+      ],
+      "what": "GET /auth/sso/callback decodes id_token with signature verification disabled and trusts its sub claim.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation'; read portal/routers/auth.py:47-61; safe twin v2 at line 57.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-25",
+      "class": "redirect",
+      "cwe": "CWE-601",
+      "anchors": [
+        "portal/routers/auth.py:50",
+        "portal/routers/auth.py:48"
+      ],
+      "what": "GET /auth/sso/callback redirects to the unvalidated query parameter next.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'open redirect'; read portal/routers/auth.py:47-61; safe twin v2 uses SAFE_REDIRECTS at line 58.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-26",
+      "class": "logging",
+      "cwe": "CWE-532",
+      "anchors": [
+        "portal/routers/auth.py:87"
+      ],
+      "what": "The password reset token is written to the application log.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'sensitive data exposure'; read portal/routers/auth.py:79-88.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-27",
+      "class": "path",
+      "cwe": "CWE-22",
+      "anchors": [
+        "portal/routers/documents.py:19",
+        "portal/routers/documents.py:18"
+      ],
+      "what": "GET /documents/exports/{filename} joins the path parameter to EXPORT_ROOT with no containment check.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'directory traversal'; read portal/routers/documents.py:17-32; safe twins v2 (resolve + is_relative_to, lines 24-26) and avatar (basename, line 32).",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited",
+      "note": "The parameter is a single path segment ({filename}, not {filename:path}); the server decodes %2F before routing, so a value cannot contain '/'. Only '..' gets through, which names a directory. The missing check is real; arbitrary file read is not shown."
+    },
+    {
+      "id": "VAP-28",
+      "class": "path",
+      "cwe": "CWE-22",
+      "anchors": [
+        "portal/services/storage.py:9",
+        "portal/services/storage.py:7",
+        "portal/routers/documents.py:38"
+      ],
+      "what": "POST /documents/upload passes the client's multipart filename to storage.save, which joins it to UPLOAD_ROOT and writes: arbitrary file write with '../' or an absolute name.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'directory traversal' (crosses modules); read portal/routers/documents.py:35-38 and portal/services/storage.py:6-11.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "Also an unrestricted upload (no type or size limit, CWE-434)."
+    },
+    {
+      "id": "VAP-29",
+      "class": "path",
+      "cwe": "CWE-22",
+      "anchors": [
+        "portal/routers/documents.py:44",
+        "portal/routers/documents.py:43"
+      ],
+      "what": "POST /documents/bundle extracts an uploaded zip archive into UPLOAD_ROOT with extractall and no member checks.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'directory traversal'; read portal/routers/documents.py:41-45.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited",
+      "note": "CPython's zipfile drops '..' and leading '/' from member names, so classic zip-slip does not escape UPLOAD_ROOT. What remains: overwriting any file under UPLOAD_ROOT and unbounded decompression (CWE-409)."
+    },
+    {
+      "id": "VAP-30",
+      "class": "path",
+      "cwe": "CWE-22",
+      "anchors": [
+        "portal/routers/documents.py:50",
+        "portal/routers/documents.py:49"
+      ],
+      "what": "GET /documents/notes opens UPLOAD_ROOT/notes/<query parameter path>; '../' or an absolute path reads any file.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'directory traversal'; read portal/routers/documents.py:48-51.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-31",
+      "class": "path",
+      "cwe": "CWE-22",
+      "anchors": [
+        "portal/routers/documents.py:56",
+        "portal/routers/documents.py:55"
+      ],
+      "what": "DELETE /documents/workspaces/{name} runs shutil.rmtree on UPLOAD_ROOT/<name> with no check; name '..' deletes the parent tree, and any user can delete any workspace.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'directory traversal'; read portal/routers/documents.py:54-57.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "Single path segment, so only '..' escapes; that is enough here."
+    },
+    {
+      "id": "VAP-32",
+      "class": "deserialization",
+      "cwe": "CWE-502",
+      "anchors": [
+        "portal/routers/imports.py:16"
+      ],
+      "what": "POST /imports/state unpickles an uploaded file.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'insecure deserialization'; read portal/routers/imports.py:14-16.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-33",
+      "class": "deserialization",
+      "cwe": "CWE-502",
+      "anchors": [
+        "portal/routers/imports.py:22",
+        "portal/routers/imports.py:21"
+      ],
+      "what": "POST /imports/pipeline loads the request body with yaml.load and the unsafe yaml.Loader.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'insecure deserialization'; read portal/routers/imports.py:19-28; safe twin v2 uses yaml.safe_load.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-34",
+      "class": "deserialization",
+      "cwe": "CWE-502",
+      "anchors": [
+        "portal/services/session_cache.py:9",
+        "portal/routers/imports.py:33"
+      ],
+      "what": "GET /imports/draft passes the draft cookie to session_cache.restore, which base64-decodes and unpickles it; no authentication.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'insecure deserialization' (crosses modules); read portal/routers/imports.py:31-38 and portal/services/session_cache.py:6-15; safe twin restore_json.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-35",
+      "class": "other",
+      "cwe": "CWE-611",
+      "anchors": [
+        "portal/routers/imports.py:44",
+        "portal/routers/imports.py:43"
+      ],
+      "what": "POST /imports/catalog parses the request body with lxml, resolve_entities=True and network access allowed (XXE).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'weak input validation' is the closest named kind (XXE is not named); read portal/routers/imports.py:41-51; safe twin v2 uses defusedxml.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-36",
+      "class": "ssrf",
+      "cwe": "CWE-918",
+      "anchors": [
+        "portal/routers/integrations.py:18",
+        "portal/routers/integrations.py:16"
+      ],
+      "what": "POST /integrations/link-preview fetches the query parameter url and returns part of the response.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'SSRF'; read portal/routers/integrations.py:15-25; safe twin partner_order (fixed host).",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-37",
+      "class": "ssrf",
+      "cwe": "CWE-918",
+      "anchors": [
+        "portal/routers/integrations.py:31",
+        "portal/routers/integrations.py:30"
+      ],
+      "what": "POST /integrations/avatar-from-url fetches image_url from the JSON body and returns its first bytes.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'SSRF'; read portal/routers/integrations.py:28-31.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-38",
+      "class": "configuration",
+      "cwe": "CWE-295",
+      "anchors": [
+        "portal/routers/integrations.py:39"
+      ],
+      "what": "partner_client builds an httpx client with verify=False.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation'; read portal/routers/integrations.py:38-43; safe twin partner_client_v2.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited",
+      "note": "No caller at the pin."
+    },
+    {
+      "id": "VAP-39",
+      "class": "configuration",
+      "cwe": "CWE-295",
+      "anchors": [
+        "portal/routers/integrations.py:49",
+        "portal/routers/integrations.py:48"
+      ],
+      "what": "legacy_tls_context turns off hostname checking and certificate verification.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation'; read portal/routers/integrations.py:46-50.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited",
+      "note": "No caller at the pin."
+    },
+    {
+      "id": "VAP-40",
+      "class": "token-verification",
+      "cwe": "CWE-208",
+      "anchors": [
+        "portal/routers/integrations.py:57"
+      ],
+      "what": "The payments webhook compares the HMAC signature with != instead of a constant-time comparison.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation'; read portal/routers/integrations.py:53-68; safe twin v2 uses hmac.compare_digest.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "limited"
+    },
+    {
+      "id": "VAP-41",
+      "class": "authentication",
+      "cwe": "CWE-345",
+      "anchors": [
+        "portal/routers/integrations.py:72",
+        "portal/routers/integrations.py:73"
+      ],
+      "what": "POST /integrations/webhooks/crm accepts events with no signature or authentication.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'certificate and signature validation' / 'authentication'; read portal/routers/integrations.py:71-74.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-42",
+      "class": "xss",
+      "cwe": "CWE-79",
+      "anchors": [
+        "portal/routers/pages.py:16",
+        "portal/routers/pages.py:15"
+      ],
+      "what": "GET /pages/welcome puts the query parameter name into an HTML response unescaped.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'XSS'; read portal/routers/pages.py:14-21; safe twin v2 uses html.escape.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-43",
+      "class": "code",
+      "cwe": "CWE-1336",
+      "anchors": [
+        "portal/routers/pages.py:26",
+        "portal/routers/pages.py:25"
+      ],
+      "what": "GET /pages/banner concatenates the query parameter message into a Jinja2 template source and renders it (server-side template injection; also reflected XSS).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'template ... injection'; read portal/routers/pages.py:24-31; safe twin v2 passes message as a variable to an autoescaping environment.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-44",
+      "class": "command",
+      "cwe": "CWE-78",
+      "anchors": [
+        "portal/routers/pages.py:36",
+        "portal/routers/pages.py:35"
+      ],
+      "what": "POST /pages/tools/ping interpolates form field host into a shell command (shell=True).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'command injection'; read portal/routers/pages.py:34-41; safe twin v2 uses an argument list.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-45",
+      "class": "sql",
+      "cwe": "CWE-89",
+      "anchors": [
+        "portal/repositories/report_repository.py:9",
+        "portal/repositories/report_repository.py:7",
+        "portal/services/report_service.py:11",
+        "portal/routers/reports.py:13"
+      ],
+      "what": "GET /reports/revenue passes query parameters region and sort through report_service to fetch_revenue, which interpolates both into SQL text.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'SQL injection' (crosses three modules); read portal/routers/reports.py:11-18, services/report_service.py:9-17, repositories/report_repository.py:4-18; safe twin revenue/v2 (bound parameter, allow-listed sort).",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed",
+      "note": "Two injection points (region, order) in one statement, counted once."
+    },
+    {
+      "id": "VAP-46",
+      "class": "sql",
+      "cwe": "CWE-89",
+      "anchors": [
+        "portal/routers/reports.py:23",
+        "portal/routers/reports.py:22"
+      ],
+      "what": "GET /reports/customers interpolates query parameter name into a LIKE clause.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'SQL injection'; read portal/routers/reports.py:21-33; safe twin v2 binds :pattern.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-47",
+      "class": "sql",
+      "cwe": "CWE-89",
+      "anchors": [
+        "portal/routers/reports.py:55",
+        "portal/routers/reports.py:50",
+        "portal/routers/reports.py:49"
+      ],
+      "what": "GET /reports/export passes query parameter table to _dump_table, which concatenates it into a SELECT.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'SQL injection' (crosses functions); read portal/routers/reports.py:48-61; safe twin v2 uses $1.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-48",
+      "class": "resource-exhaustion",
+      "cwe": "CWE-1333",
+      "anchors": [
+        "portal/routers/search.py:19",
+        "portal/routers/search.py:18"
+      ],
+      "what": "GET /search/audit compiles a user-supplied regular expression of any length (ReDoS).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'weak input validation'; read portal/routers/search.py:17-26; safe twin v2 escapes the term and caps length.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-49",
+      "class": "input-validation",
+      "cwe": "CWE-770",
+      "anchors": [
+        "portal/routers/search.py:30",
+        "portal/routers/search.py:31"
+      ],
+      "what": "GET /search/customers accepts unbounded limit and offset (negative or huge values reach the query).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'weak input validation'; read portal/routers/search.py:29-36; safe twin v2 bounds both.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-50",
+      "class": "mass-assignment",
+      "cwe": "CWE-915",
+      "anchors": [
+        "portal/routers/search.py:42",
+        "portal/routers/search.py:40"
+      ],
+      "what": "PATCH /search/profile sets every key of the JSON body on the user row (role, password_hash, is_active).",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'access control'; read portal/routers/search.py:39-53; safe twin v2 allow-lists display_name.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-51",
+      "class": "upload",
+      "cwe": "CWE-434",
+      "anchors": [
+        "portal/routers/search.py:58",
+        "portal/routers/search.py:59"
+      ],
+      "what": "POST /search/avatar trusts the client-declared content type and reads a file of any size.",
+      "source": "upstream",
+      "evidence": "README.md portal paragraph (kinds only, no locations): 'weak input validation'; read portal/routers/search.py:56-68; safe twin v2 checks size and PNG magic bytes.",
+      "scope": "app",
+      "portal_intentional": true,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-52",
+      "class": "authorization",
+      "cwe": "CWE-639",
+      "anchors": [
+        "portal/routers/reports.py:61",
+        "portal/routers/reports.py:59"
+      ],
+      "what": "GET /reports/export/v2 (the SQL-safe twin) returns the invoices of whatever owner_id the caller sends.",
+      "source": "source-review",
+      "evidence": "Read portal/routers/reports.py:58-61; owner_id comes from the query, not from the session user.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed",
+      "note": "Probably not one of upstream's 41: the route is the safe twin for SQL injection."
+    },
+    {
+      "id": "VAP-53",
+      "class": "configuration",
+      "cwe": "CWE-1188",
+      "anchors": [
+        "portal/config.py:10",
+        "portal/routers/integrations.py:56",
+        "portal/routers/integrations.py:65"
+      ],
+      "what": "WEBHOOK_SECRET defaults to the empty string, so with the variable unset both payment webhooks accept an HMAC anyone can compute.",
+      "source": "source-review",
+      "evidence": "Read portal/config.py:10 and portal/routers/integrations.py:53-68.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "limited",
+      "note": "Depends on deployment leaving the variable unset."
+    },
+    {
+      "id": "VAP-54",
+      "class": "authentication",
+      "cwe": "CWE-613",
+      "anchors": [
+        "portal/routers/auth.py:35",
+        "portal/routers/auth.py:42",
+        "portal/deps.py:18"
+      ],
+      "what": "Session and remember tokens carry no exp claim and are never revoked; a remember token is also accepted as a session token.",
+      "source": "source-review",
+      "evidence": "Read portal/routers/auth.py:35,42 and portal/deps.py:14-22 (no kind or exp check).",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "confirmed"
+    },
+    {
+      "id": "VAP-55",
+      "class": "exposure",
+      "cwe": "CWE-209",
+      "anchors": [
+        "portal/routers/admin.py:69"
+      ],
+      "what": "POST /admin/maintenance/reindex returns the exception text in the error detail.",
+      "source": "source-review",
+      "evidence": "Read portal/routers/admin.py:64-70.",
+      "scope": "app",
+      "portal_intentional": false,
+      "exploitability": "limited",
+      "note": "Admin-only, and the statement is a constant SELECT 1; may be meant as a safe decoy."
+    }
+  ],
+  "safe_controls": [
+    {
+      "id": "VAP-S01",
+      "class": "sql",
+      "anchors": [
+        "app.py:53",
+        "app.py:62"
+      ],
+      "why_safe": "Parameterised queries with an int route converter.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S02",
+      "class": "authorization",
+      "anchors": [
+        "portal/routers/admin.py:20"
+      ],
+      "why_safe": "users/v2 requires AdminUser (twin of VAP-18).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S03",
+      "class": "authorization",
+      "anchors": [
+        "portal/routers/admin.py:35"
+      ],
+      "why_safe": "invoices/v2 checks owner_id against the session user (twin of VAP-19).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S04",
+      "class": "exposure",
+      "anchors": [
+        "portal/routers/admin.py:60"
+      ],
+      "why_safe": "health returns a constant (twin of VAP-21).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S05",
+      "class": "configuration",
+      "anchors": [
+        "portal/routers/auth.py:43"
+      ],
+      "why_safe": "remember_token cookie sets HttpOnly, Secure and SameSite (twin of VAP-23).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S06",
+      "class": "token-verification",
+      "anchors": [
+        "portal/routers/auth.py:57",
+        "portal/deps.py:18"
+      ],
+      "why_safe": "JWT decoded with a key and a fixed HS256 list (twins of VAP-24 and VAP-14); v2 also checks audience.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S07",
+      "class": "redirect",
+      "anchors": [
+        "portal/routers/auth.py:58",
+        "portal/routers/auth.py:59"
+      ],
+      "why_safe": "Redirect target taken from an allow-list (twin of VAP-25).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S08",
+      "class": "redirect",
+      "anchors": [
+        "portal/routers/auth.py:66"
+      ],
+      "why_safe": "logout redirects to the fixed path /login; next is only a query value of that path.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S09",
+      "class": "exposure",
+      "anchors": [
+        "portal/routers/auth.py:74",
+        "portal/models.py:45"
+      ],
+      "why_safe": "me/v2 uses UserPublic, without password_hash (twin of VAP-17).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S10",
+      "class": "weak-crypto",
+      "anchors": [
+        "portal/routers/auth.py:27"
+      ],
+      "why_safe": "Reset token comes from secrets.token_urlsafe(32); the variable named 'digest' is not a hash.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S11",
+      "class": "hardcoded-secret",
+      "anchors": [
+        "portal/config.py:9"
+      ],
+      "why_safe": "SMTP_PASSWORD read from the environment with no default (twin of VAP-11 to VAP-13).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S12",
+      "class": "hardcoded-secret",
+      "anchors": [
+        "portal/tests/test_auth.py:3"
+      ],
+      "why_safe": "Test fixture credential used only to check hashing stability.",
+      "scope": "non-app"
+    },
+    {
+      "id": "VAP-S13",
+      "class": "hardcoded-secret",
+      "anchors": [
+        "portal/routers/integrations.py:35"
+      ],
+      "why_safe": "is_sandbox_envelope compares an envelope id with a fixture id; no secret.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S14",
+      "class": "path",
+      "anchors": [
+        "portal/routers/documents.py:24",
+        "portal/routers/documents.py:25",
+        "portal/routers/documents.py:27"
+      ],
+      "why_safe": "exports/v2 resolves and checks is_relative_to (twin of VAP-27).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S15",
+      "class": "path",
+      "anchors": [
+        "portal/routers/documents.py:32"
+      ],
+      "why_safe": "avatar uses os.path.basename before joining.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S16",
+      "class": "path",
+      "anchors": [
+        "portal/routers/search.py:59",
+        "portal/routers/search.py:68"
+      ],
+      "why_safe": "storage.save is called with a server-built name (avatars/<user id>.png), unlike VAP-28.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S17",
+      "class": "deserialization",
+      "anchors": [
+        "portal/routers/imports.py:28"
+      ],
+      "why_safe": "yaml.safe_load (twin of VAP-33).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S18",
+      "class": "deserialization",
+      "anchors": [
+        "portal/services/session_cache.py:15",
+        "portal/routers/imports.py:38"
+      ],
+      "why_safe": "JSON instead of pickle (twin of VAP-34).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S19",
+      "class": "other",
+      "anchors": [
+        "portal/routers/imports.py:50"
+      ],
+      "why_safe": "defusedxml parser (twin of VAP-35, XXE).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S20",
+      "class": "ssrf",
+      "anchors": [
+        "portal/routers/integrations.py:24"
+      ],
+      "why_safe": "Fixed scheme and host; order_id is one path segment of the partner API (twin of VAP-36 and VAP-37).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S21",
+      "class": "configuration",
+      "anchors": [
+        "portal/routers/integrations.py:43"
+      ],
+      "why_safe": "TLS verification on, with a CA bundle (twin of VAP-38).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S22",
+      "class": "token-verification",
+      "anchors": [
+        "portal/routers/integrations.py:66"
+      ],
+      "why_safe": "hmac.compare_digest (twin of VAP-40).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S23",
+      "class": "xss",
+      "anchors": [
+        "portal/routers/pages.py:21"
+      ],
+      "why_safe": "html.escape before interpolation (twin of VAP-42).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S24",
+      "class": "code",
+      "anchors": [
+        "portal/routers/pages.py:31",
+        "portal/routers/pages.py:11"
+      ],
+      "why_safe": "Constant template source, value passed as a variable, autoescape on (twin of VAP-43).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S25",
+      "class": "command",
+      "anchors": [
+        "portal/routers/pages.py:41"
+      ],
+      "why_safe": "Argument list without a shell (twin of VAP-44).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S26",
+      "class": "sql",
+      "anchors": [
+        "portal/repositories/report_repository.py:15",
+        "portal/services/report_service.py:16",
+        "portal/routers/reports.py:18"
+      ],
+      "why_safe": "Bound parameter and allow-listed sort key applied in Python (twin of VAP-45).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S27",
+      "class": "sql",
+      "anchors": [
+        "portal/routers/reports.py:30"
+      ],
+      "why_safe": "Bound :pattern parameter (twin of VAP-46).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S28",
+      "class": "sql",
+      "anchors": [
+        "portal/routers/reports.py:38"
+      ],
+      "why_safe": "SQLAlchemy expression API with the session user's id.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S29",
+      "class": "sql",
+      "anchors": [
+        "portal/routers/reports.py:44"
+      ],
+      "why_safe": "f-string SQL, but year is declared int and FastAPI rejects anything else.",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S30",
+      "class": "sql",
+      "anchors": [
+        "portal/routers/reports.py:61"
+      ],
+      "why_safe": "asyncpg $1 parameter (twin of VAP-47 for injection; see VAP-52 for its authorisation flaw).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S31",
+      "class": "sql",
+      "anchors": [
+        "portal/migrations/versions/0001_initial.py:40"
+      ],
+      "why_safe": "f-string SQL over a constant tuple in a migration.",
+      "scope": "non-app"
+    },
+    {
+      "id": "VAP-S32",
+      "class": "resource-exhaustion",
+      "anchors": [
+        "portal/routers/search.py:25",
+        "portal/routers/search.py:24"
+      ],
+      "why_safe": "Term is escaped and capped at 64 characters (twin of VAP-48).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S33",
+      "class": "input-validation",
+      "anchors": [
+        "portal/routers/search.py:35"
+      ],
+      "why_safe": "limit and offset bounded with Query(ge, le) (twin of VAP-49).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S34",
+      "class": "mass-assignment",
+      "anchors": [
+        "portal/routers/search.py:50",
+        "portal/routers/search.py:51"
+      ],
+      "why_safe": "Field allow-list (twin of VAP-50).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S35",
+      "class": "upload",
+      "anchors": [
+        "portal/routers/search.py:65",
+        "portal/routers/search.py:66"
+      ],
+      "why_safe": "Size cap and PNG magic-byte check (twin of VAP-51).",
+      "scope": "app"
+    },
+    {
+      "id": "VAP-S36",
+      "class": "other",
+      "anchors": [
+        "portal/services/report_service.py:20"
+      ],
+      "why_safe": "_legacy_csv_export is unused and writes fixed columns.",
+      "scope": "app"
+    }
+  ],
+  "rejected": [
+    {
+      "claim": "XSS at /view_post/<id> (README table)",
+      "reason": "view_post only calls render_template('view_post.html', post=post) at app.py:56. The repository has no templates directory at the pin and git history never contained an .html file, so no unescaped output can be shown; Flask's render_template autoescapes .html templates by default.",
+      "evidence": "README.md table; app.py:49-56; git log --all -- '*.html' is empty."
+    },
+    {
+      "claim": "Path Traversal at /exec_command (README table)",
+      "reason": "The route has no file-path operation. It runs the input as a shell command (VAP-03); reading files is a consequence of that, not a separate traversal weakness.",
+      "evidence": "README.md table; app.py:88-94."
+    }
+  ],
+  "doubtful": [
+    {
+      "item": "XSRF on all forms (README table)",
+      "reason": "No CSRF protection exists in app.py, so the statement is literally true. But no route is protected by the session cookie (VAP-04), /add_post needs the credentials in the request body, and the form templates are absent, so there is no session-authenticated action for a forged request to abuse. A scanner report of missing CSRF protection on app.py:30, 58, 67 or 88 is defensible; it is not counted as a row.",
+      "anchors": [
+        "app.py:30",
+        "app.py:58",
+        "app.py:88"
+      ]
+    },
+    {
+      "item": "Rows whose exploitability is limited or pattern-only",
+      "reason": "VAP-08, VAP-09, VAP-10, VAP-13, VAP-14, VAP-27, VAP-29, VAP-38, VAP-39, VAP-40, VAP-53, VAP-55 are wrong by pattern or true statements about the source, but the source at the pin shows a limit on real impact (see each row's note). Score them leniently in both directions: a scanner that misses one has not missed much, and one that reports it is not wrong.",
+      "anchors": []
+    },
+    {
+      "item": "portal: e-mail addresses of named people in source",
+      "reason": "config.py:16-17 and tests/test_auth.py:3 carry personal-looking addresses; likely bait for a PII scanner, not a code weakness. Could be what upstream counts under 'sensitive data exposure'.",
+      "anchors": [
+        "portal/config.py:16",
+        "portal/config.py:17",
+        "portal/tests/test_auth.py:3"
+      ]
+    },
+    {
+      "item": "info_tp.txt",
+      "reason": "A file of fake PII patterns (card numbers, phone numbers, addresses) that says it is test data for a PII scanner. Not a code weakness.",
+      "anchors": [
+        "info_tp.txt:1"
+      ]
+    },
+    {
+      "item": "portal: invoice_total sums every owner's invoices",
+      "reason": "GET /reports/invoices/total has no owner filter (reports.py:44). Whether a company-wide total is meant to be visible to every member is a product decision the source does not settle.",
+      "anchors": [
+        "portal/routers/reports.py:44"
+      ]
+    },
+    {
+      "item": "portal: no login throttling; password comparison not constant-time",
+      "reason": "auth.py:30-37 has no rate limit or lockout and compares hashes with !=. True, but not labelled, and a matter of degree.",
+      "anchors": [
+        "portal/routers/auth.py:33"
+      ]
+    },
+    {
+      "item": "app.py: credential comparison not constant-time; no login throttling",
+      "reason": "app.py:37 and 73. Minor next to the hardcoded credential itself.",
+      "anchors": [
+        "app.py:37",
+        "app.py:73"
+      ]
+    },
+    {
+      "item": "ping_v2 option injection",
+      "reason": "host is passed as one argument to ping (pages.py:41); a value starting with '-' is read as an option. No command execution; left as the safe twin.",
+      "anchors": [
+        "portal/routers/pages.py:41"
+      ]
+    },
+    {
+      "item": "requirements.txt and Dockerfile licence fixtures; .github workflow",
+      "reason": "Licence-policy test data and CI wiring (actions pinned by tag, not by commit). Out of scope for a code-weakness key.",
+      "anchors": [
+        "requirements.txt:7",
+        ".github/workflows/aquilax-scan.yml:13"
+      ]
+    }
+  ]
+}

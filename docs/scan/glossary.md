@@ -60,6 +60,9 @@ the same definitions.
 - **Caller:** an entry that reaches a shared place: a route, a browser entry or a function entry. A
   shared place lists each caller once, with its own result. [Shared code and
   middleware](interpreting-results.md#shared-code)
+- **Registered function:** a function of the project that a line hands to other code, such as `check` in
+  `app.use(check)`. The line is its **registration**. It is a fact about the code and no problem, and it does not
+  say that the function runs for a route. [Registered functions](interpreting-results.md#registered-functions)
 - **Model-resolved:** the status rests on a point that the scanner could not settle and the model
   answered with evidence that was checked. [Model-resolved
   records](interpreting-results.md#model-resolved-records)

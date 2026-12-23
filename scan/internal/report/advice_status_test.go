@@ -232,3 +232,16 @@ func TestSQLTextAdviceFollowsRequestControl(t *testing.T) {
 		t.Errorf("driver contract advice changed: %q", f.Recommendations.Actions)
 	}
 }
+
+// TestUnreadOutputNeedsTheOutputAnswer: a record whose output the scanner did not establish is
+// reported as Confirmed only with an unsafe answer about that output.
+func TestUnreadOutputNeedsTheOutputAnswer(t *testing.T) {
+	for answer, want := range map[string]bool{"": false, analysispacks.OutputMadeSafe: false, analysispacks.OutputWrittenRaw: true, analysispacks.OutputNotEnough: true} {
+		u := statusUse("xss_candidate", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", QuestionVersion: analysispacks.XSSProtocol,
+			Answers: map[string]string{"xss_exposure": "vulnerable"}, Resolutions: []analysis.Resolution{{Question: analysispacks.RenderOutputQuestion, Answer: answer}}})
+		u.XSS = &analysis.XSSFacts{Protection: "unknown"}
+		if got := describe(u).Status; (got == "confirmed_vulnerability") != want {
+			t.Errorf("%q: %s", answer, got)
+		}
+	}
+}

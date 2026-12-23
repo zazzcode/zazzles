@@ -311,6 +311,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     on its handler and on the handler's class, never a line inside the body of a function
     written there. The marks on a controller class are its routes' own lines, so a guard
     class named in such a mark gives a row tied to those routes, while the class itself gives none.
+    In PHP the text of a method holds its attributes. An attribute on the handler that registers
+    the entry is a registration of its own all the same, not a line inside the handler. A call
+    written in a mark, `#[Get('/one', new Wrap(AuthGuard::class))]`, belongs to the mark too.
   - **A function entry** has no registration line of that kind. The lines that hand it over
     give rows for it, and its own function entry is left out of its ties. **Two function
     entries are never tied to each other.** Syntax cannot tell a hook from a handler when

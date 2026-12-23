@@ -73,10 +73,14 @@ and [the measurement](../../learnings/detection-generalization/middleware-behavi
 ## 3. Scope
 
 In: functions placed around requests, in Python, JavaScript, TypeScript and PHP, for every kind of entry.
+That includes middleware of a GraphQL server that runs for each field or resolver, and code that runs
+before every request.
 
 Out, each a later decision: shared helpers that are not middleware; route handlers; a library call
 with no project function behind it, such as `cors()`; a cookie written in a handler. The last two stay
-in [issue 480](https://github.com/zazzcode/zazzles/issues/480).
+in [issue 480](https://github.com/zazzcode/zazzles/issues/480). A check that is missing on a second way
+to the same operations is no behavior of a function; it stays in
+[issue 498](https://github.com/zazzcode/zazzles/issues/498).
 
 ## 4. What is known, and what comes first
 
@@ -86,9 +90,28 @@ So these come before the build, in this order:
 
 1. Reword the two behaviors behind 10 of the 17 wrong claims: request data kept in shared memory (b17)
    and another check switched off (b19).
-2. Review the list for gaps. It missed a token check that names no allowed algorithm.
-3. Measure on **new** rows, frozen with their expected answers before the first request. The old
-   held-out rows are used up. PHP needs more real functions than the two of the probe.
+   Two behaviors must not be two names for one line: overlap gave most wrong claims of the probe. Both
+   are reworded with "changes a setting that holds for later requests of everyone" in mind.
+2. Fill the gaps of the list. Missing or too narrow today:
+
+   | Behavior, as step 1 would ask it | New or changed | Example rows |
+   | --- | --- | --- |
+   | Decides by words, spaces or signs in the raw text of the request, without parsing it | new | cost, depth and deny list |
+   | Stops only requests that match a written list, and lets every other one go on | new | deny list, introspection |
+   | Checks the first part of a request that can hold several, such as fields or operations | new | introspection, name and console checks |
+   | Leaves the check out for some requests: also another form of the same body, such as an array | b11 widened | deny list |
+   | Lets a request go on, or changes what is checked, because of a header, cookie, label or field that the caller writes | b06 widened, today only the caller's identity | security mode, name check, console |
+   | Reads a token without naming the allowed algorithms | new, known from the probe | probe row |
+
+3. The request shows the code that decides, not only the function. In 8 of the 11 rows behind this table
+   that code stands in a project helper or in a wrapper around the function, such as a decorator that
+   runs the check once. Send the project functions that the middleware calls, one level, and its project
+   wrappers, by the [tracing rule](../../standards/tracing.md). Code that was not sent is a stated limit,
+   and the answer is `cannot_tell`.
+4. Measure on **new** rows, frozen with their expected answers before the first request. The old
+   held-out rows are used up. PHP needs more real functions than the two of the probe. The rows of
+   Damn-Vulnerable-GraphQL-Application are development rows, because the table above was written from
+   them. They never count as held-out rows.
 
 Questions for the detailed contract: the budget beside the two questions of 08, how the list grows and
 who reviews it, and how an item is matched with an existing record.
@@ -106,3 +129,6 @@ who reviews it, and how an item is matched with an existing record.
 ## 13. Change log
 
 2026-12-22 · Owner's idea, probe and approval · New step, planned after 08, Review only.
+
+2026-12-22 · Owner asked what a GraphQL sample adds · Sections 3 and 4: per-resolver middleware is in scope,
+six behaviors are added or widened, and the request shows the code that decides.

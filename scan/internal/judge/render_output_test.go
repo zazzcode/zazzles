@@ -16,7 +16,7 @@ import (
 // unreadPage is a record as the reader of any language makes it for a call that names a page.
 func unreadPage(code, page string) analysis.CandidateUse {
 	u := analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Kind: analysis.TemplateRender, Text: "render(page)", Span: analysis.Span{File: code, StartLine: 9, EndLine: 9}},
-		XSS:          &analysis.XSSFacts{Type: "reflected", OriginResolved: true, OutputContext: "unknown", Protection: "unknown", ProtectionReason: "The page was not read."},
+		XSS:          &analysis.XSSFacts{Type: "reflected", ContentType: "text/html", OriginResolved: true, OutputContext: "unknown", Protection: "unknown", ProtectionReason: "The page was not read."},
 		Dependencies: []analysis.Dependency{{Source: analysis.Evidence{Kind: "input_source", Text: "q", Span: analysis.Span{File: code, StartLine: 8, EndLine: 8}}}},
 		APIModel:     analysispacks.XSSContract("html-output-v1", "any"),
 		Context: []analysis.Evidence{{Kind: "render_binding", Text: "render(page)", Span: analysis.Span{File: code, StartLine: 9, EndLine: 9}},
@@ -212,10 +212,11 @@ func TestUnreadPageReplay(t *testing.T) {
 // TestUnreadPageNeedsARequestValueAndAPage: an unknown source or an unknown content type is no
 // question about the output, so the record stays held back.
 func TestUnreadPageNeedsARequestValueAndAPage(t *testing.T) {
-	source, media := unreadPage("a.go", "p.tmpl"), unreadPage("a.go", "p.tmpl")
+	source, media, none, cut := unreadPage("a.go", "p.tmpl"), unreadPage("a.go", "p.tmpl"), unreadPage("a.go", "p.tmpl"), unreadPage("a.go", "p.tmpl")
 	source.Dependencies = append(source.Dependencies, analysis.Dependency{Source: analysis.Evidence{Kind: "unresolved_source"}})
-	media.XSS.ContentType = "unknown"
-	for name, u := range map[string]analysis.CandidateUse{"source": source, "content type": media} {
+	media.XSS.ContentType, none.XSS.ContentType = "unknown", ""
+	cut.Gaps = append(cut.Gaps, analysis.Gap{Kind: analysis.PageSetupCut})
+	for name, u := range map[string]analysis.CandidateUse{"source": source, "unknown content type": media, "no content type": none, "cut setup": cut} {
 		if _, held := resolutionGate(u); !held {
 			t.Errorf("%s: sent", name)
 		}

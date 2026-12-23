@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,30 +70,95 @@ func TestPageSettingsOfAnotherApplication(t *testing.T) {
 	}
 }
 
-// TestPageThatTheSettingsName: the known folder and engine choose the page, and two
-// applications that can each mean one give none.
-func TestPageThatTheSettingsName(t *testing.T) {
-	main := "const express=require('express');const app=express();app.engine('tpl',require('some-engine')());app.set('view engine','tpl');app.set('views','./web');app.use('/x',require('./src/admin/r'));"
-	route := strings.ReplaceAll(pageRoute, "./", "../../")
-	for name, tt := range map[string]struct {
-		files map[string]string
-		want  string
-	}{
-		"the folder of the settings":    {map[string]string{"web/found.tpl": "{{q}}", "src/admin/found.tpl": "{{{q}}}"}, "web/found.tpl"},
-		"the engine of the settings":    {map[string]string{"web/found.tpl": "{{q}}", "src/admin/mails/found.html": "{{{q}}}"}, "web/found.tpl"},
-		"no page of that engine":        {map[string]string{"src/admin/mails/found.html": "{{{q}}}"}, ""},
-		"another application may serve": {map[string]string{"web/found.tpl": "{{q}}", "views/found.tpl": "{{{q}}}"}, ""},
-		"one page outside the folder":   {map[string]string{"other/found.tpl": "{{q}}"}, "other/found.tpl"},
+// TestPageNameFitsOneFile: settings can belong to another application, so they never choose
+// between two pages, and a layout counts only in the folder of the page.
+func TestPageNameFitsOneFile(t *testing.T) {
+	class := "import express from 'express';import r from './r.js';export class App { constructor(){ this.app=express(); this.app.set('views','./src/pages'); this.app.use('/x',r); } }"
+	other := "const express=require('express');const a=express();a.engine('tpl',require('some-engine')({defaultLayout:'office'}));a.set('view engine','tpl');a.set('views','./admin/views');a.listen(2);"
+	for name, tt := range map[string]struct{ files, want string }{
+		"one page":         {"src/pages/found.tpl", "src/pages/found.tpl"},
+		"two folders":      {"src/pages/found.tpl admin/views/found.tpl", ""},
+		"two engines":      {"src/pages/found.html admin/views/found.tpl", ""},
+		"a layout of both": {"src/pages/found.tpl admin/views/layouts/office.tpl", "src/pages/found.tpl"},
+		"its own layout":   {"src/pages/found.tpl src/pages/layouts/office.tpl", "src/pages/found.tpl src/pages/layouts/office.tpl"},
 	} {
-		tt.files["app.js"], tt.files["src/admin/r.js"] = main, route
-		uses := pageUses(t, tt.files)
-		if len(uses) != 1 {
-			t.Errorf("%s: %+v", name, uses)
-			continue
+		files := map[string]string{"app.js": class, "r.js": pageRoute, "admin/server.js": other}
+		for _, f := range strings.Fields(tt.files) {
+			files[f] = "{{q}}"
 		}
-		if got := shown(uses[0], analysis.TemplateSource); tt.want == "" && got != "" || !strings.HasPrefix(got, tt.want) {
-			t.Errorf("%s: %q", name, got)
+		uses := pageUses(t, files)
+		var got []string
+		for _, u := range uses {
+			for _, e := range u.Context {
+				if e.Kind == analysis.TemplateSource {
+					got = append(got, e.Span.File)
+				}
+			}
 		}
+		if len(uses) != 1 || strings.Join(got, " ") != tt.want {
+			t.Errorf("%s: %d records, pages %v", name, len(uses), got)
+		}
+	}
+}
+
+// TestPageNearTheRoute: the file near the route is no better guess than the other one.
+func TestPageNearTheRoute(t *testing.T) {
+	uses := pageUses(t, map[string]string{"app.js": "const express=require('express');function create(){const app=express();app.use('/x',require('./src/r'));return app}create().listen(1);",
+		"src/r.js": pageRoute, "src/mails/found.tpl": "{{{q}}}", "views/found.tpl": "{{q}}"})
+	if len(uses) != 1 || shown(uses[0], analysis.TemplateSource) != "" {
+		t.Errorf("%d records, page %q", len(uses), shown(uses[0], analysis.TemplateSource))
+	}
+}
+
+// TestPageSetupOfTestsAndLimits: what a test sets up is not shown, unless the application is in
+// such a folder itself, and a record says when a limit cut the setup.
+func TestPageSetupOfTestsAndLimits(t *testing.T) {
+	app := "const express=require('express');function create(){const app=express();app.engine('tpl',require('some-engine')({noEscape:true}));app.use('/x',require('./r'));return app}create().listen(1);"
+	helper := "const h=require('some-engine');h.registerHelper('loud',(v)=>new h.SafeString('<b>'+v+'</b>'));h.configure('x',{autoescape:false});"
+	files := map[string]string{"app.js": app, "r.js": pageRoute, "views/found.tpl": "{{loud q}}", "test/h.test.js": helper}
+	u := pageUses(t, files)[0]
+	if got := shown(u, "helper_definition") + shown(u, analysis.TemplateSetting); strings.Contains(got, "h.test.js") || !strings.Contains(got, "noEscape") {
+		t.Errorf("the setup of a test: %s", got)
+	}
+	inside := map[string]string{}
+	for name, text := range files {
+		inside["test/shop/"+name] = text
+	}
+	u = pageUses(t, inside)[0]
+	if got := shown(u, "helper_definition") + shown(u, analysis.TemplateSetting); !strings.Contains(got, "noEscape") || !strings.Contains(got, "loud") {
+		t.Errorf("an application under a folder of that name: %s", got)
+	}
+	cut := func(u analysis.CandidateUse) bool {
+		return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut })
+	}
+	if cut(u) {
+		t.Error("nothing was cut")
+	}
+	files["many.js"] = strings.Repeat("require('some-engine').configure('x',{});", maxTemplateSettings)
+	if !cut(pageUses(t, files)[0]) {
+		t.Error("too many settings")
+	}
+	files["many.js"] = "require('some-engine').configure('x',{ a:'" + strings.Repeat("a", maxSettingSource) + "' });"
+	if !cut(pageUses(t, files)[0]) {
+		t.Error("a long setting")
+	}
+	files["many.js"], files["views/found.tpl"] = "exports.helpers={", "{{q}}"
+	for i := range maxPageHelpers + 1 {
+		files["many.js"] += fmt.Sprintf("h%d(v){return v},", i)
+		files["views/found.tpl"] += fmt.Sprintf("{{h%d q}}", i)
+	}
+	files["many.js"] += "};"
+	if !cut(pageUses(t, files)[0]) {
+		t.Error("too many helpers")
+	}
+}
+
+// TestPageOfAnEngineWithoutAReader: a page in the known folder whose engine the scanner does not
+// read gives a record with the page.
+func TestPageOfAnEngineWithoutAReader(t *testing.T) {
+	uses := pageUses(t, map[string]string{"app.js": "const express=require('express');const app=express();app.get('/s',(req,res)=>{ res.render('found.html',{q:req.query.q}) });", "views/found.html": "<p>{{q|raw}}</p>"})
+	if len(uses) != 1 || !strings.Contains(shown(uses[0], analysis.TemplateSource), "q|raw") {
+		t.Errorf("%+v", uses)
 	}
 }
 

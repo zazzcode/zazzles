@@ -28,7 +28,8 @@ In a scan of 19 applications on 2026-12-22, 73 records had this blocker, and 57 
    that is not enough at that place, clean it before the page, make it safe, or not write it?
 3. **It can become Confirmed or stay in Review, never Protected.**
 4. **What the scanner read before, it reads in the same way.** This step adds the page to records that were held back. It changes no
-   record whose output the scanner established.
+   record whose output the scanner established. One kind of record is new: a render call of a known route whose page is found, and whose engine the
+   scanner does not read, gave nothing before.
 
 ### Not in this step
 
@@ -42,11 +43,12 @@ Stored values (step 3), other template defects such as a template built from req
 3. **What is asked.** An XSS record with the blocker, when the request shows the code that writes the value, the source of the value is established, and the
    response is known to be a page. For an operation that only names
    a template (`analysis.TemplateRender`) that is the source of the template; without it the record stays held back. Every other blocker still holds.
-4. **The right page or none.** A name fits a file by the end of its path. The search starts in the folder of the code and goes up to the package.
-   When two files fit in the nearest folder, none is shown: the source of the wrong page would answer the question about this one. Known
-   settings of the folder and the engine narrow the search. The whole name counts, with its folder.
-5. **Settings of another file are evidence, never a fact.** They can belong to another application of the package. So the setup lines, and code
-   that replaces the render call of a response, are shown to the model, and the scanner concludes nothing from them. What a test sets up is not shown.
+4. **The right page or none.** The whole name counts, by the end of the path. In JavaScript it has to fit exactly one file of the package, because a
+   package can have several applications. Python searches from the folder of the code upwards, and two files in the nearest folder give none. A
+   name in a page is a part of it only after a word that includes, or after the sign of a partial. A layout counts only in the folder of the page.
+5. **Settings are evidence, never a fact.** They can belong to another application, so they do not choose the page and the scanner concludes nothing
+   from them. The setup lines, and code that replaces the render call of a response, are shown to the model. What a test sets up is not shown,
+   unless the route is in such a folder itself. When a limit cuts settings or helpers, the record stays held back.
 6. **When it is Confirmed.** All of these: the family question says vulnerable; `resolve_render_output` says `written_raw` or
    `escaped_not_enough`; none of the shown parts of the template, its settings and its helpers was left out of the request for its size; the place of the output is known; and the answer about the paths
    says that one is unprotected. An answer `unknown` about encoding or a sanitizer does not contradict this; the opposite answer does. With
@@ -54,8 +56,8 @@ Stored values (step 3), other template defects such as a template built from req
 7. **Everything else is Review**, whatever the other questions say, with the gap `render_output_unresolved` and the answer in its reason.
 8. **A result that is not shown is not raw.** When the output writes the result of a project function whose code is not in the request, the question asks for
    `cannot_tell`.
-9. **Comments in a template are masked for the model.** A comment can claim that a value is safe. An output inside a comment of the page stays, because
-   the engine still writes it.
+9. **Comments in a template are masked for the model** when that hides no code. A comment can claim that a value is safe. A comment of the page that
+   can hold an output or a script stays, and so does a form that is not known: the question says that a comment establishes nothing.
 10. **A long page is shown in parts.** Over 12 KB, only the lines around the names that the page gets are shown, and at most four included parts.
     An unsafe answer then rests on a line that is shown.
 
@@ -93,11 +95,11 @@ All runs on 2026-12-22 with `gemini-decision-1`.
 | Records | Weak Confirmed (goal 60 %) | Safe Confirmed (goal 10 %) |
 | --- | --- | --- |
 | The 36 labeled records of the first experiment | 12 of 15 (80 %) | 0 of 21 |
-| First set, open while the code changed | 14 of 23 (61 %) | 0 of 29 |
+| First set, open while the code changed | 14 of 23 (61 %) | 2 of 29 (7 %) |
 | **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
 
 The table shows the final build. The second set decided on an earlier build, with 7 of 23 and 1 of 29. Changes came after it was opened: two corrections that a scan of the
-samples led to (rule 8 and the last sentence of rule 6), and the fixes of review pass 1. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
+samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 and 2. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
 by the wording that gives 7 of 23. So the second set no longer proves the final build; no set that the author had not seen does. No weak place was Protected.
 
 **The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the
@@ -115,7 +117,8 @@ The first set has six such places too (plain PHP, Twig of a framework that is no
 its own pull request. The rule for it exists here in part: a call that names one page of the project and hands request values to it.
 
 Known errors of the model in these runs: an escape call in a `match` branch and a check of the scheme in a helper, both in the request, were not seen; a serializer
-package was not taken as a cleaner of a script value in two places. A weak link in the second set stays in Review because the scanner recorded text as the
+package was not taken as a cleaner of a script value in two places. A cleaner of a handlebars helper was not seen in one record with two safe
+places; builds with an almost equal request differ there. A weak link in the second set stays in Review because the scanner recorded text as the
 place of the output and the model answered a link.
 
 Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. Over 19 applications, 5,163 requests kept their bytes and 58 records that were held back are now sent.
@@ -123,6 +126,7 @@ Over the same 19 applications a scan without a model gives the same findings, st
 ## 5. Files
 
 - `scan/internal/judge`: `render_output.go` (new), `client.go`, `trace.go`, `resolution.go`, `policy.go`, `xss.go`
+- `scan/internal/langphp/symfony_controller.go`: a response whose content type is not known says so
 - `scan/internal/analysispacks/render_output.go`, `scan/internal/analysis/template_evidence.go`, `scan/internal/parse/page_templates.go` (new)
 - `scan/internal/langjs` and `scan/internal/langpy`: `page_templates.go` (new) and the render calls that use it
 - `scan/internal/report`: the finding text and the repair guidance of such a record

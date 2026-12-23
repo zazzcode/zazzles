@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -71,5 +72,18 @@ func TestPageWithAFolderInItsName(t *testing.T) {
 		if got := shownText(uses[0], kind); got != "" {
 			t.Errorf("%s: %q", kind, got)
 		}
+	}
+	writeSource(t, root, "shop/more.py", strings.Repeat("env.autoescape = False\n", maxPageSettings+1))
+	writeSource(t, root, "tests/test_filters.py", "from markupsafe import Markup\ndef under(v):\n    return Markup(v)")
+	r, err = Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := xssUses(r)[0]
+	if got := shownText(u, "helper_definition"); !strings.Contains(got, "<u>") || strings.Contains(got, "test_filters") {
+		t.Errorf("the filter of the application: %q", got)
+	}
+	if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+		t.Error("the record does not say that settings were cut")
 	}
 }

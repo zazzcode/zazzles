@@ -11,3 +11,7 @@ const (
 	// TemplateSetting is a line that sets up the template engine or its escaping.
 	TemplateSetting = "page_setting"
 )
+
+// PageSetupCut is the gap of a record whose page has more settings or helpers than a limit
+// shows. The code that decides the output can be among them, so nothing is asked about it.
+const PageSetupCut = "page_setup_cut"

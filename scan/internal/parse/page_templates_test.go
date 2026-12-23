@@ -103,9 +103,9 @@ func TestNamesUsed(t *testing.T) {
 func TestMaskedComments(t *testing.T) {
 	for _, text := range []string{
 		"<script>\n  // KEEPOUT\n  init();\n</script>\n<p><%- q %></p>", "//- KEEPOUT\np!= q", "<script>var a=1; // KEEPOUT\n</script><%- q %>",
-		"<script>/* KEEPOUT */ go()</script><%- q %>", "{% comment %}KEEPOUT{% endcomment %}{{ q }}", "## KEEPOUT\n${q}", "<% // KEEPOUT %><%- q %>",
+		"<script>/* KEEPOUT */ go()</script><%- q %>", "{% comment %}KEEPOUT{% endcomment %}{{ q }}", "<% // KEEPOUT %><%- q %>",
 		"<% /* KEEPOUT */ %><%- q %>", "<%doc>KEEPOUT</%doc>${q}", "<%# KEEPOUT %><%- q %>", "{{!-- KEEPOUT --}}{{{q}}}", "{{-- KEEPOUT --}}{!! q !!}", "{# KEEPOUT #}{{ q }}", "{* KEEPOUT *}{$q}",
-		"<!-- KEEPOUT <%- q %> -->", "<!-- KEEPOUT {{ q }} -->", "// KEEPOUT #{q}",
+		"<%-- KEEPOUT --%><%= q %>", "<#-- KEEPOUT -->${q}", "<% # KEEPOUT %><%= q %>", "{! KEEPOUT !}{q}", "<!-- KEEPOUT --><p>{{ q }}</p>",
 		`<a href="https://a.example/">x</a><input accept="image/*"><%- q %><input accept="*/*">`,
 	} {
 		got := maskTemplateComments(text)
@@ -114,6 +114,37 @@ func TestMaskedComments(t *testing.T) {
 		}
 		if !strings.Contains(text, "KEEPOUT") && got != text {
 			t.Errorf("no comment: %q", got)
+		}
+	}
+}
+
+// TestCommentsThatStay: a comment with a possible output or with code that runs stays visible.
+func TestCommentsThatStay(t *testing.T) {
+	for _, text := range []string{"<!-- <%- q %> -->", "<!-- {!! $q !!} -->", "<!-- {$q} -->", "<!-- [[raw q]] -->", "// #{q}", "## Results for <%- q %>", "{{ total // size }}",
+		"<script><!--\ndocument.write(unescape('%3Cb%3E'))\n//--></script>", "{!! $q !!}"} {
+		if got := maskTemplateComments(text); got != text {
+			t.Errorf("%q: %q", text, got)
+		}
+	}
+}
+
+// TestIncludedNames: only a word that includes, or the sign of a partial, makes a name a part.
+func TestIncludedNames(t *testing.T) {
+	for tag, want := range map[string]bool{"<%- include('part') %>": true, "{% extends \"part\" %}": true, "{% include ['part'] %}": true, "{{> part}}": true, "{>\"part\"/}": true, "@include('part')": true,
+		"{{template \"part\" .}}": true, "<%@ include file=\"part\" %>": true, "include part\n": true, "<%- partial('part') %>": true, "{% from 'part' import x %}": true,
+		"<% if (s === 'part') { %>": false, "<%= t('part') %>": false, "{{ q|default('part') }}": false, "<% important('part') %>": false} {
+		p := pagesOf(t, map[string]string{"v/page.tpl": tag, "v/part.tpl": "x"})
+		page, _ := p.Find("", "page.tpl")
+		if got := len(p.Source("v", ".", page, nil)) == 2; got != want {
+			t.Errorf("%s: %v", tag, got)
+		}
+	}
+}
+
+func TestPageFolder(t *testing.T) {
+	for _, tt := range [][3]string{{"a/views/user/list.ejs", "user/list", "a/views"}, {"a/views/x.html", "x.html", "a/views"}, {"x.html", "x", "."}, {"a/b.html", "c", "a"}} {
+		if got := PageFolder(tt[0], tt[1]); got != tt[2] {
+			t.Errorf("%v: %s", tt, got)
 		}
 	}
 }
@@ -146,7 +177,7 @@ func TestIncludedParts(t *testing.T) {
 	if _, err := os.ReadDir(closed); err == nil {
 		t.Skip("this user can read every folder")
 	}
-	if broken.Has("v/p.tpl") || len(broken.list()) != 0 {
+	if len(broken.list()) != 0 {
 		t.Error("an incomplete list gives a page")
 	}
 }

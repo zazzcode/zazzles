@@ -105,8 +105,12 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	engine, views, config := f.renderSettings()
 	// Not established: the source of the page goes with the record.
 	unknown := func() {
-		extra := append(slices.Clone(config), f.pageSource(page, call, args.NamedChild(1))...)
-		f.recordXSS(f.module.evidence(analysis.TemplateRender, call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, extra)
+		shown, cut := f.pageSource(page, call, args.NamedChild(1))
+		v := f.eval(args.NamedChild(1))
+		if cut {
+			v.gaps = append(slices.Clone(v.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", call))
+		}
+		f.recordXSS(f.module.evidence(analysis.TemplateRender, call), v, "unknown", "text/html", false, append(slices.Clone(config), shown...))
 	}
 	if !ok || views == "" {
 		unknown()

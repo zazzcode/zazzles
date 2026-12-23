@@ -104,7 +104,7 @@ keeps a Confirmed vulnerability for `value_unchanged`, and for `still_unsafe` wh
 `render_protection_unresolved` says that the scanner did not establish what an XSS output does with the request value. When the request shows the code that writes the value,
 it is a limit in the same way (`render_output.go`). For an operation that only names a template (`analysis.TemplateRender`) that code is the source of the template, which the reader
 finds with `parse.PageTemplates`. The question `resolve_render_output` (`render-output-v1`) asks what happens to the value. For `written_raw` and `escaped_not_enough`, `judgedOutput` hands the
-policy of the family that output instead of the unknown one, unless a part of the template was left out of the request. The policy then needs a known place and an answer that
+policy of the family that output instead of the unknown one, unless a shown part of the template, its settings or its helpers was left out of the request for its size. A record whose source or content type is not known, or whose setup a limit cut (`page_setup_cut`), is not asked. The policy then needs a known place and an answer that
 one path is unprotected; `unknown` about encoding or a sanitizer does not contradict it, except both beside `escaped_not_enough`. Everything else gives Review with the gap `render_output_unresolved`. Nothing is
 Protected ([specification](../specifications/scan/unread-page-output.md)).
 

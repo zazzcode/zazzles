@@ -94,14 +94,19 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		u.APIModel = analysispacks.XSSContract(analysispacks.NamedHTMLContract, generalFramework)
 	}
 	if p == "unknown" {
-		u.Context = append(u.Context, f.set.pageSettings()...)
+		setup := f.set.pageSetupFor(f.module.file)
+		u.Context = append(u.Context, setup.shown...)
 		shown := append(slices.Clone(extra), sink)
 		for i := range shown {
 			if shown[i].Kind != analysis.TemplateSource {
 				shown[i].Kind, shown[i].ModelText = analysis.TemplateSource, shown[i].Text
 			}
 		}
-		u.Context = append(append(u.Context, f.set.pageHelpers(shown)...), f.passedImports(u.Dependencies)...)
+		helpers, cut := setup.pageHelpers(shown)
+		u.Context = append(append(u.Context, helpers...), f.passedImports(u.Dependencies)...)
+		if cut || setup.cut {
+			u.Gaps = append(u.Gaps, analysis.Gap{Kind: analysis.PageSetupCut, Detail: "the page has more settings or helpers than a request shows", At: sink.Span})
+		}
 	}
 	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)

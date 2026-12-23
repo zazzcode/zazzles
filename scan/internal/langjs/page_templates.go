@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,127 +17,67 @@ import (
 // set up its engine to the record, and the decision step asks about them
 // (judge/render_output.go).
 
-const maxTemplateSettings = 8
+const (
+	maxTemplateSettings = 12
+	maxSettingSource    = 4000
+	maxPageHelpers      = 12
+)
 
-// pageSetting is a line that sets up templates or their escaping.
-var pageSetting = regexp.MustCompile(`(?i)view engine|['"]views['"]|autoescape|noEscape|\.engine\(|setViewEngine|setBaseViewsDir|registerHelper|SafeString|\.configure\(|\.setDefaults\(`)
+// pageSetting is a line that sets up templates or their escaping. The helpers that a page uses
+// are found by their name (pageHelpers).
+var pageSetting = regexp.MustCompile(`(?i)view engine|['"]views['"]|autoescape|noEscape|\.engine\(|setViewEngine|setBaseViewsDir|\.configure\(|\.setDefaults\(`)
 
-// pageSource returns the evidence of the page that this render call names, or nothing.
+// pageSource returns the evidence of the page that this render call names, or nothing, and
+// whether a limit cut a setting or a helper of it.
 // The call is the binding: it is a call of the response of a known route, and it names a page
 // that exists.
-func (f *flow) pageSource(name string, call, locals *sitter.Node) []analysis.Evidence {
+func (f *flow) pageSource(name string, call, locals *sitter.Node) (out []analysis.Evidence, cut bool) {
 	if name == "" {
-		return nil
+		return nil, false
 	}
 	s := f.set
-	dir := s.packageDir(f.module.file)
-	page, near, ok := s.pageNamed(f.module.file, dir, name)
-	if !ok {
-		return nil
-	}
-	names, settings := f.localNames(locals), s.pageSettings(dir)
-	out := s.pages.Source(near, dir, page, names)
-	// The settings can name a layout that writes values of the page too.
-	for _, e := range settings {
-		for _, m := range layoutSetting.FindAllStringSubmatch(e.Text, -1) {
-			if layout, _, ok := s.pages.Near(near+"/-", dir, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
-				out = append(out, s.pages.Source(near, dir, layout, names)...)
-			}
-		}
-	}
-	out = append(append(out, s.pageHelpers(dir, out, names)...), settings...)
-	return append(out, f.module.evidence("render_binding", call))
-}
-
-// viewSetup is what the modules of one package say about the place of its pages.
-type viewSetup struct {
-	folders, engines []string
-	open             bool // a folder is set to a value that is not known
-}
-
-func (s *moduleSet) viewSetupOf(dir string) *viewSetup {
-	if found := s.viewSetups[dir]; found != nil {
-		return found
-	}
-	v := &viewSetup{}
-	add := func(list *[]string, item string) {
-		if !slices.Contains(*list, item) {
-			*list = append(*list, item)
-		}
-	}
-	for _, file := range s.pageFiles(dir) {
-		m := s.modules[file]
-		for _, c := range viewCalls(m) {
-			text, literal := stringLiteral(c.value, m.src)
-			switch {
-			case c.key == "view engine" && literal:
-				add(&v.engines, strings.TrimPrefix(text, "."))
-			case c.key == "view engine":
-				add(&v.engines, "")
-			case literal: // relative to the folder where the application starts
-				add(&v.folders, path.Join(dir, text))
-				add(&v.folders, path.Clean(text))
-			default:
-				if folder, ok := staticPath(m, c.value); ok {
-					add(&v.folders, path.Clean(folder))
-				} else {
-					v.open = true
-				}
-			}
-		}
-	}
-	if s.viewSetups == nil {
-		s.viewSetups = map[string]*viewSetup{}
-	}
-	s.viewSetups[dir] = v
-	return v
-}
-
-// pageFiles are the modules of one package that can set up pages, sorted. What a test sets up
-// says nothing about the application.
-func (s *moduleSet) pageFiles(dir string) (out []string) {
-	for file, m := range s.modules {
-		if m != nil && m.tree != nil && s.packageDir(file) == dir && !parse.TestFile(file) && (pageSetting.Match(m.src) || renderReplaced.Match(m.src)) {
-			out = append(out, file)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
-// pageNamed returns the page that a call in file names, and the folder where the search for its
-// parts starts. The settings of the package narrow the search, and are never a fact about the
-// page: they can belong to another application of the package, so a file in the default folder
-// counts beside them, and two files give none.
-func (s *moduleSet) pageNamed(file, dir, name string) (analysis.Evidence, string, bool) {
 	if s.pages == nil {
 		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
 	}
-	v := s.viewSetupOf(dir)
-	if path.Ext(name) == "" && len(v.engines) == 1 && v.engines[0] != "" {
-		name += "." + v.engines[0]
+	// The settings of the folder and the engine can belong to another application of the
+	// package, so they do not choose the page: its name has to fit one file of the package.
+	dir := s.packageDir(f.module.file)
+	page, ok := s.pages.Find(dir, name)
+	if !ok {
+		return nil, false
 	}
-	if len(v.folders) == 0 || v.open {
-		return s.pages.Near(file, dir, name)
-	}
-	found, folder := "", ""
-	for _, at := range append(slices.Clone(v.folders), path.Join(dir, "views")) {
-		page := path.Join(at, name)
-		if !s.pages.Has(page) || page == found {
-			continue
+	of := pageScope{dir, parse.TestFile(f.module.file)}
+	folder, names, settings := parse.PageFolder(page.Span.File, name), f.localNames(locals), s.pageSettings(of)
+	out = s.pages.Source(folder, dir, page, names)
+	// The settings can name a layout that writes values of the page too. It counts in the folder
+	// of this page: another application has a layout of its own.
+	for _, e := range settings.shown {
+		for _, m := range layoutSetting.FindAllStringSubmatch(e.Text, -1) {
+			if layout, ok := s.pages.Find(folder, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
+				out = append(out, s.pages.Source(folder, dir, layout, names)...)
+			}
 		}
-		if found != "" {
-			return analysis.Evidence{}, "", false
-		}
-		found, folder = page, at
 	}
-	if found == "" {
-		// The folders are not the ones of this application: only a name that one page has counts.
-		page, ok := s.pages.Find(dir, name)
-		return page, path.Dir(page.Span.File), ok
-	}
-	page, ok := s.pages.Find("", found)
-	return page, folder, ok
+	helpers, more := s.pageHelpers(of, out, names)
+	out = append(append(out, helpers...), settings.shown...)
+	return append(out, f.module.evidence("render_binding", call)), more || settings.cut
+}
+
+// pageScope is a package. What a test sets up says nothing about the application, except when
+// the route itself is in such a folder.
+type pageScope struct {
+	dir   string
+	tests bool
+}
+
+func (s *moduleSet) inScope(of pageScope, file string, m *sourceModule) bool {
+	return m != nil && m.tree != nil && s.packageDir(file) == of.dir && (of.tests || !parse.TestFile(file))
+}
+
+// pageSetup is what sets up the pages of a package. cut says that a limit left something out.
+type pageSetup struct {
+	shown []analysis.Evidence
+	cut   bool
 }
 
 // layoutSetting names the page around every page in the settings of an engine.
@@ -161,39 +100,66 @@ func (f *flow) localNames(locals *sitter.Node) []string {
 	return names
 }
 
-// pageSettings returns the calls of one package that set up templates, in file order.
-func (s *moduleSet) pageSettings(dir string) []analysis.Evidence {
-	if found, ok := s.pageSetup[dir]; ok {
+// pageSettings returns the code of one package that sets up templates: first each function that
+// replaces the render call, then the calls, in file order.
+func (s *moduleSet) pageSettings(of pageScope) pageSetup {
+	if found, ok := s.pageSetups[of]; ok {
 		return found
 	}
-	out := []analysis.Evidence{}
-	for _, file := range s.pageFiles(dir) {
+	var files []string
+	for file, m := range s.modules {
+		if s.inScope(of, file, m) && (pageSetting.Match(m.src) || renderReplaced.Match(m.src)) {
+			files = append(files, file)
+		}
+	}
+	slices.Sort(files)
+	out := pageSetup{}
+	add := func(m *sourceModule, n *sitter.Node) {
+		if len(out.shown) >= maxTemplateSettings || n.EndByte()-n.StartByte() > maxSettingSource {
+			out.cut = true
+			return
+		}
+		out.shown = append(out.shown, m.evidence(analysis.TemplateSetting, n))
+	}
+	for _, file := range files {
 		m := s.modules[file]
 		if renderReplaced.Match(m.src) {
-			walkReplacedRender(m, m.tree.RootNode(), func(n *sitter.Node) {
-				if len(out) < maxTemplateSettings {
-					out = append(out, m.evidence(analysis.TemplateSetting, n))
-				}
-			})
+			walkReplacedRender(m, m.tree.RootNode(), func(n *sitter.Node) { add(m, n) })
 		}
+	}
+	for _, file := range files {
+		m, end := s.modules[file], uint(0)
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-			if fn == nil || args == nil || len(out) >= maxTemplateSettings || args.EndByte()-args.StartByte() > 600 {
-				return
+			if fn == nil || args == nil || call.EndByte() <= end {
+				return // a call inside a setting that is shown
 			}
 			if prop := fn.ChildByFieldName("property"); prop != nil {
 				fn = prop
 			}
-			if pageSetting.MatchString("." + string(m.src[fn.StartByte():args.EndByte()])) {
-				out = append(out, m.evidence(analysis.TemplateSetting, call))
+			// The words of a function inside the call are the settings of its own calls.
+			if at := pageSetting.FindStringIndex("." + string(m.src[fn.StartByte():args.EndByte()])); at != nil && !insideFunction(args, fn.StartByte()+uint(max(at[0]-1, 0))) {
+				add(m, call)
+				end = call.EndByte()
 			}
 		})
 	}
-	if s.pageSetup == nil {
-		s.pageSetup = map[string][]analysis.Evidence{}
+	if s.pageSetups == nil {
+		s.pageSetups = map[pageScope]pageSetup{}
 	}
-	s.pageSetup[dir] = out
+	s.pageSetups[of] = out
 	return out
+}
+
+// insideFunction reports a position in a function that a call gets as an argument.
+func insideFunction(args *sitter.Node, at uint) bool {
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		a := args.NamedChild(i)
+		if a.StartByte() <= at && at < a.EndByte() {
+			return a.ChildByFieldName("body") != nil
+		}
+	}
+	return false
 }
 
 // renderReplaced finds a file that can give the response a render function of its own.
@@ -229,59 +195,24 @@ func walkReplacedRender(m *sourceModule, n *sitter.Node, add func(*sitter.Node))
 
 var templateWord = regexp.MustCompile(`[\w$]+`)
 
-// viewCall is app.set(name, value) for the pages.
-type viewCall struct {
-	key   string
-	value *sitter.Node
-}
-
-// viewCalls lists the calls of a module that set the folder and the engine of its pages. The
-// receiver can be any name that the module gives to an application, inside a function too.
-func viewCalls(m *sourceModule) (out []viewCall) {
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-		if fn == nil || fn.Kind() != "member_expression" || args == nil || args.NamedChildCount() < 2 {
-			return
-		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || obj.Kind() != "identifier" || !m.receivers[obj.Utf8Text(m.src)] && !constructsApplication(m, call, obj) {
-			return
-		}
-		key, _ := stringLiteral(args.NamedChild(0), m.src)
-		if prop.Utf8Text(m.src) == "set" && (key == "views" || key == "view engine") {
-			out = append(out, viewCall{key, args.NamedChild(1)})
-		}
-	})
-	return out
-}
-
-// constructsApplication reports a name that a function binds once to a new application.
-func constructsApplication(m *sourceModule, at, name *sitter.Node) bool {
-	v := definitionAt(m, at, name.Utf8Text(m.src))
-	if v == nil || v.Kind() != "call_expression" || bindingReassigned(m, name.Utf8Text(m.src)) {
-		return false
-	}
-	fn := v.ChildByFieldName("function")
-	return fn != nil && expressConstructor(m, fn)
-}
-
 // helperFile is a file that gives helpers or filters to templates.
 var helperFile = regexp.MustCompile(`SafeString|registerHelper|addFilter|addGlobal|setFilter|\bhelpers\b|\bfilters\b|\.locals\b`)
-
-const maxPageHelpers = 6
 
 // pageHelpers returns the code of the helpers of the project that the page uses. A name that
 // two definitions have, or that the call hands to the page itself, shows none: the code of
 // the wrong helper would answer the question.
-func (s *moduleSet) pageHelpers(dir string, page []analysis.Evidence, locals []string) []analysis.Evidence {
-	defined := s.helperIndex(dir)
-	var out []analysis.Evidence
+func (s *moduleSet) pageHelpers(of pageScope, page []analysis.Evidence, locals []string) (out []analysis.Evidence, cut bool) {
+	defined := s.helperIndex(of)
 	for _, name := range parse.NamesUsed(page) {
-		if defs := defined[name]; len(defs) == 1 && !slices.Contains(locals, name) && len(out) < maxPageHelpers {
+		if defs := defined[name]; len(defs) != 1 || slices.Contains(locals, name) {
+			continue
+		} else if len(out) == maxPageHelpers {
+			return out, true
+		} else {
 			out = append(out, defs[0].module.evidence("helper_definition", defs[0].node))
 		}
 	}
-	return out
+	return out, false
 }
 
 // helperDefinition is a function that a template can call under a name.
@@ -292,13 +223,13 @@ type helperDefinition struct {
 
 // helperIndex lists the helpers of a package by name, read once: a package can have hundreds of
 // pages.
-func (s *moduleSet) helperIndex(dir string) map[string][]helperDefinition {
-	if found, ok := s.helpersOf[dir]; ok {
+func (s *moduleSet) helperIndex(of pageScope) map[string][]helperDefinition {
+	if found, ok := s.helpersOf[of]; ok {
 		return found
 	}
 	out := map[string][]helperDefinition{}
 	for file, m := range s.modules {
-		if m == nil || m.tree == nil || s.packageDir(file) != dir || !helperFile.Match(m.src) {
+		if !s.inScope(of, file, m) || !helperFile.Match(m.src) {
 			continue
 		}
 		walkHelpers(m, m.tree.RootNode(), func(name, fn *sitter.Node) {
@@ -309,9 +240,9 @@ func (s *moduleSet) helperIndex(dir string) map[string][]helperDefinition {
 		})
 	}
 	if s.helpersOf == nil {
-		s.helpersOf = map[string]map[string][]helperDefinition{}
+		s.helpersOf = map[pageScope]map[string][]helperDefinition{}
 	}
-	s.helpersOf[dir] = out
+	s.helpersOf[of] = out
 	return out
 }
 

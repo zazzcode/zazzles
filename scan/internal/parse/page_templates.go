@@ -69,7 +69,6 @@ func (p *PageTemplates) list() []string {
 	if err != nil {
 		p.files = nil // an incomplete list could name one of two templates as the only one
 	}
-	slices.Sort(p.files)
 	return p.files
 }
 
@@ -95,12 +94,6 @@ func (p *PageTemplates) Near(file, top, name string) (analysis.Evidence, string,
 			return analysis.Evidence{}, "", false
 		}
 	}
-}
-
-// Has reports a template at this path.
-func (p *PageTemplates) Has(file string) bool {
-	_, ok := slices.BinarySearch(p.list(), file)
-	return ok
 }
 
 // Find returns the one template under dir that name can mean: the file at the end of whose
@@ -139,9 +132,22 @@ func (p *PageTemplates) match(dir, name string) (found []string) {
 
 func named(file, name string) bool { return file == name || strings.HasSuffix(file, "/"+name) }
 
-// includedName is a name in quotes, or one after the sign of a partial, inside a template tag.
+// templateTag is a tag, or a line that names a part. includedName is the part that a tag names:
+// the name after a word that includes, or after the sign of a partial. Any other word in quotes
+// is a value.
 var templateTag = regexp.MustCompile(`(?s)<%.*?%>|\{\{.*?\}\}|\{%.*?%\}|\{[>+<][^{}]*\}|(?m)^[ \t]*(?:include|extends)\b[^\n]*|@\w+\([^)\n]*\)`)
-var includedName = regexp.MustCompile(`['"]([\w./-]+)['"]|(?:^\{\{?\{?[>+<]\s*|^\s*(?:include|extends)\s+)([\w./-]+)`)
+var includedName = regexp.MustCompile(`\b(?:include(?:_once|If|When)?|extends?|import|from|partial|render|layout|embed|component|template|insert)(?:\s+(?:file|page|src|name)\s*=)?[\s(\[]*['"]([\w./-]+)['"]|(?:^\{\{?\{?~?[>+<]\s*['"]?|^\s*(?:include|extends)\s+)([\w./-]+)`)
+
+// PageFolder is the folder in which name names this file: the folder of the pages.
+func PageFolder(file, name string) string {
+	name = strings.TrimPrefix(path.Clean("/"+name), "/")
+	for _, f := range []string{file, strings.TrimSuffix(file, path.Ext(file))} {
+		if named(f, name) {
+			return path.Clean("./" + strings.TrimSuffix(strings.TrimSuffix(f, name), "/"))
+		}
+	}
+	return path.Dir(file)
+}
 
 // Source returns the source of a template, and of the templates that it includes or extends, as
 // evidence. They are searched from the folder dir up to top, as Near does. names are the names under which the page gets request values: only the
@@ -244,28 +250,29 @@ func hasWord(text, word string) bool {
 	return false
 }
 
-// engineComment is a comment that the engine drops, with everything in it.
-var engineComment = regexp.MustCompile(`(?s)<%#.*?%>|<%\s*/\*.*?\*/\s*%>|<%\s*//[^\n]*?%>|<%doc>.*?</%doc>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{%-?\s*comment\b.*?%\}.*?\{%-?\s*endcomment\s*-?%\}|\{#.*?#\}|\{\*.*?\*\}|(?m)^[ \t]*##[^\n]*`)
-
-// pageComment is a comment of the page itself. The engine still writes a value inside it, so
-// its tags stay. The mark of a script comment counts where no address and no media type can have it.
+// templateComment is a comment that an engine drops, and pageComment one of the page itself.
+var templateComment = regexp.MustCompile(`(?s)<%\s*#.*?%>|<%--.*?--%>|<#--.*?-->|<%\s*/\*.*?\*/\s*%>|<%\s*//[^\n]*?%>|<%doc>.*?</%doc>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{%-?\s*comment\b.*?%\}.*?\{%-?\s*endcomment\s*-?%\}|\{#.*?#\}|\{\*.*?\*\}|\{!.*?!\}`)
 var pageComment = regexp.MustCompile(`(?s)<!--.*?-->|(?:^|[\s;{}(),>])/\*.*?\*/|(?m)(?:^|[ \t;{})>])//[^\n]*`)
-var engineTag = regexp.MustCompile(`(?s)<%.*?%>|<\?.*?\?>|\{\{.*?\}\}\}?|\{%.*?%\}|[#!$]\{[^{}]*\}`)
+
+// possibleCode is a sign that text can hold an output of an engine, or a script that runs.
+var possibleCode = regexp.MustCompile(`<%|%>|\{\{|\}\}|\{%|%\}|[#!$@]\{|\{[$!#=]|\[\[|\]\]|<\?|\?>|//-->`)
 
 // maskTemplateComments blanks comments and keeps every position: a comment can claim that a
-// value is safe.
+// value is safe. It does not know the engine, and code that is hidden is worse than a claim
+// that is shown, because the question says that a comment establishes nothing. So a comment of
+// the page with a possible output in it stays as it is.
 func maskTemplateComments(text string) string {
-	text = engineComment.ReplaceAllStringFunc(text, blank)
-	return pageComment.ReplaceAllStringFunc(text, func(c string) string {
-		var out strings.Builder
-		at := 0
-		for _, tag := range engineTag.FindAllStringIndex(c, -1) {
-			out.WriteString(blank(c[at:tag[0]]))
-			out.WriteString(c[tag[0]:tag[1]])
-			at = tag[1]
+	text = templateComment.ReplaceAllStringFunc(text, func(c string) string {
+		if strings.HasPrefix(c, "{!!") {
+			return c // an output of some engines
 		}
-		out.WriteString(blank(c[at:]))
-		return out.String()
+		return blank(c)
+	})
+	return pageComment.ReplaceAllStringFunc(text, func(c string) string {
+		if possibleCode.MatchString(c) {
+			return c
+		}
+		return blank(c)
 	})
 }
 

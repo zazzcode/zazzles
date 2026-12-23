@@ -12,7 +12,7 @@ import (
 // pageSetting is a statement that sets up templates or their escaping.
 var pageSetting = regexp.MustCompile(`autoescape|jinja_env\b|jinja_options\b|default_filters|template_filter`)
 
-const maxPageSettings = 6
+const maxPageSettings, maxPageHelpers = 12, 12
 
 // pageSource returns the page that a render call names, when its settings or its place are
 // not known to the reader, for the decision step (judge/render_output.go).
@@ -32,15 +32,25 @@ func (f *pythonFlow) pageSource(n *sitter.Node, name string) []analysis.Evidence
 	return s.pages.Source(dir, ".", page, names)
 }
 
-// pageSettings returns the statements of the project that set up templates, in file order.
-func (s *pythonSet) pageSettings() []analysis.Evidence {
-	if s.pageSetup != nil {
-		return s.pageSetup
+// pageSetup is what sets up the pages of a project. What a test sets up says nothing about the
+// application, except when the route itself is in such a folder; so there is one for each case.
+type pageSetup struct {
+	shown   []analysis.Evidence
+	cut     bool // a limit left something out
+	helpers map[string][]helperDefinition
+}
+
+// pageSetupFor returns the statements that set up templates, in file order, and the helpers by
+// name, for a route of this file.
+func (s *pythonSet) pageSetupFor(route string) *pageSetup {
+	tests := parse.TestFile(route)
+	if found := s.pageSetups[tests]; found != nil {
+		return found
 	}
-	s.pageSetup = []analysis.Evidence{}
+	out := &pageSetup{helpers: s.helperIndex(tests)}
 	files := []string{}
 	for file, m := range s.modules {
-		if pageSetting.Match(m.src) && !parse.TestFile(file) {
+		if pageSetting.Match(m.src) && (tests || !parse.TestFile(file)) {
 			files = append(files, file)
 		}
 	}
@@ -54,31 +64,40 @@ func (s *pythonSet) pageSettings() []analysis.Evidence {
 			for node != nil && !slices.Contains([]string{"call", "assignment", "pair", "decorator", "comment", "module", "block"}, node.Kind()) {
 				node = node.Parent()
 			}
-			if node == nil || slices.Contains([]string{"comment", "module", "block"}, node.Kind()) || seen[uint(node.StartByte())] || len(s.pageSetup) >= maxPageSettings {
+			if node == nil || slices.Contains([]string{"comment", "module", "block"}, node.Kind()) || seen[uint(node.StartByte())] {
 				continue
 			}
+			if len(out.shown) == maxPageSettings {
+				out.cut = true
+				break
+			}
 			seen[uint(node.StartByte())] = true
-			s.pageSetup = append(s.pageSetup, m.evidence(analysis.TemplateSetting, node))
+			out.shown = append(out.shown, m.evidence(analysis.TemplateSetting, node))
 		}
 	}
-	return s.pageSetup
+	if s.pageSetups == nil {
+		s.pageSetups = map[bool]*pageSetup{}
+	}
+	s.pageSetups[tests] = out
+	return out
 }
 
 // helperFile is a file that gives filters, tags or globals to templates.
 var helperFile = regexp.MustCompile(`\bLibrary\(|template_filter|template_global|context_processor|\.filters\b|\.globals\b|mark_safe|\bMarkup\b`)
 
-const maxPageHelpers = 6
-
 // pageHelpers returns the code of the filters and tags of the project that these template
-// parts use. A name with two definitions shows none.
-func (s *pythonSet) pageHelpers(page []analysis.Evidence) []analysis.Evidence {
-	var out []analysis.Evidence
+// parts use, and whether a limit left one out. A name with two definitions shows none.
+func (p *pageSetup) pageHelpers(page []analysis.Evidence) (out []analysis.Evidence, cut bool) {
 	for _, name := range parse.NamesUsed(page) {
-		if defs := s.helperIndex()[name]; len(defs) == 1 && len(out) < maxPageHelpers {
+		if defs := p.helpers[name]; len(defs) != 1 {
+			continue
+		} else if len(out) == maxPageHelpers {
+			return out, true
+		} else {
 			out = append(out, defs[0].module.evidence("helper_definition", defs[0].node))
 		}
 	}
-	return out
+	return out, false
 }
 
 // helperDefinition is a function that a template can call under its name.
@@ -87,14 +106,11 @@ type helperDefinition struct {
 	node   *sitter.Node
 }
 
-// helperIndex lists the filters and tags of the project by name, read once.
-func (s *pythonSet) helperIndex() map[string][]helperDefinition {
-	if s.helpers != nil {
-		return s.helpers
-	}
-	s.helpers = map[string][]helperDefinition{}
-	for _, m := range s.modules {
-		if !helperFile.Match(m.src) {
+// helperIndex lists the filters and tags of the project by name.
+func (s *pythonSet) helperIndex(tests bool) map[string][]helperDefinition {
+	out := map[string][]helperDefinition{}
+	for file, m := range s.modules {
+		if !tests && parse.TestFile(file) || !helperFile.Match(m.src) {
 			continue
 		}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
@@ -105,10 +121,10 @@ func (s *pythonSet) helperIndex() map[string][]helperDefinition {
 			if p := n.Parent(); p != nil && p.Kind() == "decorated_definition" {
 				n = p
 			}
-			s.helpers[name] = append(s.helpers[name], helperDefinition{m, n})
+			out[name] = append(out[name], helperDefinition{m, n})
 		})
 	}
-	return s.helpers
+	return out
 }
 
 // passedImports are the import lines of the packages whose functions the values pass.

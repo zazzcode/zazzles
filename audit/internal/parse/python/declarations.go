@@ -49,6 +49,12 @@ func readDeclarations(data []byte) (declarations, bool) {
 	return result, result.Project != nil || result.Tool.Poetry != nil || len(result.Tool.UV.Workspace.Members) > 0
 }
 
+// PublicDefaults reports whether a captured pyproject.toml names no index or source of its own.
+func PublicDefaults(manifest []byte) bool {
+	m, _ := readDeclarations(manifest)
+	return m.publicDefaults()
+}
+
 func (m declarations) publicDefaults() bool {
 	return len(m.Tool.UV.Index) == 0 && len(m.Tool.UV.Sources) == 0 && len(m.Tool.PDM.Source) == 0 &&
 		(m.Tool.Poetry == nil || len(m.Tool.Poetry.Source) == 0)

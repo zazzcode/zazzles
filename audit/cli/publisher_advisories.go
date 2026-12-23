@@ -118,10 +118,12 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 			// These lockfiles do not say which packages are for development only.
 			complete = complete && local && (scope != "dev" || in.Source != "uv.lock" && in.Source != "pylock.toml")
 		}
+		// Audit counts every package of a TOML lockfile as production, optional groups included.
+		allProd := run.PythonLock(in.Source) && in.Source != "Pipfile.lock"
 		known := b.provenance(i, in, packages)
 		complete = complete && known.complete
 		for _, row := range append(packages, known.unlisted...) {
-			if scope == "prod" && row.Scope == "dev" || scope == "dev" && row.Scope != "dev" {
+			if scope == "prod" && row.Scope == "dev" && !allProd || scope == "dev" && row.Scope != "dev" {
 				continue
 			}
 			key := row.Name + "@" + row.Version
@@ -186,7 +188,7 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 			for _, source := range pr.Python[at].Sources {
 				sources = append(sources, b.Raw[source.Raw.Path])
 			}
-			defaults = defaults && freshness.PinSourcesPublic(sources)
+			defaults = defaults && freshness.PinSourcesPublic(sources) && python.PublicDefaults(declarations.Manifest)
 		}
 		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
 		graph, out.complete = read.Graph, python.FlatComplete(in.Source, in.Data)

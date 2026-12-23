@@ -282,6 +282,20 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 			[[package]]
 			name = "six"
 			source = { editable = "vendor/six" }`
+	const pdm = `
+			[metadata]
+			groups = ["default", "socks"]
+			lock_version = "4.5.0"
+			[[metadata.targets]]
+			requires_python = ">=3.9"
+			[[package]]
+			name = "idna"
+			version = "3.7"
+			groups = ["default"]
+			[[package]]
+			name = "pysocks"
+			version = "1.7.1"
+			groups = ["socks"]`
 	for _, tc := range []struct {
 		name      string
 		files     map[string]string
@@ -307,6 +321,8 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 			[]string{"--osv-python", ".=a.json"}, "idna", true, 0},
 		{"another index", map[string]string{"requirements.txt": "--extra-index-url https://pypi.example.com/simple\nown==1.0.0\n", "a.json": clean},
 			[]string{"--pip-all", ".=a.json"}, "", false, 1},
+		{"another index in pyproject.toml", map[string]string{"requirements.txt": "own==1.0.0\n", "a.json": clean,
+			"pyproject.toml": "[[tool.uv.index]]\nurl = \"https://pypi.example.com/simple\"\n"}, []string{"--pip-all", ".=a.json"}, "", false, 1},
 		{"Pipfile.lock with another index", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true},
 			{"name":"own","url":"https://pypi.example.com/simple","verify_ssl":true}]},"default":{"own":{"version":"==1.0.0","index":"own"},"idna":{"version":"==3.7","index":"pypi"},"open":{"version":"==1.0.0"}},"develop":{}}`},
 			[]string{"--osv-python", ".=a.json"}, "idna", false, 2},
@@ -314,6 +330,8 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 		{"uv vendored", uv(vendored + "\nversion = \"1.16.0\""), []string{"--osv-python", ".=a.json"}, "idna", false, 1},
 		{"uv vendored without version", uv(vendored), []string{"--osv-python", ".=a.json"}, "idna", true, 0},
 		{"uv dev scope", uv(""), []string{"--osv-python", ".=a.json", "--scope=dev"}, "", true, 0},
+		{"optional group in prod scope", map[string]string{"a.json": `{"results":[]}`, "pdm.lock": pdm},
+			[]string{"--osv-python", ".=a.json", "--scope=prod"}, "idna pysocks", false, 0},
 		{"npm link", npm("lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 		{"npm link outside", npm("../lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 	} {

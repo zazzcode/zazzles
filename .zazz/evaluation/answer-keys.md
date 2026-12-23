@@ -27,7 +27,8 @@ write-ups first, then the source. The lead checked every row against its source 
 - **Safe code is listed too:** 11 places in capital and 36 in vulnapp-python, to count false positives.
 - **Doubtful cases are listed in each guide** and are not scored.
 
-[Which rows each scanner found](python-samples-found-20261222.json) · [CodeQL's Juice Shop and OopsSec rows](codeql-found-20261222.json)
+[Which rows each scanner found](python-samples-found-20261222.json) · [CodeQL's Juice Shop and OopsSec rows](codeql-found-20261222.json) ·
+[Rows that Semgrep CE, OpenGrep and Bearer found in the other four applications](javascript-php-samples-found-20261222.json)
 
 ## The key of our Django lab
 

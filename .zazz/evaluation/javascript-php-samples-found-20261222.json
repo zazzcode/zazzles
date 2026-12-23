@@ -1,0 +1,372 @@
+{
+ "about": "Which key rows Semgrep CE, OpenGrep and Bearer found on Juice Shop, OSS OopsSec Store, DVWA and VulnerableSymfony in the runs of 2026-12-22. Rebuilt from the raw output by the review of pull request 500; the totals equal the published table. Rows of recall-gap-inventory/cases.json are matched by match-scanner-results.py. The 33 added Juice Shop rows of juice-shop-comparison-rows.json count when a result is within three lines of an anchor and its rule maps to the row's class. The cells in by_hand were decided by a reader, each for the reason given. A row under missed_by_all_three was found by none of these three scanners. CodeQL's rows on the two JavaScript applications are in codeql-found-20261222.json.",
+ "by_hand": {
+  "JS-HASH-02": "Semgrep CE, OpenGrep and Bearer: a hardcoded-key result at lib/insecurity.ts:42 describes the constant key of this row. As in the comparison of 2026-11-25.",
+  "JS-SECRET-01": "Semgrep CE and OpenGrep: private-key at lib/insecurity.ts:21. Bearer: hardcoded secret at the use, line 54. The row is in no machine-readable key. As in the earlier comparison.",
+  "JS-NOSQL-01": "Semgrep CE and OpenGrep: node_nosqli_js_injection covers routes/showProductReviews.ts:31-48 and the keyed line 36, but starts more than three lines above it. As in the earlier comparison.",
+  "JS-XSS-07": "OpenGrep: express_xss covers routes/userProfile.ts:34-104 and the keyed line 101. Semgrep CE and Bearer match this row by the matcher, at line 101.",
+  "JS-X-CONF-05": "Semgrep CE and OpenGrep: express_cors and generic_cors at server.ts:183 report the open CORS setting of this row. The matcher has no class for these rule names.",
+  "JS-X-SECRET-02": "Semgrep CE and OpenGrep: node_username and node_password at frontend/src/app/login/login.component.ts:68-69 report the credentials of this row. The matcher has no class for secrets.",
+  "JS-X-SECRET-03": "Semgrep CE and OpenGrep: generic-api-key and detected-generic-secret at data/static/users.yml:151. The matcher has no class for secrets.",
+  "XSSR-001, XSSS-001": "OpenGrep, by the matcher: both rows match through results on the shared page file dvwa/includes/dvwaPage.inc.php, where the key places both. XSSS-001 has no line in the key."
+ },
+ "not_counted": {
+  "JS-CODE-02": "OpenGrep's express-detect-notevil-usage at routes/b2bOrder.ts:23 is about an unmaintained package, not the code injection of this row. Bearer matches the row.",
+  "JS-X-EXPO-03": "Semgrep CE's remote-property-injection at routes/currentUser.ts:31 does not describe the exposure of this row."
+ },
+ "apps": {
+  "juice-shop": {
+   "known": 75,
+   "totals": {
+    "semgrep_ce_wide": 21,
+    "opengrep_wide": 22,
+    "bearer_extended": 15
+   },
+   "found": {
+    "JS-XSS-07": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-SQL-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-SQL-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-NOSQL-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-NOSQL-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-CONF-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-CONF-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-CONF-03": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-HASH-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-CONF-04": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-HASH-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-REDIR-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-PATH-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-PATH-03": [
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-SSRF-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-CODE-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "JS-CODE-02": [
+     "bearer_extended"
+    ],
+    "JS-X-NOSQL-04": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-X-XSS-09": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-X-CONF-05": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-X-SECRET-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-X-SECRET-03": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "JS-SECRET-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ]
+   },
+   "missed_by_all_three": [
+    "JS-XSS-01",
+    "JS-XSS-02",
+    "JS-XSS-03",
+    "JS-XSS-04a",
+    "JS-XSS-04b",
+    "JS-XSS-05a",
+    "JS-XSS-05b",
+    "JS-XSS-06",
+    "JS-NOSQL-03",
+    "JS-LOG-01",
+    "JS-EXPO-01",
+    "JS-EXPO-02",
+    "JS-MASS-01",
+    "JS-AUTHZ-01",
+    "JS-AUTHZ-02",
+    "JS-ENUM-01",
+    "JS-AUTHZ-03",
+    "JS-AUTHZ-04",
+    "JS-MASS-02",
+    "JS-MASS-03",
+    "JS-MASS-04",
+    "JS-MASS-05",
+    "JS-MASS-06",
+    "JS-AUTHZ-05",
+    "JS-X-AUTHZ-06",
+    "JS-X-AUTHZ-07",
+    "JS-X-AUTHZ-08",
+    "JS-X-AUTHZ-09",
+    "JS-X-AUTHZ-10",
+    "JS-X-MASS-07",
+    "JS-X-EXPO-03",
+    "JS-X-EXPO-04",
+    "JS-X-UPLOAD-02",
+    "JS-X-RESET-01",
+    "JS-X-CONF-06",
+    "JS-X-CSRF-01",
+    "JS-X-XXE-01",
+    "JS-X-JWT-01",
+    "JS-X-DOS-01",
+    "JS-X-CRYPTO-01",
+    "JS-X-AUTH-01",
+    "JS-X-AUTH-02",
+    "JS-X-AUTH-03",
+    "JS-X-AUTO-01",
+    "JS-X-AUTO-02",
+    "JS-X-RACE-01",
+    "JS-X-LOGIC-01",
+    "JS-X-LOGIC-02",
+    "JS-X-LOGIC-03",
+    "JS-X-LOGIC-04",
+    "JS-X-VALID-01",
+    "JS-X-VALID-02"
+   ]
+  },
+  "oss-oopssec-store": {
+   "known": 13,
+   "totals": {
+    "semgrep_ce_wide": 5,
+    "opengrep_wide": 6,
+    "bearer_extended": 11
+   },
+   "found": {
+    "OOPS-SQL-01": [
+     "bearer_extended"
+    ],
+    "OOPS-SQL-02": [
+     "bearer_extended"
+    ],
+    "OOPS-SQL-03": [
+     "bearer_extended"
+    ],
+    "OOPS-SQL-04": [
+     "bearer_extended"
+    ],
+    "OOPS-PATH-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "OOPS-PATH-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "OOPS-SSRF-01": [
+     "opengrep_wide"
+    ],
+    "OOPS-LOG-01": [
+     "bearer_extended"
+    ],
+    "OOPS-LOG-02": [
+     "bearer_extended"
+    ],
+    "OOPS-XSS-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "OOPS-XSS-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "OOPS-XSS-04": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ]
+   },
+   "missed_by_all_three": [
+    "OOPS-XSS-05"
+   ]
+  },
+  "dvwa": {
+   "known": 11,
+   "totals": {
+    "semgrep_ce_wide": 6,
+    "opengrep_wide": 8,
+    "bearer_extended": 6
+   },
+   "found": {
+    "SQLI-001": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SQLI-002": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "AUTH-001": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "CMD-001": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "DVWA-API-CMD-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "XSSR-001": [
+     "opengrep_wide"
+    ],
+    "XSSS-001": [
+     "opengrep_wide"
+    ],
+    "REDIR-001": [
+     "bearer_extended"
+    ],
+    "CODE-001": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ]
+   },
+   "missed_by_all_three": [
+    "UPLD-001",
+    "FI-001"
+   ]
+  },
+  "vuln-symfony": {
+   "known": 30,
+   "totals": {
+    "semgrep_ce_wide": 8,
+    "opengrep_wide": 8,
+    "bearer_extended": 7
+   },
+   "found": {
+    "SYM-SQL-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SYM-SQL-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SYM-CMD-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SYM-CMD-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "SYM-PATH-01": [
+     "bearer_extended"
+    ],
+    "SYM-PATH-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "SYM-DESER-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SYM-INFO-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ],
+    "SYM-HASH-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "bearer_extended"
+    ]
+   },
+   "missed_by_all_three": [
+    "SYM-XSS-01",
+    "SYM-XSS-02",
+    "SYM-XSS-03",
+    "SYM-PATH-03",
+    "SYM-SSRF-01",
+    "SYM-UPLOAD-01",
+    "SYM-SSTI-01",
+    "SYM-MASS-01",
+    "SYM-AUTHZ-01",
+    "SYM-AUTHZ-02",
+    "SYM-AUTHZ-03",
+    "SYM-AUTHZ-04",
+    "SYM-LOCAL-01",
+    "SYM-ENUM-01",
+    "SYM-ENUM-02",
+    "SYM-RESET-01",
+    "SYM-CONF-01",
+    "SYM-CONF-02",
+    "SYM-CONF-03",
+    "SYM-CONF-04",
+    "SYM-SSRF-02"
+   ]
+  }
+ }
+}

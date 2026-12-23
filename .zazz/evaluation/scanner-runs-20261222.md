@@ -28,8 +28,10 @@ for that application.
 vuln-django-play-plus. They are not a scanner's total, because results outside the keys were not reviewed. The keys of the other
 four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
 
-Rows found on the Python samples and on CodeQL's JavaScript samples are listed one by one:
-[Python samples](python-samples-found-20261222.json), [CodeQL](codeql-found-20261222.json).
+Every found row is listed, so each cell can be checked:
+[Juice Shop, OopsSec Store, DVWA and VulnerableSymfony](javascript-php-samples-found-20261222.json) for Semgrep CE, OpenGrep and Bearer,
+[CodeQL on Juice Shop and OopsSec Store](codeql-found-20261222.json), [capital and vulnapp-python](python-samples-found-20261222.json)
+and [vuln-django-play-plus](django-lab-found-20261222.json).
 
 ### Cells decided by hand
 
@@ -37,6 +39,8 @@ Rows found on the Python samples and on CodeQL's JavaScript samples are listed o
   and Bearer, and `JS-NOSQL-01` for Semgrep and OpenGrep. `JS-XSS-07` counts for OpenGrep.
 - **Juice Shop, CodeQL.** `JS-NOSQL-01`, `JS-NOSQL-02` and `JS-PATH-03` count, although CodeQL calls them code injection and
   template object injection. They are the same flaws at the same lines.
+- **Juice Shop, added rows.** `JS-X-CONF-05`, `JS-X-SECRET-02` and `JS-X-SECRET-03` count for Semgrep CE and OpenGrep, as in the
+  earlier comparison. Their CORS and secret rules report these rows, and the matcher has no class for those rule names.
 - **Not counted.** `express-detect-notevil-usage` at `routes/b2bOrder.ts:23` is about an unmaintained package, not the code
   injection there. The rule `remote-property-injection` at `routes/currentUser.ts:31` does not describe the exposure there.
 - **DVWA, OpenGrep.** `XSSR-001` and `XSSS-001` both count through one result on the shared page file
@@ -44,6 +48,11 @@ Rows found on the Python samples and on CodeQL's JavaScript samples are listed o
   The path that OpenGrep shows starts at another page.
 - **capital.** `CAP-07`, Redis without a password, counts for a rule about the exposed port. `CAP-15`, seeded passwords, counts for
   Semgrep and OpenGrep because of a token in an image URL on the same line. CodeQL reports the passwords themselves.
+  **The `CAP-15` cell is generous.** The [key](capital-detection-guide.md#doubtful) says that this token is not a credential of the
+  application. Without it, Semgrep CE and OpenGrep have 3 on capital, not 4.
+- **vulnapp-python.** `VAP-09`, a container that runs as root, does not count for Semgrep's rule about the base image. `VAP-43`,
+  template injection, does not count for Bearer's rule about raw HTML at that line. The secret rules report `portal/config.py:7`,
+  which is `VAP-12`. The neighbours `VAP-11` and `VAP-13` do not count, because a result belongs to the nearest row.
 
 ### How vuln-django-play-plus was scored
 
@@ -86,6 +95,9 @@ Pin `f129148`, unmodified, scanned with the setups of the other applications. Al
   get the same list of close relatives.
 - **Rule corrections:** the ten rule corrections made for vuln-django-play-plus were already in place and apply here. One matters: Bearer's weak random
   number rule states CWE-327.
+- **Tuned CodeQL scores lower with the audit suites that we added.** The Security Lab configuration alone gives 239 (156) and a score of 22.1.
+  With the audit suites it is the published 256 (184) and 20.9: 17 more real cases and 28 more safe ones.
+  [What the audit suites add](scanner-test-configuration.md#codeql)
 - **Raw output** is in `_test-findings/benchmark-python/`, in folders named as for vuln-django-play-plus.
 
 [Which cases each scanner reported](benchmark-python-found-20261222.json)

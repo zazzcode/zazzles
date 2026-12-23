@@ -11,13 +11,18 @@ Browse the [nine sample applications and their project repositories](../samples/
 to distinguish a proposed upgrade from a decision that needs investigation. Use a
 complete baseline for remediation. Public samples and SBOMs omit required run evidence.
 
+**Looking for the rules?** This folder says how to install and run the framework, and holds its schemas.
+[How the remediation agent works](../remediation/README.md) explains what the agent does and why, what
+you see in a pull request and what you can change.
+
 ## How the skill is organized
 
 The installed skill starts at `SKILL.md`, which routes an agent to one card per task.
 
 | Part | What it covers | Where |
 |---|---|---|
-| Dependency work | The loop from capture to verification, runtimes, recommendations, choosing an upgrade, replacing a library | [Dependency loop](../../agent/assets/remediate/references/dependencies.md) and the cards it links |
+| Step 0 | Text that would mislead an agent, removed or reworded before the first audit or scan | [Prepare the text](../../agent/assets/remediate/references/prepare-text.md) |
+| Dependency work | Working tests first, the loop from capture to verification, runtimes, recommendations, choosing an upgrade, replacing a library | [Dependency loop](../../agent/assets/remediate/references/dependencies.md) and the cards it links |
 | Package managers | Files, commands and known holds of one manager, one card each | [Package managers](../../agent/assets/remediate/references/ecosystems/index.md) |
 | Code Scan work | Selecting, triaging, repairing and rechecking a finding, shared code, the review log | [Source handoff](../../agent/assets/remediate/references/sources.md) |
 | Repair strategies | One card per way to repair a Code Scan weakness | [Strategy index](../../agent/assets/remediate/references/strategies/index.md) |
@@ -39,8 +44,6 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.
-- [Run the Code Scan and remediation pilot](scan-remediation-iterative-improvment-guide.md) one application
-  at a time. Build both Go tools and account for every reported finding.
 - [Work with saved Code Scan evidence](code-scan-evidence.md) to inspect private intake,
   compare rescans and verify the evidence for independent source review.
 - [Contribute](contributing.md) to the controller, evidence adapters, installer,

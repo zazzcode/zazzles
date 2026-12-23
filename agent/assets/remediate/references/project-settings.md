@@ -22,12 +22,14 @@ a project that puts validation in request adapters could add this rule.
 Match a repository-relative directory prefix **or** an applicable activity.
 Use an empty list for an unused selector. Load all matching rules. Confirm
 where the control belongs, the approved tool and version policy, public
-behavior, error mapping, tests and exceptions. Resolve conflicting rules
-with the project before relying on them. Check one matching and one unrelated
+behavior, error mapping, tests and exceptions. Where rules conflict, take
+the safer one and name the conflict in the PR's
+[overview](behavior.md#start-with-the-overview). Check one matching and one unrelated
 change. Link the applicable rule in the PR and commit it with the target.
 
 Fresh installs seed a README for the folder, team preferences, and rules for
-logging, validation, query binding, document queries and text output.
+logging, validation, query binding, document queries, text output and writing
+tests, the last with one more file for each language.
 Updates restore missing starter files and preserve existing files. Review new
 routes against a customized index. A file outside the index is inactive,
 except `project-preferences.md`, which is always read. To retire a topic
@@ -42,15 +44,16 @@ them, validation and errors, tests, style, places not to edit and
 compatibility. Read it before planning or changing code, whether or not
 the index routes it. Each entry starts as `Not decided`, which means
 unknown. Look in the project for the answer, follow what it shows and cite
-it. When it shows nothing, record a question, take the narrowest choice
+it. When it shows nothing, record a question in the PR's
+[overview](behavior.md#start-with-the-overview), take the narrowest choice
 that keeps existing callers working and propose an answer; for records,
 follow the [reach rule](sources.md#check-what-a-plain-value-reaches). An
 entry left `Not decided` never stops the work. The agent never fills in an
 answer. To stop using an entry, the team sets it back to `Not decided`.
 A preference cannot permit closing, hiding or skipping a finding, lower a
-repair rule or switch off verification. Record such a conflict and follow
-the remediation guide. The file is tracked with the application, so it holds no
-secrets.
+repair rule or switch off verification. Name such a conflict in the
+overview and follow the remediation guide. The file is tracked with the
+application, so it holds no secrets.
 
 ## Change logging policy
 
@@ -66,8 +69,8 @@ secrets.
 1. Check local instructions, the working diff and the index. Match either
    repository-relative path prefixes or applicable activities. Read only
    matching standards from that directory. If a required standard is absent
-   or conflicts with local policy, document the gap and reconcile it with
-   the project. Preserve custom files. Reinstall seeds missing files only.
+   or conflicts with local policy, name the gap in the overview and take
+   the safer choice. Preserve custom files. Reinstall seeds missing files only.
 2. Trace the known caller and backend before classifying the field. For
    example, add `login_proof` under `credentials` when it carries the
    credential. Use `identifiers` for personal identifiers and `tax_ids` for

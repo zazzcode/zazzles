@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // row is one action-table row (dependency, runtime or set) or one set member package.
@@ -82,9 +83,13 @@ type ownAction struct {
 	uncommanded bool
 }
 
-// allEdits is the sorted list of the other declarations the action edits, saved as the
-// record's action.edits.
-func (o *ownAction) allEdits() []string { return sortedUnique(o.edits, o.elsewhere) }
+// allEdits lists the other declarations the action edits, saved as the record's action.edits:
+// those of another copy first, then those of the row's own copy, each sorted. The list is cut
+// from the end, and a declaration of the row's own copy can be found by the row's name and
+// installed version, one of another package cannot.
+func (o *ownAction) allEdits() []string {
+	return appendUnique(sortedUnique(o.elsewhere, nil), sortedUnique(o.edits, nil)...)
+}
 
 // setEdits replaces the action's edited declarations.
 func (o *ownAction) setEdits(e declarationEdits) {
@@ -412,6 +417,15 @@ func (b *projectBuilder) otherEdits(own *subject, location, target string, edges
 		default:
 			out.elsewhere = appendUnique(out.elsewhere, s.id)
 			out.uncommanded = true
+		}
+	}
+	// pnpm keeps the locked copy of every manifest that is not edited, also when its range admits
+	// the target, so the action edits each manifest that declares the location.
+	if b.project.Ecosystem == model.EcosystemPNPM {
+		for _, root := range b.roots[location] {
+			if s := b.subjectFor(root); s.id != own.id {
+				out.same = appendUnique(out.same, s.id)
+			}
 		}
 	}
 	slices.Sort(out.same)

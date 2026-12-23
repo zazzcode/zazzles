@@ -360,8 +360,11 @@ var pythonPrerelease = regexp.MustCompile(`(?i)(a|b|c|rc|alpha|beta|pre|preview|
 func prerelease(ecosystem, version string) bool {
 	v := strings.TrimPrefix(version, "v")
 	switch {
-	case model.NodeEcosystem(ecosystem), ecosystem == "composer":
+	case model.NodeEcosystem(ecosystem):
 		return strings.Contains(v, "-")
+	case model.ComposerEcosystem(ecosystem):
+		// evaluate already leaves such a version unsupported.
+		return !model.IsComposerStable(v)
 	default:
 		return pythonPrerelease.MatchString(strings.SplitN(v, "+", 2)[0])
 	}
@@ -373,8 +376,8 @@ func matcherFor(ecosystem string) matcher {
 	switch {
 	case model.NodeEcosystem(ecosystem):
 		return npm.MatchRange
-	case ecosystem == "composer":
-		return model.MatchComposerConstraint
+	case model.ComposerEcosystem(ecosystem):
+		return model.MatchComposerAdvisory
 	default:
 		return model.MatchPythonSpecifier
 	}
@@ -397,7 +400,10 @@ func evaluate(match matcher, ecosystem string, a *Advisory, from, version string
 				return 0, false
 			}
 			return model.CompareVersions(x, y), true
-		case ecosystem == "composer":
+		case model.ComposerEcosystem(ecosystem):
+			if !model.IsComposerStable(x) || !model.IsComposerStable(y) {
+				return 0, false
+			}
 			return model.CompareComposerVersions(x, y), true
 		default:
 			return model.ComparePythonVersions(x, y)

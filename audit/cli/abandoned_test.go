@@ -209,6 +209,62 @@ func TestAbandonedOnPackagist(t *testing.T) {
 			t.Errorf("compare does not say what helps: %v", err)
 		}
 	})
+	t.Run("with a publisher's advisory", func(t *testing.T) {
+		// Only its publisher lists an advisory for phpunit. Packagist marks both packages.
+		p := recordedPublishers(t)
+		p.releases = map[string][]string{"phpunit/phpunit": {"9.6.32", "9.6.33"}, "fixture/cache": {"9.6.32"}}
+		env := p.env()
+		env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+			reply, err := p.RoundTrip(req)
+			if err != nil || !strings.HasPrefix(req.URL.Path, "/p2/") {
+				return reply, err
+			}
+			var body bytes.Buffer
+			body.ReadFrom(reply.Body)
+			return releaseReply(bytes.ReplaceAll(body.Bytes(), []byte(`"version":`), []byte(`"abandoned":true,"version":`)))
+		})
+		for _, inLock := range []bool{false, true} {
+			target := filepath.Join(t.TempDir(), "target")
+			composerProject(t, target, "phpunit/phpunit", "9.6.32", "sebastianbergmann/phpunit")
+			lock := string(get(t, filepath.Join(target, "composer.lock")))
+			_, entry, _ := strings.Cut(lock, `"packages":[`)
+			entry, _, _ = strings.Cut(entry, `],"packages-dev"`)
+			cache := strings.NewReplacer("sebastianbergmann/phpunit", "fixture/cache", "phpunit/phpunit", "fixture/cache").Replace(entry)
+			put(t, filepath.Join(target, "composer.lock"), []byte(strings.Replace(lock, entry, cache+","+entry, 1)))
+			if inLock {
+				put(t, filepath.Join(target, "audit.json"), []byte(`{"advisories":[],"abandoned":{"phpunit/phpunit":null}}`))
+			}
+			out, run := ingestPublishers(t, env, target, [][2]string{{"composer", "."}}, "--remediation-facts", "--min-release-age=0", "--fail-on", "high")
+			f := bundleFindings(t, out)
+			tested, other := oneRecord(t, f.Projects[0], "phpunit/phpunit", "9.6.32"), oneRecord(t, f.Projects[0], "fixture/cache", "9.6.32")
+			if len(tested.Advisories) != 1 || tested.Fix.Target != "9.6.33" || tested.Abandoned == nil || tested.Abandoned.NotInLock == inLock ||
+				len(other.Advisories) != 0 || other.Abandoned == nil || !other.Abandoned.NotInLock {
+				t.Errorf("records: %+v", f.Projects[0].Libraries)
+			}
+			// The mark changes no total, exit code or last line.
+			if run.code != 1 || f.Projects[0].Counts.Libraries != 2 || f.Totals.Records != 1 || f.Totals.Advisories.Total() != 1 ||
+				!strings.Contains(run.stdout, "1 advisory found in 1 package version: 1 high.") {
+				t.Errorf("exit %d, counts %+v, totals %+v\n%s", run.code, f.Projects[0].Counts, *f.Totals, run.stdout)
+			}
+			again := filepath.Join(t.TempDir(), "again")
+			expect(t, 1, replayEnv(t, testEnv().Now()), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+			for _, name := range []string{"findings.json", companionName, evidenceName, digestName} {
+				if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(again, name))) {
+					t.Errorf("replay changed %s", name)
+				}
+			}
+			if got := invoke(testEnv(), compareArgs(out, again)...); got.code != 0 {
+				t.Errorf("compare: exit %d %s", got.code, got.stdout)
+			}
+			expect(t, 1, replayEnv(t, testEnv().Now()), "report", "--out", again)
+			expect(t, 1, env, "enrich", "--out", again, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+			first, _ := json.Marshal(f.Projects)
+			second, _ := json.Marshal(bundleFindings(t, again).Projects)
+			if !bytes.Equal(first, second) {
+				t.Errorf("enrich changed the projects:\n%s\n%s", first, second)
+			}
+		}
+	})
 	t.Run("one request per package", func(t *testing.T) {
 		var mu sync.Mutex
 		requests := map[string]int{}

@@ -94,7 +94,8 @@ requirements file, `poetry.lock` or `pdm.lock` often names no index. There the p
 pip, uv and PDM settings nor the index tables in `pyproject.toml` name another index. Both are saved today
 only with `--remediation-facts`, so the run reads both and saves one answer per project with the snapshot
 (section 6). For a requirements file this can be stricter than the candidates are: it then says "unknown".
-Index lines in a requirements file are read from its saved copy.
+Index lines in a requirements file are read from its saved copy. A `pyproject.toml`
+that exists but cannot be read is no proof.
 
 **Which line.** A line matches when its numbers are the first numbers of the version. The longest match
 wins, so `3.2.1` belongs to `3.2` and not to `3`, and `2.10` never matches `2.1`. A prerelease is
@@ -234,7 +235,7 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   gets no support fields, and `audit enrich` without `raw/` removes them. Without `--remediation-facts`,
   `Django==5.2` in a requirements file has its date in the run and in the replay, and is
   `source_not_public` when the pip settings name another index. So is `django` in a `pdm.lock` without file
-  addresses when `pyproject.toml` names a private `[[tool.pdm.source]]` (`TestSupportReplay`).
+  addresses when `pyproject.toml` names a private `[[tool.pdm.source]]` or cannot be read (`TestSupportReplay`).
 - [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
 - [ ] A8: `newest` skips a release that is too new, deprecated, yanked or a prerelease, and names 16.x
   beside a 15.x target. At 2026-12-23T12:00Z it names 8.0.0, published on 2026-12-21, beside `mongodb` 2.2

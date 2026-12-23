@@ -23,10 +23,10 @@ The frameworks of this table have their own reader. Every other route is found
 
 | Framework | Entries | Request values that are read |
 | --- | --- | --- |
-| Flask | Decorators of the application and of a Blueprint, [generated routes](#finite-generated-http-routes) | Route parameters (`<name>`), `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files`; `session` |
+| Flask | Decorators of the application and of a Blueprint, [generated routes](how-it-works/entries.md#python-generated-routes) | Route parameters (`<name>`), `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files`; `session` |
 | Flask-RESTX | Methods of a `Resource` | As Flask, and `api.payload` |
 | Quart | Decorators | Route parameters, `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files` |
-| FastAPI | Decorators, [generated routes](#finite-generated-http-routes) | Parameters of the handler |
+| FastAPI | Decorators, [generated routes](how-it-works/entries.md#python-generated-routes) | Parameters of the handler |
 | Django | `path(...)`, `re_path(...)` and `django.conf.urls.url(...)` in the URLconf, when the view is defined in the same file | Route parameters (`<name>`, `<str:name>`), `request.GET`, `POST`, `META`, `headers` |
 | Falcon | `add_route` with a resource | `req.get_param`, `cookies`, `headers` |
 | Bottle | `app.route(path, [methods], callback)` | Route parameters, `request.GET`, `POST`, `json`, `files`, `cookies`, `headers` |
@@ -58,44 +58,14 @@ asked about a [function without a route](#functions-without-a-route): who can se
 receives. It sees the name and the source of the handler (`show`, or `PingView.get` for a method), the registration as
 the line that hands it over, and that the scanner took it for a route only by that form. With `outside` the record
 keeps its status, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked. The record
-shows the registration only, not other lines that hand the handler over ([Limits](#limits)), so `operator` and
+shows the registration only, not other lines that hand the handler over ([why](how-it-works/following-values.md#routes-known-by-their-form)), so `operator` and
 `project_code_only` do not close the record: an injection stays in Review.
 
 ### Mounts and prefixes
 
-A route of a Flask or Quart Blueprint, or of a FastAPI `APIRouter`, gets the prefix of the line that mounts it:
-`app.register_blueprint(files, url_prefix='/v1')` or `app.include_router(router, prefix='/v1')`. As in the
-frameworks, `url_prefix` takes the place of the Blueprint's own prefix, and `prefix` comes before the router's own.
-Django `include` adds the prefix of the including file.
-
-The prefix must be a literal text. A prefix that is not literal, at the mount or where the Blueprint or router is
-made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path, and the route has the gap
-`route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. On a Blueprint mount a
-prefix that is not literal also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On
-`include_router` the router's own prefix stays. Compare the paths of such routes with your application.
-
-Options passed as `**options`, at the mount or where the Blueprint or router is made, can hold a prefix and give the
-same gap, unless the call names the prefix itself: `app.include_router(router, prefix='/v1', **options)` is read as
-`/v1` with no gap. With `**options` alone on a Blueprint mount the Blueprint's own prefix stays: `/own/list` with the
-gap. Options of the application itself, `app = FastAPI(**settings)`, hold no prefix of its routes and give no gap.
-`url_prefix=None` where a Blueprint is made is no prefix. `None` at a mount or as the `path` of a Flask-RESTX
-namespace counts as not literal.
-
-A Blueprint or router must be mounted exactly once. When it is mounted twice or more, or no mount is found, each of
-its routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
-`/v2/list` only: the path has the prefix of the last mount that names one. One that is never mounted keeps its own
-prefix: `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your
-application. One entry for each mount is planned as a step of its own, which follows each chain of mounts that is read
-([issue 444](https://github.com/zazzcode/zazzles/issues/444)).
-
-Four prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once on a Blueprint, the
-path below which an application is mounted when its Blueprint or router is mounted once
-(`sub.include_router(router)` and `app.mount('/v2', sub)` give `/list`, not `/v2/list`), the prefix of a
-router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and that of a Django `include` below
-a path that is not text. Routes that a function of your code adds to a Blueprint, `bp.add_url_rule(...)` in a
-function, get one entry for each mount with a literal prefix on a name of the file as before, with nothing that says
-whether that name is the outermost object. A mount of such a Blueprint that is not read gives one more entry with the
-path that is known and the gap.
+A route of a Flask or Quart Blueprint, or of a FastAPI `APIRouter`, gets the prefix of the line that mounts it, and Django `include` adds the
+prefix of the including file. The prefix must be a literal text, and the Blueprint or router must be mounted once. Every other case, with its
+gap or without one: [Python: mounts and prefixes](how-it-works/entries.md#python-mounts-and-prefixes).
 
 ### Decorators on a route
 
@@ -158,39 +128,8 @@ functions for each call beside the routes; a gap counts the others. A log call i
 when it writes a credential, a field of the project's sensitive list, a whole part of a request, or a value through a
 call that was not read (the gap `log_transform_unresolved`).
 
-**Found under the function instead of the route:**
-
-- Pyramid: `with Configurator() as config:` and `@view_config`.
-- WSGI: an application that picks its handler in another way than from a table, see [WSGI applications](#wsgi-applications).
-- FastAPI: a function in `Depends(...)`.
-- A router that gets its path without a slash and is not from Django: `router.register('hosts', Hosts)`.
-- Paths as the keys of a dictionary: `serve({'/files': show})`.
-- A module beside the file in a subfolder, imported as `import pages`.
-
-**Not right or not found:**
-
-- Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
-- The prefix of a router in an unknown framework, see [mounts and prefixes](#mounts-and-prefixes).
-- A function that the project calls only with constants gives no record, also when a text names it without its
-  module (`globals()['job']`).
-- A dangerous call whose value a root reads itself from a package, with no helper in between, gives no record:
-  `serve(9000)` under `if __name__ == '__main__':` with `os.system(conn.recv(1024).decode())` in `serve`, or
-  `poll('https://x')` with `os.system(cmd)` for each `cmd` of `requests.get(url).json()` (the request of `poll`
-  has a record).
-- A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
-  or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
-- A call that a route has read with fixed values, or has a record of, is not read again for another way to it
-  that the value flow does not follow, unless the language calls the function on that way (`map`, `Thread`) or a
-  function that the project does not call is on it.
-- When one function both records a call with a safe value (`go(shlex.quote(x))`) and hands the same function to
-  `map` with raw values, the `map` way gets no record of its own: the existing record stands for it.
-- A function that the project names only through the module object, `getattr(sys.modules[__name__], 'run')(c)`, is
-  not found: the route gives no record there.
-- A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or
-  an item (`for s.c in items`, `for d['c'] in items`) do not carry the sources of the loop.
-- A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
-- HTML that a Flask application made inside a function returns as text.
-- `marshal.loads` and the name of an archive given to `zipfile.ZipFile`.
+What is found under the function instead of the route, and what is not right or not found:
+[other entries, Python](how-it-works/other-entries.md#python).
 
 **Values that are not read:**
 
@@ -206,29 +145,8 @@ call that was not read (the gap `log_transform_unresolved`).
 
 ### Registered functions
 
-The saved file lists each line that hands a function of the project to other code under
-`shared_code.registrations`, with the object it is handed to and the entries tied to it
-([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
-and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
-
-- **A name as a value**, `app.before_request(check)`, and a decorator that hands the function to an
-  object, `@bus.before` on `check_token`. A decorator of the project that wraps a function, such as
-  `@login_required` defined in the project, gives a row of that decorator tied to the route it marks,
-  when it is written below the decorator that registers the route. Python applies decorators from the
-  nearest one upward, so `@login_required` written above `@app.route('/x')` wraps the function after
-  it was registered and does not run for `/x`: it gets no tie by its own line. It can still be a row
-  without a tie, or tied through its object.
-- **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`.
-- **An inline `lambda`**, `bus.use(lambda req: req)`.
-- **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
-  `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
-
-A row is tied to the entries that have the line as their own, and else to the entries registered
-on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
-registered beside the routes, not that it runs for them. A value under a keyword, `sender=Model`,
-is no row of its own, and a decorator of a package gives none. A value that names no definition is
-counted on the object (`unresolved_values`); a name that Python binds in every module, as `__name__`
-in `Flask(__name__)`, is no such value.
+The saved file lists each line that hands a function of the project to other code, such as `app.before_request(check)`. What is saved in
+Python, and what it does not say: [middleware and shared code, Python](how-it-works/middleware-and-shared-code.md#python).
 
 ### WSGI applications
 
@@ -389,64 +307,28 @@ Audit](../audit/README.md).
 
 ## How values are followed
 
-A lookup in a table of the module whose values are all constants, `COLUMNS.get(request.GET['sort'], 'votes')` or
-`COLUMNS[key]`, gives one of those constants, so it carries no request data; a call in the key keeps its own records.
-It is no single one of them: a template name from it is each of its values, up to 8.
-The table must only be read: every use of its name in every module of the scan is its definition, an import,
-`TABLE[key]` that nothing assigns or deletes, `TABLE.get(...)` or `key in TABLE`, and no module that sees it uses
-`globals()`, `vars()`, `__dict__`, `setattr`, `getattr` or the name in a text. Any other use, such as an alias or
-passing the table to a function, keeps the request data.
+Values, tables of constants and stored values are followed as described in [following values,
+Python](how-it-works/following-values.md#python). Flask and FastAPI routes that a loop or a factory function registers are in
+[entries](how-it-works/entries.md#python-generated-routes).
 
-Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
-conditions, direct helper calls and imports of local modules. A loop variable carries the sources of what its loop
-goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
-method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
-
-<a id="stored-values"></a>
-
-**Stored values.** A value that one entry writes to a SQLite table with `sqlite3` is linked to an entry
-that reads the same table and column and shows it on a page. The statements must be literal: an
-`INSERT INTO t (col) VALUES (?)` or an `UPDATE t SET col = ? WHERE ...` with the values as parameters,
-and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It shows that the value
-can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
-such a value stays in Review.
-
-<a id="finite-generated-http-routes"></a>
-
-### Generated routes
-
-Flask `GET` and `POST` routes and FastAPI `GET` routes that a loop or a factory function registers
-are found when the source lists their members: a fixed registry, a list of local modules or a
-captured literal. Each route keeps its own values and conditions. A registry that changes at run
-time, an unresolved callback or a member from another package leaves a gap.
+<a id="stored-values"></a><a id="finite-generated-http-routes"></a><a id="generated-routes"></a>
 
 ## Limits
 
-- **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
-  other lines that hand the handler over: a queue, a pool or a second registration. With `pool.submit(process,
-  '/data/in.csv')` beside `channel.basic_consume('jobs', process)`, the model sees the fixed path and not the
-  message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
-  ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
-- Not followed completely: loops, comprehensions, [custom decorators](#decorators-on-a-route),
-  [mounts](#mounts-and-prefixes) that are not read or not made once, exceptions,
-  shared objects, template inheritance, macros and extensions of libraries. A call that could not be
-  read and a limit that was reached stay visible as gaps and never count as protection.
-- A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, with the gap
-  `route_mount_unresolved`. Four prefixes are left out with nothing that says so: that of a Blueprint mounted on a
-  Blueprint, the path below which an application is mounted, that of a router of an unknown framework, and that of a
-  Django `include` below a path that is not text.
-- Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
-  64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
-  members, 8 factory levels and 10,000 steps per module.
-- **The time follows the number of functions that the project does not call**, at most 2,000 for a scan. A package
-  without routes has many: pip, setuptools, conda and pydantic scan in 4 to 7 times the time without them. So does an
-  application with many service methods: 300 routes and 3,000 such methods took 2.3 s instead of 0.5 s, and 495 MB
-  instead of 135 MB. The 13 sample applications take the same time.
-- **Generated files are slower.** One expression of 20,000 terms takes about 6 seconds, and a file of 10,000
-  functions about 3 GB of memory.
-- **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query
-  scans in seconds; 26 take more than a minute, and each further one multiplies the time. The same
-  handler in JavaScript takes less than a second.
+Each limit is explained on the page that describes the mechanism:
+
+- A record of a route known by its form shows its registration only ([following values](how-it-works/following-values.md#routes-known-by-their-form)).
+- Some mount prefixes are left out of the path, four of them with nothing that says so
+  ([entries](how-it-works/entries.md#python-mounts-and-prefixes)).
+- Loops, comprehensions, custom decorators, exceptions, shared objects and template inheritance are not followed completely
+  ([following values](how-it-works/following-values.md#python)).
+- Some routes are found under their function, and some calls are not found ([other entries](how-it-works/other-entries.md#python)).
+- Helpers, file size, values and generated routes have fixed bounds ([limits by
+  language](how-it-works/bounds-and-gaps.md#limits-by-language)).
+- Packages without routes, generated files and optional conditions take longer ([code that takes
+  long](how-it-works/bounds-and-gaps.md#slow-code)).
+- Middleware is not linked to the routes that it runs for ([middleware](how-it-works/middleware-and-shared-code.md#limits-and-nuances)).
+- Settings are not read in Python ([settings](how-it-works/settings-and-configuration.md#how-it-works)).
 
 References: [Flask templates](https://flask.palletsprojects.com/en/stable/templating/) ·
 [sqlite3 parameters](https://docs.python.org/3/library/sqlite3.html#sqlite3.Cursor.execute) ·

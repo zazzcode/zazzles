@@ -63,8 +63,8 @@ The tools also work independently.
   the complete run folder, including the manifest.
 - [Interpret results](scan/interpreting-results.md) explains what each result means.
   [Glossary](scan/glossary.md) explains the labels in a report.
-- [How Code Scan works](scan/how-it-works.md) covers entries in each framework, functions that nobody
-  calls, the decision model's questions and the limits of a scan.
+- [How Code Scan works](scan/how-it-works.md) follows one finding from start to end. Its
+  [topic pages](scan/how-it-works.md#topics) give the strengths and limits of each part, from routes and middleware to the decision model.
 - The [saved evidence workflow](agent/code-scan-evidence.md) lets a coding agent inspect each caller,
   compare rescans and prepare evidence for an independent review.
 - [Detection capabilities](scan/detection-capabilities.md) lists what is found in which language and
@@ -93,9 +93,10 @@ The tools also work independently.
 - [Technical approach](technical-approach.md) explains why Code Scan combines static analysis with a
   decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
   it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
-- [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer against
-  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-03. The
-  [Semgrep CE cheat sheet](../.zazz/evaluation/semgrep-ce-cheat-sheet.md) explains how to run a local comparison.
+- [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL against
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-22. To run the others
+  yourself: [Semgrep CE](../.zazz/evaluation/semgrep-ce-cheat-sheet.md),
+  [Bearer](../.zazz/evaluation/bearer-cheat-sheet.md), [OpenGrep](../.zazz/evaluation/opengrep-cheat-sheet.md).
 
 ## Contribute
 

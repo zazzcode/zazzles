@@ -236,8 +236,7 @@ The second place is a function that the project does not call itself. The model 
 values. Below 0.50 that answer does not count. An answer that nobody outside sets them does not count either
 when the model gives "someone outside" a probability above 0.25. Nor does it close a record that does not show
 every use of the function: calls were left out, or the route is known only by the form of its registration
-([Python](python-support.md#limits), [PHP](php-support.md#limits),
-[JavaScript and TypeScript](analysis/node-inputs.md#routes-of-other-frameworks)). The result is then Review. Such an answer
+([routes known by their form](how-it-works/following-values.md#routes-known-by-their-form)). The result is then Review. Such an answer
 closes only a weakness that needs a value from outside, such as an injection; an exposed `phpinfo()` page or
 a password hash with `md5` stays. The report shows the probability.
 
@@ -266,6 +265,11 @@ inputs, the steps between them, the guards and the gaps before you change anythi
   `storage_origin_unresolved`. Its `stored_origin` lists every write that the scanner found for the
   same storage key, whether the read query is fixed (`static_read`), and whether all writers are in
   the scanned source (`closed_store`: `closed`, `open` or `unknown`).
+- A function that gets the request value and that the scanner did not read is named as a limit
+  (`input_helper_unresolved`). The record is judged with that limit, and one more question asks
+  what the function lets through. It can be a Confirmed vulnerability or in Review
+  (`unread_call_unresolved`), and is never Protected. Look at the named function first, because a
+  check inside it is not known to the scanner.
 - Checking a value against a business rule and protecting the operation are separate questions. SQL
   binding, type checks, number conversion and escaping have different effects. A missing check in the
   report does not prove that every path lacks one.
@@ -813,7 +817,7 @@ longer. Open the place shown beside the sentence, find the prefix, and use the f
 the route. The sentence changes no status and is not sent to the decision model. A router that a
 package mounts on an application of its own, `plugins.register(router)`, gets no sentence: compare the
 paths of such routers with your application
-([details and known limit](analysis/node-inputs.md#values-of-a-route)).
+([details and known limit](how-it-works/entries.md#a-path-that-can-lack-a-prefix)).
 
 **Read the gaps.** For a run with claim evidence, the report shows active blockers, resolved gaps,
 limits of coverage and unclassified gaps apart. Omissions name evidence that was not sent to the

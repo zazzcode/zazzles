@@ -14,6 +14,8 @@ using an existing pattern, explain the rationale and tests in the PR body.
 A routine compatible update or CI repair that preserves those contracts can use
 the agent's work record, its plan for the run, and the PR body.
 Link any spec at the independently reviewed revision in each implementation PR.
+A design kept in a private place is not linked: state its decision, reasons and
+checks in the PR.
 The repository's own review and authorization rules still apply.
 
 ## How to propose a refactor

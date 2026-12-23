@@ -64,7 +64,7 @@
 
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
 needs exact resolved groups and immutable origins. Keep these projects held for
-separate [ecosystem qualification](ecosystems.md). A lockfile result alone cannot certify an image or runtime.
+separate [ecosystem qualification](ecosystems/supervised-trials.md). A lockfile result alone cannot certify an image or runtime.
 
 ## Signed steps and a real capture
 
@@ -88,7 +88,8 @@ candidate plan's actions; override, `replace` and usage-based rows exist only
 in these rows. Composer and Python projects have no rows; their plan is in
 `remediation.json` ([recommendation evidence](recommendations.md)).
 
-Apply rows in their order. Apply the runtime row (class `runtime-prerequisite`,
+Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
 says, and the rows in a row's `action.requires` before it. Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
@@ -109,12 +110,13 @@ class this way:
   `set:<dir>:refresh`, `set:<dir>:parent`; the parent set has class
   `parent-led`). Rows of class `override` or `refresh-in-range` name their set
   in `clears.via`. Apply the set row once and leave those rows' declarations
-  unchanged. The override set writes the manager's override field (`overrides`
-  or `resolutions`) in the root manifest, then refreshes the lock. It applies
-  without an owner decision, but an override can conceal an incompatible parent
-  pin: its trial must exercise the callers of each dependent whose range it
-  replaces and confirm clearance by recapture, as
-  [strategy](strategy.md) says. The refresh set is project-wide and runs from
+  unchanged. The override set writes the manager's override setting in the file
+  where the installed version reads it, then refreshes the lock. Take the file
+  and the key from the [manager's card](ecosystems/index.md) and follow
+  [prove an override](#prove-an-override). It applies without an owner
+  decision, but an override can conceal an incompatible parent pin: its trial
+  must exercise the callers of each dependent whose range it replaces and
+  confirm clearance by recapture, as [strategy](strategy.md) says. The refresh set is project-wide and runs from
   the project root. Member `package` records repeat the set's commands per
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
@@ -128,7 +130,10 @@ class this way:
   has no command of its own (`none`, `replace`, the runtime row, a row a set
   clears); follow that class's bullet. For `template_not_implemented`,
   `template_unverified`, `opaque_declaration` or
-  `command_conflicts_earlier_row`, read the reason and either apply the row's class and target by a targeted trial or hold the row.
+  `command_conflicts_earlier_row`, read the reason and either apply the row's
+  class and target by a targeted trial, or hold the row. The
+  [manager's card](ecosystems/index.md) has the steps for some of these cases;
+  without them, build the trial from the installed manager's own help.
   Never borrow another row's command, or a command for another manager or line.
 
 Unless stricter project instructions apply, override rows and sets and the
@@ -137,49 +142,44 @@ references apply without an owner decision. A trial and review still check
 each; an override's trial exercises the dependents' callers and recaptures, as
 the Sets bullet says. Escalate only the size of a refactor (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
-specifics stay in the ecosystem notes, such as the Yarn steps below.
+specifics stay in the [manager's card](ecosystems/index.md), such as the
+[Yarn steps](ecosystems/yarn.md#apply-and-verify-yarn-work).
 
-## Apply and verify Yarn work
+## Prove an override
 
-Do this only for a Yarn project that inspect admitted (see
-[Yarn projects](recommendations.md#yarn-projects)); a held one gets no plan.
+If the row has a command, use its key. When you write the override yourself, use
+the narrowest key that the manager allows. A successful install is no
+proof. Check in the lockfile or, for a manager without one, in its resolved
+dependency list that the affected version is gone and that every copy which was
+not affected kept its version. Explain any that moved.
 
-1. In the trial checkout, run `yarn --version` in the project directory. Its
-   major must equal the line in the project's `Commands: Yarn <n>` sentence of
-   `digest.md`. Enable Corepack first so the `packageManager` pin selects that
-   line; without it every Yarn row is held. If the major still differs, run
-   nothing: record the mismatch and hold the row.
-2. Run the row's commands exactly as printed, from the row's `cwd`, with
-   `YARN_ENABLE_SCRIPTS=0` and `YARN_ENABLE_IMMUTABLE_INSTALLS=false` in the
-   environment and stdin closed. Add `--non-interactive` to any Yarn 1 command
-   you run yourself. The printed commands already keep scripts off.
-3. A Yarn 1 refresh row has no command. Delete from `yarn.lock` each entry
-   block whose key descriptors all name the package: every descriptor's name,
-   the text before its last `@`, equals it. Never delete a block with any
-   alias descriptor. Then run `yarn install --ignore-scripts --non-interactive`.
-   This is the procedure Audit's harness confirmed (`refresh-entry-delete`).
-4. Commit only `package.json` and `yarn.lock` files. Leave any other changed
-   file, such as `.yarn/install-state.gz`, out of the trial commit. A plan that
-   changes `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything
-   under `.yarn/`, or the `yarn.lock` of a held project, needs a reviewed
-   design; `propose` refuses it otherwise.
-5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
-   inventory requests, reconcile with `audit compare` and check that only the
-   row's package moved. Check the landed version against the row's target and
-   the project's release-age policy, as for an npm refresh row. Audit saves one
-   detector pass for a Yarn project, with scope `all`; intake and the comparison
-   accept it for both scopes.
-6. With a frozen feed, `verify` and, when every association is cleared,
-   `finish`. A real capture has no frozen feed: stop at the
-   [unsigned path](#signed-steps-and-a-real-capture).
+Find where the dependent uses the package, and show that your test runs that
+code. If nothing in the application, its tests or its tools reaches it:
 
-## Investigate a pnpm inventory hold
+1. Check whether the parent is still needed, or whether its own upgrade brings
+   a corrected version. Prefer that to an override when it needs no more rework.
+2. Otherwise run the dependent's code directly with the old and the new
+   version. Ordinary cases must give the same result. Where practical, the
+   advisory's attack must work on the old version only.
+3. Say in the PR that the application does not reach this code, and name
+   everything you replaced with a stand-in.
 
-Check the pinned manager, committed workspace patterns and importer keys
-against every project manifest. A leading YAML document marker is valid.
-If inventory reports multiple lock documents, preserve the complete lock.
-A manager can write a separate bootstrap document before the application
-graph. Inspect both for diagnosis. Never strip one to get a passing digest.
-Keep automatic comparison and signed verification on hold until the format
-is supported. Report any completed detector passes and independent installed
-checks separately.
+A passing suite that never runs the dependent's code is not evidence. If you
+cannot run it at all, hold the row and report the override as not proven.
+
+## Keep one plan for the stack
+
+Keep one plan for the whole stack: the rows of the baseline capture, with the
+major versions chosen in the
+[upgrade strategy](strategy.md#choose-the-major-version-before-you-build-the-stack).
+Use each layer's own capture to check what it cleared and to find what is new.
+
+- **Same copy, another class or target:** keep the plan. Change it only if the
+  row's trial fails, leaves a copy affected, or the capture shows a fact that
+  the choice did not consider. Record both proposals and the reason.
+- **A copy or advisory that the baseline did not have:** add it to the plan
+  from the newest capture.
+- **The planned target is now affected itself:** take the newest capture's
+  target.
+- **After a runtime layer:** take the `dependent` rows from the capture on the
+  new runtime, as step 2 of the [loop](#unattended-dependency-loop) says.

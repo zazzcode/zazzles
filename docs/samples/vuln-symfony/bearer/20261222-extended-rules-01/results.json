@@ -1,0 +1,23 @@
+{"results": [
+{"rule": "php_lang_phpinfo", "severity": "medium", "path": "public/info.php", "line": 2, "end_line": 2, "cwe": ["CWE-200"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Command/BlogInitCommand.php", "line": 91, "end_line": 91, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Command/BlogInitCommand.php", "line": 101, "end_line": 101, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/AdminController.php", "line": 105, "end_line": 105, "cwe": ["CWE-328"]},
+{"rule": "php_lang_path_using_user_input", "severity": "high", "path": "src/Controller/BlogController.php", "line": 92, "end_line": 92, "cwe": ["CWE-73"]},
+{"rule": "php_lang_http_url_using_user_input", "severity": "high", "path": "src/Controller/BlogController.php", "line": 95, "end_line": 95, "cwe": ["CWE-918"]},
+{"rule": "php_lang_path_using_user_input", "severity": "high", "path": "src/Controller/BlogController.php", "line": 95, "end_line": 95, "cwe": ["CWE-73"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/LoginController.php", "line": 106, "end_line": 106, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/PasswordResetController.php", "line": 78, "end_line": 78, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/UserController.php", "line": 41, "end_line": 41, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/UserController.php", "line": 98, "end_line": 98, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Controller/UserController.php", "line": 138, "end_line": 138, "cwe": ["CWE-328"]},
+{"rule": "php_symfony_sql_injection", "severity": "critical", "path": "src/Repository/PostRepository.php", "line": 66, "end_line": 66, "cwe": ["CWE-89"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Repository/UserRepository.php", "line": 73, "end_line": 73, "cwe": ["CWE-328"]},
+{"rule": "php_symfony_sql_injection", "severity": "critical", "path": "src/Repository/UserRepository.php", "line": 76, "end_line": 76, "cwe": ["CWE-89"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Security/Hasher/Md5Hasher.php", "line": 15, "end_line": 15, "cwe": ["CWE-328"]},
+{"rule": "php_lang_weak_hash_md", "severity": "medium", "path": "src/Security/Hasher/Md5Hasher.php", "line": 24, "end_line": 24, "cwe": ["CWE-328"]},
+{"rule": "php_lang_exec_using_user_input", "severity": "critical", "path": "src/Services/Analytics.php", "line": 32, "end_line": 32, "cwe": ["CWE-78"]},
+{"rule": "php_lang_deserialization_of_user_input", "severity": "critical", "path": "src/Services/UserPref.php", "line": 36, "end_line": 36, "cwe": ["CWE-502"]},
+{"rule": "php_lang_cookie_missing_http_only", "severity": "medium", "path": "src/Services/UserPref.php", "line": 41, "end_line": 41, "cwe": ["CWE-1004"]},
+{"rule": "php_lang_insecure_cookie", "severity": "medium", "path": "src/Services/UserPref.php", "line": 41, "end_line": 41, "cwe": ["CWE-614"]}
+]}

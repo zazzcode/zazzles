@@ -95,7 +95,8 @@ answer counts only when the evidence that it cites is checked against the reques
 - **Protected needs proof of the scanner.** A resolved fact can lead from Review to a finding. It leads to Protected only when
   every store is closed.
 - **No question, no request.** When a blocker fixes the outcome and no question can remove it, the record is not sent
-  (`blocker_unresolvable`).
+  (`blocker_unresolvable`). A helper that was not read holds no record back
+  ([the policies](decisions.md#the-policies)).
 - **One follow-up for each record at most**, and only for a judged Review record. No share limits how many records get one. A
   follow-up never asks for a second one.
 - **It stays visible.** Each answer is kept in `assessment.resolutions` with its citation and whether the policy used it. A

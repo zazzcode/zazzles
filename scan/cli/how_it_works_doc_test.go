@@ -12,14 +12,19 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
-// howItWorksPage explains how Code Scan finds entries. Each of its examples is
-// scanned here, so the page cannot promise what the scanner does not do.
-const howItWorksPage = "../../docs/scan/how-it-works.md"
+// howItWorksPages explain how Code Scan finds entries. Each of their examples
+// is scanned here, so a page cannot promise what the scanner does not do.
+var howItWorksPages = []string{
+	"../../docs/scan/how-it-works.md",
+	"../../docs/scan/how-it-works/entries.md",
+	"../../docs/scan/how-it-works/other-entries.md",
+	"../../docs/scan/how-it-works/following-values.md",
+}
 
 // command is the record of the weakness that most examples share.
 const command = "command_execution_candidate"
 
-// howItWorksWant is what the report shows for each example of the page: the
+// howItWorksWant is what the report shows for each example of the pages: the
 // record at its dangerous call and the gaps that mark code around it that was
 // not read (analysis.AroundHandler). The key is the section and the entry that
 // the first comment line of the example names.
@@ -56,7 +61,7 @@ var howItWorksWant = map[string]struct {
 	"Operations known by their name: GET /fetch (PHP)":                              {"ssrf_candidate", []string{"framework_unknown", "operation_from_name"}},
 }
 
-// pageExample is one example of the page: the files of one small application.
+// pageExample is one example of a page: the files of one small application.
 type pageExample struct {
 	key   string // section and entry, as in howItWorksWant
 	entry string
@@ -68,11 +73,11 @@ type pageExample struct {
 // the example before it, such as a views.py beside urls.py.
 var exampleLabel = regexp.MustCompile(`^(?://|#) (\S+\.\w+)(?:: (.+))?$`)
 
-// howItWorksExamples reads the examples of the page. Blocks of shell or plain
+// howItWorksExamples reads the examples of one page. Blocks of shell or plain
 // text are no example. JSON has no comments, so its label line is not written.
-func howItWorksExamples(t *testing.T) []pageExample {
+func howItWorksExamples(t *testing.T, page string) []pageExample {
 	t.Helper()
-	data, err := os.ReadFile(howItWorksPage)
+	data, err := os.ReadFile(page)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,15 +131,18 @@ func addBlock(t *testing.T, out []pageExample, section, lang string, block []str
 	return out
 }
 
-// TestHowItWorksExamples scans each example of the page as its own application:
+// TestHowItWorksExamples scans each example of the pages as its own application:
 // the named entry has the expected record, with the gaps that the page names.
 func TestHowItWorksExamples(t *testing.T) {
-	examples := howItWorksExamples(t)
+	var examples []pageExample
+	for _, page := range howItWorksPages {
+		examples = append(examples, howItWorksExamples(t, page)...)
+	}
 	seen := map[string]bool{}
 	for _, ex := range examples {
 		want, ok := howItWorksWant[ex.key]
 		if !ok {
-			t.Errorf("%s: the page has an example that the table does not know", ex.key)
+			t.Errorf("%s: a page has an example that the table does not know", ex.key)
 			continue
 		}
 		seen[ex.key] = true
@@ -180,7 +188,7 @@ func TestHowItWorksExamples(t *testing.T) {
 	}
 	for key := range howItWorksWant {
 		if !seen[key] {
-			t.Errorf("the page lost the example %s", key)
+			t.Errorf("the pages lost the example %s", key)
 		}
 	}
 }

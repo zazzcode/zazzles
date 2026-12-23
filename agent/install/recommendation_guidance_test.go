@@ -24,13 +24,15 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 		{"references/strategy.md", []string{
 			"recommendations.md", "compare audit recommendations with native and targeted trials", "explain divergence",
 		}},
-		{"references/ecosystems.md", []string{
+		{"references/ecosystems/supervised-trials.md", []string{
 			"recommendations.md", "coverage.projects[]", "--remediation-facts", "all and production", "signed inventory",
 			`coverage --require-recommendations . "$revision" "$all_bundle"`,
 			`coverage --require-recommendations . "$revision" "$prod_bundle"`,
 			"|| all_status=$?", "|| prod_status=$?", "exit 0", "exit 1", "exit 2",
-			"continue independent supervised work", "](#check-both-scopes)",
+			"continue independent supervised work",
 		}},
+		{"references/ecosystems/python.md", []string{"](supervised-trials.md#check-both-scopes)", "--ecosystems python", "uv lock --upgrade-package"}},
+		{"references/ecosystems/composer.md", []string{"](supervised-trials.md#check-both-scopes)", "--minimal-changes", "check-platform-reqs"}},
 		{"references/stack.md", []string{
 			"recommendations.md", "draft pr review checklist", "recommendation evidence", "exact published head", "only the owner",
 		}},
@@ -85,6 +87,8 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 func TestRecommendationWalkthroughOrdersStrictChecks(t *testing.T) {
 	body := readFixture(t, filepath.Join("..", ".."), "docs/agent/running-a-remediation.md")
 	for _, step := range []string{
+		`-c core.quotePath=false ls-tree -r --name-only "$base"`,
+		"`inspect` does not check this",
 		`"$audit" run --target "$base_checkout"`,
 		`"$tool" inventory "$repo" "$base"`,
 		`"$tool" inspect --require-recommendations "$work/baseline.json"`,

@@ -161,8 +161,12 @@ Under separate publication authority, open drafts bottom up. Record parent
 links, remaining findings, commands and results. Keep every PR in draft.
 Before requesting independent review, rerun `remediate stack` on the final
 heads and repeat the reflection for any head that changed.
-Request independent agent review of the exact diff and evidence. Address
-findings, rerun affected checks and obtain passing re-review on the final
+Finish writing the evidence before the review starts. Request independent agent
+review of the exact diff and evidence. Save each review report as the reviewer
+returned it, before you act on it, with the run records. Note the reviewer's
+model, the round and the exact revision reviewed. Call a design or a draft
+reviewed only when a saved report passes that revision. A later change needs a
+new check. Address findings, rerun affected checks and obtain passing re-review on the final
 head. Record unresolved checks and blockers. Only the owner marks a draft
 ready after review passes and they are satisfied with the implementation.
 Never mark ready, enable auto-merge, merge or close a PR.
@@ -170,7 +174,8 @@ Never mark ready, enable auto-merge, merge or close a PR.
 ### Draft PR review checklist
 
 - Link the sanitized [recommendation evidence](recommendations.md) for the exact
-  planning baseline and candidate, with a record for all and production scopes.
+  planning baseline and candidate, with a record for all and production scopes,
+  or, where evidence is kept private, state its results in the PR body.
 - Record the adopted, rejected and deferred Audit actions, differences from
   native and targeted trials, and the evidence supporting those decisions.
 - Record the unit's planned estimate and actual counted files with the reason

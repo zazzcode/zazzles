@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Match Semgrep and Bearer results to answer-key rows.
+"""Match Semgrep, OpenGrep and Bearer results to answer-key rows.
 
 A result matches a key row when it is in the row's file, its rule maps to the
 row's weakness class, and, when the row gives a line, it is within three lines.
@@ -28,7 +28,7 @@ RULE_CLASS = [
     ('tainted-sql', 'sql'), ('doctrine-dbal-dangerous-query', 'sql'),
     ('cross_site_scripting', 'xss'), ('xss', 'xss'), ('dangerouslysetinnerhtml', 'xss'),
     ('dangerously_set_inner_html', 'xss'), ('raw_html', 'xss'), ('raw_output', 'xss'),
-    ('dangerous_insert_html', 'xss'), ('echoed-request', 'xss'),
+    ('dangerous_insert_html', 'xss'), ('insecure-document-method', 'xss'), ('insecure-innerhtml', 'xss'), ('echoed-request', 'xss'),
     ('var-in-href', 'xss'), ('template-explicit-unescape', 'xss'), ('unquoted-attribute-var', 'xss'),
     ('unknown-value-with-script-tag', 'xss'), ('detect-replaceall-sanitization', 'xss'),
     ('detect-child-process', 'command'), ('exec-use', 'command'),
@@ -47,7 +47,9 @@ RULE_CLASS = [
     ('weak-crypto', 'weak-hash'), ('node_md5', 'weak-hash'),
     ('phpinfo', 'exposure'), ('information_leakage', 'exposure'),
     ('generic_error_disclosure', 'exposure'),
-    ('logger_leak', 'logging'),
+    ('lang_logger', 'logging'),
+    ('node_ssrf', 'ssrf'), ('express_lfr', 'path'), ('non-literal-fs-filename', 'path'),
+    ('warnsystemexec', 'command'), ('warncryptofunc', 'weak-hash'),
 ]
 POSITIVE = {'positive'}
 SAFE = {'no_record', 'guarded', 'not_raw', 'bound', 'encoded', 'control_assessment', 'only_lines'}
@@ -142,13 +144,13 @@ def main():
     p.add_argument('check', help='output of recall-gap-inventory/check.py --judged --json')
     p.add_argument('app', help='application name as the key spells it')
     p.add_argument('root', help='absolute path prefix to strip from result paths, with a trailing slash')
-    p.add_argument('tools', nargs='+', help='semgrep=<results.json> and/or bearer=<results.json>')
+    p.add_argument('tools', nargs='+', help='<name>=<results.json>; a name that starts with bearer is read as Bearer, any other as Semgrep or OpenGrep')
     p.add_argument('--cases', help='recall-gap-inventory/cases.json, for row anchors')
     a = p.parse_args()
     tools = {}
     for spec in a.tools:
         name, path = spec.split('=', 1)
-        tools[name] = (load_semgrep if name == 'semgrep' else load_bearer)(path, a.root)
+        tools[name] = (load_bearer if name.startswith('bearer') else load_semgrep)(path, a.root)
     table, rest = match(load_rows(a.check, a.app, a.cases), tools)
     for row, cells in table:
         kind = 'VULN' if row['expect'] in POSITIVE else 'SAFE'

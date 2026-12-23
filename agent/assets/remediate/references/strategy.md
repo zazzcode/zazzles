@@ -43,14 +43,45 @@ Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 If the component appears abandoned or no viable release clears the finding,
 compare [library substitution and removal](substitution.md) on the same base.
 
-When migration effort and risk are comparable, preserve trials for the minimum
-clearing and latest supported stable releases on the same base. Compare caller
-edits, runtime, tests, risk and release policy. Offer both choices to the owner.
+When a row crosses a major version, [choose the version](#choose-the-major-version-before-you-build-the-stack)
+before you build the stack.
 For mutually exclusive solutions, compare the pros and cons in separate
 draft PRs from the same parent when publication is authorized. Recommend one
 option and explain the tradeoff. Leave both in draft through fixes and
 independent re-review. Only the owner marks a choice ready once satisfied
 and review passes. Preserve signed approval rules for the selected trial.
+
+## Choose the major version before you build the stack
+
+Do this when a row crosses a major version, or when its target's line loses
+security support within twelve months. Do not stop at the row's target. Look
+at the higher version too: the row's `alternatives`, and the newest release of
+the newest supported line. Decide once for every place in the repository that
+uses the package.
+
+Record for each candidate:
+
+- **Support:** when its security fixes end, with the source. Take it from Audit
+  where it is recorded, otherwise from the publisher's policy. Write "unknown"
+  if there is none.
+- **Findings:** what it clears, what it leaves, and which overrides it still needs.
+- **Impact:** the breaking changes of every major version crossed, matched
+  against the callers in this repository; runtime and peer changes; other
+  packages that must move.
+
+Then try the higher version in a separate checkout: change the version,
+install, build and run the tests. Stop when it is clear that it needs more
+rework, and record what you found.
+
+- **Similar rework:** take the higher version.
+- **More rework:** take the lower one, while it still gets security fixes.
+  Record its end date and the rework found as a follow-up, in the PR and first
+  in the report.
+- **More rework, and the support date is unknown:** take the lower one too.
+  Say in the PR and first in the report that its support is unknown, and record
+  the rework found as a follow-up.
+- **Support of the lower one has ended:** do not settle on it. Give the owner
+  the size of the move to the higher one.
 
 ## Check the test runner before comparing upgrades
 
@@ -64,11 +95,11 @@ an ignored file with the actual installed tool.
 
 ## Select the ecosystem
 
-- **Python**. Match the [lock producer and marker environment](ecosystems.md#python).
+- **Python**. Match the [lock producer and marker environment](ecosystems/python.md).
   Compare a native proposal with a scoped re-lock and clean installs.
-- **PHP**. Use [Composer](ecosystems.md#php-and-composer) constraints and
+- **PHP**. Use [Composer](ecosystems/composer.md) constraints and
   both locked scopes. Check platform requirements on the real runtime.
-- **Symfony**. Apply the [Flex and application checks](ecosystems.md#symfony)
+- **Symfony**. Apply the [Flex and application checks](ecosystems/symfony.md)
   alongside Composer. Keep recipe and caller changes reviewable.
 
 Python and PHP trials remain supervised and held for qualification. The
@@ -82,20 +113,17 @@ hooks and caches. Require permission for network access and dependency changes.
 Preserve the unchanged baseline. Keep the native trial separate from the
 targeted trial so both comparisons start from the same versions.
 
-- For npm, preview `npm audit fix --dry-run --package-lock-only --ignore-scripts --json`.
-  The preview can report the original count. In the isolated trial repeat
-  without `--dry-run` to materialize the proposed lock. Check each independent root.
-- For pnpm versions supporting update mode, try `pnpm audit --fix=update`
-  only in the isolated trial with scripts and workspace hooks disabled. Inspect
-  manifests too. The default fix may add overrides. Hold unsupported commands.
+- Use the native fix in the [manager's card](ecosystems/index.md). Where the
+  card gives none, skip this trial and record that.
 - Avoid force and the overrides a native fix adds by itself; Audit's override
   set is the planned route. Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 
-Check the installed graph after a clean install. For npm, run
-`npm ls --all --json` after `npm ci`. Repeat in a separate production install
-with `--omit=dev` on both commands. Investigate invalid edges, unmet peers
+Check the installed graph after a clean install, and again in a separate
+production-only install, with the commands in the manager's card. Where it
+gives none, use the installed manager's own list command from its help and
+record it. Investigate invalid edges, unmet peers
 and overrides outside parent ranges even if installation succeeded.
 Trace affected copies to every root. Test the affected callers and compare
 the resolved versions with the lock. Retain disagreements between sources

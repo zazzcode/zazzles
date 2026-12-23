@@ -70,7 +70,7 @@ These records are settled without a request, and each saves its reason:
 | `analysis.StoredDocumentOnly` | A verified MarsDB insert, which has no selector | Not applicable |
 | `validationGate` | A field-validation record without a field policy or another required role, unless `--checks` names it or `--only-family` names `input-validation` | Not run, `validation_evidence_missing` |
 | `configuredDestinationOnly` | A logged configuration value whose only known role is an outbound destination | Not run, `configured_destination_credential_role_unresolved` |
-| `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it | Review, `blocker_unresolvable` |
+| `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it. A helper that was not read (`input_helper_unresolved`) does not hold a record back; see below | Review, `blocker_unresolvable` |
 | `AssessableUse` | An outbound observation, or JSON data with no rendering | Not run |
 | `overLimit` | The evidence that must be sent is over the request limit | Not run, `evidence_too_large` |
 
@@ -94,6 +94,18 @@ operation". Every other answer, a weaker one or a response without this answer t
 gave follows the same outcome in `describe` when the record was judged: the rule took the code for the operation, so it stands only when the answer says it is
 (`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). A record that was not judged, or whose assessment failed, has no outcome
 and keeps the rule's poor practice, as every record without a model does. Other records keep their requests.
+
+`input_helper_unresolved` says that a call gets the request value and that the scanner did not follow what the call does with it. When it would fix the
+outcome, it is a limit in the same way (`unread_helper.go`): the record is sent, an unsafe answer can be a Confirmed vulnerability, and Protected becomes Review.
+Another blocker still holds the record back. `attachUnreadHelpers` adds the calls to the request before the plan, as `unread_helpers`, with the source of a helper when
+the reader recorded which code the call runs (`analysis.UnreadCall`). A call that only receives the result of the operation is kept in the context as `unread_helper_around` and is not asked about. The question `resolve_unread_calls` (`unread-calls-v2`) asks what the calls let through, and `applyUnreadCalls`
+keeps a Confirmed vulnerability for `value_unchanged`, and for `still_unsafe` when the code of every named call is shown; everything else gives Review with the gap `unread_call_unresolved`. The rule reads the kind of the gap only, so it is the same for every language.
+
+A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
+start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the
+family and reads it only for a Confirmed vulnerability: `sender_chooses_start` keeps it, everything else gives Review with the gap `redirect_start_unresolved`.
+Before the answer it reads two facts that the reader recorded in the context and that the request leaves out: `redirect_literal_start`, the fixed text at the start of the destination, and
+`redirect_own_address`, the full address of the request. When `analysispacks.LiteralStart` computes that no value after the text can change the host, or the destination is the own address, Confirmed becomes Review.
 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls

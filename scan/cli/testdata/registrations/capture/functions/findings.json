@@ -268,17 +268,19 @@
       "entry_id": "entry:v1:8cf024ccb57894e72fd632054372ee9705fb2cd0cab53473e80883d9fc64a264",
       "invocation_context_id": "invocation:v1:6309f27d0f5f5698059d17446fd810db453227790d88706342db59d70057b6ea",
       "record_type": "analysis",
-      "status": "needs_review",
+      "status": "needs_evidence",
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching subprocess.getoutput under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Not established from the supplied evidence.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The route is known only by the form of its registration, which can also hand a function to something that is no web server, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at store.py:13: subprocess.getoutput(\"ls -l \" + name). Its current Review status does not establish a code defect.",
-          "Resolve input_helper_unresolved at store.py:12: A pre-use call receives this value; its enforcing or transforming effect is unmodeled"
+          "Resolve framework_unknown at app.py:11: the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "Resolve input_helper_unresolved at store.py:12: A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -290,8 +292,20 @@
         "matched": {},
         "reason": null
       },
-      "assessment_state": "not_run",
+      "assessment_state": "completed",
       "blocking_evidence": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "source": "policy",
+          "at": {
+            "file": "app.py",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 382,
+            "end_byte": 410
+          }
+        },
         {
           "kind": "input_helper_unresolved",
           "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -363,17 +377,19 @@
       "entry_id": "entry:v1:fe43f3f0d1883324e17b794ac2e20794bf95dba84a17447b2eabb34894d6f7be",
       "invocation_context_id": "invocation:v1:782a010d99888073a87a11de580c3b9a71bc5885eaac8025509ad32b5570ff2b",
       "record_type": "analysis",
-      "status": "needs_review",
+      "status": "needs_evidence",
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching subprocess.run under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Not established from the supplied evidence.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. The project does not call this function itself, and who can set its values is not established.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at auth.py:9: subprocess.run(\"logger client \" + req.headers[\"x-client\"], shell=True). Its current Review status does not establish a code defect.",
-          "Resolve input_helper_unresolved at auth.py:8: A pre-use call receives this value; its enforcing or transforming effect is unmodeled"
+          "Resolve function_origin_unread at auth.py:7: the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "Resolve input_helper_unresolved at auth.py:8: A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -385,8 +401,20 @@
         "matched": {},
         "reason": null
       },
-      "assessment_state": "not_run",
+      "assessment_state": "completed",
       "blocking_evidence": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "source": "policy",
+          "at": {
+            "file": "auth.py",
+            "start_line": 7,
+            "end_line": 10,
+            "start_byte": 137,
+            "end_byte": 335
+          }
+        },
         {
           "kind": "input_helper_unresolved",
           "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -410,17 +438,19 @@
       "entry_id": "entry:v1:fe43f3f0d1883324e17b794ac2e20794bf95dba84a17447b2eabb34894d6f7be",
       "invocation_context_id": "invocation:v1:782a010d99888073a87a11de580c3b9a71bc5885eaac8025509ad32b5570ff2b",
       "record_type": "analysis",
-      "status": "needs_review",
+      "status": "needs_evidence",
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching subprocess.getoutput under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Not established from the supplied evidence.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. The project does not call this function itself, and who can set its values is not established.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at session.py:6: subprocess.getoutput(\"sessionctl show \" + req.headers[\"x-session\"]). Its current Review status does not establish a code defect.",
-          "Resolve input_helper_unresolved at auth.py:8: A pre-use call receives this value; its enforcing or transforming effect is unmodeled"
+          "Resolve function_origin_unread at auth.py:7: the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "Resolve input_helper_unresolved at auth.py:8: A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -432,8 +462,20 @@
         "matched": {},
         "reason": null
       },
-      "assessment_state": "not_run",
+      "assessment_state": "completed",
       "blocking_evidence": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "source": "policy",
+          "at": {
+            "file": "auth.py",
+            "start_line": 7,
+            "end_line": 10,
+            "start_byte": 137,
+            "end_byte": 335
+          }
+        },
         {
           "kind": "input_helper_unresolved",
           "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -6050,6 +6092,19 @@
             "end_byte": 353
           },
           "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6"
+        },
+        {
+          "model_text": "subprocess.run(\"tar czf out.tgz \" + name, shell=True)",
+          "kind": "unread_helper_statement",
+          "text": "subprocess.run(\"tar czf out.tgz \" + name, shell=True)",
+          "span": {
+            "file": "store.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 252,
+            "end_byte": 305
+          },
+          "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6"
         }
       ],
       "gaps": [
@@ -6077,8 +6132,72 @@
         }
       ],
       "assessment": {
+        "request_digest": "fef9188656a2e1645dbc006f9751d93928394ff53489803edce0b080235f742b",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
         "finding_status": "needs_evidence",
         "blocking_gaps": [
+          {
+            "kind": "framework_unknown",
+            "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+            "at": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 382,
+              "end_byte": 410
+            }
+          },
           {
             "kind": "input_helper_unresolved",
             "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -6091,10 +6210,55 @@
             }
           }
         ],
-        "status": "not_run",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "blocker_unresolvable: input_helper_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+        "resolutions": [
+          {
+            "question": "resolve_function_origin",
+            "question_version": "function-origin-v4",
+            "blocker": {
+              "kind": "framework_unknown",
+              "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+              "at": {
+                "file": "app.py",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 382,
+                "end_byte": 410
+              }
+            },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          }
+        ]
       }
     },
     {
@@ -7418,6 +7582,19 @@
             "end_byte": 293
           },
           "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
+        },
+        {
+          "model_text": "subprocess.run(\"logger token \" + req.headers[\"x-token\"], shell=True)",
+          "kind": "unread_helper_statement",
+          "text": "subprocess.run(\"logger token \" + req.headers[\"x-token\"], shell=True)",
+          "span": {
+            "file": "auth.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 163,
+            "end_byte": 231
+          },
+          "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
         }
       ],
       "gaps": [
@@ -7445,8 +7622,72 @@
         }
       ],
       "assessment": {
+        "request_digest": "144352fe4e03ee0c18df768792b7b6d6d1a2e42b8756ab5de8353e831cd75baf",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
         "finding_status": "needs_evidence",
         "blocking_gaps": [
+          {
+            "kind": "function_origin_unread",
+            "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+            "at": {
+              "file": "auth.py",
+              "start_line": 7,
+              "end_line": 10,
+              "start_byte": 137,
+              "end_byte": 335
+            }
+          },
           {
             "kind": "input_helper_unresolved",
             "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -7459,10 +7700,55 @@
             }
           }
         ],
-        "status": "not_run",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "blocker_unresolvable: input_helper_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+        "resolutions": [
+          {
+            "question": "resolve_function_origin",
+            "question_version": "function-origin-v4",
+            "blocker": {
+              "kind": "function_origin_unread",
+              "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+              "at": {
+                "file": "auth.py",
+                "start_line": 7,
+                "end_line": 10,
+                "start_byte": 137,
+                "end_byte": 335
+              }
+            },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          }
+        ]
       }
     },
     {
@@ -8307,6 +8593,32 @@
             "end_byte": 197
           },
           "sha256": "4a9b7138b9a256207e1aa7209ea8f6fa621b7c5854c1c75726e2d81d2129a720"
+        },
+        {
+          "model_text": "subprocess.run(\"logger token \" + req.headers[\"x-token\"], shell=True)",
+          "kind": "unread_helper_statement",
+          "text": "subprocess.run(\"logger token \" + req.headers[\"x-token\"], shell=True)",
+          "span": {
+            "file": "auth.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 163,
+            "end_byte": 231
+          },
+          "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
+        },
+        {
+          "model_text": "subprocess.run(\"logger client \" + req.headers[\"x-client\"], shell=True)",
+          "kind": "unread_helper_statement",
+          "text": "subprocess.run(\"logger client \" + req.headers[\"x-client\"], shell=True)",
+          "span": {
+            "file": "auth.py",
+            "start_line": 9,
+            "end_line": 9,
+            "start_byte": 236,
+            "end_byte": 306
+          },
+          "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
         }
       ],
       "gaps": [
@@ -8345,8 +8657,72 @@
         }
       ],
       "assessment": {
+        "request_digest": "da64e44c16fabebb7376f0e285fa8ee8b43f0f314eddc5a42667cc100f588c66",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
         "finding_status": "needs_evidence",
         "blocking_gaps": [
+          {
+            "kind": "function_origin_unread",
+            "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+            "at": {
+              "file": "auth.py",
+              "start_line": 7,
+              "end_line": 10,
+              "start_byte": 137,
+              "end_byte": 335
+            }
+          },
           {
             "kind": "input_helper_unresolved",
             "detail": "A pre-use call receives this value; its enforcing or transforming effect is unmodeled",
@@ -8370,10 +8746,55 @@
             }
           }
         ],
-        "status": "not_run",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "blocker_unresolvable: input_helper_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+        "resolutions": [
+          {
+            "question": "resolve_function_origin",
+            "question_version": "function-origin-v4",
+            "blocker": {
+              "kind": "function_origin_unread",
+              "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+              "at": {
+                "file": "auth.py",
+                "start_line": 7,
+                "end_line": 10,
+                "start_byte": 137,
+                "end_byte": 335
+              }
+            },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          },
+          {
+            "question": "resolve_unread_calls",
+            "question_version": "unread-calls-v2",
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          }
+        ]
       }
     },
     {
@@ -9675,8 +10096,7 @@
     "Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
     "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
     "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
-    "3 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 6 distinct candidate signatures across 6 total entry contexts (0 derived across equivalent entry contexts)."
+    "Judged 9 distinct candidate signatures across 9 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {

@@ -1,0 +1,24 @@
+{
+  "tool": "Bearer CLI",
+  "version": "source build a7a87529a12af1eb2afaa7864dc043b6ab8d9c4e",
+  "rules": "Bearer/bearer-rules 82c335f781a61a6d8b052394f84fd1d93edec467 with 5 files added and 18 changed for the comparison (SHA-256 of the rules SHA256SUMS: 81eb5f73a6e73b3c6a0427f9982343eee8c479347ef106ee0f78e577b76f6f45); default rules disabled",
+  "options": "sast scanner, --skip-test=false --skip-git-ignore --ignore-git --force; excludes node_modules, vendor, .github, dist, build, var, .next, test-results, *.min.js, frontend/src/assets/private/three.js",
+  "date": "2026-12-22",
+  "target_revision": "086f81f941501bd1170b249e01107ba99beb2962",
+  "results": 21,
+  "distinct_locations": 19,
+  "results_sha256": "409b7fff67aec22b590e00c4cd89f53028d9fbd9d8c60dda087d8bb9edd3b70e",
+  "raw_results_sha256": "a3c16b50f8c56bd42fa12443342bdb87589077da57c9d488a5079b2c44a917d4",
+  "by_rule": {
+    "php_lang_weak_hash_md": 11,
+    "php_lang_path_using_user_input": 2,
+    "php_symfony_sql_injection": 2,
+    "php_lang_cookie_missing_http_only": 1,
+    "php_lang_deserialization_of_user_input": 1,
+    "php_lang_exec_using_user_input": 1,
+    "php_lang_http_url_using_user_input": 1,
+    "php_lang_insecure_cookie": 1,
+    "php_lang_phpinfo": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only, with paths relative to the sample root. Rule messages and source excerpts are left out. Raw output, with SARIF, is under <TEST_FINDINGS>/vuln-symfony/bearer-20261222-3-extended/."
+}

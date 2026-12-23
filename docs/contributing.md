@@ -109,9 +109,14 @@ flags the pull request without blocking the merge.
 
 A verified documentation-only diff runs Markdown lint, the living-documentation guard
 (`go test ./tools/docguard`) and the result gate without Go format, vet, builds or other tests. This covers ordinary Markdown in repository prose locations, including a
-top-level module README. Deleted paths and both paths of a rename count. Changes to runtime
-assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file modes keep their
-usual checks.
+top-level module README. It also covers data that no Go test reads:
+
+- pages under `docs/samples`, and the saved results of Semgrep, OpenGrep, Bearer and CodeQL there;
+- keys, scores and scripts directly in `.zazz/evaluation`, and JSON elsewhere in `.zazz`.
+
+A change to those evaluation files runs their Python tests in `check`. Deleted paths and both paths of a rename count. Code Scan's
+own saved reports, the Dependency Audit samples, the folders below `.zazz/evaluation`, runtime assets, fixtures, schema mirrors,
+workflows, tools and file modes keep their usual checks.
 
 Other pull requests test the packages that own a changed file, link affected code, or read a
 changed path. The standalone CLI's Go files and README directly under `tools/context/`

@@ -305,6 +305,7 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 			if err != nil {
 				continue // a fixture of one file
 			}
+			attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
 			for _, use := range r.Uses {
 				key := use.Kind
 				if use.APIModel != nil {
@@ -348,6 +349,14 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 							// A call known by its name is the operation; named_operation_test.go
 							// tests the other answers.
 							a.Resolutions = []analysis.Resolution{{Question: namedQuestion, Answer: analysispacks.NamedOperationChoices(use.APIModel.ID)[0]["value"]}}
+						}
+						if len(unreadHelpers(use)) > 0 {
+							// unread_helper_test.go tests the other answers.
+							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: unreadQuestion, Answer: analysispacks.CallsLeaveValue})
+						}
+						if destinationStart(use) {
+							// destination_start_test.go tests the other answers.
+							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: startQuestion, Answer: analysispacks.SenderChoosesStart})
 						}
 						return a
 					}

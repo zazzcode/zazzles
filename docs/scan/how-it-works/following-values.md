@@ -1,0 +1,169 @@
+# Following values
+
+[How Code Scan works](../how-it-works.md) · [Middleware and shared code](middleware-and-shared-code.md) · Next: [Decision
+model](decision-model.md)
+
+The scan [starts at the dangerous call](../how-it-works.md#start-at-the-dangerous-call) and goes back only to collect the code that the model
+needs. This page shows how a value is followed, how a call of an unknown package is recognized, and who can set a value that no route brings.
+
+## How it works
+
+A value is followed through assignments, joined texts, conditions and calls of the project's own functions. Each step is saved with its line,
+so the report shows the way from the entry to the call. A step that cannot be read leaves a gap at its place. What differs by language is under
+[limits and nuances](#limits-and-nuances).
+
+### Operations known by their name
+
+The dangerous call can belong to a package that Code Scan does not know. In Python and PHP such a call is recorded when its name says what
+it does: `get`, `post` or `request` on an object whose class, module or variable is named after HTTP sends a request, and a function or
+class with `redirect` in its name redirects. Python also reads SQL by the name of the call, and PHP files, HTML, SQL parts and logs.
+
+```python
+# app.py: GET /fetch
+import httpx
+from flask import Flask, request
+app = Flask(__name__)
+@app.get('/fetch')
+async def fetch():
+    async with httpx.AsyncClient() as client:
+        answer = await client.get(request.args['url'])
+    return answer.text
+```
+
+```php
+<?php
+// routes/web.php: GET /fetch
+use GuzzleHttp\Client;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+Route::get('/fetch', function (Request $request) {
+  $client = new Client();
+  return $client->get($request->query('url'))->getBody();
+});
+```
+
+Both give a record of a request to another server with the gap `operation_from_name`: what the call does is taken from its name, and the
+code of the package was not read. The model sees the line that makes the object. The result is never Protected. A function of the project is
+never taken for a package; it is read instead. In JavaScript and TypeScript only the known packages are read
+([Python](../python-support.md#operations-that-are-known-by-their-name), [PHP](../php-support.md#operations-that-are-known-by-their-name)).
+
+### Who can set the values of a function
+
+A record below a function that nobody calls gets one more question: **who can set the values that the dangerous call receives?** The model
+sees the function, the lines that hand it over, the calls that the scanner found in the project, and up to 8 other lines that name the
+function, its class or its file. A command started by its name, such as `call_command('export', ...)`, shows there.
+
+| Answer | Example | Result of an unsafe call |
+|---|---|---|
+| `outside` | a request, a message, a job with user data, a tool for an AI model | Confirmed vulnerability |
+| `operator`: only the person who runs the program | the arguments of a command line tool, a migration | Not applicable, "Not reachable from outside" |
+| `project_code_only`: only the project, with fixed values | a helper for a nightly job with a fixed folder | Not applicable, "Not reachable from outside" |
+| `cannot_tell` | nothing shows how it is called | Review |
+
+An unsure answer counts as `cannot_tell`: one with a probability below 0.50, a closing answer that gives `outside` more than 0.25, and a
+closing answer when calls of the function were left out. Without a model the record stays in Review. Not applicable keeps the reason, so a
+wrong answer can be seen. It applies only to weaknesses whose harm needs a value from outside, such as an injection. An exposed `phpinfo()`
+page keeps its result whoever calls it ([saved fields](../findings-schema.md#a-function-that-the-project-does-not-call)).
+
+## What it does well
+
+- **It shows the way, not only the end:** the source of the value, each helper on the way, and the checks beside it.
+- **A check counts for its own value only.** A check of another field, one whose result is ignored, or one after the call protects nothing.
+- **In Python and PHP a call of an unknown package still gives a record** when its name says what it does.
+- **Who sets a value is asked, not assumed,** and the reason of a closing answer is saved.
+
+## Limits and nuances
+
+- **How far:** the numbers for each language are in [bounds and gaps](bounds-and-gaps.md#limits-by-language).
+- **The table of answers above has an exception in JavaScript and TypeScript** ([known limit](other-entries.md#review-in-javascript-functions)).
+- **Words for a call are a list for now.** Asking the model what an unread call does is planned
+  ([issue 329](https://github.com/zazzcode/zazzles/issues/329)).
+
+### Routes known by their form
+
+The form of a route can also hand a function to something that is no web server. So the model is asked about each record of such a route who
+can set the values. It sees the source of the handler, the line that registers it, and that the scanner took it for a route only by that form.
+With `outside` the record keeps its status, with `cannot_tell` it is Review.
+
+A record of such a route shows its registration only, not the other lines that hand the handler over: a queue, a pool or a second
+registration. The model then sees one use and not the other:
+
+| Language | The model sees | It does not see |
+|---|---|---|
+| JavaScript, TypeScript | `store.get('/data/in.csv', processJob)` | `ch.consume('jobs', processJob)` |
+| Python | `pool.submit(process, '/data/in.csv')` | `channel.basic_consume('jobs', process)` |
+| PHP | `$app->get('/ping', [PingCtl::class, 'show'])` | `$queue->consume('jobs', [PingCtl::class, 'show'])` |
+
+So an answer that nobody outside sets the values does not close such a record; it stays in Review
+([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
+
+### JavaScript and TypeScript
+
+- Values given to a React component through its props are followed into one imported component, not further.
+- State that changes in a React context, a Redux reducer or a Zustand store is not followed (`react_shared_state_unresolved`).
+- Raw SQL with a table or column name that is not literal is not linked to stored values.
+
+### Python
+
+A lookup in a table of the module whose values are all constants, `COLUMNS.get(request.GET['sort'], 'votes')` or
+`COLUMNS[key]`, gives one of those constants, so it carries no request data; a call in the key keeps its own records.
+It is no single one of them: a template name from it is each of its values, up to 8.
+The table must only be read: every use of its name in every module of the scan is its definition, an import,
+`TABLE[key]` that nothing assigns or deletes, `TABLE.get(...)` or `key in TABLE`, and no module that sees it uses
+`globals()`, `vars()`, `__dict__`, `setattr`, `getattr` or the name in a text. Any other use, such as an alias or
+passing the table to a function, keeps the request data.
+
+Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
+conditions, direct helper calls and imports of local modules. A loop variable carries the sources of what its loop
+goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
+method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
+
+<a id="python-stored-values"></a>
+
+**Stored values.** A value that one entry writes to a SQLite table with `sqlite3` is linked to an entry
+that reads the same table and column and shows it on a page. The statements must be literal: an
+`INSERT INTO t (col) VALUES (?)` or an `UPDATE t SET col = ? WHERE ...` with the values as parameters,
+and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It shows that the value
+can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
+such a value stays in Review.
+
+Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
+[mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and
+extensions of libraries. A call that could not be read and a limit that was reached stay visible as gaps and never count as protection.
+
+### PHP
+
+Values are followed through assignments, string building, conditions, `switch`, loops, `die` and
+`exit`, helper functions with global variables, constants, and `include` and `require` with a path
+that the source fixes.
+
+**Classes.** A class is found by its namespace and `use` lines, when exactly one declaration has the
+name. Otherwise `php_class_unresolved` gives the reason. `new C(...)`, `$obj->m()`, `$this->m()`,
+`self::`, `static::` and `parent::` are followed through traits and up to 4 parent classes, and
+properties are tracked. A class or property name that is chosen at run time is not followed.
+
+**Stored values.** A read of a column is linked to the writes of the same column. The link shows
+that the value can flow there, not that a row exists or which request came first. A write whose
+values do not match its column list is not linked. A value with no known writer stays in Review, and
+one that only the server generates is no request value.
+
+Not followed completely: loops, references, functions called by a variable name, calls through an
+interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
+mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never
+counts as protection. An argument of a constructor that nothing gives has the gap `php_argument_unresolved`; in a Symfony project the gap is
+`symfony_argument_unresolved`.
+
+## Known cases in the samples
+
+The [scanner comparison](../scanner-comparison.md#what-code-scan-misses) lists 12 known weaknesses of Juice Shop that Code Scan checks for, but
+in a form that it did not settle or did not see, for example a response property that the request chooses. It does not say for each one
+whether following the value was the reason. An open case is
+[issue 331](https://github.com/zazzcode/zazzles/issues/331): a PHP getter whose name says URL hides the value that it gets.
+
+## Read more
+
+- The words that make a call known by its name: [Python](../python-support.md#operations-that-are-known-by-their-name) and
+  [PHP](../php-support.md#operations-that-are-known-by-their-name).
+- Stored values: [JavaScript and TypeScript](../analysis/xss.md#stored-and-browser-analysis) and
+  [all languages](../detection-capabilities.md#second-order-and-stored-values).
+- [How values are followed, for contributors](../../../.zazz/architecture/evidence-and-claims.md#following-values).

@@ -4,6 +4,13 @@
 [SARIF](findings.sarif) · [Provenance](metadata.json) ·
 [Detection guide](../../../.zazz/evaluation/oss-oopssec-store-detection-guide.md)
 
+**Other scanners, 2026-12-22:** [Semgrep CE](semgrep/20261222-wide-rules-01/results.json) ·
+[OpenGrep](opengrep/20261222-wide-rules-01/results.json) ·
+[Bearer](bearer/20261222-extended-rules-01/results.json) ·
+[CodeQL, out of the box](codeql/20261222-security-extended-01/results.json) ·
+[CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
+[what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
+
 ## Current report (2026-11-27, Google Gemini)
 
 A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) at

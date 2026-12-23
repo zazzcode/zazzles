@@ -34,6 +34,10 @@ saved, and a scan with the current build can report it as Confirmed data exposur
 | vuln-nextjs (owner-maintained lab) | JavaScript (Next.js 13 Pages Router, PGlite, zod, DOMPurify) | [zazzcode/vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | `f5d47de` (living; re-pinned 2026-11-24 for the JavaScript hardening lane; the judged report below is at `ea10efb`) | [Detection guide](../evaluation/vuln-nextjs-detection-guide.md), [sample report](../../docs/samples/vuln-nextjs/README.md); lab `tests/expected-scanner-findings.json` |
 | VulnPy | Python (11 framework adapters) | [Contrast-Security-OSS/vulnpy](https://github.com/Contrast-Security-OSS/vulnpy) | `b81885e` | [Detection guide](../evaluation/vulnpy-detection-guide.md) |
 | vuln-symfony | PHP (Symfony 6.4, Doctrine ORM 2, Twig 3) | [zazzcode/vuln-symfony](https://github.com/zazzcode/vuln-symfony) | `086f81f941501bd1170b249e01107ba99beb2962` | [Detection guide](../evaluation/vuln-symfony-detection-guide.md), [results](../evaluation/symfony-results.md), [sample report](../../docs/samples/vuln-symfony/README.md) |
+| capital | Python (FastAPI) and JavaScript (React) | [Checkmarx/capital](https://github.com/Checkmarx/capital) | `70c0bfd` | [Sample page](../../docs/samples/capital/README.md); other scanners only, no Code Scan report |
+| vulnapp-python | Python (Flask, FastAPI, SQLAlchemy) | [AquilaX-AI/vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | `700c477` | [Sample page](../../docs/samples/vulnapp-python/README.md); other scanners only, no Code Scan report |
+| vuln-django-play-plus | Python (Django) | [zazzcode/vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | `70ea299` | [Sample page](../../docs/samples/vuln-django-play-plus/README.md); our own lab, with its own key; other scanners only, no Code Scan report |
+| benchmark-python | Python (Flask) | [OWASP-Benchmark/BenchmarkPython](https://github.com/OWASP-Benchmark/BenchmarkPython) | `f129148` | [Sample page](../../docs/samples/benchmark-python/README.md); generated test cases with OWASP's key; other scanners only, no Code Scan report |
 
 ## Expected versus actual
 

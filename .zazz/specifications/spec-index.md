@@ -119,6 +119,7 @@ Specifications live in [`scan/`](scan/).
 | 78.13 | [Operations that are known by their name](scan/operations-known-by-name.md) | A dangerous call of a package is found although no list names the package | 2026-12-16 | In work |
 | 78.14 | [Common forms of Python web code](scan/python-common-forms.md) | Templates, SQL and logs are found in the forms of real Python applications | 2026-12-17 | In work |
 | 78.15 | [A form-route record shows every use of its handler](scan/328-form-route-uses.md) | Every use of a function as a value (A), then the record of a route known only by its form with all uses of its handler (B) | 2026-12-21 | In work. A first; B a draft until its paid check |
+| 78.16 | [A finding with an unread helper function is sent to the decision model](scan/unread-helper-functions.md) | Findings held back by an unread helper are judged, and a redirect to the request's own path is told from one that the sender steers | 2026-12-22 | In work |
 
 ### Planned
 
@@ -174,6 +175,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Merged (PR #233) |
 | 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
 | 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
+| 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
 
 <a id="5-repository-and-release"></a>
 

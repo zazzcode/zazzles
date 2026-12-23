@@ -61,7 +61,8 @@ git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 
 Use [zazzles-spec-builder](../../agent/assets/zazzles-spec-builder/SKILL.md)
 for shared changes, caller migrations, new dependencies or framework choices.
-Link the reviewed spec in the implementation draft. For a local repair that
+Link the reviewed spec in the implementation draft, unless it is kept in a private
+place. For a local repair that
 restores an agreed contract, put the rationale and test evidence in the PR.
 Use one recommended solution unless distinct tradeoffs justify separate
 mutually exclusive drafts from the same parent. The owner decides what merges.
@@ -157,11 +158,12 @@ Both guide copies hold the entry guide `SKILL.md` and its `references/`:
 the dependency and source guides, the shared-code guide `shared-code.md`,
 the review log card `review-log.md`, and in `references/strategies/` one card per Code Scan strategy, three
 data-layer notes for JavaScript and TypeScript, Python and PHP, and the card
-index `index.md`. A Code Scan packet names each item's card by its path
+index `index.md`. `references/ecosystems/` holds one card per package manager,
+their index and the rules for supervised trials. A Code Scan packet names each item's card by its path
 under the skill directory. Cards are managed files: a refresh updates them
 and refuses to overwrite a local edit. Put project rules in
-`.zazzles/standards/` instead. The installer refuses any other directory
-below `references/`.
+`.zazzles/standards/` instead. The installer refuses any directory
+below `references/` other than these two.
 
 ```sh
 ./.zazzles/bin/remediate --help

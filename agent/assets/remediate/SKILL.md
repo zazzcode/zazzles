@@ -57,7 +57,8 @@ Choose from the requested scope, even when an input is missing.
 - **Design change.** For a new dependency or framework, shared behavior change,
   caller migration, changed trust boundary or public contract, use
   `zazzles-spec-builder` before implementation. The same guide is installed at
-  `.zazzles/docs/remediation/spec-builder.md`. Link the reviewed design in the PR.
+  `.zazzles/docs/remediation/spec-builder.md`. Link the reviewed design in the PR,
+  or follow the [rule for a private one](references/migration.md#propose-the-design-in-the-target-repository).
   Decide by impact, even for a one-line edit.
 - **Delivery.** Default to one draft for the best solution to a repair.
   [Compare alternatives](references/stack.md#compare-mutually-exclusive-options)
@@ -105,6 +106,8 @@ Use the shared design card only for the refactor steps. Choose the upgrade
 card for package parents and branch management for draft parents. Before an implementation edit, use the
 [regression and PR checklist](references/behavior.md) for the selected strategy.
 
+### Dependency work
+
 | Situation | Open only the relevant card |
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
@@ -113,17 +116,32 @@ card for package parents and branch management for draft parents. Before an impl
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
 | Library substitution, removal that needs code changes, or move to a platform API | [Replacement strategy](references/substitution.md) |
+| Commands, files and known holds of the project's package manager | [Package managers](references/ecosystems/index.md) |
+
+### Code Scan work
+
+| Situation | Open only the relevant card |
+|---|---|
 | Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
 | Attempts on any Code Scan repair or triage, outcomes and the owner's report at the end of an unattended run | [Review log](references/review-log.md) |
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |
 | An item whose packet lists `shared_places` or has a `home` on a card, a fix in shared code, or a weak place with more than one caller | [Shared code](references/shared-code.md) |
+
+### Any change
+
+| Situation | Open only the relevant card |
+|---|---|
 | Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
 | Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
-| Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |
 | Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
 | Shared refactor sequence, caller migration or contract change | [Design and migration](references/migration.md) |
-| Initial configuration or signed actions | [Control interface](references/control.md) |
 | Interrupted, rejected, incomplete or ready for delivery | [Recovery](references/recovery.md) |
+
+### Project settings and signed runs
+
+| Situation | Open only the relevant card |
+|---|---|
+| Initial configuration or signed actions | [Control interface](references/control.md) |
 
 A hold affects its dependent work. Continue other eligible items. Report unresolved
 findings and runtime holds. Distinguish local results from remote publication.

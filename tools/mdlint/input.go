@@ -16,6 +16,10 @@ const (
 	markdown
 	plainText
 	jsonText
+	// sourceText is code and configuration: only the text safety checks apply.
+	sourceText
+	// htmlText is sourceText whose character references are decoded.
+	htmlText
 )
 
 func kindForPath(name string) inputKind {
@@ -30,15 +34,23 @@ func kindForPath(name string) inputKind {
 		return plainText
 	case ".json", ".jsonl", ".ndjson", ".sarif":
 		return jsonText
+	case ".py", ".sh", ".bash", ".yaml", ".yml":
+		return sourceText
+	case ".html", ".htm":
+		return htmlText
 	default:
 		return unsupported
 	}
 }
 
 func (kind inputKind) byteLimit() int64 {
-	if kind == jsonText {
+	switch kind {
+	case jsonText:
 		// A saved report can be substantially larger than a prose document.
 		return 32 << 20
+	case htmlText:
+		// The HTML form of a report is larger than its JSON.
+		return 64 << 20
 	}
 	return 4 << 20
 }

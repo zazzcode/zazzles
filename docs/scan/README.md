@@ -39,8 +39,9 @@ the evidence and what the scanner's own rules settle.
 
 ## Coverage
 
-- [How Code Scan works](how-it-works.md) follows one finding from the source to the result. It shows how entries are found in
-  each framework, in GraphQL, gRPC, jobs and tools for AI models, and what the decision model is asked.
+- [How Code Scan works](how-it-works.md) follows one finding from the source to the result. Its
+  [topic pages](how-it-works.md#topics) say how each part works, what it does well and where its limits are: entries, middleware, values, the decision
+  model and settings.
 - [Detection capabilities](detection-capabilities.md) lists the weaknesses with their languages, CWE
   and family name. Each has a page with what is recorded, what stays in Review and what is not covered.
 - [Node.js servers](analysis/node-inputs.md), [Next.js](nextjs-support.md), [Python](python-support.md),
@@ -48,8 +49,8 @@ the evidence and what the scanner's own rules settle.
   and the limits.
 - [Protection forms](protection-forms.md) lists, for JavaScript and TypeScript only, which repairs a
   rescan records as protection, which ones the decision model judges and which ones it does not recognize.
-- [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer on four sample
-  applications, in runs of 2026-11-24 to 2026-12-03, and says what the numbers do not show. The records behind
+- [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL on sample
+  applications, in runs of 2026-11-24 to 2026-12-22, and says what the numbers do not show. The records behind
   it are in the [evaluation folder](../../.zazz/evaluation/).
 
 ## Change it

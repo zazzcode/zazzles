@@ -11,6 +11,11 @@
 vulnerable blog built by Secureaks on Symfony 6.4, Doctrine ORM and Twig. Its README lists 21
 defects. This report is a static scan of the source. It is not a runtime test.
 
+**Other scanners, 2026-12-22:** [Semgrep CE](semgrep/20261222-wide-rules-01/results.json) ·
+[OpenGrep](opengrep/20261222-wide-rules-01/results.json) ·
+[Bearer](bearer/20261222-extended-rules-01/results.json) ·
+[what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
+
 ## Licence of the source excerpts
 
 The report quotes lines of the application's source as evidence. That source is the work of

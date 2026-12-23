@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -42,6 +43,124 @@ func TestRunDocumentationOnly(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestRunDataOnly: sample pages, the saved results of other scanners and the
+// evaluation files take the documentation-only lane, on a pull request and a push.
+// Only a change to the evaluation files runs the tests of their scripts.
+func TestRunDataOnly(t *testing.T) {
+	dir := t.TempDir() // No Go module: this lane must not load the package graph.
+	gitIn(t, dir, "init", "-q")
+	writeFile(t, dir, "README.md", "# Base\n")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	for _, tc := range []struct{ file, eval string }{
+		{"docs/samples/README.md", "false"},
+		{"docs/samples/app/README.md", "false"},
+		{"docs/samples/app/semgrep/run-01/results.json", "false"},
+		{"docs/samples/app/opengrep/run-01/metadata.json", "false"},
+		{"docs/samples/app/bearer/run-01/results.json", "false"},
+		{"docs/samples/app/codeql/run-01/results.sarif", "false"},
+		{".zazz/project/data.json", "false"},
+		{".zazz/evaluation/app-key.json", "true"},
+		{".zazz/evaluation/score.py", "true"},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			writeFile(t, dir, tc.file, "{}\n")
+			gitIn(t, dir, "add", ".")
+			gitIn(t, dir, "commit", "-q", "-m", "data")
+			for _, args := range [][]string{{"-base", "HEAD^"}, {"-push", "-base", "HEAD^"}} {
+				got := selectionOutput(t, dir, args...)
+				for _, line := range []string{"docs_only=true", "doc_guard=true", "areas=", "eval_tests=" + tc.eval} {
+					if !strings.Contains("\n"+got, "\n"+line+"\n") {
+						t.Errorf("%q must include %q, got:\n%s", args, line, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// sampleFolderReaders lists the packages whose tests name a folder that holds data
+// unreadData accepts. The trace sees the folder and not the file opened in it, so an
+// entry is added only after reading the tests: each of these joins the folder with
+// findings.json, findings.json.gz or scan-run.json, which stay on the Go lane.
+var sampleFolderReaders = map[string][]string{
+	"agent/cli":               {"docs/samples"},
+	"agent/internal/codescan": {"docs/samples/vuln-symfony", "docs/samples/vulnerable-typescript-app"},
+	"scan/cli":                {"docs/samples"},
+	"scan/internal/analysis":  {"docs/samples"},
+	"scan/internal/report":    {"docs/samples"},
+}
+
+// holdsUnreadData reports whether dir is a folder with data that unreadData accepts below it.
+func holdsUnreadData(dir string) bool {
+	if path.Ext(dir) != "" && dir != ".zazz" && dir != "." {
+		return false
+	}
+	return slices.ContainsFunc([]string{"docs/samples/app/semgrep/x.json", ".zazz/evaluation/x.json", ".zazz/x.json"}, func(file string) bool {
+		return within(file, dir)
+	}) || unreadData(dir+"/x.json") || unreadData(dir+"/semgrep/x.json")
+}
+
+// TestUnreadDataIsNotRead: no Go test names a file that unreadData sends to the
+// documentation-only lane, and only the reviewed packages name a folder that holds
+// one. It cannot see a reviewed package open another file of its folder, or a path
+// that no literal names. Whoever adds such a read must take the data out of
+// unreadData.
+func TestUnreadDataIsNotRead(t *testing.T) {
+	m, err := loadModule("../..") // TestRepositoryReads reviews this literal
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, p := range m.Pkgs {
+		if p.Dir == "tools/testselect" || p.Dir == "tools/docguard" {
+			continue // fixtures that are never opened; the guard, which this lane runs
+		}
+		for read := range p.ReadTests {
+			if proseMarkdown(read) {
+				// The older rule for prose. docLaneTests runs the tests of some pages;
+				// others are read by tests that the lane does not run:
+				// https://github.com/zazzcode/zazzles/issues/504
+				continue
+			}
+			if unreadData(read) {
+				t.Errorf("a test of %s reads %s, which takes the documentation-only lane", p.Path, read)
+			}
+			if holdsUnreadData(read) {
+				if !slices.Contains(sampleFolderReaders[p.Dir], read) {
+					t.Errorf("a test of %s reads the folder %s, which holds data of the documentation-only lane: review it for sampleFolderReaders", p.Path, read)
+				}
+				found[p.Dir+" "+read] = true
+			}
+		}
+	}
+	for dir, reads := range sampleFolderReaders {
+		for _, read := range reads {
+			if !found[dir+" "+read] {
+				t.Errorf("no test of %s reads %s: remove the entry", dir, read)
+			}
+		}
+	}
+}
+
+// TestCheckJobRunsEvaluationTests: the check job runs in both lanes, so the
+// evaluation scripts are tested whichever lane a change takes.
+func TestCheckJobRunsEvaluationTests(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check, _, _ := strings.Cut(string(data), "\n  build:")
+	_, step, ok := strings.Cut(check, "- name: Test the evaluation scripts\n")
+	step, _, _ = strings.Cut(step, "- name:")
+	for _, line := range []string{"if: steps.select.outputs.eval_tests == 'true'", "working-directory: .zazz/evaluation",
+		"run: python3 -B -m unittest discover -p 'test_*.py'"} {
+		if !ok || !strings.Contains(step, line) {
+			t.Fatalf("the check job does not run the evaluation tests (%q):\n%s", line, step)
+		}
 	}
 }
 
@@ -89,7 +208,13 @@ func TestRunDocumentationExcludesRuntimeAndConfiguration(t *testing.T) {
 		"scan/internal/guidelines/file.md",
 		"audit/testdata/control.md",
 		"docs/testdata/control.md",
-		"docs/samples/example.md",
+		"docs/samples/app/findings.json",
+		"docs/samples/app/metadata.json",
+		"docs/samples/dependency-audit/app/README.md",
+		"docs/samples/dependency-audit/app/semgrep/results.json",
+		"docs/samples/refresh.py",
+		".zazz/settings.yaml",
+		".zazz/evaluation/corpus/cases.json",
 		"docs/audit/schema/example.json",
 		".github/workflows/ci.yml",
 		"tools/README.md",

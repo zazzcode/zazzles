@@ -119,5 +119,8 @@ func (b *Bindings) Once(name string, at uint) *Binding {
 	return &local[0]
 }
 
+// Opened reports a place before the last statement that can bind names it does not show.
+func (b *Bindings) Opened(at uint) bool { return at < b.open }
+
 // All returns the bindings of a name anywhere in the file.
 func (b *Bindings) All(name string) []Binding { return b.names[name] }

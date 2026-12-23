@@ -384,7 +384,7 @@ More requests at the same time change only the duration, not the requests or the
 used. A low request or token rate makes a scan slower
 ([rates](decision-models.md#rate-and-spending-configuration)). In Python and PHP, a handler with 26
 independent optional conditions takes more than a minute, and each further one multiplies the time
-([Python](python-support.md#limits), [PHP](php-support.md#limits)). [How it was
+([code that takes long](how-it-works/bounds-and-gaps.md#slow-code)). [How it was
 measured](../../.zazz/evaluation/architecture-baseline.md) · [Requests of newer
 scans](../automation.md#cost)
 

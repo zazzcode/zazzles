@@ -64,17 +64,23 @@ func referenceFiles(t *testing.T, target, dir string) []string {
 	return paths
 }
 
-// strategyGuideFiles are the guide files below references/strategies/ in the
-// source, and the shared-code guide they link.
+// olderManagerCard held the text of the package manager cards before they had a
+// folder of their own.
+const olderManagerCard = "references/ecosystems.md"
+
+// strategyGuideFiles are the guide files below references/strategies/ and
+// references/ecosystems/ in the source, and the shared-code guide they link.
 func strategyGuideFiles(t *testing.T, source string) []string {
 	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(source, "agent/assets/remediate/references/strategies"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	files := []string{"references/shared-code.md"}
-	for _, e := range entries {
-		files = append(files, "references/strategies/"+e.Name())
+	for _, dir := range cardDirs {
+		entries, err := os.ReadDir(filepath.Join(source, "agent/assets/remediate", dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			files = append(files, dir+"/"+e.Name())
+		}
 	}
 	return files
 }
@@ -164,8 +170,8 @@ func TestInstallFileList(t *testing.T) {
 const olderSkill = "# Remediation guide of the build before the strategy cards\n"
 
 // olderSource is this checkout's guides without the cards, the notes, their
-// index and the shared-code guide, as the build before the series installed
-// them, with a distinct entry guide so that a rollback can be seen.
+// index and the shared-code guide, and with one guide for all package managers,
+// as an earlier build installed them, with a distinct entry guide so that a rollback can be seen.
 func olderSource(t *testing.T) string {
 	t.Helper()
 	source := t.TempDir()
@@ -176,7 +182,7 @@ func olderSource(t *testing.T) string {
 		}
 		rel, _ := filepath.Rel(assets, name)
 		rel = filepath.ToSlash(rel)
-		if rel == "remediate/references/strategies" || rel == "remediate/references/shared-code.md" {
+		if rel == "remediate/references/strategies" || rel == "remediate/references/ecosystems" || rel == "remediate/references/shared-code.md" {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -198,6 +204,7 @@ func olderSource(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	writeFixture(t, source, "agent/assets/remediate/"+olderManagerCard, "# Older managers\n", 0o644)
 	return source
 }
 
@@ -215,6 +222,7 @@ func olderInstallation(t *testing.T) (target string) {
 	t.Helper()
 	target = emptyApplication(t, emptyApplications[0].manifest, emptyApplications[0].body)
 	invoke(t, olderSource(t), target, "install", "--detected")
+	assertContents(t, target, skillDir+"/"+olderManagerCard, "# Older managers\n")
 	for _, guide := range strategyGuideFiles(t, filepath.Join("..", "..")) {
 		assertAbsent(t, target, skillDir+"/"+guide)
 	}
@@ -227,6 +235,10 @@ func olderInstallation(t *testing.T) (target string) {
 func assertStrategyGuides(t *testing.T, target string, present bool) {
 	t.Helper()
 	source := filepath.Join("..", "..")
+	if present {
+		assertAbsent(t, target, skillDir+"/"+olderManagerCard)
+		assertAbsent(t, target, guidesDir+"/"+olderManagerCard)
+	}
 	for _, guide := range strategyGuideFiles(t, source) {
 		for _, dir := range []string{skillDir, guidesDir} {
 			if !present {

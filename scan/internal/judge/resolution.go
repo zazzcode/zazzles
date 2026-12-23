@@ -3,6 +3,7 @@ package judge
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -45,8 +46,14 @@ var flowGapKinds = map[string]bool{
 	"unknown_transfer":                true,
 }
 
-// flowGapFamilies are the families whose policy reads flow-gap resolutions.
+// flowGapFamilies are the families whose policy reads flow-gap resolutions. A redirect is
+// asked only with the question about the start of its destination, and only when no path to it
+// is raw already (destination_start.go).
 var flowGapFamilies = map[string]bool{"path": true, "sql": true}
+
+func asksFlowGaps(u analysis.CandidateUse) bool {
+	return flowGapFamilies[familyOf(u)] || startNeedsFlow(u)
+}
 
 // FlowGapChoices is the answer protocol of a flow-gap question (D-3).
 func FlowGapChoices() []map[string]string {
@@ -92,7 +99,7 @@ func overlapsDependency(g analysis.Gap, d analysis.Dependency, sink analysis.Evi
 // flowGapBlockers returns the record's flow blockers that W2 asks about, in
 // record order, or nil when the family has no flow-gap question.
 func flowGapBlockers(u analysis.CandidateUse) []analysis.Gap {
-	if u.Completeness == nil || !flowGapFamilies[familyOf(u)] {
+	if u.Completeness == nil || !asksFlowGaps(u) {
 		return nil
 	}
 	var out []analysis.Gap
@@ -152,11 +159,20 @@ func storedOriginAskable(u analysis.CandidateUse) bool {
 }
 
 // fixingBlockers returns the scanner blockers that fix the record's outcome
-// whatever the model answers. Path-scoped families keep a sibling witness
+// whatever the model answers. An unread helper is not one: it is a limit that
+// is left to the model (unread_helper.go).
+func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
+	return slices.DeleteFunc(slices.Clone(outcomeBlockers(u)), func(g analysis.Gap) bool { return g.Kind == unreadHelperGap })
+}
+
+// outcomeBlockers returns the blockers that the policy of the record's family
+// lets decide the outcome, unread helpers included. It is the same for every
+// language: a reader records gap kinds, and the family says which of them
+// count. Path-scoped families keep a sibling witness
 // standing beside a blocker on another dependency, so only their global
 // blockers fix the outcome; logging ignores completeness blockers and
 // validation has its own gate.
-func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
+func outcomeBlockers(u analysis.CandidateUse) []analysis.Gap {
 	if u.Completeness == nil {
 		return nil
 	}
@@ -450,7 +466,7 @@ func resolveAnswers(use analysis.CandidateUse, payload []byte, answers map[strin
 	}
 	var out []analysis.Resolution
 	for _, q := range payloadResolutionQuestions(payload) {
-		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion || q.name == originQuestion || q.name == namedQuestion {
+		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion || q.name == originQuestion || q.name == namedQuestion || q.name == startQuestion || q.name == unreadQuestion {
 			continue
 		}
 		out = append(out, resolveOne(use, x, q.name, answers, provider, model))
@@ -607,6 +623,16 @@ func dischargeFlowGaps(a *analysis.Assessment, blockers []analysis.Gap) (remaini
 		}
 	}
 	return remaining, discharged
+}
+
+// followedByModel reports a dependency whose flow gaps were all discharged: the value is raw,
+// as a model-resolved fact.
+func followedByModel(use analysis.CandidateUse, dependency int, remaining, discharged []analysis.Gap) bool {
+	if dependency < 0 || dependency >= len(use.Dependencies) {
+		return false
+	}
+	touches := func(g analysis.Gap) bool { return overlapsDependency(g, use.Dependencies[dependency], use.Sink) }
+	return slices.ContainsFunc(discharged, touches) && !slices.ContainsFunc(remaining, touches)
 }
 
 // citedDependency returns the dependency index a verified citation follows,

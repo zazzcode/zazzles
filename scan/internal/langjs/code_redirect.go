@@ -227,6 +227,11 @@ func (f *flow) recordInterpreter(call, arg *sitter.Node, v value, family, op, co
 	}
 	context := append([]analysis.Evidence{}, f.context...)
 	context = append(context, binding...)
+	if family == "redirect" {
+		if e, ok := f.literalStart(arg); ok {
+			context = append(context, e)
+		}
+	}
 	if f.client != nil {
 		for parent := call.Parent(); parent != nil; parent = parent.Parent() {
 			if isFunction(parent) || parent.Kind() == "function_declaration" {
@@ -491,4 +496,30 @@ func templateEngineCall(m *sourceModule, call *sitter.Node, name, root string) (
 		return "lodash.template", true
 	}
 	return "", false
+}
+
+// literalStart records the fixed text that the call itself writes at the start of the
+// destination, before a value: the first part of a template or of a concatenation.
+func (f *flow) literalStart(arg *sitter.Node) (analysis.Evidence, bool) {
+	n := unwrapTS(arg)
+	if n == nil {
+		return analysis.Evidence{}, false
+	}
+	src, prefix := f.module.src, ""
+	switch n.Kind() {
+	case "template_string":
+		if first := n.NamedChild(0); n.NamedChildCount() > 1 && first.Kind() == "string_fragment" && n.StartByte()+1 == first.StartByte() {
+			prefix = first.Utf8Text(src)
+		}
+	case "binary_expression":
+		left := n
+		for left != nil && left.Kind() == "binary_expression" {
+			if op := left.ChildByFieldName("operator"); op == nil || op.Utf8Text(src) != "+" {
+				return analysis.Evidence{}, false
+			}
+			left = unwrapTS(left.ChildByFieldName("left"))
+		}
+		prefix, _ = stringLiteral(left, src)
+	}
+	return analysispacks.LiteralStartEvidence(f.module.evidence("redirect_operand", n), 0, prefix)
 }

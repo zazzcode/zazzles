@@ -48,11 +48,12 @@ type sourceModule struct {
 	// reader sees the exports table as it was.
 	requireExport string
 	exportHolder  *sitter.Node
-	// soleExport caches soleExportWrite: 0 unknown, 1 yes, -1 no.
-	soleExport int8
-	imports    map[string]importBinding
-	express    map[string]bool
-	receivers  map[string]bool
+	// exportRefs caches exportReferences.
+	exportRefs      []*sitter.Node
+	exportRefsKnown bool
+	imports         map[string]importBinding
+	express         map[string]bool
+	receivers       map[string]bool
 	// uses caches the use calls on verified receivers; see guard_order.go.
 	uses     []receiverCall
 	usesRead bool

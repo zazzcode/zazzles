@@ -92,9 +92,11 @@ Expected local checkout paths under `<DEV_ROOT>` (verify existence, clean
 `git status --porcelain --ignored`, and pinned `HEAD` before and after scanning):
 
 - Under `<DEV_ROOT>/zazzcode/`: `vuln-nextjs` (owner-maintained Next.js lab; full app + prototype
-  pollution fixtures), `DVWA` (PHP), `vuln-symfony` (PHP), `vuln-drupal` (PHP)
+  pollution fixtures), `DVWA` (PHP), `vuln-symfony` (PHP), `vuln-drupal` (PHP),
+  `vuln-django-play-plus` (owner-maintained Django lab; scan its source export, not the checkout)
 - Under `<DEV_ROOT>/`: `oss-oopssec-store`, `juice-shop`, `nodejs-goof`, `vuln-demo-app`,
   `vulnerable-typescript-app`, `vulnpy`, `ThreatByte`, `python-insecure-app`, `vulnerable-flask-app`
+- Under `<DEV_ROOT>/vulnerable/`: `capital`, `vulnapp-python`. Its `juice-shop` is a newer revision than the pin
 
 Sample apps are read-only: never edit, format, install dependencies, or write output inside them.
 Write scan output to `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<app>/run-<id>/` via

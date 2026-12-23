@@ -68,7 +68,7 @@ func (f *flow) pathRenderCall(call, fn, args *sitter.Node) bool {
 	if obj == nil || prop == nil || prop.Utf8Text(f.module.src) != "render" || obj.Kind() != "identifier" || obj.Utf8Text(f.module.src) != f.response {
 		return false
 	}
-	engine, _, config := f.renderSettings()
+	engine, _, _, config := f.renderSettings()
 	if engine != "hbs" || f.set.packageVersion(f.module.file, "hbs") == "" {
 		return false
 	}

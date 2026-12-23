@@ -161,7 +161,10 @@ func TestToolFixNote(t *testing.T) {
 	}
 	enriched := model.Fix{Target: "9.9.9", Source: "osv"}
 	original := tool("2.15.0", "CVE-2025-45768")
+	settled := tool("2.15.0")
+	settled.AboveLastAffected = []model.LastAffected{{ID: "CVE-2025-45768", Version: "2.10.1"}}
 	p := model.Project{Libraries: []model.Library{
+		{Name: "settled", Version: "1.0.0", Fix: settled, ToolFix: &original},
 		{Name: "pyjwt", Version: "2.8.0", Fix: tool("2.15.0", "CVE-2025-45768")},
 		{Name: "requests", Version: "2.32.3", Fix: tool("2.33.0")},
 		{Name: "jinja2", Version: "3.0.0"},
@@ -173,6 +176,7 @@ func TestToolFixNote(t *testing.T) {
 		{Name: "uncertain", Version: "1.0.0", Fix: model.Fix{Available: true, Source: "tool", Unresolved: []string{"GHSA-1"}}},
 	}}
 	for _, tc := range []struct{ name, version, want string }{
+		{"settled", "1.0.0", "The audit tool names 2.15.0 as its fix. It is above the last affected version 2.10.1 of CVE-2025-45768."},
 		{"pyjwt", "2.8.0", "The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open."},
 		{"requests", "2.32.3", "The audit tool names 2.33.0 as its fix."},
 		{"jinja2", "3.0.0", ""},

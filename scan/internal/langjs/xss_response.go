@@ -239,6 +239,9 @@ func (f *flow) recordXSS(sink analysis.Evidence, v value, context, contentType s
 			}
 		}
 	}
+	if protection == "unknown" && f.client == nil {
+		ctx = append(ctx, f.passedImports(v.deps)...)
+	}
 	gaps := append(append([]analysis.Gap{}, f.gaps...), v.gaps...)
 	kind := "reflected"
 	for _, dependency := range v.deps {

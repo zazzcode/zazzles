@@ -178,8 +178,9 @@ func (t tuple) osvClaims(a model.Advisory) (claims []Claim, excluded bool) {
 		excluded = excluded && !slices.ContainsFunc(entry.Versions, func(v string) bool {
 			return !t.policy.Valid(v) || t.policy.Compare(v, t.version) == 0
 		})
+		record := cmp.Or(entry.Record, a.Enrichment.OSV.ID)
 		for _, class := range facts.ClassifyOSVRanges(t.policy, entry, t.version) {
-			c := Claim{Source: "osv", Advisory: a.Enrichment.OSV.ID, Aliases: aliasesOf(a, a.Enrichment.OSV.ID),
+			c := Claim{Source: "osv", Advisory: record, Aliases: aliasesOf(a, record),
 				Range: text(eventText(class.Range.Events)), RangeState: class.State, Claim: claimUnknown}
 			if class.State == facts.RangeValid {
 				c.Claim = claimNotAffected

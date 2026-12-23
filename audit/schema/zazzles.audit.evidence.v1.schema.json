@@ -932,6 +932,7 @@
             "description": "One gap code.",
             "type": "string",
             "enum": [
+              "requirement_not_auditable",
               "response_absent",
               "response_not_captured",
               "response_per_input",
@@ -953,6 +954,13 @@
             "recapture",
             null
           ]
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -1511,6 +1519,53 @@
         "recovery",
         "deployment_gap",
         "deployment_gap_reason"
+      ],
+      "additionalProperties": false
+    },
+    "UnauditedLine": {
+      "description": "UnauditedLine is one line of a requirements file that Audit did not check.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Project-relative requirements file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line's number in that file; its first line when it continues.",
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Why the line cannot be checked.",
+          "type": "string",
+          "enum": [
+            "vcs",
+            "url",
+            "path",
+            "unpinned",
+            "constraint",
+            "include",
+            "unsupported"
+          ]
+        },
+        "package": {
+          "description": "The declared package name or, without one, the name of its repository on a public code host.",
+          "type": "string"
+        },
+        "host": {
+          "description": "The public code host the package is installed from.",
+          "type": "string",
+          "enum": [
+            "bitbucket.org",
+            "codeberg.org",
+            "github.com",
+            "gitlab.com"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "kind"
       ],
       "additionalProperties": false
     }

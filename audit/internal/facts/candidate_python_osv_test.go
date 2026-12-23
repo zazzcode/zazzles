@@ -36,7 +36,7 @@ func pythonSearch(t *testing.T, advisories ...model.Advisory) *candidateSearch {
 		Stable: model.StablePythonVersion, ChangeSize: model.PythonChangeSize,
 		Compare: func(a, b string) int { result, _ := model.ComparePythonVersions(a, b); return result }}
 	return &candidateSearch{packages: map[string]*packageEvidence{"requests": evidence}, policy: &policy,
-		osv: candidateOSV(project), exactFixes: candidateExactFixes(project), advisoryOSV: candidateAdvisoryOSV(project),
+		osv: candidateOSV(project), exactFixes: candidateExactFixes(project), advisoryOSV: candidateAdvisoryOSV(project, &policy),
 		advisoriesLoaded: map[string]bool{"requests": false}}
 }
 
@@ -140,5 +140,23 @@ func TestPythonAdvisoryDecidedByOwnInterval(t *testing.T) {
 	}
 	if result, _ := exactOnly.classifyVersion(copy, "2.34.0"); result != unknown {
 		t.Errorf("release past an exact fix without interval: got %s, want unknown", result)
+	}
+}
+
+// An alias's range clears a release only when it holds the installed version, 2.32.3.
+func TestAliasRangeMustHoldInstalledVersion(t *testing.T) {
+	copy := Copy{Name: "requests", Version: "2.32.3"}
+	for last, want := range map[string]string{"2.32.4": clears, "2.31.0": unknown} {
+		advisory := pythonAdvisory("CVE-2025-0001", nil, model.OSVRangeEvent{Introduced: "0"}, model.OSVRangeEvent{LastAffected: last})
+		advisory.Enrichment.OSV.Affected[0].Record = "PYSEC-2025-1"
+		if result, reason := pythonSearch(t, advisory).classifyVersion(copy, "2.33.0"); result != want {
+			t.Errorf("last affected %s: got %s %q, want %s", last, result, reason, want)
+		}
+	}
+	// A list of versions in the record of an alias has no end.
+	advisory := pythonAdvisory("CVE-2025-0001", nil, model.OSVRangeEvent{Introduced: "0"})
+	advisory.Enrichment.OSV.Affected[0] = model.OSVAffected{Ecosystem: "PyPI", Package: "requests", Versions: []string{"2.32.3"}, Record: "PYSEC-2025-1"}
+	if result, reason := pythonSearch(t, advisory).classifyVersion(copy, "2.33.0"); result != unknown {
+		t.Errorf("list of versions: got %s %q, want unknown", result, reason)
 	}
 }

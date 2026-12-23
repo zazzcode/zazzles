@@ -48,7 +48,7 @@ func (b bundle) addPublisherAdvisories(f *model.Findings, saved publisher.Saved)
 	undecided := []model.PublisherUndecided{}
 	known := toolIDs(*f)
 	for i := range f.Projects {
-		if p := &f.Projects[i]; p.Status == "audited" {
+		if p := &f.Projects[i]; p.Status == "audited" || partlyAudited(*p) {
 			undecided = append(undecided, b.addProjectAdvisories(i, p, f.Scope, saved, known)...)
 		}
 	}
@@ -206,6 +206,13 @@ func publisherState(saved publisher.Saved, undecided []model.PublisherUndecided)
 			strings.Compare(a.Version, b.Version), strings.Compare(a.ID, b.ID))
 	})
 	return out
+}
+
+// settleFixes completes the fixes after enrichment. A publisher can raise a target, which is then
+// held against the last affected versions, so that order matters.
+func settleFixes(f *model.Findings, saved *publisher.Saved) {
+	foldPublisherFixes(f, saved, true)
+	settleLastAffected(f)
 }
 
 // foldPublisherFixes makes the fix of each record hold for the advisories of the package's

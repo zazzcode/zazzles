@@ -27,6 +27,10 @@ Decision set: rows 3, 4. Open their records; every other row is complete here.
 - Limits: none.
 - Other units, not used below: 0 affected package versions; 5 advisories; 0 advisory ID sets; 0 occurrences.
 
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |

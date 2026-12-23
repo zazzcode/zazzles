@@ -68,8 +68,8 @@ func findingsRefs(t *testing.T, stream string) map[string]string {
 
 // TestCompareGoldensModuloSideIDs holds the reviewer comparison goldens equal to their
 // pre-Audit-19 copies except for identities: side and comparison IDs, run and manifest digests,
-// and the digests of findings.json, which gains runtimes. It also proves that
-// each side's findings.json, without runtimes, has the exact bytes the pre-19 copy cites.
+// and the digests of findings.json, which gains runtimes and support dates. It also proves that
+// each side's findings.json, without both, has the exact bytes the pre-19 copy cites.
 func TestCompareGoldensModuloSideIDs(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
@@ -102,6 +102,12 @@ func TestCompareGoldensModuloSideIDs(t *testing.T) {
 				t.Fatalf("%s %s: findings %v, runtimes %v", name, side, err, f.Runtimes != nil)
 			}
 			f.Runtimes = nil
+			for i := range f.Projects {
+				if f.Projects[i].Support == nil {
+					t.Fatalf("%s %s: no support dates", name, side)
+				}
+				f.Projects[i].Support = nil
+			}
 			stripped, err := report.EncodeFindings(f)
 			if err != nil || digest(stripped) != want {
 				t.Errorf("%s %s: findings.json without runtimes is not the pre-19 findings (%v)", name, side, err)

@@ -140,6 +140,9 @@ type runShape struct {
 	RuntimeSchedules *struct {
 		Snapshot json.RawMessage `json:"snapshot"`
 	} `json:"runtime_schedules"`
+	SupportDates *struct {
+		Snapshot json.RawMessage `json:"snapshot"`
+	} `json:"support_dates"`
 	RuntimeLifecycle json.RawMessage `json:"runtime_lifecycle"`
 	Dependencies     *struct {
 		Path string `json:"path"`

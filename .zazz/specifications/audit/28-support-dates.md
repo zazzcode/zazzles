@@ -91,7 +91,8 @@ name. A git, URL or path dependency is not a registry release and is `unknown`, 
 gives it a name and a version. The same holds for a copy whose public registry source is not proven,
 because a private package can have the same name. The proof is the one that the candidates use. A
 requirements file, `poetry.lock` or `pdm.lock` often names no index. There the proof is that neither the
-pip, uv and PDM settings nor the index tables in `pyproject.toml` name another index. Both are saved today
+pip, uv and PDM settings nor the index settings in `pyproject.toml`, also one in a folder above the project
+or above the audited folder, name another index. Both are saved today
 only with `--remediation-facts`, so the run reads both and saves one answer per project with the snapshot
 (section 6). For a requirements file this can be stricter than the candidates are: it then says "unknown".
 Index lines in a requirements file are read from its saved copy. A `pyproject.toml`
@@ -152,13 +153,17 @@ neighbouring line.
   `scope`, `support`, `proposed[]`, and `newest` or `newest_reason`. Unknown rows are listed too, also for a declared
   dependency without a readable release (`not_a_release`, `not_pinned`), which the existing inventories
   leave out. Where the saved files do not say which packages are direct, as in a plain requirements file
-  or `Pipfile.lock`, every installed package is listed and marked `directness_unknown`. A project
+  or `Pipfile.lock`, or a Python lockfile in a run without `--remediation-facts`, which does not save
+  `pyproject.toml`, every installed package is listed and marked `directness_unknown`. A project
   without a readable lockfile or requirements file has the `reason` instead of rows: `no_lockfile` when there
-  is none, `lockfile_not_readable` when its format is not supported, such as a pnpm lockfile before 9.0.
+  is none, `lockfile_not_readable` when it was not saved or its format is not supported, such as a pnpm
+  lockfile before 9.0. When only some inputs of a Python project could be read, their rows are listed and
+  the `reason` is present too, so that the gap is visible.
 - **`proposed[]`** lists the versions Audit proposes for that package, each with its `support` and a
   `role`: `fix` (the record's own fix), `recommended` or `alternative` (from `remediation.json`). A
   `fix` is listed under the package that it names, which for npm can be the direct parent of the
-  affected package, and never under the affected package. This is where Python and PHP targets are,
+  affected package, and never under the affected package. With several installed versions of that
+  parent it is listed under those below the fix. This is where Python and PHP targets are,
   since those projects have no records in `dependencies.jsonl`.
 - **`newest`** has `version`, `published`, `support` and `affected`. It is the highest version that is
   stable, not deprecated, yanked or without files, and old enough for the project's release age. It is
@@ -209,7 +214,7 @@ advisory covers it, and when its age or advisories were not checked.
 | 2 Snapshot and lookup | `audit-support-snapshot` | slice 1 | 12 | Design review | A2, A3, A4, A7; no caller yet |
 | 3 Save and list | `audit-support-findings` | slice 2 | 18 | Lookup | A1 for installed and proposed, A5, A6, A8 |
 | 4 Records in `dependencies.jsonl` | `audit-support-records` | slice 3 | 10 | Saved snapshot | A1, A5 for records |
-| 5 Reports | `audit-support-report` | slice 4, with #525 | 20 | #525 merged to `stage`, or merged into this branch | A9 |
+| 5 Reports | `audit-support-report` | slice 4, with #525 | 20 | #525 merged to `stage`, or merged into this branch | A9, A10 |
 
 Slice 2 owns the snapshot schema, slice 3 the findings and run schemas, slice 4 the record schema.
 After slices 3 and 4 the data is in the files and the reports do not mention it yet.
@@ -235,7 +240,8 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   gets no support fields, and `audit enrich` without `raw/` removes them. Without `--remediation-facts`,
   `Django==5.2` in a requirements file has its date in the run and in the replay, and is
   `source_not_public` when the pip settings name another index. So is `django` in a `pdm.lock` without file
-  addresses when `pyproject.toml` names a private `[[tool.pdm.source]]` or cannot be read (`TestSupportReplay`).
+  addresses when `pyproject.toml` names a private `[[tool.pdm.source]]` or cannot be read (`TestSupportReplay`,
+  `TestSupportPython`).
 - [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
 - [ ] A8: `newest` skips a release that is too new, deprecated, yanked or a prerelease, and names 16.x
   beside a 15.x target. At 2026-12-23T12:00Z it names 8.0.0, published on 2026-12-21, beside `mongodb` 2.2
@@ -244,6 +250,9 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
 - [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot, the
   day of the status, a project with `lockfile_not_readable`, a row with unknown directness, a newest release that ends before the target and one
   whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`).
+- [ ] A10: A page in `docs/audit/reference/rules/`, linked from `docs/audit/rules.md`, says in plain words
+  what Audit shows, where the date comes from and what an unknown date means, with a short example. It is
+  in slice 5, where users first see the dates in a report.
 
 **Out of scope:** changing a recommendation because of a date, transitive dependencies, a request for
 current dates during a run, paid support, runtimes (they have their own schedules), and the remediation

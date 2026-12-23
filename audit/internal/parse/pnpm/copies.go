@@ -127,7 +127,7 @@ func (g *copyGraph) importerEdges(importers map[string]inventoryImporter, member
 			if reference, ok := strings.CutPrefix(dep.Version, "link:"); ok && model.IsNPMPackageName(name) {
 				if target, ok := workspaceLink(importers, member, reference); ok {
 					edge.To = ImporterPrefix + target
-					g.Nodes[edge.To] = facts.Node{Location: edge.To, Member: target}
+					g.Nodes[edge.To] = facts.Node{Location: edge.To, Member: target, Origin: facts.OriginSource}
 					linked = append(linked, target)
 				} else {
 					edge.Reason = "unsupported_workspace_link"

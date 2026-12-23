@@ -1,0 +1,5567 @@
+# Programs of TestWrittenWays (written_ways_test.go). Weak on purpose: do not run them on a server.
+# == group weakness/way, then what a request to the model has to hold: < the line with the value from outside,
+# > the dangerous line. @ is the line that hands a middleware over.
+== weak code/alias
+< go("f(" + req.query.x + ")")
+> go("f(" + req.query.x + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/alias', (req, res) => {
+  const go = eval
+  go("f(" + req.query.x + ")")
+})
+app.listen(3000)
+== weak code/append
+< t += req.query.x
+> eval(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/append', (req, res) => {
+  let t = "f("
+  t += req.query.x
+  t += ")"
+  eval(t)
+})
+app.listen(3000)
+== weak code/base
+< const v = req.query.x
+> eval(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/base', (req, res) => {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+})
+app.listen(3000)
+== weak code/declared_first
+< t = "f(" + req.query.x + ")"
+> eval(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/declared_first', (req, res) => {
+  let t
+  t = "f(" + req.query.x + ")"
+  eval(t)
+})
+app.listen(3000)
+== weak code/default
+< const v = req.query.x || "a"
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/default', (req, res) => {
+  const v = req.query.x || "a"
+  eval("f(" + v + ")")
+})
+app.listen(3000)
+== weak code/dict
+< const d = { q: req.query.x }
+> eval("f(" + d.q + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/dict', (req, res) => {
+  const d = { q: req.query.x }
+  eval("f(" + d.q + ")")
+})
+app.listen(3000)
+== weak code/dict_set
+< d.q = req.query.x
+> eval("f(" + d.q + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  eval("f(" + d.q + ")")
+})
+app.listen(3000)
+== weak code/early_exit
+< const v = req.query.x
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  eval("f(" + v + ")")
+})
+app.listen(3000)
+== weak code/format
+< const v = req.query.x
+> eval(util.format("f(%s)", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/code/format', (req, res) => {
+  const v = req.query.x
+  eval(util.format("f(%s)", v))
+})
+app.listen(3000)
+== weak code/helper_builds
+< eval(build(req.query.x))
+> eval(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "f(" + v + ")" }
+app.get('/code/helper_builds', (req, res) => {
+  eval(build(req.query.x))
+})
+app.listen(3000)
+== weak code/helper_calls
+< run("f(" + req.query.x + ")")
+> function run (t) { eval(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (t) { eval(t) }
+app.get('/code/helper_calls', (req, res) => {
+  run("f(" + req.query.x + ")")
+})
+app.listen(3000)
+== weak code/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> eval("f(" + param(req, "x") + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/code/helper_gives_source', (req, res) => {
+  eval("f(" + param(req, "x") + ")")
+})
+app.listen(3000)
+== weak code/inline
+< eval("f(" + req.query.x + ")")
+> eval("f(" + req.query.x + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/inline', (req, res) => {
+  eval("f(" + req.query.x + ")")
+})
+app.listen(3000)
+== weak code/inner_function
+< inner(req.query.x)
+> const inner = (v) => { eval("f(" + v + ")") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/inner_function', (req, res) => {
+  const inner = (v) => { eval("f(" + v + ")") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak code/interpolation
+< const v = req.query.x
+> eval(`f(${v})`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/interpolation', (req, res) => {
+  const v = req.query.x
+  eval(`f(${v})`)
+})
+app.listen(3000)
+== weak code/join
+< const parts = ["f(", req.query.x, ")"]
+> eval(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/join', (req, res) => {
+  const parts = ["f(", req.query.x, ")"]
+  eval(parts.join(""))
+})
+app.listen(3000)
+== weak code/list_append
+< parts.push(req.query.x)
+> eval(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/list_append', (req, res) => {
+  const parts = []
+  parts.push("f(")
+  parts.push(req.query.x)
+  parts.push(")")
+  eval(parts.join(""))
+})
+app.listen(3000)
+== weak code/loop
+< for (const v of [].concat(req.query.x)) {
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  eval("f(" + v + ")")
+  }
+})
+app.listen(3000)
+== weak code/object_field
+< const j = new Job(req.query.x)
+> eval(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "f(" + this.q + ")" } }
+app.get('/code/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  eval(j.text())
+})
+app.listen(3000)
+== weak code/object_runs
+< new Job(req.query.x).go()
+> class Job { constructor (q) { this.q = q } go () { eval("f(" + this.q + ")") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go () { eval("f(" + this.q + ")") } }
+app.get('/code/object_runs', (req, res) => {
+  new Job(req.query.x).go()
+})
+app.listen(3000)
+== weak code/percent
+< const v = req.query.x
+> eval("f(@)".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/percent', (req, res) => {
+  const v = req.query.x
+  eval("f(@)".replace("@", v))
+})
+app.listen(3000)
+== weak code/set_none_first
+< t = "f(" + req.query.x + ")"
+> eval(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/set_none_first', (req, res) => {
+  let t = null
+  t = "f(" + req.query.x + ")"
+  eval(t)
+})
+app.listen(3000)
+== weak code/star_args
+< const args = ["f(" + req.query.x + ")"]
+> eval(...args)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/star_args', (req, res) => {
+  const args = ["f(" + req.query.x + ")"]
+  eval(...args)
+})
+app.listen(3000)
+== weak code/text_constant
+< eval(tpl(req.query.x))
+> eval(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `f(${v})`
+app.get('/code/text_constant', (req, res) => {
+  eval(tpl(req.query.x))
+})
+app.listen(3000)
+== weak code/trim
+< const v = req.query.x.trim()
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/trim', (req, res) => {
+  const v = req.query.x.trim()
+  eval("f(" + v + ")")
+})
+app.listen(3000)
+== weak code/try
+< v = req.query.x
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  eval("f(" + v + ")")
+})
+app.listen(3000)
+== weak code/tuple
+< const { x: v } = req.query
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/tuple', (req, res) => {
+  const { x: v } = req.query
+  eval("f(" + v + ")")
+})
+app.listen(3000)
+== weak code/walrus
+< if ((v = req.query.x)) {
+> eval("f(" + v + ")")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/code/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  eval("f(" + v + ")")
+  }
+})
+app.listen(3000)
+== weak command/alias
+< go("ls " + req.query.x + "")
+> go("ls " + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/alias', (req, res) => {
+  const go = exec
+  go("ls " + req.query.x + "")
+})
+app.listen(3000)
+== weak command/append
+< t += req.query.x
+> exec(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/append', (req, res) => {
+  let t = "ls "
+  t += req.query.x
+  t += ""
+  exec(t)
+})
+app.listen(3000)
+== weak command/base
+< const v = req.query.x
+> exec(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/base', (req, res) => {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+})
+app.listen(3000)
+== weak command/declared_first
+< t = "ls " + req.query.x + ""
+> exec(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/declared_first', (req, res) => {
+  let t
+  t = "ls " + req.query.x + ""
+  exec(t)
+})
+app.listen(3000)
+== weak command/default
+< const v = req.query.x || "a"
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/default', (req, res) => {
+  const v = req.query.x || "a"
+  exec("ls " + v + "")
+})
+app.listen(3000)
+== weak command/dict
+< const d = { q: req.query.x }
+> exec("ls " + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/dict', (req, res) => {
+  const d = { q: req.query.x }
+  exec("ls " + d.q + "")
+})
+app.listen(3000)
+== weak command/dict_set
+< d.q = req.query.x
+> exec("ls " + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  exec("ls " + d.q + "")
+})
+app.listen(3000)
+== weak command/early_exit
+< const v = req.query.x
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  exec("ls " + v + "")
+})
+app.listen(3000)
+== weak command/format
+< const v = req.query.x
+> exec(util.format("ls %s", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/command/format', (req, res) => {
+  const v = req.query.x
+  exec(util.format("ls %s", v))
+})
+app.listen(3000)
+== weak command/helper_builds
+< exec(build(req.query.x))
+> exec(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "ls " + v + "" }
+app.get('/command/helper_builds', (req, res) => {
+  exec(build(req.query.x))
+})
+app.listen(3000)
+== weak command/helper_calls
+< run("ls " + req.query.x + "")
+> function run (t) { exec(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (t) { exec(t) }
+app.get('/command/helper_calls', (req, res) => {
+  run("ls " + req.query.x + "")
+})
+app.listen(3000)
+== weak command/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> exec("ls " + param(req, "x") + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/command/helper_gives_source', (req, res) => {
+  exec("ls " + param(req, "x") + "")
+})
+app.listen(3000)
+== weak command/import_from
+< cp.exec("ls " + req.query.x + "")
+> cp.exec("ls " + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const cp = require('child_process')
+app.get('/command/import_from', (req, res) => {
+  cp.exec("ls " + req.query.x + "")
+})
+app.listen(3000)
+== weak command/inline
+< exec("ls " + req.query.x + "")
+> exec("ls " + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/inline', (req, res) => {
+  exec("ls " + req.query.x + "")
+})
+app.listen(3000)
+== weak command/inner_function
+< inner(req.query.x)
+> const inner = (v) => { exec("ls " + v + "") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/inner_function', (req, res) => {
+  const inner = (v) => { exec("ls " + v + "") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak command/interpolation
+< const v = req.query.x
+> exec(`ls ${v}`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/interpolation', (req, res) => {
+  const v = req.query.x
+  exec(`ls ${v}`)
+})
+app.listen(3000)
+== weak command/join
+< const parts = ["ls ", req.query.x, ""]
+> exec(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/join', (req, res) => {
+  const parts = ["ls ", req.query.x, ""]
+  exec(parts.join(""))
+})
+app.listen(3000)
+== weak command/list_append
+< parts.push(req.query.x)
+> exec(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/list_append', (req, res) => {
+  const parts = []
+  parts.push("ls ")
+  parts.push(req.query.x)
+  parts.push("")
+  exec(parts.join(""))
+})
+app.listen(3000)
+== weak command/loop
+< for (const v of [].concat(req.query.x)) {
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  exec("ls " + v + "")
+  }
+})
+app.listen(3000)
+== weak command/object_field
+< const j = new Job(req.query.x)
+> exec(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "ls " + this.q + "" } }
+app.get('/command/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  exec(j.text())
+})
+app.listen(3000)
+== weak command/object_runs
+< new Job(req.query.x).go()
+> class Job { constructor (q) { this.q = q } go () { exec("ls " + this.q + "") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go () { exec("ls " + this.q + "") } }
+app.get('/command/object_runs', (req, res) => {
+  new Job(req.query.x).go()
+})
+app.listen(3000)
+== weak command/percent
+< const v = req.query.x
+> exec("ls @".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/percent', (req, res) => {
+  const v = req.query.x
+  exec("ls @".replace("@", v))
+})
+app.listen(3000)
+== weak command/set_none_first
+< t = "ls " + req.query.x + ""
+> exec(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/set_none_first', (req, res) => {
+  let t = null
+  t = "ls " + req.query.x + ""
+  exec(t)
+})
+app.listen(3000)
+== weak command/star_args
+< const args = ["ls " + req.query.x + ""]
+> exec(...args)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/star_args', (req, res) => {
+  const args = ["ls " + req.query.x + ""]
+  exec(...args)
+})
+app.listen(3000)
+== weak command/text_constant
+< exec(tpl(req.query.x))
+> exec(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `ls ${v}`
+app.get('/command/text_constant', (req, res) => {
+  exec(tpl(req.query.x))
+})
+app.listen(3000)
+== weak command/trim
+< const v = req.query.x.trim()
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/trim', (req, res) => {
+  const v = req.query.x.trim()
+  exec("ls " + v + "")
+})
+app.listen(3000)
+== weak command/try
+< v = req.query.x
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  exec("ls " + v + "")
+})
+app.listen(3000)
+== weak command/tuple
+< const { x: v } = req.query
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/tuple', (req, res) => {
+  const { x: v } = req.query
+  exec("ls " + v + "")
+})
+app.listen(3000)
+== weak command/walrus
+< if ((v = req.query.x)) {
+> exec("ls " + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/command/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  exec("ls " + v + "")
+  }
+})
+app.listen(3000)
+== weak html/append
+< t += req.query.x
+> res.send(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/append', (req, res) => {
+  let t = "<b>"
+  t += req.query.x
+  t += "</b>"
+  res.send(t)
+})
+app.listen(3000)
+== weak html/base
+< const v = req.query.x
+> res.send(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/base', (req, res) => {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+})
+app.listen(3000)
+== weak html/declared_first
+< t = "<b>" + req.query.x + "</b>"
+> res.send(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/declared_first', (req, res) => {
+  let t
+  t = "<b>" + req.query.x + "</b>"
+  res.send(t)
+})
+app.listen(3000)
+== weak html/default
+< const v = req.query.x || "a"
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/default', (req, res) => {
+  const v = req.query.x || "a"
+  res.send("<b>" + v + "</b>")
+})
+app.listen(3000)
+== weak html/dict
+< const d = { q: req.query.x }
+> res.send("<b>" + d.q + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/dict', (req, res) => {
+  const d = { q: req.query.x }
+  res.send("<b>" + d.q + "</b>")
+})
+app.listen(3000)
+== weak html/dict_set
+< d.q = req.query.x
+> res.send("<b>" + d.q + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  res.send("<b>" + d.q + "</b>")
+})
+app.listen(3000)
+== weak html/early_exit
+< const v = req.query.x
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  res.send("<b>" + v + "</b>")
+})
+app.listen(3000)
+== weak html/format
+< const v = req.query.x
+> res.send(util.format("<b>%s</b>", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/html/format', (req, res) => {
+  const v = req.query.x
+  res.send(util.format("<b>%s</b>", v))
+})
+app.listen(3000)
+== weak html/helper_builds
+< res.send(build(req.query.x))
+> res.send(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "<b>" + v + "</b>" }
+app.get('/html/helper_builds', (req, res) => {
+  res.send(build(req.query.x))
+})
+app.listen(3000)
+== weak html/helper_calls
+< run(res, "<b>" + req.query.x + "</b>")
+> function run (res, t) { res.send(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (res, t) { res.send(t) }
+app.get('/html/helper_calls', (req, res) => {
+  run(res, "<b>" + req.query.x + "</b>")
+})
+app.listen(3000)
+== weak html/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> res.send("<b>" + param(req, "x") + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/html/helper_gives_source', (req, res) => {
+  res.send("<b>" + param(req, "x") + "</b>")
+})
+app.listen(3000)
+== weak html/inline
+< res.send("<b>" + req.query.x + "</b>")
+> res.send("<b>" + req.query.x + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/inline', (req, res) => {
+  res.send("<b>" + req.query.x + "</b>")
+})
+app.listen(3000)
+== weak html/inner_function
+< inner(req.query.x)
+> const inner = (v) => { res.send("<b>" + v + "</b>") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/inner_function', (req, res) => {
+  const inner = (v) => { res.send("<b>" + v + "</b>") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak html/interpolation
+< const v = req.query.x
+> res.send(`<b>${v}</b>`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/interpolation', (req, res) => {
+  const v = req.query.x
+  res.send(`<b>${v}</b>`)
+})
+app.listen(3000)
+== weak html/join
+< const parts = ["<b>", req.query.x, "</b>"]
+> res.send(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/join', (req, res) => {
+  const parts = ["<b>", req.query.x, "</b>"]
+  res.send(parts.join(""))
+})
+app.listen(3000)
+== weak html/list_append
+< parts.push(req.query.x)
+> res.send(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/list_append', (req, res) => {
+  const parts = []
+  parts.push("<b>")
+  parts.push(req.query.x)
+  parts.push("</b>")
+  res.send(parts.join(""))
+})
+app.listen(3000)
+== weak html/loop
+< for (const v of [].concat(req.query.x)) {
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  res.send("<b>" + v + "</b>")
+  }
+})
+app.listen(3000)
+== weak html/object_field
+< const j = new Job(req.query.x)
+> res.send(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "<b>" + this.q + "</b>" } }
+app.get('/html/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  res.send(j.text())
+})
+app.listen(3000)
+== weak html/object_runs
+< new Job(req.query.x).go(res)
+> class Job { constructor (q) { this.q = q } go (res) { res.send("<b>" + this.q + "</b>") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go (res) { res.send("<b>" + this.q + "</b>") } }
+app.get('/html/object_runs', (req, res) => {
+  new Job(req.query.x).go(res)
+})
+app.listen(3000)
+== weak html/percent
+< const v = req.query.x
+> res.send("<b>@</b>".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/percent', (req, res) => {
+  const v = req.query.x
+  res.send("<b>@</b>".replace("@", v))
+})
+app.listen(3000)
+== weak html/set_none_first
+< t = "<b>" + req.query.x + "</b>"
+> res.send(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/set_none_first', (req, res) => {
+  let t = null
+  t = "<b>" + req.query.x + "</b>"
+  res.send(t)
+})
+app.listen(3000)
+== weak html/text_constant
+< res.send(tpl(req.query.x))
+> res.send(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `<b>${v}</b>`
+app.get('/html/text_constant', (req, res) => {
+  res.send(tpl(req.query.x))
+})
+app.listen(3000)
+== weak html/trim
+< const v = req.query.x.trim()
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/trim', (req, res) => {
+  const v = req.query.x.trim()
+  res.send("<b>" + v + "</b>")
+})
+app.listen(3000)
+== weak html/try
+< v = req.query.x
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  res.send("<b>" + v + "</b>")
+})
+app.listen(3000)
+== weak html/tuple
+< const { x: v } = req.query
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/tuple', (req, res) => {
+  const { x: v } = req.query
+  res.send("<b>" + v + "</b>")
+})
+app.listen(3000)
+== weak html/walrus
+< if ((v = req.query.x)) {
+> res.send("<b>" + v + "</b>")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/html/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  res.send("<b>" + v + "</b>")
+  }
+})
+app.listen(3000)
+== weak path/alias
+< go("/data/" + req.query.x + "")
+> go("/data/" + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/alias', (req, res) => {
+  const go = fs.readFileSync
+  go("/data/" + req.query.x + "")
+})
+app.listen(3000)
+== weak path/append
+< t += req.query.x
+> fs.readFileSync(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/append', (req, res) => {
+  let t = "/data/"
+  t += req.query.x
+  t += ""
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== weak path/base
+< const v = req.query.x
+> fs.readFileSync(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/base', (req, res) => {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== weak path/declared_first
+< t = "/data/" + req.query.x + ""
+> fs.readFileSync(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/declared_first', (req, res) => {
+  let t
+  t = "/data/" + req.query.x + ""
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== weak path/default
+< const v = req.query.x || "a"
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/default', (req, res) => {
+  const v = req.query.x || "a"
+  fs.readFileSync("/data/" + v + "")
+})
+app.listen(3000)
+== weak path/dict
+< const d = { q: req.query.x }
+> fs.readFileSync("/data/" + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/dict', (req, res) => {
+  const d = { q: req.query.x }
+  fs.readFileSync("/data/" + d.q + "")
+})
+app.listen(3000)
+== weak path/dict_set
+< d.q = req.query.x
+> fs.readFileSync("/data/" + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  fs.readFileSync("/data/" + d.q + "")
+})
+app.listen(3000)
+== weak path/early_exit
+< const v = req.query.x
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  fs.readFileSync("/data/" + v + "")
+})
+app.listen(3000)
+== weak path/format
+< const v = req.query.x
+> fs.readFileSync(util.format("/data/%s", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/path/format', (req, res) => {
+  const v = req.query.x
+  fs.readFileSync(util.format("/data/%s", v))
+})
+app.listen(3000)
+== weak path/helper_builds
+< fs.readFileSync(build(req.query.x))
+> fs.readFileSync(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "/data/" + v + "" }
+app.get('/path/helper_builds', (req, res) => {
+  fs.readFileSync(build(req.query.x))
+})
+app.listen(3000)
+== weak path/helper_calls
+< run("/data/" + req.query.x + "")
+> function run (t) { fs.readFileSync(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (t) { fs.readFileSync(t) }
+app.get('/path/helper_calls', (req, res) => {
+  run("/data/" + req.query.x + "")
+})
+app.listen(3000)
+== weak path/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> fs.readFileSync("/data/" + param(req, "x") + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/path/helper_gives_source', (req, res) => {
+  fs.readFileSync("/data/" + param(req, "x") + "")
+})
+app.listen(3000)
+== weak path/import_from
+< readFileSync("/data/" + req.query.x + "")
+> readFileSync("/data/" + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const { readFileSync } = require('fs')
+app.get('/path/import_from', (req, res) => {
+  readFileSync("/data/" + req.query.x + "")
+})
+app.listen(3000)
+== weak path/inline
+< fs.readFileSync("/data/" + req.query.x + "")
+> fs.readFileSync("/data/" + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/inline', (req, res) => {
+  fs.readFileSync("/data/" + req.query.x + "")
+})
+app.listen(3000)
+== weak path/inner_function
+< inner(req.query.x)
+> const inner = (v) => { fs.readFileSync("/data/" + v + "") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/inner_function', (req, res) => {
+  const inner = (v) => { fs.readFileSync("/data/" + v + "") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak path/interpolation
+< const v = req.query.x
+> fs.readFileSync(`/data/${v}`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/interpolation', (req, res) => {
+  const v = req.query.x
+  fs.readFileSync(`/data/${v}`)
+})
+app.listen(3000)
+== weak path/join
+< const parts = ["/data/", req.query.x, ""]
+> fs.readFileSync(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/join', (req, res) => {
+  const parts = ["/data/", req.query.x, ""]
+  fs.readFileSync(parts.join(""))
+})
+app.listen(3000)
+== weak path/list_append
+< parts.push(req.query.x)
+> fs.readFileSync(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/list_append', (req, res) => {
+  const parts = []
+  parts.push("/data/")
+  parts.push(req.query.x)
+  parts.push("")
+  fs.readFileSync(parts.join(""))
+})
+app.listen(3000)
+== weak path/loop
+< for (const v of [].concat(req.query.x)) {
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  fs.readFileSync("/data/" + v + "")
+  }
+})
+app.listen(3000)
+== weak path/object_field
+< const j = new Job(req.query.x)
+> fs.readFileSync(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "/data/" + this.q + "" } }
+app.get('/path/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  fs.readFileSync(j.text())
+})
+app.listen(3000)
+== weak path/object_runs
+< new Job(req.query.x).go()
+> class Job { constructor (q) { this.q = q } go () { fs.readFileSync("/data/" + this.q + "") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go () { fs.readFileSync("/data/" + this.q + "") } }
+app.get('/path/object_runs', (req, res) => {
+  new Job(req.query.x).go()
+})
+app.listen(3000)
+== weak path/percent
+< const v = req.query.x
+> fs.readFileSync("/data/@".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/percent', (req, res) => {
+  const v = req.query.x
+  fs.readFileSync("/data/@".replace("@", v))
+})
+app.listen(3000)
+== weak path/set_none_first
+< t = "/data/" + req.query.x + ""
+> fs.readFileSync(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/set_none_first', (req, res) => {
+  let t = null
+  t = "/data/" + req.query.x + ""
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== weak path/star_args
+< const args = ["/data/" + req.query.x + ""]
+> fs.readFileSync(...args)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/star_args', (req, res) => {
+  const args = ["/data/" + req.query.x + ""]
+  fs.readFileSync(...args)
+})
+app.listen(3000)
+== weak path/text_constant
+< fs.readFileSync(tpl(req.query.x))
+> fs.readFileSync(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `/data/${v}`
+app.get('/path/text_constant', (req, res) => {
+  fs.readFileSync(tpl(req.query.x))
+})
+app.listen(3000)
+== weak path/trim
+< const v = req.query.x.trim()
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/trim', (req, res) => {
+  const v = req.query.x.trim()
+  fs.readFileSync("/data/" + v + "")
+})
+app.listen(3000)
+== weak path/try
+< v = req.query.x
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  fs.readFileSync("/data/" + v + "")
+})
+app.listen(3000)
+== weak path/tuple
+< const { x: v } = req.query
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/tuple', (req, res) => {
+  const { x: v } = req.query
+  fs.readFileSync("/data/" + v + "")
+})
+app.listen(3000)
+== weak path/walrus
+< if ((v = req.query.x)) {
+> fs.readFileSync("/data/" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/path/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  fs.readFileSync("/data/" + v + "")
+  }
+})
+app.listen(3000)
+== weak redirect/append
+< t += req.query.x
+> res.redirect(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/append', (req, res) => {
+  let t = "//"
+  t += req.query.x
+  t += ""
+  res.redirect(t)
+})
+app.listen(3000)
+== weak redirect/base
+< const v = req.query.x
+> res.redirect(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/base', (req, res) => {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+})
+app.listen(3000)
+== weak redirect/declared_first
+< t = "//" + req.query.x + ""
+> res.redirect(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/declared_first', (req, res) => {
+  let t
+  t = "//" + req.query.x + ""
+  res.redirect(t)
+})
+app.listen(3000)
+== weak redirect/default
+< const v = req.query.x || "a"
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/default', (req, res) => {
+  const v = req.query.x || "a"
+  res.redirect("//" + v + "")
+})
+app.listen(3000)
+== weak redirect/dict
+< const d = { q: req.query.x }
+> res.redirect("//" + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/dict', (req, res) => {
+  const d = { q: req.query.x }
+  res.redirect("//" + d.q + "")
+})
+app.listen(3000)
+== weak redirect/dict_set
+< d.q = req.query.x
+> res.redirect("//" + d.q + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  res.redirect("//" + d.q + "")
+})
+app.listen(3000)
+== weak redirect/early_exit
+< const v = req.query.x
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  res.redirect("//" + v + "")
+})
+app.listen(3000)
+== weak redirect/format
+< const v = req.query.x
+> res.redirect(util.format("//%s", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/redirect/format', (req, res) => {
+  const v = req.query.x
+  res.redirect(util.format("//%s", v))
+})
+app.listen(3000)
+== weak redirect/helper_builds
+< res.redirect(build(req.query.x))
+> res.redirect(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "//" + v + "" }
+app.get('/redirect/helper_builds', (req, res) => {
+  res.redirect(build(req.query.x))
+})
+app.listen(3000)
+== weak redirect/helper_calls
+< run(res, "//" + req.query.x + "")
+> function run (res, t) { res.redirect(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (res, t) { res.redirect(t) }
+app.get('/redirect/helper_calls', (req, res) => {
+  run(res, "//" + req.query.x + "")
+})
+app.listen(3000)
+== weak redirect/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> res.redirect("//" + param(req, "x") + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/redirect/helper_gives_source', (req, res) => {
+  res.redirect("//" + param(req, "x") + "")
+})
+app.listen(3000)
+== weak redirect/inline
+< res.redirect("//" + req.query.x + "")
+> res.redirect("//" + req.query.x + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/inline', (req, res) => {
+  res.redirect("//" + req.query.x + "")
+})
+app.listen(3000)
+== weak redirect/inner_function
+< inner(req.query.x)
+> const inner = (v) => { res.redirect("//" + v + "") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/inner_function', (req, res) => {
+  const inner = (v) => { res.redirect("//" + v + "") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak redirect/interpolation
+< const v = req.query.x
+> res.redirect(`//${v}`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/interpolation', (req, res) => {
+  const v = req.query.x
+  res.redirect(`//${v}`)
+})
+app.listen(3000)
+== weak redirect/join
+< const parts = ["//", req.query.x, ""]
+> res.redirect(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/join', (req, res) => {
+  const parts = ["//", req.query.x, ""]
+  res.redirect(parts.join(""))
+})
+app.listen(3000)
+== weak redirect/list_append
+< parts.push(req.query.x)
+> res.redirect(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/list_append', (req, res) => {
+  const parts = []
+  parts.push("//")
+  parts.push(req.query.x)
+  parts.push("")
+  res.redirect(parts.join(""))
+})
+app.listen(3000)
+== weak redirect/loop
+< for (const v of [].concat(req.query.x)) {
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  res.redirect("//" + v + "")
+  }
+})
+app.listen(3000)
+== weak redirect/object_field
+< const j = new Job(req.query.x)
+> res.redirect(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "//" + this.q + "" } }
+app.get('/redirect/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  res.redirect(j.text())
+})
+app.listen(3000)
+== weak redirect/object_runs
+< new Job(req.query.x).go(res)
+> class Job { constructor (q) { this.q = q } go (res) { res.redirect("//" + this.q + "") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go (res) { res.redirect("//" + this.q + "") } }
+app.get('/redirect/object_runs', (req, res) => {
+  new Job(req.query.x).go(res)
+})
+app.listen(3000)
+== weak redirect/percent
+< const v = req.query.x
+> res.redirect("//@".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/percent', (req, res) => {
+  const v = req.query.x
+  res.redirect("//@".replace("@", v))
+})
+app.listen(3000)
+== weak redirect/set_none_first
+< t = "//" + req.query.x + ""
+> res.redirect(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/set_none_first', (req, res) => {
+  let t = null
+  t = "//" + req.query.x + ""
+  res.redirect(t)
+})
+app.listen(3000)
+== weak redirect/star_args
+< const args = ["//" + req.query.x + ""]
+> res.redirect(...args)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/star_args', (req, res) => {
+  const args = ["//" + req.query.x + ""]
+  res.redirect(...args)
+})
+app.listen(3000)
+== weak redirect/text_constant
+< res.redirect(tpl(req.query.x))
+> res.redirect(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `//${v}`
+app.get('/redirect/text_constant', (req, res) => {
+  res.redirect(tpl(req.query.x))
+})
+app.listen(3000)
+== weak redirect/trim
+< const v = req.query.x.trim()
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/trim', (req, res) => {
+  const v = req.query.x.trim()
+  res.redirect("//" + v + "")
+})
+app.listen(3000)
+== weak redirect/try
+< v = req.query.x
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  res.redirect("//" + v + "")
+})
+app.listen(3000)
+== weak redirect/tuple
+< const { x: v } = req.query
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/tuple', (req, res) => {
+  const { x: v } = req.query
+  res.redirect("//" + v + "")
+})
+app.listen(3000)
+== weak redirect/walrus
+< if ((v = req.query.x)) {
+> res.redirect("//" + v + "")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/redirect/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  res.redirect("//" + v + "")
+  }
+})
+app.listen(3000)
+== weak sql/append
+< t += req.query.x
+> db.query(t, (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/append', (req, res) => {
+  let t = "SELECT * FROM t WHERE a='"
+  t += req.query.x
+  t += "'"
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== weak sql/base
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/base', (req, res) => {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== weak sql/declared_first
+< t = "SELECT * FROM t WHERE a='" + req.query.x + "'"
+> db.query(t, (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/declared_first', (req, res) => {
+  let t
+  t = "SELECT * FROM t WHERE a='" + req.query.x + "'"
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== weak sql/default
+< const v = req.query.x || "a"
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/default', (req, res) => {
+  const v = req.query.x || "a"
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/dict
+< const d = { q: req.query.x }
+> db.query("SELECT * FROM t WHERE a='" + d.q + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/dict', (req, res) => {
+  const d = { q: req.query.x }
+  db.query("SELECT * FROM t WHERE a='" + d.q + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/dict_set
+< d.q = req.query.x
+> db.query("SELECT * FROM t WHERE a='" + d.q + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  db.query("SELECT * FROM t WHERE a='" + d.q + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/early_exit
+< const v = req.query.x
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/format
+< const v = req.query.x
+> db.query(util.format("SELECT * FROM t WHERE a='%s'", v), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/sql/format', (req, res) => {
+  const v = req.query.x
+  db.query(util.format("SELECT * FROM t WHERE a='%s'", v), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/helper_builds
+< db.query(build(req.query.x), (e, r) => [])
+> db.query(build(req.query.x), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "SELECT * FROM t WHERE a='" + v + "'" }
+app.get('/sql/helper_builds', (req, res) => {
+  db.query(build(req.query.x), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/helper_calls
+< run("SELECT * FROM t WHERE a='" + req.query.x + "'")
+> function run (t) { db.query(t, (e, r) => []) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (t) { db.query(t, (e, r) => []) }
+app.get('/sql/helper_calls', (req, res) => {
+  run("SELECT * FROM t WHERE a='" + req.query.x + "'")
+})
+app.listen(3000)
+== weak sql/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> db.query("SELECT * FROM t WHERE a='" + param(req, "x") + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/sql/helper_gives_source', (req, res) => {
+  db.query("SELECT * FROM t WHERE a='" + param(req, "x") + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/inline
+< db.query("SELECT * FROM t WHERE a='" + req.query.x + "'", (e, r) => [])
+> db.query("SELECT * FROM t WHERE a='" + req.query.x + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/inline', (req, res) => {
+  db.query("SELECT * FROM t WHERE a='" + req.query.x + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/inner_function
+< inner(req.query.x)
+> const inner = (v) => { db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => []) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/inner_function', (req, res) => {
+  const inner = (v) => { db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => []) }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak sql/interpolation
+< const v = req.query.x
+> db.query(`SELECT * FROM t WHERE a='${v}'`, (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/interpolation', (req, res) => {
+  const v = req.query.x
+  db.query(`SELECT * FROM t WHERE a='${v}'`, (e, r) => [])
+})
+app.listen(3000)
+== weak sql/join
+< const parts = ["SELECT * FROM t WHERE a='", req.query.x, "'"]
+> db.query(parts.join(""), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/join', (req, res) => {
+  const parts = ["SELECT * FROM t WHERE a='", req.query.x, "'"]
+  db.query(parts.join(""), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/list_append
+< parts.push(req.query.x)
+> db.query(parts.join(""), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/list_append', (req, res) => {
+  const parts = []
+  parts.push("SELECT * FROM t WHERE a='")
+  parts.push(req.query.x)
+  parts.push("'")
+  db.query(parts.join(""), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/loop
+< for (const v of [].concat(req.query.x)) {
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+  }
+})
+app.listen(3000)
+== weak sql/object_field
+< const j = new Job(req.query.x)
+> db.query(j.text(), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "SELECT * FROM t WHERE a='" + this.q + "'" } }
+app.get('/sql/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  db.query(j.text(), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/object_runs
+< new Job(req.query.x).go()
+> class Job { constructor (q) { this.q = q } go () { db.query("SELECT * FROM t WHERE a='" + this.q + "'", (e, r) => []) } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go () { db.query("SELECT * FROM t WHERE a='" + this.q + "'", (e, r) => []) } }
+app.get('/sql/object_runs', (req, res) => {
+  new Job(req.query.x).go()
+})
+app.listen(3000)
+== weak sql/percent
+< const v = req.query.x
+> db.query("SELECT * FROM t WHERE a='@'".replace("@", v), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/percent', (req, res) => {
+  const v = req.query.x
+  db.query("SELECT * FROM t WHERE a='@'".replace("@", v), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/set_none_first
+< t = "SELECT * FROM t WHERE a='" + req.query.x + "'"
+> db.query(t, (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/set_none_first', (req, res) => {
+  let t = null
+  t = "SELECT * FROM t WHERE a='" + req.query.x + "'"
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== weak sql/text_constant
+< db.query(tpl(req.query.x), (e, r) => [])
+> db.query(tpl(req.query.x), (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `SELECT * FROM t WHERE a='${v}'`
+app.get('/sql/text_constant', (req, res) => {
+  db.query(tpl(req.query.x), (e, r) => [])
+})
+app.listen(3000)
+== weak sql/trim
+< const v = req.query.x.trim()
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/trim', (req, res) => {
+  const v = req.query.x.trim()
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/try
+< v = req.query.x
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/tuple
+< const { x: v } = req.query
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/tuple', (req, res) => {
+  const { x: v } = req.query
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+})
+app.listen(3000)
+== weak sql/walrus
+< if ((v = req.query.x)) {
+> db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/sql/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  db.query("SELECT * FROM t WHERE a='" + v + "'", (e, r) => [])
+  }
+})
+app.listen(3000)
+== weak ssrf/alias
+< go("http://" + req.query.x + "/a")
+> go("http://" + req.query.x + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/alias', (req, res) => {
+  const go = axios.get
+  go("http://" + req.query.x + "/a")
+})
+app.listen(3000)
+== weak ssrf/append
+< t += req.query.x
+> axios.get(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/append', (req, res) => {
+  let t = "http://"
+  t += req.query.x
+  t += "/a"
+  axios.get(t)
+})
+app.listen(3000)
+== weak ssrf/base
+< const v = req.query.x
+> axios.get(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/base', (req, res) => {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+})
+app.listen(3000)
+== weak ssrf/declared_first
+< t = "http://" + req.query.x + "/a"
+> axios.get(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/declared_first', (req, res) => {
+  let t
+  t = "http://" + req.query.x + "/a"
+  axios.get(t)
+})
+app.listen(3000)
+== weak ssrf/default
+< const v = req.query.x || "a"
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/default', (req, res) => {
+  const v = req.query.x || "a"
+  axios.get("http://" + v + "/a")
+})
+app.listen(3000)
+== weak ssrf/dict
+< const d = { q: req.query.x }
+> axios.get("http://" + d.q + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/dict', (req, res) => {
+  const d = { q: req.query.x }
+  axios.get("http://" + d.q + "/a")
+})
+app.listen(3000)
+== weak ssrf/dict_set
+< d.q = req.query.x
+> axios.get("http://" + d.q + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/dict_set', (req, res) => {
+  const d = {}
+  d.q = req.query.x
+  axios.get("http://" + d.q + "/a")
+})
+app.listen(3000)
+== weak ssrf/early_exit
+< const v = req.query.x
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/early_exit', (req, res) => {
+  const v = req.query.x
+  if (!v) return res.end()
+  axios.get("http://" + v + "/a")
+})
+app.listen(3000)
+== weak ssrf/format
+< const v = req.query.x
+> axios.get(util.format("http://%s/a", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const util = require('util')
+app.get('/ssrf/format', (req, res) => {
+  const v = req.query.x
+  axios.get(util.format("http://%s/a", v))
+})
+app.listen(3000)
+== weak ssrf/helper_builds
+< axios.get(build(req.query.x))
+> axios.get(build(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function build (v) { return "http://" + v + "/a" }
+app.get('/ssrf/helper_builds', (req, res) => {
+  axios.get(build(req.query.x))
+})
+app.listen(3000)
+== weak ssrf/helper_calls
+< run("http://" + req.query.x + "/a")
+> function run (t) { axios.get(t) }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function run (t) { axios.get(t) }
+app.get('/ssrf/helper_calls', (req, res) => {
+  run("http://" + req.query.x + "/a")
+})
+app.listen(3000)
+== weak ssrf/helper_gives_source
+< function param (req, n) { return req.query[n] }
+> axios.get("http://" + param(req, "x") + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function param (req, n) { return req.query[n] }
+app.get('/ssrf/helper_gives_source', (req, res) => {
+  axios.get("http://" + param(req, "x") + "/a")
+})
+app.listen(3000)
+== weak ssrf/import_from
+< get("http://" + req.query.x + "/a")
+> get("http://" + req.query.x + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const { get } = require('axios')
+app.get('/ssrf/import_from', (req, res) => {
+  get("http://" + req.query.x + "/a")
+})
+app.listen(3000)
+== weak ssrf/inline
+< axios.get("http://" + req.query.x + "/a")
+> axios.get("http://" + req.query.x + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/inline', (req, res) => {
+  axios.get("http://" + req.query.x + "/a")
+})
+app.listen(3000)
+== weak ssrf/inner_function
+< inner(req.query.x)
+> const inner = (v) => { axios.get("http://" + v + "/a") }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/inner_function', (req, res) => {
+  const inner = (v) => { axios.get("http://" + v + "/a") }
+  inner(req.query.x)
+})
+app.listen(3000)
+== weak ssrf/interpolation
+< const v = req.query.x
+> axios.get(`http://${v}/a`)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/interpolation', (req, res) => {
+  const v = req.query.x
+  axios.get(`http://${v}/a`)
+})
+app.listen(3000)
+== weak ssrf/join
+< const parts = ["http://", req.query.x, "/a"]
+> axios.get(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/join', (req, res) => {
+  const parts = ["http://", req.query.x, "/a"]
+  axios.get(parts.join(""))
+})
+app.listen(3000)
+== weak ssrf/list_append
+< parts.push(req.query.x)
+> axios.get(parts.join(""))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/list_append', (req, res) => {
+  const parts = []
+  parts.push("http://")
+  parts.push(req.query.x)
+  parts.push("/a")
+  axios.get(parts.join(""))
+})
+app.listen(3000)
+== weak ssrf/loop
+< for (const v of [].concat(req.query.x)) {
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/loop', (req, res) => {
+  for (const v of [].concat(req.query.x)) {
+  axios.get("http://" + v + "/a")
+  }
+})
+app.listen(3000)
+== weak ssrf/object_field
+< const j = new Job(req.query.x)
+> axios.get(j.text())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } text () { return "http://" + this.q + "/a" } }
+app.get('/ssrf/object_field', (req, res) => {
+  const j = new Job(req.query.x)
+  axios.get(j.text())
+})
+app.listen(3000)
+== weak ssrf/object_runs
+< new Job(req.query.x).go()
+> class Job { constructor (q) { this.q = q } go () { axios.get("http://" + this.q + "/a") } }
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+class Job { constructor (q) { this.q = q } go () { axios.get("http://" + this.q + "/a") } }
+app.get('/ssrf/object_runs', (req, res) => {
+  new Job(req.query.x).go()
+})
+app.listen(3000)
+== weak ssrf/percent
+< const v = req.query.x
+> axios.get("http://@/a".replace("@", v))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/percent', (req, res) => {
+  const v = req.query.x
+  axios.get("http://@/a".replace("@", v))
+})
+app.listen(3000)
+== weak ssrf/set_none_first
+< t = "http://" + req.query.x + "/a"
+> axios.get(t)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/set_none_first', (req, res) => {
+  let t = null
+  t = "http://" + req.query.x + "/a"
+  axios.get(t)
+})
+app.listen(3000)
+== weak ssrf/star_args
+< const args = ["http://" + req.query.x + "/a"]
+> axios.get(...args)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/star_args', (req, res) => {
+  const args = ["http://" + req.query.x + "/a"]
+  axios.get(...args)
+})
+app.listen(3000)
+== weak ssrf/text_constant
+< axios.get(tpl(req.query.x))
+> axios.get(tpl(req.query.x))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const tpl = (v) => `http://${v}/a`
+app.get('/ssrf/text_constant', (req, res) => {
+  axios.get(tpl(req.query.x))
+})
+app.listen(3000)
+== weak ssrf/trim
+< const v = req.query.x.trim()
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/trim', (req, res) => {
+  const v = req.query.x.trim()
+  axios.get("http://" + v + "/a")
+})
+app.listen(3000)
+== weak ssrf/try
+< v = req.query.x
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/try', (req, res) => {
+  let v
+  try {
+  v = req.query.x
+  } catch (e) { v = "a" }
+  axios.get("http://" + v + "/a")
+})
+app.listen(3000)
+== weak ssrf/tuple
+< const { x: v } = req.query
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/tuple', (req, res) => {
+  const { x: v } = req.query
+  axios.get("http://" + v + "/a")
+})
+app.listen(3000)
+== weak ssrf/walrus
+< if ((v = req.query.x)) {
+> axios.get("http://" + v + "/a")
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.get('/ssrf/walrus', (req, res) => {
+  let v
+  if ((v = req.query.x)) {
+  axios.get("http://" + v + "/a")
+  }
+})
+app.listen(3000)
+== harmless code/allowed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/allowed', (req, res) => {
+  const t = req.query.x; if (!['a', 'b'].includes(t)) return res.end()
+  eval(t)
+})
+app.listen(3000)
+== harmless code/fixed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/fixed', (req, res) => {
+  const v = req.query.x; const t = 'ok'
+  eval(t)
+})
+app.listen(3000)
+== harmless code/helper_ignores
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/helper_ignores', (req, res) => {
+  const t = ignore(req.query.x)
+  eval(t)
+})
+app.listen(3000)
+== harmless code/helper_other_arg
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/helper_other_arg', (req, res) => {
+  const t = pick(req.query.x, 'ok')
+  eval(t)
+})
+app.listen(3000)
+== harmless code/length
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/length', (req, res) => {
+  const t = 'n' + String(req.query.x).length
+  eval(t)
+})
+app.listen(3000)
+== harmless code/lookup
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/lookup', (req, res) => {
+  const m = { a: 'x', b: 'y' }; const t = m[req.query.x] || 'z'
+  eval(t)
+})
+app.listen(3000)
+== harmless code/number
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/number', (req, res) => {
+  const t = 'n' + Number(req.query.x)
+  eval(t)
+})
+app.listen(3000)
+== harmless code/other_field
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/other_field', (req, res) => {
+  const o = new Box(); o.a = req.query.x; o.b = 'ok'; const t = o.b
+  eval(t)
+})
+app.listen(3000)
+== harmless code/other_key
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/other_key', (req, res) => {
+  const d = {}; d.a = req.query.x; d.b = 'ok'; const t = d.b
+  eval(t)
+})
+app.listen(3000)
+== harmless code/other_tuple
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/other_tuple', (req, res) => {
+  const [a, t] = [req.query.x, 'ok']
+  eval(t)
+})
+app.listen(3000)
+== harmless code/overwritten
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/overwritten', (req, res) => {
+  let t = req.query.x; t = 'ok'
+  eval(t)
+})
+app.listen(3000)
+== harmless code/ternary
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/code/ternary', (req, res) => {
+  const t = req.query.x === '1' ? 'a' : 'b'
+  eval(t)
+})
+app.listen(3000)
+== harmless command/allowed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/allowed', (req, res) => {
+  const t = req.query.x; if (!['a', 'b'].includes(t)) return res.end()
+  exec(t)
+})
+app.listen(3000)
+== harmless command/fixed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/fixed', (req, res) => {
+  const v = req.query.x; const t = 'ok'
+  exec(t)
+})
+app.listen(3000)
+== harmless command/helper_ignores
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/helper_ignores', (req, res) => {
+  const t = ignore(req.query.x)
+  exec(t)
+})
+app.listen(3000)
+== harmless command/helper_other_arg
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/helper_other_arg', (req, res) => {
+  const t = pick(req.query.x, 'ok')
+  exec(t)
+})
+app.listen(3000)
+== harmless command/length
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/length', (req, res) => {
+  const t = 'n' + String(req.query.x).length
+  exec(t)
+})
+app.listen(3000)
+== harmless command/lookup
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/lookup', (req, res) => {
+  const m = { a: 'x', b: 'y' }; const t = m[req.query.x] || 'z'
+  exec(t)
+})
+app.listen(3000)
+== harmless command/number
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/number', (req, res) => {
+  const t = 'n' + Number(req.query.x)
+  exec(t)
+})
+app.listen(3000)
+== harmless command/other_field
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/other_field', (req, res) => {
+  const o = new Box(); o.a = req.query.x; o.b = 'ok'; const t = o.b
+  exec(t)
+})
+app.listen(3000)
+== harmless command/other_key
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/other_key', (req, res) => {
+  const d = {}; d.a = req.query.x; d.b = 'ok'; const t = d.b
+  exec(t)
+})
+app.listen(3000)
+== harmless command/other_tuple
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/other_tuple', (req, res) => {
+  const [a, t] = [req.query.x, 'ok']
+  exec(t)
+})
+app.listen(3000)
+== harmless command/overwritten
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/overwritten', (req, res) => {
+  let t = req.query.x; t = 'ok'
+  exec(t)
+})
+app.listen(3000)
+== harmless command/ternary
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/command/ternary', (req, res) => {
+  const t = req.query.x === '1' ? 'a' : 'b'
+  exec(t)
+})
+app.listen(3000)
+== harmless path/allowed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/allowed', (req, res) => {
+  const t = req.query.x; if (!['a', 'b'].includes(t)) return res.end()
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/fixed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/fixed', (req, res) => {
+  const v = req.query.x; const t = 'ok'
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/helper_ignores
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/helper_ignores', (req, res) => {
+  const t = ignore(req.query.x)
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/helper_other_arg
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/helper_other_arg', (req, res) => {
+  const t = pick(req.query.x, 'ok')
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/length
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/length', (req, res) => {
+  const t = 'n' + String(req.query.x).length
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/lookup
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/lookup', (req, res) => {
+  const m = { a: 'x', b: 'y' }; const t = m[req.query.x] || 'z'
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/number
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/number', (req, res) => {
+  const t = 'n' + Number(req.query.x)
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/other_field
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/other_field', (req, res) => {
+  const o = new Box(); o.a = req.query.x; o.b = 'ok'; const t = o.b
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/other_key
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/other_key', (req, res) => {
+  const d = {}; d.a = req.query.x; d.b = 'ok'; const t = d.b
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/other_tuple
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/other_tuple', (req, res) => {
+  const [a, t] = [req.query.x, 'ok']
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/overwritten
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/overwritten', (req, res) => {
+  let t = req.query.x; t = 'ok'
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless path/ternary
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/path/ternary', (req, res) => {
+  const t = req.query.x === '1' ? 'a' : 'b'
+  fs.readFileSync(t)
+})
+app.listen(3000)
+== harmless sql/allowed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/allowed', (req, res) => {
+  const t = req.query.x; if (!['a', 'b'].includes(t)) return res.end()
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/fixed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/fixed', (req, res) => {
+  const v = req.query.x; const t = 'ok'
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/helper_ignores
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/helper_ignores', (req, res) => {
+  const t = ignore(req.query.x)
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/helper_other_arg
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/helper_other_arg', (req, res) => {
+  const t = pick(req.query.x, 'ok')
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/length
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/length', (req, res) => {
+  const t = 'n' + String(req.query.x).length
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/lookup
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/lookup', (req, res) => {
+  const m = { a: 'x', b: 'y' }; const t = m[req.query.x] || 'z'
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/number
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/number', (req, res) => {
+  const t = 'n' + Number(req.query.x)
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/other_field
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/other_field', (req, res) => {
+  const o = new Box(); o.a = req.query.x; o.b = 'ok'; const t = o.b
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/other_key
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/other_key', (req, res) => {
+  const d = {}; d.a = req.query.x; d.b = 'ok'; const t = d.b
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/other_tuple
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/other_tuple', (req, res) => {
+  const [a, t] = [req.query.x, 'ok']
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/overwritten
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/overwritten', (req, res) => {
+  let t = req.query.x; t = 'ok'
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless sql/ternary
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/sql/ternary', (req, res) => {
+  const t = req.query.x === '1' ? 'a' : 'b'
+  db.query(t, (e, r) => [])
+})
+app.listen(3000)
+== harmless ssrf/allowed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/allowed', (req, res) => {
+  const t = req.query.x; if (!['a', 'b'].includes(t)) return res.end()
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/fixed
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/fixed', (req, res) => {
+  const v = req.query.x; const t = 'ok'
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/helper_ignores
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/helper_ignores', (req, res) => {
+  const t = ignore(req.query.x)
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/helper_other_arg
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/helper_other_arg', (req, res) => {
+  const t = pick(req.query.x, 'ok')
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/length
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/length', (req, res) => {
+  const t = 'n' + String(req.query.x).length
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/lookup
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/lookup', (req, res) => {
+  const m = { a: 'x', b: 'y' }; const t = m[req.query.x] || 'z'
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/number
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/number', (req, res) => {
+  const t = 'n' + Number(req.query.x)
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/other_field
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/other_field', (req, res) => {
+  const o = new Box(); o.a = req.query.x; o.b = 'ok'; const t = o.b
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/other_key
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/other_key', (req, res) => {
+  const d = {}; d.a = req.query.x; d.b = 'ok'; const t = d.b
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/other_tuple
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/other_tuple', (req, res) => {
+  const [a, t] = [req.query.x, 'ok']
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/overwritten
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/overwritten', (req, res) => {
+  let t = req.query.x; t = 'ok'
+  axios.get(t)
+})
+app.listen(3000)
+== harmless ssrf/ternary
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+class Box {}
+function pick (a, b) { return b }
+function ignore (a) { return 'ok' }
+const app = express()
+app.get('/ssrf/ternary', (req, res) => {
+  const t = req.query.x === '1' ? 'a' : 'b'
+  axios.get(t)
+})
+app.listen(3000)
+== middleware code/async
+< const v = req.query.x
+> eval(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/const_arrow
+< const v = req.query.x
+> eval(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/factory
+< const v = req.query.x
+> eval(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/in_route
+< const v = req.query.x
+> eval(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/object_method
+< const v = req.query.x
+> eval(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/router
+< const v = req.query.x
+> eval(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/use_inline
+< const v = req.query.x
+> eval(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/use_list
+< const v = req.query.x
+> eval(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/use_named
+< const v = req.query.x
+> eval(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/use_path
+< const v = req.query.x
+> eval(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware code/use_two
+< const v = req.query.x
+> eval(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "f(" + v + ")"
+  eval(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/async
+< const v = req.query.x
+> exec(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/const_arrow
+< const v = req.query.x
+> exec(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/factory
+< const v = req.query.x
+> exec(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/in_route
+< const v = req.query.x
+> exec(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/object_method
+< const v = req.query.x
+> exec(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/router
+< const v = req.query.x
+> exec(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/use_inline
+< const v = req.query.x
+> exec(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/use_list
+< const v = req.query.x
+> exec(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/use_named
+< const v = req.query.x
+> exec(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/use_path
+< const v = req.query.x
+> exec(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware command/use_two
+< const v = req.query.x
+> exec(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "ls " + v + ""
+  exec(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/async
+< const v = req.query.x
+> res.send(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/const_arrow
+< const v = req.query.x
+> res.send(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/factory
+< const v = req.query.x
+> res.send(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/in_route
+< const v = req.query.x
+> res.send(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/object_method
+< const v = req.query.x
+> res.send(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/router
+< const v = req.query.x
+> res.send(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/use_inline
+< const v = req.query.x
+> res.send(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/use_list
+< const v = req.query.x
+> res.send(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/use_named
+< const v = req.query.x
+> res.send(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/use_path
+< const v = req.query.x
+> res.send(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware html/use_two
+< const v = req.query.x
+> res.send(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "<b>" + v + "</b>"
+  res.send(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/async
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/const_arrow
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/factory
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/in_route
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/object_method
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/router
+< const v = req.query.x
+> fs.readFileSync(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/use_inline
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/use_list
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/use_named
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/use_path
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware path/use_two
+< const v = req.query.x
+> fs.readFileSync(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "/data/" + v + ""
+  fs.readFileSync(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/async
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/const_arrow
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/factory
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/in_route
+< const v = req.query.x
+> res.redirect(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/object_method
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/router
+< const v = req.query.x
+> res.redirect(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/use_inline
+< const v = req.query.x
+> res.redirect(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/use_list
+< const v = req.query.x
+> res.redirect(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/use_named
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/use_path
+< const v = req.query.x
+> res.redirect(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware redirect/use_two
+< const v = req.query.x
+> res.redirect(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "//" + v + ""
+  res.redirect(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/async
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/const_arrow
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/factory
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/in_route
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/object_method
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/router
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/use_inline
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/use_list
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/use_named
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/use_path
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware sql/use_two
+< const v = req.query.x
+> db.query(t, (e, r) => [])
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "SELECT * FROM t WHERE a='" + v + "'"
+  db.query(t, (e, r) => [])
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/async
+< const v = req.query.x
+> axios.get(t)
+@ app.use(async (req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use(async (req, res, next) => {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/const_arrow
+< const v = req.query.x
+> axios.get(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const audit = (req, res, next) => {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/factory
+< const v = req.query.x
+> axios.get(t)
+@ app.use(make())
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function make () {
+  return (req, res, next) => {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+  }
+}
+app.use(make())
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/in_route
+< const v = req.query.x
+> axios.get(t)
+@ app.get('/a', audit, (req, res) => res.end('a'))
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+app.get('/a', audit, (req, res) => res.end('a'))
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/object_method
+< const v = req.query.x
+> axios.get(t)
+@ app.use(mw.audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const mw = {
+ audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+ }
+}
+app.use(mw.audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/router
+< const v = req.query.x
+> axios.get(t)
+@ router.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+const router = express.Router()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+router.use(audit)
+app.use('/r', router)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/use_inline
+< const v = req.query.x
+> axios.get(t)
+@ app.use((req, res, next) => {
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+app.use((req, res, next) => {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+})
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/use_list
+< const v = req.query.x
+> axios.get(t)
+@ app.use([audit])
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+app.use([audit])
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/use_named
+< const v = req.query.x
+> axios.get(t)
+@ app.use(audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+app.use(audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/use_path
+< const v = req.query.x
+> axios.get(t)
+@ app.use('/api', audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+app.use('/api', audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)
+== middleware ssrf/use_two
+< const v = req.query.x
+> axios.get(t)
+@ app.use(log, audit)
+--
+const express = require('express')
+const { exec } = require('child_process')
+const fs = require('fs')
+const axios = require('axios')
+const db = require('mysql2').createConnection({ host: 'db' })
+const app = express()
+function audit (req, res, next) {
+  const v = req.query.x
+  const t = "http://" + v + "/a"
+  axios.get(t)
+  next()
+}
+function log (req, res, next) { next() }
+app.use(log, audit)
+app.get('/ok', (req, res) => res.end('ok'))
+app.listen(3000)

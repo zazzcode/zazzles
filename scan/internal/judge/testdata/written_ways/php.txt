@@ -1,0 +1,3403 @@
+# Programs of TestWrittenWays (written_ways_test.go). Weak on purpose: do not run them on a server.
+# == group weakness/way, then what a request to the model has to hold: < the line with the value from outside,
+# > the dangerous line. @ is the line that hands a middleware over.
+== weak code/append
+< $t .= $_GET["x"];
+> eval($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = 'f(';
+$t .= $_GET["x"];
+$t .= ');';
+eval($t);
+== weak code/base
+< $v = $_GET["x"];
+> eval($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+== weak code/default
+< $v = $_GET["x"] ?? "a";
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+eval('f(' . $v . ');');
+== weak code/dict
+< $d = ["q" => $_GET["x"]];
+> eval('f(' . $d["q"] . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+eval('f(' . $d["q"] . ');');
+== weak code/dict_set
+< $d["q"] = $_GET["x"];
+> eval('f(' . $d["q"] . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+eval('f(' . $d["q"] . ');');
+== weak code/early_exit
+< $v = $_GET["x"];
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+eval('f(' . $v . ');');
+== weak code/format
+< $v = $_GET["x"];
+> eval(sprintf('f(%s);', $v));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+eval(sprintf('f(%s);', $v));
+== weak code/helper_builds
+< eval(build_code_helper_builds($_GET["x"]));
+> eval(build_code_helper_builds($_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_code_helper_builds($v) { return 'f(' . $v . ');'; }
+eval(build_code_helper_builds($_GET["x"]));
+== weak code/helper_calls
+< run_code_helper_calls('f(' . $_GET["x"] . ');');
+> function run_code_helper_calls($t) { global $db; eval($t); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_code_helper_calls($t) { global $db; eval($t); }
+run_code_helper_calls('f(' . $_GET["x"] . ');');
+== weak code/helper_gives_source
+< function param_code_helper_gives_source($n) { return $_GET[$n]; }
+> eval('f(' . param_code_helper_gives_source("x") . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_code_helper_gives_source($n) { return $_GET[$n]; }
+eval('f(' . param_code_helper_gives_source("x") . ');');
+== weak code/inline
+< eval('f(' . $_GET["x"] . ');');
+> eval('f(' . $_GET["x"] . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+eval('f(' . $_GET["x"] . ');');
+== weak code/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { eval('f(' . $v . ');'); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { eval('f(' . $v . ');'); };
+$inner($_GET["x"]);
+== weak code/interpolation
+< $v = $_GET["x"];
+> eval("f({$v});");
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+eval("f({$v});");
+== weak code/join
+< $parts = ['f(', $_GET["x"], ');'];
+> eval(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['f(', $_GET["x"], ');'];
+eval(implode("", $parts));
+== weak code/list_append
+< $parts[] = $_GET["x"];
+> eval(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = 'f(';
+$parts[] = $_GET["x"];
+$parts[] = ');';
+eval(implode("", $parts));
+== weak code/loop
+< foreach ($_GET["x"] as $v) {
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+eval('f(' . $v . ');');
+}
+== weak code/object_field
+< $j = new Job_code_object_field($_GET["x"]);
+> eval($j->text());
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_code_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return 'f(' . $this->q . ');'; } }
+$j = new Job_code_object_field($_GET["x"]);
+eval($j->text());
+== weak code/object_runs
+< (new Job_code_object_runs($_GET["x"]))->go();
+> class Job_code_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; eval('f(' . $this->q . ');'); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_code_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; eval('f(' . $this->q . ');'); } }
+(new Job_code_object_runs($_GET["x"]))->go();
+== weak code/percent
+< $v = $_GET["x"];
+> eval(str_replace("@", $v, 'f(@);'));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+eval(str_replace("@", $v, 'f(@);'));
+== weak code/set_none_first
+< $t = 'f(' . $_GET["x"] . ');';
+> eval($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = 'f(' . $_GET["x"] . ');';
+eval($t);
+== weak code/text_constant
+< eval(sprintf(TPL_code_text_constant, $_GET["x"]));
+> eval(sprintf(TPL_code_text_constant, $_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_code_text_constant = 'f(%s);';
+eval(sprintf(TPL_code_text_constant, $_GET["x"]));
+== weak code/trim
+< $v = trim($_GET["x"]);
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+eval('f(' . $v . ');');
+== weak code/try
+< $v = $_GET["x"];
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+eval('f(' . $v . ');');
+== weak code/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+eval('f(' . $v . ');');
+== weak code/walrus
+< if ($v = $_GET["x"]) {
+> eval('f(' . $v . ');');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+eval('f(' . $v . ');');
+}
+== weak command/alias
+< $go('ls ' . $_GET["x"] . '');
+> $go('ls ' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$go = "system";
+$go('ls ' . $_GET["x"] . '');
+== weak command/append
+< $t .= $_GET["x"];
+> system($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = 'ls ';
+$t .= $_GET["x"];
+$t .= '';
+system($t);
+== weak command/base
+< $v = $_GET["x"];
+> system($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+== weak command/default
+< $v = $_GET["x"] ?? "a";
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+system('ls ' . $v . '');
+== weak command/dict
+< $d = ["q" => $_GET["x"]];
+> system('ls ' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+system('ls ' . $d["q"] . '');
+== weak command/dict_set
+< $d["q"] = $_GET["x"];
+> system('ls ' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+system('ls ' . $d["q"] . '');
+== weak command/early_exit
+< $v = $_GET["x"];
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+system('ls ' . $v . '');
+== weak command/format
+< $v = $_GET["x"];
+> system(sprintf('ls %s', $v));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+system(sprintf('ls %s', $v));
+== weak command/helper_builds
+< system(build_command_helper_builds($_GET["x"]));
+> system(build_command_helper_builds($_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_command_helper_builds($v) { return 'ls ' . $v . ''; }
+system(build_command_helper_builds($_GET["x"]));
+== weak command/helper_calls
+< run_command_helper_calls('ls ' . $_GET["x"] . '');
+> function run_command_helper_calls($t) { global $db; system($t); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_command_helper_calls($t) { global $db; system($t); }
+run_command_helper_calls('ls ' . $_GET["x"] . '');
+== weak command/helper_gives_source
+< function param_command_helper_gives_source($n) { return $_GET[$n]; }
+> system('ls ' . param_command_helper_gives_source("x") . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_command_helper_gives_source($n) { return $_GET[$n]; }
+system('ls ' . param_command_helper_gives_source("x") . '');
+== weak command/import_from
+< \system('ls ' . $_GET["x"] . '');
+> \system('ls ' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+\system('ls ' . $_GET["x"] . '');
+== weak command/inline
+< system('ls ' . $_GET["x"] . '');
+> system('ls ' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+system('ls ' . $_GET["x"] . '');
+== weak command/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { system('ls ' . $v . ''); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { system('ls ' . $v . ''); };
+$inner($_GET["x"]);
+== weak command/interpolation
+< $v = $_GET["x"];
+> system("ls {$v}");
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+system("ls {$v}");
+== weak command/join
+< $parts = ['ls ', $_GET["x"], ''];
+> system(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['ls ', $_GET["x"], ''];
+system(implode("", $parts));
+== weak command/list_append
+< $parts[] = $_GET["x"];
+> system(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = 'ls ';
+$parts[] = $_GET["x"];
+$parts[] = '';
+system(implode("", $parts));
+== weak command/loop
+< foreach ($_GET["x"] as $v) {
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+system('ls ' . $v . '');
+}
+== weak command/object_field
+< $j = new Job_command_object_field($_GET["x"]);
+> system($j->text());
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_command_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return 'ls ' . $this->q . ''; } }
+$j = new Job_command_object_field($_GET["x"]);
+system($j->text());
+== weak command/object_runs
+< (new Job_command_object_runs($_GET["x"]))->go();
+> class Job_command_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; system('ls ' . $this->q . ''); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_command_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; system('ls ' . $this->q . ''); } }
+(new Job_command_object_runs($_GET["x"]))->go();
+== weak command/percent
+< $v = $_GET["x"];
+> system(str_replace("@", $v, 'ls @'));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+system(str_replace("@", $v, 'ls @'));
+== weak command/set_none_first
+< $t = 'ls ' . $_GET["x"] . '';
+> system($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = 'ls ' . $_GET["x"] . '';
+system($t);
+== weak command/star_args
+< $args = ['ls ' . $_GET["x"] . ''];
+> system(...$args);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$args = ['ls ' . $_GET["x"] . ''];
+system(...$args);
+== weak command/text_constant
+< system(sprintf(TPL_command_text_constant, $_GET["x"]));
+> system(sprintf(TPL_command_text_constant, $_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_command_text_constant = 'ls %s';
+system(sprintf(TPL_command_text_constant, $_GET["x"]));
+== weak command/trim
+< $v = trim($_GET["x"]);
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+system('ls ' . $v . '');
+== weak command/try
+< $v = $_GET["x"];
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+system('ls ' . $v . '');
+== weak command/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+system('ls ' . $v . '');
+== weak command/walrus
+< if ($v = $_GET["x"]) {
+> system('ls ' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+system('ls ' . $v . '');
+}
+== weak html/append
+< $t .= $_GET["x"];
+> echo $t;
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = '<b>';
+$t .= $_GET["x"];
+$t .= '</b>';
+echo $t;
+== weak html/base
+< $v = $_GET["x"];
+> echo $t;
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+== weak html/default
+< $v = $_GET["x"] ?? "a";
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+echo '<b>' . $v . '</b>';
+== weak html/dict
+< $d = ["q" => $_GET["x"]];
+> echo '<b>' . $d["q"] . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+echo '<b>' . $d["q"] . '</b>';
+== weak html/dict_set
+< $d["q"] = $_GET["x"];
+> echo '<b>' . $d["q"] . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+echo '<b>' . $d["q"] . '</b>';
+== weak html/early_exit
+< $v = $_GET["x"];
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+echo '<b>' . $v . '</b>';
+== weak html/format
+< $v = $_GET["x"];
+> echo sprintf('<b>%s</b>', $v);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+echo sprintf('<b>%s</b>', $v);
+== weak html/helper_builds
+< echo build_html_helper_builds($_GET["x"]);
+> echo build_html_helper_builds($_GET["x"]);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_html_helper_builds($v) { return '<b>' . $v . '</b>'; }
+echo build_html_helper_builds($_GET["x"]);
+== weak html/helper_calls
+< run_html_helper_calls('<b>' . $_GET["x"] . '</b>');
+> function run_html_helper_calls($t) { global $db; echo $t; }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_html_helper_calls($t) { global $db; echo $t; }
+run_html_helper_calls('<b>' . $_GET["x"] . '</b>');
+== weak html/helper_gives_source
+< function param_html_helper_gives_source($n) { return $_GET[$n]; }
+> echo '<b>' . param_html_helper_gives_source("x") . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_html_helper_gives_source($n) { return $_GET[$n]; }
+echo '<b>' . param_html_helper_gives_source("x") . '</b>';
+== weak html/inline
+< echo '<b>' . $_GET["x"] . '</b>';
+> echo '<b>' . $_GET["x"] . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+echo '<b>' . $_GET["x"] . '</b>';
+== weak html/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { echo '<b>' . $v . '</b>'; };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { echo '<b>' . $v . '</b>'; };
+$inner($_GET["x"]);
+== weak html/interpolation
+< $v = $_GET["x"];
+> echo "<b>{$v}</b>";
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+echo "<b>{$v}</b>";
+== weak html/join
+< $parts = ['<b>', $_GET["x"], '</b>'];
+> echo implode("", $parts);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['<b>', $_GET["x"], '</b>'];
+echo implode("", $parts);
+== weak html/list_append
+< $parts[] = $_GET["x"];
+> echo implode("", $parts);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = '<b>';
+$parts[] = $_GET["x"];
+$parts[] = '</b>';
+echo implode("", $parts);
+== weak html/loop
+< foreach ($_GET["x"] as $v) {
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+echo '<b>' . $v . '</b>';
+}
+== weak html/object_field
+< $j = new Job_html_object_field($_GET["x"]);
+> echo $j->text();
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_html_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return '<b>' . $this->q . '</b>'; } }
+$j = new Job_html_object_field($_GET["x"]);
+echo $j->text();
+== weak html/object_runs
+< (new Job_html_object_runs($_GET["x"]))->go();
+> class Job_html_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; echo '<b>' . $this->q . '</b>'; } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_html_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; echo '<b>' . $this->q . '</b>'; } }
+(new Job_html_object_runs($_GET["x"]))->go();
+== weak html/percent
+< $v = $_GET["x"];
+> echo str_replace("@", $v, '<b>@</b>');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+echo str_replace("@", $v, '<b>@</b>');
+== weak html/set_none_first
+< $t = '<b>' . $_GET["x"] . '</b>';
+> echo $t;
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = '<b>' . $_GET["x"] . '</b>';
+echo $t;
+== weak html/text_constant
+< echo sprintf(TPL_html_text_constant, $_GET["x"]);
+> echo sprintf(TPL_html_text_constant, $_GET["x"]);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_html_text_constant = '<b>%s</b>';
+echo sprintf(TPL_html_text_constant, $_GET["x"]);
+== weak html/trim
+< $v = trim($_GET["x"]);
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+echo '<b>' . $v . '</b>';
+== weak html/try
+< $v = $_GET["x"];
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+echo '<b>' . $v . '</b>';
+== weak html/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+echo '<b>' . $v . '</b>';
+== weak html/walrus
+< if ($v = $_GET["x"]) {
+> echo '<b>' . $v . '</b>';
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+echo '<b>' . $v . '</b>';
+}
+== weak path/alias
+< $go('/data/' . $_GET["x"] . '');
+> $go('/data/' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$go = "readfile";
+$go('/data/' . $_GET["x"] . '');
+== weak path/append
+< $t .= $_GET["x"];
+> readfile($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = '/data/';
+$t .= $_GET["x"];
+$t .= '';
+readfile($t);
+== weak path/base
+< $v = $_GET["x"];
+> readfile($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+== weak path/default
+< $v = $_GET["x"] ?? "a";
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+readfile('/data/' . $v . '');
+== weak path/dict
+< $d = ["q" => $_GET["x"]];
+> readfile('/data/' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+readfile('/data/' . $d["q"] . '');
+== weak path/dict_set
+< $d["q"] = $_GET["x"];
+> readfile('/data/' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+readfile('/data/' . $d["q"] . '');
+== weak path/early_exit
+< $v = $_GET["x"];
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+readfile('/data/' . $v . '');
+== weak path/format
+< $v = $_GET["x"];
+> readfile(sprintf('/data/%s', $v));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+readfile(sprintf('/data/%s', $v));
+== weak path/helper_builds
+< readfile(build_path_helper_builds($_GET["x"]));
+> readfile(build_path_helper_builds($_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_path_helper_builds($v) { return '/data/' . $v . ''; }
+readfile(build_path_helper_builds($_GET["x"]));
+== weak path/helper_calls
+< run_path_helper_calls('/data/' . $_GET["x"] . '');
+> function run_path_helper_calls($t) { global $db; readfile($t); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_path_helper_calls($t) { global $db; readfile($t); }
+run_path_helper_calls('/data/' . $_GET["x"] . '');
+== weak path/helper_gives_source
+< function param_path_helper_gives_source($n) { return $_GET[$n]; }
+> readfile('/data/' . param_path_helper_gives_source("x") . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_path_helper_gives_source($n) { return $_GET[$n]; }
+readfile('/data/' . param_path_helper_gives_source("x") . '');
+== weak path/import_from
+< \readfile('/data/' . $_GET["x"] . '');
+> \readfile('/data/' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+\readfile('/data/' . $_GET["x"] . '');
+== weak path/inline
+< readfile('/data/' . $_GET["x"] . '');
+> readfile('/data/' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+readfile('/data/' . $_GET["x"] . '');
+== weak path/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { readfile('/data/' . $v . ''); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { readfile('/data/' . $v . ''); };
+$inner($_GET["x"]);
+== weak path/interpolation
+< $v = $_GET["x"];
+> readfile("/data/{$v}");
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+readfile("/data/{$v}");
+== weak path/join
+< $parts = ['/data/', $_GET["x"], ''];
+> readfile(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['/data/', $_GET["x"], ''];
+readfile(implode("", $parts));
+== weak path/list_append
+< $parts[] = $_GET["x"];
+> readfile(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = '/data/';
+$parts[] = $_GET["x"];
+$parts[] = '';
+readfile(implode("", $parts));
+== weak path/loop
+< foreach ($_GET["x"] as $v) {
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+readfile('/data/' . $v . '');
+}
+== weak path/object_field
+< $j = new Job_path_object_field($_GET["x"]);
+> readfile($j->text());
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_path_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return '/data/' . $this->q . ''; } }
+$j = new Job_path_object_field($_GET["x"]);
+readfile($j->text());
+== weak path/object_runs
+< (new Job_path_object_runs($_GET["x"]))->go();
+> class Job_path_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; readfile('/data/' . $this->q . ''); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_path_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; readfile('/data/' . $this->q . ''); } }
+(new Job_path_object_runs($_GET["x"]))->go();
+== weak path/percent
+< $v = $_GET["x"];
+> readfile(str_replace("@", $v, '/data/@'));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+readfile(str_replace("@", $v, '/data/@'));
+== weak path/set_none_first
+< $t = '/data/' . $_GET["x"] . '';
+> readfile($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = '/data/' . $_GET["x"] . '';
+readfile($t);
+== weak path/star_args
+< $args = ['/data/' . $_GET["x"] . ''];
+> readfile(...$args);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$args = ['/data/' . $_GET["x"] . ''];
+readfile(...$args);
+== weak path/text_constant
+< readfile(sprintf(TPL_path_text_constant, $_GET["x"]));
+> readfile(sprintf(TPL_path_text_constant, $_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_path_text_constant = '/data/%s';
+readfile(sprintf(TPL_path_text_constant, $_GET["x"]));
+== weak path/trim
+< $v = trim($_GET["x"]);
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+readfile('/data/' . $v . '');
+== weak path/try
+< $v = $_GET["x"];
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+readfile('/data/' . $v . '');
+== weak path/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+readfile('/data/' . $v . '');
+== weak path/walrus
+< if ($v = $_GET["x"]) {
+> readfile('/data/' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+readfile('/data/' . $v . '');
+}
+== weak redirect/alias
+< $go('Location: //' . $_GET["x"] . '');
+> $go('Location: //' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$go = "header";
+$go('Location: //' . $_GET["x"] . '');
+== weak redirect/append
+< $t .= $_GET["x"];
+> header($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = 'Location: //';
+$t .= $_GET["x"];
+$t .= '';
+header($t);
+== weak redirect/base
+< $v = $_GET["x"];
+> header($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+== weak redirect/default
+< $v = $_GET["x"] ?? "a";
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+header('Location: //' . $v . '');
+== weak redirect/dict
+< $d = ["q" => $_GET["x"]];
+> header('Location: //' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+header('Location: //' . $d["q"] . '');
+== weak redirect/dict_set
+< $d["q"] = $_GET["x"];
+> header('Location: //' . $d["q"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+header('Location: //' . $d["q"] . '');
+== weak redirect/early_exit
+< $v = $_GET["x"];
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+header('Location: //' . $v . '');
+== weak redirect/format
+< $v = $_GET["x"];
+> header(sprintf('Location: //%s', $v));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+header(sprintf('Location: //%s', $v));
+== weak redirect/helper_builds
+< header(build_redirect_helper_builds($_GET["x"]));
+> header(build_redirect_helper_builds($_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_redirect_helper_builds($v) { return 'Location: //' . $v . ''; }
+header(build_redirect_helper_builds($_GET["x"]));
+== weak redirect/helper_calls
+< run_redirect_helper_calls('Location: //' . $_GET["x"] . '');
+> function run_redirect_helper_calls($t) { global $db; header($t); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_redirect_helper_calls($t) { global $db; header($t); }
+run_redirect_helper_calls('Location: //' . $_GET["x"] . '');
+== weak redirect/helper_gives_source
+< function param_redirect_helper_gives_source($n) { return $_GET[$n]; }
+> header('Location: //' . param_redirect_helper_gives_source("x") . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_redirect_helper_gives_source($n) { return $_GET[$n]; }
+header('Location: //' . param_redirect_helper_gives_source("x") . '');
+== weak redirect/import_from
+< \header('Location: //' . $_GET["x"] . '');
+> \header('Location: //' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+\header('Location: //' . $_GET["x"] . '');
+== weak redirect/inline
+< header('Location: //' . $_GET["x"] . '');
+> header('Location: //' . $_GET["x"] . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+header('Location: //' . $_GET["x"] . '');
+== weak redirect/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { header('Location: //' . $v . ''); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { header('Location: //' . $v . ''); };
+$inner($_GET["x"]);
+== weak redirect/interpolation
+< $v = $_GET["x"];
+> header("Location: //{$v}");
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+header("Location: //{$v}");
+== weak redirect/join
+< $parts = ['Location: //', $_GET["x"], ''];
+> header(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['Location: //', $_GET["x"], ''];
+header(implode("", $parts));
+== weak redirect/list_append
+< $parts[] = $_GET["x"];
+> header(implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = 'Location: //';
+$parts[] = $_GET["x"];
+$parts[] = '';
+header(implode("", $parts));
+== weak redirect/loop
+< foreach ($_GET["x"] as $v) {
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+header('Location: //' . $v . '');
+}
+== weak redirect/object_field
+< $j = new Job_redirect_object_field($_GET["x"]);
+> header($j->text());
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_redirect_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return 'Location: //' . $this->q . ''; } }
+$j = new Job_redirect_object_field($_GET["x"]);
+header($j->text());
+== weak redirect/object_runs
+< (new Job_redirect_object_runs($_GET["x"]))->go();
+> class Job_redirect_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; header('Location: //' . $this->q . ''); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_redirect_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; header('Location: //' . $this->q . ''); } }
+(new Job_redirect_object_runs($_GET["x"]))->go();
+== weak redirect/percent
+< $v = $_GET["x"];
+> header(str_replace("@", $v, 'Location: //@'));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+header(str_replace("@", $v, 'Location: //@'));
+== weak redirect/set_none_first
+< $t = 'Location: //' . $_GET["x"] . '';
+> header($t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = 'Location: //' . $_GET["x"] . '';
+header($t);
+== weak redirect/star_args
+< $args = ['Location: //' . $_GET["x"] . ''];
+> header(...$args);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$args = ['Location: //' . $_GET["x"] . ''];
+header(...$args);
+== weak redirect/text_constant
+< header(sprintf(TPL_redirect_text_constant, $_GET["x"]));
+> header(sprintf(TPL_redirect_text_constant, $_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_redirect_text_constant = 'Location: //%s';
+header(sprintf(TPL_redirect_text_constant, $_GET["x"]));
+== weak redirect/trim
+< $v = trim($_GET["x"]);
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+header('Location: //' . $v . '');
+== weak redirect/try
+< $v = $_GET["x"];
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+header('Location: //' . $v . '');
+== weak redirect/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+header('Location: //' . $v . '');
+== weak redirect/walrus
+< if ($v = $_GET["x"]) {
+> header('Location: //' . $v . '');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+header('Location: //' . $v . '');
+}
+== weak sql/append
+< $t .= $_GET["x"];
+> mysqli_query($db, $t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = 'SELECT * FROM t WHERE a=\'';
+$t .= $_GET["x"];
+$t .= '\'';
+mysqli_query($db, $t);
+== weak sql/base
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+== weak sql/default
+< $v = $_GET["x"] ?? "a";
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+== weak sql/dict
+< $d = ["q" => $_GET["x"]];
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $d["q"] . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $d["q"] . '\'');
+== weak sql/dict_set
+< $d["q"] = $_GET["x"];
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $d["q"] . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $d["q"] . '\'');
+== weak sql/early_exit
+< $v = $_GET["x"];
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+== weak sql/format
+< $v = $_GET["x"];
+> mysqli_query($db, sprintf('SELECT * FROM t WHERE a=\'%s\'', $v));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+mysqli_query($db, sprintf('SELECT * FROM t WHERE a=\'%s\'', $v));
+== weak sql/helper_builds
+< mysqli_query($db, build_sql_helper_builds($_GET["x"]));
+> mysqli_query($db, build_sql_helper_builds($_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_sql_helper_builds($v) { return 'SELECT * FROM t WHERE a=\'' . $v . '\''; }
+mysqli_query($db, build_sql_helper_builds($_GET["x"]));
+== weak sql/helper_calls
+< run_sql_helper_calls('SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+> function run_sql_helper_calls($t) { global $db; mysqli_query($db, $t); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_sql_helper_calls($t) { global $db; mysqli_query($db, $t); }
+run_sql_helper_calls('SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+== weak sql/helper_gives_source
+< function param_sql_helper_gives_source($n) { return $_GET[$n]; }
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . param_sql_helper_gives_source("x") . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_sql_helper_gives_source($n) { return $_GET[$n]; }
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . param_sql_helper_gives_source("x") . '\'');
+== weak sql/import_from
+< \mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+> \mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+\mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+== weak sql/inline
+< mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'');
+== weak sql/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\''); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\''); };
+$inner($_GET["x"]);
+== weak sql/interpolation
+< $v = $_GET["x"];
+> mysqli_query($db, "SELECT * FROM t WHERE a='{$v}'");
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+mysqli_query($db, "SELECT * FROM t WHERE a='{$v}'");
+== weak sql/join
+< $parts = ['SELECT * FROM t WHERE a=\'', $_GET["x"], '\''];
+> mysqli_query($db, implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['SELECT * FROM t WHERE a=\'', $_GET["x"], '\''];
+mysqli_query($db, implode("", $parts));
+== weak sql/list_append
+< $parts[] = $_GET["x"];
+> mysqli_query($db, implode("", $parts));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = 'SELECT * FROM t WHERE a=\'';
+$parts[] = $_GET["x"];
+$parts[] = '\'';
+mysqli_query($db, implode("", $parts));
+== weak sql/loop
+< foreach ($_GET["x"] as $v) {
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+}
+== weak sql/object_field
+< $j = new Job_sql_object_field($_GET["x"]);
+> mysqli_query($db, $j->text());
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_sql_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return 'SELECT * FROM t WHERE a=\'' . $this->q . '\''; } }
+$j = new Job_sql_object_field($_GET["x"]);
+mysqli_query($db, $j->text());
+== weak sql/object_runs
+< (new Job_sql_object_runs($_GET["x"]))->go();
+> class Job_sql_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $this->q . '\''); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_sql_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $this->q . '\''); } }
+(new Job_sql_object_runs($_GET["x"]))->go();
+== weak sql/percent
+< $v = $_GET["x"];
+> mysqli_query($db, str_replace("@", $v, 'SELECT * FROM t WHERE a=\'@\''));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+mysqli_query($db, str_replace("@", $v, 'SELECT * FROM t WHERE a=\'@\''));
+== weak sql/set_none_first
+< $t = 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'';
+> mysqli_query($db, $t);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = 'SELECT * FROM t WHERE a=\'' . $_GET["x"] . '\'';
+mysqli_query($db, $t);
+== weak sql/text_constant
+< mysqli_query($db, sprintf(TPL_sql_text_constant, $_GET["x"]));
+> mysqli_query($db, sprintf(TPL_sql_text_constant, $_GET["x"]));
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_sql_text_constant = 'SELECT * FROM t WHERE a=\'%s\'';
+mysqli_query($db, sprintf(TPL_sql_text_constant, $_GET["x"]));
+== weak sql/trim
+< $v = trim($_GET["x"]);
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+== weak sql/try
+< $v = $_GET["x"];
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+== weak sql/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+== weak sql/walrus
+< if ($v = $_GET["x"]) {
+> mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+mysqli_query($db, 'SELECT * FROM t WHERE a=\'' . $v . '\'');
+}
+== weak ssrf/append
+< $t .= $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = 'http://';
+$t .= $_GET["x"];
+$t .= '/a';
+$c = curl_init($t); curl_exec($c);
+== weak ssrf/base
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+== weak ssrf/default
+< $v = $_GET["x"] ?? "a";
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"] ?? "a";
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+== weak ssrf/dict
+< $d = ["q" => $_GET["x"]];
+> $c = curl_init('http://' . $d["q"] . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = ["q" => $_GET["x"]];
+$c = curl_init('http://' . $d["q"] . '/a'); curl_exec($c);
+== weak ssrf/dict_set
+< $d["q"] = $_GET["x"];
+> $c = curl_init('http://' . $d["q"] . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$d = [];
+$d["q"] = $_GET["x"];
+$c = curl_init('http://' . $d["q"] . '/a'); curl_exec($c);
+== weak ssrf/early_exit
+< $v = $_GET["x"];
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+if (!$v) { exit; }
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+== weak ssrf/format
+< $v = $_GET["x"];
+> $c = curl_init(sprintf('http://%s/a', $v)); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$c = curl_init(sprintf('http://%s/a', $v)); curl_exec($c);
+== weak ssrf/helper_builds
+< $c = curl_init(build_ssrf_helper_builds($_GET["x"])); curl_exec($c);
+> $c = curl_init(build_ssrf_helper_builds($_GET["x"])); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function build_ssrf_helper_builds($v) { return 'http://' . $v . '/a'; }
+$c = curl_init(build_ssrf_helper_builds($_GET["x"])); curl_exec($c);
+== weak ssrf/helper_calls
+< run_ssrf_helper_calls('http://' . $_GET["x"] . '/a');
+> function run_ssrf_helper_calls($t) { global $db; $c = curl_init($t); curl_exec($c); }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function run_ssrf_helper_calls($t) { global $db; $c = curl_init($t); curl_exec($c); }
+run_ssrf_helper_calls('http://' . $_GET["x"] . '/a');
+== weak ssrf/helper_gives_source
+< function param_ssrf_helper_gives_source($n) { return $_GET[$n]; }
+> $c = curl_init('http://' . param_ssrf_helper_gives_source("x") . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+function param_ssrf_helper_gives_source($n) { return $_GET[$n]; }
+$c = curl_init('http://' . param_ssrf_helper_gives_source("x") . '/a'); curl_exec($c);
+== weak ssrf/inline
+< $c = curl_init('http://' . $_GET["x"] . '/a'); curl_exec($c);
+> $c = curl_init('http://' . $_GET["x"] . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$c = curl_init('http://' . $_GET["x"] . '/a'); curl_exec($c);
+== weak ssrf/inner_function
+< $inner($_GET["x"]);
+> $inner = function ($v) use ($db) { $c = curl_init('http://' . $v . '/a'); curl_exec($c); };
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$inner = function ($v) use ($db) { $c = curl_init('http://' . $v . '/a'); curl_exec($c); };
+$inner($_GET["x"]);
+== weak ssrf/interpolation
+< $v = $_GET["x"];
+> $c = curl_init("http://{$v}/a"); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$c = curl_init("http://{$v}/a"); curl_exec($c);
+== weak ssrf/join
+< $parts = ['http://', $_GET["x"], '/a'];
+> $c = curl_init(implode("", $parts)); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = ['http://', $_GET["x"], '/a'];
+$c = curl_init(implode("", $parts)); curl_exec($c);
+== weak ssrf/list_append
+< $parts[] = $_GET["x"];
+> $c = curl_init(implode("", $parts)); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$parts = [];
+$parts[] = 'http://';
+$parts[] = $_GET["x"];
+$parts[] = '/a';
+$c = curl_init(implode("", $parts)); curl_exec($c);
+== weak ssrf/loop
+< foreach ($_GET["x"] as $v) {
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+foreach ($_GET["x"] as $v) {
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+}
+== weak ssrf/object_field
+< $j = new Job_ssrf_object_field($_GET["x"]);
+> $c = curl_init($j->text()); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_ssrf_object_field { private $q; function __construct($q) { $this->q = $q; } function text() { return 'http://' . $this->q . '/a'; } }
+$j = new Job_ssrf_object_field($_GET["x"]);
+$c = curl_init($j->text()); curl_exec($c);
+== weak ssrf/object_runs
+< (new Job_ssrf_object_runs($_GET["x"]))->go();
+> class Job_ssrf_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; $c = curl_init('http://' . $this->q . '/a'); curl_exec($c); } }
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+class Job_ssrf_object_runs { private $q; function __construct($q) { $this->q = $q; } function go() { global $db; $c = curl_init('http://' . $this->q . '/a'); curl_exec($c); } }
+(new Job_ssrf_object_runs($_GET["x"]))->go();
+== weak ssrf/percent
+< $v = $_GET["x"];
+> $c = curl_init(str_replace("@", $v, 'http://@/a')); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = $_GET["x"];
+$c = curl_init(str_replace("@", $v, 'http://@/a')); curl_exec($c);
+== weak ssrf/set_none_first
+< $t = 'http://' . $_GET["x"] . '/a';
+> $c = curl_init($t); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$t = null;
+$t = 'http://' . $_GET["x"] . '/a';
+$c = curl_init($t); curl_exec($c);
+== weak ssrf/star_args
+< $args = ['http://' . $_GET["x"] . '/a'];
+> $c = curl_init(...$args); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$args = ['http://' . $_GET["x"] . '/a'];
+$c = curl_init(...$args); curl_exec($c);
+== weak ssrf/text_constant
+< $c = curl_init(sprintf(TPL_ssrf_text_constant, $_GET["x"])); curl_exec($c);
+> $c = curl_init(sprintf(TPL_ssrf_text_constant, $_GET["x"])); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+const TPL_ssrf_text_constant = 'http://%s/a';
+$c = curl_init(sprintf(TPL_ssrf_text_constant, $_GET["x"])); curl_exec($c);
+== weak ssrf/trim
+< $v = trim($_GET["x"]);
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+$v = trim($_GET["x"]);
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+== weak ssrf/try
+< $v = $_GET["x"];
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+try {
+$v = $_GET["x"];
+} catch (Exception $e) { $v = "a"; }
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+== weak ssrf/tuple
+< [$n, $v] = [1, $_GET["x"]];
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+[$n, $v] = [1, $_GET["x"]];
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+== weak ssrf/walrus
+< if ($v = $_GET["x"]) {
+> $c = curl_init('http://' . $v . '/a'); curl_exec($c);
+--
+<?php
+$db = mysqli_connect("db", "u", "", "a");
+
+if ($v = $_GET["x"]) {
+$c = curl_init('http://' . $v . '/a'); curl_exec($c);
+}
+== harmless code/allowed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; if (!in_array($t, ['a', 'b'], true)) { exit; }
+eval($t);
+== harmless code/fixed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$v = $_GET['x']; $t = 'ok';
+eval($t);
+== harmless code/helper_ignores
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = ignore($_GET['x']);
+eval($t);
+== harmless code/helper_other_arg
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = pick($_GET['x'], 'ok');
+eval($t);
+== harmless code/length
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . strlen($_GET['x']);
+eval($t);
+== harmless code/lookup
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$m = ['a' => 'x', 'b' => 'y']; $t = $m[$_GET['x']] ?? 'z';
+eval($t);
+== harmless code/number
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . (int) $_GET['x'];
+eval($t);
+== harmless code/other_field
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$o = new Box(); $o->a = $_GET['x']; $o->b = 'ok'; $t = $o->b;
+eval($t);
+== harmless code/other_key
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$d = []; $d['a'] = $_GET['x']; $d['b'] = 'ok'; $t = $d['b'];
+eval($t);
+== harmless code/other_tuple
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+[$a, $t] = [$_GET['x'], 'ok'];
+eval($t);
+== harmless code/overwritten
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; $t = 'ok';
+eval($t);
+== harmless code/ternary
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x'] === '1' ? 'a' : 'b';
+eval($t);
+== harmless command/allowed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; if (!in_array($t, ['a', 'b'], true)) { exit; }
+system($t);
+== harmless command/fixed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$v = $_GET['x']; $t = 'ok';
+system($t);
+== harmless command/helper_ignores
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = ignore($_GET['x']);
+system($t);
+== harmless command/helper_other_arg
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = pick($_GET['x'], 'ok');
+system($t);
+== harmless command/length
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . strlen($_GET['x']);
+system($t);
+== harmless command/lookup
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$m = ['a' => 'x', 'b' => 'y']; $t = $m[$_GET['x']] ?? 'z';
+system($t);
+== harmless command/number
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . (int) $_GET['x'];
+system($t);
+== harmless command/other_field
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$o = new Box(); $o->a = $_GET['x']; $o->b = 'ok'; $t = $o->b;
+system($t);
+== harmless command/other_key
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$d = []; $d['a'] = $_GET['x']; $d['b'] = 'ok'; $t = $d['b'];
+system($t);
+== harmless command/other_tuple
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+[$a, $t] = [$_GET['x'], 'ok'];
+system($t);
+== harmless command/overwritten
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; $t = 'ok';
+system($t);
+== harmless command/ternary
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x'] === '1' ? 'a' : 'b';
+system($t);
+== harmless path/allowed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; if (!in_array($t, ['a', 'b'], true)) { exit; }
+readfile($t);
+== harmless path/fixed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$v = $_GET['x']; $t = 'ok';
+readfile($t);
+== harmless path/helper_ignores
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = ignore($_GET['x']);
+readfile($t);
+== harmless path/helper_other_arg
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = pick($_GET['x'], 'ok');
+readfile($t);
+== harmless path/length
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . strlen($_GET['x']);
+readfile($t);
+== harmless path/lookup
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$m = ['a' => 'x', 'b' => 'y']; $t = $m[$_GET['x']] ?? 'z';
+readfile($t);
+== harmless path/number
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . (int) $_GET['x'];
+readfile($t);
+== harmless path/other_field
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$o = new Box(); $o->a = $_GET['x']; $o->b = 'ok'; $t = $o->b;
+readfile($t);
+== harmless path/other_key
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$d = []; $d['a'] = $_GET['x']; $d['b'] = 'ok'; $t = $d['b'];
+readfile($t);
+== harmless path/other_tuple
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+[$a, $t] = [$_GET['x'], 'ok'];
+readfile($t);
+== harmless path/overwritten
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; $t = 'ok';
+readfile($t);
+== harmless path/ternary
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x'] === '1' ? 'a' : 'b';
+readfile($t);
+== harmless sql/allowed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; if (!in_array($t, ['a', 'b'], true)) { exit; }
+mysqli_query($db, $t);
+== harmless sql/fixed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$v = $_GET['x']; $t = 'ok';
+mysqli_query($db, $t);
+== harmless sql/helper_ignores
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = ignore($_GET['x']);
+mysqli_query($db, $t);
+== harmless sql/helper_other_arg
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = pick($_GET['x'], 'ok');
+mysqli_query($db, $t);
+== harmless sql/length
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . strlen($_GET['x']);
+mysqli_query($db, $t);
+== harmless sql/lookup
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$m = ['a' => 'x', 'b' => 'y']; $t = $m[$_GET['x']] ?? 'z';
+mysqli_query($db, $t);
+== harmless sql/number
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . (int) $_GET['x'];
+mysqli_query($db, $t);
+== harmless sql/other_field
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$o = new Box(); $o->a = $_GET['x']; $o->b = 'ok'; $t = $o->b;
+mysqli_query($db, $t);
+== harmless sql/other_key
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$d = []; $d['a'] = $_GET['x']; $d['b'] = 'ok'; $t = $d['b'];
+mysqli_query($db, $t);
+== harmless sql/other_tuple
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+[$a, $t] = [$_GET['x'], 'ok'];
+mysqli_query($db, $t);
+== harmless sql/overwritten
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; $t = 'ok';
+mysqli_query($db, $t);
+== harmless sql/ternary
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x'] === '1' ? 'a' : 'b';
+mysqli_query($db, $t);
+== harmless ssrf/allowed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; if (!in_array($t, ['a', 'b'], true)) { exit; }
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/fixed
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$v = $_GET['x']; $t = 'ok';
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/helper_ignores
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = ignore($_GET['x']);
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/helper_other_arg
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = pick($_GET['x'], 'ok');
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/length
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . strlen($_GET['x']);
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/lookup
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$m = ['a' => 'x', 'b' => 'y']; $t = $m[$_GET['x']] ?? 'z';
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/number
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = 'n' . (int) $_GET['x'];
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/other_field
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$o = new Box(); $o->a = $_GET['x']; $o->b = 'ok'; $t = $o->b;
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/other_key
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$d = []; $d['a'] = $_GET['x']; $d['b'] = 'ok'; $t = $d['b'];
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/other_tuple
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+[$a, $t] = [$_GET['x'], 'ok'];
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/overwritten
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x']; $t = 'ok';
+$c = curl_init($t); curl_exec($c);
+== harmless ssrf/ternary
+--
+<?php
+class Box { public $a; public $b; }
+function pick($a, $b) { return $b; }
+function ignore($a) { return 'ok'; }
+$db = mysqli_connect('db', 'u', '', 'a');
+$t = $_GET['x'] === '1' ? 'a' : 'b';
+$c = curl_init($t); curl_exec($c);
+== middleware code/array_callable
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_code__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+} }
+$m = new M_code__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/class_name
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add(Audit_code__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_code__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+} }
+$app->add(Audit_code__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/class_new
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add(new Audit_code__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_code__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+} }
+$app->add(new Audit_code__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/closure
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/first_class
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add(audit_code__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_code__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+}
+$app->add(audit_code__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/named
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add('audit_code__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_code__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+}
+$app->add('audit_code__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/on_route
+< $v = $_GET["x"];
+> eval($t);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_code__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_code__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_code__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware code/variable
+< $v = $_GET["x"];
+> eval($t);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'f(' . $v . ');';
+eval($t);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/array_callable
+< $v = $_GET["x"];
+> system($t);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_command__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+} }
+$m = new M_command__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/class_name
+< $v = $_GET["x"];
+> system($t);
+@ $app->add(Audit_command__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_command__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+} }
+$app->add(Audit_command__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/class_new
+< $v = $_GET["x"];
+> system($t);
+@ $app->add(new Audit_command__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_command__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+} }
+$app->add(new Audit_command__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/closure
+< $v = $_GET["x"];
+> system($t);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/first_class
+< $v = $_GET["x"];
+> system($t);
+@ $app->add(audit_command__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_command__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+}
+$app->add(audit_command__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/named
+< $v = $_GET["x"];
+> system($t);
+@ $app->add('audit_command__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_command__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+}
+$app->add('audit_command__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/on_route
+< $v = $_GET["x"];
+> system($t);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_command__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_command__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_command__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware command/variable
+< $v = $_GET["x"];
+> system($t);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'ls ' . $v . '';
+system($t);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/array_callable
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_html__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+} }
+$m = new M_html__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/class_name
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add(Audit_html__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_html__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+} }
+$app->add(Audit_html__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/class_new
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add(new Audit_html__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_html__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+} }
+$app->add(new Audit_html__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/closure
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/first_class
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add(audit_html__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_html__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+}
+$app->add(audit_html__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/named
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add('audit_html__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_html__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+}
+$app->add('audit_html__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/on_route
+< $v = $_GET["x"];
+> echo $t;
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_html__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_html__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_html__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware html/variable
+< $v = $_GET["x"];
+> echo $t;
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '<b>' . $v . '</b>';
+echo $t;
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/array_callable
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_path__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+} }
+$m = new M_path__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/class_name
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add(Audit_path__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_path__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+} }
+$app->add(Audit_path__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/class_new
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add(new Audit_path__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_path__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+} }
+$app->add(new Audit_path__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/closure
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/first_class
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add(audit_path__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_path__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+}
+$app->add(audit_path__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/named
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add('audit_path__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_path__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+}
+$app->add('audit_path__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/on_route
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_path__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_path__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_path__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware path/variable
+< $v = $_GET["x"];
+> readfile($t);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = '/data/' . $v . '';
+readfile($t);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/array_callable
+< $v = $_GET["x"];
+> header($t);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_redirect__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+} }
+$m = new M_redirect__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/class_name
+< $v = $_GET["x"];
+> header($t);
+@ $app->add(Audit_redirect__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_redirect__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+} }
+$app->add(Audit_redirect__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/class_new
+< $v = $_GET["x"];
+> header($t);
+@ $app->add(new Audit_redirect__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_redirect__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+} }
+$app->add(new Audit_redirect__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/closure
+< $v = $_GET["x"];
+> header($t);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/first_class
+< $v = $_GET["x"];
+> header($t);
+@ $app->add(audit_redirect__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_redirect__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+}
+$app->add(audit_redirect__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/named
+< $v = $_GET["x"];
+> header($t);
+@ $app->add('audit_redirect__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_redirect__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+}
+$app->add('audit_redirect__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/on_route
+< $v = $_GET["x"];
+> header($t);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_redirect__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_redirect__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_redirect__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware redirect/variable
+< $v = $_GET["x"];
+> header($t);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'Location: //' . $v . '';
+header($t);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/array_callable
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_sql__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+} }
+$m = new M_sql__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/class_name
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add(Audit_sql__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_sql__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+} }
+$app->add(Audit_sql__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/class_new
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add(new Audit_sql__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_sql__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+} }
+$app->add(new Audit_sql__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/closure
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/first_class
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add(audit_sql__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_sql__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+}
+$app->add(audit_sql__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/named
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add('audit_sql__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_sql__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+}
+$app->add('audit_sql__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/on_route
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_sql__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_sql__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_sql__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware sql/variable
+< $v = $_GET["x"];
+> mysqli_query($db, $t);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'SELECT * FROM t WHERE a=\'' . $v . '\'';
+mysqli_query($db, $t);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/array_callable
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add([$m, 'audit']);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class M_ssrf__base { public function audit($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+} }
+$m = new M_ssrf__base();
+$app->add([$m, 'audit']);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/class_name
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add(Audit_ssrf__base::class);
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_ssrf__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+} }
+$app->add(Audit_ssrf__base::class);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/class_new
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add(new Audit_ssrf__base());
+--
+<?php
+use Slim\Factory\AppFactory;
+use Psr\Http\Server\MiddlewareInterface;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+class Audit_ssrf__base implements MiddlewareInterface { public function process($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+} }
+$app->add(new Audit_ssrf__base());
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/closure
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add(function ($request, $handler) {
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$app->add(function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+});
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/first_class
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add(audit_ssrf__base(...));
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_ssrf__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+}
+$app->add(audit_ssrf__base(...));
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/named
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add('audit_ssrf__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_ssrf__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+}
+$app->add('audit_ssrf__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/on_route
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_ssrf__base');
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+function audit_ssrf__base($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+}
+$app->get('/a', function ($rq, $rs) { return $rs; })->add('audit_ssrf__base');
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();
+== middleware ssrf/variable
+< $v = $_GET["x"];
+> $c = curl_init($t); curl_exec($c);
+@ $app->add($audit);
+--
+<?php
+use Slim\Factory\AppFactory;
+$app = AppFactory::create();
+$db = mysqli_connect("db", "u", "", "a");
+
+$audit = function ($request, $handler) {
+global $db;
+$v = $_GET["x"];
+$t = 'http://' . $v . '/a';
+$c = curl_init($t); curl_exec($c);
+return $handler->handle($request);
+};
+$app->add($audit);
+$app->get('/ok', function ($rq, $rs) { return $rs; });
+$app->run();

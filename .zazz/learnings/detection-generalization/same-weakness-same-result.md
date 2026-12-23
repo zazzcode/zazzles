@@ -40,6 +40,10 @@ unpacking or renaming (12, PHP and JavaScript); `:=` (7) and `d["k"] = v` (7), b
 JavaScript); a class method that runs the call (7) and a loop (6), both JavaScript. In its language, a form is lost for almost every weakness
 at once.
 
+**A record is not yet a question.** The test goes one step further than the count above and looks at the request that the model would get. 482 of
+the 583 send one that holds both the line with the value from outside and the dangerous line. 68 have no record, for 20 the scanner sends
+nothing because it holds the outcome for fixed, and for 13 the request lacks one of the two lines.
+
 ## Another tool as a yardstick
 
 OpenGrep 2.2, with short rules written for the same calls, found 571 of the 583. It marked 57 of 180 harmless twins, and
@@ -72,5 +76,4 @@ This is also why the rule for HTML that a function returns was
 - **The 920 calls come from a rough list,** and the OpenGrep numbers from one run, with rules by the same agent. Nobody repeated either.
 - **Not covered:** functions that no route calls, values that pass through several files, and weaknesses without a dangerous call, such as a missing
   check of the owner.
-- The programs are not in the repository. Their generators are in [issue 605](https://github.com/zazzcode/zazzles/issues/605). Making them a
-  test is the first proposed step.
+- **The programs are a test now:** `TestWrittenWays` in `scan/internal/judge`, with the list of what is missing in `testdata/written_ways/gaps.txt`.

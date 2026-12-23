@@ -25,31 +25,60 @@ func pagesOf(t *testing.T, files map[string]string) *PageTemplates {
 	return NewPageTemplates(NewTextSources(root), analysis.NewInputRecorder(root))
 }
 
-func TestPageTemplatesFind(t *testing.T) {
-	p := pagesOf(t, map[string]string{
-		"one/views/show.html": "1", "two/views/show.html": "2", "one/web/list.js": "code", "one/img/list.png": "", "one/views/list.ejs": "3",
-		"one/views/user/list.ejs": "4", "one/views/a.html": "5", "one/views/a.txt": "6", "node_modules/x/only.html": "7",
-	})
-	for _, tt := range []struct{ file, name, want string }{
-		{"one/web/list.js", "show", "one/views/show.html"},   // the page of the same application
-		{"two/web/x.js", "show.html", "two/views/show.html"}, // with its extension
-		{"one/web/list.js", "user/list", "one/views/user/list.ejs"},
-		{"one/web/list.js", "list", ""}, // two pages have the name
-		{"one/web/list.js", "a", ""},
-		{"one/web/list.js", "a.html", "one/views/a.html"},
-		{"three/x.js", "show", ""},      // both applications have it
-		{"one/web/list.js", "how", ""},  // a part of a name is none
-		{"one/web/list.js", "only", ""}, // a file of a package
-		{"one/web/list.js", "", ""},
-		{"one/web/list.js", "../../etc/show", ""},
+// TestPageOfAName: the right page or none, for each form of the rule.
+func TestPageOfAName(t *testing.T) {
+	for name, tt := range map[string]struct {
+		files, from, top, root, name, want string
+	}{
+		"without extension":            {files: "views/show.html web/x.js", from: "web/x.js", name: "show", want: "views/show.html"},
+		"with extension":               {files: "views/show.html views/show.txt", from: "x.js", name: "show.html", want: "views/show.html"},
+		"with folder":                  {files: "views/user/list.ejs views/list.ejs", from: "x.js", name: "user/list", want: "views/user/list.ejs"},
+		"a part of a name":             {files: "views/show.html", from: "x.js", name: "how"},
+		"out of the project":           {files: "views/show.html", from: "x.js", name: "../../etc/show"},
+		"no name":                      {files: "views/show.html", from: "x.js"},
+		"a package":                    {files: "node_modules/x/only.html", from: "x.js", name: "only"},
+		"a longer name in the folder":  {files: "views/index.hbs views/users/index.hbs views/posts/index.hbs", from: "x.js", name: "index", want: "views/index.hbs"},
+		"a longer name elsewhere":      {files: "shop/templates/index.html shop/admin/templates/admin/index.html", from: "shop/admin/routes.py", name: "index.html", want: "shop/templates/index.html"},
+		"two template folders":         {files: "shop/templates/index.html shop/admin/templates/index.html", from: "shop/admin/routes.py", name: "index.html"},
+		"two engines":                  {files: "views/show.ejs views/show.pug", from: "x.js", name: "show"},
+		"the root and a folder":        {files: "show.ejs web/show.ejs", from: "x.js", name: "show"},
+		"another folder":               {files: "views/show.ejs mails/show.ejs", from: "x.js", name: "show"},
+		"the established folder":       {files: "views/show.ejs mails/show.ejs views/a/show.ejs", from: "x.js", root: "views", name: "show", want: "views/show.ejs"},
+		"not in the established one":   {files: "pages/show.ejs", from: "x.js", root: "views", name: "show", want: "pages/show.ejs"},
+		"two in the established one":   {files: "views/show.ejs views/show.pug", from: "x.js", root: "views", name: "show"},
+		"plain HTML beside a template": {files: "views/show.ejs public/show.html=plain", from: "x.js", name: "show", want: "views/show.ejs"},
+		"HTML with a tag":              {files: "views/show.ejs mails/show.html", from: "x.js", name: "show"},
+		"plain HTML alone":             {files: "public/show.html=plain", from: "x.js", name: "show", want: "public/show.html"},
+		"a page that is a program":     {files: "views/show.jsx public/show.html=plain", from: "x.js", name: "show"},
+		"a program beside a template":  {files: "views/show.tsx mails/show.html", from: "x.js", name: "show"},
+		"a fixture of a test":          {files: "views/show.ejs test/pages/show.ejs", from: "x.js", name: "show", want: "views/show.ejs"},
+		"a route of a test":            {files: "views/show.ejs test/pages/show.ejs", from: "test/x.js", name: "show"},
+		"another application":          {files: "one/views/show.ejs two/views/show.ejs", from: "one/x.js", top: "one", name: "show", want: "one/views/show.ejs"},
 	} {
-		e, _, ok := p.Near(tt.file, ".", tt.name)
+		files := map[string]string{}
+		for _, f := range strings.Fields(tt.files) {
+			file, text, _ := strings.Cut(f, "=")
+			if files[file] = text; text == "" {
+				files[file] = "{{ q }}"
+			}
+		}
+		if tt.top == "" {
+			tt.top = "."
+		}
+		e, _, ok := pagesOf(t, files).Page(PageSearch{From: tt.from, Top: tt.top, Root: tt.root}, tt.name)
 		if ok != (tt.want != "") || e.Span.File != tt.want {
-			t.Errorf("%s from %s: %q", tt.name, tt.file, e.Span.File)
+			t.Errorf("%s: %q", name, e.Span.File)
 		}
 	}
-	if _, _, ok := p.Near("one/web/list.js", "one/web", "show"); ok {
-		t.Error("the search left the folder that limits it")
+}
+
+// TestApplicationOfAFile: the files that declare packages, for the planned languages too.
+func TestApplicationOfAFile(t *testing.T) {
+	p := pagesOf(t, map[string]string{"py/requirements.txt": "", "java/pom.xml": "", "go/go.mod": "", "py/app/x.html": "", "free/x.html": ""})
+	for file, want := range map[string]string{"py/app/web.py": "py", "java/src/main/A.java": "java", "go/cmd/a.go": "go", "free/a.py": ".", "a.py": "."} {
+		if got := p.Application(file); got != want {
+			t.Errorf("%s: %s", file, got)
+		}
 	}
 }
 
@@ -60,8 +89,9 @@ func TestPageTemplateSource(t *testing.T) {
 		"v/base.html": "<html>{{ q }}</html>", "v/part.html": "{{ q|raw }}", "v/other.html": "unused",
 		"v/long.html": long + "<p>{{ q }}</p>\n" + long + "{{ other }}\n",
 	})
-	page, dir, _ := p.Near("app.py", ".", "page.html")
-	parts := p.Source(dir, ".", page, []string{"q"})
+	in := PageSearch{From: "app.py", Top: "."}
+	page, dir, _ := p.Page(in, "page.html")
+	parts := p.Source(in, dir, page, []string{"q"})
 	var files []string
 	for _, e := range parts {
 		files = append(files, e.Span.File)
@@ -72,15 +102,33 @@ func TestPageTemplateSource(t *testing.T) {
 	if !slices.Equal(files, []string{"v/page.html", "v/base.html", "v/part.html"}) {
 		t.Errorf("the page and its parts: %v", files)
 	}
-	page, dir, _ = p.Near("app.py", ".", "long.html")
+	page, dir, _ = p.Page(in, "long.html")
 	for want, names := range map[string][]string{"{{ q }}": {"q"}, "{{ other }}": nil} {
-		parts = p.Source(dir, ".", page, names)
+		parts = p.Source(in, dir, page, names)
 		text := ""
 		for _, e := range parts {
 			text += e.ModelText
 		}
 		if len(text) > 400 || !strings.Contains(text, want) {
 			t.Errorf("a long page with the names %v: %d bytes", names, len(text))
+		}
+	}
+}
+
+// TestPartsOfAPage: a part in the folder of the templates, beside the page, in both, or above.
+func TestPartsOfAPage(t *testing.T) {
+	for files, want := range map[string]string{"v/a/part.tpl": "v/a/part.tpl", "v/part.tpl": "v/part.tpl", "v/part.tpl v/a/part.tpl": "", "w/part.tpl": "w/part.tpl", "w/part.tpl x/part.tpl": ""} {
+		all := map[string]string{"v/a/page.tpl": "{% include 'part.tpl' %}"}
+		for _, f := range strings.Fields(files) {
+			all[f] = "{{ q }}"
+		}
+		p, in, got := pagesOf(t, all), PageSearch{From: "x.py", Top: "."}, ""
+		page, folder, _ := p.Page(in, "a/page")
+		if parts := p.Source(in, folder, page, nil); len(parts) > 1 {
+			got = parts[1].Span.File
+		}
+		if got != want {
+			t.Errorf("%s: %q", files, got)
 		}
 	}
 }
@@ -105,7 +153,7 @@ func TestMaskedComments(t *testing.T) {
 		"<script>\n  // KEEPOUT\n  init();\n</script>\n<p><%- q %></p>", "//- KEEPOUT\np!= q", "<script>var a=1; // KEEPOUT\n</script><%- q %>",
 		"<script>/* KEEPOUT */ go()</script><%- q %>", "{% comment %}KEEPOUT{% endcomment %}{{ q }}", "<% // KEEPOUT %><%- q %>",
 		"<% /* KEEPOUT */ %><%- q %>", "<%doc>KEEPOUT</%doc>${q}", "<%# KEEPOUT %><%- q %>", "{{!-- KEEPOUT --}}{{{q}}}", "{{-- KEEPOUT --}}{!! q !!}", "{# KEEPOUT #}{{ q }}", "{* KEEPOUT *}{$q}",
-		"<%-- KEEPOUT --%><%= q %>", "<#-- KEEPOUT -->${q}", "<% # KEEPOUT %><%= q %>", "{! KEEPOUT !}{q}", "<!-- KEEPOUT --><p>{{ q }}</p>",
+		"<%-- KEEPOUT --%><%= q %>", "<#-- KEEPOUT -->${q}", "<% # KEEPOUT %><%= q %>", "{! KEEPOUT !}{q}", "<% /* KEEPOUT */ if (a) { %>\n<p><%- q %></p>\n<% } /* KEEPOUT */ %>", "<!-- KEEPOUT --><p>{{ q }}</p>",
 		`<a href="https://a.example/">x</a><input accept="image/*"><%- q %><input accept="*/*">`,
 	} {
 		got := maskTemplateComments(text)
@@ -130,12 +178,13 @@ func TestCommentsThatStay(t *testing.T) {
 
 // TestIncludedNames: only a word that includes, or the sign of a partial, makes a name a part.
 func TestIncludedNames(t *testing.T) {
-	for tag, want := range map[string]bool{"<%- include('part') %>": true, "{% extends \"part\" %}": true, "{% include ['part'] %}": true, "{{> part}}": true, "{>\"part\"/}": true, "@include('part')": true,
+	for tag, want := range map[string]bool{"<%- include('part') %>": true, "{% extends \"part\" %}": true, "{% include ['part'] %}": true, "{{> part}}": true, "{{#> part}}": true, "<% include part %>": true, "{>\"part\"/}": true, "@include('part')": true,
 		"{{template \"part\" .}}": true, "<%@ include file=\"part\" %>": true, "include part\n": true, "<%- partial('part') %>": true, "{% from 'part' import x %}": true,
 		"<% if (s === 'part') { %>": false, "<%= t('part') %>": false, "{{ q|default('part') }}": false, "<% important('part') %>": false} {
 		p := pagesOf(t, map[string]string{"v/page.tpl": tag, "v/part.tpl": "x"})
-		page, _ := p.Find("", "page.tpl")
-		if got := len(p.Source("v", ".", page, nil)) == 2; got != want {
+		in := PageSearch{From: "x.js", Top: "."}
+		page, folder, _ := p.Page(in, "page.tpl")
+		if got := len(p.Source(in, folder, page, nil)) == 2; got != want {
 			t.Errorf("%s: %v", tag, got)
 		}
 	}
@@ -159,14 +208,11 @@ func TestIncludedParts(t *testing.T) {
 	}
 	p := pagesOf(t, files)
 	for name, want := range map[string]int{"p.tpl": 2, "many.tpl": 1 + maxIncludedParts} {
-		page, dir, _ := p.Near("v/x.js", ".", name)
-		if got := p.Source(dir, ".", page, nil); len(got) != want {
+		in := PageSearch{From: "v/x.js", Top: "."}
+		page, dir, _ := p.Page(in, name)
+		if got := p.Source(in, dir, page, nil); len(got) != want {
 			t.Errorf("%s: %d parts: %+v", name, len(got), got)
 		}
-	}
-	page, _ := p.Find("", "w/deep/a.tpl")
-	if got := p.Source("w/deep", ".", page, nil); len(got) != 2 {
-		t.Errorf("a part in a folder above: %+v", got)
 	}
 	broken := pagesOf(t, map[string]string{"v/p.tpl": "x", "w/closed/p.tpl": "x"})
 	closed := filepath.Join(broken.texts.Root(), "w", "closed")

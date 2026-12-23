@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -104,8 +105,19 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	name := page
 	engine, views, config := f.renderSettings()
 	// Not established: the source of the page goes with the record.
+	root := ""
+	if len(config) > 0 {
+		root = views // the application of this route has settings
+		if root == "views" {
+			root = path.Join(f.set.packageDir(f.module.file), root) // the default folder
+		}
+	}
+	needsPage := false
 	unknown := func() {
-		shown, cut := f.pageSource(page, call, args.NamedChild(1))
+		shown, cut := f.pageSource(page, root, call, args.NamedChild(1))
+		if needsPage && len(shown) == 0 {
+			return
+		}
 		v := f.eval(args.NamedChild(1))
 		if cut {
 			v.gaps = append(slices.Clone(v.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", call))
@@ -138,6 +150,7 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	case "pug", "jade":
 		pattern = pugOutput
 	default:
+		needsPage = true // an engine without a reader: the page is all that the record has
 		unknown()
 		return
 	}

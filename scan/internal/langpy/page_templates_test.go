@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -85,5 +86,65 @@ func TestPageWithAFolderInItsName(t *testing.T) {
 	}
 	if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
 		t.Error("the record does not say that settings were cut")
+	}
+}
+
+// TestManyFiltersAreNoSettings: filters are found by the name that a page uses, and a limit on
+// the settings says nothing about code that writes its HTML itself.
+func TestManyFiltersAreNoSettings(t *testing.T) {
+	filters := "from markupsafe import Markup\ndef bold(v):\n    return Markup('<b>' + v + '</b>')\n"
+	for i := range maxPageSettings + 5 {
+		filters += fmt.Sprintf("app.jinja_env.filters['f%d'] = str\n", i)
+	}
+	root := t.TempDir()
+	writeSource(t, root, "shop/filters.py", filters+"app.jinja_env.filters['strong'] = bold\n")
+	writeSource(t, root, "shop/web.py", "from flask import Blueprint, render_template, request\nbp = Blueprint('web', __name__)\n@bp.get('/')\ndef index():\n    return render_template('index.html', term=request.args.get('term', ''))\n@bp.get('/own')\ndef own():\n    return '<p>' + decorate(request.args.get('q')) + '</p>'")
+	writeSource(t, root, "shop/templates/index.html", "<p>{{ term|strong }}</p>")
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uses := xssUses(r)
+	if len(uses) != 2 {
+		t.Fatalf("%d records", len(uses))
+	}
+	for _, u := range uses {
+		if slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+			t.Errorf("%s: cut", u.Sink.Text)
+		}
+		if u.Sink.Kind == analysis.TemplateRender && (!strings.Contains(shownText(u, "helper_definition"), "['strong'] = bold") || !strings.Contains(shownText(u, "helper_definition"), "def bold(v)")) {
+			t.Errorf("the filter: %q", shownText(u, "helper_definition"))
+		}
+	}
+}
+
+// TestOwnSettingsAndNames: code that writes its HTML itself has no settings to miss, a decorator
+// can give a filter another name, and each application has pages of its own.
+func TestOwnSettingsAndNames(t *testing.T) {
+	root := t.TempDir()
+	many := strings.Repeat("env = Environment(autoescape=True)\n", maxPageSettings+1)
+	for _, app := range []string{"one", "two"} {
+		writeSource(t, root, app+"/requirements.txt", "flask")
+		writeSource(t, root, app+"/pages/index.html", "<p>{{ term|strong }}</p>")
+		writeSource(t, root, app+"/web.py", "from flask import Blueprint, render_template, request\nbp = Blueprint('web', __name__)\n@bp.get('/')\ndef index():\n    return render_template('index.html', term=request.args.get('term', ''))\n@bp.get('/own')\ndef own():\n    return '<p>' + decorate(request.args.get('q')) + '</p>'")
+	}
+	writeSource(t, root, "one/filters.py", many+"@app.template_filter('strong')\ndef bold(v):\n    return v")
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uses := xssUses(r)
+	if len(uses) != 4 {
+		t.Fatalf("%d records", len(uses))
+	}
+	for _, u := range uses {
+		page := u.Sink.Kind == analysis.TemplateRender
+		if cut := slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }); cut != page {
+			t.Errorf("%s: cut %v", u.Sink.Text, cut)
+		}
+		own := strings.Split(u.Sink.Span.File, "/")[0] + "/pages/index.html"
+		if page && (!strings.Contains(shownText(u, analysis.TemplateSource), "strong") || !strings.Contains(shownText(u, "helper_definition"), "def bold(v)") || !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Span.File == own })) {
+			t.Errorf("%s: %q", own, shownText(u, "helper_definition"))
+		}
 	}
 }

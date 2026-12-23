@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -23,15 +24,18 @@ const (
 	maxPageHelpers      = 12
 )
 
-// pageSetting is a line that sets up templates or their escaping. The helpers that a page uses
-// are found by their name (pageHelpers).
-var pageSetting = regexp.MustCompile(`(?i)view engine|['"]views['"]|autoescape|noEscape|\.engine\(|setViewEngine|setBaseViewsDir|\.configure\(|\.setDefaults\(`)
+// pageSetting is a word of a call that sets up templates or their escaping, and otherSetting
+// one that can do so or belong to something else. The helpers that a page uses are found by
+// their name (pageHelpers).
+var pageSetting = regexp.MustCompile(`(?i)\.set\(\s*['"](?:view engine|views)['"]|autoescape|noEscape|\.engine\(|setViewEngine|setBaseViewsDir`)
+var otherSetting = regexp.MustCompile(`\.configure\(|\.setDefaults\(`)
 
 // pageSource returns the evidence of the page that this render call names, or nothing, and
-// whether a limit cut a setting or a helper of it.
+// whether a limit cut a setting or a helper of it. root is the template folder that the settings
+// of this route give, or "".
 // The call is the binding: it is a call of the response of a known route, and it names a page
 // that exists.
-func (f *flow) pageSource(name string, call, locals *sitter.Node) (out []analysis.Evidence, cut bool) {
+func (f *flow) pageSource(name, root string, call, locals *sitter.Node) (out []analysis.Evidence, cut bool) {
 	if name == "" {
 		return nil, false
 	}
@@ -39,22 +43,21 @@ func (f *flow) pageSource(name string, call, locals *sitter.Node) (out []analysi
 	if s.pages == nil {
 		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
 	}
-	// The settings of the folder and the engine can belong to another application of the
-	// package, so they do not choose the page: its name has to fit one file of the package.
 	dir := s.packageDir(f.module.file)
-	page, ok := s.pages.Find(dir, name)
+	in := parse.PageSearch{From: f.module.file, Top: dir, Root: root}
+	page, folder, ok := s.pages.Page(in, name)
 	if !ok {
 		return nil, false
 	}
 	of := pageScope{dir, parse.TestFile(f.module.file)}
-	folder, names, settings := parse.PageFolder(page.Span.File, name), f.localNames(locals), s.pageSettings(of)
-	out = s.pages.Source(folder, dir, page, names)
+	names, settings := f.localNames(locals), s.pageSettings(of)
+	out = s.pages.Source(in, folder, page, names)
 	// The settings can name a layout that writes values of the page too. It counts in the folder
 	// of this page: another application has a layout of its own.
 	for _, e := range settings.shown {
 		for _, m := range layoutSetting.FindAllStringSubmatch(e.Text, -1) {
-			if layout, ok := s.pages.Find(folder, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
-				out = append(out, s.pages.Source(folder, dir, layout, names)...)
+			if layout, _, ok := s.pages.Page(parse.PageSearch{From: in.From, Top: folder}, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
+				out = append(out, s.pages.Source(in, folder, layout, names)...)
 			}
 		}
 	}
@@ -101,48 +104,44 @@ func (f *flow) localNames(locals *sitter.Node) []string {
 }
 
 // pageSettings returns the code of one package that sets up templates: first each function that
-// replaces the render call, then the calls, in file order.
+// replaces the render call, then the calls, in file order. A limit that leaves out a call that
+// can be about something else cuts nothing.
 func (s *moduleSet) pageSettings(of pageScope) pageSetup {
 	if found, ok := s.pageSetups[of]; ok {
 		return found
 	}
-	var files []string
-	for file, m := range s.modules {
-		if s.inScope(of, file, m) && (pageSetting.Match(m.src) || renderReplaced.Match(m.src)) {
-			files = append(files, file)
-		}
-	}
-	slices.Sort(files)
+	files := slices.DeleteFunc(slices.Sorted(maps.Keys(s.modules)), func(file string) bool { return !s.inScope(of, file, s.modules[file]) })
 	out := pageSetup{}
-	add := func(m *sourceModule, n *sitter.Node) {
-		if len(out.shown) >= maxTemplateSettings || n.EndByte()-n.StartByte() > maxSettingSource {
-			out.cut = true
+	seen := map[analysis.Span]bool{}
+	var add func(m *sourceModule, n *sitter.Node, certain bool)
+	add = func(m *sourceModule, n *sitter.Node, certain bool) {
+		if n == nil || seen[parse.Span(m.file, n)] {
 			return
 		}
-		out.shown = append(out.shown, m.evidence(analysis.TemplateSetting, n))
-	}
-	for _, file := range files {
-		m := s.modules[file]
-		if renderReplaced.Match(m.src) {
-			walkReplacedRender(m, m.tree.RootNode(), func(n *sitter.Node) { add(m, n) })
+		seen[parse.Span(m.file, n)] = true
+		size := n.EndByte() - n.StartByte()
+		if args := n.ChildByFieldName("arguments"); certain && args != nil && size > maxSettingSource {
+			settingEntries(args, 0, func(entry *sitter.Node) { add(m, entry, true) })
+			return
+		}
+		if len(out.shown) < maxTemplateSettings && size <= maxSettingSource {
+			out.shown = append(out.shown, m.evidence(analysis.TemplateSetting, n))
+		} else if certain {
+			out.cut = true
 		}
 	}
 	for _, file := range files {
-		m, end := s.modules[file], uint(0)
-		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-			if fn == nil || args == nil || call.EndByte() <= end {
-				return // a call inside a setting that is shown
+		if m := s.modules[file]; renderReplaced.Match(m.src) {
+			walkReplacedRender(m, m.tree.RootNode(), func(n *sitter.Node) { add(m, n, true) })
+		}
+	}
+	for _, words := range []*regexp.Regexp{pageSetting, otherSetting} {
+		for _, file := range files {
+			m := s.modules[file]
+			for _, at := range words.FindAllIndex(m.src, -1) {
+				add(m, settingAround(m, at[0], at[1]), words == pageSetting)
 			}
-			if prop := fn.ChildByFieldName("property"); prop != nil {
-				fn = prop
-			}
-			// The words of a function inside the call are the settings of its own calls.
-			if at := pageSetting.FindStringIndex("." + string(m.src[fn.StartByte():args.EndByte()])); at != nil && !insideFunction(args, fn.StartByte()+uint(max(at[0]-1, 0))) {
-				add(m, call)
-				end = call.EndByte()
-			}
-		})
+		}
 	}
 	if s.pageSetups == nil {
 		s.pageSetups = map[pageScope]pageSetup{}
@@ -151,15 +150,35 @@ func (s *moduleSet) pageSettings(of pageScope) pageSetup {
 	return out
 }
 
-// insideFunction reports a position in a function that a call gets as an argument.
-func insideFunction(args *sitter.Node, at uint) bool {
-	for i := uint(0); i < args.NamedChildCount(); i++ {
-		a := args.NamedChild(i)
-		if a.StartByte() <= at && at < a.EndByte() {
-			return a.ChildByFieldName("body") != nil
+// settingAround is the whole call around a word, inside the function that the word stands in.
+func settingAround(m *sourceModule, start, end int) (call *sitter.Node) {
+	for n := m.tree.RootNode().NamedDescendantForByteRange(uint(start), uint(end)); n != nil && n.ChildByFieldName("body") == nil; n = n.Parent() {
+		switch n.Kind() {
+		case "comment":
+			return nil
+		case "call_expression":
+			call = n
 		}
 	}
-	return false
+	return call
+}
+
+// settingEntries gives the entries of the options of a call that is too long to show whole. The
+// functions deeper in the options are helpers, which are found by name (pageHelpers).
+func settingEntries(options *sitter.Node, depth int, add func(*sitter.Node)) {
+	for i := uint(0); options != nil && i < options.NamedChildCount(); i++ {
+		n := options.NamedChild(i)
+		value := n
+		if v := n.ChildByFieldName("value"); v != nil {
+			value = v
+		}
+		switch {
+		case value.Kind() == "object":
+			settingEntries(value, depth+1, add)
+		case value.ChildByFieldName("body") == nil || depth < 2:
+			add(n)
+		}
+	}
 }
 
 // renderReplaced finds a file that can give the response a render function of its own.

@@ -43,12 +43,19 @@ Stored values (step 3), other template defects such as a template built from req
 3. **What is asked.** An XSS record with the blocker, when the request shows the code that writes the value, the source of the value is established, and the
    response is known to be a page. For an operation that only names
    a template (`analysis.TemplateRender`) that is the source of the template; without it the record stays held back. Every other blocker still holds.
-4. **The right page or none.** The whole name counts, by the end of the path. In JavaScript it has to fit exactly one file of the package, because a
-   package can have several applications. Python searches from the folder of the code upwards, and two files in the nearest folder give none. A
-   name in a page is a part of it only after a word that includes, or after the sign of a partial. A layout counts only in the folder of the page.
+4. **The right page or none**, by one rule for every language (`parse.PageTemplates.Page`):
+   - When the reader tied a template folder to the route, the file with exactly this name in it.
+   - Else all files of the application whose path ends with the name are candidates. The application is the nearest folder above that declares its packages.
+   - A candidate that lies deeper in a folder with the name of another candidate's template folder is left out, because its name there is longer:
+     beside `views/index`, the file `views/users/index` is `users/index`. So are files of tests, and plain HTML beside a template.
+   - One candidate has to remain. A page that is a program (`.jsx`, `.tsx`) counts as a candidate and is never shown.
+
+   A name in a page is a part of it only after a word that includes, or after the sign of a partial. It is searched in the folder of the templates and
+   beside the page, then by the same rule. A layout counts only in the folder of the page.
 5. **Settings are evidence, never a fact.** They can belong to another application, so they do not choose the page and the scanner concludes nothing
    from them. The setup lines, and code that replaces the render call of a response, are shown to the model. What a test sets up is not shown,
-   unless the route is in such a folder itself. When a limit cuts settings or helpers, the record stays held back.
+   unless the route is in such a folder itself. When a limit cuts a call about engines, folders or escaping, or a helper that the page uses, the record
+   stays held back. Filters and helpers are shown when the page uses their name; the others count for nothing.
 6. **When it is Confirmed.** All of these: the family question says vulnerable; `resolve_render_output` says `written_raw` or
    `escaped_not_enough`; none of the shown parts of the template, its settings and its helpers was left out of the request for its size; the place of the output is known; and the answer about the paths
    says that one is unprotected. An answer `unknown` about encoding or a sanitizer does not contradict this; the opposite answer does. With
@@ -65,7 +72,7 @@ Stored values (step 3), other template defects such as a template built from req
 
 1. The XSS record with the protection `unknown`; `parse.AssembleXSSClaims` then adds the blocker.
 2. For an operation that names a template: the sink kind `analysis.TemplateRender`, `render_binding` evidence, the evidence of
-   `parse.PageTemplates` (`Near`, then `Source`), and the setup lines as `analysis.TemplateSetting`.
+   `parse.PageTemplates` (`Page`, then `Source`), and the setup lines as `analysis.TemplateSetting`.
 
 ## 2. Goals, fixed before the first measurement of a test set
 
@@ -99,7 +106,7 @@ All runs on 2026-12-22 with `gemini-decision-1`.
 | **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
 
 The table shows the final build. The second set decided on an earlier build, with 7 of 23 and 1 of 29. Changes came after it was opened: two corrections that a scan of the
-samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 and 2. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
+samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 to 3. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
 by the wording that gives 7 of 23. So the second set no longer proves the final build; no set that the author had not seen does. No weak place was Protected.
 
 **The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the

@@ -9,8 +9,9 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pageSetting is a statement that sets up templates or their escaping.
-var pageSetting = regexp.MustCompile(`autoescape|jinja_env\b|jinja_options\b|default_filters|template_filter`)
+// pageSetting is a statement that sets up templates or their escaping. The filters that a page
+// uses are found by their name (pageHelpers).
+var pageSetting = regexp.MustCompile(`autoescape|jinja_options\b|default_filters`)
 
 const maxPageSettings, maxPageHelpers = 12, 12
 
@@ -18,7 +19,9 @@ const maxPageSettings, maxPageHelpers = 12, 12
 // not known to the reader, for the decision step (judge/render_output.go).
 func (f *pythonFlow) pageSource(n *sitter.Node, name string) []analysis.Evidence {
 	s := f.set
-	page, dir, ok := s.pageFinder().Near(f.module.file, ".", name)
+	pages := s.pageFinder()
+	in := parse.PageSearch{From: f.module.file, Top: pages.Application(f.module.file)}
+	page, folder, ok := pages.Page(in, name)
 	if !ok {
 		return nil
 	}
@@ -29,7 +32,7 @@ func (f *pythonFlow) pageSource(n *sitter.Node, name string) []analysis.Evidence
 			names = append(names, pyText(f.module, a.ChildByFieldName("name")))
 		}
 	}
-	return s.pages.Source(dir, ".", page, names)
+	return pages.Source(in, folder, page, names)
 }
 
 // pageSetup is what sets up the pages of a project. What a test sets up says nothing about the
@@ -91,10 +94,13 @@ func (p *pageSetup) pageHelpers(page []analysis.Evidence) (out []analysis.Eviden
 	for _, name := range parse.NamesUsed(page) {
 		if defs := p.helpers[name]; len(defs) != 1 {
 			continue
-		} else if len(out) == maxPageHelpers {
+		} else if len(out) >= maxPageHelpers {
 			return out, true
 		} else {
 			out = append(out, defs[0].module.evidence("helper_definition", defs[0].node))
+			if code := p.helpers[defs[0].of]; len(code) == 1 && defs[0].of != name {
+				out = append(out, code[0].module.evidence("helper_definition", code[0].node))
+			}
 		}
 	}
 	return out, false
@@ -104,7 +110,12 @@ func (p *pageSetup) pageHelpers(page []analysis.Evidence) (out []analysis.Eviden
 type helperDefinition struct {
 	module *pythonModule
 	node   *sitter.Node
+	of     string // the function that an entry of the filters names
 }
+
+// helperName is the name that a decorator gives, and helperEntry the one of an entry.
+var helperName = regexp.MustCompile(`^@[\w.]*(?:filter|global|tag)\(\s*(?:name\s*=\s*)?['"](\w+)['"]`)
+var helperEntry = regexp.MustCompile(`\.(?:filters|globals)\[['"](\w+)['"]\]$`)
 
 // helperIndex lists the filters and tags of the project by name.
 func (s *pythonSet) helperIndex(tests bool) map[string][]helperDefinition {
@@ -114,14 +125,24 @@ func (s *pythonSet) helperIndex(tests bool) map[string][]helperDefinition {
 			continue
 		}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			if n.Kind() == "assignment" {
+				// env.filters['name'] = function
+				if given := helperEntry.FindStringSubmatch(pyText(m, pyField(n, "left"))); given != nil {
+					out[given[1]] = append(out[given[1]], helperDefinition{m, n, pyText(m, pyField(n, "right"))})
+				}
+				return
+			}
 			if n.Kind() != "function_definition" {
 				return
 			}
 			name := pyText(m, pyField(n, "name"))
 			if p := n.Parent(); p != nil && p.Kind() == "decorated_definition" {
 				n = p
+				if given := helperName.FindStringSubmatch(pyText(m, p)); given != nil && given[1] != name {
+					out[given[1]] = append(out[given[1]], helperDefinition{module: m, node: n})
+				}
 			}
-			out[name] = append(out[name], helperDefinition{m, n})
+			out[name] = append(out[name], helperDefinition{module: m, node: n})
 		})
 	}
 	return out

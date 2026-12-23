@@ -22,6 +22,8 @@ type PageTemplates struct {
 	files  []string
 	listed bool
 	found  map[[2]string][]string // the files of a folder and a name
+	// declares has the folders that declare the packages of an application.
+	declares map[string]bool
 }
 
 // NewPageTemplates returns a finder over the files that texts can read.
@@ -42,7 +44,7 @@ func (p *PageTemplates) list() []string {
 	if p.listed {
 		return p.files
 	}
-	p.listed = true
+	p.listed, p.declares = true, map[string]bool{}
 	p.inputs.Limit("directory_inventory_unrecorded")
 	root, seen := p.texts.Root(), 0
 	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
@@ -58,11 +60,16 @@ func (p *PageTemplates) list() []string {
 		if seen++; seen > maxPageFiles {
 			return fs.ErrInvalid
 		}
-		if language, code := lang.Detect(file); !d.Type().IsRegular() || code && language != lang.PHP || notPages[strings.ToLower(filepath.Ext(file))] {
-			return nil
+		rel, err := filepath.Rel(root, file)
+		if err != nil {
+			return err
 		}
-		if rel, err := filepath.Rel(root, file); err == nil {
-			p.files = append(p.files, filepath.ToSlash(rel))
+		rel = filepath.ToSlash(rel)
+		if slices.Contains(packageFiles, d.Name()) {
+			p.declares[path.Dir(rel)] = true
+		}
+		if language, code := lang.Detect(file); d.Type().IsRegular() && (!code || language == lang.PHP || pageProgram(rel)) && !notPages[strings.ToLower(filepath.Ext(file))] {
+			p.files = append(p.files, rel)
 		}
 		return nil
 	})
@@ -81,34 +88,102 @@ var notPages = func() map[string]bool {
 	return out
 }()
 
-// Near returns the template that name means for the code of file, and the folder that holds
-// both: the nearest folder above the file, up to top, with a template of that name. Two
-// applications of one repository can each have a page of the same name.
-func (p *PageTemplates) Near(file, top, name string) (analysis.Evidence, string, bool) {
-	for dir := path.Dir(file); ; dir = path.Dir(dir) {
-		if len(p.match(dir, name)) > 0 {
-			e, ok := p.Find(dir, name)
-			return e, dir, ok
-		}
-		if dir == top || dir == "." || dir == "/" {
-			return analysis.Evidence{}, "", false
-		}
-	}
+// PageSearch says where the page of a render call can be.
+type PageSearch struct {
+	// From is the file of the call. Files of tests count only when it is one.
+	From string
+	// Top is the folder of the application, "." when no such folder is known.
+	Top string
+	// Root is the template folder that the reader tied to this route, if it did.
+	Root string
 }
 
-// Find returns the one template under dir that name can mean: the file at the end of whose
-// path the name stands, with or without its extension. Two such files give nothing, because
-// the source of the wrong page would answer the question about this one.
-func (p *PageTemplates) Find(dir, name string) (analysis.Evidence, bool) {
-	found := p.match(dir, name)
-	if len(found) != 1 {
-		return analysis.Evidence{}, false
-	}
-	return p.texts.ReadBounded(found[0], maxPageTemplate)
-}
-
-func (p *PageTemplates) match(dir, name string) (found []string) {
+// Page returns the one file that name means, and the template folder in which it has that name.
+// The rule is the same for every language, and it shows no page rather than a wrong one:
+//
+//   - With an established Root, the file of that name in it, and no other.
+//   - Else every file of the application counts whose path ends with the name. A file that lies
+//     deeper in a folder with the name of another one's template folder has a longer name there
+//     (views/index and views/users/index: the second is users/index), so it is left out. Plain
+//     HTML without a sign of an engine is left out beside a template. One file has to remain.
+func (p *PageTemplates) Page(in PageSearch, name string) (analysis.Evidence, string, bool) {
 	name = strings.TrimPrefix(path.Clean("/"+name), "/")
+	if in.Root != "" {
+		in.Root = path.Clean(in.Root)
+		if exact := p.exact(in.Root, name); len(exact) > 0 {
+			return p.only(exact, name)
+		}
+	}
+	var found []string
+	for _, file := range p.match(in.Top, name) {
+		if TestFile(in.From) || !TestFile(file) {
+			found = append(found, file)
+		}
+	}
+	return p.only(shortest(found, name), name)
+}
+
+// exact lists the files that have this name in one folder.
+func (p *PageTemplates) exact(folder, name string) (out []string) {
+	for _, file := range p.match(folder, name) {
+		if PageFolder(file, name) == folder {
+			out = append(out, file)
+		}
+	}
+	return out
+}
+
+func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, string, bool) {
+	if len(files) > 1 {
+		files = slices.DeleteFunc(slices.Clone(files), func(file string) bool {
+			ext := strings.ToLower(path.Ext(file))
+			e, ok := p.texts.ReadBounded(file, maxPageTemplate)
+			return (ext == ".html" || ext == ".htm") && ok && !possibleCode.MatchString(e.Text)
+		})
+	}
+	if len(files) != 1 || pageProgram(files[0]) {
+		return analysis.Evidence{}, "", false
+	}
+	e, ok := p.texts.ReadBounded(files[0], maxPageTemplate)
+	return e, PageFolder(files[0], name), ok
+}
+
+// shortest leaves out each file that has a longer name in the template folder of another one.
+func shortest(files []string, name string) []string {
+	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
+		above := strings.Split(path.Dir(PageFolder(file, name)), "/")
+		return slices.ContainsFunc(files, func(other string) bool {
+			root := path.Base(PageFolder(other, name))
+			return other != file && root != "." && slices.Contains(above, root)
+		})
+	})
+}
+
+// pageProgram reports a page that is a program. It is never shown, and it keeps another file of
+// its name from being taken for it.
+func pageProgram(file string) bool {
+	ext := strings.ToLower(path.Ext(file))
+	return ext == ".jsx" || ext == ".tsx"
+}
+
+// Application returns the folder of the application that a file belongs to: the nearest one above
+// it that declares its packages, or "." when none does.
+func (p *PageTemplates) Application(file string) string {
+	p.list()
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		if p.declares[dir] || dir == "." || dir == "/" {
+			return dir
+		}
+	}
+}
+
+// packageFiles declare the packages of an application, for the languages of today and for Java
+// and Go.
+var packageFiles = strings.Fields("package.json requirements.txt pyproject.toml setup.py setup.cfg Pipfile manage.py composer.json pom.xml build.gradle build.gradle.kts go.mod")
+
+// match lists the files under dir at the end of whose path the name stands, with or without the
+// extension.
+func (p *PageTemplates) match(dir, name string) (found []string) {
 	key := [2]string{dir, name}
 	if known, ok := p.found[key]; ok || name == "" {
 		return known
@@ -136,7 +211,7 @@ func named(file, name string) bool { return file == name || strings.HasSuffix(fi
 // the name after a word that includes, or after the sign of a partial. Any other word in quotes
 // is a value.
 var templateTag = regexp.MustCompile(`(?s)<%.*?%>|\{\{.*?\}\}|\{%.*?%\}|\{[>+<][^{}]*\}|(?m)^[ \t]*(?:include|extends)\b[^\n]*|@\w+\([^)\n]*\)`)
-var includedName = regexp.MustCompile(`\b(?:include(?:_once|If|When)?|extends?|import|from|partial|render|layout|embed|component|template|insert)(?:\s+(?:file|page|src|name)\s*=)?[\s(\[]*['"]([\w./-]+)['"]|(?:^\{\{?\{?~?[>+<]\s*['"]?|^\s*(?:include|extends)\s+)([\w./-]+)`)
+var includedName = regexp.MustCompile(`\b(?:include(?:_once|If|When)?|extends?|import|from|partial|render|layout|embed|component|template|insert)(?:\s+(?:file|page|src|name)\s*=)?[\s(\[]*['"]([\w./-]+)['"]|(?:^\{\{?\{?~?#?[>+<]\s*['"]?|^\s*(?:include|extends)\s+|^<%[-_]?\s*include\s+)([\w./-]+)`)
 
 // PageFolder is the folder in which name names this file: the folder of the pages.
 func PageFolder(file, name string) string {
@@ -150,14 +225,16 @@ func PageFolder(file, name string) string {
 }
 
 // Source returns the source of a template, and of the templates that it includes or extends, as
-// evidence. They are searched from the folder dir up to top, as Near does. names are the names under which the page gets request values: only the
-// parts around them are shown of a long template. Comments are masked for the model.
-func (p *PageTemplates) Source(dir, top string, page analysis.Evidence, names []string) []analysis.Evidence {
+// evidence. folder is the template folder of the page: a part has its name there, or beside the file
+// that names it, or it is searched like a page. names are the names under which the page gets
+// request values: only the parts around them are shown of a long template. Comments are masked
+// for the model.
+func (p *PageTemplates) Source(in PageSearch, folder string, page analysis.Evidence, names []string) []analysis.Evidence {
 	out := excerpts(page, names)
 	seen := []string{page.Span.File}
 	for _, tag := range templateTag.FindAllString(maskTemplateComments(page.Text), -1) {
 		for _, m := range includedName.FindAllStringSubmatch(tag, -1) {
-			part, _, ok := p.Near(dir+"/-", top, m[1]+m[2])
+			part, ok := p.part(in, folder, path.Dir(page.Span.File), m[1]+m[2])
 			if !ok || slices.Contains(seen, part.Span.File) || len(seen) > maxIncludedParts {
 				continue
 			}
@@ -166,6 +243,23 @@ func (p *PageTemplates) Source(dir, top string, page analysis.Evidence, names []
 		}
 	}
 	return out
+}
+
+// part finds a template that another one names: in the template folder, or beside the other one.
+// Engines differ in this, so a file in each of the two places gives none.
+func (p *PageTemplates) part(in PageSearch, folder, beside, name string) (analysis.Evidence, bool) {
+	name = strings.TrimPrefix(path.Clean("/"+name), "/")
+	files := p.exact(folder, name)
+	if beside != folder {
+		files = append(slices.Clone(files), p.exact(beside, name)...)
+	}
+	if len(files) == 0 {
+		in.Root = ""
+		e, _, ok := p.Page(in, name)
+		return e, ok
+	}
+	e, _, ok := p.only(files, name)
+	return e, ok
 }
 
 // valueTag is an output or a call inside a page that templateTag does not cover: #{x}, !{x} and
@@ -251,7 +345,7 @@ func hasWord(text, word string) bool {
 }
 
 // templateComment is a comment that an engine drops, and pageComment one of the page itself.
-var templateComment = regexp.MustCompile(`(?s)<%\s*#.*?%>|<%--.*?--%>|<#--.*?-->|<%\s*/\*.*?\*/\s*%>|<%\s*//[^\n]*?%>|<%doc>.*?</%doc>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{%-?\s*comment\b.*?%\}.*?\{%-?\s*endcomment\s*-?%\}|\{#.*?#\}|\{\*.*?\*\}|\{!.*?!\}`)
+var templateComment = regexp.MustCompile(`(?s)<%\s*#.*?%>|<%--.*?--%>|<#--.*?-->|<%\s*/\*(?:[^*]|\*+[^*/])*\*+/\s*%>|<%\s*//[^\n]*?%>|<%doc>.*?</%doc>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{%-?\s*comment\b.*?%\}.*?\{%-?\s*endcomment\s*-?%\}|\{#.*?#\}|\{\*.*?\*\}|\{!.*?!\}`)
 var pageComment = regexp.MustCompile(`(?s)<!--.*?-->|(?:^|[\s;{}(),>])/\*.*?\*/|(?m)(?:^|[ \t;{})>])//[^\n]*`)
 
 // possibleCode is a sign that text can hold an output of an engine, or a script that runs.

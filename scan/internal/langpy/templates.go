@@ -104,12 +104,19 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		}
 		helpers, cut := setup.pageHelpers(shown)
 		u.Context = append(append(u.Context, helpers...), f.passedImports(u.Dependencies)...)
-		if cut || setup.cut {
+		// The code that writes HTML itself has no template settings that could be missing.
+		if cut || setup.cut && writesTemplate(sink, extra) {
 			u.Gaps = append(u.Gaps, analysis.Gap{Kind: analysis.PageSetupCut, Detail: "the page has more settings or helpers than a request shows", At: sink.Span})
 		}
 	}
 	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)
+}
+
+// writesTemplate reports an output of a template: a call that names one, or a line in one.
+func writesTemplate(sink analysis.Evidence, extra []analysis.Evidence) bool {
+	return sink.Kind == analysis.TemplateRender || filepath.Ext(sink.Span.File) != ".py" ||
+		slices.ContainsFunc(extra, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource })
 }
 
 // pyValueLimit is a limit on the way of a value: a part of it that was not read.

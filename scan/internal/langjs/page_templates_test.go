@@ -101,6 +101,56 @@ func TestPageNameFitsOneFile(t *testing.T) {
 	}
 }
 
+// TestPageOfTheSettingsOfTheRoute: the folder that the settings of the route itself give decides,
+// as it does for a page that the scanner reads.
+func TestPageOfTheSettingsOfTheRoute(t *testing.T) {
+	app := "const express=require('express');const app=express();app.engine('tpl',require('some-engine')());app.set('view engine','tpl');app.set('views','./views');app.use('/x',require('./r'));"
+	uses := pageUses(t, map[string]string{"app.js": app, "r.js": pageRoute, "views/found.tpl": "{{q}}", "mails/found.tpl": "{{{q}}}"})
+	if len(uses) != 1 || !strings.HasPrefix(shown(uses[0], analysis.TemplateSource), "views/found.tpl") {
+		t.Errorf("%d records, page %q", len(uses), shown(uses[0], analysis.TemplateSource))
+	}
+}
+
+// TestDefaultPageFolder: an application without a setting for the folder has it beside its package file.
+func TestDefaultPageFolder(t *testing.T) {
+	app := "const express=require('express');const app=express();app.set('view engine','tpl');app.use('/x',require('./r'));app.listen(1);"
+	uses := pageUses(t, map[string]string{"shop/package.json": "{}", "shop/app.js": app, "shop/r.js": pageRoute, "shop/views/found.tpl": "{{q}}", "shop/mails/found.tpl": "{{{q}}}"})
+	if len(uses) != 1 || !strings.HasPrefix(shown(uses[0], analysis.TemplateSource), "shop/views/found.tpl") {
+		t.Errorf("%d records, page %q", len(uses), shown(uses[0], analysis.TemplateSource))
+	}
+}
+
+// TestNoRecordWithoutThePage: an engine without a reader gives a record only with its page.
+func TestNoRecordWithoutThePage(t *testing.T) {
+	uses := pageUses(t, map[string]string{"app.js": "const express=require('express');const app=express();app.get('/s',(req,res)=>{ res.render('found.html',{q:req.query.q}) });", "views/found.html": "{{q}}", "mails/found.html": "{{q|raw}}"})
+	if len(uses) != 0 {
+		t.Errorf("%+v", uses)
+	}
+}
+
+// TestSettingsInsideWrappers: a function around the settings, and words that mean something
+// else, neither hide a setting nor cut one.
+func TestSettingsInsideWrappers(t *testing.T) {
+	filler := strings.Repeat("console.log('x');", 400)
+	setup := "const express=require('express');const app=express();app.engine('tpl',require('some-engine')({noEscape:true}));app.use('/x',require('./r'));app.listen(1);"
+	for name, text := range map[string]string{
+		"called function": "(async()=>{" + setup + filler + "})();",
+		"callback":        "start(()=>{" + setup + filler + "});",
+		"long options":    strings.Replace(setup, "{noEscape:true}", "{noEscape:true,mark(v){return v},helpers:{a(){"+filler+"}}}", 1),
+		"other words":     setup + strings.Repeat("db('posts').increment('views',1);", 20) + "start(/* the autoescape of old */1);chart.configure({a:'" + strings.Repeat("a", maxSettingSource) + "'});",
+	} {
+		uses := pageUses(t, map[string]string{"app.js": text, "r.js": pageRoute, "views/found.tpl": "{{q}}"})
+		if len(uses) == 0 {
+			t.Errorf("%s: no record", name)
+			continue
+		}
+		u := uses[0]
+		if got := shown(u, analysis.TemplateSetting); !strings.Contains(got, "noEscape:true") || strings.Contains(got, "increment") || strings.Contains(got, "old") || name == "long options" && !strings.Contains(got, "mark(v)") || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+			t.Errorf("%s: %.200q %+v", name, got, u.Gaps)
+		}
+	}
+}
+
 // TestPageNearTheRoute: the file near the route is no better guess than the other one.
 func TestPageNearTheRoute(t *testing.T) {
 	uses := pageUses(t, map[string]string{"app.js": "const express=require('express');function create(){const app=express();app.use('/x',require('./src/r'));return app}create().listen(1);",
@@ -134,11 +184,11 @@ func TestPageSetupOfTestsAndLimits(t *testing.T) {
 	if cut(u) {
 		t.Error("nothing was cut")
 	}
-	files["many.js"] = strings.Repeat("require('some-engine').configure('x',{});", maxTemplateSettings)
+	files["many.js"] = strings.Repeat("require('some-engine').configure('x',{autoescape:true});", maxTemplateSettings)
 	if !cut(pageUses(t, files)[0]) {
 		t.Error("too many settings")
 	}
-	files["many.js"] = "require('some-engine').configure('x',{ a:'" + strings.Repeat("a", maxSettingSource) + "' });"
+	files["many.js"] = "require('some-engine').configure('x',{ autoescape:true, a:'" + strings.Repeat("a", maxSettingSource) + "' });"
 	if !cut(pageUses(t, files)[0]) {
 		t.Error("a long setting")
 	}
@@ -198,7 +248,11 @@ func TestPageOfAnUnreadEngine(t *testing.T) {
 	if got := shown(pageUses(t, files)[0], "helper_definition"); strings.Contains(got, "loud") {
 		t.Errorf("one of two helpers of the name is shown: %s", got)
 	}
-	files["views/old/found.tpl"] = "{{q}}"
+	files["views/old/found.tpl"] = "{{q}}" // its name is old/found
+	if got := shown(pageUses(t, files)[0], analysis.TemplateSource); !strings.Contains(got, "views/found.tpl") || strings.Contains(got, "old") {
+		t.Errorf("a longer name in the same folder: %s", got)
+	}
+	files["mails/found.tpl"], files["app.js"] = "{{q}}", strings.ReplaceAll(files["app.js"], "app.set('view engine','tpl');", "")
 	if got := shown(pageUses(t, files)[0], analysis.TemplateSource); got != "" {
 		t.Errorf("one of two pages of the name is shown: %s", got)
 	}

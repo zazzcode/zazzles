@@ -42,8 +42,9 @@ Unresolved template expressions and configured file origins stay Review.
 When the scanner cannot read what a page does with a value, it adds the page to the request: the one template file that the call names,
 the templates that it includes, the project helpers that it uses and the lines that set up its engine. The decision model is then asked what
 happens to the value. The finding is a Confirmed vulnerability only when the shown code writes the value raw or escapes it in a way that is
-not enough at that place. Every other answer stays Review, and nothing is Protected this way. A page that is not found, or a name that
-fits two files, is not sent.
+not enough at that place. Every other answer stays Review, and nothing is Protected this way. A finding is not sent when
+its page is not found, when the name fits several files and no template folder of the route decides, or when the page has more engine settings or
+helpers than a request shows.
 
 For Express, the scanner itself reads a page only with the settings that it can tie to the route. Settings that another file makes are
 shown to the decision model. They never choose the page and never decide whether it is safe.

@@ -13,7 +13,7 @@ The rules are in the handoff. This card shows the commands. Run them from the ta
 - `DIR` is private (mode `0700`). It keeps the operation's lines while their file is unchanged, the protective lines
   you record, and copies of the files named at `start`, under content digests that no scanner reads. `.env`, key and
   certificate files are never copied.
-- Never edit or delete a file in `DIR`. A damaged log stops every command: ask in the PR's [overview](behavior.md#start-with-the-overview).
+- Never edit or delete a file in `DIR`. A damaged log stops every command: treat it like a [missing one](sources.md#limit-attempts-and-report-to-the-owner).
 
 ## Requests
 
@@ -111,10 +111,10 @@ A pinning test that fails is logged by `check`, which reopens the outcome:
 - **Wrong `continues`.** Undo it with `corrects`, `different` and a reason; the new item keeps the failed attempts.
 - **Moved or restored log.** A log used from another directory is refused until `review move DIR REQUEST.json` with
   `reason` and `by` records the old and new place. While the recorded place still holds the log, the other directory
-  is a copy: commands and `move` are refused there; use the original, or move a damaged one away after asking the
-  owner. Restore one copy only and delete the others: two moved copies, or an original that returns, count apart.
+  is a copy: commands and `move` are refused there; use the original, or move a damaged one away once the
+  owner agreed. Restore one copy only and delete the others: two moved copies, or an original that returns, count apart.
 - **Lost log.** The owner may answer the lost-log question once with `scope: "log"` and the `packet` of the scan
   asked about: `leave` covers that scan's results, `more_attempts` also later findings, never a scan to be left. A
   new answer for that scan replaces it. Other questions need an answer per item, or one sentence naming several.
-- **The old log turns up.** Keep both, ask the owner and continue the older one, with `review move` if its place
-  changed and the newer log's ID in the reason. Never merge their lines.
+- **The old log turns up.** Keep both, stop the Code Scan work and ask in the [overview](behavior.md#start-with-the-overview).
+  With the owner's yes, continue the older one, with `review move` if it moved and the newer log's ID in the reason. Never merge their lines.

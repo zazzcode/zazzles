@@ -435,8 +435,8 @@ creates it once per application and gives every agent the same directory.
 - At the end of every unattended run the lead writes `review report`, also
   when nothing is waiting. Its open items and questions also stand in full in the
   [overview](behavior.md#start-with-the-overview) of the last draft.
-- When a log existed and is missing, stop the Code Scan work, put the
-  question in the overview and continue other work. Never start a new one as
+- When a log is damaged, or existed and is missing, stop the Code Scan work,
+  put the question in the overview and continue other work. Never start a new one as
   `first_log` then.
 
 ## Follow a caller through an edit

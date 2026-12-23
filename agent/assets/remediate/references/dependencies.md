@@ -156,7 +156,8 @@ Unless stricter project instructions apply, override rows and sets and the
 removal of a dependency that nothing in code, scripts, configuration or CI
 references apply without an owner decision. A trial and review still check
 each; an override's trial exercises the dependents' callers and recaptures, as
-the Sets bullet says. Escalate only the size of a refactor (`major` rows and
+the Sets bullet says. Only the size of a refactor is a question for the owner,
+in the PR's [overview](behavior.md#start-with-the-overview) (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
 specifics stay in the [manager's card](ecosystems/index.md), such as the
 [Yarn steps](ecosystems/yarn.md#apply-and-verify-yarn-work).

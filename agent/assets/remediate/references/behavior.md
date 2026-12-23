@@ -147,15 +147,23 @@ Put this near the top, after one or two sentences on what the draft does:
 - "Not fixed" also holds everything that is undecided, was not checked or waits
   for an approval. If nothing is open, write "Nothing known is open" and what was
   checked, with the date.
+- An advisory with an open [required follow-up](#required-follow-up) is not fixed,
+  even when Audit no longer lists it.
+- A Code Scan item is fixed only when it is `repaired` and a verifier accepted it.
+  List every other item as not fixed, with its state: repaired but not yet verified,
+  a question for the owner, or already safe, with the proof.
+- A draft that is not meant to fix a finding, such as the prepared text or the tests,
+  says so in one sentence instead of the tables.
 - Below the tables, each in full and only if there is one:
   [required follow-ups](#required-follow-up); questions for the owner, each with the
   possible answers and what you did meanwhile; packages that could not be checked;
   other things that the team must know.
 
-In a run with several drafts, each one covers its own part. The last draft covers
-the whole run and links the others. Update both when a result changes. If the run
-ends without a draft, open an issue with the same overview, if you are allowed to.
-Otherwise make it your final message.
+In a run with several drafts, each one covers its own part and links the last one.
+The last draft covers the whole run, always with the tables, and links the others.
+Update both when a result changes, as far as your permission to publish allows. If
+the run ends without a draft, open an issue with the same overview, if you are
+allowed to. Otherwise make it your final message.
 
 ### Then the details
 

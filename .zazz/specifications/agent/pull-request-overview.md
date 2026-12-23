@@ -18,8 +18,11 @@ what is fixed, what is not and why. This deliverable changes the installed `reme
 - What the team must know stands in full in the pull request, never only in a report.
 - The overview has a table "Fixed" and a table "Not fixed, and why", then required follow-ups, questions, packages that
   could not be checked and other things to know, each only if there is one.
-- In a run with several drafts, each covers its own part and the last one covers the whole run. A run without a draft
-  opens an issue with the overview when that is allowed.
+- An advisory with an open required follow-up is not fixed. A Code Scan item is fixed only when a verifier accepted the
+  repair; every other item stands under "Not fixed" with its state.
+- A draft that is not meant to fix a finding says so in one sentence. The last draft always has the tables.
+- In a run with several drafts, each covers its own part and links the last one, which covers the whole run. A run without
+  a draft opens an issue with the overview when that is allowed.
 - Permissions stay as they are. The pull request holds no secrets, private data or working attacks.
 
 ## 4. Decisions
@@ -36,7 +39,8 @@ paths there; the draft states the decision and its reasons.
 
 1. Both installed copies hold the overview, the rule not to wait, the rule for several drafts and the rule for a run
    without a draft. `TestInstallPullRequestOverview`.
-2. Every card that sends a fact or a question to the team leads to the overview. `TestInstallPullRequestOverview`.
+2. Every card that sends a fact or a question to the team leads to the overview, and the seeded standards name the pull
+   request. `TestInstallPullRequestOverview`, `TestStandardsNamePullRequest`.
 3. The required follow-ups stand in full in the pull request. `TestInstallPullRequestOverview`.
 4. The user guide says how each draft starts. `TestGuideNamesPullRequestOverview`.
 

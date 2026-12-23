@@ -9,30 +9,55 @@ parentheses. Runs of 2026-12-22.
 
 ## Vulnerabilities detected (false positives)
 
-**Key:** `Detected vulnerabilities` (`False positives`). For example, `21 (8)` is 21 detected and 8 false positives.
+**Key:** `Detected vulnerabilities` (`False positives`). For example, `21 (5)` is 21 detected and 5 false positives.
 
 | Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
-| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
-| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 18 (34) | 20 (33) | 11 (21) | 10 (34) | 12 (14) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
+| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 61 (31) | 66 (36) | 39 (41) | 42 (29) | 48 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython-2026-12-22), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
-The scanners are tuned with more free rules and stronger settings. CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
+The scanners are tuned for a balance: more free rules and stronger settings, without test files and without the rules that are mostly wrong on these
+applications ([how they were chosen](#how-the-rules-were-balanced)). CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
 default setup with its extended set of queries, which finds more than the set that GitHub turns on first. The Code Scan
 column is empty until it is run on these applications again. [Its earlier results](#earlier-runs-with-code-scan) are below.
 
 **Detected** counts known vulnerabilities, and **false positives** counts places in the code, so the two numbers do not add up to a scanner's
 results. For BenchmarkPython both count test cases.
 
+### How the rules were balanced
+
+With every free rule switched on, the scanners detected a little more and reported far more that was false. Two things were changed, the same for every scanner:
+
+1. **Test files are left out.** They hold made-up passwords and other values that no attacker can use. No detection is lost.
+2. **A rule is switched off when it is mostly wrong:** false at three places or more, and at more than twice as many places as it is real.
+
+CodeQL out of the box is left as GitHub sets it up.
+
+| Seven applications together | All rules | Balanced | Rules switched off |
+|---|---:|---:|---:|
+| Semgrep CE | 128 (797) | 121 (104) | 32 |
+| OpenGrep | 137 (800) | 131 (113) | 32 |
+| Bearer | 98 (772) | 93 (121) | 11 |
+| CodeQL, tuned | 94 (195) | 92 (62) | 14 |
+
+- **We preferred fewer false positives to a few more detections.** Each scanner loses between 2 and 7 known vulnerabilities.
+- **This favors these scanners.** The rules were chosen on the same applications that they are scored on. When an application is left out of the choice,
+  Semgrep CE gets 123 (247) and not 121 (104). On your own code, expect a result closer to the first.
+- **BenchmarkPython is the same with both setups.**
+
+[What we learned from it](../../.zazz/learnings/competitor-scanners/rule-tuning.md) ·
+[Every rule switched off and every detection lost](../../.zazz/evaluation/balanced-rules-20261223.json)
+
 ### How false positives were confirmed
 
-A result that is not in the answer key is not automatically wrong. So every place that a scanner reported in the first seven applications,
-2,977 in all, was looked up in the source before it was counted:
+A result that is not in the answer key is not automatically wrong. So every place that a scanner reported in the first seven applications
+with all rules on, 2,977 in all, was looked up in the source before it was counted:
 
 1. **The place is in the answer key.** A known vulnerability counts as detected. A result that claims a weakness in code that the key lists as
    safe is a false positive.
@@ -50,36 +75,34 @@ A place counts once for each scanner, and only when everything that the scanner 
 
 ### Why the results were false
 
-Number of false positives in the seven applications, by the reason that the source gave:
+Number of false positives in the seven applications with the balanced rules, by the reason that the source gave:
 
 | Reason | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---:|---:|---:|---:|
-| No outside value gets there | 290 | 287 | 67 | 8 | 89 |
-| The value is not a secret or personal | 59 | 59 | 509 | 3 | 13 |
-| A check or escape already stops it | 123 | 133 | 54 | 52 | 46 |
-| The code never runs | 144 | 145 | 67 | 1 | 4 |
-| Tests and developer scripts | 111 | 104 | 55 | 4 | 25 |
-| Other | 70 | 72 | 20 | 5 | 18 |
-| **Total** | **797** | **800** | **772** | **73** | **195** |
-| Not counted: true, but no attack follows | 246 | 248 | 14 | 30 | 446 |
+| No outside value gets there | 19 | 20 | 47 | 8 | 24 |
+| The value is not a secret or personal | 11 | 11 | 2 | 3 | 4 |
+| A check or escape already stops it | 38 | 44 | 52 | 52 | 25 |
+| The code never runs | 21 | 22 | 14 | 1 | 0 |
+| Tests and developer scripts | 3 | 3 | 1 | 4 | 2 |
+| Other | 12 | 13 | 5 | 5 | 7 |
+| **Total** | **104** | **113** | **121** | **73** | **62** |
+| Not counted: true, but no attack follows | 229 | 231 | 13 | 30 | 384 |
 
-- **A few rules give most of them.** One rule about reading an object with a variable key, `detect-object-injection`, is at 46% of the false
-  positives of Semgrep CE and of OpenGrep. Bearer's rule about sensitive data in logs is at 51% of Bearer's. Turning those rules off would change the
-  totals a lot.
-- **Tuned CodeQL has the most results that are true but harmless:** 446 of the 870 places it reports. Most come from audit rules that
+- **No single rule gives most of them any more.** The largest is Bearer's rule about raw HTML in PHP, false at 36 places of DVWA. It stays on,
+  because it is real at 37.
+- **Tuned CodeQL has the most results that are true but harmless:** 384 of the 669 places it reports. Most come from audit rules that
   list every place where outside data reaches a library, such as a value given to a template that then escapes it. The statement is true, so it is not
   counted as false, but a reader still has to look at it.
-- **CodeQL has far fewer false positives.** Out of the box it follows a value from its source to the risky call, so it seldom reports a call that no input
-  reaches. The rules added by tuning do that more often. It has no result for the two PHP applications, so its total covers five applications and not seven.
-- **Juice Shop has many because it is large** and holds 128 reported places in example code snippets, which it shows as text and never runs.
-- **Tuning adds false positives as well as detections.** CodeQL is shown both ways: tuned, it detects more in every application and has more false positives in every one.
+- **CodeQL's totals cover five applications and not seven,** because it has no result for the two PHP applications.
+- **Out-of-the-box CodeQL has almost as many as tuned CodeQL** because it was not balanced. Out of the box, 52 of its 73 are places where a check or
+  escape already stops the attack.
 
 ### Limits of these runs
 
 - **CodeQL cannot analyze PHP**, so it has no result for DVWA and VulnerableSymfony.
 - **Tuning is not what a new user gets.** [How each scanner was set up](../../.zazz/evaluation/scanner-test-configuration.md),
   with every version, rule source and option.
-- **More rules also give more noise.** Tuned Semgrep and OpenGrep each report over 770 results on Juice Shop.
+- **More rules also give more noise.** With all rules on, Semgrep and OpenGrep each report over 770 results on Juice Shop.
 - **vuln-django-play-plus is our own lab.** We wrote 177 of its 201 weaknesses, some of them to be hard for scanners, and used it to
   develop Code Scan. [Its page](../samples/vuln-django-play-plus/README.md) counts the 24 original ones apart.
 - **The false positives were reviewed by AI agents, not by independent people.** They read the source and did not run the applications.

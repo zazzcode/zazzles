@@ -7,6 +7,9 @@
 Semgrep CE, OpenGrep, Bearer and CodeQL on seven sample applications. Semgrep CE, OpenGrep and Bearer are tuned. CodeQL is
 shown out of the box and tuned. Code Scan's numbers will be added later.
 
+**This page records the runs with all rules on.** Since 2026-12-23 the published table uses [balanced rules](#balanced-rules), which report far fewer
+false positives.
+
 ## Known vulnerabilities found
 
 Counted with the existing [rules](comparison-results.md#counting-rules).
@@ -122,6 +125,29 @@ The owner asked on 2026-12-22 for the false positives of every application, each
   example snippets, and about 18 of those files were opened; the rest follow from the code that shows them as text.
 
 These counts replace the earlier ones for capital, vulnapp-python and vuln-django-play-plus, which counted only results on code that the keys list as safe.
+
+## Balanced rules
+
+The owner asked on 2026-12-23 for a balance between detections and false positives, and preferred fewer false positives at the cost of a few detections.
+[choose-balanced-rules.py](choose-balanced-rules.py) leaves out test files, and switches a rule off when it is
+false at 3 places or more and at more than twice as many places as it is real.
+
+| Application | Known | Semgrep CE | OpenGrep | Bearer | CodeQL, tuned |
+|---|---:|---:|---:|---:|---:|
+| Juice Shop | 75 | 18 (34) | 20 (33) | 11 (21) | 12 (14) |
+| OopsSec Store | 13 | 3 (12) | 4 (15) | 10 (2) | 2 (7) |
+| DVWA | 11 | 6 (14) | 8 (15) | 6 (43) | No PHP |
+| VulnerableSymfony | 30 | 8 (6) | 8 (6) | 7 (2) | No PHP |
+| capital | 21 | 4 (2) | 4 (3) | 1 (7) | 2 (2) |
+| vulnapp-python | 55 | 21 (5) | 21 (5) | 19 (5) | 28 (8) |
+| vuln-django-play-plus | 201 | 61 (31) | 66 (36) | 39 (41) | 48 (31) |
+| BenchmarkPython | 452 | 197 (110) | 197 (111) | 206 (31) | 256 (184) |
+
+- **CodeQL out of the box is not balanced**, because it shows GitHub's own setup. The same steps would give 73 (23) instead of 74 (73).
+- **[Every rule switched off, every detection lost](balanced-rules-20261223.json)** and the counts with one application left out of the choice are in one file.
+- **Checked with new scans.** The counts come from filtering the saved results. On 2026-12-23 Semgrep CE, OpenGrep and Bearer ran again on all seven applications
+  with the final rules and without test files, and gave exactly the same rules, files and lines. CodeQL was not run again.
+- **Setups that were compared, and how firm this is:** [learnings](../learnings/competitor-scanners/rule-tuning.md).
 
 ## Result counts
 

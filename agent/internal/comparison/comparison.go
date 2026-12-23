@@ -63,6 +63,7 @@ type Result struct {
 	Holds                 []string    `json:"holds"`
 	Context               *Context    `json:"context,omitempty"`
 	afterTransitions      map[afterCopy][]afterTransition
+	unpaired              []detailRow
 }
 
 // CurrentTransition describes an intake association's link to the whole Audit detail.
@@ -287,7 +288,7 @@ func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (R
 		BeforeManifestSHA256: c.pair[0].digests["raw/run.json"], AfterManifestSHA256: c.pair[1].digests["raw/run.json"],
 		WholeDetailSHA256: c.first.wholeDigest, WholeTransitions: *s.Counts.Transitions.Whole, Coverage: s.Coverage,
 		Parts: c.parts, Context: context, Cleared: []string{}, Holds: []string{},
-		afterTransitions: c.first.afterTransitions,
+		afterTransitions: c.first.afterTransitions, unpaired: c.first.unpaired,
 	}
 	var union []string
 	targetedRows := map[string]bool{}

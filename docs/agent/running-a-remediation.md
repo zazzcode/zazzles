@@ -670,6 +670,27 @@ and location of each current entry. Its transition links to a validated Audit
 detail row. A renamed copy can still be affected. Treat `ambiguous`,
 `unmapped` or `inconclusive` entries as open and investigate the row IDs
 and reasons. The original target decisions are in `comparison.parts`.
+When a package is installed several times, Audit cannot always pair its old
+copies with the new ones. Such an association stays inconclusive and is not
+counted as cleared. `unpaired_copies` gives the reason for each such row: the
+number of copies in the row before and after, the versions read from the
+changed lockfile (`versions_after`), the affected range as first reported, and
+`locked_copies_affected`. The row need not hold every copy: Audit can count a
+new copy outside the range as a new installation, and that copy is not in the
+row. Only a row with copies on both sides, and more than one on at least one
+side, has an entry.
+
+- `none`: no version in `versions_after` is in the range shown. This is no
+  proof of a repair. The list can miss installed copies, for example inside
+  another package, behind a linked folder or from outside a registry. The
+  advisory can have more ranges than the one shown, and another advisory can
+  affect a listed version. Check the installed tree.
+- `some`: a listed version is in the range, or the changed capture still reports
+  this advisory for a copy of the package. When it is no longer reported, check
+  whether the advisory has corrected its range since the first capture.
+- `unknown`: the range or a version is missing or cannot be read, a version is
+  a prerelease, or Audit could not match the advisory between the captures.
+
 Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 

@@ -54,6 +54,35 @@ func (m declarations) publicDefaults() bool {
 		(m.Tool.Poetry == nil || len(m.Tool.Poetry.Source) == 0)
 }
 
+// uvIndexes are uv's index settings other than its index tables.
+type uvIndexes struct {
+	URL       any `toml:"index-url"`
+	Extra     any `toml:"extra-index-url"`
+	FindLinks any `toml:"find-links"`
+	NoIndex   any `toml:"no-index"`
+}
+
+func (u uvIndexes) public() bool {
+	address, _ := u.URL.(string)
+	return (u.URL == nil || publicIndex(address)) && u.Extra == nil && u.FindLinks == nil && u.NoIndex == nil
+}
+
+// PublicIndexOnly reports whether a pyproject.toml names no package index or source of its own.
+// A file that cannot be read is no proof.
+func PublicIndexOnly(data []byte) bool {
+	var result declarations
+	var settings struct {
+		Tool struct {
+			UV struct {
+				uvIndexes
+				Pip uvIndexes
+			}
+		}
+	}
+	return toml.Unmarshal(data, &result) == nil && result.publicDefaults() &&
+		toml.Unmarshal(data, &settings) == nil && settings.Tool.UV.public() && settings.Tool.UV.Pip.public()
+}
+
 func (g *graphReader) addRoots(m declarations, file, workspace string) {
 	primary := "default"
 	if g.input == "poetry.lock" {
@@ -65,6 +94,10 @@ func (g *graphReader) addRoots(m declarations, file, workspace string) {
 		}
 	}
 	if m.Project != nil {
+		if g.Projects == nil {
+			g.Projects = make(map[string]string)
+		}
+		g.Projects[file] = model.PythonPackage(m.Project.Name)
 		add(m.Project.Dependencies, "prod", primary)
 		for _, group := range slices.Sorted(maps.Keys(m.Project.Optional)) {
 			for _, raw := range m.Project.Optional[group] {

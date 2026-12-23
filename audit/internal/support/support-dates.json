@@ -1,0 +1,4472 @@
+{
+ "schema": "zazzles.audit.support-dates/v1",
+ "id": "support-dates-2026-12-23",
+ "retrieved": "2026-12-23",
+ "products": [
+  {
+   "name": "adonisjs",
+   "url": "https://endoflife.date/adonisjs",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40adonisjs/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "5",
+     "until": "2023-02-20"
+    },
+    {
+     "line": "6"
+    },
+    {
+     "line": "7"
+    }
+   ]
+  },
+  {
+   "name": "amazon-cdk",
+   "url": "https://endoflife.date/amazon-cdk",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/aws-cdk"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2"
+    }
+   ]
+  },
+  {
+   "name": "angular",
+   "url": "https://endoflife.date/angular",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40angular/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "9",
+     "until": "2021-08-06"
+    },
+    {
+     "line": "10",
+     "until": "2021-12-24"
+    },
+    {
+     "line": "11",
+     "until": "2022-05-11"
+    },
+    {
+     "line": "12",
+     "until": "2022-11-12"
+    },
+    {
+     "line": "13",
+     "until": "2023-05-04"
+    },
+    {
+     "line": "14",
+     "until": "2023-11-18"
+    },
+    {
+     "line": "15",
+     "until": "2024-05-18"
+    },
+    {
+     "line": "16",
+     "until": "2024-11-08"
+    },
+    {
+     "line": "17",
+     "until": "2025-05-15"
+    },
+    {
+     "line": "18",
+     "until": "2025-11-21"
+    },
+    {
+     "line": "19",
+     "until": "2026-05-19"
+    },
+    {
+     "line": "20",
+     "until": "2026-11-28"
+    },
+    {
+     "line": "21",
+     "until": "2027-06",
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "22",
+     "until": "2028-06",
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "angularjs",
+   "url": "https://endoflife.date/angularjs",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/angular"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.0",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.1",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.2",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.3",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.4",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.5",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.6",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.7",
+     "until": "2021-12-31"
+    },
+    {
+     "line": "1.8",
+     "until": "2021-12-31"
+    }
+   ]
+  },
+  {
+   "name": "ansible",
+   "url": "https://endoflife.date/ansible",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:pypi/ansible"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2.9",
+     "until": "2022-05-23"
+    },
+    {
+     "line": "2.10",
+     "until": "2021-02-09"
+    },
+    {
+     "line": "3",
+     "until": "2021-05-11"
+    },
+    {
+     "line": "4",
+     "until": "2021-12-14"
+    },
+    {
+     "line": "5",
+     "until": "2022-06-08"
+    },
+    {
+     "line": "6",
+     "until": "2022-12-06"
+    },
+    {
+     "line": "7",
+     "until": "2023-06-22"
+    },
+    {
+     "line": "8",
+     "until": "2023-12-06"
+    },
+    {
+     "line": "9",
+     "until": "2024-12-03"
+    },
+    {
+     "line": "10",
+     "until": "2024-12-03"
+    },
+    {
+     "line": "11",
+     "until": "2025-12-09"
+    },
+    {
+     "line": "12",
+     "until": "2025-12-09"
+    },
+    {
+     "line": "13",
+     "until": "2026-06-18"
+    },
+    {
+     "line": "14",
+     "until": "2026-12-01"
+    },
+    {
+     "line": "15"
+    }
+   ]
+  },
+  {
+   "name": "apache-airflow",
+   "url": "https://endoflife.date/apache-airflow",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:pypi/apache-airflow"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.7",
+     "until": "2017-03-19"
+    },
+    {
+     "line": "1.8",
+     "until": "2018-01-03"
+    },
+    {
+     "line": "1.9",
+     "until": "2018-08-27"
+    },
+    {
+     "line": "1.10",
+     "until": "2021-06-17"
+    },
+    {
+     "line": "2",
+     "until": "2026-04-22"
+    },
+    {
+     "line": "3.0",
+     "until": "2025-09-25"
+    },
+    {
+     "line": "3.1",
+     "until": "2026-04-07"
+    },
+    {
+     "line": "3.2",
+     "until": "2026-07-06"
+    },
+    {
+     "line": "3.3",
+     "until": "2026-11-07"
+    },
+    {
+     "line": "3.4"
+    }
+   ]
+  },
+  {
+   "name": "api-platform",
+   "url": "https://endoflife.date/api-platform",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/api-platform/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2.0",
+     "until": "2018-02-16"
+    },
+    {
+     "line": "2.1",
+     "until": "2018-07-06"
+    },
+    {
+     "line": "2.2",
+     "until": "2019-03-22"
+    },
+    {
+     "line": "2.3",
+     "until": "2019-09-30"
+    },
+    {
+     "line": "2.4",
+     "until": "2021-01-22"
+    },
+    {
+     "line": "2.5",
+     "until": "2022-09-15"
+    },
+    {
+     "line": "2.6",
+     "until": "2022-09-15"
+    },
+    {
+     "line": "2.7",
+     "until": "2023-01-27"
+    },
+    {
+     "line": "3.0",
+     "until": "2023-10-12"
+    },
+    {
+     "line": "3.1",
+     "until": "2024-04-29"
+    },
+    {
+     "line": "3.2",
+     "until": "2024-09-18"
+    },
+    {
+     "line": "3.3",
+     "until": "2025-02-28"
+    },
+    {
+     "line": "3.4",
+     "until": "2025-02-28"
+    },
+    {
+     "line": "4.0",
+     "until": "2025-09-18"
+    },
+    {
+     "line": "4.1",
+     "until": "2026-03-13"
+    },
+    {
+     "line": "4.2",
+     "until": "2026-09-16"
+    },
+    {
+     "line": "4.3"
+    },
+    {
+     "line": "4.4"
+    },
+    {
+     "line": "5.0"
+    },
+    {
+     "line": "5.1"
+    }
+   ]
+  },
+  {
+   "name": "behat",
+   "url": "https://endoflife.date/behat",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/behat/behat"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2",
+     "until": "2015-06-30"
+    },
+    {
+     "line": "3",
+     "until": "2028-09-30"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  },
+  {
+   "name": "bootstrap",
+   "url": "https://endoflife.date/bootstrap",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/twbs/bootstrap"
+    },
+    {
+     "purl": "pkg:npm/bootstrap"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2",
+     "until": "2013-08-19"
+    },
+    {
+     "line": "3",
+     "until": "2019-07-24"
+    },
+    {
+     "line": "4",
+     "until": "2023-01-01"
+    },
+    {
+     "line": "5"
+    }
+   ]
+  },
+  {
+   "name": "bun",
+   "url": "https://endoflife.date/bun",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/bun"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1"
+    }
+   ]
+  },
+  {
+   "name": "cachet",
+   "url": "https://endoflife.date/cachet",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/cachethq/cachet"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.0",
+     "until": "2015-08-01"
+    },
+    {
+     "line": "1.1",
+     "until": "2015-08-19"
+    },
+    {
+     "line": "1.2",
+     "until": "2015-11-22"
+    },
+    {
+     "line": "2.0",
+     "until": "2016-02-06"
+    },
+    {
+     "line": "2.1",
+     "until": "2016-03-27"
+    },
+    {
+     "line": "2.2",
+     "until": "2016-06-27"
+    },
+    {
+     "line": "2.3",
+     "until": "2023-10-27"
+    },
+    {
+     "line": "2.4"
+    }
+   ]
+  },
+  {
+   "name": "cakephp",
+   "url": "https://endoflife.date/cakephp",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/cakephp/cakephp"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.3",
+     "until": "2015-11-01"
+    },
+    {
+     "line": "2.0",
+     "ended": true
+    },
+    {
+     "line": "2.1",
+     "ended": true
+    },
+    {
+     "line": "2.2",
+     "ended": true
+    },
+    {
+     "line": "2.3",
+     "ended": true
+    },
+    {
+     "line": "2.4",
+     "ended": true
+    },
+    {
+     "line": "2.5",
+     "ended": true
+    },
+    {
+     "line": "2.6",
+     "ended": true
+    },
+    {
+     "line": "2.7",
+     "ended": true
+    },
+    {
+     "line": "2.8",
+     "ended": true
+    },
+    {
+     "line": "2.9",
+     "ended": true
+    },
+    {
+     "line": "2.10",
+     "until": "2021-06-15"
+    },
+    {
+     "line": "3.0",
+     "ended": true
+    },
+    {
+     "line": "3.1",
+     "until": "2017-02-13"
+    },
+    {
+     "line": "3.2",
+     "ended": true
+    },
+    {
+     "line": "3.3",
+     "ended": true
+    },
+    {
+     "line": "3.4",
+     "ended": true
+    },
+    {
+     "line": "3.5",
+     "ended": true
+    },
+    {
+     "line": "3.6",
+     "ended": true
+    },
+    {
+     "line": "3.7",
+     "ended": true
+    },
+    {
+     "line": "3.8",
+     "ended": true
+    },
+    {
+     "line": "3.9",
+     "ended": true
+    },
+    {
+     "line": "3.10",
+     "until": "2022-12-15"
+    },
+    {
+     "line": "4.0",
+     "ended": true
+    },
+    {
+     "line": "4.1",
+     "ended": true
+    },
+    {
+     "line": "4.2",
+     "until": "2023-10-14"
+    },
+    {
+     "line": "4.3",
+     "until": "2026-09-09"
+    },
+    {
+     "line": "4.4",
+     "until": "2026-09-09"
+    },
+    {
+     "line": "4.5",
+     "until": "2026-09-09"
+    },
+    {
+     "line": "4.6"
+    },
+    {
+     "line": "5.0",
+     "until": "2026-01-09"
+    },
+    {
+     "line": "5.1",
+     "until": "2026-07-19"
+    },
+    {
+     "line": "5.2"
+    },
+    {
+     "line": "5.3"
+    },
+    {
+     "line": "5.4"
+    }
+   ]
+  },
+  {
+   "name": "composer",
+   "url": "https://endoflife.date/composer",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/composer/composer"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2026-05-30"
+    },
+    {
+     "line": "2.0",
+     "until": "2021-06-03"
+    },
+    {
+     "line": "2.1",
+     "until": "2021-12-22"
+    },
+    {
+     "line": "2.2",
+     "until": "2026-12-31"
+    },
+    {
+     "line": "2.3",
+     "until": "2022-08-16"
+    },
+    {
+     "line": "2.4",
+     "until": "2022-12-20"
+    },
+    {
+     "line": "2.5",
+     "until": "2023-09-01"
+    },
+    {
+     "line": "2.6",
+     "until": "2024-02-08"
+    },
+    {
+     "line": "2.7",
+     "until": "2024-10-02"
+    },
+    {
+     "line": "2.8",
+     "until": "2025-11-13"
+    },
+    {
+     "line": "2.9",
+     "until": "2026-05-28"
+    },
+    {
+     "line": "2.10",
+     "until": "2026-10-29"
+    },
+    {
+     "line": "2.11"
+    }
+   ]
+  },
+  {
+   "name": "concrete-cms",
+   "url": "https://endoflife.date/concrete-cms",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/concrete5/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "5.6",
+     "until": "2019-02-26"
+    },
+    {
+     "line": "5.7",
+     "until": "2019-10-23"
+    },
+    {
+     "line": "8",
+     "until": "2025-08-05"
+    },
+    {
+     "line": "9"
+    }
+   ]
+  },
+  {
+   "name": "deno",
+   "url": "https://endoflife.date/deno",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/deno"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2024-10-09"
+    },
+    {
+     "line": "2.0",
+     "until": "2024-11-21"
+    },
+    {
+     "line": "2.1",
+     "until": "2025-04-30"
+    },
+    {
+     "line": "2.2",
+     "until": "2025-10-31"
+    },
+    {
+     "line": "2.3",
+     "until": "2025-07-01"
+    },
+    {
+     "line": "2.4",
+     "until": "2025-09-10"
+    },
+    {
+     "line": "2.5",
+     "until": "2026-04-30"
+    },
+    {
+     "line": "2.6",
+     "until": "2026-02-25"
+    },
+    {
+     "line": "2.7",
+     "until": "2026-05-22"
+    },
+    {
+     "line": "2.8",
+     "until": "2026-06-25"
+    },
+    {
+     "line": "2.9"
+    }
+   ]
+  },
+  {
+   "name": "django",
+   "url": "https://endoflife.date/django",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:pypi/django"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.3",
+     "until": "2013-02-26",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.4",
+     "until": "2015-10-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.5",
+     "until": "2014-09-02",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.6",
+     "until": "2015-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.7",
+     "until": "2015-12-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.8",
+     "until": "2018-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.9",
+     "until": "2017-04-04",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.10",
+     "until": "2017-12-02",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "1.11",
+     "until": "2020-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.0",
+     "until": "2019-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.1",
+     "until": "2019-12-02",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.2",
+     "until": "2022-04-11",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.0",
+     "until": "2021-04-06",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.1",
+     "until": "2021-12-07",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.2",
+     "until": "2024-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.0",
+     "until": "2023-04-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.1",
+     "until": "2023-12-01",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.2",
+     "until": "2026-04-07",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.0",
+     "until": "2025-04-02",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.1",
+     "until": "2025-12-03",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.2",
+     "until": "2028-04",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.0",
+     "until": "2027-04",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.1",
+     "until": "2027-12",
+     "source": "https://www.djangoproject.com/download/",
+     "checked": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "drupal",
+   "url": "https://endoflife.date/drupal",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/drupal/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "7",
+     "until": "2025-01-05"
+    },
+    {
+     "line": "8.8",
+     "until": "2020-12-01"
+    },
+    {
+     "line": "8.9",
+     "until": "2021-11-02"
+    },
+    {
+     "line": "9.0",
+     "until": "2021-06-16"
+    },
+    {
+     "line": "9.1",
+     "until": "2021-12-08"
+    },
+    {
+     "line": "9.2",
+     "until": "2022-06-15"
+    },
+    {
+     "line": "9.3",
+     "until": "2022-12-14"
+    },
+    {
+     "line": "9.4",
+     "until": "2023-06-21"
+    },
+    {
+     "line": "9.5",
+     "until": "2023-11-01"
+    },
+    {
+     "line": "10.0",
+     "until": "2023-12-15"
+    },
+    {
+     "line": "10.1",
+     "until": "2024-06-20"
+    },
+    {
+     "line": "10.2",
+     "until": "2024-12-17"
+    },
+    {
+     "line": "10.3",
+     "until": "2025-06-16"
+    },
+    {
+     "line": "10.4",
+     "until": "2025-12-17"
+    },
+    {
+     "line": "10.5",
+     "until": "2026-07-01"
+    },
+    {
+     "line": "10.6",
+     "until": "2026-12-11"
+    },
+    {
+     "line": "11.0",
+     "until": "2025-06-16"
+    },
+    {
+     "line": "11.1",
+     "until": "2025-12-17"
+    },
+    {
+     "line": "11.2",
+     "until": "2026-07-01"
+    },
+    {
+     "line": "11.3",
+     "until": "2026-12-11"
+    },
+    {
+     "line": "11.4",
+     "until": "2027-04-21"
+    },
+    {
+     "line": "11.5",
+     "until": "2027-08-18"
+    },
+    {
+     "line": "12.0",
+     "until": "2027-08-18"
+    }
+   ]
+  },
+  {
+   "name": "drush",
+   "url": "https://endoflife.date/drush",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/drush/drush"
+    }
+   ],
+   "lines": [
+    {
+     "line": "5",
+     "until": "2015-05-31"
+    },
+    {
+     "line": "6",
+     "until": "2015-12-31"
+    },
+    {
+     "line": "7",
+     "until": "2017-07-31"
+    },
+    {
+     "line": "8",
+     "until": "2025-01-31"
+    },
+    {
+     "line": "9",
+     "until": "2020-05-31"
+    },
+    {
+     "line": "10",
+     "until": "2022-01-31"
+    },
+    {
+     "line": "11",
+     "until": "2023-11-30"
+    },
+    {
+     "line": "12"
+    },
+    {
+     "line": "13"
+    }
+   ]
+  },
+  {
+   "name": "emberjs",
+   "url": "https://endoflife.date/emberjs",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/ember-source"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2.4",
+     "until": "2017-04-24"
+    },
+    {
+     "line": "2.8",
+     "until": "2017-10-30"
+    },
+    {
+     "line": "2.12",
+     "until": "2018-05-12"
+    },
+    {
+     "line": "2.16",
+     "until": "2018-12-03"
+    },
+    {
+     "line": "2.18",
+     "until": "2019-02-27"
+    },
+    {
+     "line": "3.4",
+     "until": "2019-10-28"
+    },
+    {
+     "line": "3.8",
+     "until": "2020-04-22"
+    },
+    {
+     "line": "3.12",
+     "until": "2020-10-07"
+    },
+    {
+     "line": "3.16",
+     "until": "2021-03-29"
+    },
+    {
+     "line": "3.20",
+     "until": "2021-09-15"
+    },
+    {
+     "line": "3.24",
+     "until": "2022-03-10"
+    },
+    {
+     "line": "3.28",
+     "until": "2023-01-02"
+    },
+    {
+     "line": "4.4",
+     "until": "2023-07-26"
+    },
+    {
+     "line": "4.8",
+     "until": "2023-12-21"
+    },
+    {
+     "line": "4.12",
+     "until": "2024-05-26"
+    },
+    {
+     "line": "5.0",
+     "until": "2023-07-08"
+    },
+    {
+     "line": "5.1",
+     "until": "2023-08-07"
+    },
+    {
+     "line": "5.2",
+     "until": "2023-09-21"
+    },
+    {
+     "line": "5.3",
+     "until": "2024-12-22"
+    },
+    {
+     "line": "5.4",
+     "until": "2024-12-23"
+    },
+    {
+     "line": "5.5",
+     "until": "2024-01-22"
+    },
+    {
+     "line": "5.6",
+     "until": "2024-03-04"
+    },
+    {
+     "line": "5.7",
+     "until": "2024-04-20"
+    },
+    {
+     "line": "5.8",
+     "until": "2025-06-16"
+    },
+    {
+     "line": "5.9",
+     "until": "2024-07-08"
+    },
+    {
+     "line": "5.10",
+     "until": "2024-08-19"
+    },
+    {
+     "line": "5.11",
+     "until": "2024-10-04"
+    },
+    {
+     "line": "5.12",
+     "until": "2025-10-13"
+    },
+    {
+     "line": "6.0",
+     "until": "2024-12-28"
+    },
+    {
+     "line": "6.1",
+     "until": "2025-02-22"
+    },
+    {
+     "line": "6.2",
+     "until": "2025-03-28"
+    },
+    {
+     "line": "6.3",
+     "until": "2025-05-26"
+    },
+    {
+     "line": "6.4",
+     "until": "2026-06-22"
+    },
+    {
+     "line": "6.5",
+     "until": "2025-09-01"
+    },
+    {
+     "line": "6.6",
+     "until": "2025-09-03"
+    },
+    {
+     "line": "6.7",
+     "until": "2025-10-25"
+    },
+    {
+     "line": "6.8",
+     "until": "2026-12-08"
+    },
+    {
+     "line": "6.9",
+     "until": "2026-02-06"
+    },
+    {
+     "line": "6.10",
+     "until": "2026-03-06"
+    },
+    {
+     "line": "6.11",
+     "until": "2026-05-01"
+    },
+    {
+     "line": "6.12",
+     "until": "2027-05-25"
+    },
+    {
+     "line": "7.0",
+     "until": "2026-07-26"
+    },
+    {
+     "line": "7.1",
+     "until": "2026-09-08"
+    },
+    {
+     "line": "7.2",
+     "until": "2026-10-05"
+    },
+    {
+     "line": "7.3",
+     "until": "2026-12-06"
+    },
+    {
+     "line": "7.4"
+    }
+   ]
+  },
+  {
+   "name": "eslint",
+   "url": "https://endoflife.date/eslint",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/eslint"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2016-08-12"
+    },
+    {
+     "line": "2",
+     "until": "2017-01-01"
+    },
+    {
+     "line": "3",
+     "until": "2017-12-11"
+    },
+    {
+     "line": "4",
+     "until": "2018-12-22"
+    },
+    {
+     "line": "5",
+     "until": "2019-12-21"
+    },
+    {
+     "line": "6",
+     "until": "2020-11-08"
+    },
+    {
+     "line": "7",
+     "until": "2022-04-09"
+    },
+    {
+     "line": "8",
+     "until": "2024-10-05"
+    },
+    {
+     "line": "9",
+     "until": "2026-08-06"
+    },
+    {
+     "line": "10"
+    }
+   ]
+  },
+  {
+   "name": "express",
+   "url": "https://endoflife.date/express",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/express"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2011-03",
+     "source": "https://expressjs.com/en/support/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2",
+     "until": "2012-07",
+     "source": "https://expressjs.com/en/support/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3",
+     "until": "2015-07",
+     "source": "https://expressjs.com/en/support/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4",
+     "until": "2027-12",
+     "source": "https://expressjs.com/en/support/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5"
+    }
+   ]
+  },
+  {
+   "name": "font-awesome",
+   "url": "https://endoflife.date/font-awesome",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40fortawesome/fontawesome-svg-core",
+     "lines": [
+      [
+       "6",
+       "7"
+      ]
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "ended": true
+    },
+    {
+     "line": "2",
+     "ended": true
+    },
+    {
+     "line": "3",
+     "ended": true
+    },
+    {
+     "line": "4",
+     "ended": true
+    },
+    {
+     "line": "5"
+    },
+    {
+     "line": "6"
+    },
+    {
+     "line": "7"
+    }
+   ]
+  },
+  {
+   "name": "grumphp",
+   "url": "https://endoflife.date/grumphp",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/phpro/grumphp"
+    }
+   ],
+   "lines": [
+    {
+     "line": "0",
+     "ended": true
+    },
+    {
+     "line": "1",
+     "ended": true
+    },
+    {
+     "line": "2"
+    }
+   ]
+  },
+  {
+   "name": "grunt",
+   "url": "https://endoflife.date/grunt",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/grunt"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.0",
+     "until": "2020-03-16"
+    },
+    {
+     "line": "1.1",
+     "until": "2020-07-03"
+    },
+    {
+     "line": "1.2",
+     "until": "2020-08-18"
+    },
+    {
+     "line": "1.3",
+     "until": "2021-04-22"
+    },
+    {
+     "line": "1.4",
+     "until": "2022-04-10"
+    },
+    {
+     "line": "1.5",
+     "until": "2023-01-28"
+    },
+    {
+     "line": "1.6"
+    }
+   ]
+  },
+  {
+   "name": "guzzle",
+   "url": "https://endoflife.date/guzzle",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/guzzlehttp/guzzle"
+    }
+   ],
+   "lines": [
+    {
+     "line": "3",
+     "until": "2016-10-31"
+    },
+    {
+     "line": "4",
+     "until": "2016-10-31"
+    },
+    {
+     "line": "5",
+     "until": "2019-10-31"
+    },
+    {
+     "line": "6",
+     "until": "2023-10-31"
+    },
+    {
+     "line": "7"
+    },
+    {
+     "line": "8"
+    }
+   ]
+  },
+  {
+   "name": "ionic",
+   "url": "https://endoflife.date/ionic",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40ionic/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2017-01-25"
+    },
+    {
+     "line": "2",
+     "until": "2017-04-05"
+    },
+    {
+     "line": "3",
+     "until": "2019-10-30"
+    },
+    {
+     "line": "4",
+     "until": "2020-08-11"
+    },
+    {
+     "line": "5",
+     "until": "2022-06-08"
+    },
+    {
+     "line": "6",
+     "until": "2023-09-29"
+    },
+    {
+     "line": "7",
+     "until": "2024-10-17"
+    },
+    {
+     "line": "8",
+     "until": "2027-02-19"
+    },
+    {
+     "line": "9"
+    }
+   ]
+  },
+  {
+   "name": "jquery",
+   "url": "https://endoflife.date/jquery",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/jquery"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "ended": true
+    },
+    {
+     "line": "2",
+     "ended": true
+    },
+    {
+     "line": "3"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  },
+  {
+   "name": "jquery-ui",
+   "url": "https://endoflife.date/jquery-ui",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/jquery-ui"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.7",
+     "until": "2010-03-23"
+    },
+    {
+     "line": "1.8",
+     "until": "2012-10-08"
+    },
+    {
+     "line": "1.9",
+     "until": "2013-01-17"
+    },
+    {
+     "line": "1.10",
+     "until": "2014-06-26"
+    },
+    {
+     "line": "1.11",
+     "until": "2016-04-21"
+    },
+    {
+     "line": "1.12",
+     "until": "2021-10-07"
+    },
+    {
+     "line": "1.13",
+     "until": "2024-08-05"
+    },
+    {
+     "line": "1.14"
+    }
+   ]
+  },
+  {
+   "name": "laravel",
+   "url": "https://endoflife.date/laravel",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/illuminate/auth",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/broadcasting",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/bus",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/cache",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/collections",
+     "lines": [
+      [
+       "8",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/concurrency",
+     "lines": [
+      [
+       "11",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/conditionable",
+     "lines": [
+      [
+       "9",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/config",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/console",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/container",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/contracts",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/cookie",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/database",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/encryption",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/events",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/filesystem",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/hashing",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/http",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/image",
+     "lines": [
+      [
+       "13",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/json-schema",
+     "lines": [
+      [
+       "12",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/log",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/macroable",
+     "lines": [
+      [
+       "8",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/mail",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/notifications",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/pagination",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/pipeline",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/process",
+     "lines": [
+      [
+       "10",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/queue",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/redis",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/reflection",
+     "lines": [
+      [
+       "12",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/routing",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/session",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/support",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/testing",
+     "lines": [
+      [
+       "7",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/translation",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/validation",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/illuminate/view",
+     "lines": [
+      [
+       "5.5",
+       "13"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/laravel/framework"
+    }
+   ],
+   "lines": [
+    {
+     "line": "5.5",
+     "until": "2020-08-30"
+    },
+    {
+     "line": "5.8",
+     "until": "2020-02-26"
+    },
+    {
+     "line": "6",
+     "until": "2022-09-06"
+    },
+    {
+     "line": "7",
+     "until": "2021-03-03"
+    },
+    {
+     "line": "8",
+     "until": "2023-01-24"
+    },
+    {
+     "line": "9",
+     "until": "2024-02-06"
+    },
+    {
+     "line": "10",
+     "until": "2025-02-04",
+     "source": "https://laravel.com/docs/13.x/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "11",
+     "until": "2026-03-12",
+     "source": "https://laravel.com/docs/13.x/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "12",
+     "until": "2027-02-24",
+     "source": "https://laravel.com/docs/13.x/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "13",
+     "until": "2028-03-17",
+     "source": "https://laravel.com/docs/13.x/releases",
+     "checked": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "livewire",
+   "url": "https://endoflife.date/livewire",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/livewire/livewire"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2020-09-08"
+    },
+    {
+     "line": "2",
+     "until": "2023-08-20"
+    },
+    {
+     "line": "3"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  },
+  {
+   "name": "neos",
+   "url": "https://endoflife.date/neos",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/neos/neos"
+    }
+   ],
+   "lines": [
+    {
+     "line": "7.3",
+     "until": "2025-03-31"
+    },
+    {
+     "line": "8.0",
+     "until": "2025-03-31"
+    },
+    {
+     "line": "8.1",
+     "until": "2025-03-31"
+    },
+    {
+     "line": "8.2",
+     "until": "2025-03-31"
+    },
+    {
+     "line": "8.3",
+     "until": "2027-09-01"
+    },
+    {
+     "line": "8.4",
+     "until": "2028-04-01"
+    },
+    {
+     "line": "9.0",
+     "until": "2028-04-01"
+    },
+    {
+     "line": "9.1",
+     "until": "2028-04-01"
+    },
+    {
+     "line": "9.2",
+     "until": "2028-10-01"
+    }
+   ]
+  },
+  {
+   "name": "nestjs",
+   "url": "https://endoflife.date/nestjs",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40nestjs/core"
+    }
+   ],
+   "lines": [
+    {
+     "line": "6",
+     "ended": true
+    },
+    {
+     "line": "7",
+     "ended": true
+    },
+    {
+     "line": "8",
+     "ended": true
+    },
+    {
+     "line": "9",
+     "ended": true
+    },
+    {
+     "line": "10",
+     "ended": true
+    },
+    {
+     "line": "11"
+    },
+    {
+     "line": "12"
+    }
+   ]
+  },
+  {
+   "name": "nextjs",
+   "url": "https://endoflife.date/nextjs",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/next"
+    }
+   ],
+   "lines": [
+    {
+     "line": "9",
+     "until": "2020-10-27"
+    },
+    {
+     "line": "10",
+     "until": "2021-06-15"
+    },
+    {
+     "line": "11",
+     "until": "2022-01-27"
+    },
+    {
+     "line": "12",
+     "until": "2022-11-21"
+    },
+    {
+     "line": "13",
+     "until": "2024-12-21"
+    },
+    {
+     "line": "14",
+     "until": "2025-10-26"
+    },
+    {
+     "line": "15",
+     "until": "2027-01-31",
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "16",
+     "until": "2027-10-22"
+    }
+   ]
+  },
+  {
+   "name": "numpy",
+   "url": "https://endoflife.date/numpy",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:pypi/numpy"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.14",
+     "until": "2020-01-07"
+    },
+    {
+     "line": "1.15",
+     "until": "2020-07-23"
+    },
+    {
+     "line": "1.16",
+     "until": "2021-01-13"
+    },
+    {
+     "line": "1.17",
+     "until": "2021-07-26"
+    },
+    {
+     "line": "1.18",
+     "until": "2021-12-22"
+    },
+    {
+     "line": "1.19",
+     "until": "2022-06-21"
+    },
+    {
+     "line": "1.20",
+     "until": "2023-01-31"
+    },
+    {
+     "line": "1.21",
+     "until": "2023-06-23"
+    },
+    {
+     "line": "1.22",
+     "until": "2024-01-01"
+    },
+    {
+     "line": "1.23",
+     "until": "2024-06-24"
+    },
+    {
+     "line": "1.24",
+     "until": "2024-12-19"
+    },
+    {
+     "line": "1.25",
+     "until": "2025-06-18"
+    },
+    {
+     "line": "1.26",
+     "until": "2025-09-17"
+    },
+    {
+     "line": "2.0",
+     "until": "2026-06-17"
+    },
+    {
+     "line": "2.1",
+     "until": "2026-08-19"
+    },
+    {
+     "line": "2.2",
+     "until": "2026-12-09"
+    },
+    {
+     "line": "2.3",
+     "until": "2027-06-08"
+    },
+    {
+     "line": "2.4",
+     "until": "2027-12-21"
+    },
+    {
+     "line": "2.5",
+     "until": "2028-06-22"
+    }
+   ]
+  },
+  {
+   "name": "nuxt",
+   "url": "https://endoflife.date/nuxt",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/nuxt"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2019-09-21"
+    },
+    {
+     "line": "2",
+     "until": "2024-06-30"
+    },
+    {
+     "line": "3",
+     "until": "2026-07-31"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  },
+  {
+   "name": "phpmyadmin",
+   "url": "https://endoflife.date/phpmyadmin",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/phpmyadmin/phpmyadmin"
+    }
+   ],
+   "lines": [
+    {
+     "line": "4.0",
+     "until": "2017-04-01"
+    },
+    {
+     "line": "4.1",
+     "until": "2015-01-01"
+    },
+    {
+     "line": "4.2",
+     "until": "2015-07-01"
+    },
+    {
+     "line": "4.3",
+     "until": "2015-10-01"
+    },
+    {
+     "line": "4.4",
+     "until": "2016-10-01"
+    },
+    {
+     "line": "4.5",
+     "until": "2016-04-01"
+    },
+    {
+     "line": "4.6",
+     "until": "2017-04-01"
+    },
+    {
+     "line": "4.7",
+     "until": "2018-04-07"
+    },
+    {
+     "line": "4.8",
+     "until": "2019-06-04"
+    },
+    {
+     "line": "4.9"
+    },
+    {
+     "line": "5.0",
+     "until": "2021-02-24"
+    },
+    {
+     "line": "5.1",
+     "until": "2022-05-11"
+    },
+    {
+     "line": "5.2"
+    }
+   ]
+  },
+  {
+   "name": "pnpm",
+   "url": "https://endoflife.date/pnpm",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/pnpm"
+    }
+   ],
+   "lines": [
+    {
+     "line": "4",
+     "until": "2021-04-24"
+    },
+    {
+     "line": "5",
+     "until": "2022-04-29"
+    },
+    {
+     "line": "6",
+     "until": "2023-03-20"
+    },
+    {
+     "line": "7",
+     "until": "2024-04-16"
+    },
+    {
+     "line": "8",
+     "until": "2025-04-30"
+    },
+    {
+     "line": "9",
+     "until": "2026-04-30"
+    },
+    {
+     "line": "10",
+     "until": "2027-04-30"
+    },
+    {
+     "line": "11",
+     "until": "2027-04-30"
+    },
+    {
+     "line": "12"
+    }
+   ]
+  },
+  {
+   "name": "protractor",
+   "url": "https://endoflife.date/protractor",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/protractor"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "2.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "3.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "4.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "5.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "6.0",
+     "until": "2023-08-31"
+    },
+    {
+     "line": "7.0",
+     "until": "2023-08-31"
+    }
+   ]
+  },
+  {
+   "name": "quasar",
+   "url": "https://endoflife.date/quasar",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/quasar"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2023-06-30"
+    },
+    {
+     "line": "2"
+    }
+   ]
+  },
+  {
+   "name": "react",
+   "url": "https://endoflife.date/react",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/react"
+    }
+   ],
+   "lines": [
+    {
+     "line": "15"
+    },
+    {
+     "line": "16"
+    },
+    {
+     "line": "17"
+    },
+    {
+     "line": "18"
+    },
+    {
+     "line": "19"
+    }
+   ]
+  },
+  {
+   "name": "react-native",
+   "url": "https://endoflife.date/react-native",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/react-native"
+    }
+   ],
+   "lines": [
+    {
+     "line": "0.60",
+     "until": "2020-07-09"
+    },
+    {
+     "line": "0.61",
+     "until": "2021-03-13"
+    },
+    {
+     "line": "0.62",
+     "until": "2021-08-18"
+    },
+    {
+     "line": "0.63",
+     "until": "2021-10-02"
+    },
+    {
+     "line": "0.64",
+     "until": "2022-01-19"
+    },
+    {
+     "line": "0.65",
+     "until": "2022-03-30"
+    },
+    {
+     "line": "0.66",
+     "until": "2022-06-23"
+    },
+    {
+     "line": "0.67",
+     "until": "2022-11-06"
+    },
+    {
+     "line": "0.68",
+     "until": "2023-01-13"
+    },
+    {
+     "line": "0.69",
+     "until": "2023-06-22"
+    },
+    {
+     "line": "0.70",
+     "until": "2023-12-07"
+    },
+    {
+     "line": "0.71",
+     "until": "2024-04-23"
+    },
+    {
+     "line": "0.72",
+     "until": "2024-08-14"
+    },
+    {
+     "line": "0.73",
+     "until": "2024-10-23"
+    },
+    {
+     "line": "0.74",
+     "until": "2025-01-27"
+    },
+    {
+     "line": "0.75",
+     "until": "2025-02-19"
+    },
+    {
+     "line": "0.76",
+     "until": "2025-04-08"
+    },
+    {
+     "line": "0.77",
+     "until": "2025-06-12"
+    },
+    {
+     "line": "0.78",
+     "until": "2025-08-12"
+    },
+    {
+     "line": "0.79",
+     "until": "2025-10-08"
+    },
+    {
+     "line": "0.80",
+     "until": "2025-12-10"
+    },
+    {
+     "line": "0.81",
+     "until": "2026-02-11"
+    },
+    {
+     "line": "0.82",
+     "until": "2026-04-07"
+    },
+    {
+     "line": "0.83",
+     "until": "2026-06-09"
+    },
+    {
+     "line": "0.84",
+     "until": "2026-08-11"
+    },
+    {
+     "line": "0.85",
+     "until": "2026-10-12"
+    },
+    {
+     "line": "0.86",
+     "until": "2026-12-09"
+    },
+    {
+     "line": "0.87"
+    },
+    {
+     "line": "0.88"
+    },
+    {
+     "line": "0.89"
+    }
+   ]
+  },
+  {
+   "name": "renovate",
+   "url": "https://endoflife.date/renovate",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/renovate"
+    }
+   ],
+   "lines": [
+    {
+     "line": "40",
+     "until": "2025-08-14"
+    },
+    {
+     "line": "41",
+     "until": "2025-08-14"
+    },
+    {
+     "line": "42",
+     "until": "2026-01-29"
+    },
+    {
+     "line": "43",
+     "until": "2026-07-29"
+    },
+    {
+     "line": "44",
+     "until": "2026-11-26"
+    },
+    {
+     "line": "45"
+    }
+   ]
+  },
+  {
+   "name": "robo",
+   "url": "https://endoflife.date/robo",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/consolidation/robo"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "ended": true
+    },
+    {
+     "line": "2",
+     "ended": true
+    },
+    {
+     "line": "3",
+     "ended": true
+    },
+    {
+     "line": "4"
+    },
+    {
+     "line": "5"
+    }
+   ]
+  },
+  {
+   "name": "silverstripe",
+   "url": "https://endoflife.date/silverstripe",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/silverstripe/cms"
+    }
+   ],
+   "lines": [
+    {
+     "line": "2.3",
+     "ended": true
+    },
+    {
+     "line": "2.4",
+     "until": "2015-03-31"
+    },
+    {
+     "line": "3.0",
+     "until": "2015-10-12"
+    },
+    {
+     "line": "3.1",
+     "until": "2016-12-31"
+    },
+    {
+     "line": "3.7",
+     "until": "2021-09-30"
+    },
+    {
+     "line": "4.10",
+     "until": "2022-12-31"
+    },
+    {
+     "line": "4.11",
+     "until": "2023-05-19"
+    },
+    {
+     "line": "4.12",
+     "until": "2023-10-26"
+    },
+    {
+     "line": "4.13",
+     "until": "2025-06-10"
+    },
+    {
+     "line": "5.0",
+     "until": "2024-04-17"
+    },
+    {
+     "line": "5.1",
+     "until": "2024-10-17"
+    },
+    {
+     "line": "5.2",
+     "until": "2025-05-05"
+    },
+    {
+     "line": "5.3",
+     "until": "2025-10-11"
+    },
+    {
+     "line": "5.4",
+     "until": "2027-04-30"
+    },
+    {
+     "line": "6.0",
+     "until": "2026-04-14"
+    },
+    {
+     "line": "6.1",
+     "until": "2026-10-18"
+    },
+    {
+     "line": "6.2",
+     "until": "2027-04-29"
+    },
+    {
+     "line": "6.3",
+     "until": "2027-10-31"
+    }
+   ]
+  },
+  {
+   "name": "statamic",
+   "url": "https://endoflife.date/statamic",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/statamic/cms"
+    }
+   ],
+   "lines": [
+    {
+     "line": "3.3",
+     "until": "2023-09-30"
+    },
+    {
+     "line": "3.4",
+     "until": "2024-07-31"
+    },
+    {
+     "line": "4",
+     "until": "2024-09-30"
+    },
+    {
+     "line": "5",
+     "until": "2026-12-31"
+    },
+    {
+     "line": "6",
+     "until": "2027-12-31"
+    }
+   ]
+  },
+  {
+   "name": "strapi",
+   "url": "https://endoflife.date/strapi",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/%40strapi/strapi"
+    }
+   ],
+   "lines": [
+    {
+     "line": "3",
+     "until": "2022-02-16"
+    },
+    {
+     "line": "4",
+     "until": "2026-06-09"
+    },
+    {
+     "line": "5"
+    }
+   ]
+  },
+  {
+   "name": "svelte",
+   "url": "https://endoflife.date/svelte",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/svelte"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2018-04-19"
+    },
+    {
+     "line": "2",
+     "until": "2019-04-21"
+    },
+    {
+     "line": "3",
+     "until": "2023-06-22"
+    },
+    {
+     "line": "4",
+     "until": "2024-10-19"
+    },
+    {
+     "line": "5"
+    }
+   ]
+  },
+  {
+   "name": "sylius",
+   "url": "https://endoflife.date/sylius",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/sylius/sylius"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.8",
+     "until": "2022-01-14"
+    },
+    {
+     "line": "1.9",
+     "until": "2022-07-01"
+    },
+    {
+     "line": "1.10",
+     "until": "2023-01-14"
+    },
+    {
+     "line": "1.11",
+     "until": "2023-10-31"
+    },
+    {
+     "line": "1.12",
+     "until": "2024-12-31"
+    },
+    {
+     "line": "1.13",
+     "until": "2025-04-30"
+    },
+    {
+     "line": "1.14",
+     "until": "2026-12-31"
+    },
+    {
+     "line": "2.0",
+     "until": "2026-02-28"
+    },
+    {
+     "line": "2.1",
+     "until": "2026-09-30"
+    },
+    {
+     "line": "2.2",
+     "until": "2028-12-31"
+    },
+    {
+     "line": "2.3",
+     "until": "2027-12-31"
+    }
+   ]
+  },
+  {
+   "name": "symfony",
+   "url": "https://symfony.com/releases",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/symfony/amazon-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/asset",
+     "lines": [
+      [
+       "2.7",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/asset-mapper",
+     "lines": [
+      [
+       "6.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/browser-kit",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/cache",
+     "lines": [
+      [
+       "3.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/class-loader",
+     "lines": [
+      [
+       "2.0",
+       "3.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/clock",
+     "lines": [
+      [
+       "6.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/config",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/console",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/css-selector",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/debug",
+     "lines": [
+      [
+       "2.3",
+       "4.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/debug-bundle",
+     "lines": [
+      [
+       "2.6",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/dependency-injection",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/doctrine-abstract-bundle",
+     "lines": [
+      [
+       "2.0",
+       "2.0"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/doctrine-bridge",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/doctrine-bundle",
+     "lines": [
+      [
+       "2.0",
+       "2.0"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/dom-crawler",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/dotenv",
+     "lines": [
+      [
+       "3.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/emoji",
+     "lines": [
+      [
+       "7.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/error-handler",
+     "lines": [
+      [
+       "4.4",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/event-dispatcher",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/expression-language",
+     "lines": [
+      [
+       "2.4",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/filesystem",
+     "lines": [
+      [
+       "2.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/finder",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/form",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/framework-bundle",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/google-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/http-client",
+     "lines": [
+      [
+       "4.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/http-foundation",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/http-kernel",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/inflector",
+     "lines": [
+      [
+       "3.1",
+       "5.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/intl",
+     "lines": [
+      [
+       "2.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/json-path",
+     "lines": [
+      [
+       "7.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/json-schema",
+     "lines": [
+      [
+       "8.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/json-streamer",
+     "lines": [
+      [
+       "7.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/key-management",
+     "lines": [
+      [
+       "8.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/ldap",
+     "lines": [
+      [
+       "2.8",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/locale",
+     "lines": [
+      [
+       "2.0",
+       "2.8"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/lock",
+     "lines": [
+      [
+       "3.4",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/mailchimp-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/mailer",
+     "lines": [
+      [
+       "4.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/mailgun-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/messenger",
+     "lines": [
+      [
+       "4.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/mime",
+     "lines": [
+      [
+       "4.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/monolog-bridge",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/monolog-bundle",
+     "lines": [
+      [
+       "2.0",
+       "2.0"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/notifier",
+     "lines": [
+      [
+       "5.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/object-mapper",
+     "lines": [
+      [
+       "7.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/options-resolver",
+     "lines": [
+      [
+       "2.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/password-hasher",
+     "lines": [
+      [
+       "5.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/postmark-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/process",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/propel1-bridge",
+     "lines": [
+      [
+       "2.1",
+       "2.6"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/property-access",
+     "lines": [
+      [
+       "2.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/property-info",
+     "lines": [
+      [
+       "2.8",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/proxy-manager-bridge",
+     "lines": [
+      [
+       "2.3",
+       "6.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/rate-limiter",
+     "lines": [
+      [
+       "5.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/remote-event",
+     "lines": [
+      [
+       "6.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/routing",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/scheduler",
+     "lines": [
+      [
+       "6.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security",
+     "lines": [
+      [
+       "2.0",
+       "4.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-acl",
+     "lines": [
+      [
+       "2.3",
+       "2.7"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-bundle",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-core",
+     "lines": [
+      [
+       "2.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-csrf",
+     "lines": [
+      [
+       "2.4",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-guard",
+     "lines": [
+      [
+       "2.8",
+       "5.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/security-http",
+     "lines": [
+      [
+       "2.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/semaphore",
+     "lines": [
+      [
+       "5.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/sendgrid-mailer",
+     "lines": [
+      [
+       "4.3",
+       "5.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/serializer",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/stopwatch",
+     "lines": [
+      [
+       "2.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/string",
+     "lines": [
+      [
+       "5.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/swiftmailer-bridge",
+     "lines": [
+      [
+       "2.0",
+       "2.8"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/swiftmailer-bundle",
+     "lines": [
+      [
+       "2.0",
+       "2.0"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/symfony"
+    },
+    {
+     "purl": "pkg:composer/symfony/templating",
+     "lines": [
+      [
+       "2.0",
+       "6.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/translation",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/tui",
+     "lines": [
+      [
+       "8.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/twig-bridge",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/twig-bundle",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/type-info",
+     "lines": [
+      [
+       "7.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/uid",
+     "lines": [
+      [
+       "5.1",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/validator",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/var-dumper",
+     "lines": [
+      [
+       "2.6",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/var-exporter",
+     "lines": [
+      [
+       "4.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/web-link",
+     "lines": [
+      [
+       "3.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/web-profiler-bundle",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/web-server-bundle",
+     "lines": [
+      [
+       "3.3",
+       "4.4"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/webhook",
+     "lines": [
+      [
+       "6.3",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/workflow",
+     "lines": [
+      [
+       "3.2",
+       "8.2"
+      ]
+     ]
+    },
+    {
+     "purl": "pkg:composer/symfony/yaml",
+     "lines": [
+      [
+       "2.0",
+       "8.2"
+      ]
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "line": "2.0",
+     "until": "2013-09",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.1",
+     "until": "2013-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.2",
+     "until": "2014-05",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.3",
+     "until": "2017-05",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.4",
+     "until": "2015-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.5",
+     "until": "2015-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.6",
+     "until": "2016-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.7",
+     "until": "2019-05",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2.8",
+     "until": "2019-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.0",
+     "until": "2017-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.1",
+     "until": "2017-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.2",
+     "until": "2018-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.3",
+     "until": "2018-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3.4",
+     "until": "2021-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.0",
+     "until": "2019-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.1",
+     "until": "2019-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.2",
+     "until": "2020-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.3",
+     "until": "2020-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4.4",
+     "until": "2023-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.0",
+     "until": "2020-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.1",
+     "until": "2021-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.2",
+     "until": "2021-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.3",
+     "until": "2022-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5.4",
+     "until": "2029-02",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.0",
+     "until": "2023-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.1",
+     "until": "2023-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.2",
+     "until": "2023-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.3",
+     "until": "2024-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6.4",
+     "until": "2027-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7.0",
+     "until": "2024-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7.1",
+     "until": "2025-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7.2",
+     "until": "2025-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7.3",
+     "until": "2026-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7.4",
+     "until": "2029-11",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "8.0",
+     "until": "2026-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "8.1",
+     "until": "2027-01",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "8.2",
+     "until": "2027-07",
+     "source": "https://symfony.com/releases",
+     "checked": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "tailwind-css",
+   "url": "https://endoflife.date/tailwind-css",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/tailwindcss"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1.0",
+     "until": "2019-08-06"
+    },
+    {
+     "line": "1.1",
+     "until": "2020-02-05"
+    },
+    {
+     "line": "1.2",
+     "until": "2020-04-20"
+    },
+    {
+     "line": "1.3",
+     "until": "2020-04-29"
+    },
+    {
+     "line": "1.4",
+     "until": "2020-07-15"
+    },
+    {
+     "line": "1.5",
+     "until": "2020-07-28"
+    },
+    {
+     "line": "1.6",
+     "until": "2020-08-18"
+    },
+    {
+     "line": "1.7",
+     "until": "2020-09-04"
+    },
+    {
+     "line": "1.8",
+     "until": "2020-10-12"
+    },
+    {
+     "line": "1.9",
+     "until": "2020-11-18"
+    },
+    {
+     "line": "2.0",
+     "until": "2021-04-05"
+    },
+    {
+     "line": "2.1",
+     "until": "2021-06-17"
+    },
+    {
+     "line": "2.2",
+     "until": "2021-12-09"
+    },
+    {
+     "line": "3.0",
+     "until": "2022-06-08"
+    },
+    {
+     "line": "3.1",
+     "until": "2022-10-19"
+    },
+    {
+     "line": "3.2",
+     "until": "2023-03-28"
+    },
+    {
+     "line": "3.3",
+     "until": "2023-12-18"
+    },
+    {
+     "line": "3.4",
+     "until": "2027-02-28"
+    },
+    {
+     "line": "4.0",
+     "until": "2025-04-01"
+    },
+    {
+     "line": "4.1",
+     "until": "2026-02-18"
+    },
+    {
+     "line": "4.2",
+     "until": "2026-05-08"
+    },
+    {
+     "line": "4.3"
+    }
+   ]
+  },
+  {
+   "name": "tarteaucitron",
+   "url": "https://endoflife.date/tarteaucitron",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/tarteaucitronjs"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1"
+    }
+   ]
+  },
+  {
+   "name": "twig",
+   "url": "https://endoflife.date/twig",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/twig/twig"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2022-09-28"
+    },
+    {
+     "line": "2",
+     "until": "2023-12-31"
+    },
+    {
+     "line": "3"
+    }
+   ]
+  },
+  {
+   "name": "typo3",
+   "url": "https://endoflife.date/typo3",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:composer/typo3/cms"
+    }
+   ],
+   "lines": [
+    {
+     "line": "4",
+     "until": "2009-07-03"
+    },
+    {
+     "line": "6",
+     "until": "2013-04-30"
+    },
+    {
+     "line": "7",
+     "until": "2018-11-27"
+    },
+    {
+     "line": "8",
+     "until": "2020-03-31"
+    },
+    {
+     "line": "9",
+     "until": "2021-09-30"
+    },
+    {
+     "line": "10",
+     "until": "2023-04-30"
+    },
+    {
+     "line": "11",
+     "until": "2024-10-31"
+    },
+    {
+     "line": "12",
+     "until": "2026-04-30"
+    },
+    {
+     "line": "13",
+     "until": "2027-12-31"
+    },
+    {
+     "line": "14",
+     "until": "2029-06-30"
+    }
+   ]
+  },
+  {
+   "name": "vue",
+   "url": "https://endoflife.date/vue",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/vue"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "ended": true
+    },
+    {
+     "line": "2.0",
+     "until": "2016-11-22"
+    },
+    {
+     "line": "2.1",
+     "until": "2017-02-26"
+    },
+    {
+     "line": "2.2",
+     "until": "2017-04-27"
+    },
+    {
+     "line": "2.3",
+     "until": "2017-07-13"
+    },
+    {
+     "line": "2.4",
+     "until": "2017-10-13"
+    },
+    {
+     "line": "2.5",
+     "until": "2019-02-04"
+    },
+    {
+     "line": "2.6",
+     "until": "2022-07-01"
+    },
+    {
+     "line": "2.7",
+     "until": "2023-12-31"
+    },
+    {
+     "line": "3.0",
+     "until": "2021-06-07"
+    },
+    {
+     "line": "3.1",
+     "until": "2021-08-09"
+    },
+    {
+     "line": "3.2",
+     "until": "2023-05-11"
+    },
+    {
+     "line": "3.3",
+     "until": "2023-12-29"
+    },
+    {
+     "line": "3.4",
+     "until": "2024-09-03"
+    },
+    {
+     "line": "3.5"
+    }
+   ]
+  },
+  {
+   "name": "vuetify",
+   "url": "https://endoflife.date/vuetify",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/vuetify"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1",
+     "until": "2020-07-31"
+    },
+    {
+     "line": "2",
+     "until": "2025-01-23"
+    },
+    {
+     "line": "3",
+     "until": "2027-07-27"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  },
+  {
+   "name": "wagtail",
+   "url": "https://endoflife.date/wagtail",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:pypi/wagtail"
+    }
+   ],
+   "lines": [
+    {
+     "line": "0.8",
+     "until": "2016-03-31"
+    },
+    {
+     "line": "1.0",
+     "ended": true
+    },
+    {
+     "line": "1.1",
+     "ended": true
+    },
+    {
+     "line": "1.2",
+     "ended": true
+    },
+    {
+     "line": "1.3",
+     "ended": true
+    },
+    {
+     "line": "1.4",
+     "until": "2016-12-31"
+    },
+    {
+     "line": "1.5",
+     "ended": true
+    },
+    {
+     "line": "1.6",
+     "ended": true
+    },
+    {
+     "line": "1.7",
+     "ended": true
+    },
+    {
+     "line": "1.8",
+     "until": "2017-08-31"
+    },
+    {
+     "line": "1.9",
+     "ended": true
+    },
+    {
+     "line": "1.10",
+     "ended": true
+    },
+    {
+     "line": "1.11",
+     "ended": true
+    },
+    {
+     "line": "1.12",
+     "until": "2018-11-30"
+    },
+    {
+     "line": "1.13",
+     "until": "2019-04-30"
+    },
+    {
+     "line": "2.0",
+     "ended": true
+    },
+    {
+     "line": "2.1",
+     "ended": true
+    },
+    {
+     "line": "2.2",
+     "ended": true
+    },
+    {
+     "line": "2.3",
+     "until": "2020-02-01"
+    },
+    {
+     "line": "2.4",
+     "until": "2019-08-01"
+    },
+    {
+     "line": "2.5",
+     "until": "2019-11-06"
+    },
+    {
+     "line": "2.6",
+     "until": "2020-02-03"
+    },
+    {
+     "line": "2.7",
+     "until": "2021-02-03"
+    },
+    {
+     "line": "2.8",
+     "until": "2020-08-11"
+    },
+    {
+     "line": "2.9",
+     "until": "2020-11-02"
+    },
+    {
+     "line": "2.10",
+     "until": "2021-02-02"
+    },
+    {
+     "line": "2.11",
+     "until": "2022-02-01"
+    },
+    {
+     "line": "2.12",
+     "until": "2021-08-01"
+    },
+    {
+     "line": "2.13",
+     "until": "2021-11-04"
+    },
+    {
+     "line": "2.14",
+     "until": "2022-02-07"
+    },
+    {
+     "line": "2.15",
+     "until": "2023-02-01"
+    },
+    {
+     "line": "2.16",
+     "until": "2022-08-01"
+    },
+    {
+     "line": "3.0",
+     "until": "2022-11-01"
+    },
+    {
+     "line": "4.0",
+     "until": "2023-02-01"
+    },
+    {
+     "line": "4.1",
+     "until": "2024-02-01"
+    },
+    {
+     "line": "4.2",
+     "until": "2023-08-01"
+    },
+    {
+     "line": "5.0",
+     "until": "2023-11-01"
+    },
+    {
+     "line": "5.1",
+     "until": "2024-02-01"
+    },
+    {
+     "line": "5.2",
+     "until": "2025-05-06"
+    },
+    {
+     "line": "6.0",
+     "until": "2024-08-01"
+    },
+    {
+     "line": "6.1",
+     "until": "2024-11-01"
+    },
+    {
+     "line": "6.2",
+     "until": "2025-02-03"
+    },
+    {
+     "line": "6.3",
+     "until": "2026-05-01"
+    },
+    {
+     "line": "6.4",
+     "until": "2025-08-04"
+    },
+    {
+     "line": "7.0",
+     "until": "2026-11-02"
+    },
+    {
+     "line": "7.1",
+     "until": "2026-02-02"
+    },
+    {
+     "line": "7.2",
+     "until": "2026-05-04"
+    },
+    {
+     "line": "7.3",
+     "until": "2026-08-25"
+    },
+    {
+     "line": "7.4",
+     "until": "2027-11-02"
+    },
+    {
+     "line": "8.0",
+     "until": "2027-02-02"
+    },
+    {
+     "line": "8.1",
+     "until": "2027-05-04"
+    }
+   ]
+  },
+  {
+   "name": "yarn",
+   "url": "https://endoflife.date/yarn",
+   "checked": "2026-12-23",
+   "packages": [
+    {
+     "purl": "pkg:npm/yarn"
+    }
+   ],
+   "lines": [
+    {
+     "line": "1"
+    },
+    {
+     "line": "2",
+     "until": "2021-09-06"
+    },
+    {
+     "line": "3",
+     "until": "2024-12-04"
+    },
+    {
+     "line": "4"
+    }
+   ]
+  }
+ ]
+}

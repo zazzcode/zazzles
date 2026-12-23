@@ -36,6 +36,8 @@ const (
 	// RuntimeObservation a --runtime-evidence record.
 	RuntimeLifecycle   = "zazzles.audit.runtime-lifecycle.v1.schema.json"
 	RuntimeObservation = "zazzles.audit.runtime-observation.v1.schema.json"
+	// SupportDates describes the support date snapshot of libraries and frameworks.
+	SupportDates = "zazzles.audit.support-dates.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -54,6 +56,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.runtime-schedules/v1":    RuntimeSchedules,
 	"zazzles.audit.runtime-lifecycle/v1":    RuntimeLifecycle,
 	"zazzles.audit.runtime-observation/v1":  RuntimeObservation,
+	"zazzles.audit.support-dates/v1":        SupportDates,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.

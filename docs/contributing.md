@@ -226,6 +226,44 @@ To check the transcriptions against local copies of the upstream files, set
 check reads only that folder. A bundle saved before a refresh keeps replaying on its own saved
 snapshot.
 
+### Refresh the support dates of libraries
+
+Until when a library's version line gets security fixes is built into Audit too, in
+`audit/internal/support/support-dates.json`. Refresh it together with the runtime schedules. Its
+sources are in `audit/internal/support/testdata/sources/`: `endoflife.json` is reduced from
+endoflife.date, and `publishers.json` holds what publishers state themselves, which wins.
+
+1. Download the full list into an empty folder outside the repository. The request names no package:
+
+   ```bash
+   curl -fsSL -o "$DIR/full.json" https://endoflife.date/api/v1/products/full
+   ```
+
+2. Reduce it. The test prints the document's digest and size, and a `curl` command for each
+   package's registry document. With those documents in the folder, a second run lists each line whose
+   latest release is not in the registry. If such a package is numbered differently from its product,
+   add the lines to `leftOut` in `generate_test.go` with the reason.
+
+   ```bash
+   AUDIT_SUPPORT_DOWNLOAD="$DIR" go test ./audit/internal/support -run TestReduceDownload -update -count=1 -v
+   ```
+
+3. Read each page named in `publishers.json` again. Write the dates as the page states them, a month
+   as a month, and the day in `checked`. A line without a stated end gets no entry. `end` is the last
+   day with security fixes. For Symfony and Laravel, update the packages of each line from the
+   `replace` section of its `composer.json`, only those at `self.version`, with the commit.
+4. In `sources.json`, set a new `id`, the retrieval date, the document's generation time, digest and
+   size, and the digest and size of both files.
+5. Generate the snapshot and review its diff line by line:
+
+   ```bash
+   go test ./audit/internal/support -run TestSnapshotGenerated -update -count=1
+   ```
+
+   If it stops at an unknown phase name, find out whether that phase has security fixes that are free
+   for everyone before you add the name to `securityPhases`.
+6. Move the dates in `lookup_test.go` that the refresh changed, and run `go test ./audit/... -count=1`.
+
 ### Limit judging only to test the scanner
 
 Scans judge every finding that needs it. End users and their agents never limit judging; to scan

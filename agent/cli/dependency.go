@@ -62,7 +62,7 @@ func inventory(repo, revision, bundle string) (intake.Request, error) {
 func qualify(repo string, req intake.Request, baseline string) (intake.Result, error) {
 	return inspectBound(repo, req, baseline, nil)
 }
-func inspectBound(repo string, req intake.Request, baseline string, locked *intake.Locked) (intake.Result, error) {
+func inspectBound(repo string, req intake.Request, baseline string, versions *intake.Versions) (intake.Result, error) {
 	var r intake.Result
 	if len(req.Bundles) != 2 || req.Bundles[0].Scope != "all" || req.Bundles[1].Scope != "production" || !filepath.IsAbs(req.Bundles[0].Directory) {
 		return r, errors.New("expected inventory with both passes")
@@ -73,8 +73,8 @@ func inspectBound(repo string, req intake.Request, baseline string, locked *inta
 		return r, errors.New("this workflow requires one combined capture with both passes")
 	}
 	var bindErr error
-	if locked != nil {
-		*locked, bindErr = intake.BoundVersions(repo, req, baseline)
+	if versions != nil {
+		*versions, bindErr = intake.BoundVersions(repo, req, baseline)
 	} else {
 		bindErr = intake.Bind(repo, req, baseline)
 	}

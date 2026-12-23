@@ -232,13 +232,6 @@ var npmName = regexp.MustCompile(`^(?:@[A-Za-z0-9][A-Za-z0-9._~-]*/)?[A-Za-z0-9]
 // ValidName reports whether a name is a registry package name, legacy names included.
 func ValidName(name string) bool { return len(name) <= 214 && npmName.MatchString(name) }
 
-// RegistryTarball reports whether a resolved URL is a registry's tarball of this package version,
-// on any host.
-func RegistryTarball(name, version, resolved string) bool {
-	found, registry, _ := tarball(resolved, version)
-	return registry && found == name
-}
-
 // tarball classifies a URL as a registry tarball, "/<name>/-/<unscoped name>-<version>.tgz"
 // on any host. public is true only for https on one of the two public hosts, with no user, no
 // query and no path prefix; Yarn's "#<hash>" fragment is allowed.

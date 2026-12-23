@@ -620,32 +620,17 @@ detail row. A renamed copy can still be affected. Treat `ambiguous`,
 `unmapped` or `inconclusive` entries as open and investigate the row IDs
 and reasons. The original target decisions are in `comparison.parts`.
 When a package is installed several times, Audit cannot always pair its old
-copies with the new ones and leaves their associations inconclusive. In an npm
-or pnpm project, `outcome` counts such an association as cleared when no installed copy of the package in
-that project is in the advisory's affected range any more. `cleared` and the
-package rows include these, and `several_copies_cleared` lists each one with
-the reason `several copies, none affected`, the affected ranges and the
-installed versions. The association stays undecided when:
+copies with the new ones. Such an association stays inconclusive and is not
+counted as cleared. `unpaired_copies` gives the reason for each such row: how
+many copies there were before and after, the versions in the changed lockfile,
+the affected range, and `locked_copies_affected`:
 
-- the project uses Yarn, because `yarn.lock` cannot show that it names every
-  copy
-- the changed capture is incomplete for the project, or the two captures are
-  not bound to one baseline or used a different detector
-- the advisory has no range, the range or an installed version cannot be read,
-  or a copy is a prerelease
-- a copy is a workspace member or another directory of the project
-- the lockfile may not name every copy: any package of the project comes from a
-  Git, file or URL source instead of a registry, `package-lock.json` installs a
-  directory whose manifest is not in the commit, or `pnpm-lock.yaml` says that a package
-  bundles others or that it leaves out links
-- a copy is in the range, even if the advisory is no longer reported
-
-If a registry package contains a copy that it does not declare as bundled, no
-lockfile shows it, and `outcome` cannot either.
-
-`comparison` keeps Audit's own answer and its holds, so an `observed_zero` can
-stand beside `target_inconclusive` holds. `trials`, `compare` and the signed
-steps do not use this rule.
+- `none`: no copy in the lockfile is in the range. This is no proof of a repair.
+  An install can contain copies that the lockfile does not show, for example
+  inside another package or behind a linked folder. Check the installed tree.
+- `some`: a copy in the lockfile is in the range or still reported.
+- `unknown`: the range or a version is missing or cannot be read, or a copy is
+  a prerelease.
 
 Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.

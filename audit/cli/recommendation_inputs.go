@@ -30,7 +30,7 @@ type pythonDeclarations struct {
 }
 
 func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFlags, env Env) {
-	if !detail.remediationFacts {
+	if !detail.remediationFacts && !detail.publisher {
 		return
 	}
 	root, err := os.OpenRoot(target)

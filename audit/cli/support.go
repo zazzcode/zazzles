@@ -271,11 +271,7 @@ func (l *supportList) collectPython(pr projectRun) string {
 		}
 		public := slices.Contains(l.bundle.Manifest.SupportDates.PublicDefaults, l.project.Dir)
 		if !run.PythonLock(entry.Source) {
-			sources := make([][]byte, 0, len(entry.Sources))
-			for _, source := range entry.Sources {
-				sources = append(sources, bytes.TrimPrefix(l.bundle.Raw[source.Raw.Path], []byte("\xef\xbb\xbf")))
-			}
-			public = public && !slices.ContainsFunc(sources, func(data []byte) bool { return !knownPinLines(data) }) && freshness.PinSourcesPublic(sources)
+			public = public && l.bundle.pinsPublic(entry)
 		}
 		graph := python.CopyGraphForProjection(entry.Source, l.bundle.Raw[entry.Snapshot.Path], declarations.Manifest,
 			declarations.Workspaces, public, l.project.Markers, entry.Scope)
@@ -306,6 +302,19 @@ func (l *supportList) collectPython(pr projectRun) string {
 		}
 	}
 	return reason
+}
+
+// pinsPublic reports whether the requirements files of an input name no other package index. An
+// include that was not read may name one.
+func (b bundle) pinsPublic(entry pythonRun) bool {
+	if slices.ContainsFunc(entry.NotAudited, func(l model.UnauditedLine) bool { return l.Kind == model.LineInclude }) {
+		return false
+	}
+	sources := make([][]byte, 0, len(entry.Sources))
+	for _, source := range entry.Sources {
+		sources = append(sources, bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf")))
+	}
+	return !slices.ContainsFunc(sources, func(data []byte) bool { return !knownPinLines(data) }) && freshness.PinSourcesPublic(sources)
 }
 
 // knownPinLine matches the lines of a requirements file that cannot name an unread package index:

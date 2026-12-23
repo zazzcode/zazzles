@@ -19,6 +19,17 @@ type LockedPackage struct {
 	Published string
 }
 
+// LockedEntry is one entry of a lockfile as written, before a reader selects from it. An entry that
+// is no package release of a registry has no name.
+type LockedEntry struct {
+	Name, Version string
+	// Own is the project itself or a workspace member.
+	Own bool
+	// Elsewhere is a Python entry from a repository, a URL or a path; Grouped one whose lockfile
+	// says which dependency groups need it.
+	Elsewhere, Grouped bool
+}
+
 var npmName = regexp.MustCompile(`^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$`)
 
 // IsNPMPackageName validates a simple npm registry name before it can become a URL.

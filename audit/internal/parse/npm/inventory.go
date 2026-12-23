@@ -1,6 +1,7 @@
 package npm
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 	"strings"
@@ -76,6 +77,26 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 	rows = slices.DeleteFunc(rows, func(p model.LockedPackage) bool { return scope == "dev" && p.Scope != "dev" })
 	model.SortInventory(rows)
 	return rows, nil
+}
+
+// LockedEntries lists every package entry. A link stands for the entry it links to.
+func LockedEntries(data []byte, members []string) ([]model.LockedEntry, error) {
+	lock, err := readLockfile(data)
+	if err != nil {
+		return nil, err
+	}
+	var entries []model.LockedEntry
+	for location, entry := range lock.Packages {
+		if location == "" || entry != nil && entry.Link && lock.Packages[entry.Resolved] != nil {
+			continue
+		}
+		e := model.LockedEntry{Own: slices.Contains(members, location)}
+		if _, name, installed := nodelocal.Installation(location); entry != nil && installed {
+			e.Name, e.Version = cmp.Or(entry.Name, name), entry.Version
+		}
+		entries = append(entries, e)
+	}
+	return entries, nil
 }
 
 // MatchRange exposes the existing npm range evaluation to package freshness.

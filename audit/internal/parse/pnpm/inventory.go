@@ -127,6 +127,20 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 	return result, nil
 }
 
+// LockedEntries lists every package and snapshot entry of the project's document.
+func LockedEntries(data []byte) ([]model.LockedEntry, error) {
+	lock, err := readInventoryLock(data)
+	if err != nil {
+		return nil, err
+	}
+	var entries []model.LockedEntry
+	for _, key := range slices.AppendSeq(slices.Collect(maps.Keys(lock.Packages)), maps.Keys(lock.Snapshots)) {
+		name, version, _, _ := registryReference("", key)
+		entries = append(entries, model.LockedEntry{Name: name, Version: version})
+	}
+	return entries, nil
+}
+
 // publicRegistry reports whether the lock entry resolves from an npm registry rather than a
 // git, directory or other non-registry source. pnpm omits the tarball for packages from the
 // configured default registry and records only their integrity, so an integrity-only

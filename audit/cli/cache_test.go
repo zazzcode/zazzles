@@ -18,12 +18,13 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // TestMain isolates every test in this package from the developer's environment: no test
-// reads NVD_API_KEY or ZAZZLES_AUDIT_CACHE from it, and the default shared cache is a fresh
+// reads an API key, a token or ZAZZLES_AUDIT_CACHE from it, and the default shared cache is a fresh
 // empty directory for every command, so no test reads or writes os.UserCacheDir(). A test
 // that needs a shared cache sets ZAZZLES_AUDIT_CACHE or passes --cache-dir.
 func TestMain(m *testing.M) {
@@ -31,7 +32,7 @@ func TestMain(m *testing.M) {
 }
 
 func runIsolated(m *testing.M) int {
-	for _, name := range []string{"NVD_API_KEY", cachedir.EnvVar} {
+	for _, name := range []string{"NVD_API_KEY", publisher.TokenVar, cachedir.EnvVar} {
 		if err := os.Unsetenv(name); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1

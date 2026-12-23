@@ -656,3 +656,14 @@ entry npm | pkg | >=2.0.? <2.x |
   1.0.0 clear -
   2.5.0 undecided -
   3.0.0 clear -
+
+# An entry that names no package may mean this one. It never counts beside an exact entry.
+case made-up-70 npm pkg
+entry npm |  | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+  2.0.0 clear -
+case made-up-71 npm pkg
+entry npm |  | * | 
+entry npm | pkg | <2.0.0 | 2.0.0
+  1.0.0 affected 2.0.0
+  2.0.0 clear -

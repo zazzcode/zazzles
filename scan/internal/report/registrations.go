@@ -87,6 +87,8 @@ type registered struct {
 	w       *homeWords
 	v       *analysis.RegistrationView
 	entries map[string]*analysis.EntryPoint
+	// onLine are the entries that a reader sees as one, without function entries.
+	onLine  map[analysis.EntryLine][]string
 	objects map[string]*analysis.RegistrationObject
 	// shared are the names that two or more objects have.
 	shared map[string]bool
@@ -126,7 +128,7 @@ type provenRow struct {
 }
 
 func newRegistered(w *homeWords) *registered {
-	x := &registered{w: w, v: analysis.BuildRegistrationView(w.r), entries: map[string]*analysis.EntryPoint{}, objects: map[string]*analysis.RegistrationObject{},
+	x := &registered{w: w, v: analysis.BuildRegistrationView(w.r), entries: map[string]*analysis.EntryPoint{}, onLine: map[analysis.EntryLine][]string{}, objects: map[string]*analysis.RegistrationObject{},
 		shared: map[string]bool{}, called: map[string]bool{}, of: map[int][]*handOver{}, proven: map[string][]provenRow{}, noted: map[int]factLine{}}
 	x.problems = make([][]int, len(x.v.Definitions))
 	if len(x.v.Definitions) == 0 {
@@ -135,6 +137,10 @@ func newRegistered(w *homeWords) *registered {
 	for i := range w.r.Entries {
 		if e := &w.r.Entries[i]; x.entries[e.ID] == nil {
 			x.entries[e.ID] = e
+			if !x.function(e.ID) {
+				at := analysis.EntryLineOf(e)
+				x.onLine[at] = append(x.onLine[at], e.ID)
+			}
 		}
 	}
 	names := map[string]bool{}
@@ -431,9 +437,19 @@ func runs(row *analysis.Registration) string {
 	}[row.Placement.Runs]
 }
 
+// wholeRoutes reports that a row names every entry that a reader sees as one of its routes. In
+// app.route('/z').get(load).get(check, show) it names one of two: check runs before show, and
+// not before load.
+func (x *registered) wholeRoutes(row *analysis.Registration) bool {
+	return !slices.ContainsFunc(x.routes(row.EntryIDs), func(id string) bool {
+		return slices.ContainsFunc(x.onLine[analysis.EntryLineOf(x.entries[id])], func(other string) bool { return other != id && !slices.Contains(row.EntryIDs, other) })
+	})
+}
+
 // said are the sentences that hold for a group itself: its placement, when each of its rows
 // has the same, and the limits of its own lines. A reader read the order for the entries of
-// its rows only, so its words stand, and settle the entries, when the object ties no others.
+// its rows only, so its words stand, and settle the entries, when the object ties no others and
+// each row names every entry of its routes.
 func (x *registered) said(alone bool, groups ...*handOver) (words []factLine, settled bool) {
 	settled = alone
 	left := 0
@@ -443,7 +459,7 @@ func (x *registered) said(alone bool, groups ...*handOver) (words []factLine, se
 		for _, n := range h.rows {
 			row := &x.v.Saved.Registrations[n]
 			placed = append(placed, runs(row))
-			settled = settled && byReader(row) && runs(row) != ""
+			settled = settled && byReader(row) && runs(row) != "" && x.wholeRoutes(row)
 			left += row.LinesLeftOut
 			for _, l := range row.Limits {
 				has[l] = true

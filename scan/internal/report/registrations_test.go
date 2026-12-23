@@ -452,8 +452,8 @@ func TestRegistrationSaysNoMore(t *testing.T) {
 }
 
 // TestRegistrationTwinEntries has a route with two entries, of which a line names one. The other
-// one is no further route: not on the line's own object, where the placement holds for every
-// route, and not on a second object with the route.
+// one is no further route, on the line's own object or on a second one with the route, and the
+// placement of the line is not said of the route.
 func TestRegistrationTwinEntries(t *testing.T) {
 	x := newRegisteredFixture(1)
 	twin := x.r.Entries[0]
@@ -470,8 +470,9 @@ func TestRegistrationTwinEntries(t *testing.T) {
 		if !strings.Contains(said, "Recorded for 1 route") || strings.Contains(said, "a further") {
 			t.Errorf("%s: a route with two entries is counted as a further one", medium)
 		}
-		if _, app, _ := strings.Cut(said, "`app` · 1 route · 1 function"); !strings.Contains(app[:min(len(app), 200)], "Runs before the handler (read by the scan).") {
-			t.Errorf("%s: the placement does not hold for the one route of app: %q", medium, app[:min(len(app), 200)])
+		// A reader sees one route, and the function can run after the handler of its other entry.
+		if _, app, on := strings.Cut(said, "`app` · 1 route · 1 function"); !on || strings.Contains(app[:min(len(app), 200)], "Runs before the handler") {
+			t.Errorf("%s: a placement for one of the two entries of a route is said of the route: %q", medium, app[:min(len(app), 200)])
 		}
 	}
 }

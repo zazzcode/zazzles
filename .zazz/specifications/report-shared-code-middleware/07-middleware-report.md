@@ -376,7 +376,7 @@ reports written by hand.
   | Tie by the same object, no settling answer | “handed to `bus` at file:line” (below its object only “at file:line”). “N routes are recorded on `bus`; whether it runs for them is not established” |
   | No tie | “Routes: not established” at its problem; on the list “Without a recorded route, with a problem inside · N functions”, or, without a problem, only in the count “Further functions without a recorded route and without a recorded problem, only counted: N” |
   | A route that a row's `entry_ids` hold | “Recorded for this route: `x` (file:line), at file:line; whether it runs here is not established” |
-  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read by the scan)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route |
+  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read by the scan)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route and the row names every entry of its routes: in `app.route('/z').get(load).get(check, show)` it names one of two |
   | The count line of a route's object | “Handed to `app`, the object of this route: N functions, whether they run here is not established” |
   | `untied_without_object` and `untied_left_out`, one sum | “Further lines that hand over a function, without a recorded route, counted and not saved: N” |
   | Entries left out by selection | “Only selected entries were scanned. Entries outside the selection: N” |
@@ -938,3 +938,7 @@ the page. (5) An empty `registration_ids` can also mean that its rows were cut; 
 the second entry of a route on one line was counted as a further route. It takes them out by the line now, as both views
 do. (2) The settled case of a placement also needs a `runs` that is not `cannot_tell`: note, guide and schema say so.
 (3) The corpus has a line that names one of a route's two entries, and one route on the same line number of two files.
+
+2026-12-23 · Review pass 3 of the packet · The page said “Runs before the handler” at a function when its row names one of the
+two entries of a route. A reader sees one route there, and the function can run after its other handler. The order of the
+IDs had decided it. Now such a row settles nothing at the function; the record of the entry that it names keeps the words.

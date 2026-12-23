@@ -378,12 +378,14 @@ With `--publisher-advisories`, Audit also reads the advisories that each install
 own GitHub repository publishes. An advisory that the audit tool does not report for the installed
 version is added to the record with `source` `publisher`. Its `publisher` object gives the
 `repository`, `published_at` and the `entries` with the range and fix as written. `affected` and
-`patched` or `fix_versions` hold what Audit read from them.
+`patched` or `fix_versions` hold what Audit read from them. When the audit tool reports the same
+advisory for another version or project, `ids` is the tool's list, which can lack the GHSA ID; `url`
+always ends with it.
 
-`publisher_only` is true when OSV does not have the advisory and false when it has. It is absent when
-OSV was not asked or did not answer. `totals.publisher_only` counts the advisories that OSV does not
-have, by band, and `totals.publisher_not_compared` those without a comparison. Both are also part of
-the other totals.
+`publisher_only` is true when OSV does not have the advisory's GHSA ID and false when it has. It is
+absent when OSV was not asked or did not answer. `totals.publisher_only` counts the advisories that
+OSV does not have, by band, and `totals.publisher_not_compared` those without a comparison. Both are
+also part of the other totals.
 
 | `publisher_advisories` | Meaning |
 | --- | --- |

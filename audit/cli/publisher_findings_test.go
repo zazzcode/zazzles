@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -189,7 +190,7 @@ func TestPublisherCounts(t *testing.T) {
 	npmProject(t, filepath.Join(target, "a"), "undici", "8.12.4", "8.14.0")
 	npmProject(t, filepath.Join(target, "b"), "undici", "8.14.0", "")
 	// The tool's narrower range must not contradict the publisher's.
-	put(t, filepath.Join(target, "a", "audit.json"), []byte(npmReport([4]string{"undici", id, ">=8.12.0 <8.13.0", "high"})))
+	put(t, filepath.Join(target, "a", "audit.json"), []byte(npmReport([4]string{"undici", id, ">=8.12.0 <8.13.0", "low"})))
 	out, _ := ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "a"}, {"npm", "b"}})
 	f := bundleFindings(t, out)
 	rows := jsonLines(t, queryOK(t, "advisories", "--bundle", out, "--id", id))
@@ -207,6 +208,10 @@ func TestPublisherCounts(t *testing.T) {
 	}
 	if want := len(jsonLines(t, queryOK(t, "advisories", "--bundle", out))); f.Totals.Advisories.Total() != want || f.Totals.PublisherOnly.Total() != want {
 		t.Errorf("%d advisories, totals %+v %+v", want, f.Totals.Advisories, f.Totals.PublisherOnly)
+	}
+	// The tool calls it low. Totals and queries both take the highest band.
+	if got := len(jsonLines(t, queryOK(t, "advisories", "--bundle", out, "--band", "low"))); got != f.Totals.Advisories.Low {
+		t.Errorf("--band low: %d rows, totals %+v", got, f.Totals.Advisories)
 	}
 	if got := len(jsonLines(t, queryOK(t, "advisories", "--bundle", out, "--source", "npm"))); got != 1 {
 		t.Errorf("--source npm: %d rows", got)
@@ -324,6 +329,56 @@ func TestPublisherSharesCVE(t *testing.T) {
 	}
 }
 
+// The audit tool's IDs for the advisory hold no GHSA ID. Another project has the advisory from the
+// publisher only: it counts as the same one, and OSV is asked for the publisher's own ID.
+func TestPublisherTakesOverCVE(t *testing.T) {
+	parallel(t)
+	const cve, ghsa = "CVE-2026-24765", "GHSA-vvj3-c3rp-c85p"
+	target := filepath.Join(t.TempDir(), "target")
+	composerProject(t, filepath.Join(target, "a"), "phpunit/phpunit", "9.6.32", "sebastianbergmann/phpunit")
+	composerProject(t, filepath.Join(target, "b"), "phpunit/phpunit", "9.6.31", "sebastianbergmann/phpunit")
+	put(t, filepath.Join(target, "a", "audit.json"), []byte(`{"advisories":{"phpunit/phpunit":[{"advisoryId":"PKSA-aaaa-bbbb-cccc","packageName":"phpunit/phpunit",`+
+		`"cve":"`+cve+`","title":"t","link":"https://example.com/a","affectedVersions":"9.6.32","severity":"high","sources":[]}]},"abandoned":[]}`))
+	for _, known := range []string{ghsa, cve} {
+		p := recordedPublishers(t)
+		p.osv = func(id string) (int, []byte) {
+			if id != known {
+				return 404, nil
+			}
+			return 200, fmt.Appendf(nil, `{"id":%q,"modified":"2026-12-20T00:00:00Z","affected":[]}`, id)
+		}
+		out, _ := ingestPublishers(t, p.env(), target, [][2]string{{"composer", "a"}, {"composer", "b"}})
+		check := func(step string) {
+			f := bundleFindings(t, out)
+			tool, own := advisoryOf(oneRecord(t, f.Projects[0], "phpunit/phpunit", "9.6.32"), cve), advisoryOf(oneRecord(t, f.Projects[1], "phpunit/phpunit", "9.6.31"), cve)
+			if !slices.Equal(tool.IDs, own.IDs) || own.Source != "publisher" || f.Totals.Advisories.Total() != 1 {
+				t.Errorf("%s: %v %v, totals %+v", step, tool.IDs, own.IDs, f.Totals.Advisories)
+			}
+			if only := own.PublisherOnly(); only == nil || *only != (known != ghsa) || (f.Totals.PublisherOnly.Total() == 1) != (known != ghsa) {
+				t.Errorf("%s: OSV has %s, asked for %v: publisher only %v, totals %+v", step, known, p.asked(ghsa), own.Enrichment.Status.OSV, f.Totals.PublisherOnly)
+			}
+			// Evidence says OSV lacks the ID it was asked for.
+			absent := strings.Contains(string(get(t, filepath.Join(out, evidenceName))), `{"source":"osv","advisory":"`+ghsa+`"`)
+			if absent != (known != ghsa) {
+				t.Errorf("%s: OSV has %s, evidence of %s absent: %t", step, known, ghsa, absent)
+			}
+		}
+		check("ingest")
+		rows := jsonLines(t, queryOK(t, "advisories", "--bundle", out, "--id", ghsa))
+		if len(rows) != 1 || rows[0]["id"] != cve || len(rows[0]["versions"].([]any)) != 2 {
+			t.Errorf("query of the publisher's ID: %v", rows)
+		}
+		// The findings alone are enough to ask for the same ID.
+		if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
+			t.Fatal(err)
+		}
+		if got := invoke(ownEnv(t, p.env()), "enrich", "--out", out, "--sources", "osv"); got.code != 0 {
+			t.Fatalf("enrich: exit %d %s", got.code, got.stderr)
+		}
+		check("enrich")
+	}
+}
+
 // pip-audit writes the version of a pin in its normal form. Both forms are one record.
 func TestPublisherPythonVersionForms(t *testing.T) {
 	parallel(t)
@@ -350,14 +405,14 @@ func TestPublisherCompared(t *testing.T) {
 	known := []byte(`{"id":"GHSA-9h5m-6mj8-8r36","modified":"2026-12-20T00:00:00Z","affected":[]}`)
 	for _, tc := range []struct {
 		name  string
-		osv   func() (int, []byte)
+		osv   func(string) (int, []byte)
 		extra []string
 		want  string
 	}{
-		{"unknown", func() (int, []byte) { return 404, nil }, nil, "true"},
-		{"known", func() (int, []byte) { return 200, known }, nil, "false"},
-		{"failed", func() (int, []byte) { return 400, nil }, nil, "absent"},
-		{"not asked", func() (int, []byte) { return 200, known }, []string{"--sources", "kev"}, "absent"},
+		{"unknown", func(string) (int, []byte) { return 404, nil }, nil, "true"},
+		{"known", func(string) (int, []byte) { return 200, known }, nil, "false"},
+		{"failed", func(string) (int, []byte) { return 400, nil }, nil, "absent"},
+		{"not asked", func(string) (int, []byte) { return 200, known }, []string{"--sources", "kev"}, "absent"},
 	} {
 		p := recordedPublishers(t)
 		p.osv = tc.osv

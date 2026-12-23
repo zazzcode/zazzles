@@ -131,7 +131,11 @@ func (t tuple) recordRows(a model.Advisory) []Disagreement {
 		absent := []Claim{detector}
 		for source, state := range map[string]string{"osv": e.Status.OSV, "nvd": e.Status.NVD} {
 			if state == "not_found" {
-				absent = append(absent, Claim{Source: source, Advisory: id, Aliases: aliasesOf(a, id), RangeState: rangeAbsent, Claim: claimUnknown})
+				asked := id
+				if own := a.PublisherID(); source == "osv" && own != "" {
+					asked = own
+				}
+				absent = append(absent, Claim{Source: source, Advisory: asked, Aliases: aliasesOf(a, asked), RangeState: rangeAbsent, Claim: claimUnknown})
 			}
 		}
 		if len(absent) > 1 {

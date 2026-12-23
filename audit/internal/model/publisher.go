@@ -1,6 +1,10 @@
 package model
 
-import "slices"
+import (
+	"path"
+	"slices"
+	"strings"
+)
 
 // SourcePublisher is the source of an advisory read from the package publisher's own repository.
 const SourcePublisher = "publisher"
@@ -60,6 +64,15 @@ type PublisherUndecided struct {
 	URL       string `json:"url"`
 	PublisherStatement
 	EveryVersion bool `json:"every_version,omitempty"`
+}
+
+// PublisherID is the ID of a publisher's own advisory, which its page is named after, and empty for
+// another source. IDs can lack it: they are the audit tool's when that reports the same advisory.
+func (a Advisory) PublisherID() string {
+	if id := path.Base(a.URL); a.Source == SourcePublisher && strings.HasPrefix(id, "GHSA-") {
+		return id
+	}
+	return ""
 }
 
 // PublisherOnly reports whether OSV does not have a publisher's advisory. It is nil for another

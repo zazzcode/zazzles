@@ -262,8 +262,7 @@ scan: shared code and middleware: 2 places on 2 cards, each card reached by 2+ e
 ```
 
 [Fields and diagnostic codes](findings-schema.md#run-manifest) ·
-[Use a saved run for remediation](../agent/code-scan-evidence.md) ·
-[Offline example from scan to checked callers](../agent/scan-remediation-iterative-improvment-guide.md)
+[Use a saved run for remediation](../agent/code-scan-evidence.md)
 
 <a id="offline-development-and-troubleshooting"></a>
 

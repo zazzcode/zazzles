@@ -49,6 +49,9 @@ func TestWorkspaceServicesGolden(t *testing.T) {
 	if len(p.Libraries) != 3 || slices.ContainsFunc(p.Libraries, func(library model.Library) bool { return library.Name == "zz-boot" }) {
 		t.Fatalf("unexpected project libraries: %+v", p.Libraries)
 	}
+	if n := model.ManagerAdvisories(f.Limits); n != 1 {
+		t.Fatalf("read %d advisories in pnpm's own packages from the limits, want 1: %q", n, f.Limits)
+	}
 	for _, name := range []string{"digest.md", "summary.md", "report.html"} {
 		body := string(get(t, filepath.Join(out, name)))
 		if !strings.Contains(body, "package-manager lockfile document present") ||
@@ -387,5 +390,26 @@ func TestLargeWorkspaceMemberRecordsRemainQueryable(t *testing.T) {
 	got := expect(t, 0, testEnv(), "query", "deps", "--bundle", out, "--kind", "residual-group", "--member", last)
 	if !strings.Contains(got.stdout, last) || !strings.Contains(got.stdout, "zz-shared") || strings.Contains(got.stdout, "zz-private") {
 		t.Fatalf("large member query lost exact membership: %s", got.stdout)
+	}
+}
+
+// TestWorkspaceMembersNameUnrequestedScope checks that each report says what the development
+// column of the member table counts when only production was requested.
+func TestWorkspaceMembersNameUnrequestedScope(t *testing.T) {
+	parallel(t)
+	fakeTools(t, "pnpm")
+	target := cloneFixture(t, t.TempDir(), workspaceServices)
+	const note = "The Dev column counts only production packages that the member needs for development. Development packages were not requested."
+	for scope, want := range map[string]bool{"prod": true, "all": false} {
+		out := runWorkspaceServices(t, testEnv(), target, "--scope", scope, "--remediation-facts")
+		for _, name := range []string{"digest.md", "summary.md", "report.html"} {
+			body := string(get(t, filepath.Join(out, name)))
+			if !strings.Contains(body, "Workspace members of") {
+				t.Fatalf("scope %s: %s has no member table", scope, name)
+			}
+			if strings.Contains(body, note) != want {
+				t.Errorf("scope %s: %s has the note: %v", scope, name, !want)
+			}
+		}
 	}
 }

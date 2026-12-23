@@ -796,6 +796,7 @@ reported `environment_changed` for every advisory.
   the repository. When a state's limits name every missed part (a member lockfile, a workspace), the row may clear, because its own
   project was audited in each state, and the status names `discovery_incomplete`, also for the middle state.
   When a directory could not be read, no limit says which project it holds, so the row stays undecided with `discovery_incomplete`.
+  A `findings.json` without a recorded digest that disagrees with `raw/run.json` about these gaps is refused.
 - Otherwise the row keeps `environment_changed` with one `first_step_*`, `second_step_not_cleared` or `discovery_incomplete` reason.
   Each has its row in the table of §4.3, so the document and the page show it. When both steps hold and only the
   baseline's range fails, the row has that `predicate_*` reason alone.

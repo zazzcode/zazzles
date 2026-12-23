@@ -336,6 +336,50 @@ func TestComparisonChainRuntimeStepDiscovery(t *testing.T) {
 	}
 }
 
+// TestComparisonChainRuntimeStepDiscoveryEdited: findings.json without a recorded digest cannot hide
+// or rename the part that discovery missed, because run.json still records it.
+func TestComparisonChainRuntimeStepDiscoveryEdited(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	before := composerBundleOn(t, "before", "", 1, 1, true)
+	after := composerBundleOn(t, "after", ">=8.4", 1, 0, true)
+	for _, tc := range []struct {
+		name string
+		edit func(map[string]any)
+	}{
+		{"flag removed", func(f map[string]any) { delete(f, "discovery_incomplete") }},
+		{"limit replaced", func(f map[string]any) { f["limits"] = []string{"web (npm): workspace discovery incomplete"} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := composerBundleEdited(t, "all", "before", ">=8.4", 1, 1, true, 3, func(target string) {
+				dir := filepath.Join(target, "closed")
+				if err := os.Mkdir(dir, 0); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+				if _, err := os.ReadDir(dir); err == nil {
+					t.Skip("this user can read every directory")
+				}
+			})
+			name := filepath.Join(parent, "findings.json")
+			var f map[string]any
+			if err := json.Unmarshal(get(t, name), &f); err != nil {
+				t.Fatal(err)
+			}
+			tc.edit(f)
+			data, err := json.Marshal(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			put(t, name, data)
+			got := expect(t, 3, testEnv(), compareArgs(before, after, "--parent", parent, "--format", "evidence")...)
+			if !strings.Contains(got.stdout+got.stderr, "does not match the findings derived from the raw evidence") {
+				t.Errorf("edited findings: %s%s", got.stdout, got.stderr)
+			}
+		})
+	}
+}
+
 // pythonBundle audits requirements pins with a fake pip-audit whose interpreter is a virtual
 // environment of the given Python version, and returns the bundle.
 func pythonBundle(t *testing.T, python, pins, report string) string {

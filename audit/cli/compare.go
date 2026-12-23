@@ -610,8 +610,8 @@ func composerBranchCommits(lock []byte) []string {
 	return commits
 }
 
-// checkReplayedFindings compares the project facts a comparison reads (status, reason, lockfile,
-// inputs and libraries with their advisories) between the saved findings and those replayed from
+// checkReplayedFindings compares the facts a comparison reads (each project's status, reason, lockfile,
+// inputs and libraries with their advisories, and the gaps of discovery) between the saved findings and those replayed from
 // the raw evidence.
 func checkReplayedFindings(raw string, saved model.Findings) error {
 	b, err := readBundle(raw)
@@ -634,7 +634,10 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	}
 	want, err1 := project(replayed)
 	got, err2 := project(saved)
-	if err1 != nil || err2 != nil || !bytes.Equal(want, got) {
+	// A clear by a runtime step also reads whether discovery was complete and its limits name each gap.
+	discovery := saved.DiscoveryIncomplete == replayed.DiscoveryIncomplete &&
+		run.DiscoveryGapsNamed(saved.Limits) == run.DiscoveryGapsNamed(replayed.Limits)
+	if err1 != nil || err2 != nil || !bytes.Equal(want, got) || !discovery {
 		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence"})
 	}
 	return nil

@@ -111,6 +111,71 @@ func TestPageOfTheSettingsOfTheRoute(t *testing.T) {
 	}
 }
 
+// TestPageFolderOfTheFile: each way to write a folder from the file with the settings.
+func TestPageFolderOfTheFile(t *testing.T) {
+	for setting, want := range map[string]string{"__dirname+'/pages'": "web/pages/found.tpl {{q}}", "`${__dirname}/pages`": "web/pages/found.tpl {{q}}", "path.join(__dirname,'pages')": "web/pages/found.tpl {{q}}", "process.env.PAGES": "", "base+'/pages'": ""} {
+		uses := pageUses(t, map[string]string{"web/app.js": "const express=require('express');const path=require('path');const app=express();app.set('view engine','tpl');app.set('views'," + setting + ");app.use('/x',require('./r'));app.listen(1);",
+			"web/r.js": pageRoute, "web/pages/found.tpl": "{{q}}", "web/pages/a/found.tpl": "{{q}}", "web/found.tpl": "{{{q}}}"})
+		if len(uses) != 1 || shown(uses[0], analysis.TemplateSource) != want {
+			t.Errorf("%s: %d records, %q", setting, len(uses), shown(uses[0], analysis.TemplateSource))
+		}
+	}
+}
+
+// TestSecondPageFolder: an application inside another one has a folder of its own, so none is
+// established, and the name has to fit one file.
+func TestSecondPageFolder(t *testing.T) {
+	app := "const express=require('express');const app=express();app.set('view engine','tpl');SETapp.use('/x',require('./r'));app.listen(1);"
+	inner := "const express=require('express');module.exports=()=>{const a=express();a.set('views','./views/admin');return a};"
+	for name, tt := range map[string]struct{ set, inner, pages, want string }{
+		"one folder":            {"app.set('views','./views');", "", "views/found.tpl views/admin/found.tpl", "views/found.tpl"},
+		"two folders":           {"app.set('views','./views');", inner, "views/found.tpl views/admin/found.tpl", ""},
+		"the default and one":   {"", inner, "views/found.tpl views/admin/found.tpl", ""},
+		"two folders, one page": {"app.set('views','./views');", inner, "views/admin/found.tpl", "views/admin/found.tpl"},
+	} {
+		files := map[string]string{"app.js": strings.Replace(app, "SET", tt.set, 1), "r.js": pageRoute, "admin/app.js": tt.inner}
+		for _, f := range strings.Fields(tt.pages) {
+			files[f] = "{{q}}"
+		}
+		got := ""
+		for _, u := range pageUses(t, files) {
+			got += shown(u, analysis.TemplateSource)
+		}
+		if got != strings.TrimSpace(tt.want+" {{q}}") && (tt.want != "" || got != "") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
+// TestRelativePageFolder: a relative folder belongs to the package of the application or to a
+// folder below it; two of them, or none with the page, show nothing.
+func TestRelativePageFolder(t *testing.T) {
+	app := "const express=require('express');const app=express();app.set('view engine','tpl');app.set('views','./pages');app.use('/x',require('./r'));app.listen(1);"
+	for name, tt := range map[string]struct{ files, want string }{
+		"another application":  {"server/package.json server/pages/found.tpl server/mails/found.tpl pages/found.tpl", "server/pages/found.tpl"},
+		"the package":          {"package.json pages/found.tpl mails/found.tpl", "pages/found.tpl"},
+		"beside the file":      {"package.json server/pages/found.tpl mails/found.tpl", "server/pages/found.tpl"},
+		"two":                  {"package.json server/pages/found.tpl pages/found.tpl", ""},
+		"only in another one":  {"package.json mails/found.tpl", ""},
+		"deeper in the folder": {"package.json pages/found.tpl pages/a/found.tpl", "pages/found.tpl"},
+	} {
+		files := map[string]string{"server/app.js": app, "server/r.js": pageRoute}
+		for _, f := range strings.Fields(tt.files) {
+			files[f] = "{}"
+			if !strings.HasSuffix(f, "json") {
+				files[f] = "{{q}}"
+			}
+		}
+		got := ""
+		for _, u := range pageUses(t, files) {
+			got += shown(u, analysis.TemplateSource)
+		}
+		if got != strings.TrimSpace(tt.want+" {{q}}") && (tt.want != "" || got != "") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
 // TestDefaultPageFolder: an application without a setting for the folder has it beside its package file.
 func TestDefaultPageFolder(t *testing.T) {
 	app := "const express=require('express');const app=express();app.set('view engine','tpl');app.use('/x',require('./r'));app.listen(1);"
@@ -248,7 +313,7 @@ func TestPageOfAnUnreadEngine(t *testing.T) {
 	if got := shown(pageUses(t, files)[0], "helper_definition"); strings.Contains(got, "loud") {
 		t.Errorf("one of two helpers of the name is shown: %s", got)
 	}
-	files["views/old/found.tpl"] = "{{q}}" // its name is old/found
+	files["views/old/found.tpl"] = "{{q}}" // the default folder has the other one
 	if got := shown(pageUses(t, files)[0], analysis.TemplateSource); !strings.Contains(got, "views/found.tpl") || strings.Contains(got, "old") {
 		t.Errorf("a longer name in the same folder: %s", got)
 	}

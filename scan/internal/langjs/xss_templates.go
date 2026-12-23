@@ -32,12 +32,24 @@ func (s *moduleSet) texts() *parse.TextSources {
 	return s.text
 }
 
-func (f *flow) renderSettings() (string, string, []analysis.Evidence) {
-	engine, views := "", "views"
+// viewFolder is the template folder that the settings of an application give.
+type viewFolder struct {
+	path  string // "" when the settings compute it
+	fixed bool   // from the folder of the file, not from the one in which the application starts
+	set   bool   // a setting names it; else it is the default one
+}
+
+// folderOfFile is a path from the folder of the file without a call.
+var folderOfFile = regexp.MustCompile("^(?:__dirname\\s*\\+\\s*['\"]/?([\\w./-]+)['\"]|`\\$\\{__dirname\\}/([\\w./-]+)`)$")
+
+// renderSettings returns the engine, the template folder in which the scanner reads pages itself,
+// the folder for the search of a page that it does not read, and the calls.
+func (f *flow) renderSettings() (string, string, viewFolder, []analysis.Evidence) {
+	engine, views, folder := "", "views", viewFolder{path: "views"}
 	var evidence []analysis.Evidence
 	m := f.registration
 	if m == nil {
-		return "", "", nil
+		return "", "", viewFolder{}, nil
 	}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
@@ -55,16 +67,19 @@ func (f *flow) renderSettings() (string, string, []analysis.Evidence) {
 			evidence = append(evidence, m.evidence("template_configuration", call))
 		case "views":
 			if path, ok := stringLiteral(args.NamedChild(1), m.src); ok {
-				views = path
+				views, folder = path, viewFolder{path, false, true}
 			} else if path, ok := staticPath(m, args.NamedChild(1)); ok {
-				views = path
+				views, folder = path, viewFolder{path, true, true}
 			} else {
-				views = ""
+				views, folder = "", viewFolder{fixed: true, set: true}
+				if at := folderOfFile.FindStringSubmatch(args.NamedChild(1).Utf8Text(m.src)); at != nil && !topLevelBinding(m, "__dirname") {
+					folder.path = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), at[1]+at[2]))
+				}
 			}
 			evidence = append(evidence, m.evidence("template_configuration", call))
 		}
 	})
-	return engine, views, evidence
+	return engine, views, folder, evidence
 }
 
 func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
@@ -97,20 +112,46 @@ func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
 	return filepath.ToSlash(filepath.Join(parts...)), len(parts) > 0
 }
 
+// pageRoot is the template folder that the settings of the application of this route give for a
+// page, or "" when they give none. A relative folder starts where the application is started:
+// its package, or a folder on the way from there to the file with the settings.
+func (f *flow) pageRoot(page string, folder viewFolder) string {
+	settings := f.set.pageSettings(pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)}).folders
+	if settings > 1 || settings == 1 && !folder.set {
+		return ""
+	}
+	if folder.fixed {
+		return folder.path
+	}
+	top, found := f.set.packageDir(f.registration.file), ""
+	for dir := path.Dir(f.registration.file); ; dir = path.Dir(dir) {
+		if at := path.Join(dir, folder.path); f.set.pageFinder().InFolder(at, page) {
+			if found != "" {
+				return ""
+			}
+			found = at
+		}
+		if dir == top || dir == "." || dir == "/" {
+			break
+		}
+	}
+	if found == "" && folder.set {
+		return path.Join(top, folder.path) // it has no such page, and no other folder counts
+	}
+	return found
+}
+
 func (f *flow) renderTemplate(call, args *sitter.Node) {
 	if args == nil || args.NamedChildCount() < 2 {
 		return
 	}
 	page, ok := stringLiteral(args.NamedChild(0), f.module.src)
 	name := page
-	engine, views, config := f.renderSettings()
+	engine, views, folder, config := f.renderSettings()
 	// Not established: the source of the page goes with the record.
 	root := ""
 	if len(config) > 0 {
-		root = views // the application of this route has settings
-		if root == "views" {
-			root = path.Join(f.set.packageDir(f.module.file), root) // the default folder
-		}
+		root = f.pageRoot(page, folder)
 	}
 	needsPage := false
 	unknown := func() {

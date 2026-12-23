@@ -22,6 +22,7 @@ type PageTemplates struct {
 	files  []string
 	listed bool
 	found  map[[2]string][]string // the files of a folder and a name
+	pages  map[pageKey]pageFound  // the answers of Page
 	// declares has the folders that declare the packages of an application.
 	declares map[string]bool
 }
@@ -36,7 +37,8 @@ const (
 	maxPageTemplate    = 256 << 10 // a larger file is no page that a person wrote
 	maxWholeTemplate   = 12 << 10  // a longer template is shown around the names that it uses
 	maxIncludedParts   = 4
-	templateNameWindow = 4 // lines shown before and after a use of a name
+	maxPageCandidates  = 200 // more files of one name are not read to find the one page
+	templateNameWindow = 4   // lines shown before and after a use of a name
 )
 
 // list reads the names of the files once. A program is no template.
@@ -99,28 +101,52 @@ type PageSearch struct {
 }
 
 // Page returns the one file that name means, and the template folder in which it has that name.
-// The rule is the same for every language, and it shows no page rather than a wrong one:
+// The rule is the same for every language, and it shows no page rather than a guess:
 //
-//   - With an established Root, the file of that name in it, and no other.
-//   - Else every file of the application counts whose path ends with the name. A file that lies
-//     deeper in a folder with the name of another one's template folder has a longer name there
-//     (views/index and views/users/index: the second is users/index), so it is left out. Plain
-//     HTML without a sign of an engine is left out beside a template. One file has to remain.
+//   - With an established Root, the file of that name in it, or none.
+//   - Else every file of the application whose path ends with the name counts, except files of
+//     tests, and one has to remain. The places of the files do not tell which one is the page:
+//     views/index can stand beside views/users/index, and a start page above views/index.
+//
+// In both cases plain HTML without a sign of an engine is left out beside another file.
 func (p *PageTemplates) Page(in PageSearch, name string) (analysis.Evidence, string, bool) {
 	name = strings.TrimPrefix(path.Clean("/"+name), "/")
-	if in.Root != "" {
-		in.Root = path.Clean(in.Root)
-		if exact := p.exact(in.Root, name); len(exact) > 0 {
-			return p.only(exact, name)
+	key := pageKey{in.Top, in.Root, name, TestFile(in.From)}
+	known, ok := p.pages[key]
+	if !ok {
+		var files []string
+		if in.Root != "" {
+			files = p.exact(path.Clean(in.Root), name)
+		} else {
+			for _, file := range p.match(in.Top, name) {
+				if key.tests || !TestFile(file) {
+					files = append(files, file)
+				}
+			}
 		}
-	}
-	var found []string
-	for _, file := range p.match(in.Top, name) {
-		if TestFile(in.From) || !TestFile(file) {
-			found = append(found, file)
+		known.page, known.folder, known.ok = p.only(files, name)
+		if p.pages == nil {
+			p.pages = map[pageKey]pageFound{}
 		}
+		p.pages[key] = known
 	}
-	return p.only(shortest(found, name), name)
+	return known.page, known.folder, known.ok
+}
+
+type pageKey struct {
+	top, root, name string
+	tests           bool
+}
+
+type pageFound struct {
+	page   analysis.Evidence
+	folder string
+	ok     bool
+}
+
+// InFolder reports that a folder has a file of this name.
+func (p *PageTemplates) InFolder(folder, name string) bool {
+	return len(p.exact(path.Clean(folder), strings.TrimPrefix(path.Clean("/"+name), "/"))) > 0
 }
 
 // exact lists the files that have this name in one folder.
@@ -134,6 +160,9 @@ func (p *PageTemplates) exact(folder, name string) (out []string) {
 }
 
 func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, string, bool) {
+	if len(files) > maxPageCandidates {
+		return analysis.Evidence{}, "", false
+	}
 	if len(files) > 1 {
 		files = slices.DeleteFunc(slices.Clone(files), func(file string) bool {
 			ext := strings.ToLower(path.Ext(file))
@@ -146,17 +175,6 @@ func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, st
 	}
 	e, ok := p.texts.ReadBounded(files[0], maxPageTemplate)
 	return e, PageFolder(files[0], name), ok
-}
-
-// shortest leaves out each file that has a longer name in the template folder of another one.
-func shortest(files []string, name string) []string {
-	return slices.DeleteFunc(slices.Clone(files), func(file string) bool {
-		above := strings.Split(path.Dir(PageFolder(file, name)), "/")
-		return slices.ContainsFunc(files, func(other string) bool {
-			root := path.Base(PageFolder(other, name))
-			return other != file && root != "." && slices.Contains(above, root)
-		})
-	})
 }
 
 // pageProgram reports a page that is a program. It is never shown, and it keeps another file of

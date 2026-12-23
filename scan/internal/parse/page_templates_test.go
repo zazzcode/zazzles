@@ -1,6 +1,7 @@
 package parse
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -37,14 +38,19 @@ func TestPageOfAName(t *testing.T) {
 		"out of the project":           {files: "views/show.html", from: "x.js", name: "../../etc/show"},
 		"no name":                      {files: "views/show.html", from: "x.js"},
 		"a package":                    {files: "node_modules/x/only.html", from: "x.js", name: "only"},
-		"a longer name in the folder":  {files: "views/index.hbs views/users/index.hbs views/posts/index.hbs", from: "x.js", name: "index", want: "views/index.hbs"},
-		"a longer name elsewhere":      {files: "shop/templates/index.html shop/admin/templates/admin/index.html", from: "shop/admin/routes.py", name: "index.html", want: "shop/templates/index.html"},
+		"a longer name in the folder":  {files: "views/index.hbs views/users/index.hbs", from: "x.js", name: "index"},
+		"the same in the tied folder":  {files: "views/index.hbs views/users/index.hbs index.hbs", from: "x.js", root: "views", name: "index", want: "views/index.hbs"},
+		"a folder in the tied folder":  {files: "views/index.hbs views/admin/index.hbs", from: "admin/x.js", root: "views/admin", name: "index", want: "views/admin/index.hbs"},
+		"a longer name elsewhere":      {files: "shop/templates/index.html shop/admin/templates/admin/index.html", from: "shop/admin/routes.py", name: "index.html"},
+		"a start page above":           {files: "src/index.html=plain src/views/index.hbs", from: "src/x.js", top: "src", name: "index", want: "src/views/index.hbs"},
+		"a template above":             {files: "src/index.ejs src/views/index.hbs", from: "src/x.js", top: "src", name: "index"},
+		"a start page beside a hidden": {files: "src/main/webapp/index.tpl src/main/webapp/WEB-INF/views/index.tpl", from: "src/main/java/A.java", name: "index"},
 		"two template folders":         {files: "shop/templates/index.html shop/admin/templates/index.html", from: "shop/admin/routes.py", name: "index.html"},
 		"two engines":                  {files: "views/show.ejs views/show.pug", from: "x.js", name: "show"},
 		"the root and a folder":        {files: "show.ejs web/show.ejs", from: "x.js", name: "show"},
 		"another folder":               {files: "views/show.ejs mails/show.ejs", from: "x.js", name: "show"},
 		"the established folder":       {files: "views/show.ejs mails/show.ejs views/a/show.ejs", from: "x.js", root: "views", name: "show", want: "views/show.ejs"},
-		"not in the established one":   {files: "pages/show.ejs", from: "x.js", root: "views", name: "show", want: "pages/show.ejs"},
+		"not in the established one":   {files: "pages/show.ejs", from: "x.js", root: "views", name: "show"},
 		"two in the established one":   {files: "views/show.ejs views/show.pug", from: "x.js", root: "views", name: "show"},
 		"plain HTML beside a template": {files: "views/show.ejs public/show.html=plain", from: "x.js", name: "show", want: "views/show.ejs"},
 		"HTML with a tag":              {files: "views/show.ejs mails/show.html", from: "x.js", name: "show"},
@@ -69,6 +75,21 @@ func TestPageOfAName(t *testing.T) {
 		if ok != (tt.want != "") || e.Span.File != tt.want {
 			t.Errorf("%s: %q", name, e.Span.File)
 		}
+	}
+}
+
+// TestManyFilesOfOneName: they are not read one by one.
+func TestManyFilesOfOneName(t *testing.T) {
+	files := map[string]string{"views/index.hbs": "{{ q }}"}
+	for i := range maxPageCandidates {
+		files[fmt.Sprintf("docs/%d/index.html", i)] = "plain"
+	}
+	p := pagesOf(t, files)
+	if e, _, ok := p.Page(PageSearch{From: "x.js", Top: "."}, "index"); ok {
+		t.Errorf("%s", e.Span.File)
+	}
+	if _, _, ok := p.Page(PageSearch{From: "x.js", Top: ".", Root: "views"}, "index"); !ok {
+		t.Error("the tied folder")
 	}
 }
 

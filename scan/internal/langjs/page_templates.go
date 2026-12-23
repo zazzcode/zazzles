@@ -30,6 +30,13 @@ const (
 var pageSetting = regexp.MustCompile(`(?i)\.set\(\s*['"](?:view engine|views)['"]|autoescape|noEscape|\.engine\(|setViewEngine|setBaseViewsDir`)
 var otherSetting = regexp.MustCompile(`\.configure\(|\.setDefaults\(`)
 
+func (s *moduleSet) pageFinder() *parse.PageTemplates {
+	if s.pages == nil {
+		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
+	}
+	return s.pages
+}
+
 // pageSource returns the evidence of the page that this render call names, or nothing, and
 // whether a limit cut a setting or a helper of it. root is the template folder that the settings
 // of this route give, or "".
@@ -40,12 +47,9 @@ func (f *flow) pageSource(name, root string, call, locals *sitter.Node) (out []a
 		return nil, false
 	}
 	s := f.set
-	if s.pages == nil {
-		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
-	}
 	dir := s.packageDir(f.module.file)
 	in := parse.PageSearch{From: f.module.file, Top: dir, Root: root}
-	page, folder, ok := s.pages.Page(in, name)
+	page, folder, ok := s.pageFinder().Page(in, name)
 	if !ok {
 		return nil, false
 	}
@@ -81,7 +85,12 @@ func (s *moduleSet) inScope(of pageScope, file string, m *sourceModule) bool {
 type pageSetup struct {
 	shown []analysis.Evidence
 	cut   bool
+	// folders counts the settings of a template folder. A second one can belong to an application
+	// inside this one, so then no folder is established for a route.
+	folders int
 }
+
+var folderSetting = regexp.MustCompile(`\.set\(\s*['"\x60]views['"\x60]`)
 
 // layoutSetting names the page around every page in the settings of an engine.
 var layoutSetting = regexp.MustCompile(`(?i)layout['"]?\s*[:,]\s*['"]([\w./-]+)['"]`)
@@ -112,6 +121,9 @@ func (s *moduleSet) pageSettings(of pageScope) pageSetup {
 	}
 	files := slices.DeleteFunc(slices.Sorted(maps.Keys(s.modules)), func(file string) bool { return !s.inScope(of, file, s.modules[file]) })
 	out := pageSetup{}
+	for _, file := range files {
+		out.folders += len(folderSetting.FindAllIndex(s.modules[file].src, -1))
+	}
 	seen := map[analysis.Span]bool{}
 	var add func(m *sourceModule, n *sitter.Node, certain bool)
 	add = func(m *sourceModule, n *sitter.Node, certain bool) {

@@ -180,7 +180,7 @@ func (s Saved) valid() bool {
 	}
 	for _, p := range s.Packages {
 		if !slices.Contains([]string{"npm", "python", "php"}, p.Ecosystem) || p.Name == "" || !safe(p.Name) || !safe(p.Cause) ||
-			p.State != Checked && !slices.Contains(append([]string{NoRepository, NotOnGitHub}, asked...), p.State) ||
+			p.State != Checked && !slices.Contains(append([]string{NoRepository, NotOnGitHub, PublishedElsewhere}, asked...), p.State) ||
 			p.State == Checked && len(p.Repositories) == 0 {
 			return false
 		}

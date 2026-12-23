@@ -128,7 +128,7 @@ func TestPublisherStates(t *testing.T) {
 		advisories    int
 	}{
 		{"answered", func(*http.Request) *http.Response { return reply(200, advisories) }, "done", Checked, "", 1, 19},
-		{"no advisories", func(*http.Request) *http.Response { return reply(200, "[]") }, "done", Checked, "", 1, 0},
+		{"no advisories", func(*http.Request) *http.Response { return reply(200, "[]") }, "done", Checked, "", 2, 0},
 		{"second page", func(req *http.Request) *http.Response {
 			if later(req) {
 				return reply(200, second)
@@ -143,7 +143,7 @@ func TestPublisherStates(t *testing.T) {
 		}, "done", Checked, "", 2, 19},
 		{"draft", func(*http.Request) *http.Response {
 			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"draft","vulnerabilities":[]}]`)
-		}, "done", Checked, "", 1, 0},
+		}, "done", Checked, "", 2, 0},
 		{"too large", func(*http.Request) *http.Response { return reply(200, "[]"+strings.Repeat(" ", maxBody)) },
 			Failed, Failed, "unrecognized response", 1, 0},
 		{"second page fails", func(req *http.Request) *http.Response {
@@ -250,7 +250,7 @@ func TestRateLimitAndCache(t *testing.T) {
 		if len(s.requests) > allowed {
 			return reply(403, "", "X-RateLimit-Remaining", "0")
 		}
-		return reply(200, "[]")
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[]}]`)
 	}
 	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
 	if err != nil {
@@ -380,10 +380,94 @@ func TestSharedRepository(t *testing.T) {
 	for _, p := range saved.Packages {
 		states = append(states, p.State)
 	}
-	if !slices.Equal(states, []string{Checked, NotOnGitHub, Checked}) || len(saved.Repositories) != 1 || len(s.requests) != 1 {
+	if !slices.Equal(states, []string{Checked, NotOnGitHub, Checked}) || len(saved.Repositories) != 1 || len(s.requests) != 2 {
 		t.Fatalf("%v, %d repositories, %d requests", states, len(saved.Repositories), len(s.requests))
 	}
 	roundTrip(t, saved)
+}
+
+// An empty list is no "none" for a package whose advisories are published in another place.
+func TestOrigins(t *testing.T) {
+	origins := recordedAnswer(t, "origins.json")
+	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &stub{}
+	answer := func(req *http.Request) *http.Response {
+		switch req.URL.Path {
+		case "/advisories":
+			return reply(200, origins)
+		case "/repos/sebastianbergmann/phpunit/security-advisories":
+			return reply(200, recordedAnswer(t, "phpunit.json"))
+		}
+		return reply(200, "[]")
+	}
+	installed := []Installed{
+		{Ecosystem: "php", Name: "phpunit/phpunit", Version: "9.6.32", Public: true, Addresses: []string{"https://github.com/mirror/phpunit"}},
+		{Ecosystem: "python", Name: "django", Version: "5.0", Public: true, Direct: true}, {Ecosystem: "python", Name: "quiet", Version: "1.0", Public: true},
+	}
+	fetch := func(change func(*http.Request) *http.Response, keep bool, offline bool) (states []string, saved Saved) {
+		s.requests, s.reply = nil, change
+		o := options(s)
+		o.Offline = offline
+		if keep {
+			o.Store = store
+		}
+		saved = Fetch(context.Background(), o, installed, nil)
+		for _, p := range saved.Packages {
+			states = append(states, p.State)
+		}
+		roundTrip(t, saved)
+		return states, saved
+	}
+
+	states, saved := fetch(answer, true, false)
+	want := []string{Checked, PublishedElsewhere, Checked}
+	if !slices.Equal(states, want) || !slices.Equal(saved.Packages[0].Repositories, []string{"mirror/phpunit", "sebastianbergmann/phpunit"}) ||
+		saved.State(false) != "partial" {
+		t.Fatalf("%v %+v", states, saved.Packages)
+	}
+	if _, stated, _ := saved.Of("php", "phpunit/phpunit"); len(stated) != 3 {
+		t.Errorf("%d advisories of the repository that was found", len(stated))
+	}
+	var asked []string
+	for _, req := range s.requests {
+		if q := req.URL.Query(); q.Has("affects") {
+			asked = append(asked, q.Get("ecosystem")+" "+q.Get("affects"))
+		}
+	}
+	if slices.Sort(asked); !slices.Equal(asked, []string{"composer phpunit/phpunit", "pip django", "pip quiet"}) {
+		t.Errorf("questions: %v", asked)
+	}
+	if states, _ = fetch(answer, true, true); !slices.Equal(states, want) || len(s.requests) != 0 {
+		t.Errorf("from the cache: %v after %d requests", states, len(s.requests))
+	}
+
+	for name, tc := range map[string]struct {
+		answer *http.Response
+		want   string
+	}{
+		"limit": {reply(403, "", "X-RateLimit-Remaining", "0"), RateLimited}, "broken": {reply(200, "{}"), Failed},
+		"missing": {reply(404, ""), Failed}, "elsewhere": {reply(200, "[]", "Link", `<https://example.com/>; rel="next"`), Failed},
+		"withdrawn": {reply(200, `[{"withdrawn_at":"2026-01-01T00:00:00Z","vulnerabilities":[{"package":{"ecosystem":"pip","name":"Django"}}]}]`), Checked},
+		"other host": {reply(200, `[{"repository_advisory_url":"https://example.com/repos/a/b/security-advisories/GHSA-2222-2222-2222",`+
+			`"vulnerabilities":[{"package":{"ecosystem":"pip","name":"Django"}}]}]`), PublishedElsewhere},
+	} {
+		installed = one("django")
+		states, _ = fetch(func(req *http.Request) *http.Response {
+			if req.URL.Path == "/advisories" {
+				return tc.answer
+			}
+			return reply(200, "[]")
+		}, false, false)
+		if states[0] != tc.want {
+			t.Errorf("%s: %s", name, states[0])
+		}
+	}
+	if states, _ = fetch(answer, false, true); states[0] != Offline {
+		t.Errorf("offline: %v", states)
+	}
 }
 
 // The token goes to the GitHub API only, and an answer that holds it is not kept.

@@ -667,3 +667,33 @@ entry npm |  | * |
 entry npm | pkg | <2.0.0 | 2.0.0
   1.0.0 affected 2.0.0
   2.0.0 clear -
+
+# One field names two packages.
+case GHSA-4mg9-vhxq-vm7j php illuminate/database
+entry composer | laravel/framework, illuminate/database | >=8.0.0, <8.40.0, >=7.0.0, <7.30.5, <6.20.26 | 6.20.26, 7.30.5, 8.40.0
+  8.39.0 affected 8.40.0
+  8.40.0 clear -
+  7.30.4 affected 7.30.5
+  6.20.25 affected 6.20.26
+
+case GHSA-4mg9-vhxq-vm7j php laravel/framework
+entry composer | laravel/framework, illuminate/database | >=8.0.0, <8.40.0, >=7.0.0, <7.30.5, <6.20.26 | 6.20.26, 7.30.5, 8.40.0
+  8.39.0 affected 8.40.0
+
+case GHSA-4mg9-vhxq-vm7j php illuminate/support
+entry composer | laravel/framework, illuminate/database | >=8.0.0, <8.40.0, >=7.0.0, <7.30.5, <6.20.26 | 6.20.26, 7.30.5, 8.40.0
+  none
+
+# Free text, without an ecosystem.
+case GHSA-qpjv-v59x-3qc4 npm next
+entry  | next | <14.2.24, >15.0.0 and <15.1.6 | ≥14.2.24 <15.0.0, ≥15.1.6
+  14.2.23 undecided 14.2.24
+  15.1.0 undecided 15.1.6
+  15.1.6 clear -
+  14.2.24 clear 15.1.6
+
+# A name with a word that is not the package.
+case made-up-words npm undici
+entry npm | undici (npm) | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+  2.0.0 clear -

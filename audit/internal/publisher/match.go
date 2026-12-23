@@ -4,6 +4,7 @@
 package publisher
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -93,7 +94,7 @@ type namedEntry struct {
 }
 
 // entriesFor selects the entries that name a package. A near miss counts only without an exact
-// entry: another or no ecosystem, a trailing slash, an owner prefix, a .js suffix or no name at all.
+// entry: another or no ecosystem, a name written differently or no name at all.
 func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 	want, feed := normalName(ecosystem, name), feedName(ecosystem)
 	if want == "" {
@@ -105,32 +106,39 @@ func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 		if kind != feed && kind != "other" && kind != "" {
 			continue
 		}
-		written := strings.TrimSpace(e.Package)
-		if kind == feed && normalName(ecosystem, written) == want {
-			exact = append(exact, namedEntry{e, false})
-			continue
-		}
-		if written == "" {
+		if strings.TrimSpace(e.Package) == "" {
 			near = append(near, namedEntry{e, true})
 			continue
 		}
-		written = strings.TrimSuffix(written, "/")
-		short := written
-		if _, rest, found := strings.Cut(written, "/"); found && ecosystem != "php" && !strings.HasPrefix(written, "@") {
-			short = rest
-		}
-		for _, candidate := range []string{written, short, strings.TrimSuffix(short, ".js")} {
-			// npm names are lower case; a display name such as Next.js is not.
-			if strings.EqualFold(normalName(ecosystem, candidate), want) {
-				near = append(near, namedEntry{e, true})
-				break
-			}
+		// One field can list several packages.
+		names := nameList.Split(e.Package, -1)
+		if kind == feed && slices.ContainsFunc(names, func(name string) bool { return normalName(ecosystem, strings.TrimSpace(name)) == want }) {
+			exact = append(exact, namedEntry{e, false})
+		} else if slices.ContainsFunc(names, func(name string) bool { return nearName(ecosystem, want, name) }) {
+			near = append(near, namedEntry{e, true})
 		}
 	}
 	if len(exact) > 0 {
 		return exact
 	}
 	return near
+}
+
+var nameList = regexp.MustCompile(`[,;&]|\s(?i:and)\s`)
+
+// nearName reports that a name, or a word of it, is the package's after removing a trailing slash,
+// an owner prefix and a .js suffix. npm names are lower case; a display name such as Next.js is not.
+func nearName(ecosystem, want, written string) bool {
+	return slices.ContainsFunc(strings.Fields(written), func(word string) bool {
+		word = strings.TrimSuffix(strings.Trim(word, "()"), "/")
+		short := word
+		if _, rest, found := strings.Cut(word, "/"); found && ecosystem != "php" && !strings.HasPrefix(word, "@") {
+			short = rest
+		}
+		return slices.ContainsFunc([]string{word, short, strings.TrimSuffix(short, ".js")}, func(name string) bool {
+			return strings.EqualFold(normalName(ecosystem, name), want)
+		})
+	})
 }
 
 // feedName is GitHub's name of an ecosystem.

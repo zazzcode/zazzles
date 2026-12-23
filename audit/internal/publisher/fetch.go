@@ -31,17 +31,56 @@ func registryOf(ecosystem string) string {
 	return ecosystem
 }
 
+// wanted is an installed package with what the lockfile says about where it comes from.
+type wanted struct {
+	Package
+	direct    bool
+	addresses []string
+}
+
+// add adds repositories to ask for the package. GitHub ignores case in names.
+func (w *wanted) add(names ...string) {
+	for _, name := range names {
+		if name != "" && !slices.ContainsFunc(w.Repositories, func(other string) bool { return strings.EqualFold(name, other) }) {
+			w.Repositories = append(w.Repositories, name)
+		}
+	}
+}
+
+// answers holds each repository once, by its name in lower case.
+type answers map[string]*Repository
+
+// ask asks the repositories of the packages that were not asked before. One spelling, the first,
+// stands for a repository.
+func (a answers) ask(ctx context.Context, c *client, packages []*wanted) {
+	var open []*Repository
+	for _, w := range packages {
+		for i, name := range w.Repositories {
+			key := strings.ToLower(name)
+			if a[key] == nil {
+				a[key] = &Repository{Name: name}
+				open = append(open, a[key])
+			}
+			w.Repositories[i] = a[key].Name
+		}
+	}
+	each(open, func(r *Repository) { *r = c.repository(ctx, r.Name) })
+}
+
+// silent reports that all repositories answered and none of them publishes any advisory.
+func (a answers) silent(names []string) bool {
+	return !slices.ContainsFunc(names, func(name string) bool {
+		r := a[strings.ToLower(name)]
+		return r.State != Checked || len(r.Advisories) > 0
+	})
+}
+
 // Fetch asks the publishers of the installed public packages. It sends nothing for the others.
 func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Saved {
 	c := newClient(o)
 	saved := Saved{Schema: Schema, Keyed: o.Token != "", Packages: []Package{}, Repositories: []Repository{},
 		NotPublic: []Private{}, Gaps: append([]Gap{}, gaps...)}
 
-	type wanted struct {
-		Package
-		direct    bool
-		addresses []string
-	}
 	names := map[string]*wanted{}
 	for _, in := range installed {
 		if !in.Public {
@@ -70,39 +109,43 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 	})
 
 	each(packages, func(w *wanted) {
-		own, reason, cause := c.address(ctx, w.Ecosystem, w.Name, w.addresses)
-		w.State, w.Cause = reason, cause
-		for _, name := range []string{own, publishing(w.Ecosystem, w.Name)} {
-			if name != "" && !slices.ContainsFunc(w.Repositories, func(other string) bool { return strings.EqualFold(name, other) }) {
-				w.Repositories = append(w.Repositories, name)
-			}
-		}
+		var own string
+		own, w.State, w.Cause = c.address(ctx, w.Ecosystem, w.Name, w.addresses)
+		w.add(own, publishing(w.Ecosystem, w.Name))
 	})
 
-	// GitHub ignores case in names: one spelling, the first, stands for a repository.
-	spelling := map[string]string{}
-	var asked []string
-	for _, w := range packages {
-		for i, name := range w.Repositories {
-			key := strings.ToLower(name)
-			if spelling[key] == "" {
-				spelling[key] = name
-				asked = append(asked, name)
+	answers := answers{}
+	// Direct packages are finished first, so that a used-up limit leaves the others open.
+	for _, direct := range []bool{true, false} {
+		var group []*wanted
+		for _, w := range packages {
+			if w.direct == direct {
+				group = append(group, w)
 			}
-			w.Repositories[i] = spelling[key]
 		}
+		answers.ask(ctx, c, group)
+		var silent []*wanted
+		for _, w := range group {
+			if w.State == "" && answers.silent(w.Repositories) {
+				silent = append(silent, w)
+			}
+		}
+		origins := c.origins(ctx, silent)
+		for i, w := range silent {
+			asked := len(w.Repositories)
+			w.State, w.Cause = origins[i].reason, origins[i].cause
+			if w.add(origins[i].Repositories...); w.State == "" && origins[i].Known && len(w.Repositories) == asked {
+				w.State = PublishedElsewhere
+			}
+		}
+		answers.ask(ctx, c, silent)
 	}
-	answers := make(map[string]*Repository, len(asked))
-	for _, name := range asked {
-		answers[name] = &Repository{Name: name}
-	}
-	each(asked, func(name string) { *answers[name] = c.repository(ctx, name) })
 
 	for _, w := range packages {
 		if w.State == "" {
 			w.State = Checked
 			for _, name := range w.Repositories {
-				if r := answers[name]; r.State != Checked {
+				if r := answers[strings.ToLower(name)]; r.State != Checked {
 					w.State, w.Cause = r.State, r.Cause
 					break
 				}
@@ -110,8 +153,8 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 		}
 		saved.Packages = append(saved.Packages, w.Package)
 	}
-	for _, name := range asked {
-		r := *answers[name]
+	for _, answer := range answers {
+		r := *answer
 		r.Advisories = keepInstalled(r, saved.Packages)
 		saved.Repositories = append(saved.Repositories, r)
 	}

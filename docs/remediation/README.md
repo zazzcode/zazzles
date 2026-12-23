@@ -95,7 +95,7 @@ Each group follows the order in which things happen.
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
 | [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | The parent is upgraded or removed first. A forced version is the exception and is named near the top. |
 | [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a warning. |
-| [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
+| [Replace a package that has no safe version](audit/choosing-an-upgrade.md#replace-a-package-that-has-no-safe-version) | Your own code first if the used part is small, then another package. Otherwise it is listed as not fixed. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
 | [Start the application](audit/checking-an-upgrade.md#start-the-application) | After a framework upgrade, the agent starts the application as a developer does. |
 | [Accept proof by version for upgrades only](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) | When an attack cannot be tested, the loaded version is checked instead. |

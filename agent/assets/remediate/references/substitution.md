@@ -14,10 +14,53 @@ warrants considering replacement. Unknown history stays unknown. The installed
 version's age alone says nothing about maintenance.
 
 Trace each direct and transitive copy to its owner, import sites, generated
-artifacts and runtime consumers. For a transitive copy, first check whether
-upgrading its parent removes the need to migrate. Compare removal of unused
-functionality, a maintained library, a platform API and owned code. Record
-compatibility, maintenance responsibility, new dependencies and rollback.
+artifacts and runtime consumers. For a transitive copy, use this card only when its
+[parent cannot be upgraded or removed](dependencies.md#prove-an-override).
+
+## Choose the replacement
+
+Do this when no safe version exists, or when the package is no longer maintained.
+Make the [tests work](tests.md) and finish a runtime upgrade first. Then:
+
+1. **List what the application really uses:** functions, options, defaults, and
+   protection that the package gave without being asked, such as escaping. If it uses
+   nothing, [remove the package](dependencies.md#find-out-whether-anything-uses-a-package).
+2. **First choice: replace the used part in the application.**
+   - Look first at what the language or platform offers in the version that the
+     application now runs on. Read its documentation and test it there. Examples:
+     `fetch`, `structuredClone`, `crypto.randomUUID` and `Object.groupBy` in Node.js,
+     `zoneinfo` and `tomllib` in Python.
+   - Otherwise write a small module: one file with some straightforward functions,
+     under 500 lines.
+3. **Second choice: another maintained package,** only when the change is small and
+   users notice no difference. Compare at least two if they exist: known weaknesses,
+   including those that the [publisher lists](publisher-advisories.md), support, license
+   and new dependencies.
+4. **Weigh the two.** A small module of its own can be less work to maintain than one
+   more package. Give your reason in the PR.
+5. **Compare old and new on the same input:** the application's own, and missing, empty,
+   wrong-typed, very large and hostile input. Explain every difference. A platform
+   function can behave differently: `structuredClone` throws on functions.
+
+Never write own code for encryption, sign-in, sessions, cleaning HTML or parsing
+untrusted data. Never copy the package's source: that hides the finding and keeps the
+flaw.
+
+Every replacement gets a draft of its own, with the comparison in its text, and the same
+review as any other draft. When own code and another package are both good, you may open
+one draft for each, as [mutually exclusive options](stack.md#compare-mutually-exclusive-options):
+call them "Option A" and "Option B", and say "merge only one".
+
+**When not to start.** If own code needs more than one such file, and another package
+means a large change or a difference that users notice, do not do the work. The same holds
+when users would lose a function. List the finding under
+["Not fixed, and why"](behavior.md#start-with-the-overview) and add a
+[required follow-up](behavior.md#required-follow-up): what you tried, why it did not
+work, and what the replacement would need.
+
+## Plan the move
+
+Record compatibility, maintenance responsibility, new dependencies and rollback.
 For a dependency plan use the applicable route from the
 [signed inputs](records.md) and pin the independently reviewed
 [migration design](migration.md) before changing callers.

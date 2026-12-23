@@ -10,11 +10,11 @@ the scope and merged.
 
 | Check | What it found |
 |---|---|
-| **A new reviewer for each pass,** who did not write the code | Every wrong route and false sentence on these pages, apart from limits that the authors had written down |
+| **A reviewer who did not write the code,** nearly always a new one for each pass | Nearly all wrong routes and false sentences on these pages. The authors had written down some limits themselves, and the paid tests found two more wrong routes |
 | **Twin programs:** the same code once in a function and once in a route. The two must get the same answer, unless there is a reason | The gaps in [the rule for Confirmed](say-what-was-read.md#javascript-when-may-a-finding-be-confirmed) |
 | **Reversed rules:** change one rule in a copy and see whether a test fails | Rules without a test. In the last pass of [PR 493](https://github.com/zazzcode/zazzles/pull/493#issuecomment-7978033479), 23 of 29 changes made a test fail |
 | **19 applications, scanned free** before and after a change | That nothing else moved. This came before any paid request |
-| **Paid requests, counted** | 453 in the night of 2026-12-22 to 23, all with `gemini-decision-1`: 239 for the [two tests](asking-the-model-for-routes.md#the-two-tests), 214 to compare judged scans for PR 515 |
+| **Paid requests, counted** | 453 in the night of 2026-12-22 to 23, all with `gemini-decision-1`: 239 for the [two tests](asking-the-model-for-routes.md#the-two-tests), 214 for PR 515, in three runs over the same three applications: before the change, its first version and a later one |
 
 The number of passes that each change needed:
 
@@ -22,7 +22,7 @@ The number of passes that each change needed:
 |---|---:|---|
 | [493](https://github.com/zazzcode/zazzles/pull/493) | 4 | One card for each function |
 | [510](https://github.com/zazzcode/zazzles/pull/510) | 1 | Parked after it |
-| [513](https://github.com/zazzcode/zazzles/pull/513), [517](https://github.com/zazzcode/zazzles/pull/517), [518](https://github.com/zazzcode/zazzles/pull/518) | 3 each | |
+| [513](https://github.com/zazzcode/zazzles/pull/513), [517](https://github.com/zazzcode/zazzles/pull/517), [518](https://github.com/zazzcode/zazzles/pull/518) | 3 each | For 513 and 518 no reviewer read the last commit, which changed only words |
 | [515](https://github.com/zazzcode/zazzles/pull/515) | 4 so far | Still open |
 | [516](https://github.com/zazzcode/zazzles/pull/516) | 1 | The lead alone checked its fixes |
 | [519](https://github.com/zazzcode/zazzles/pull/519) | 2 | |

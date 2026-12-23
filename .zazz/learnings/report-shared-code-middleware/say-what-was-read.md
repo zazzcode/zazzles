@@ -6,6 +6,9 @@ complete about what it lets through.
 
 This came up three times in one night, in three languages.
 
+**Confirmed** means that the report calls it a real weakness. **Review** means that a person has to look. A **function entry** is a
+function that the project never calls itself.
+
 ## JavaScript: when may a finding be Confirmed?
 
 **The problem.** In JavaScript, a weakness under a function entry stayed in Review even when the judge said that it was unsafe.
@@ -48,6 +51,8 @@ after the first review; the later versions had only free scans.
 
 ## Python and PHP: which function is the handler?
 
+A list of words for "handler" lost real routes, and the smallest rule won.
+
 **The problem.** In a framework that the scanner does not know, `app.get('/a', show, guard=audit)` gave the route the code of
 `audit`. The last function won.
 
@@ -77,6 +82,8 @@ rate for real code. Note the choice: here a lost route also loses the weakness b
 
 ## Python: one handler, two methods
 
+Comparing the text gave no wrong method in the reviewer's programs. Working out the object did.
+
 **The problem.** `app.get('/a', show)` and `app.post('/a', show)` gave only one route.
 
 **First idea:** count each such line. But `cache.delete('/a', show)` looks the same and is no route. In the
@@ -87,13 +94,9 @@ added a wrong method.
 name means at each line. It was [still wrong](https://github.com/zazzcode/zazzles/pull/517#issuecomment-7985401160) for
 `with kit.cache() as app:`.
 
-**What we kept:** the same *text* before the call, in the same block. That is less clever:
-
-| On 2,973 generated programs | "Same object" | "Same text, same block" |
-|---|---:|---:|
-| Lines of code added | 112 | 90 |
-| Further routes found | 946 | 737 |
-| Wrong methods in the reviewer's programs for the second idea | Some | None |
+**What we kept:** the same *text* before the call, in the same block. That is less clever and shorter. On 2,973 generated programs it
+found 737 further routes instead of 946. In the reviewer's programs against the second idea, that idea gave all the wrong methods and
+this one none.
 
 It finds less, and what it leaves out is counted. It is still wrong for `app.before_request('/a', show, methods=['POST'])`, which
 is on the same object and is no route.
@@ -119,5 +122,5 @@ lost. The JavaScript part is not finished.
 - [PR 515](https://github.com/zazzcode/zazzles/pull/515): JavaScript function entries, with four review passes so far. Open draft.
 - [PR 513](https://github.com/zazzcode/zazzles/pull/513): which function is the handler, with the limits that stay.
 - [PR 517](https://github.com/zazzcode/zazzles/pull/517): one handler with several methods, with both rules compared.
-- [Review in JavaScript functions](../../../docs/scan/how-it-works/other-entries.md#review-in-javascript-functions): the limit for
-  users.
+- [Other entries, JavaScript and TypeScript](../../../docs/scan/how-it-works/other-entries.md#javascript-and-typescript): the limits
+  for users.

@@ -4,6 +4,9 @@
 `check` *runs* for `/a`. Each attempt to close that gap with rules met one more form that broke it. So a registration line gives
 no route.
 
+A **card** is the one place in the report for a function that several routes reach. A **registration line** hands a function to the
+framework.
+
 ## What we believed
 
 A route's own line names its guards. So the guard runs for that route, and a weakness in the guard can list the route. For most
@@ -11,7 +14,7 @@ real code that is true.
 
 ## What happened
 
-We collected 15 kinds of wrong routes, from four reviews and from limits that we had written down ourselves. They have four
+We collected about 15 kinds of wrong routes, from four reviews and from limits that we had written down ourselves. They have four
 causes.
 
 **1. "Written inside" was taken for "runs with".** Code inside a registered function got its routes, although it runs at another
@@ -45,7 +48,8 @@ while the program runs, that list has no end.
 ## The attempt to prove it
 
 [PR 510](https://github.com/zazzcode/zazzles/pull/510) saved, for each registration, which function the line really runs. The
-author generated 863 Python programs, and none got a wrong route. The
+author generated 863 Python programs, and none got a wrong route. Two forms that were already
+known as limits were left out. The
 [next reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more causes of wrong routes. A
 generator only writes the forms that its author thought of. The pull request is
 [parked](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975953940).
@@ -84,7 +88,7 @@ grows with each review.
 
 ## How firm it is
 
-That the rules were wrong is firm: each case is a small program that was run. The four causes are our reading of 15 cases. That
+That the rules were wrong is firm: each case is a small program that was run. The four causes are our reading of these cases. That
 the cost is zero holds for 19 applications, all used during development.
 
 ## Read more
@@ -93,5 +97,6 @@ the cost is zero holds for 19 applications, all used during development.
   none.
 - [PR 510](https://github.com/zazzcode/zazzles/pull/510): the parked attempt, with the programs that broke it.
 - [PR 450](https://github.com/zazzcode/zazzles/pull/450): how registration lines are collected without framework names.
-- [Contract 07, who gets the entries](../../specifications/report-shared-code-middleware/07-middleware-report.md#who-gets-the-entries-of-a-registration):
-  the rule that holds today.
+- [Contract 07, who gets the
+  entries](../../specifications/report-shared-code-middleware/07-middleware-report.md#who-gets-the-entries-of-a-registration): the
+  rule that holds today.

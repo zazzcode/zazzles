@@ -18,8 +18,8 @@ Three words used on these pages:
 Much of a web application runs for many routes at once. There are two kinds:
 
 - **Shared helpers.** Several routes call one function, such as a function that sends a webhook.
-- **Middleware and guards.** No route calls them. One line hands the function to the framework, such as `app.use(audit)`, and the
-  framework runs it.
+- **Middleware and guards.** A guard decides whether a request may go on. No route calls these functions. One line hands the
+  function to the framework, such as `app.use(audit)`, and the framework runs it.
 
 A scanner that follows one route at a time handles both badly. It meets a weakness in a helper again for each route. A middleware
 is on no route's path at all: only a line elsewhere leads to it.
@@ -56,7 +56,8 @@ helper, and one is in a middleware that runs for all three routes.
 We scanned this program with two builds of the scanner, free, without a model. The quotes are shortened. Three smaller items about
 input validation are left out.
 
-**Before** (commit `94997322`, 2026-12-18). The report had a list of shared lines, and each route repeated the problems:
+**Before** (commit `94997322`, 2026-12-18). The report had a list of shared lines, and showed each problem
+under one of the routes that reach it:
 
 ```text
 Middleware is not listed in this report. That no middleware is listed proves nothing about an entry.
@@ -68,7 +69,8 @@ Function    audit (app.js)     Command Injection · review (1)     <- line 6
 ```
 
 (The arrows are ours.) The two weak lines of `archive()` stood under two different routes. Line 11 also affects `/orders`, but its
-evidence was under `/photos`. The weakness in `audit()` was found, but the page did not say that `app.use(audit)` hands it over.
+evidence was under `/photos`. The weakness in `audit()` was found. The line `app.use(audit)` stood only among the quoted source,
+with no word on what it does.
 
 **Now** (commit `5832b1df`, 2026-12-23, [PR 518](https://github.com/zazzcode/zazzles/pull/518)):
 
@@ -103,8 +105,7 @@ was filed under a route for a text file.
 
 ## Why it was needed
 
-- **The work looked bigger than it was, or misplaced.** One weak helper showed up again at each route, or was filed under a route
-  that had nothing to do with it.
+- **The work was misplaced.** A weak helper was filed under whichever route came first, also one that had nothing to do with it.
 - **It was easy to repair half.** Two weak lines of one function stood in two places. Nothing said that they belong together.
 - **The Agent repeated itself.** The Agent is the part of Zazzles that hands findings to a coding agent for repair. When forty
   routes called one function, it [saw forty tasks](https://github.com/zazzcode/zazzles/pull/361), each with a long copy of the
@@ -134,7 +135,7 @@ was filed under a route for a text file.
 | Idea | Verdict | Why |
 |---|---|---|
 | One card for each function, with all its weak lines | **Accepted** | [One card for each function](one-card-per-function.md) |
-| Give a middleware the routes that its registration line names | **Rejected**: 15 kinds of wrong routes from four causes | [Why a registration gives no route](registration-gives-no-route.md) |
+| Give a middleware the routes that its registration line names | **Rejected**: about 15 kinds of wrong routes from four causes | [Why a registration gives no route](registration-gives-no-route.md) |
 | Ask the model which routes a middleware runs for | **Rejected for now**: two paid tests failed | [Asking the model](asking-the-model-for-routes.md) |
 | Show the registration line as a fact, without a conclusion | **Accepted**, after three false sentences were removed | [Facts on the page, not promises](facts-not-promises.md) |
 | Accept only the steps that were read, instead of listing dangerous forms | **Accepted as a direction**; the change for JavaScript is open | [Say what was read](say-what-was-read.md) |
@@ -151,7 +152,7 @@ State on 2026-12-23.
 | [341](https://github.com/zazzcode/zazzles/pull/341) | Settings of the whole application get their own part | Merged |
 | [346](https://github.com/zazzcode/zazzles/pull/346) | Saves which function holds each weak line | Merged |
 | [348](https://github.com/zazzcode/zazzles/pull/348) | Each problem is shown once; routes link to it | Merged |
-| [351](https://github.com/zazzcode/zazzles/pull/351) | Cards are saved; the SARIF export has one result for each problem | Merged |
+| [351](https://github.com/zazzcode/zazzles/pull/351) | Cards are saved; the export in SARIF, a standard file format for scan results, has one result for each problem | Merged |
 | [361](https://github.com/zazzcode/zazzles/pull/361) | The Agent gets shared code once, with an order of repair | Merged |
 | [450](https://github.com/zazzcode/zazzles/pull/450) | Collects lines that hand over a function, without framework names | Merged |
 | [479](https://github.com/zazzcode/zazzles/pull/479) | Keeps the lines that a model could be asked about | Merged |

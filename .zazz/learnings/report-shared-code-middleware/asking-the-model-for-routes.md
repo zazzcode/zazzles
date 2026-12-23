@@ -1,8 +1,8 @@
 # Asking the model which routes a middleware runs for
 
-**Finding (2026-12-22).** The judge often knows when a middleware runs, but not reliably enough to print a route. Two paid tests
-with marks set beforehand both failed. In the second, 2 wrong routes came back with high confidence in both orders of the answers.
-A higher bar would not have stopped them.
+**Finding (2026-12-22).** The **judge** is the decision model that answers closed questions about a finding. It often knows when a
+middleware runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second, 2
+wrong routes came back with high confidence in both orders of the answers. A higher bar would not have stopped them.
 
 ## What we believed
 
@@ -30,7 +30,8 @@ both agreed.
 
 ## The two tests
 
-Labels, pass marks and the scoring program were frozen before the first paid request and not changed afterwards. The model was
+The marks and results stand in the [record of both tests](../../evaluation/registration-question-results.md). Labels, pass marks and
+the scoring program were frozen before the first paid request and not changed afterwards. The model was
 `gemini-decision-1`.
 
 | | First test | Second test |

@@ -41,5 +41,7 @@ that run for no request, in Python, JavaScript and PHP. It is scanned into
 (`?`) on one line, which are two entries, one route on two lines, which is two as well, and one
 route with a handler on each side of a check, for which the check's row says nothing about the
 first. It also has a function that two routes call and that no line registers, with a problem
-in each of two callbacks that a line does register. It is scanned into `../capture/routes/findings.json`, which `TestRegistrationViewCorpus` and the
+in each of two callbacks that a line does register. `node/chain.js` has routes with two entries
+on one line, of which a line names one, and `health/` has one route on the same line number of
+two files. It is scanned into `../capture/routes/findings.json`, which `TestRegistrationViewCorpus` and the
 Agent's `TestRegistrationContextCorpus` and `TestPacketV2RegistrationsOfCaptures` read.

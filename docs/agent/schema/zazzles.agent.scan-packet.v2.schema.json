@@ -617,7 +617,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["source", "runs", "reach", "group", "order"],
-      "description": "Where the function runs, as saved: read by the scan (reader) or answered by a model. Only a reader's placement with reach these_entries, on a line without the limit object_unresolved, holds for the entries of the line. An answer of a model gives no route.",
+      "description": "Where the function runs, as saved: read by the scan (reader) or answered by a model. It holds for exactly the entries of the line when its source is reader, its reach is these_entries, its runs is not cannot_tell, and the line's limits do not hold object_unresolved. An answer of a model gives no route.",
       "properties": {
         "source": {"enum": ["reader", "model"]},
         "runs": {"enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},

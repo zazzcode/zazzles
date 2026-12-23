@@ -2044,6 +2044,55 @@
    "definitions": [
     {
      "row": {
+      "id": "fn:v1:3adfc33b3cac5e9e89c947ce63d7696aaccd642bd13de1bf7d61d52c4e799e9b",
+      "name": "probe",
+      "path": "health/probe.js",
+      "start_line": 1,
+      "end_line": 1,
+      "registration_ids": [
+       "reg:v1:7075f4b3a78cbfb452d9ea45b63965b43000450d6778cea17c76f1bff3f2f1a1",
+       "reg:v1:dc25a35c3059666be5427244fad2c217f61c7788411abb141e6a795aa3e2e251"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "outcomes": {},
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [],
+     "registers": true
+    },
+    {
+     "row": {
+      "id": "fn:v1:42b1c6343f45e23eba413be7ce3ca3fe9f024b4bd2e41e8c23e51f25008c9756",
+      "name": "trace",
+      "path": "node/chain.js",
+      "start_line": 4,
+      "end_line": 4,
+      "registration_ids": [
+       "reg:v1:18bddce56127afb256c7d5945904f351ba1d549fc241bed72b94fb4b21fcfeff",
+       "reg:v1:34a1f4398c3cc9ca7c53c39f4d60c3c2e032748a2b6a5875bd3a2a2cc0184200",
+       "reg:v1:6a20c2240608edd5b8cbbc77c74d3e82e91671fee23fdacd311d16688f786638",
+       "reg:v1:81567f6f6c1055823144262f800d274f0cfb4824e4b39f1d13e9cdf922e05783",
+       "reg:v1:e5e7ab4dec63964b40bb52adb5f970adac303a274d678d0a5c4fb640ee6b8558"
+      ],
+      "entries_own_lines": 4,
+      "entries_on_object": 0,
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 4
+      }
+     },
+     "records": [
+      "candidate:v1:fd26d4205a1aac3002b8c4b9dc002355ca7ccd711fab30ff703dcdb504722768"
+     ],
+     "registers": true
+    },
+    {
+     "row": {
       "id": "fn:v1:bd9dff119039a8179b3aa42d9241159820635d0050765cf9946d67f588705e40",
       "name": "audit",
       "path": "node/server.js",
@@ -2166,9 +2215,25 @@
     "candidate:v1:49bfad06b95894a9c194c48f7fe1122d821e6ecdc77221a145d56fa8981c891a": "fn:v1:8b7ec1f07e18e287f71d8b9cd0b7449edaf00ce3ac4b759f2cdb3f48071983b6",
     "candidate:v1:5338c9815b8bd0b00f93f4b580a43340e158538a78f1ec12436e80809784a9f2": "fn:v1:f243774958c34b38111d78ae71d04a0a1eef8c25830765b6435e91b836e8a201",
     "candidate:v1:636c51d47440924ee216357d1129a296f843567d753d3a48964b527e6a0cdf03": "fn:v1:078d6d3d49ce1cac71f76c4549f2e2dca2cd6b7e5b17fc08411f65da4c891c21",
-    "candidate:v1:e2e7c9e31e62fbb8c218a66413e526f6322609230e7c4da0430fc6412b921376": "fn:v1:bd9dff119039a8179b3aa42d9241159820635d0050765cf9946d67f588705e40"
+    "candidate:v1:e2e7c9e31e62fbb8c218a66413e526f6322609230e7c4da0430fc6412b921376": "fn:v1:bd9dff119039a8179b3aa42d9241159820635d0050765cf9946d67f588705e40",
+    "candidate:v1:fd26d4205a1aac3002b8c4b9dc002355ca7ccd711fab30ff703dcdb504722768": "fn:v1:42b1c6343f45e23eba413be7ce3ca3fe9f024b4bd2e41e8c23e51f25008c9756"
    },
    "objects": [
+    {
+     "id": "obj:v1:0d3ba350fa2d82e6ded2f5b3e84f634ef28869d7e6ea6c08df8c002fa22093e5",
+     "entries": 4,
+     "functions": 1
+    },
+    {
+     "id": "obj:v1:4d949ba496a950f14752a5ddf6ddd733dddb220648074bcda92d6fd3af330381",
+     "entries": 1,
+     "functions": 1
+    },
+    {
+     "id": "obj:v1:5579a178f78215cf3573ef39af686cc77a67e087793247df96119cadd2f43170",
+     "entries": 1,
+     "functions": 1
+    },
     {
      "id": "obj:v1:c6c32f3b652476fac9d9a958c9cd8bd4208e212cd67812152a974a144f3aee3d",
      "entries": 0,

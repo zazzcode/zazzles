@@ -415,9 +415,10 @@ reports written by hand.
   fact from these tables.
   The v2 notes for a rule 5 report with registrations stand once for each packet, in
   `registrationRowNotes` and `registrationNoneNote` of `C/packet_registrations.go`. With a row they
-  say that rows are facts about lines and that routes are not established, but for the entries of a line whose
-  reader's placement has `reach` `these_entries`, as on the page, how to test a repair, and
-  what one test does not prove. The test needs a request that runs the weak line, not only the
+  say that rows are facts about lines and that routes are not established, but for one case, as on the page: a
+  placement holds for exactly the entries of its line when its source is `reader`, its `reach` is `these_entries`,
+  its `runs` is not `cannot_tell`, and the line's `limits` do not hold `object_unresolved`. They say how to test
+  a repair, and what one test does not prove. The test needs a request that runs the weak line, not only the
   function: in the four middleware weaknesses of the measured applications the function runs for
   nearly every request and the line only behind a condition on path, method or header. The item's
   `evidence` names conditions that the scan recorded, and the note says that one can be missing: in
@@ -932,3 +933,8 @@ line counted once. Each module has one owner of the rule now, by kind, saved nam
 (3) The cut entries of a line or an object no longer make `context_complete` false: one object with more than 129
 entries made every packet of its entries incomplete. (4) A card is registered by the definitions of its problems, as on
 the page. (5) An empty `registration_ids` can also mean that its rows were cut; the text said that it never does.
+
+2026-12-23 · Review pass 2 of the packet · (1) The page took a function's own routes out of its object's by their IDs, so
+the second entry of a route on one line was counted as a further route. It takes them out by the line now, as both views
+do. (2) The settled case of a placement also needs a `runs` that is not `cannot_tell`: note, guide and schema say so.
+(3) The corpus has a line that names one of a route's two entries, and one route on the same line number of two files.

@@ -39,7 +39,8 @@ Two things about this order are worth keeping:
   folders, or when the path has no `__dirname` and so starts where the application is started. Reading `__dirname + '/views'` as a
   tied folder made a sub-application with its own folder get the page of the main application, until a second folder setting in the
   package ended the tie. An engine can also be set up with a folder of its own (`.configure(…)`) and then ignores the one of the
-  application. Pass 5 accepted this as a limit. It showed a wrong page, so such a package now ties no folder.
+  application. Pass 5 accepted this as a limit, and the lead tied no folder wherever the text `.configure(` stood. [Pass 6](https://github.com/zazzcode/zazzles/pull/512#issuecomment-7989530762) showed that a
+  logger or a comment then took the page away from ordinary projects. Now the call is read: one that hands over the application names the folder.
 - **A file can count without being shown.** A page that is a program (`.jsx`) or a second candidate still shows that the name is
   not clear.
 - **The price is known.** Without a tied folder, a common name such as `views/index` beside `views/users/index` stays in Review. So

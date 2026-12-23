@@ -70,6 +70,8 @@ missed is not, no question may make the model guess, and no framework name in Go
   [warning sign](../../standards/tracing.md#how-far-to-trace) of the tracing standard.
 - **Do not leave a known medium finding for the reviewer.** The text patterns in the judge were listed as a medium finding by the
   design review of step 1. The independent review then made them a rock, and the fix moved about 1,000 lines.
+- **An extra fix is new code.** In the fixes for pass 5 the lead added one condition that no finding asked for, with a pattern over the text. Two of
+  the three findings of pass 6 were about it. A review that covers only the fixes is worth its time for this reason.
 - **Run every suite before the push.** The suite of the second reader was not run before the first push of PR 512. Two of its pinned
   tests failed in CI.
 - **Which model reviews.** The [PR process](../../standards/pr-process.md#review-passes-run-in-series) asks for Fable in every independent

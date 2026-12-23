@@ -44,10 +44,10 @@ plan, raw inputs, original logs and run records private.
    If an attack test is impossible or not allowed, stop. Do not rephrase it,
    split it up or give it to another agent.
    - **A package upgrade:** show instead that the fixed version is locked,
-     installed and loaded by the running application, that there is no second,
-     older copy, and that normal use of the feature still works. Write "Cleared
-     by version. Attack test: not done" with the reason. Never write that the
-     attack is blocked.
+     installed, and loaded by the running application, or by the tool that uses
+     it. Show also that there is no other copy in an affected version and that
+     normal use of the feature still works. Write "Cleared by version. Attack
+     test: not done" with the reason. Never write that the attack is blocked.
    - **A repair of the application's own code, or an unsafe setting:** this is not
      enough. It stays open. The
      [structural proof](sources.md#prove-the-result) stays valid for the Code

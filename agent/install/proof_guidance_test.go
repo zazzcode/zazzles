@@ -19,7 +19,7 @@ func TestInstallProofRules(t *testing.T) {
 				"a status code alone, such as 500 or 200, is not proof", "names the code that rejected the attack",
 				"differs only in the attack part and whose effect you can see", "let the test read the log",
 				"if an attack test is impossible or not allowed, stop. do not rephrase it, split it up or give it to another agent",
-				"locked, installed and loaded by the running application", "no second, older copy", "normal use of the feature still works",
+				"locked, installed, and loaded by the running application, or by the tool that uses it", "no other copy in an affected version", "normal use of the feature still works",
 				`write "cleared by version. attack test: not done" with the reason. never write that the attack is blocked`,
 				"a repair of the application's own code, or an unsafe setting:** this is not enough. it stays open",
 				"the [structural proof](sources.md#prove-the-result) stays valid for the code scan items that the source handoff names")

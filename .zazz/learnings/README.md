@@ -27,9 +27,9 @@ topics on one page.
   page. When a new measurement contradicts a rule, change the rule, with the date (owner, 2026-12-15).
 - **Mark what is outdated** where it stands, with a link to what replaced it. Do not delete the measurement.
 - **An attempt that ends gets a row in [what we tried and dropped](tried-and-dropped.md),** in the pull request that ends it: what was
-  tried, why it was dropped with its number, and when to look again. This holds for a closed pull request, a reverted change and a
-  design that was refused on paper too. The numbers stay on the topic's page. An idea that is tried moves out of "Not tried yet"
-  (owner, 2026-12-23).
+  tried and why it was abandoned (owner, 2026-12-23), and when to look again. This holds for a closed pull request, a reverted change
+  and a design that was refused on paper too. One number stands in the row, the tables on the topic's page. An idea that is tried
+  moves out of "Not tried yet".
 - **A finding gets its own page** when a later decision will turn on it and it is longer than a table row. State the finding
   first, then the evidence, then what is not measured. Other pages link to it and do not repeat its tables.
 - **Evidence stays where it is owned.** Tables of runs belong in `.zazz/evaluation/`; a learnings page links to them and gives

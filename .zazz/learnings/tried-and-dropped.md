@@ -6,61 +6,79 @@ Read this before you propose a new way to find, judge or repair something. Each 
 has the numbers. "Look again when" is our reading and no plan. An attempt can come back when the reason no longer holds: then say in the
 proposal what is different now.
 
-**In short.** Most attempts failed in one of three ways:
+**Words.** A **record** is a place in the code that the scanner asks about. **Confirmed**: the report calls it a real weakness. **Review**: a person has
+to look. **Protected**: the report says that the code is safe, so a wrong Protected hides a weakness and is the worst error. `gpt-6-luna` and
+**Gemini** (`gemini-decision-1`, the standard since 2026-12-16) are the models that judge. A wording that works on one need not work on the other.
+Juice Shop, DVWA and NodeGoat are sample applications, the **lab** is one of our own. Mongoose and MarsDB are database libraries.
+
+**In short.** Most attempts failed in one of four ways:
 
 1. **A rule that lists forms of code is never complete.** Each review found one more form. This happened with the results of functions, the intent
    of a query, the routes of a middleware and the place of a page.
 2. **More text for the model also moves answers that it was not meant for.** Source code that is missing is worth sending. A fact about the code
    helps only sometimes, and only a paid test shows it.
 3. **Asking again does not repair a weak answer.** A second question, a second wording or a vote lost real findings, or gained nothing.
+4. **What our own code picks or concludes wrongly can hide a weakness.** A wrong page, a wrong function or a setting of another file made weak code
+   look safe, or showed the model the wrong code.
 
 ## Finding the weak code
 
 | Tried | Why we dropped it | Look again when |
 |---|---|---|
 | Prove what the result of a function contains, to know more about its value | Three review passes each found lost records, and the third version took exponential time. Kept instead: enter the function and record what is inside ([following calls](detection-generalization/following-calls.md#what-happened)) | A tool resolves values for us, with a proof that no record is lost |
-| Read from the syntax what a query is meant to reach | Three pull requests, each with open findings after three reviews, always from a form that no rule listed ([intent from syntax](detection-generalization/false-confirmations.md#extracting-intent-from-syntax)) | Not as rules. A question to the model failed too, see below |
+| Read from the syntax which records a query can reach, where a value lands and which protection fits | Three slices of work, each with open findings after three reviews, always from a form that no rule listed ([intent from syntax](detection-generalization/false-confirmations.md#extracting-intent-from-syntax)) | Not as rules. One general question to the model failed too, see below |
 | A list of the forms that a database driver uses | 0 of 30 found on code that the list was not written for ([the MongoDB request](detection-generalization/document-operation-request.md#strategies-what-works-what-shows-promise-what-does-not)) | Never as a list: the [general rule](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first) forbids it |
+| Follow each way in which code hands a Node server on, with a list of the uses that add nothing | Review 2 found six more serious errors after those of review 1 were fixed, and each lost routes without a word ([what was tried](detection-generalization/finding-routes-of-node-servers.md#what-was-tried)). Kept instead: read each call that looks like a route, and let the model decide | No reason to |
+| In JavaScript, confirm a finding unless a listed kind of unread code stands between | Three reviews, each with one more kind ([what was read](report-shared-code-middleware/say-what-was-read.md#javascript-when-may-a-finding-be-confirmed)). Kept instead: a closed list of the steps that are read | No reason to |
+| A graph of all entries, registrations and functions in memory | Built and taken out before it was committed. It held no values and no calls, so it could not change one finding, and the time was spent elsewhere ([the attempt](../architecture/repository-graph.md#graph-data-model-attempted-and-abandoned)) | A graph that has values and calls is another idea, see "Not tried yet" |
 | Let text patterns find the code of a called function | Seven forms showed the code of another function. The reader of the language records it now ([helpers](held-back-findings/unread-helpers-and-redirects.md)) | No reason to |
 | Guess which of two files a page call means, by where the files are | Four designs, and each showed a wrong page in review ([designs in order](held-back-findings/which-page-a-call-means.md#designs-in-order)) | No reason to: exactly one file may have the name, or the call stays open |
-| Move Mongoose and MarsDB to the general request | On Juice Shop 6 of 7 found became 4 of 7 ([the four variants](detection-generalization/request-wording-and-agreement.md#baseline-and-the-four-variants)) | The general request carries the evidence that the special one computes |
+| Move Mongoose and MarsDB to the request that all database packages share | On Juice Shop 6 of 7 found became 4 of 7, on Gemini ([the four variants](detection-generalization/request-wording-and-agreement.md#baseline-and-the-four-variants)) | The shared request carries the evidence that the special one computes |
 
 ## Giving the model more
 
 | Tried | Why we dropped it | Look again when |
 |---|---|---|
 | Facts about a value, paths and conditions, as text in the request | They fixed a few answers and changed others, on both models. Four other kinds of fact were kept, each after its own paid test ([every attempt](detection-generalization/facts-in-requests.md#every-attempt)) | One kind of fact, with a paid test of the whole set |
-| A sentence in an answer choice that explains escaping outside a quoted text | The case it was written for did not move, and two similar ones that were Confirmed fell to Review ([round 2](detection-generalization/sql-request-without-contract.md#round-2-one-fix-kept-one-reverted)) | A new wording gets the same test |
+| A sentence in an answer choice that explains escaping outside a quoted text | The case it was written for did not move, and two similar ones that were Confirmed fell to Review ([round 2](detection-generalization/sql-request-without-contract.md#round-2-one-fix-kept-one-reverted)) | No reason to: the scanner now sends where the value stands in the text, and on Gemini that confirmed 8 of 8 ([placement](detection-generalization/facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-kept)) |
 | Every method with the right name, as candidates for the model | Rejected before it was built: the model would choose the class ([helpers](held-back-findings/unread-helpers-and-redirects.md)) | The scanner can say which class it is |
-| Settings of another file, used by the scanner to decide | A raw finding became Protected ([pages](held-back-findings/asking-about-a-page.md#the-shortcut-that-caused-both-boulders)) | No reason to: the scanner shows them and the model reads them |
+| Settings of another file, used by the scanner to decide | A real weakness was reported as Protected ([pages](held-back-findings/asking-about-a-page.md#the-shortcut-that-caused-both-boulders)) | No reason to: the scanner shows them and the model reads them |
+| Make whole requests shorter by leaving out kinds of evidence | 52 of 256 true findings lost ([size](detection-generalization/judge-requests.md#size)). A small request built for one question is something else, and works better than a large one | No reason to |
 
 ## Asking in another way
 
 | Tried | Why we dropped it | Look again when |
 |---|---|---|
 | Ask a second question about weak answers | On `gpt-6-luna` it moved 25 % of the false findings and 40 % of the true ones. On Gemini it did no more than a neutral sentence ([result](detection-generalization/false-confirmations.md#result-of-lead-1-the-second-question-2026-12-15)) | The second question gets code that the first one did not have |
-| Confirm only when two wordings agree | Four true findings lost, for 93.5 % right instead of 92.5 % ([why agreement failed](detection-generalization/request-wording-and-agreement.md#why-agreement-failed)) | No reason to |
-| Vote over several wordings with one model | No gain ([the MongoDB request](detection-generalization/document-operation-request.md#strategies-what-works-what-shows-promise-what-does-not)) | No reason to |
-| Use two models, and make a disagreement Review | They differed on 22 routes, and where both confirmed, 5 safe ones remained. It was replaced by one judge for each scan, also because it doubles the cost ([the same page](detection-generalization/document-operation-request.md#strategies-what-works-what-shows-promise-what-does-not)) | **Maybe now.** Since 2026-12-23 being right comes before the cost of calls (owner). [One judge per scan](../standards/scan-design.md#one-judge-per-scan) has other reasons too, so this is the owner's decision |
-| Use the probability of an answer as a limit | True and false findings have the same values ([helpers](held-back-findings/unread-helpers-and-redirects.md), [the MongoDB request](detection-generalization/document-operation-request.md#strategies-what-works-what-shows-promise-what-does-not)) | Another model separates them in a test |
-| Ask in one general question which records a request can reach | 16 of 32 found on `gpt-6-luna`, 20 of 32 on Gemini. The rule asked for 80 % ([record reach](detection-generalization/record-reach.md)) | The question is split, or a new model passes the same test |
-| Ask about every finding that our code holds back | 13 of 34 weak ones Confirmed, and 13 of 88 safe ones too ([verdicts](held-back-findings/README.md#verdicts)) | Not for all at once. One question for each reason works |
+| Confirm only when two wordings agree | On Gemini four true findings lost, for 93.5 % right instead of 92.5 % ([why agreement failed](detection-generalization/request-wording-and-agreement.md#why-agreement-failed)) | No reason to |
+| Vote over several wordings with one model | No gain on `gpt-6-luna`. Never measured on Gemini ([the MongoDB request](detection-generalization/document-operation-request.md#strategies-what-works-what-shows-promise-what-does-not)) | A reason to expect more on Gemini. Two wordings did not help there |
+| Ask several small questions and compute the verdict from the parts | It cleared 20 weak routes ([what the experiments showed](detection-generalization/document-operation-request.md#judging-what-the-experiments-showed)) | No reason to for a verdict. A question that settles one open point is in use |
+| Confirm only what two models confirm | On the lab Gemini alone confirmed 52 weak routes and 4 safe ones. Both together confirmed 45 weak ones and the same 4 safe ones ([the comparison](detection-generalization/judge-model-comparison.md#other-differences-that-matter-for-the-work)). As a second opinion on weak answers only, Gemini also lost 3 of 21 true findings outside the lab ([result](detection-generalization/false-confirmations.md#result-of-lead-1-the-second-question-2026-12-15)) | A test shows that a second model removes false findings of Gemini. The cost is no reason any more (owner, 2026-12-23); this result is |
+| Drop or lower a finding when the probability of its answer is low | The values overlap. A limit of 0.65 would drop 25 true findings to remove 4 false ones ([certainty](detection-generalization/judge-requests.md#certainty)) | The owner changes the rule that [no cut-off is added](../standards/scan-design.md#recall-first-confidence-informs) |
+| Ask in one general question which records a request can reach | 16 of 32 found on `gpt-6-luna`, 20 of 32 on Gemini. The rule asked for 80 % ([record reach](detection-generalization/record-reach.md)) | With a request that has only the statement, the code that builds it and the checks around it ([next attempt](detection-generalization/record-reach.md#next-attempt)) |
+| Ask about every finding that our code holds back | On Gemini 13 of 34 weak ones Confirmed, and 13 of 88 safe ones too ([verdicts](held-back-findings/README.md#verdicts)) | Not for all at once. One question for each reason worked for helper functions, and only partly for redirects and pages |
 
 ## Middleware and its routes
 
+The owner decided on 2026-12-23 to build no route finder. Even a right list would mislead: in four real functions the weak line can run for 2 to 4 of
+287 entries, and the function for nearly all ([the weak line](report-shared-code-middleware/the-weak-line.md)). So a better model or a better rule is no reason to
+start again. What would be one is on [the page about the tradeoffs](report-shared-code-middleware/tradeoffs.md#when-to-look-at-this-again).
+
 | Tried | Why we dropped it | Look again when |
 |---|---|---|
-| Give a middleware the routes that its line names | About 15 kinds of wrong routes, together with the next row ([no route from a line](report-shared-code-middleware/registration-gives-no-route.md)) | No route finder (owner, 2026-12-23) |
-| Prove which function the line really runs | 863 generated programs were right, then a reviewer found three more forms ([the attempt](report-shared-code-middleware/registration-gives-no-route.md#the-attempt-to-prove-it)) | The same |
-| Ask the model for the routes | 2 wrong answers in 100 new cases, where the limit was none. They named 15 wrong routes ([the tests](report-shared-code-middleware/asking-the-model-for-routes.md#the-two-tests)) | The same |
+| Give a middleware the routes that its line names | About 15 kinds of wrong routes, together with the next row ([no route from a line](report-shared-code-middleware/registration-gives-no-route.md)) | See above |
+| Prove which function the line really runs | 863 generated programs were right, then a reviewer found three more forms ([the attempt](report-shared-code-middleware/registration-gives-no-route.md#the-attempt-to-prove-it)) | See above |
+| Ask the model for the routes | 2 wrong answers in 100 new cases, where the limit was none. They named 15 wrong routes ([the tests](report-shared-code-middleware/asking-the-model-for-routes.md#the-two-tests)) | See above |
+| Follow the code of the framework, show possible routes as unproven, or let the project state its routes | Refused on paper: it needs the installed packages; for one guard all 13 routes would be wrong; a saved format to keep for good, for very few lines ([other ways](report-shared-code-middleware/the-weak-line.md#other-ways-that-were-rejected)) | See above |
 | Recognize a handler by words such as `view` or `endpoint` | It lost real Flask routes ([the rule](report-shared-code-middleware/say-what-was-read.md#python-and-php-which-function-is-the-handler)) | No reason to |
 
-## Repairs
+## Repairs and dependency updates
 
 | Tried | Why we dropped it | Look again when |
 |---|---|---|
 | Close gaps in the access to records by guidance alone | 7 of 59 repairs incomplete in the first run, 9 of 65 in the second ([outcomes](remediation-framework/repair-outcomes-2026-12.md)) | It comes with a check of the repair |
-| New fact readers for one language, for better advice | Four pull requests used three reviews each and were not accepted ([where things stand](remediation-framework/README.md#where-things-stand-2026-12-15)) | The advice comes from the model's own answer |
+| New fact readers for one language, for better advice | Four slices of work used three reviews each and were not accepted. Three of them are the row above on what a query can reach ([where things stand](remediation-framework/README.md#where-things-stand-2026-12-15)). Kept instead: the advice follows the model's own answer, right for 69 of 72 routes | No reason to |
+| Audit: a guard for each case in which a printed pnpm command is wrong | Five reviews, each with a new case ([slice 1](../specifications/audit/25-first-run-gaps.md#5-slice-1), [PR 507](https://github.com/zazzcode/zazzles/pull/507)) | No reason to: a check with the real pnpm came first the next time, and no command is printed that it does not prove |
 
 ## Tested, not built
 
@@ -73,10 +91,10 @@ These did not fail as a whole. They wait for a need or for a better result.
 
 ## Not tried yet
 
-The owner asked for these on 2026-12-23. The aim: the same weakness, written in another ordinary way, gives the same result.
+The aim: the same weakness, written in another ordinary way, gives the same result (owner, 2026-12-23). The first two ideas are the owner's.
 
-| Idea | What has to be shown first |
-|---|---|
-| Give the model larger blocks of code and let it name the weak lines. The scanner checks each line that it names | How many known weaknesses it finds and misses, how many of its lines are wrong, and whether two runs agree |
-| Let another tool find out which function a name means, or trace the value. Tree-sitter, which we use, only parses | That it works without installing or building the application, that we may ship it, and which known misses it closes |
-| Rewrite a program in harmless ways and count the records that change, on every change of the scanner | A first number for each language |
+| Idea | What we know already | What has to be shown first |
+|---|---|---|
+| Give the model larger blocks of code and let it name the weak lines. The scanner checks each line that it names | **For:** with the page in the request 12 of 15 weak records were Confirmed, and none before ([pages](held-back-findings/asking-about-a-page.md)). **Against:** a small request for one question did better than a large general one ([size](detection-generalization/judge-requests.md#size)), though much of the large one was our own text. **A plan exists:** option F in [the strategy paper](../evaluation/detection-generalization-strategy.md#4-options), with 90 requests and rules when to stop. It waited for the owner's word, because an earlier proposal of the owner ruled out sending the file | How many known weaknesses it finds and misses, how many of its lines are wrong, and whether repeated runs agree |
+| Let another tool find out which function a name means, or trace the value. Tree-sitter, which we use, only parses | CodeQL, which traces values, found 74 of 365 known weaknesses as it comes and 94 after tuning ([the scanners](competitor-scanners/README.md#the-scanners-at-a-glance)) | That it works without installing or building the application, that we may ship it, and which known misses it closes |
+| Rewrite a program in harmless ways and count the records that change, on every change of the scanner | For one change, a test compares 142 generated cases ([following calls](detection-generalization/following-calls.md#how-firm-it-is)). On Gemini 128 requests sent twice gave 128 equal answers ([the models](detection-generalization/judge-model-comparison.md#other-differences-that-matter-for-the-work)), so a result that moves most likely comes from the text that we send | A first number for each language |

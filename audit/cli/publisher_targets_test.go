@@ -6,6 +6,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // No target is a release that a publisher's advisory covers: not the fix of the record, not an
@@ -65,26 +66,32 @@ func TestPublisherTargets(t *testing.T) {
 			if extra == nil {
 				continue
 			}
-			entry, plan := readRecommendationCompanion(t, out).Candidates[0], ""
-			if entry.Plan != nil {
-				for _, a := range entry.Plan.Actions {
-					if a.Package == tc.pkg {
-						plan += a.Target
+			check := func(step, out string) {
+				entry, plan := readRecommendationCompanion(t, out).Candidates[0], ""
+				if entry.Plan != nil {
+					for _, a := range entry.Plan.Actions {
+						if a.Package == tc.pkg {
+							plan += a.Target
+						}
+					}
+				}
+				if plan != tc.want {
+					t.Errorf("%s %s: plan %q, %+v", tc.name, step, plan, entry.Plan)
+				}
+				for _, a := range entry.Assessments {
+					for _, r := range a.Results {
+						if r.Target != "" && r.Target != tc.want {
+							t.Errorf("%s %s: candidate %+v", tc.name, step, r)
+						}
 					}
 				}
 			}
-			if plan != tc.want {
-				t.Errorf("%s: plan %q, %+v", tc.name, plan, entry.Plan)
-			}
-			for _, a := range entry.Assessments {
-				for _, r := range a.Results {
-					if r.Target != "" && r.Target != tc.want {
-						t.Errorf("%s: candidate %+v", tc.name, r)
-					}
-				}
-			}
+			check("ingest", out)
 			// The saved check gives the same targets without a network.
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(t.TempDir(), "replay"))
+			// Enrichment evaluates the targets again, with the saved answers.
+			expect(t, 0, ownEnv(t, env), append([]string{"enrich", "--out", out, "--sources", "osv"}, extra...)...)
+			check("enrich", out)
 		}
 	}
 }
@@ -95,11 +102,38 @@ func TestPublisherRecordsOfPass(t *testing.T) {
 		return model.Library{Name: "p", Version: version, Advisories: []model.Advisory{{IDs: []string{source}, Source: source}}}
 	}
 	enriched := []model.Library{record("1.0", "publisher"), record("2.0", "publisher"), record("1.0", "osv-scanner")}
-	got := pythonCandidateLibraries([]model.Library{record("1.0", "osv-scanner")}, enriched, map[string]facts.Node{"a": {Name: "p", Version: "1.0.0"}})
+	got := pythonCandidateLibraries([]model.Library{record("1.0", "osv-scanner")}, enriched, python.ProjectionGraph{Graph: facts.Graph{Nodes: map[string]facts.Node{"a": {Name: "p", Version: "1.0.0"}}}})
 	if len(got) != 1 || len(got[0].Advisories) != 2 {
 		t.Errorf("%+v", got)
 	}
-	if got = pythonCandidateLibraries(nil, enriched, map[string]facts.Node{"b": {Name: "p", Version: "2.0"}}); len(got) != 1 || got[0].Version != "2.0" {
+	if got = pythonCandidateLibraries(nil, enriched, python.ProjectionGraph{Graph: facts.Graph{Nodes: map[string]facts.Node{"b": {Name: "p", Version: "2.0"}}}}); len(got) != 1 || got[0].Version != "2.0" {
 		t.Errorf("%+v", got)
+	}
+}
+
+// A pin that its marker leaves out of the graph is affected on a Python line that selects it, also
+// when only its publisher says so.
+func TestPublisherMarkerPin(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	uvProject(t, target, "urllib3", "2.7.0")
+	put(t, filepath.Join(target, ".python-version"), []byte("3.9.18\n"))
+	put(t, filepath.Join(target, "Pipfile.lock"), []byte(`{"_meta":{"pipfile-spec":6,"requires":{"python_full_version":"3.9.18"},"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+		"default":{"zz-pin":{"version":"==1.0.0","markers":"python_version >= '3.10'"}},"develop":{}}`))
+	p := recordedPublishers(t)
+	p.advisories["pypi/zz-pin"] = []byte(`[{"ghsa_id":"GHSA-2222-3333-4444","severity":"high","state":"published","html_url":"https://github.com/pypi/zz-pin/security/advisories/GHSA-2222-3333-4444",
+		"vulnerabilities":[{"package":{"ecosystem":"pip","name":"zz-pin"},"vulnerable_version_range":"< 1.1.0","patched_versions":"1.1.0"}]}]`)
+	p.releases = map[string][]string{"zz-pin": {"1.0.0", "1.1.0"}, "urllib3": {"2.7.0", "2.8.1"}}
+	env := lifecycleEnv()
+	env.advisoryTransport, env.packageTransport, env.publicPyPIDefaults = p, p, func(string) bool { return true }
+	out, report := filepath.Join(t.TempDir(), "out"), filepath.Join(target, "audit.json")
+	expect(t, 0, ownEnv(t, env), "ingest", "--target", target, "--out", out, "--sources", "osv", "--publisher-advisories", "--remediation-facts", "--min-release-age=0",
+		"--osv-python", ".::uv.lock="+report, "--osv-python", ".::Pipfile.lock="+report)
+	entry := readRecommendationCompanion(t, out).Candidates[0]
+	if entry.Runtime == nil || len(entry.Runtime.Projections) != 1 {
+		t.Fatalf("no projection: %+v", entry.Runtime)
+	}
+	if edges := entry.Runtime.Projections[0].Edges; len(edges) != 1 || edges[0].Change != "activated" || !edges[0].Affected {
+		t.Errorf("%+v", edges)
 	}
 }

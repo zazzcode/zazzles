@@ -1,0 +1,198 @@
+---
+name: zazzles-improvement-loop
+description: "Improve zazzles itself (Remediation Framework, Dependency Audit, Code Scan): use 5 or 6 sample applications as a test bench to find gaps, combine them into one list of recommendations, discuss it with the owner one at a time, build the accepted ones as zazzles pull requests, and repeat. Use to start or resume at any phase, such as only discussing a list. Not for remediating, upgrading or repairing an application; that is the `remediate` skill."
+---
+
+# Zazzles improvement loop
+
+This skill makes **zazzles itself** better: the Remediation Framework (installed skill, installed standards, `remediate`
+tool), Dependency Audit and Code Scan. A few sample applications go through the remediation process from start to end. They
+are only the test bench. The result is a list of recommendations, the owner's decision on each, and pull requests in
+zazzles.
+
+**Wrong skill?** To remediate somebody's application, upgrade its packages or repair its findings, use the
+[remediate skill](../../../agent/assets/remediate/SKILL.md) that is installed there. This skill MUST NOT be copied or
+installed into a target application, and an agent that remediates one MUST NOT read it. The installer ships only the skills
+under `agent/assets/`; do not move this one there.
+
+You are the **lead**: you talk with the owner, start the agents, check their work and keep the records.
+
+## What the owner decides
+
+Stop and wait at these points. Everything between them goes on without asking.
+
+| Stop | What you need from the owner |
+|---|---|
+| Start | The scope below, confirmed once |
+| Each recommendation | One decision, before the next one is shown |
+| A decision is missing, or agreed wording turns out wrong | A new decision for that item; other items go on |
+| A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
+| Merge | The owner merges. Agents never do |
+| Next run | Their word, after the merges |
+
+**Confirm the scope once**, in one short message with one question: is this right? Take what the owner has already said as
+settled and propose a value for the rest. Leave out what the entry phase does not need. Record the answer in `status.md`.
+
+- Always: the phases; the model of each role; whether finished pull requests are marked ready or left as drafts; that you
+  create one worktree for each independent stack when it is needed.
+- For a run: the applications; one clean worktree at the recorded commit; whether it starts from Audit, Code Scan or both;
+  where agents may push; paid model calls.
+- For a discussion: the topics in the order you propose.
+
+## Limits
+
+- Agents MUST NOT merge, force-push, or push to `stage` or `main` of zazzles.
+- Every agent has an explicit model, shown to the owner: [model for each role](references/zazzles.md#agents-and-models).
+- Notes stay in the git-ignored `.zazz/ephemeral/`. Public text (commits, pull requests, issues, tracked files) MUST NOT hold
+  local paths, secrets, private evidence, names of private notes, or a recommendation's number, which nobody else can look up.
+- [AGENTS.md](../../../AGENTS.md) owns authorization, worktrees and delegated agents. They bind every agent.
+
+## The loop at a glance
+
+The commands, folders, samples, places for a fix and repository rules are in one file, [zazzles facts](references/zazzles.md).
+Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](#records).
+
+| Phase | Goes in | Who | Comes out, and where | Owner decides |
+|---|---|---|---|---|
+| 1 Prepare | Sample applications, one zazzles commit | Lead; one agent for step 0 | Clean copies, `test-bench.md`, `run-brief.md` | Scope, once |
+| 2 Run | Prepared copies, run brief | One agent per application, its reviewer; for Code Scan an evaluator | `<application>/gaps.md` and `report.md`; draft pull requests in the application's copy | Only what the skill cannot settle |
+| 3 Combine | Gap files, evidence | Lead | `recommendations.md` | - |
+| 4 Order | The list | Lead | `decisions.md`, all rows `open` | - |
+| 5 Discuss | One recommendation, its evidence, current `stage` | Lead and owner | Decision and record in `decisions.md` | Every recommendation |
+| 6 Build | Accepted records, builder brief | Builders | Draft pull requests in zazzles, or issues | Missing decisions; issue or not |
+| 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings |
+| 8 Finish | Reviewed drafts | Lead | Ready pull requests, `final-report.md` with merge order, `handover.md` | Merges |
+| 9 Run again | `handover.md`, `test-bench.md`, new zazzles commit | Lead of a new session, new agents | `comparison.md`, then a new list | Go for the next run |
+
+## Find the phase
+
+Look for an earlier loop first: `.zazz/ephemeral/improvement-loop/` in your worktree, then, read only, in the sibling
+worktrees that `git worktree list` names, or where the owner says. Then enter at the first row that fits:
+
+| What exists | Enter at |
+|---|---|
+| A hand-over for the next run | Phase 9. If an accepted item is not merged, it says what to do first |
+| Open recommendations, and also accepted items not built or open pull requests of this loop | Phases 5 and 6 side by side |
+| A list with open recommendations | Phase 5; phase 4 first if it has no order or decision table |
+| Every recommendation decided, some not built | Phase 6 |
+| Draft pull requests not finished | Phase 7 |
+| Pull requests ready, not all merged | Phase 8 |
+| Gap files, no combined list | Phase 3 |
+| Everything merged | Phase 9 |
+| Nothing | Phase 1 |
+
+**After a lost context** the decision table and GitHub are the truth, not your memory. Compare `status.md` and
+`decisions.md` with the pull requests, branches and `stage`, and correct the notes. Check that no builder is still running
+in a worktree before you start one there. Tell the owner in a few lines where things stand, then go on. Never ask for a
+decision that is recorded.
+
+**A list with thin evidence**, or from elsewhere, can enter at phase 4 too. Keep its numbers. Read the current text or
+behavior in `stage` yourself, and tell the owner for each item which evidence is missing.
+
+## Records
+
+One folder per loop, `.zazz/ephemeral/improvement-loop/<date the loop started>/`; a new run is a new loop. Confirm with
+`git check-ignore` that it is ignored. Stay in the folder of a list that has one; copy a list from another place into a new
+one.
+
+| File | Holds | Written by |
+|---|---|---|
+| `test-bench.md`, `final-report.md`, `handover.md`, `comparison.md` | Start commits; report of phase 8; what the next session needs; gaps of two runs | Lead |
+| `status.md` | Agreed scope, zazzles commit, phase, agents with role and model, pull requests | Lead |
+| `run-brief.md`, `builder-brief.md` | The briefs | Lead |
+| `<application>/gaps.md`, `<application>/report.md` | Gaps and result of one application | Its agent |
+| `<application>/review.md`, `<application>/evaluation.md` | Independent review; missed and false Code Scan findings | Reviewer; evaluator |
+| `recommendations.md`, `decisions.md` | The numbered list; order, decision table, agreed wording | Lead |
+
+The folder exists only in this worktree. Copy it to another worktree of the repository before this one is removed. Use the
+[handoff](../handoff/SKILL.md) skill when the work moves to another session.
+
+## Phases in detail
+
+### 1. Prepare the test bench
+
+- For a first run choose 5 or 6 applications (a next run keeps the recorded ones) that cover different languages, frameworks
+  and package managers, and for Code Scan different weaknesses: [samples](references/zazzles.md#sample-applications). Build
+  and install as [the commands](references/zazzles.md#build-install-audit-scan) show.
+- Record one zazzles commit. Every application of the run uses it, and nothing in zazzles changes for the run until it ends.
+- Give each application a clean copy in a place where the owner allows pushes, never the original project. Write its start
+  commit, before step 0 and the installation, in the [test bench record](references/next-run.md#test-bench-record).
+- **Step 0** comes before the first audit or scan. A separate agent that does no remediation prepares the project's text: it
+  removes text that calls a flaw, package or version intentional, and lists of planted flaws; it rewords absolute warnings
+  such as "never change this" to "use caution if you change this" and keeps the stated reason. It leaves warnings not to
+  deploy, rules that protect security, licences and generated files. It changes text only, in one commit, and you read the
+  diff. If the remediation skill has its own step for this, follow that text.
+- Then install the framework and commit it separately. The application agent starts from that commit.
+- Agents of a run MUST NOT see results, notes or pull requests of earlier runs, or an answer key.
+
+### 2. Run
+
+Start one agent per application with the [run brief](references/run.md#run-brief). It uses the installed `remediate` skill
+and runs the tools itself, as a team would, from Audit, Code Scan or both, and records
+[every gap](references/run.md#gap-entry) when it happens. It does not repair zazzles. You freeze and reconcile its first
+Code Scan report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). An independent agent
+reviews the application's pull requests. Check the results against the evidence, not against the agent's report. After a
+Code Scan run a separate evaluator looks for [missed and false findings](references/run.md#code-scan-gaps).
+
+### 3. Combine
+
+Write one numbered list over all applications in the [recommendation format](references/run.md#recommendation-entry). Merge
+gaps with the same cause and name every application that met it. A repair in a sample application is evidence, never the
+product: each recommendation must hold for any application. Put it
+[where the cause can be fixed for good](references/zazzles.md#where-a-fix-belongs): Audit, Code Scan, the `remediate` tool,
+the installed skill, the installed standards, step 0 or the report. Prefer one simple rule for any application to several
+special cases.
+
+### 4. Order
+
+Group by topic. First what gives a wrong or unsafe result or blocks others, then what more applications met. Write the
+[decision table](references/discussion.md#decision-table) with every number, all `open`. Show the owner the topics in a few
+lines, not the whole list; when you start here, do it in the scope message.
+
+### 5. Discuss, one at a time
+
+Read [how to discuss a recommendation](references/discussion.md) before the first one. For each:
+
+1. Read its evidence again. Check in current `stage` and in the open pull requests that the problem is still there.
+2. Present one recommendation: the problem with an example, the change, how sure you are, your advice, what it depends on.
+3. Ask one question and wait. A question or a remark from the owner is not a decision.
+4. Record the decision and the agreed wording at once.
+5. Hand it to a builder at once if it is accepted, then present the next one.
+
+### 6. Build while the discussion goes on
+
+- **Accepted means built in this session**, not noted for later. Do not wait for related items that are still open; they
+  become the next layer.
+- Read [how to build](references/build.md). Related items share a pull request, and items that depend on each other are
+  stacked. Tell the owner the grouping.
+- Each independent stack has one [worktree](../../../.zazz/docs/worktree-setup.md) that you create from current `stage` within
+  the agreed scope. It belongs to the stack, not to an agent. One writer at a time works on a set of files.
+- A large tool change (a new data source, a new kind of analysis, or more than one pull request) gets its own agent and an
+  independent review of its design before any code.
+- An item that is too large for now becomes a [GitHub issue](references/build.md#issue-for-a-large-item) if the owner agrees.
+
+### 7. Review and fix
+
+The building agent takes its pull request through review and fixes with [pr-review](../pr-review/SKILL.md) and
+[pr-feedback-resolution](../pr-feedback-resolution/SKILL.md), by the
+[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). A pull request is finished before the next
+one is stacked on it. The builder leaves it in draft and reports to you.
+
+### 8. Finish
+
+For each pull request read the diff, the posted reviews and the checks yourself, and compare the text with `decisions.md`.
+Send back what does not match. When it meets the
+[conditions for ready](../../../.zazz/standards/pr-process.md#review-before-stacking), mark it ready if the agreed scope says
+so. Then give the owner the [final report with the merge order](references/report.md).
+
+### 9. Run again
+
+The next run is a new session on the same clean applications, with every accepted recommendation in `stage`. Read
+[the next run](references/next-run.md).
+
+- With the final report, write the [hand-over](references/next-run.md#hand-over-to-the-new-session). A new session must be
+  able to start from it alone.
+- After the owner has merged and says go, check that each accepted item is in the new zazzles commit. Then start at phase 1
+  from exactly the recorded start commits, where the agents cannot see the earlier run.
+- When the run has ended, compare the gaps, not the number of advisories:
+  [gone, still there, new](references/next-run.md#compare-the-gaps).

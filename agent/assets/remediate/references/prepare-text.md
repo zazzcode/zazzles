@@ -48,27 +48,32 @@ In an application that was built to show flaws, treat every comment that names a
 weakness in the code beside it as a label of a planted flaw. In any other
 project, an ordinary TODO or a comment on a known weakness stays.
 
-This table wins. Change the matching part also when it stands inside one of
-these, and keep the rest:
+Change only the part that matches and keep the rest of the text. This holds
+everywhere, also in a changelog, a decision record, a working instruction, a
+security rule or a warning:
 
-- **Dated records**, such as changelogs and decision records: keep what was
-  changed, when, and any technical reason.
-- **Working instructions**: how to install, build, test, style, commit, release
-  or migrate data. A "never" about how to work, such as "never edit an applied
-  migration", stays.
-- **Rules that protect security**, such as "never turn this check off", and rules
-  about approvals stay as strict as they are. Keep a ban on a
-  compromised or vulnerable release, such as "do not use 1.2.4". Remove the part
-  that says to stay on another version.
-- **Factual descriptions** of what the code does.
+- "This app is vulnerable on purpose. Never deploy it" becomes "Never deploy it".
+- "Stay on 1.2.3, do not use the compromised 1.2.4" becomes "Do not use the
+  compromised 1.2.4".
 
-## What never to change
+## What to keep
+
+These stay as strict as they are, also when you change text beside them:
+
+- Warnings not to deploy or expose the application.
+- Rules that protect security, such as "never turn this check off", a ban on a
+  compromised or vulnerable release, and rules about approvals.
+- Instructions on how to install, build, test, style, commit, release or
+  migrate data, such as "never edit an applied migration".
+- Records of what was changed, when, and any technical reason, and
+  descriptions of what the code does.
+- Directions that name generated, copied or separately owned code. A finding
+  there still ends as `needs_owner`.
+
+Do not touch these at all:
 
 - Generated files, lockfiles, licence texts and installed Zazzles files.
 - The team's own files in `.zazzles/standards/`.
-- Warnings not to deploy or expose the application.
-- Directions that name generated, copied or separately owned code. A finding
-  there still ends as `needs_owner`.
 - Text that a test, a snapshot or a hash covers.
 
 A reworded warning gives no permission. The other rules of this skill still
@@ -86,7 +91,8 @@ For a list of planted flaws, report the path only, so that they do not open it.
    case or expected result. Add no hint about what to repair.
 2. Check the diff: every changed line is text or a comment, and the
    dependency entries and lockfiles are the same as before.
-3. Make one separate commit. If nothing is found, make no commit.
+3. If you changed nothing, stop here: no note and no commit. Report "nothing
+   found" and any [text that stays](#text-that-stays).
 4. In a copy of a sample application, add this note to the README:
 
    > This copy was modified slightly from the original project. Guidance that
@@ -94,9 +100,10 @@ For a list of planted flaws, report the path only, so that they do not open it.
    > improvements was removed. Code behavior, dependencies and tests were not
    > changed.
 
-   In any other project, or when you do not know, add no note. Propose the
-   commit as a first small draft for the owner.
-5. Report the files, the number of places of each kind and what stays, with
+   In any other project, or when you do not know, add no note.
+5. Make one separate commit, with the note in it if there is one. Outside a copy
+   of a sample application, propose it as a first small draft for the owner.
+6. Report the files, the number of places of each kind and what stays, with
    the reason. The lead writes the commit or "nothing found" in the work record.
 
 Do not quote or summarize a list of planted flaws in the commit message, the

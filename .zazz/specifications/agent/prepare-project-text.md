@@ -26,7 +26,8 @@ dependency and Code Scan runs.
 | Remove text that calls a flaw, package or version vulnerable on purpose, lists of planted flaws, also as single comments beside the code, and instructions to keep a pinned version; keep a technical reason | `SKILL.md`, `prepare-text.md` |
 | Reword absolute warnings to "Use caution if you change this" and keep a stated reason | `SKILL.md`, `prepare-text.md` |
 | Leave generated files, licence texts, warnings not to deploy, rules that protect security and `.zazzles/standards/` | `SKILL.md`, `prepare-text.md` |
-| Text only, one separate commit; nothing found means no commit | `SKILL.md`, `prepare-text.md` |
+| Change only the matching part of a text and keep the rest | `prepare-text.md` |
+| Text only, one separate commit that includes the README note, if any; nothing found means no note and no commit | `SKILL.md`, `prepare-text.md` |
 | The README note only in a copy of a sample application; elsewhere a first small draft | `prepare-text.md` |
 | The first audit and scan, and all later drafts, start from this commit | `SKILL.md`, `prepare-text.md`, `stack.md`, `dependencies.md` |
 
@@ -41,10 +42,11 @@ reads the README first has already seen the text that step 0 removes.
 **Decision.** The subagent of step 0 can be the independent custodian for evaluation material. **Why.** Both read what the
 repair agents must not see. A list of planted flaws is an answer key.
 
-**Decision.** The table of texts to change wins. A matching part is also changed inside a dated record, a working
-instruction, a rule about security or approvals, or a factual description; the rest of that text stays, and a "never" that
-protects security or says how to work is not weakened. **Why.** Pins and
-"on purpose" statements often stand there, and the owner wants all of them cleaned.
+**Decision.** One rule for mixed text: change only the part that matches the table and keep the rest, in every kind of
+text. "This app is vulnerable on purpose. Never deploy it" becomes "Never deploy it". Warnings not to deploy, rules that
+protect security and instructions on how to work keep their strength. **Why.** Pins and "on purpose" statements often
+stand in such texts, and the owner wants all of them cleaned. Three review passes each found one more kind of text that a
+list of exceptions did not settle.
 
 **Decision.** Directions that name generated, copied or separately owned code stay. **Why.** The skill already ends a
 finding there as `needs_owner`. A reworded warning gives no permission.

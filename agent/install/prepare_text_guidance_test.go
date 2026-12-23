@@ -57,19 +57,23 @@ func TestInstallPrepareText(t *testing.T) {
 				"a separate subagent that does no remediation", "do not open the commit's diff", "one search pattern is not enough",
 				"page texts and templates", "package descriptions", "comments in code, tests, configuration and ci files",
 				"is vulnerable on purpose", "as single comments beside the code", "a commented-out ready-made fix",
-				"remove the instruction. keep the version itself and any technical reason", "keep a ban on a compromised or vulnerable release", "this table wins", "stay as strict as they are", `"never edit an applied migration", stays`,
+				"remove the instruction. keep the version itself and any technical reason", "change only the part that matches and keep the rest of the text",
+				`"this app is vulnerable on purpose. never deploy it" becomes "never deploy it"`, `becomes "do not use the compromised 1.2.4"`,
+				"a ban on a compromised or vulnerable release", "stay as strict as they are", `such as "never edit an applied migration"`,
 				"treat every comment that names a weakness in the code beside it as a label", "it is no reason to keep a flaw",
 				"do not quote or summarize a list of planted flaws in the commit message",
-				"install, build, test, style, commit, release or migrate data", "keep what was changed, when, and any technical reason", "a report exists, but no repair has started",
+				"install, build, test, style, commit, release or migrate data", "records of what was changed, when, and any technical reason", "a report exists, but no repair has started",
 				"do not put this commit under it", "a resumed run", "report the path only",
 				`"use caution if you change this". keep any stated reason`, "licence texts", "warnings not to deploy",
 				"rules that protect security", "generated, copied or separately owned code", "`needs_owner`", "`.zazzles/standards/`",
 				"a test, a snapshot or a hash covers", "a reworded warning gives no permission", "change text only",
-				"if nothing is found, make no commit",
+				"if you changed nothing, stop here: no note and no commit",
 				"this copy was modified slightly from the original project. guidance that could distract or confuse an agent working on "+
 					"remediation, tests or improvements was removed. code behavior, dependencies and tests were not changed.",
 				"in any other project, or when you do not know, add no note", "first small draft",
 				"take the first audit and scan from this commit")
+			assertOrder(t, "prepare-text.md", readFixture(t, target, dir+"/references/prepare-text.md"),
+				"If you changed nothing, stop here", "add this note to the README", "Make one separate commit, with the note in it")
 			assertPhrases(t, "tests.md", readFixture(t, target, dir+"/references/tests.md"), "do this after [step 0](prepare-text.md)")
 			assertOrder(t, "dependencies.md", readFixture(t, target, dir+"/references/dependencies.md"),
 				"Finish [step 0](prepare-text.md)", "Capture Audit", "[tests work](tests.md)")

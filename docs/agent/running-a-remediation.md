@@ -622,15 +622,18 @@ and reasons. The original target decisions are in `comparison.parts`.
 When a package is installed several times, Audit cannot always pair its old
 copies with the new ones. Such an association stays inconclusive and is not
 counted as cleared. `unpaired_copies` gives the reason for each such row: how
-many copies there were before and after, the versions in the changed lockfile,
-the affected range, and `locked_copies_affected`:
+many copies stayed unpaired before and after, the versions read from the
+changed lockfile (`versions_after`), the affected range as first reported, and
+`locked_copies_affected`:
 
-- `none`: no copy in the lockfile is in the range. This is no proof of a repair.
-  An install can contain copies that the lockfile does not show, for example
-  inside another package or behind a linked folder. Check the installed tree.
-- `some`: a copy in the lockfile is in the range or still reported.
-- `unknown`: the range or a version is missing or cannot be read, or a copy is
-  a prerelease.
+- `none`: no version in `versions_after` is in this advisory's range. This is no
+  proof of a repair. The list can miss installed copies, for example inside
+  another package, behind a linked folder or from outside a registry. Another
+  advisory can also affect a listed version. Check the installed tree.
+- `some`: a listed version is in the range, or the changed capture still reports
+  this advisory for a copy of the package.
+- `unknown`: the range or a version is missing or cannot be read, a version is
+  a prerelease, or Audit could not match the advisory between the captures.
 
 Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.

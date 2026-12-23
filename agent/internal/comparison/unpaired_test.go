@@ -22,7 +22,14 @@ func TestUnpairedCopies(t *testing.T) {
 	}{
 		{"none in the range", func(*detailRow, intake.Versions) {}, "none"},
 		{"a copy of another row in the range", func(_ *detailRow, v intake.Versions) { v["npm:."]["leaf"] = []string{"1.9.0"} }, "some"},
-		{"still reported", func(r *detailRow, _ intake.Versions) { r.After.Affected = []string{"GHSA-a@npm/leaf"} }, "some"},
+		{"still reported beside an unreadable version", func(r *detailRow, _ intake.Versions) {
+			r.Advisory.After, r.After.Units[0].Version = &advisoryFacts{Affected: "<2.0.0"}, "2.0.0-rc.1"
+		}, "some"},
+		{"not matched to one advisory of the changed capture", func(r *detailRow, _ intake.Versions) { r.Advisory.Key += "#before" }, "unknown"},
+		{"not matched, but in the range", func(r *detailRow, v intake.Versions) {
+			r.Advisory.Key += "#before"
+			v["npm:."]["leaf"] = []string{"1.9.0"}
+		}, "some"},
 		{"in the range of the changed feed only", func(r *detailRow, _ intake.Versions) {
 			r.Advisory.After = &advisoryFacts{Affected: "<2.0.5"}
 		}, "some"},
@@ -36,7 +43,9 @@ func TestUnpairedCopies(t *testing.T) {
 		{"one old and one new copy", func(r *detailRow, _ intake.Versions) {
 			r.Before.Units, r.After.Units = r.Before.Units[:1], r.After.Units[:1]
 		}, ""},
-		{"no copy left", func(r *detailRow, _ intake.Versions) { r.After.Units = nil }, ""},
+		{"no copy left", func(r *detailRow, _ intake.Versions) {
+			r.Before.Units, r.After.Units = append(r.Before.Units, r.Before.Units[0]), nil
+		}, ""},
 		{"another reason", func(r *detailRow, _ intake.Versions) { r.Reasons = []string{"detection_not_comparable"} }, ""},
 		{"cleared", func(r *detailRow, _ intake.Versions) { r.Outcome = "cleared" }, ""},
 	} {

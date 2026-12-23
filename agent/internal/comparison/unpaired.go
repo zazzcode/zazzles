@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	auditcli "github.com/zazzcode/zazzles/audit/cli"
@@ -21,12 +22,14 @@ type UnpairedCopies struct {
 	CopiesBefore  int      `json:"copies_before"`
 	CopiesAfter   int      `json:"copies_after"`
 	VersionsAfter []string `json:"versions_after"`
-	// LockedAffected is none, some or unknown. It speaks of the changed lockfile only.
+	// LockedAffected is none, some or unknown. None speaks of VersionsAfter only.
 	LockedAffected string `json:"locked_copies_affected"`
 	Reason         string `json:"reason"`
 }
 
-// UnpairedCopies lists the explained rows. after holds the versions of the changed lockfiles.
+// UnpairedCopies lists the explained rows. after holds the versions of the changed lockfiles. It
+// leaves out some copies, such as an npm folder linked under another name, so "none" speaks of
+// the listed versions only.
 func (r Result) UnpairedCopies(after intake.Versions) []UnpairedCopies {
 	var out []UnpairedCopies
 	for _, row := range r.unpaired {
@@ -42,9 +45,9 @@ func (r Result) UnpairedCopies(after intake.Versions) []UnpairedCopies {
 		item.VersionsAfter = sortedUnique(versions)
 		item.LockedAffected = row.lockedAffected(item.VersionsAfter)
 		item.Reason = fmt.Sprintf("Several copies. %s", map[string]string{
-			"none":    "None of the copies in the lock file is affected.",
-			"some":    "At least one copy in the lock file is affected.",
-			"unknown": "The lock file does not show whether a copy is affected.",
+			"none":    "None of the versions listed here is in this advisory's affected range.",
+			"some":    "At least one copy in the lock file is affected by this advisory.",
+			"unknown": "The lock file does not show whether a copy is affected by this advisory.",
 		}[item.LockedAffected])
 		out = append(out, item)
 	}
@@ -61,24 +64,24 @@ func (r detailRow) unpairedCopies() bool {
 		len(r.Before.Units) != 0 && len(r.After.Units) != 0 && len(r.Before.Units)+len(r.After.Units) > 2
 }
 
-// lockedAffected compares the versions with the advisory's range in both captures.
+// lockedAffected compares the versions with the advisory's range. An advisory that the changed
+// capture reports has an affected copy, in this row or beside it. Audit marks the key of an
+// advisory that it could not match to one advisory of the changed capture with "#before"; that
+// capture may still report it.
 func (r detailRow) lockedAffected(versions []string) string {
-	if slices.Contains(r.After.Affected, r.Advisory.Key) {
+	if r.Advisory.After != nil {
 		return "some"
 	}
-	ranges := []string{r.Advisory.Before.Affected}
-	if r.Advisory.After != nil {
-		ranges = append(ranges, r.Advisory.After.Affected)
-	}
 	result := "none"
-	for _, affected := range ranges {
-		for _, version := range versions {
-			switch outside, readable := auditcli.OutsideAdvisoryRange(r.Project.Ecosystem, affected, version); {
-			case !readable:
-				result = "unknown"
-			case !outside:
-				return "some"
-			}
+	if strings.HasSuffix(r.Advisory.Key, "#before") {
+		result = "unknown"
+	}
+	for _, version := range versions {
+		switch outside, readable := auditcli.OutsideAdvisoryRange(r.Project.Ecosystem, r.Advisory.Before.Affected, version); {
+		case !readable:
+			result = "unknown"
+		case !outside:
+			return "some"
 		}
 	}
 	return result

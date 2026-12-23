@@ -254,10 +254,10 @@ func TestOutcomeExplainsUnpairedCopies(t *testing.T) {
 		name, affected, hostB, reported string
 		state, locked, reason           string
 	}{
-		{"none in the range", "<2.0.0", "2.1.0", "", "inconclusive", "none", "Several copies. None of the copies in the lock file is affected."},
-		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. At least one copy in the lock file is affected."},
-		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. At least one copy in the lock file is affected."},
-		{"unreadable range", "<2.0.0 || newest", "2.1.0", "", "inconclusive", "unknown", "Several copies. The lock file does not show whether a copy is affected."},
+		{"none in the range", "<2.0.0", "2.1.0", "", "inconclusive", "none", "Several copies. None of the versions listed here is in this advisory's affected range."},
+		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. At least one copy in the lock file is affected by this advisory."},
+		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. At least one copy in the lock file is affected by this advisory."},
+		{"unreadable range", "<2.0.0 || newest", "2.1.0", "", "inconclusive", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir, err := filepath.EvalSymlinks(t.TempDir())

@@ -19,12 +19,15 @@ association. A list of what is really installed is a separate change.
 
 1. A row is explained when Audit left it inconclusive with the reason `ambiguous_lineage`, the advisory was reported before,
    copies exist on both sides, and there is more than one copy on at least one side.
-2. `unpaired_copies` has one entry for each such row: row ID, project, package, advisory IDs, affected range, number of
-   copies in the row before and after, versions of the package in the changed lockfile, `locked_copies_affected`, and the
-   reason as a sentence.
-3. `locked_copies_affected` is `some` when a copy is still reported or a version is in the advisory's range of either
-   capture; otherwise `unknown` when a range or version is missing or cannot be read or a version is a prerelease; otherwise
-   `none`. The range check is the one Audit uses for a matched copy.
+2. `unpaired_copies` has one entry for each such row: row ID, project, package, advisory IDs, affected range as
+   first reported, number of copies in the row before and after, versions of the package read from the changed lockfile,
+   `locked_copies_affected`, and the reason as a sentence.
+3. `locked_copies_affected` is `some` when the changed capture still reports the advisory for a copy of the package or a listed
+   version is in the range; otherwise `unknown` when the range or a version is missing or cannot be read, a version is a
+   prerelease, or Audit could not match the advisory to one advisory of the changed capture; otherwise `none`. The range
+   check is the one Audit uses for a matched copy.
+4. `none` and its sentence speak of the listed versions and of this advisory only. The reader leaves out some copies that a
+   lockfile shows, such as an npm folder linked under another name, and another advisory can affect a listed version.
 
 ## 4. Invariants
 
@@ -38,7 +41,7 @@ association. A list of what is really installed is a separate change.
 |---|---|---|
 | 1 | Two copies before and three after, none in the range: undecided, 0 cleared, with counts, versions and the sentence | `TestOutcomeExplainsUnpairedCopies/none_in_the_range` |
 | 2 | A copy in the range, reported or not: `some` | The same test, `one_still_reported` and `one_in_the_range_but_not_reported` |
-| 3 | Missing or unreadable range or version, or a prerelease: `unknown` | The same test, `unreadable_range`; `TestUnpairedCopies` |
+| 3 | Missing or unreadable range or version, a prerelease, or an advisory without a clear match: `unknown` | The same test, `unreadable_range`; `TestUnpairedCopies` |
 | 4 | A row that is open for another reason, or with one copy on each side, is not explained this way | `TestUnpairedCopies` |
 | 5 | The user guide explains the field and says that `none` is no proof | [Running a remediation](../../../docs/agent/running-a-remediation.md#report-observed-dependency-changes) |
 

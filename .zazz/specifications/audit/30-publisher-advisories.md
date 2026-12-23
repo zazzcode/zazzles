@@ -41,7 +41,9 @@ with the flag both are captured in every run, before the lookups. A package that
 public is never looked up and is listed as `not_public`. A project whose audit gave no records
 (failed, no lockfile, unsupported) is not looked up; it is listed as `project_not_audited`. A Python
 project in which only some requirement lines could not be audited is looked up for its other packages
-and listed as `inventory_incomplete`.
+and listed as `inventory_incomplete`. When an include could not be read, no package of that input is
+proven public, because the file can name another index. Neither is a pinned package that another line
+installs from a source repository, a URL or a path.
 
 **From package to repository**, one address per package name:
 
@@ -136,7 +138,7 @@ One state for the run and one for each package. No state but `checked` reads as 
 | `partial` | Some were checked. What was not checked or not decided is listed |
 | `rate_limited` | The limit stopped the check; the counts say how far it came |
 | `failed` | Nothing could be checked although the network was allowed |
-| `nothing_to_ask` | Every project was audited, and no installed package is proven public. This is no failure. The packages are listed as `not_public` |
+| `nothing_to_ask` | Every project was audited, at least in part, and no installed package is proven public. This is no failure. The packages are listed as `not_public` |
 | `offline` | `--offline`, and at least one package had no saved answer |
 | `not_requested` | The flag was not given. The object is then absent, as in every older bundle, and reads as "not checked" |
 
@@ -319,7 +321,8 @@ line, which without the check says "not checked"; run conditions
 name repositories, packages not checked and the time; actions, affected packages and advisories
 carry the mark and the link; advisories without a fix are left open; coverage and limits list the
 packages not checked with their reasons. When the check is absent or not complete, "No known advisories
-found" and "The plan covers all …" say so in the same paragraph.
+found", "The plan covers all …" and "No affected copy is in the selection" say so in the same paragraph,
+or once in the last of them.
 
 ## 9. Acceptance
 

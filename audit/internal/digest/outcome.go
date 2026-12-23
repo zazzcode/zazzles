@@ -122,7 +122,12 @@ func outcomes(h Header, views []view) []Outcome {
 	if len(open) > 0 {
 		out = append(out, uncountedOutcome(h, open, several))
 	}
-	out = append(out, plannedOutcomes(h, views, several)...)
+	planned := plannedOutcomes(h, views, several)
+	// These read as complete too. One sentence with the note is enough.
+	if note := h.Publisher.Note(); clean == 0 && len(planned) > 0 && note != "" {
+		planned[len(planned)-1].Found += " " + note
+	}
+	out = append(out, planned...)
 	if len(unaudited) > 0 {
 		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
 	}
@@ -141,15 +146,6 @@ func outcomes(h Header, views []view) []Outcome {
 		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(clean, "project that was", "projects that were")+" audited")})
 	case clean > 0:
 		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(clean, "other project", "other projects"))})
-	}
-	// A plan for every counted copy would read as complete too. One sentence with the note is enough.
-	if note := h.Publisher.Note(); clean == 0 && note != "" {
-		for i := len(out) - 1; i >= 0; i-- {
-			if out[i].Counted {
-				out[i].Found += " " + note
-				break
-			}
-		}
 	}
 	return out
 }

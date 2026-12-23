@@ -66,7 +66,8 @@ func TestPublisherSection(t *testing.T) {
 	}
 }
 
-// No state but a complete check reads as clean: the verdict, the condition and Left open say so.
+// No state but a complete check reads as clean: the verdict, the condition and Left open say so, also
+// for a selection without an affected copy.
 func TestPublisherStateTexts(t *testing.T) {
 	const some = "for the packages that were checked, they list no further advisory that affects an installed version. The check is not complete: 1 public package not checked."
 	for _, tc := range []struct {
@@ -100,6 +101,10 @@ func TestPublisherStateTexts(t *testing.T) {
 		h.Projects[0].Affected = 1
 		if planned := outcomes(h, []view{{header: h.Projects[0], rows: []Record{{Clears: &Cleared{Copies: 1}}}}}); len(planned) != 1 || strings.HasSuffix(planned[0].Text(), "to confirm.") != (tc.state == "done") {
 			t.Errorf("%s, %d checked, planned: %+v", tc.state, tc.checked, planned)
+		}
+		h.Projects[0].Selection = &ProjectSelection{Counts: &MemberTotals{}}
+		if selected := outcomes(h, []view{{header: h.Projects[0]}}); len(selected) != 1 || strings.HasSuffix(selected[0].Text(), "still open.") != (tc.state == "done") {
+			t.Errorf("%s, %d checked, selection: %+v", tc.state, tc.checked, selected)
 		}
 	}
 }

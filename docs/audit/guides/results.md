@@ -139,7 +139,7 @@ The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and 
 | A table under **Left open** | The plan leaves these copies affected. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
 | "No known advisories found." | Every requested project was audited and none has a known advisory. The text says when one of these applies: a scope that was not requested, excluded projects, advisories in pnpm's own packages, or findings of an [image report](../image-os-evidence.md). |
-| "The packages' own publishers were not asked." or "The check with the packages' own publishers is not complete." | An advisory that only a [publisher](../reference/rules/advisories.md#publishers-own-advisories) lists can be missing. The text stands behind "No known advisories found." and "The plan covers all …". |
+| "The packages' own publishers were not asked." or "The check with the packages' own publishers is not complete." | An advisory that only a [publisher](../reference/rules/advisories.md#publishers-own-advisories) lists can be missing. The text stands behind "No known advisories found.", or else behind "The plan covers all …" or "No affected copy is in the selection …". |
 
 Counts of copies and their table appear only when Audit found affected copies, and only for the
 scope you requested. `report.html` names the projects that its counts of affected, covered and

@@ -209,17 +209,40 @@ func moveOperation(v any, from map[string]any, line int) {
 	walk(v)
 }
 
-// builtSharedCode lists the operations that two or more pages reach, and
-// their cards. records holds the findings by line and page.
+// builtSharedCode lists every operation of a function that two or more pages
+// reach, an operation outside any function by itself, and their cards.
+// records holds the findings by line and page.
 func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[string]any) map[string]any {
 	places, cards := []any{}, map[string]map[string]any{}
-	for line, pages := range records {
-		if len(pages) < 2 {
-			continue
-		}
+	placeID := func(line int) string {
 		s := builtSpan(line)
 		sum := sha256.Sum256([]byte(strings.Join([]string{"operation", builtFile, strconv.Itoa(s["start_byte"].(int)), strconv.Itoa(s["end_byte"].(int)), builtSHA}, "\x00")))
-		id := "place:v1:" + hex.EncodeToString(sum[:])
+		return "place:v1:" + hex.EncodeToString(sum[:])
+	}
+	cardOf := func(line int) map[string]any {
+		for _, f := range functions {
+			if f.first <= line && line <= f.last {
+				return map[string]any{"id": f.cardID(), "function_id": f.id(), "place_ids": []string{}}
+			}
+		}
+		return map[string]any{"id": prefixedHash("card:v1:", "operation", placeID(line)), "place_ids": []string{}}
+	}
+	reached := map[string]map[int]bool{}
+	for line, pages := range records {
+		id := cardOf(line)["id"].(string)
+		if reached[id] == nil {
+			reached[id] = map[int]bool{}
+		}
+		for page := range pages {
+			reached[id][page] = true
+		}
+	}
+	for line, pages := range records {
+		card := cardOf(line)
+		if len(reached[card["id"].(string)]) < 2 {
+			continue
+		}
+		s, id := builtSpan(line), placeID(line)
 		counts := map[string]any{"entries": len(pages), "entries_to_repair": 0, "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": 0, "protected": 0, "not_applicable": 0}
 		entries := []any{}
 		for _, page := range slices.Sorted(maps.Keys(pages)) {
@@ -240,12 +263,6 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		}
 		places = append(places, map[string]any{"id": id, "role": "operation", "evidence_kind": "sql_query_candidate", "location": s, "sha256": builtSHA,
 			"title": "$db->query($text)", "counts": counts, "entries": entries, "siblings_without": []any{}})
-		card := map[string]any{"id": prefixedHash("card:v1:", "operation", id), "place_ids": []string{}}
-		for _, f := range functions {
-			if f.first <= line && line <= f.last {
-				card["id"], card["function_id"] = f.cardID(), f.id()
-			}
-		}
 		if known, ok := cards[card["id"].(string)]; ok {
 			card = known
 		}
@@ -263,7 +280,7 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 	for _, id := range slices.Sorted(maps.Keys(cards)) {
 		rows = append(rows, cards[id])
 	}
-	return map[string]any{"version": 4, "places": places, "cards": rows, "included_pages": []any{},
+	return map[string]any{"version": 5, "places": places, "cards": rows, "included_pages": []any{},
 		"registrations": []any{}, "objects": []any{}, "file_digests": []any{}, "untied_left_out": 0, "untied_without_object": 0}
 }
 

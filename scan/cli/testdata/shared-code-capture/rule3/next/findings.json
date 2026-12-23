@@ -661,6 +661,18 @@
   ],
   "functions": [
     {
+      "id": "fn:v1:19f9282d1e914acb8ee591c54b21536aa368bd171d3588023c4b42da772f8118",
+      "name": "function (no name) (app/api/items/route.js:5)",
+      "span": {
+        "file": "app/api/items/route.js",
+        "start_line": 5,
+        "end_line": 9,
+        "start_byte": 165,
+        "end_byte": 296
+      },
+      "sha256": "242d814326892ffe531655c11b3cbc87a0d02b405a5907e7f9b3a780817f8d47"
+    },
+    {
       "id": "fn:v1:89a5a151eef78ca12a6a6393961c0bad1eecc2d8f3f18b008051561d251ac426",
       "name": "POST",
       "span": {
@@ -1388,6 +1400,7 @@
       "id": "candidate:v1:15ef1fd0b55c4f8010f6a6f54f4f99398f89ffefee4131d1fd52e8c21bf5442f",
       "entry_id": "entry:v1:f8fdb122d0896271c0b479d6cc89423439f6a3fdb5be5f378315b9cd64cd5007",
       "invocation_context_id": "invocation:v1:f13bfcf12341017acdda3b9ea17f88ecc410611998845aba362405bf644a8453",
+      "function_id": "fn:v1:19f9282d1e914acb8ee591c54b21536aa368bd171d3588023c4b42da772f8118",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -1733,6 +1746,7 @@
       "id": "candidate:v1:165a4644dca9c1d893c1084a7022b3c4bfc019c4acc5ba2b2077bb52a4810666",
       "entry_id": "entry:v1:f8fdb122d0896271c0b479d6cc89423439f6a3fdb5be5f378315b9cd64cd5007",
       "invocation_context_id": "invocation:v1:f13bfcf12341017acdda3b9ea17f88ecc410611998845aba362405bf644a8453",
+      "function_id": "fn:v1:19f9282d1e914acb8ee591c54b21536aa368bd171d3588023c4b42da772f8118",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -2816,7 +2830,7 @@
     }
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:6bbd7c6a6082b017dd0cce98edbd7ae326257e1a5d5c26e9f40cc7284666c22e",

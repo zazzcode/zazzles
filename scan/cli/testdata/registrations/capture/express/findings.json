@@ -896,7 +896,44 @@
       }
     }
   ],
-  "functions": [],
+  "functions": [
+    {
+      "id": "fn:v1:0005bd278ddad51ef8a3c62b843466b9f70ad62bcdfa7669c16e7e1acbfd60a5",
+      "name": "function (no name) (server.js:11)",
+      "span": {
+        "file": "server.js",
+        "start_line": 11,
+        "end_line": 11,
+        "start_byte": 361,
+        "end_byte": 412
+      },
+      "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+    },
+    {
+      "id": "fn:v1:ead51e88e99f46a4cb2e7503c4eda1fe2987d3933f0e1851ae5a9adefd077098",
+      "name": "function (no name) (server.js:13)",
+      "span": {
+        "file": "server.js",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 471,
+        "end_byte": 522
+      },
+      "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+    },
+    {
+      "id": "fn:v1:f82155559fae15dddd70b2ec421dfc4cce51379810da4a34500b2ed8c78031d7",
+      "name": "function (no name) (server.js:7)",
+      "span": {
+        "file": "server.js",
+        "start_line": 7,
+        "end_line": 7,
+        "start_byte": 226,
+        "end_byte": 277
+      },
+      "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:1eeb57c2561e42112f771bb4cb4f7144b4ff41e211c4d2446e6c72c470f8a72a",
@@ -1725,6 +1762,7 @@
       "id": "candidate:v1:e133315ac7109b673ebde460c45fe3b37e677b44e85aef02516a9bbba442d05d",
       "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
       "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "function_id": "fn:v1:f82155559fae15dddd70b2ec421dfc4cce51379810da4a34500b2ed8c78031d7",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -2033,6 +2071,7 @@
       "id": "candidate:v1:b23b2ab1cbf9d9e285152bd56acede6e822210e1fc72a13f89d28202ce98ac3a",
       "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
       "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "function_id": "fn:v1:f82155559fae15dddd70b2ec421dfc4cce51379810da4a34500b2ed8c78031d7",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -2646,6 +2685,7 @@
       "id": "candidate:v1:fd6e7f414adc01b9441ad7af865220a108a47fd7b68d798cdb39c5adec758019",
       "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
       "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "function_id": "fn:v1:0005bd278ddad51ef8a3c62b843466b9f70ad62bcdfa7669c16e7e1acbfd60a5",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -3038,6 +3078,7 @@
       "id": "candidate:v1:94a48c244425264335766c40816690b261ffce6ac825ada874740a7923efffec",
       "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
       "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "function_id": "fn:v1:0005bd278ddad51ef8a3c62b843466b9f70ad62bcdfa7669c16e7e1acbfd60a5",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -3625,6 +3666,7 @@
       "id": "candidate:v1:f5c21a6963bf5710901a03bed1823e9ab61f5dc168086a781b6cf26c3ab97c7f",
       "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
       "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "function_id": "fn:v1:ead51e88e99f46a4cb2e7503c4eda1fe2987d3933f0e1851ae5a9adefd077098",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -3993,6 +4035,7 @@
       "id": "candidate:v1:ca58c52cd3276dcc3955a4ffe412306c905b163e3a60295f82efacc29ce02f5d",
       "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
       "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "function_id": "fn:v1:ead51e88e99f46a4cb2e7503c4eda1fe2987d3933f0e1851ae5a9adefd077098",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -4132,7 +4175,7 @@
     "command"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [],
     "cards": [],
     "included_pages": [],

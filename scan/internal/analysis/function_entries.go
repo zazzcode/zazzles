@@ -48,9 +48,16 @@ func NewFunctionEntry(id, instance, name string, location Evidence, handedOver, 
 		name = noFunctionName
 	}
 	return EntryPoint{ID: id, Kind: FunctionEntryKind, InstanceID: instance, Location: location,
-		Name:     fmt.Sprintf("function %s (%s:%d)", name, location.Span.File, location.Span.StartLine),
+		Name:     functionAt(name, location.Span),
 		Function: &FunctionEntryMetadata{Name: name, HandedOver: firstLines(handedOver), ProjectCalls: firstLines(calls), CallsLeftOut: max(0, len(calls)-maxFunctionLines)},
 		Gaps:     []Gap{FunctionOrigin(location.Span)}}
+}
+
+// functionAt is the line label of a function: its name, or that it has none, with its file
+// and its first line. An entry of a function and a row of the functions table for one
+// without a name (UnnamedFunctionLabel) have the same.
+func functionAt(name string, at Span) string {
+	return fmt.Sprintf("function %s (%s:%d)", name, at.File, at.StartLine)
 }
 
 // FormRoute reports a route that is known only by the form of its registration, in a

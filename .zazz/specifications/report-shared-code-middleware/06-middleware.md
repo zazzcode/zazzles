@@ -478,8 +478,8 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     can be it; one walk (`parse.Returned`) reads them from a grammar table of each adapter, and a
     place where a callable cannot be the value (the left side of `&&` or `and`) is none. A closure
     that a PHP file itself returns has no labelled factory: a stated limit. A callable stored in a
-    variable and returned by name keeps its name. A row of `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
-    factory returns exactly one own callable; otherwise the factory, with `result_handed`.
+    variable and returned by name keeps its name. A row of `app.use(make())` has the called factory as its
+    definition, with `result_handed`, whatever the factory returns (corrected 2026-12-22: this sentence named the returned callable).
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it

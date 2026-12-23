@@ -814,6 +814,30 @@
         "end_byte": 233
       },
       "sha256": "00dd568de28cbeab586a77a55d523f2a9ef385e6f006951e21dc75d7ba567fbf"
+    },
+    {
+      "id": "fn:v1:5cd98eb849f14c5b07ffae6bf02a0cd88e762d8bb8882c9a6ff002b3be4ad9d8",
+      "name": "function (no name) (server.js:10)",
+      "span": {
+        "file": "server.js",
+        "start_line": 10,
+        "end_line": 13,
+        "start_byte": 246,
+        "end_byte": 343
+      },
+      "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5"
+    },
+    {
+      "id": "fn:v1:f89c4896d2b822e1562b156be477d576c1bd1af8f68ab2562f27b1ee0b3fed34",
+      "name": "function (no name) (server.js:5)",
+      "span": {
+        "file": "server.js",
+        "start_line": 5,
+        "end_line": 8,
+        "start_byte": 134,
+        "end_byte": 226
+      },
+      "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5"
     }
   ],
   "invocation_contexts": [
@@ -2199,6 +2223,7 @@
       "id": "candidate:v1:7151792bb44b1c322ad1c6f440a20aae4f76e74a50a495f987f799bf228479ae",
       "entry_id": "entry:v1:ce4b6077322df931e68c9ea80c46adcc81c7a0c50482a04c11ec94117d1caba0",
       "invocation_context_id": "invocation:v1:4643bd9d583b77bf77d6af0b4225230d1255827794dd325fe8d7bcdf31f26abe",
+      "function_id": "fn:v1:f89c4896d2b822e1562b156be477d576c1bd1af8f68ab2562f27b1ee0b3fed34",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_response",
@@ -3706,6 +3731,7 @@
       "id": "candidate:v1:a76f92ed0f664c0b51fe14edf3c932b8ea047bef5b3ac26c740ef92552c8d027",
       "entry_id": "entry:v1:877f19dbed3add329d2d663b66b3a137af6fafa9dc219fb9b4e0fb077dfc0fd4",
       "invocation_context_id": "invocation:v1:7f38531bf35aab1b02204afd03a58a6cb124e14fb4dcd2705d59396c7adcdf2a",
+      "function_id": "fn:v1:5cd98eb849f14c5b07ffae6bf02a0cd88e762d8bb8882c9a6ff002b3be4ad9d8",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_response",
@@ -4966,7 +4992,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:250e05bb5856d5fc9af7df48d615da3ce86d0fa6d8984a2f67d0aa13b86b9534",

@@ -630,7 +630,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":4}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":5}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }
@@ -641,7 +641,7 @@ func TestScanConsoleSharedCode(t *testing.T) {
 	_, stderr := scanSharedCodeFixture(t, "js", "sql,xss", "--run-manifest")
 	// The two operations are two cards with a Review problem each; the two
 	// findings are the entries' own, reached through the listed function.
-	const want = "scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); " +
+	const want = "scan: shared code and middleware: 2 places on 2 cards, each card reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); " +
 		"problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; " +
 		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n"
 	judgment := strings.Index(stderr, "scan: judgment ")
@@ -661,7 +661,7 @@ app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 	if err != nil || len(saved.SharedCode.Places) != 0 {
 		t.Fatalf("zero-place fixture: %v", err)
 	}
-	if !regexp.MustCompile(`scan: shared code and middleware: 0 places on 0 cards, reached by 2\+ entries, hold 0 problems to check \(vulnerable=0 exposed=0 poor-practice=0 review=0\); ` +
+	if !regexp.MustCompile(`scan: shared code and middleware: 0 problems to check \(vulnerable=0 exposed=0 poor-practice=0 review=0\); ` +
 		`problems to check in all \d+ \(settings 0, single entries \d+\); 0 functions the input passes through and 0 wrappers listed as facts; ` +
 		`analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n`).MatchString(stderr) {
 		t.Fatalf("stderr without places:\n%s", stderr)
@@ -766,6 +766,13 @@ const (
 	// Exposed and whose routes tie between Vulnerable and Exposed.
 	repairPagePinFile   = "testdata/setting-scope/page-pin-php-repair.json"
 	exposurePagePinFile = "testdata/data-exposure/judged/page-pin.json"
+	// functionPagePinFile pins the capture of one card per function (07.15): cards of
+	// problems that one entry reaches each, some by a registration.
+	functionPagePinFile = "testdata/registrations/capture/functions/page-pin.json"
+	// inlinePagePinFile pins the same for functions without a name.
+	inlinePagePinFile = "testdata/registrations/capture/inline/page-pin.json"
+	// blockPagePinFile pins it for functions with callbacks (07.16).
+	blockPagePinFile = "testdata/registrations/capture/blocks/page-pin.json"
 )
 
 type pagePin struct {
@@ -964,6 +971,9 @@ func TestCardPagePin(t *testing.T) {
 		{rangelessCaptureFile, rangelessPagePinFile},
 		{"testdata/setting-scope/" + settingRepairCapture, repairPagePinFile},
 		{"testdata/data-exposure/judged/findings.json", exposurePagePinFile},
+		{"testdata/registrations/capture/functions/findings.json", functionPagePinFile},
+		{"testdata/registrations/capture/inline/findings.json", inlinePagePinFile},
+		{"testdata/registrations/capture/blocks/findings.json", blockPagePinFile},
 	} {
 		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
 	}
@@ -1196,7 +1206,8 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
 		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
 	}
-	if (len(pin.Settings) == 0 && pinFile != exposurePagePinFile) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
+	noSettings := []string{exposurePagePinFile, functionPagePinFile, inlinePagePinFile, blockPagePinFile}
+	if (len(pin.Settings) == 0 && !slices.Contains(noSettings, pinFile)) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
 		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
 	}
 

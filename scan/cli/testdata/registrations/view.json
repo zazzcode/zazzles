@@ -1,0 +1,2742 @@
+{
+ "note": "The registered functions of the rule 4 captures under testdata/registrations/capture, with hand-written placements, grouped by definition by the scanner's view (analysis.BuildRegistrationView): for each definition its registration_context row and the use IDs inside it, and for each use the smallest definition that holds its sink. The Agent's registration context gives the same rows. Written by TestRegistrationViewCorpus with -update-registrations-capture.",
+ "cases": [
+  {
+   "name": "JavaScript capture, offline",
+   "capture": "js",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "Python capture, offline",
+   "capture": "py",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 5,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "PHP capture, offline",
+   "capture": "php",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:3914ee6ce035d2ff29fb1c87829937561e4b951814b2c8db69877fa3981f4771",
+      "name": "Auth::checkToken",
+      "path": "Auth.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:93a8757f20031e3ec731298938b10f5958f161e680dd0feb3e4f5bbb0aa0184f",
+      "name": "Auth::checkLimit",
+      "path": "Auth.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+      "name": "Auth::audit",
+      "path": "Auth.php",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+      "name": "Auth::rateLimit",
+      "path": "Auth.php",
+      "start_line": 22,
+      "end_line": 25,
+      "registration_ids": [
+       "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 5,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:47f33376f850e9aa28d2c0efac5d6a6563deb76ed96a61d6279a168908d0821c",
+      "name": "AdminGuard",
+      "path": "Auth.php",
+      "start_line": 33,
+      "end_line": 39,
+      "registration_ids": [
+       "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+      "name": "ReportsHandler",
+      "path": "Handlers.php",
+      "start_line": 20,
+      "end_line": 27,
+      "registration_ids": [
+       "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2d0612235fcae68bc0baa4dc24a8b35fe8324528c9b7c60958eee7e232ffd8b2",
+      "name": "Ops::warmCache",
+      "path": "Ops.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
+      "name": "Ops::notifyOps",
+      "path": "Ops.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+    "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+    "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+    "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5"
+   }
+  },
+  {
+   "name": "Express capture, the placements of the reader",
+   "capture": "express",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:aaf1150df320ec70b0c1d659199d99bb642e82284ab62edeb1680159d8946fd8",
+      "name": "requireLogin",
+      "path": "auth.js",
+      "start_line": 1,
+      "end_line": 1,
+      "registration_ids": [
+       "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 1,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:1884f1c7707fc6f3eee8d779f1655acbdb34cc6d65b2462a032e675a7d72e009",
+      "name": "adminOnly",
+      "path": "auth.js",
+      "start_line": 2,
+      "end_line": 2,
+      "registration_ids": [
+       "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4bd016f3337b249008242f4ca14a9de2cc440388c5b3a5fbd07b0125a7547b37",
+      "name": "rateLimit",
+      "path": "auth.js",
+      "start_line": 3,
+      "end_line": 3,
+      "registration_ids": [
+       "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 1,
+      "placements": [
+       {
+        "registration_id": "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2451b571549adffe74d5c404a9b41c1b0feb8c26359f80df3883219586dcebb7",
+      "name": "audit",
+      "path": "auth.js",
+      "start_line": 4,
+      "end_line": 4,
+      "registration_ids": [
+       "reg:v1:fb0e305ec3665bd581a11fd1c83570f06806f1f440c56966a45e5b053f28f366"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 2,
+      "entries_handed_on": 1,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    }
+   ],
+   "registered_in": {}
+  },
+  {
+   "name": "Next.js capture, a row of the site kind reader",
+   "capture": "next",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:8f351d8b8682a00bd0820e7f3d2b1d27fa65b50bffe341013b7cbfcc6b467364",
+      "name": "middleware",
+      "path": "middleware.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    }
+   ],
+   "registered_in": {}
+  },
+  {
+   "name": "registered functions with a helper, a method and a returned function",
+   "capture": "functions",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:ca9e734c294c7a084ed4d166e3fcb1652be2bb1fe8fafdc9edd67ff1514b50df",
+       "reg:v1:d0c5126f28f70afff236379aecaf99e1f2aee99e473e7d2f8355cf5fac41c848",
+       "reg:v1:f83d5c711a0d3e5c4620c337c018305a4a65e3ff2564466a53ffc0c342853bd4"
+      ],
+      "entries_own_lines": 3,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 3
+      }
+     },
+     "records": [
+      "candidate:v1:1ebfda8a6c8d2238d588e9472913bf62bc98f88f88e2cc82560589c573fadf6c",
+      "candidate:v1:ad41d957ca9d4051b8614893525db5cf2331d0e2a8d2a99e87653acc63a2c162"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+      "name": "SessionGuard.open",
+      "path": "auth.py",
+      "start_line": 15,
+      "end_line": 16,
+      "registration_ids": [
+       "reg:v1:6656b14daf07581e842f7bfd7402ec23a6ccb8930ad166d13a080675f89e5763",
+       "reg:v1:c123235e812ed89baad780714a65d0f8112d51999461658acac8f3dcd8d2f93e"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:a92a7bc1b6d802aa163abcc2feac68ee3eb1e655818b21076a36734cc104b337"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+      "name": "limiter",
+      "path": "auth.py",
+      "start_line": 20,
+      "end_line": 21,
+      "registration_ids": [
+       "reg:v1:878b6fa93a318610a0ff78fc81108710bf35c9b68f49bbc9fbe2fe9cb6298c02",
+       "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:995999ab4baa7d5a4746b208051875c4db957832f1f3963997fdc38245b0a2b6"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:1ebfda8a6c8d2238d588e9472913bf62bc98f88f88e2cc82560589c573fadf6c": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+    "candidate:v1:995999ab4baa7d5a4746b208051875c4db957832f1f3963997fdc38245b0a2b6": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+    "candidate:v1:a92a7bc1b6d802aa163abcc2feac68ee3eb1e655818b21076a36734cc104b337": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+    "candidate:v1:ad41d957ca9d4051b8614893525db5cf2331d0e2a8d2a99e87653acc63a2c162": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf"
+   }
+  },
+  {
+   "name": "registered functions without a name",
+   "capture": "inline",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:8af3090d8342e7a5625033a447d575b105fe19513b980f925622215c34adda59",
+      "name": null,
+      "path": "api/app.py",
+      "start_line": 16,
+      "end_line": 19,
+      "registration_ids": [
+       "reg:v1:fb74003ab699167c7959e024bb6b3db7e739d3460f031d267ea29a7a8db01efc"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:041e6f72a55fde93f9c57b6ad3f06cfc73bbb5bf39cf0865a0b1a253c0951171",
+      "candidate:v1:48fde1790aa2f850827cde20765fa490442b1572a32e9e5b926b036301269ec9"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 5,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:da6677976f5357f42d48f9656447a1c75dc9673c32369f0274f58780eb508a1e",
+      "candidate:v1:dafb49773b53f5e43292267742ebba3bd26a5492b798d112c0db642da7b749c7"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:699119e185427cf61c8bb5194a4dc2740f54be97b5e1ecadf61c01ca0b086f4f",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 12,
+      "end_line": 12,
+      "registration_ids": [
+       "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:31752d060eed8ef3ef60fe4335ad7aed32c933738effe1f908a2e66abf4afc5a"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:a53c35f90dfe92e576827f7a130bbd9f516000540d55d3512fcbc2712347f08d",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 12,
+      "end_line": 12,
+      "registration_ids": [
+       "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:e0c9f6f1d0ecd2e524c7cc0c194770617871e6ce2bde01ed928a9ae5153c5ebc"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+      "name": null,
+      "path": "site/index.php",
+      "start_line": 6,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:aa1d6f3dcefbda5d009ae38a6f846f4fb41315f1501a20e25fd2e14ac5184de9"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 2,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 4
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:4ace0eb7663709bbe5c20583e58a29e49b5f57c5b961647cc005f9587e439fac",
+      "candidate:v1:7a351110adaa7a4ea32113d06ef97fbd5a2c0e8df977a83f8695cd49d488329d",
+      "candidate:v1:a0e6a9e62925ac679ad9edb79bc601283e9ddb600f77753ec0cde4a4d66493fc",
+      "candidate:v1:a82c76fdb2c7ad37b9b2ebcd8b9d032df109dfb1dffe5bbe544bdaebed1694be"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:855891161f30f8b70cce48b546929b8a62fe6e0a8a1a905782d4d4323d754b13",
+      "name": null,
+      "path": "web/server.ts",
+      "start_line": 6,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:09b60dda3ad70dbfd5ea867684d2ee0e8287854e19d5584e53b7ba6c1a5485da"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:09b60dda3ad70dbfd5ea867684d2ee0e8287854e19d5584e53b7ba6c1a5485da",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:3a3cdfbfba1866f3c95326280ecc3003f545dda7047b739ba7c00f92512d69a6",
+      "candidate:v1:a1398cade039031124c269556acc4d06ff5d2fa51e6d242b8360185a4e159733"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:041e6f72a55fde93f9c57b6ad3f06cfc73bbb5bf39cf0865a0b1a253c0951171": "fn:v1:8af3090d8342e7a5625033a447d575b105fe19513b980f925622215c34adda59",
+    "candidate:v1:31752d060eed8ef3ef60fe4335ad7aed32c933738effe1f908a2e66abf4afc5a": "fn:v1:699119e185427cf61c8bb5194a4dc2740f54be97b5e1ecadf61c01ca0b086f4f",
+    "candidate:v1:3a3cdfbfba1866f3c95326280ecc3003f545dda7047b739ba7c00f92512d69a6": "fn:v1:855891161f30f8b70cce48b546929b8a62fe6e0a8a1a905782d4d4323d754b13",
+    "candidate:v1:48fde1790aa2f850827cde20765fa490442b1572a32e9e5b926b036301269ec9": "fn:v1:8af3090d8342e7a5625033a447d575b105fe19513b980f925622215c34adda59",
+    "candidate:v1:4ace0eb7663709bbe5c20583e58a29e49b5f57c5b961647cc005f9587e439fac": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:7a351110adaa7a4ea32113d06ef97fbd5a2c0e8df977a83f8695cd49d488329d": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:a0e6a9e62925ac679ad9edb79bc601283e9ddb600f77753ec0cde4a4d66493fc": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:a1398cade039031124c269556acc4d06ff5d2fa51e6d242b8360185a4e159733": "fn:v1:855891161f30f8b70cce48b546929b8a62fe6e0a8a1a905782d4d4323d754b13",
+    "candidate:v1:a82c76fdb2c7ad37b9b2ebcd8b9d032df109dfb1dffe5bbe544bdaebed1694be": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:da6677976f5357f42d48f9656447a1c75dc9673c32369f0274f58780eb508a1e": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+    "candidate:v1:dafb49773b53f5e43292267742ebba3bd26a5492b798d112c0db642da7b749c7": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+    "candidate:v1:e0c9f6f1d0ecd2e524c7cc0c194770617871e6ce2bde01ed928a9ae5153c5ebc": "fn:v1:a53c35f90dfe92e576827f7a130bbd9f516000540d55d3512fcbc2712347f08d"
+   }
+  },
+  {
+   "name": "callbacks, and a class handed over beside one of its methods",
+   "capture": "blocks",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+      "name": "audit",
+      "path": "guard.py",
+      "start_line": 6,
+      "end_line": 8,
+      "registration_ids": [
+       "reg:v1:b0e9df8fda7c7cbff006ce42592db38c65ec5b005f2a748eae6a3f2f52fe299f",
+       "reg:v1:c4d0277b6dcfc04765b5775455aa60c236813898460ae32a4291d4b16fbe58e3"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 3
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8",
+      "candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b",
+      "candidate:v1:c9fe58d59cdf11b1c1892c73b2fc1c54e81ca38a0972f955f927ede35ac91714"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:cb9d3df4167a925b4322bae436ce1af4ae2e3948120aa948e405ca654e93bd3d",
+      "name": "limiter",
+      "path": "guard.py",
+      "start_line": 12,
+      "end_line": 21,
+      "registration_ids": [
+       "reg:v1:c45ec20742b069ac4ba4ba5947d5823c50929052be5fa09b46ebef700c3d97bd",
+       "reg:v1:c83f840ec37240d70b6dfa319e18452e3aacfe31bcfc20c85bcb4ece93fb1366"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 3
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:4fd7293768166efb8bd78c7b4fb5656122bda7297c9de50a94bf2ca5a6e4438d",
+      "candidate:v1:61bc41140327de9dbb3b9916fc462b512554b3ca11bbe08cee67fe5e927c6a8c",
+      "candidate:v1:8cb1ee61f5252ba7c433ffe10114bbfe40905bb55d4f2eb8d5d10602a04be67a"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:8ace1b6399fed057a4efd3167fc86d83197a145a7e1f11b622a68e9244143306",
+      "name": "Guard",
+      "path": "guard.py",
+      "start_line": 24,
+      "end_line": 31,
+      "registration_ids": [
+       "reg:v1:5a59280b1a9dd41a6537e9a3ab81606156a86132bec669a7b5a8bf8d8a8403de",
+       "reg:v1:c866f324f244fc8290caeeefdc4a84a8c63d9abb55fcd68af3d16037bdf087ed"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:2e27e37b08f4462fdec4e6701f941c2abfa82132451755f5c7733e256207da59",
+      "candidate:v1:6af70332079c9fdd0f8a85f4429275c4e4af81f76ee685e7877331dd7115dd6b"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2ee7ec3299998fdde1d4e9f084c42388d4dcd23cca278c4c6627d010d9aec279",
+      "name": "Guard.check",
+      "path": "guard.py",
+      "start_line": 25,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:07b42307ac0fac2cd2d6dc8db8abd93f27a3d204bd0ef982c6e539f65047f15c",
+       "reg:v1:ab603a43d79a3d2acb476bfc3765e4b0a41124e21cf1adb1208cfa30825ca67e",
+       "reg:v1:dd2d01acfa62c0481d423d0068291e80bfb353866bf7568b7b38306cb189d34f"
+      ],
+      "entries_own_lines": 3,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 3
+      }
+     },
+     "records": [
+      "candidate:v1:2e27e37b08f4462fdec4e6701f941c2abfa82132451755f5c7733e256207da59"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:e9215037817fb19d030f6d3a0cf4d0047f66632ca6d469ed95c2feaf9ebfd91b",
+      "name": "readUser",
+      "path": "node/relay.js",
+      "start_line": 7,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:7118aeaeba914d069494942b19bf2f2de500c6f983a2551bc9aa91686b0393cc",
+       "reg:v1:9e415fb337a711aa90710461b988586b2437a1dda4d2a06918d2a332354971c5"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:1f748532d983175ae285b2a618b011e85fefc540e84ba6b676d63095e2f20761",
+      "candidate:v1:ade5b5b87a8a4f58b283a6a2ab21427042a2590169c70a338830fc6f007e6ff4"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bc28c422136a5405bae150f36ba7d085efa2d88280f7fe2eda4e2ab08d3f770f",
+      "name": null,
+      "path": "node/relay.js",
+      "start_line": 8,
+      "end_line": 8,
+      "registration_ids": [
+       "reg:v1:8b1585e7864393a23005634a8d8a0e694f5a94418d838161b14daa34f5c80648"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:1f748532d983175ae285b2a618b011e85fefc540e84ba6b676d63095e2f20761"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:dd9919e8a441a5fc026b021c4743c53ffb2da15372f9b01273d3841d60600245",
+      "name": null,
+      "path": "node/relay.js",
+      "start_line": 9,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:34ef06796ee44e1576c330ea68e3f850d1cdb4fb47e3766a1cdb6989737913e4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:ade5b5b87a8a4f58b283a6a2ab21427042a2590169c70a338830fc6f007e6ff4"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5c2774aca1aa84ab0b1f1b44c9aed637a1c2684778cbf9959c376be709b34cd3",
+      "name": null,
+      "path": "node/relay.js",
+      "start_line": 17,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:04fe157cd5432e3cce117fa103204cb4fa0d4fcc5ebb5f6fdf4b826ccbc4c471"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:deaae71dbed24cc8f019c39b968eac9ca2f7a3e7d8b874cb59b007e59a97ce80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:abf67b961c8e73b6bcc928b044f57134e0f2f132751574411dff790d7852eab6",
+      "name": null,
+      "path": "node/relay.js",
+      "start_line": 18,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a803bb9592577ef073a9de6b203a8e4aa93b0471f5e5f495e24dbb787bbdd632"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:4bc7cb17d505e0f3288371aef6dd927a09e2a83c0d8c4ef03c1f659dfa56da28"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:c1e6fe1051c34601864e7d70df130176787157f9a5849dbb511912e2241530c5",
+      "name": "limiter",
+      "path": "node/server.js",
+      "start_line": 20,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:14ce2cdc0bfb8d08d389cf72459b8fa3f8b732c02c3dbce3c4f18a13eb15b384",
+       "reg:v1:1ea78dc57db24525821e5809a9efe2983487f5212519b587c48e46e7cef82d6c"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:16cd9ea56e801db4718f1fe30e3d3fbd24cb1e329655d6d49f079f1483bc2d20",
+      "candidate:v1:6256bbd05f3160d85291b6f13d6deb0d89fe7d6f7484d79de3102dae5bd2ceca"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:eb3b9ea9f0ba0d3bd73e341cfb6f035dea9fb312bf0e764096edb5ab910126c1",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 32,
+      "end_line": 32,
+      "registration_ids": [
+       "reg:v1:d9335f2c4b302e05ef0aff6b72d54972a91c851e30aa6feb9fac86a38288087f"
+      ],
+      "entries_own_lines": 6,
+      "entries_on_object": 6,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:d9335f2c4b302e05ef0aff6b72d54972a91c851e30aa6feb9fac86a38288087f",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 6
+      }
+     },
+     "records": [
+      "candidate:v1:94beea537e7d333dd87f45a62b597dc0d9fe38718aa77df14eb32b11bc9afd16"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:92fe7ce65054f846046bb13db9a9b7cd834b7beff6c5b894cb10cf337c38914f",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 33,
+      "end_line": 33,
+      "registration_ids": [
+       "reg:v1:b2f923b0a8c705be920d66dc180d6a11475f001ed8595abea946d10bd8797a60"
+      ],
+      "entries_own_lines": 6,
+      "entries_on_object": 6,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:b2f923b0a8c705be920d66dc180d6a11475f001ed8595abea946d10bd8797a60",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 6
+      }
+     },
+     "records": [
+      "candidate:v1:f139e4db17388b0a82574f5a942c806a28624484988710f657be73d9234a7e9f"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:16cd9ea56e801db4718f1fe30e3d3fbd24cb1e329655d6d49f079f1483bc2d20": "fn:v1:c1e6fe1051c34601864e7d70df130176787157f9a5849dbb511912e2241530c5",
+    "candidate:v1:1f748532d983175ae285b2a618b011e85fefc540e84ba6b676d63095e2f20761": "fn:v1:bc28c422136a5405bae150f36ba7d085efa2d88280f7fe2eda4e2ab08d3f770f",
+    "candidate:v1:2e27e37b08f4462fdec4e6701f941c2abfa82132451755f5c7733e256207da59": "fn:v1:2ee7ec3299998fdde1d4e9f084c42388d4dcd23cca278c4c6627d010d9aec279",
+    "candidate:v1:4bc7cb17d505e0f3288371aef6dd927a09e2a83c0d8c4ef03c1f659dfa56da28": "fn:v1:abf67b961c8e73b6bcc928b044f57134e0f2f132751574411dff790d7852eab6",
+    "candidate:v1:4fd7293768166efb8bd78c7b4fb5656122bda7297c9de50a94bf2ca5a6e4438d": "fn:v1:cb9d3df4167a925b4322bae436ce1af4ae2e3948120aa948e405ca654e93bd3d",
+    "candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+    "candidate:v1:61bc41140327de9dbb3b9916fc462b512554b3ca11bbe08cee67fe5e927c6a8c": "fn:v1:cb9d3df4167a925b4322bae436ce1af4ae2e3948120aa948e405ca654e93bd3d",
+    "candidate:v1:6256bbd05f3160d85291b6f13d6deb0d89fe7d6f7484d79de3102dae5bd2ceca": "fn:v1:c1e6fe1051c34601864e7d70df130176787157f9a5849dbb511912e2241530c5",
+    "candidate:v1:6af70332079c9fdd0f8a85f4429275c4e4af81f76ee685e7877331dd7115dd6b": "fn:v1:8ace1b6399fed057a4efd3167fc86d83197a145a7e1f11b622a68e9244143306",
+    "candidate:v1:8cb1ee61f5252ba7c433ffe10114bbfe40905bb55d4f2eb8d5d10602a04be67a": "fn:v1:cb9d3df4167a925b4322bae436ce1af4ae2e3948120aa948e405ca654e93bd3d",
+    "candidate:v1:94beea537e7d333dd87f45a62b597dc0d9fe38718aa77df14eb32b11bc9afd16": "fn:v1:eb3b9ea9f0ba0d3bd73e341cfb6f035dea9fb312bf0e764096edb5ab910126c1",
+    "candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+    "candidate:v1:ade5b5b87a8a4f58b283a6a2ab21427042a2590169c70a338830fc6f007e6ff4": "fn:v1:dd9919e8a441a5fc026b021c4743c53ffb2da15372f9b01273d3841d60600245",
+    "candidate:v1:c9fe58d59cdf11b1c1892c73b2fc1c54e81ca38a0972f955f927ede35ac91714": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+    "candidate:v1:deaae71dbed24cc8f019c39b968eac9ca2f7a3e7d8b874cb59b007e59a97ce80": "fn:v1:5c2774aca1aa84ab0b1f1b44c9aed637a1c2684778cbf9959c376be709b34cd3",
+    "candidate:v1:f139e4db17388b0a82574f5a942c806a28624484988710f657be73d9234a7e9f": "fn:v1:92fe7ce65054f846046bb13db9a9b7cd834b7beff6c5b894cb10cf337c38914f"
+   }
+  },
+  {
+   "name": "functions handed over, and the results of calls",
+   "capture": "handed",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:d5d0733124595ed37e7b1377147e59e20eb2e08ae49788007f4e0d740635b418",
+      "name": "note",
+      "path": "app.py",
+      "start_line": 16,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:169495abc9108ed44c3d92dc73d8743a8bf8715a8bca7cf9e8a438a7111a0fbd",
+       "reg:v1:ddcaaeade2880a7c4121db5e7b2ed6fa969e3ea4d829c5896f2ecffad3ac08dc"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 3
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:30549a8e1111c90dede7ab4716b8f3aa9f3bb5a699a59869913abe64ed836579",
+      "candidate:v1:5154474420f5b84fd37d84f82b1db270a8f26234670dc017587fbeaada6e9f50",
+      "candidate:v1:d7e5bc60dce07bd499009ec18e5844232ae98f89216f98f008d72ebfb3dd25d5"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:4c64002473e82d3a866b0683fe597c585268e0085d41d7f769ac5a39ed09acb6",
+      "name": null,
+      "path": "app.py",
+      "start_line": 18,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:304f7de253ac859146c1bc535b7a7b4656c48132ac821c2a8a04d2bf621ba339"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 7,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:30549a8e1111c90dede7ab4716b8f3aa9f3bb5a699a59869913abe64ed836579",
+      "candidate:v1:5154474420f5b84fd37d84f82b1db270a8f26234670dc017587fbeaada6e9f50"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aae7c3825c10be37bae2f1c24508b85078a67c903bdfe643b9943bd3837827a7",
+      "name": "limiter",
+      "path": "node/server.js",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:280cc0cb0468dfd91901ce2af0da155b8c4ba228299148560a46bf0cb0867f5a",
+       "reg:v1:2ef53fdd522bbc6daef6d945a28af88ef2cc4e7307d696079ab87e2682331b0b"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:810ad71c1b5ae52dd9ad120e2330c48090c6ef3d2d5474449969d19c2d1fbda3",
+      "candidate:v1:e5ca8e24ace84bc41ed3f05b8044f6766cbcc9191d602c0e8b3106f1eaee2dea"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:a538d369e32a58882d88245598287ca2ceefd6a8ee7125c0dbedbead2d7937c8",
+      "name": "watcher",
+      "path": "node/server.js",
+      "start_line": 16,
+      "end_line": 19,
+      "registration_ids": [
+       "reg:v1:3d68084d3978164d2177515246ffe3fb06102fc2d5d1e5e966fa80ab0a5d87ac",
+       "reg:v1:7b8791180a9d573a15ea588708be2db4e2a2f942b8753324882c2b54cbda8573"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:049245f24e9ad2b4f10473d6175ff56e02ea79f93a6ad5bc0545ed28f90e4376"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3a48bcec808025d509ea52800054cec36229c88e87ac7dc206dbe119d946e8a5",
+      "name": "gate",
+      "path": "node/server.js",
+      "start_line": 25,
+      "end_line": 29,
+      "registration_ids": [
+       "reg:v1:519645b400720f090ad12f13cd2112cb73343ed9f01abd1ab267e9f088d1f708",
+       "reg:v1:5377a361442b24349fb6aaf75a7c58085753ea922a0170b8da547bcba89f4776"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:ded418a4bc222748efdea13d22322d1db9da91f8327a8bb8fdb24cff570c8ed2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3767098030c5f5c6d19cad0e5234555777edaa64d4ad305a54b6dda15bda74f4",
+      "name": "session",
+      "path": "rules.py",
+      "start_line": 5,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:279c5d24f5e673e84ad5fc8e3f750f327bc79f3a0f5df488b406bde81920815e",
+       "reg:v1:c4b9677329a0068c52c410aac1fff01eb28d153529d164d762b22235e6359c3b"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:8d1ac8c8509a99e942c1c3e58abd35eaf3724b851e72a963ef91c7fb9bbf1f2f",
+      "name": "quota",
+      "path": "rules.py",
+      "start_line": 15,
+      "end_line": 22,
+      "registration_ids": [
+       "reg:v1:cf0e128e35ae408b5805095194b04f989d76d1f42fb0ad99e202e1de2c056e4e",
+       "reg:v1:cf6bec2975d93a55de85b91fffff469262ecd57a793715bef8b7547b38fd8392"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:1b9837ba25dbd5814a7fed41ca11d28b80d26f37660ea1afc0f79e23d956a46f"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:8d850d6cfec9c9297f6b73df962dbdf8e134b5a347aa2d4e7fc0360c21d9608e",
+      "name": "guarded",
+      "path": "rules.py",
+      "start_line": 35,
+      "end_line": 42,
+      "registration_ids": [
+       "reg:v1:16a83156da4ede687397682a990f37de34f4364d0d4844ed95535d715847bd05",
+       "reg:v1:e128ee5c10179f3fe0c64dfa056c365bbcd37636fbcbda53089171b393b02566"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:2eee6e57ba9751aeac2f1235172d54f60e9271f46da8d182e1fec1c0f26aac45",
+      "candidate:v1:5c0a715c74df0ed6c20599f6dbeec99f35403e493693da89ecaecb96e835c4b9"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:58fd661a2aa56b9048d26dd4115a13bd3dd67bb89636f54b5a4efbf01d72ea05",
+      "name": "limited",
+      "path": "rules.py",
+      "start_line": 47,
+      "end_line": 59,
+      "registration_ids": [
+       "reg:v1:386ad06f9861d3b963e1581055c6c1d4a6f95d26c3a94c62789b4881a0439f0f",
+       "reg:v1:b73c20a99d06393a857e9cc6c8c856b1295e28bb0ba49081c0a18e1c3dc0d805",
+       "reg:v1:deda4d8bbcc53cda28b2c2401839ac9ca285abb69f28cbd4a995a3000f5604e1",
+       "reg:v1:fa741cab51ff77a80210511e31ea2c739fb8cbe720a7b7e1e1ffe9ad8b7b063f"
+      ],
+      "entries_own_lines": 4,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 3
+      },
+      "kinds": {
+       "http": 4
+      }
+     },
+     "records": [
+      "candidate:v1:6c2dbc3c46416d45ffe669af904baa99f090b1e49c90a9f504e90cebf8d9cbc4",
+      "candidate:v1:9c5b9fb2ed21aac95616ba7526c5c5f4b8b341e55ddc47bea10f403c28a02c31",
+      "candidate:v1:da0369b983f3d8a6026c7f16832a08854a5416f89a6ec83acb16b1feea6e1416"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:a5d769fce81951b1917d6a7fae5e918fd1ad217c1345a4aee5273f155b8dcdae",
+      "name": "choose",
+      "path": "rules.py",
+      "start_line": 63,
+      "end_line": 65,
+      "registration_ids": [
+       "reg:v1:361bd6cdee297a1fddcf4a61628f1153275ebd0b4d2456baff05d7a1954d5cdb",
+       "reg:v1:656af2cf9c5c792d5b026067873250242fc59e2570656ed8fae117e005f300fc"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:c14868c9bc3b75a1999988a10c350fd0a7d5ab18ed0936cd34bd3c75b1918c5c",
+      "candidate:v1:e214ad5a57511ac898aaba630794fdbfca312b14acfa07b6f26777f515317670"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0f5be42f7164131c71558d20da41f2eb5aea7062765bb9f59f626b8c63964c1a",
+      "name": "Base",
+      "path": "rules.py",
+      "start_line": 69,
+      "end_line": 71,
+      "registration_ids": [
+       "reg:v1:9227116af4540a56a0d2a72b75f1f82ddcdcb62a7c6163e2d1ca7badd0848942",
+       "reg:v1:f15358b0bbe80f7ae5805ef81710e4fcb2a55c2fe033d0aa365c23349df21e88"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:19e1359611715409f8262a3d8312d289d0eae00677ddc63650ad0b1c7b04b86e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5d9e7afaf4b384dab9da6463ec987a186f0490f35f28c057cee5244f776d9fac",
+      "name": "trail",
+      "path": "rules.py",
+      "start_line": 75,
+      "end_line": 81,
+      "registration_ids": [
+       "reg:v1:d0dd5101d215282c653fcce28e9eef9f96e40b5a2b8006015216cc677e97ad61",
+       "reg:v1:dfcbeee7403628533bc2f49a8851e04173b39cca48c3c71ac4c7267012f9df58"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:8e076efc98e2bd8fc0f8f6ebbb070fe6baedf623a0a687a553c1e52a2dd6bcc6",
+      "candidate:v1:9c15a3218bcf5ef3ede9348d13bf4172eca42bd615ccd377af2629ea3393a6a2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:d91846b7edcfa6a8dadc1e48f0a91c4021bf6ec803d0067cf8fc0013435ac37a",
+      "name": "fence",
+      "path": "rules.py",
+      "start_line": 86,
+      "end_line": 93,
+      "registration_ids": [
+       "reg:v1:0d123fdd55745124670b71ccf8b6f62aae0563119b5c4b807d90b504a9a97195",
+       "reg:v1:4f93dd1b6e31ee68441944fe269e668d52256cc971394f45404d62a4891bcfbd"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:b61f3d34b24449d1ffd2c13a391d2fb81788d8dbaf71deda2907d6bc06b21440"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9bee5858162627ad3de7c5521022338ed25aa759a1f465a3e5be34b6b0b5c6e7",
+      "name": "make",
+      "path": "rules.py",
+      "start_line": 101,
+      "end_line": 103,
+      "registration_ids": [
+       "reg:v1:3562de802ad6119126c2d4c7b2cc30467ddd43c0d5bd114b5749765fef46ca3a",
+       "reg:v1:ca34e93fba3621eb7a73f5b4dae76721c5ac1e733b8cfa252ac9be5b684f4f3f"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:951fe1a8ce7cb24023b6819873fa54ed0be644e908dd2735e4acc34b824bd294"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:deb7da8b12b2dc11cdb06be3792ae10990629be94b45faba7a5e15dd9d6e0c64",
+      "name": "collect",
+      "path": "rules.py",
+      "start_line": 106,
+      "end_line": 114,
+      "registration_ids": [
+       "reg:v1:cb6b78b877403d5433a40a1b15e9dc3303cbf2349b5048ccd1aa8eb55d2a497f",
+       "reg:v1:dd95ae7e73b56041ef616bb5754a86682007c3142e5ccc8bff57fea4b509a275"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:c2f26015d82ca3e4d725af73b5fea0f70287981aac67ef265c54e0e630d68065"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:22183e1e210e5df0fd7998a995cd0cf7b255468bd4d323cf20d9e534d8f42748",
+      "name": "rule",
+      "path": "rules.py",
+      "start_line": 110,
+      "end_line": 111,
+      "registration_ids": [
+       "reg:v1:f737d3dedcd797511b21cea9445fccee340128c096d011107b546cb846bdff62"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:0c212eafad07adc69e14a808d463dfc33d41cd58191a273e2681c00865179cc4",
+      "name": "once",
+      "path": "rules.py",
+      "start_line": 118,
+      "end_line": 122,
+      "registration_ids": [
+       "reg:v1:bf266a47d4c0bbb26c535a8010df1d3358faf9432971e3b948cbfa3c0f1dce7f",
+       "reg:v1:caae2dce76f86a576490e11d31a43ad759db3783ed8344975699e5620a74f3ce"
+      ],
+      "entries_own_lines": 18,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 16,
+       "http": 2
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:45190562391078da566c1130010a11ce6278681d4d0dd52c58453fe6edfb9776",
+      "name": "tagged",
+      "path": "rules.py",
+      "start_line": 125,
+      "end_line": 129,
+      "registration_ids": [
+       "reg:v1:379111232004e1afd38a509f5310655bcecdf9888c433d231586dff05d9587e4",
+       "reg:v1:3e2724575f213b07e1c226726ed830a2cb4657fa8adc897d1520da82b54cb8fe"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:f41e0f0b7e7d9c1a670c50ae7eb0c785e3e24d2b63f3d46722703b80790ffa17",
+      "name": "screen",
+      "path": "rules.py",
+      "start_line": 132,
+      "end_line": 133,
+      "registration_ids": [
+       "reg:v1:40e9b8c8ea73c5cbe95d059b191215ed6526e79c0309223f6d5fa7f45446f015",
+       "reg:v1:713bb4d60f2a80ce689e69c451e1f5edf6c7c082d72738c016e1288b73d4289d"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:279c4d45af04de45c031af293dbdef650502f7c0ff8104b7970de522b12e93c0"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:f4c1c980cfdcf6c0ebcac8ea21b4e2748f6fc571d4f6acdf7781bcb3b274e8b8",
+      "name": "probe",
+      "path": "rules.py",
+      "start_line": 136,
+      "end_line": 137,
+      "registration_ids": [
+       "reg:v1:6f52ae547af9fff67649432a429c6c6dc0d90085f7d34403e6d0004dab36a0a0",
+       "reg:v1:8b9b08a2cdf2a71a6071c24d8c825ead165c7a4acf115b409a1d123e13bfff23"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:b861c75051701c58d90d5164fe97215866908425aa91fab1bbb77df08dc7e9ba"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5eff47857b53d925afcea7d8ee88ff5a1771555d7ec624ee65872bd5167e8e86",
+      "name": "seal",
+      "path": "rules.py",
+      "start_line": 140,
+      "end_line": 141,
+      "registration_ids": [
+       "reg:v1:864ec38dd4583e13efe5a0a286b061528b58bb1b772fc27b8ef699d9523bf735",
+       "reg:v1:fedcf66c165f27dd003b8321c9444805b854737891b8b9fe0bd87ff6f9ad138d"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:fb8b51290ae7493a8657a2122994e80e2b46066956c2a4b96157ed6a84c33719"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:b6ca32b9376dda62efc80afe37da35ace3b45cae135330cf88d94bea3acded97",
+      "name": "audited",
+      "path": "rules.py",
+      "start_line": 148,
+      "end_line": 150,
+      "registration_ids": [
+       "reg:v1:3f657b9393c3eda9097b879ab2ab91a4c12f42ec16f386d3de1684124cde96c4",
+       "reg:v1:fe666aa3c177ab8d43c84f49a0d4a26dc38ffd79065f37fb2063746da9a61cc2"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:60b60eb188e2f9149a9ae946d3c9861ea21d1b1f8cdef4ed027ed8196fd4b4fb"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+      "name": "limiter",
+      "path": "site/index.php",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:6d097562c4b133e59097cfb85b2508227733de041e620fed30c474e41910acaa",
+       "reg:v1:d27977c59698b12d7bfb588ed42fe9726a04d3590914b6d4ac3452c071c66097"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 5
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:2c9d4c53b854a95c1abccdeb1130d2afca2565389f3ca3c60634ba59ebaf0bb5",
+      "candidate:v1:3f43e261ffc1644fa5a3bad53b1bdc975953269e6dc4b5cb4bcc9433c829da44",
+      "candidate:v1:44e1348aa57f210985d07e79b35324f19b6328d86f6b6a8d48f52db6e0578be4",
+      "candidate:v1:aa72032f8e2cbecec9a67bf518bed725099f735b389e4cacb275aafca5c9b34e",
+      "candidate:v1:b7717fa597a7e626e0ab29e41eb99ea1914c17401436b4f8a34ab44ecb0f2aca"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:049245f24e9ad2b4f10473d6175ff56e02ea79f93a6ad5bc0545ed28f90e4376": "fn:v1:a538d369e32a58882d88245598287ca2ceefd6a8ee7125c0dbedbead2d7937c8",
+    "candidate:v1:19e1359611715409f8262a3d8312d289d0eae00677ddc63650ad0b1c7b04b86e": "fn:v1:0f5be42f7164131c71558d20da41f2eb5aea7062765bb9f59f626b8c63964c1a",
+    "candidate:v1:1b9837ba25dbd5814a7fed41ca11d28b80d26f37660ea1afc0f79e23d956a46f": "fn:v1:8d1ac8c8509a99e942c1c3e58abd35eaf3724b851e72a963ef91c7fb9bbf1f2f",
+    "candidate:v1:279c4d45af04de45c031af293dbdef650502f7c0ff8104b7970de522b12e93c0": "fn:v1:f41e0f0b7e7d9c1a670c50ae7eb0c785e3e24d2b63f3d46722703b80790ffa17",
+    "candidate:v1:2c9d4c53b854a95c1abccdeb1130d2afca2565389f3ca3c60634ba59ebaf0bb5": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+    "candidate:v1:2eee6e57ba9751aeac2f1235172d54f60e9271f46da8d182e1fec1c0f26aac45": "fn:v1:8d850d6cfec9c9297f6b73df962dbdf8e134b5a347aa2d4e7fc0360c21d9608e",
+    "candidate:v1:30549a8e1111c90dede7ab4716b8f3aa9f3bb5a699a59869913abe64ed836579": "fn:v1:4c64002473e82d3a866b0683fe597c585268e0085d41d7f769ac5a39ed09acb6",
+    "candidate:v1:3f43e261ffc1644fa5a3bad53b1bdc975953269e6dc4b5cb4bcc9433c829da44": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+    "candidate:v1:44e1348aa57f210985d07e79b35324f19b6328d86f6b6a8d48f52db6e0578be4": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+    "candidate:v1:5154474420f5b84fd37d84f82b1db270a8f26234670dc017587fbeaada6e9f50": "fn:v1:4c64002473e82d3a866b0683fe597c585268e0085d41d7f769ac5a39ed09acb6",
+    "candidate:v1:5c0a715c74df0ed6c20599f6dbeec99f35403e493693da89ecaecb96e835c4b9": "fn:v1:8d850d6cfec9c9297f6b73df962dbdf8e134b5a347aa2d4e7fc0360c21d9608e",
+    "candidate:v1:60b60eb188e2f9149a9ae946d3c9861ea21d1b1f8cdef4ed027ed8196fd4b4fb": "fn:v1:b6ca32b9376dda62efc80afe37da35ace3b45cae135330cf88d94bea3acded97",
+    "candidate:v1:6c2dbc3c46416d45ffe669af904baa99f090b1e49c90a9f504e90cebf8d9cbc4": "fn:v1:58fd661a2aa56b9048d26dd4115a13bd3dd67bb89636f54b5a4efbf01d72ea05",
+    "candidate:v1:810ad71c1b5ae52dd9ad120e2330c48090c6ef3d2d5474449969d19c2d1fbda3": "fn:v1:aae7c3825c10be37bae2f1c24508b85078a67c903bdfe643b9943bd3837827a7",
+    "candidate:v1:8e076efc98e2bd8fc0f8f6ebbb070fe6baedf623a0a687a553c1e52a2dd6bcc6": "fn:v1:5d9e7afaf4b384dab9da6463ec987a186f0490f35f28c057cee5244f776d9fac",
+    "candidate:v1:951fe1a8ce7cb24023b6819873fa54ed0be644e908dd2735e4acc34b824bd294": "fn:v1:9bee5858162627ad3de7c5521022338ed25aa759a1f465a3e5be34b6b0b5c6e7",
+    "candidate:v1:9c15a3218bcf5ef3ede9348d13bf4172eca42bd615ccd377af2629ea3393a6a2": "fn:v1:5d9e7afaf4b384dab9da6463ec987a186f0490f35f28c057cee5244f776d9fac",
+    "candidate:v1:9c5b9fb2ed21aac95616ba7526c5c5f4b8b341e55ddc47bea10f403c28a02c31": "fn:v1:58fd661a2aa56b9048d26dd4115a13bd3dd67bb89636f54b5a4efbf01d72ea05",
+    "candidate:v1:aa72032f8e2cbecec9a67bf518bed725099f735b389e4cacb275aafca5c9b34e": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+    "candidate:v1:b61f3d34b24449d1ffd2c13a391d2fb81788d8dbaf71deda2907d6bc06b21440": "fn:v1:d91846b7edcfa6a8dadc1e48f0a91c4021bf6ec803d0067cf8fc0013435ac37a",
+    "candidate:v1:b7717fa597a7e626e0ab29e41eb99ea1914c17401436b4f8a34ab44ecb0f2aca": "fn:v1:324fe5a3c539a23f22fd899de60d5645278056d2c39662ed454b275c4fb01c54",
+    "candidate:v1:b861c75051701c58d90d5164fe97215866908425aa91fab1bbb77df08dc7e9ba": "fn:v1:f4c1c980cfdcf6c0ebcac8ea21b4e2748f6fc571d4f6acdf7781bcb3b274e8b8",
+    "candidate:v1:c14868c9bc3b75a1999988a10c350fd0a7d5ab18ed0936cd34bd3c75b1918c5c": "fn:v1:a5d769fce81951b1917d6a7fae5e918fd1ad217c1345a4aee5273f155b8dcdae",
+    "candidate:v1:c2f26015d82ca3e4d725af73b5fea0f70287981aac67ef265c54e0e630d68065": "fn:v1:deb7da8b12b2dc11cdb06be3792ae10990629be94b45faba7a5e15dd9d6e0c64",
+    "candidate:v1:d7e5bc60dce07bd499009ec18e5844232ae98f89216f98f008d72ebfb3dd25d5": "fn:v1:d5d0733124595ed37e7b1377147e59e20eb2e08ae49788007f4e0d740635b418",
+    "candidate:v1:da0369b983f3d8a6026c7f16832a08854a5416f89a6ec83acb16b1feea6e1416": "fn:v1:58fd661a2aa56b9048d26dd4115a13bd3dd67bb89636f54b5a4efbf01d72ea05",
+    "candidate:v1:ded418a4bc222748efdea13d22322d1db9da91f8327a8bb8fdb24cff570c8ed2": "fn:v1:3a48bcec808025d509ea52800054cec36229c88e87ac7dc206dbe119d946e8a5",
+    "candidate:v1:e214ad5a57511ac898aaba630794fdbfca312b14acfa07b6f26777f515317670": "fn:v1:a5d769fce81951b1917d6a7fae5e918fd1ad217c1345a4aee5273f155b8dcdae",
+    "candidate:v1:e5ca8e24ace84bc41ed3f05b8044f6766cbcc9191d602c0e8b3106f1eaee2dea": "fn:v1:aae7c3825c10be37bae2f1c24508b85078a67c903bdfe643b9943bd3837827a7",
+    "candidate:v1:fb8b51290ae7493a8657a2122994e80e2b46066956c2a4b96157ed6a84c33719": "fn:v1:5eff47857b53d925afcea7d8ee88ff5a1771555d7ec624ee65872bd5167e8e86"
+   }
+  },
+  {
+   "name": "placements of the model",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      4,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "http",
+       "object_id": null,
+       "path": "."
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "after_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      5,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "called_inside_handlers",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "cannot_tell",
+      "runs": "cannot_tell",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3",
+        "source": "model",
+        "runs": "called_inside_handlers",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef",
+        "source": "model",
+        "runs": "after_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "folder",
+         "object_id": null,
+         "path": ".",
+         "kind": "http"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [
+       {
+        "registration_id": "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f",
+        "source": "model",
+        "runs": "cannot_tell",
+        "reach": "cannot_tell",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "limits of a row and the scan's cut",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "limits"
+     ],
+     "value": [
+      "conditional",
+      "object_unresolved"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "untied_left_out"
+     ],
+     "value": 3
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "conditional",
+       "object_unresolved",
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": {
+       "function": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  }
+ ]
+}

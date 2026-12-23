@@ -1,8 +1,8 @@
 package codescan
 
-// This file reads the saved cards of shared code: which shared
-// operation places stand on one card, grouped by the function that holds
-// them, and which stand on an included page. The rule is the scanner's,
+// This file reads the saved cards of shared code: one card for each function
+// that two or more entries reach, with every operation place inside
+// it, and the places that stand on an included page. The rule is the scanner's,
 // written again here because the Agent does not import the scanner. The
 // reader checks the saved relations against the records; it does not rebuild
 // the list. No response carries the index yet.
@@ -26,8 +26,9 @@ const fileMappingMechanism = "server_file_mapping"
 
 var savedCardIDPattern = regexp.MustCompile(`^card:v1:[0-9a-f]{64}$`)
 
-// savedCard is one card: an operation place that several entries reach, or
-// every such place of one function.
+// savedCard is one card: every operation place of one function that several
+// entries reach, or one such place without a function. Its entries are those
+// of its places: no registration row gives it one.
 type savedCard struct {
 	ID         string   `json:"id"`
 	FunctionID *string  `json:"function_id"`
@@ -46,6 +47,10 @@ type savedIncludedPage struct {
 type cardIndex struct {
 	cardByPlace map[string]string
 	pageByPlace map[string]savedIncludedPage
+	// single are the places on a card that one entry reaches.
+	single map[string]bool
+	// blocks gives the function whose block, and card, holds a callback.
+	blocks savedBlocks
 }
 
 // sharedPlaceID is the scanner's place ID: "place:v1:" and the SHA-256 of
@@ -91,24 +96,94 @@ type sharedOperation struct {
 	first              scanUse
 }
 
-func (o *sharedOperation) eligible() bool {
-	return len(o.uses) > 0 && len(o.digests) == 1 && len(o.entries) >= 2
+// placeID is the place ID of the operation.
+func (o *sharedOperation) placeID() string {
+	return sharedPlaceID("operation", o.first.Sink.Span, o.first.Sink.SHA256)
+}
+
+// cardUnit is what a card is made of: one function with every operation of
+// its block (savedBlocks), or one operation without a
+// recorded function. An operation read in two file versions is in none.
+type cardUnit struct {
+	card, function string
+	ops            []*sharedOperation
+	// entries are the entries that reach the unit, without the function entries
+	// of its own block.
+	entries map[string]bool
+	inside  func(entry string) bool // a function entry of its own block
+}
+
+// eligible reports a unit with a card: two or more distinct entries reach it,
+// over all of its operations and without the function entries of its own block;
+// or two or more entries, whichever they are, reach one operation in it.
+func (u *cardUnit) eligible() bool {
+	return len(u.entries) >= 2 || slices.ContainsFunc(u.ops, func(o *sharedOperation) bool { return len(o.entries) >= 2 })
+}
+
+// cardUnits groups the operations of a report by function, in the order of
+// their first operation.
+func cardUnits(ops map[sharedOperationKey]*sharedOperation, order []sharedOperationKey, functions map[string]bool, blocks savedBlocks) []*cardUnit {
+	byCard := map[string]*cardUnit{}
+	var units []*cardUnit
+	for _, k := range order {
+		o := ops[k]
+		if len(o.uses) == 0 || len(o.digests) != 1 {
+			continue
+		}
+		fn := o.function
+		if !functions[fn] {
+			fn = ""
+		}
+		fn = blocks.block(fn)
+		id := savedCardID(fn, o.placeID())
+		u := byCard[id]
+		if u == nil {
+			u = &cardUnit{card: id, function: fn, entries: map[string]bool{},
+				inside: func(entry string) bool { return blocks.inside(entry, fn) }}
+			byCard[id] = u
+			units = append(units, u)
+		}
+		u.ops = append(u.ops, o)
+		for id := range o.entries {
+			if !u.inside(id) {
+				u.entries[id] = true
+			}
+		}
+	}
+	return units
+}
+
+func sortedTrue(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for id, ok := range set {
+		if ok {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // validateCardIndex checks the cards and included pages of a report against
 // its records:
 //  1. the shape and order of both arrays, and each card ID;
-//  2. every eligible operation, one file version and two or more entries
-//     with a non-setting use, has its place row, which lists exactly the uses
-//     at that span;
-//  3. each eligible place stands in one card or one included page, and no
-//     other place in either;
-//  4. a card with a function holds every eligible place of that function
-//     that is no page, and a card without one holds one place whose uses
-//     name no function of the table;
-//  5. an included page has exactly two entries, one opening the file
-//     directly and the other a page registered in another file, as owner and
-//     direct entry; a place that meets this stands on no card.
+//  2. every operation of one file version inside a function that two or more
+//     entries reach (the entries with a non-setting use in the function's
+//     block, without the block's own function entries, rule 5), or with an
+//     operation that two or more entries reach, has its place row, which lists
+//     exactly the uses at that span; an operation without a recorded function
+//     counts for itself; an operation place that one entry reaches stands on
+//     a card;
+//  3. each such place stands on the one card of its function or on one
+//     included page, and no other place on either;
+//  4. a card with a function holds every place of that function, and a card
+//     without one holds one place whose uses name no function of the table;
+//  5. a function that exactly two entries reach, one opening its file
+//     directly and the other a page registered in another file, is on no
+//     card: the places that both reach are on the included page, with these
+//     as owner and direct entry, and the others at their own entry.
+//
+// A registration row gives an entry to no card.
 func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	s := r.SharedCode
 	if s == nil {
@@ -122,7 +197,7 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	for _, f := range r.Functions {
 		functions[f.ID] = true
 	}
-	index := cardIndex{cardByPlace: map[string]string{}, pageByPlace: map[string]savedIncludedPage{}}
+	index := cardIndex{cardByPlace: map[string]string{}, pageByPlace: map[string]savedIncludedPage{}, single: map[string]bool{}}
 	cardFunction := map[string]string{}
 	for n, c := range s.Cards {
 		if !savedCardIDPattern.MatchString(c.ID) || n > 0 && s.Cards[n-1].ID >= c.ID {
@@ -166,39 +241,46 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 
 	ops, order := sharedOperations(r, i)
 	pages := newPageEvidence(r)
+	index.blocks = buildRegistrationContext(r).blocks
 	seen := map[string]bool{}
-	byFunction := map[string][]string{}
-	for _, k := range order {
-		o := ops[k]
-		if !o.eligible() {
+	units := map[string]*cardUnit{}
+	for _, u := range cardUnits(ops, order, functions, index.blocks) {
+		owner, direct, paged := pages.owns(u)
+		if !paged && !u.eligible() {
 			continue
 		}
-		id := sharedPlaceID("operation", o.first.Sink.Span, o.first.Sink.SHA256)
-		place := places[id]
-		if place == nil || place.Role != "operation" || !slices.Equal(sharedPlaceUses(place), o.all()) {
-			return cardIndex{}, referenceError("an eligible operation lacks its place, or its place lists other uses")
+		if !paged {
+			units[u.card] = u
 		}
-		seen[id] = true
-		if owner, direct, ok := pages.owner(o); ok {
-			p, onPage := index.pageByPlace[id]
-			if !onPage || p.OwnerEntryID != owner || p.DirectEntryID != direct {
-				return cardIndex{}, referenceError("an included page differs from its dispatch facts")
+		for _, o := range u.ops {
+			if paged && len(o.entries) != 2 {
+				continue // one of the page's two entries reaches it: it stays there
 			}
-			continue
+			id := o.placeID()
+			place := places[id]
+			if place == nil || place.Role != "operation" || !slices.Equal(sharedPlaceUses(place), o.all()) {
+				return cardIndex{}, referenceError("an eligible operation lacks its place, or its place lists other uses")
+			}
+			seen[id] = true
+			if paged {
+				if p, onPage := index.pageByPlace[id]; !onPage || p.OwnerEntryID != owner || p.DirectEntryID != direct {
+					return cardIndex{}, referenceError("an included page differs from its dispatch facts")
+				}
+				continue
+			}
+			card, onCard := index.cardByPlace[id]
+			if !onCard {
+				return cardIndex{}, referenceError("an eligible place stands on no card")
+			}
+			if card != u.card || cardFunction[card] != u.function {
+				return cardIndex{}, referenceError("a card's function differs from its uses")
+			}
+			index.single[id] = len(o.entries) == 1
 		}
-		card, onCard := index.cardByPlace[id]
-		if !onCard {
-			return cardIndex{}, referenceError("an eligible place stands on no card")
-		}
-		fn := o.function
-		if !functions[fn] {
-			fn = ""
-		}
-		if cardFunction[card] != fn {
-			return cardIndex{}, referenceError("a card's function differs from its uses")
-		}
-		if fn != "" {
-			byFunction[card] = append(byFunction[card], id)
+	}
+	for id, p := range places {
+		if p.Role == "operation" && len(p.Entries) == 1 && index.cardByPlace[id] == "" {
+			return cardIndex{}, referenceError("an operation that one entry reaches stands on no card")
 		}
 	}
 	for id := range index.cardByPlace {
@@ -212,12 +294,9 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 		}
 	}
 	for _, c := range s.Cards {
-		if fn := cardFunction[c.ID]; fn != "" {
-			got := byFunction[c.ID]
-			slices.Sort(got)
-			if !slices.Equal(got, c.PlaceIDs) {
-				return cardIndex{}, referenceError("a function's card does not hold all of its places")
-			}
+		u := units[c.ID]
+		if u == nil || len(u.ops) != len(c.PlaceIDs) {
+			return cardIndex{}, referenceError("a function's card does not hold all of its places")
 		}
 	}
 	return index, nil
@@ -334,19 +413,33 @@ func newPageEvidence(r report) pageEvidence {
 	return ev
 }
 
+// owns returns the page that owns every operation of a unit, by the two
+// entries that reach the unit. No other entry reaches an operation together
+// with another one.
+func (ev pageEvidence) owns(u *cardUnit) (owner, direct string, ok bool) {
+	for n, o := range u.ops {
+		if len(o.entries) > 1 && (len(o.entries) != len(u.entries) || slices.ContainsFunc(sortedTrue(o.entries), u.inside)) {
+			return "", "", false
+		}
+		a, b, held := ev.owner(o, u.entries)
+		if !held || n > 0 && (a != owner || b != direct) {
+			return "", "", false
+		}
+		owner, direct = a, b
+	}
+	return owner, direct, true
+}
+
 // owner returns the page that owns an operation reached by exactly two
 // entries: one opens the operation's file directly (a file-mapping dispatch
 // whose callable holds the operation at the same digest, registered in that
-// file) and the other is a page registered in another file.
-func (ev pageEvidence) owner(o *sharedOperation) (owner, direct string, ok bool) {
-	if len(o.entries) != 2 {
+// file) and the other is a page registered in another file. reached are the
+// entries that reach the operation, or the function that holds it.
+func (ev pageEvidence) owner(o *sharedOperation, reached map[string]bool) (owner, direct string, ok bool) {
+	entries := sortedTrue(reached)
+	if len(entries) != 2 {
 		return "", "", false
 	}
-	var entries []string
-	for e := range o.entries {
-		entries = append(entries, e)
-	}
-	slices.Sort(entries)
 	digest := o.first.Sink.SHA256
 	found := 0
 	for x := range 2 {

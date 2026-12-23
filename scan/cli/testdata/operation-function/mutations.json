@@ -40,6 +40,19 @@
   {"name": "operation end line one past the function", "rule": "holds", "capture": "ts", "at": "use:relay", "set": {"sink.span.end_line": "$OUT"}},
   {"name": "function that does not hold the operation", "rule": "holds", "capture": "py", "at": "use:nested_route", "set": {"function_id": "$ID:run"}},
   {"name": "a smaller row holds the operation", "rule": "innermost", "capture": "py", "at": "use:run", "set": {"function_id": "$ID:nested_route"}},
+  {"name": "returned without a function around it", "rule": "returned_alone", "capture": "ts", "at": "fn:relay", "set": {"returned": true}},
+  {"name": "null function around it", "rule": "null_member", "schema": "reject", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "set": {"parent_id": null}},
+  {"name": "empty function around it", "rule": "empty_reference", "schema": "reject", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "set": {"parent_id": ""}},
+  {"name": "null returned", "rule": "null_member", "schema": "reject", "capture": "ts", "at": "fn:function returned by guard", "set": {"returned": null}},
+  {"name": "unknown function around it", "rule": "unknown_parent", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "set": {"parent_id": "fn:v1:0000000000000000000000000000000000000000000000000000000000000000"}},
+  {"name": "two rows that name each other", "rule": "parent_holds", "capture": "ts", "at": "fn:fanout", "set": {"parent_id": "$ID:function (no name) (lib/tasks.ts:5)"}},
+  {"name": "a row that names itself", "rule": "parent_holds", "capture": "ts", "at": "fn:fanout", "set": {"parent_id": "$ID:fanout"}},
+  {"name": "a function around it that is beside it", "rule": "parent_holds", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "set": {"parent_id": "$ID:guard"}},
+  {"name": "a function around it in another file", "rule": "parent_holds", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "set": {"parent_id": "$ID:relay"}},
+  {"name": "a smaller function than the one that the row names", "rule": "parent_innermost", "capture": "py", "at": "fn:nested_route", "set": {"span.start_byte": 675, "span.end_byte": 822, "span.start_line": 39, "span.end_line": 42, "rehash": true}},
+  {"name": "a function with a name as part of the one around it", "rule": "parent_unnamed", "capture": "py", "at": "fn:run", "set": {"parent_id": "$ID:nested_route"}},
+  {"name": "a returned function said to be part of the one around it", "rule": "parent_unnamed", "capture": "ts", "at": "fn:function returned by guard", "delete": ["returned"]},
+  {"name": "a row that no use names, and no row any more", "rule": "named_by_a_use", "capture": "ts", "at": "fn:function (no name) (lib/tasks.ts:5)", "delete": ["parent_id"]},
   {"name": "rows that overlap", "rule": "overlap", "capture": "py", "at": "fn:run", "set": {"span.end_byte": "$PAST:nested_route", "rehash": true}}
  ]
 }

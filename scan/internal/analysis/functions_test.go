@@ -239,3 +239,30 @@ func TestValidateFunctionsGrowth(t *testing.T) {
 		t.Logf("%d rows, one use each: %v", n, time.Since(start))
 	}
 }
+
+// TestUnnamedFunctionLabel: a function without a name has the label that a
+// function entry without a name has, its file and its line. A place that
+// cannot be saved as a label leaves the words that say it has no name, so
+// that the function keeps its row; its range gives the place.
+func TestUnnamedFunctionLabel(t *testing.T) {
+	at := Span{File: "lib/a.js", StartByte: 1, EndByte: 9, StartLine: 12, EndLine: 14}
+	entry := NewFunctionEntry("e", "i", "", Evidence{Span: at}, nil, nil)
+	for _, c := range []struct{ file, want string }{
+		{"lib/a.js", entry.Name},
+		{"lib/a.js", "function (no name) (lib/a.js:12)"},
+		{strings.Repeat("a", 96), "function (no name) (" + strings.Repeat("a", 96) + ":12)"},
+		{strings.Repeat("a", 97), "function (no name)"},
+		{"lib/a\u2028.js", "function (no name)"},
+	} {
+		at.File = c.file
+		got := UnnamedFunctionLabel(at)
+		if got != c.want || !ValidFunctionLabel(got) || !UnnamedFunction(got) {
+			t.Errorf("%q: label %q, want %q", c.file, got, c.want)
+		}
+	}
+	for _, name := range []string{"notify", "function returned by make", "(no name)"} {
+		if UnnamedFunction(name) {
+			t.Errorf("%q is read as a function without a name", name)
+		}
+	}
+}

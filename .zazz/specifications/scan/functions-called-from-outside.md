@@ -261,6 +261,7 @@ language link here and keep only their own limits.
   - `new Check(m.a)` whose result does not go on to the operation, and a default parameter (`(m, a = clean(m.a))`);
   - a write that is not recorded as a step of the value: in a helper (`mut(m)`, or `if (!ok(o.a)) o.a = 'x'` there), to an object of the function that holds the value
     (`{ a: clean(m.a), b: m.b }` read by `const { a } = o`, a `Proxy`, a getter), or to a function at the top of the file (`let f = (v) => v; f = norm`);
+  - a check in a setter (`this.v = m.a`), and a check of a copy that has the name of another variable of the function;
   - every call after the first `.query(...)` or `insertOne(...)` of the function.
 
   A guard two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard.

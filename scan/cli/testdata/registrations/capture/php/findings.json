@@ -1151,6 +1151,18 @@
   ],
   "functions": [
     {
+      "id": "fn:v1:064e83a6003366f8160880e720d51e20fa94b6506c5b9e6b73820888b16d8427",
+      "name": "function (no name) (index.php:26)",
+      "span": {
+        "file": "index.php",
+        "start_line": 26,
+        "end_line": 30,
+        "start_byte": 699,
+        "end_byte": 841
+      },
+      "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e"
+    },
+    {
       "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
       "name": "Ops::notifyOps",
       "span": {
@@ -4088,6 +4100,7 @@
       "id": "candidate:v1:107f8a93e2095b55991a80ec3a4135491241a9a9a838a1506bd3c1d62a7489f3",
       "entry_id": "entry:v1:99f78e55ed9e871c0f2b9403b00d54bae3a72ae08cd79e98a6e31f6384dfb301",
       "invocation_context_id": "invocation:v1:5720c4a8282fd876f7ea467c77febc1e4e8da49a4d0d4312c12db92470a197e0",
+      "function_id": "fn:v1:064e83a6003366f8160880e720d51e20fa94b6506c5b9e6b73820888b16d8427",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -6371,7 +6384,7 @@
     "command"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [],
     "cards": [],
     "included_pages": [],

@@ -164,8 +164,10 @@ func validateSharedPlace(p savedSharedPlace, i reportIndex) error {
 	}) {
 		return errors.New("invalid_schema: shared place title is one line of at most 120 characters")
 	}
-	if p.Entries == nil || p.SiblingsWithout == nil || len(p.Entries) < 2 {
-		return errors.New("invalid_schema: a shared place lists at least two entries and a siblings array")
+	if p.Entries == nil || p.SiblingsWithout == nil || len(p.Entries) < 2 && (p.Role != "operation" || len(p.Entries) == 0) {
+		// From rule 5 an operation that one entry reaches is listed when it
+		// stands on a card; validateCardIndex checks that it does.
+		return errors.New("invalid_schema: a shared place lists at least two entries, an operation on a card one, and a siblings array")
 	}
 	listed := map[string]bool{}
 	counts := savedSharedCounts{Entries: len(p.Entries)}

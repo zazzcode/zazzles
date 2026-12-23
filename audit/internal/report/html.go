@@ -95,6 +95,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
 	"publisherCheck":             newPublisherCheck,
+	"publisherNote":              publisherNote,
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
 }).Funcs(evidenceFuncs).Parse(htmlSource + resultsSource + reportview.Header))
 

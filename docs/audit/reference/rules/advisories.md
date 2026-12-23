@@ -35,7 +35,7 @@ lists a high advisory for 2.8.0 that 2.8.1 fixes. Audit adds the finding, marks 
 with a link to the publisher's page, and names 2.8.1 as the fix. It counts for `--fail-on` like any
 other finding.
 
-The report, the digest and the summary mark each such advisory:
+The report marks each such advisory. The digest and the summary mark the ones they list, and count the rest:
 
 | Mark | Meaning |
 |---|---|
@@ -66,8 +66,8 @@ leaves open.
 
 **What leaves the machine.** Public package names go to `registry.npmjs.org` and `pypi.org` to find the
 repository. Public repository names, and for some packages the public package name, go to
-`api.github.com`. Versions, private names, your code and your project's name are not sent. A package that is
-not proven public is never asked about.
+`api.github.com`. This check sends no versions, no private names, none of your code and not your
+project's name. A package that is not proven public is never asked about.
 
 **What we recommend.** Use the flag when you plan updates, and again after them. Read the undecided
 advisories yourself. For more than about 60 repositories, set `ZAZZLES_AUDIT_GITHUB_TOKEN` to a GitHub

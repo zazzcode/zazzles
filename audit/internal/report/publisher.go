@@ -13,6 +13,9 @@ import (
 type publisherMark struct {
 	Mark, URL, Repository, Published string
 	Entries                          []model.PublisherEntry
+	// libraries are the anchors of the library rows whose advisory comes from the publisher. The
+	// audit tool can report the same advisory for others.
+	libraries []string
 }
 
 func newPublisherMark(a model.Advisory) *publisherMark {
@@ -23,14 +26,22 @@ func newPublisherMark(a model.Advisory) *publisherMark {
 	return &publisherMark{Mark: a.PublisherMark(), URL: a.URL, Repository: a.Publisher.Repository, Published: day, Entries: a.Publisher.Entries}
 }
 
-// markOf is the mark of the first occurrence that a publisher lists.
-func markOf(occurrences []occurrence) *publisherMark {
+// markOf is the mark of the first occurrence that a publisher lists, with the rows of all of them.
+func markOf(occurrences []occurrence) (mark *publisherMark) {
 	for _, o := range occurrences {
 		if m := newPublisherMark(o.advisory); m != nil {
-			return m
+			if mark == nil {
+				mark = m
+			}
+			mark.libraries = append(mark.libraries, libraryAnchor(o.project, o.library))
 		}
 	}
-	return nil
+	return mark
+}
+
+// lists reports whether the publisher is the source of the advisory for a library row.
+func (m *publisherMark) lists(library string) bool {
+	return m != nil && slices.Contains(m.libraries, library)
 }
 
 // publisherAdvice lists the blocks of a library's advisories that carry the mark.
@@ -48,17 +59,22 @@ type publisherCheck struct {
 	digest.PublisherText
 	Verdict, Condition template.HTML
 	Limits             []template.HTML
-	// Short follows a sentence that would read as clean.
-	Short string
+}
+
+// publisherNote follows a sentence that would read as clean. It is empty after a complete check.
+func publisherNote(f model.Findings) string {
+	switch c := f.PublisherAdvisories; {
+	case c == nil:
+		return "The packages' own publishers were not asked. See"
+	case c.State != "done":
+		return "The check with the packages' own publishers is not complete. See"
+	}
+	return ""
 }
 
 func newPublisherCheck(f model.Findings) publisherCheck {
 	text := digest.NewPublisherText(f)
-	c := publisherCheck{PublisherText: text, Verdict: inline(text.Verdict), Condition: inline(text.Condition),
-		Short: "The packages' own publishers were not asked. See"}
-	if text.Asked {
-		c.Short = "Not every package was checked with its own publisher. See"
-	}
+	c := publisherCheck{PublisherText: text, Verdict: inline(text.Verdict), Condition: inline(text.Condition)}
 	for _, limit := range digest.PublisherLimits {
 		c.Limits = append(c.Limits, inline(limit))
 	}

@@ -79,7 +79,10 @@ func NewPublisherText(f model.Findings) PublisherText {
 	if found == "" && len(t.Found) > 0 {
 		found = "they list more than the audit tool reports, and OSV has it too"
 	} else if found == "" {
-		found = "for the packages that were checked, they list nothing that the audit tool does not report"
+		found = "for the packages that were checked, they list no further advisory that affects an installed version"
+		if len(c.Undecided) > 0 {
+			found = "for the packages that were checked, they list no further advisory that is sure to affect an installed version"
+		}
 	}
 	switch {
 	case c.State == "nothing_to_ask":
@@ -122,24 +125,30 @@ func publisherCounts(f model.Findings) string {
 		totals = new(model.ComputeTotals(f))
 	}
 	var parts []string
+	advisories := func(n int) string {
+		if n == 1 {
+			return "advisory"
+		}
+		return "advisories"
+	}
 	n := *totals.PublisherOnly
 	for _, band := range []struct {
 		n    int
 		name string
-	}{{n.Critical, "critical"}, {n.High, "high"}, {n.Moderate, "moderate"}, {n.Low, "low"}, {n.Info, "info"}, {n.Unknown, "of unknown severity"}} {
+	}{{n.Critical, "critical"}, {n.High, "high"}, {n.Moderate, "moderate"}, {n.Low, "low"}, {n.Info, "info"}, {n.Unknown, "unknown-severity"}} {
 		if band.n > 0 {
 			parts = append(parts, fmt.Sprintf("%d %s", band.n, band.name))
 		}
 	}
 	text := ""
 	if len(parts) > 0 {
-		text = strings.Join(parts, ", ") + " advisories listed by the publisher only, not by OSV"
+		text = strings.Join(parts, ", ") + " " + advisories(n.Total()) + " listed by the publisher only, not by OSV"
 	}
 	if open := totals.PublisherNotCompared; open != nil && *open > 0 {
 		if text != "" {
 			text += "; "
 		}
-		text += fmt.Sprintf("%d advisories listed by the publisher and not compared with OSV", *open)
+		text += quantity(*open, "advisory") + " listed by the publisher and not compared with OSV"
 	}
 	return text
 }
@@ -182,12 +191,22 @@ func publisherGaps(rows []model.PublisherNotChecked) []PublisherGap {
 	var out []PublisherGap
 	for _, reason := range publisherReasons {
 		gap := PublisherGap{Reason: reason.text}
+		// One name in two registries is two packages.
+		registries, listed := map[string]string{}, map[string]bool{}
 		for _, n := range rows {
-			name := n.Package
+			if n.Reason != reason.code {
+				continue
+			}
+			name, registry := n.Package, model.PackageURLType(n.Ecosystem)
 			if name == "" {
 				name = n.Project + " (" + n.Ecosystem + ")"
+			} else if first, seen := registries[name]; !seen {
+				registries[name] = registry
+			} else if first != registry {
+				name += " (" + n.Ecosystem + ")"
 			}
-			if n.Reason == reason.code && !slices.Contains(gap.Names, name) {
+			if !listed[name] {
+				listed[name] = true
 				gap.Names = append(gap.Names, name)
 			}
 		}
@@ -230,7 +249,7 @@ func publisherBand(a model.Advisory) string {
 }
 
 func publisherFix(l model.Library) string {
-	text := "no release that clears it is known"
+	text := "the publisher names no release that clears it"
 	switch {
 	case l.Fix.Target != "" && (l.Fix.Package == "" || l.Fix.Package == l.Name):
 		text = "fix " + span(l.Fix.Target)

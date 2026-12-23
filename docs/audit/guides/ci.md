@@ -73,11 +73,13 @@ If it did, inspect the project statuses and limits. [Failure rules](../reference
 `summary.md` presents the verdict, run conditions, action tables and **Left open**.
 It also shows the `--fail-on` result with affected copies at or above the threshold
 by scope, incomplete or unaudited projects, run evidence and runtime rows needing
-attention. Names, versions, paths and commands appear in code spans. Review any
+attention. One line says what the [publishers' own advisories](../reference/rules/advisories.md#publishers-own-advisories)
+add, or that they were not checked. Names, versions, paths and commands appear in code spans. Review any
 command before using it.
 
 The summary stays within 60,000 bytes, below the 65,536-character pull request
-comment limit. Development rows collapse first. The run evidence and runtime
+comment limit. Development rows collapse first, and the list of publisher advisories
+shrinks to its counts. The run evidence and runtime
 blocks then shrink to one line each. Audit cuts rows from the end of the action
 order, keeping production rows longest. Member rows may also be omitted.
 The closing line gives omitted counts by kind. Read `digest.md` for omitted rows or

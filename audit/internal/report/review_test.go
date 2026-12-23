@@ -172,6 +172,28 @@ func TestThresholdNamesUnknownBand(t *testing.T) {
 	}
 }
 
+// A long list of packages that were not checked never breaks a cap: the counts stay, and the closing
+// line says where the names are.
+func TestPublisherListOverCap(t *testing.T) {
+	check := &model.PublisherAdvisories{State: "failed", Undecided: []model.PublisherUndecided{}}
+	for i := range 100 {
+		check.NotChecked = append(check.NotChecked, model.PublisherNotChecked{Ecosystem: "npm", Package: fmt.Sprintf("%03d-%s", i, strings.Repeat("n", 700)),
+			Reason: []string{"failed", "no_access", "no_repository", "not_on_github", "repository_not_found"}[i%5]})
+	}
+	f := model.Findings{Target: "wide", GeneratedAt: "2026-12-08T12:00:00Z", PublisherAdvisories: check}
+	d := digestFixture([]string{"library"}, "zz-left", nil)
+	d.Header.Publisher = digest.NewPublisherText(f)
+	data, over := digest.Render(d.Header, d.Records)
+	if over || !strings.Contains(string(data), "not checked: 100 public packages not checked.") || !strings.Contains(string(data), "Publisher advisories by package collapsed") {
+		t.Errorf("digest.md: %d bytes, over %v", len(data), over)
+	}
+	md := summaryOf(t, f, d)
+	if len(md) > SummaryLimit || !strings.Contains(md, "not checked: 100 public packages not checked.") ||
+		!strings.Contains(md, "no row or line. The packages under Publisher advisories are left out for size; they are in `report.html`.") {
+		t.Errorf("summary.md: %d bytes, closing line: %s", len(md), md[strings.LastIndex(md, "Detail:"):])
+	}
+}
+
 // S6: the summary-only collapse takes development rows before any production row: with
 // development rows that carry commands (the digest's overflow rules never hide those), the
 // summary collapses them and keeps every production row. The level of overflow rules 1 and 2

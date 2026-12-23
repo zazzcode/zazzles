@@ -40,14 +40,36 @@ func TestPublisherReport(t *testing.T) {
 	want("found", got, "Publishers' own advisories: ", " advisories listed by the publisher only, not by OSV.", "1 of 1 public package checked", "publisher only")
 	for _, link := range []string{`<a href="https://github.com/npm/undici/security/advisories/` + id + `">publisher only</a>`, `<h3 id="publisher-check">`,
 		"From the publisher: ", `<span class="flag">publisher only</span> · <a href="https://github.com/npm/undici/security/advisories/` + id, "What this check can miss",
-		"range as written <code>&gt;= 8.12.0, &lt; 8.14.1</code>"} {
+		"range as written <code>&gt;= 8.12.0, &lt; 8.14.1</code>", "Publisher (<code>undici</code>): affected"} {
 		if !strings.Contains(got["report.html"], link) {
 			t.Errorf("report.html: no %q", link)
 		}
 	}
+	if strings.Contains(got["report.html"], "Audit tool (") {
+		t.Error("report.html: a publisher's range is shown as the audit tool's")
+	}
 	for _, name := range []string{digestName, "summary.md"} {
 		if !strings.Contains(got[name], "## Publisher advisories") || !strings.Contains(got[name], "fix `8.14.1`") {
 			t.Errorf("%s: no list of the publisher's advisories", name)
+		}
+	}
+
+	// The audit tool reports the advisory for project a, the publisher for project b: only b's action
+	// carries the mark.
+	target = filepath.Join(t.TempDir(), "target")
+	npmProject(t, filepath.Join(target, "a"), "undici", "8.12.4", "")
+	npmProject(t, filepath.Join(target, "b"), "undici", "8.14.0", "")
+	put(t, filepath.Join(target, "a", "audit.json"), []byte(npmReport([4]string{"undici", id, ">=8.12.0 <8.14.1", "high"})))
+	p = recordedPublishers(t)
+	p.releases = map[string][]string{"undici": {"8.12.4", "8.14.0", "8.14.1"}}
+	out, _ = ingestPublishers(t, p.env(), target, [][2]string{{"npm", "a"}, {"npm", "b"}}, "--remediation-facts", "--min-release-age=0")
+	actions := strings.Split(texts(out)["report.html"], "<p>From the publisher: ")[1:]
+	for i, marked := range []bool{false, true} {
+		if len(actions) != 2 {
+			t.Fatalf("%d actions with a publisher's advisory", len(actions))
+		}
+		if line, _, _ := strings.Cut(actions[i], "</p>"); strings.Contains(line, id) != marked || !strings.Contains(line, "GHSA-8gc2-q8ww-ghwg") {
+			t.Errorf("action %d: %s", i, line)
 		}
 	}
 
@@ -56,7 +78,7 @@ func TestPublisherReport(t *testing.T) {
 	npmProject(t, target, "marked", "4.0.9", "")
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "."}})
 	want("undecided", texts(out), "The check is not complete: 2 advisories undecided", "GHSA-rrrm-qjm4-v8hf")
-	if text := texts(out)["report.html"]; !strings.Contains(text, "Not every package was checked with its own publisher.") {
+	if text := texts(out)["report.html"]; !strings.Contains(text, "No vulnerable dependencies found in this scope. The check with the packages&#39; own publishers is not complete.") {
 		t.Error("report.html: an empty scope has no note")
 	}
 

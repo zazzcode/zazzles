@@ -37,6 +37,20 @@ func TestPublisherSection(t *testing.T) {
 	if !strings.Contains(short.String(), "12 public packages not checked, 1 advisory undecided") || strings.Contains(short.String(), "n00") {
 		t.Errorf("collapsed:\n%s", short.String())
 	}
+	// One name in two registries is two packages, in the count and in the list.
+	f.PublisherAdvisories.NotChecked = []model.PublisherNotChecked{{Ecosystem: "npm", Package: "same", Reason: "failed"}, {Ecosystem: "python", Package: "same", Reason: "failed"}}
+	if two := NewPublisherText(f); !strings.Contains(two.Verdict, "2 public packages not checked") || len(two.NotChecked[0].Names) != 2 {
+		t.Errorf("two registries: %s %+v", two.Verdict, two.NotChecked)
+	}
+	// One finding is worded in the singular, and an undecided advisory is not "nothing".
+	f.Projects[0].Libraries = f.Projects[0].Libraries[:1]
+	if one := NewPublisherText(f).Verdict; !strings.Contains(one, "1 advisory listed by the publisher and not compared with OSV") {
+		t.Error(one)
+	}
+	f.Projects[0].Libraries = nil
+	if open := NewPublisherText(f).Verdict; !strings.Contains(open, "no further advisory that is sure to affect an installed version. The check is not complete: ") {
+		t.Error(open)
+	}
 	var none strings.Builder
 	absent := NewPublisherText(model.Findings{})
 	absent.write(&none, false)

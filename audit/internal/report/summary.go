@@ -116,10 +116,15 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 		}
 	}
 	b.WriteString("Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
-	if len(omitted) == 0 {
+	if len(omitted) == 0 && s.PublisherCollapsed {
+		b.WriteString("Omitted to fit 60,000 bytes: no row or line.")
+	} else if len(omitted) == 0 {
 		b.WriteString("Omitted to fit 60,000 bytes: none.")
 	} else {
 		b.WriteString("Omitted to fit 60,000 bytes: " + strings.Join(omitted, ", ") + "; they are in `digest.md`.")
+	}
+	if s.PublisherCollapsed {
+		b.WriteString(" The packages under Publisher advisories are left out for size; they are in `report.html`.")
 	}
 	if cut.OmitMembers > 0 {
 		b.WriteString(" Full member tables are in `digest.md` and `report.html`.")

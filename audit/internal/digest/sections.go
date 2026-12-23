@@ -10,7 +10,9 @@ type Sections struct {
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
 	// Publisher is the section on the publishers' own advisories, empty without the check.
 	Publisher string
-	Projects  []ProjectSection
+	// PublisherCollapsed is set when that section keeps its counts only.
+	PublisherCollapsed bool
+	Projects           []ProjectSection
 	// Items are the run conditions as structured values.
 	Items []Condition
 	// Left are the Left open lines shown, in order.
@@ -151,7 +153,8 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	writeLeftTable(&b, shown, len(all))
 	out.LeftOpen = b.String()
 	b.Reset()
-	h.Publisher.write(&b, c.publisher || cut.Level >= CollapseDevelopment)
+	out.PublisherCollapsed = h.Publisher.Asked && (c.publisher || cut.Level >= CollapseDevelopment)
+	h.Publisher.write(&b, out.PublisherCollapsed)
 	out.Publisher = b.String()
 	out.NotShown = s.applied
 	out.OverCap = len(s.data) > DigestLimit

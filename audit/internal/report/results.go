@@ -274,7 +274,7 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 				ch.Packages = append(ch.Packages, ref)
 			}
 		}
-		ch.includeAdvisories(item.Advice)
+		ch.includeAdvisories(item)
 		for _, o := range opts {
 			if o.Package == c.Name && o.Version == c.Version && slices.Contains(o.RefactorTargets, c.Target) {
 				ch.Refactor = true
@@ -298,7 +298,7 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 	for _, id := range c.Subjects {
 		key := recordKey{k, id}
 		if ch := x.changes[key]; ch != nil {
-			ch.includeAdvisories(item.Advice)
+			ch.includeAdvisories(item)
 			if item.Decision != "" {
 				ch.Remaining = append(ch.Remaining, item)
 			}
@@ -310,13 +310,13 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 }
 
 // Related IDs describe all affected subjects, independent of incremental clears.
-func (ch *change) includeAdvisories(items []*advisoryBlock) {
-	for _, a := range items {
+func (ch *change) includeAdvisories(item *installation) {
+	for _, a := range item.Advice {
 		if !slices.Contains(ch.Related, a.ID) {
 			ch.Related = append(ch.Related, a.ID)
-			if a.Publisher != nil {
-				ch.Publisher = append(ch.Publisher, a)
-			}
+		}
+		if a.Publisher.lists(item.Package) && !slices.Contains(ch.Publisher, a) {
+			ch.Publisher = append(ch.Publisher, a)
 		}
 	}
 }

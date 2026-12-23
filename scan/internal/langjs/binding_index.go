@@ -18,13 +18,16 @@ import sitter "github.com/tree-sitter/go-tree-sitter"
 //     name.x or name[i] counts as a write to name;
 //   - aliased holds names that are the whole value of a variable declarator;
 //   - escapes holds the spans of identifier uses passed as an argument,
-//     returned or spread, which a caller may permit one by one.
+//     returned or spread, which a caller may permit one by one;
+//   - prototypes holds the names whose .prototype the module mentions: what
+//     gets it can replace a method of the class.
 type bindingIndex struct {
-	assigned map[string]bool
-	written  map[string]bool
-	aliased  map[string]bool
-	escapes  map[string][]byteSpan
-	targets  []*sitter.Node // exact assignment, update and delete targets for walk starts
+	assigned   map[string]bool
+	written    map[string]bool
+	aliased    map[string]bool
+	escapes    map[string][]byteSpan
+	prototypes map[string]bool
+	targets    []*sitter.Node // exact assignment, update and delete targets for walk starts
 }
 
 type byteSpan struct{ start, end uint }
@@ -37,7 +40,7 @@ func (m *sourceModule) bindingWrites() *bindingIndex {
 }
 
 func buildBindingIndex(root *sitter.Node, src []byte) *bindingIndex {
-	idx := &bindingIndex{assigned: map[string]bool{}, written: map[string]bool{}, aliased: map[string]bool{}, escapes: map[string][]byteSpan{}}
+	idx := &bindingIndex{assigned: map[string]bool{}, written: map[string]bool{}, aliased: map[string]bool{}, escapes: map[string][]byteSpan{}, prototypes: map[string]bool{}}
 	cursor := root.Walk()
 	defer cursor.Close()
 	for {
@@ -64,6 +67,15 @@ func buildBindingIndex(root *sitter.Node, src []byte) *bindingIndex {
 			op, arg := n.ChildByFieldName("operator"), n.ChildByFieldName("argument")
 			if op != nil && op.Kind() == "delete" && arg != nil {
 				idx.targets = append(idx.targets, arg)
+			}
+		case "member_expression":
+			if key, ok := memberKey(n, src); ok && key == "prototype" {
+				object := n.ChildByFieldName("object")
+				if name, ok := memberKey(object, src); ok {
+					idx.prototypes[name] = true
+				} else {
+					idx.prototypes[object.Utf8Text(src)] = true
+				}
 			}
 		case "identifier":
 			if p := n.Parent(); p != nil {

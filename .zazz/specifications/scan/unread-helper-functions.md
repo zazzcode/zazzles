@@ -42,7 +42,8 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
 3. **Only a blocker that fixes the outcome moves.** A helper on the path of an operand, which the path families judge already, keeps its treatment.
 4. **Code that is shown is true.** The reader of the language records what an unread call is (`analysis.UnreadCall`), from its own syntax tree, imports and scopes: whether its result is
    used, whether it only receives the result of the operation, and which code it runs. The code is recorded only when the reader resolves it exactly: a function of the same file or an
-   imported one, a function of an imported module, or a method of an object that a known class constructs. A shared name is never enough. The judge reads these facts and guesses nothing.
+   imported one, a function of an imported module, or a method of an object that a known class constructs. A shared name is never enough.
+   A definition is never cut, and none is recorded where code of the file can replace names while it runs, such as a file that calls . The judge reads these facts and guesses nothing.
 5. **Who gets the redirect question:** a record with a raw destination path whose input origin is the request's own path or URL, or is not known.
    A value known to come from the query, the body, a header or a cookie keeps today's rule and bytes.
 6. **What the start answer does.** It is read only when the family policy gave Confirmed. `sender_chooses_start` keeps it. `start_fixed`, `cannot_tell` and no answer give Review. Nothing becomes Protected or Not applicable.
@@ -123,20 +124,20 @@ build only while nobody who changes the build has opened it. Sets one to three w
 | Set two, unseen by the first build | 3 of 7 (43 %) | 1 of 6 (17 %) |
 | Set three, unseen by the second build | 10 of 18 (56 %) | 2 of 19 (11 %) |
 | **Set four, unseen by the third build** | **13 of 18 (72 %)** | **1 of 18 (6 %)** |
-| Set four, the final build after review 1 | 12 of 18 (67 %) | 1 of 18 (6 %) |
+| Set four, the final build after both reviews | 12 of 18 (67 %) | 1 of 18 (6 %) |
 | Django sample and vulnerable-node, labeled before the first request | 9 of 13 (69 %) | 0 of 10 |
 
 None was Protected. Before this step all of these records were in Review without a request. The first independent review changed how the code of a call is found (rule 4), so the final build
-was measured again on all sets.
+was measured again on all sets. The second review made that rule stricter; the three sets with a changed request were measured once more.
 
 Set four by group:
 
 | Set four, final build | Weak Confirmed | Safe Confirmed |
 | --- | --- | --- |
 | A call of a package | 2 of 3 | 0 of 11 |
-| A call of the project without its code | 2 of 4 | 1 of 4 |
+| A call of the project without its code | 3 of 6 | 1 of 5 |
 | A call that has nothing to do with the operation, such as a log | 6 of 6 | 0 of 0 |
-| The code of the call is in the request | 2 of 5 | 0 of 3 |
+| The code of the call is in the request | 1 of 3 | 0 of 2 |
 
 The package group meets the mark, so it stays in front of the gate. The request form without the named calls was compared only for the first design (safe 3 of 6 Confirmed without them, 2 of 6 with them).
 
@@ -172,7 +173,7 @@ What holds the other attacks back is older than this step, and each is work of i
   (`avatars/{user.id}.png`): the Python reader records what a login dependency provides as a query value. A correction was built and taken out again, because it also lost true
   findings where the dependency passes a query value on. It gets its own pull request. These records are too few to confirm the marks, so the unseen set four is the proof
   instead of an outside application. This replaces a condition of section 3, and the owner decides whether to accept it.
-- **A Python validator that gets the operation in a `lambda`** is not recorded as an unread helper, as before this step.
+- **A Python validator that gets the operation in a `lambda`**, stands on the same line as the operation or in the condition of a `while` is not recorded as an unread helper, as before this step.
 - **Python projects in a subfolder.** A module that is imported from a folder other than the repository root or `src/` is not resolved, so its calls are named without code.
 - **Re-scan of the samples.** Django sample: 6 records are newly Confirmed, all weak. vulnerable-node: 3, all weak. Damn-Vulnerable-GraphQL-Application and PyGoat: none.
   DVWA, old and new build judged on the same day: its redirect to `PHP_SELF` through a helper has 8 records that went up, 8 that went down and one that went from poor practice to

@@ -39,6 +39,7 @@ func TestUnreadCallDefinition(t *testing.T) {
 	const ledger = "class Ledger:\n    def touch(self, value):\n        pass # LEDGER\n"
 	const check = "def check(value):\n    raise ValueError(value) # CHECK\n"
 	const other = "class Other:\n    def touch(self, value):\n        pass # OTHER\n"
+	long := strings.Repeat("    x = 1\n", 60)
 	for _, tt := range []struct {
 		name, head, call string
 		files            map[string]string
@@ -62,6 +63,16 @@ func TestUnreadCallDefinition(t *testing.T) {
 		{"language mark", "import functools\n@functools.lru_cache\n" + check, "check(name)", nil, "CHECK"},
 		{"data class", "from dataclasses import dataclass\n@dataclass(frozen=True)\n" + ledger, "Ledger().touch(name)", nil, "LEDGER"},
 
+		{"late method of a long class", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "import functools\nclass Ledger:\n" + long + "    @functools.cache\n    def touch(self, value):\n        raise ValueError # LATE\n"}, "    @functools.cache\n    def touch(self, value):\n        raise ValueError # LATE"},
+		{"function within the limit", "from b import check", "check(name)", map[string]string{"b.py": "def check(value):\n" + long[20:] + "    return value # LAST\n"}, "LAST"},
+
+		{"function over the limit", "from b import check", "check(name)", map[string]string{"b.py": "def check(value):\n" + long + "    raise ValueError\n"}, ""},
+		{"late method over the limit", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n" + strings.ReplaceAll(long, "    x", "        x")}, ""},
+		{"method replaced in a tuple", "from b import Ledger\nledger = Ledger()\n(ledger.touch, y) = (strict, 1)", "ledger.touch(name)", map[string]string{"b.py": ledger}, ""},
+		{"method replaced by its text", "from b import Ledger\nledger = Ledger()\nsetattr(ledger, 'touch', strict)", "ledger.touch(name)", map[string]string{"b.py": ledger}, ""},
+		{"method replaced beside its class", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": ledger + "setattr(Ledger, 'touch', strict)\n"}, ""},
+		{"function replaced by its text", check + "globals()['check'] = strict", "check(name)", nil, ""},
+		{"function picked by its argument", "import functools\n@functools.singledispatch\n" + check, "check(name)", nil, ""},
 		{"package of the same name", "from checks import check", "check(name)", map[string]string{"b.py": check}, ""},
 		{"package with the tail of a project path", "from validators import url", "url(name)", map[string]string{"app/forms/validators.py": "def url(value):\n    pass\n"}, ""},
 		{"not imported", "x = 1", "check(name)", map[string]string{"b.py": check}, ""},

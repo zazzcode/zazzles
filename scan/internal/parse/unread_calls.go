@@ -2,7 +2,6 @@ package parse
 
 import (
 	"slices"
-	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -81,21 +80,24 @@ func (forms UnreadCallForms) receives(root *sitter.Node, call, operation analysi
 
 const maxDefinitionLines = 60
 
-// DefinitionEvidence gives the source of a definition from the start of its first line, at most
-// 60 lines of it.
-func DefinitionEvidence(file, sha256 string, src []byte, n *sitter.Node) *analysis.Evidence {
-	at := Span(file, n)
-	line := at.StartByte
-	for line > 0 && (src[line-1] == ' ' || src[line-1] == '\t') {
-		line--
+// DefinitionEvidence gives the whole source of the first of these definitions that has at most
+// 60 lines, from the start of its first line. A longer one gives nothing: the part that is left
+// out can be the part that stops an unsafe value.
+func DefinitionEvidence(file, sha256 string, src []byte, definitions ...*sitter.Node) *analysis.Evidence {
+	for _, n := range definitions {
+		at := Span(file, n)
+		if at.EndLine-at.StartLine >= maxDefinitionLines {
+			continue
+		}
+		line := at.StartByte
+		for line > 0 && (src[line-1] == ' ' || src[line-1] == '\t') {
+			line--
+		}
+		if line == 0 || src[line-1] == '\n' {
+			at.StartByte = line
+		}
+		text := string(src[at.StartByte:at.EndByte])
+		return &analysis.Evidence{Text: text, ModelText: analysis.MaskComments(file, text), Span: at, SHA256: sha256}
 	}
-	if line == 0 || src[line-1] == '\n' {
-		at.StartByte = line
-	}
-	text := string(src[at.StartByte:at.EndByte])
-	if lines := strings.SplitAfterN(text, "\n", maxDefinitionLines+1); len(lines) > maxDefinitionLines {
-		text = strings.TrimRight(strings.TrimSuffix(text, lines[maxDefinitionLines]), "\n")
-	}
-	at.EndByte, at.EndLine = at.StartByte+len(text), at.StartLine+strings.Count(text, "\n")
-	return &analysis.Evidence{Text: text, ModelText: analysis.MaskComments(file, text), Span: at, SHA256: sha256}
+	return nil
 }

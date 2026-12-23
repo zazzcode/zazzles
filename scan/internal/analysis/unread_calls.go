@@ -13,9 +13,12 @@ package analysis
 //     the call only gets what it returns: send(open(path)). An operation in a function or a
 //     block that is handed to the call is not one: the call decides whether it runs.
 //   - Definition, the function that the call runs, or the class of the object when the call is
-//     one of its own methods, from the start of its first line. Only when the imports, scopes and classes of the source establish
-//     it: a function of the file or an imported one, a function of an imported file, or a method
-//     of an object that is constructed in the call or in the only binding of its name.
+//     one of its own methods, from the start of its first line. It is the whole source: of a
+//     class that is too long to show, the method alone, and of a function that is too long,
+//     nothing. Only when the imports, scopes and classes of the source establish it: a function
+//     of the file or an imported one, a function of an imported file, or a method of an object
+//     that is constructed in the call or in the only binding of its name; and only when nothing
+//     in these files can put other code in its place, or gets the object that would let it.
 //
 // Whatever is not certain stays empty. The call is then named to the model without its code, or
 // as one that can stop the operation, and the finding stays in Review when the answer needs more.

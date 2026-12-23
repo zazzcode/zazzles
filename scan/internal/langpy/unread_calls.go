@@ -19,42 +19,47 @@ func (s *pythonSet) readUnreadCalls(out *analysis.AnalysisReport) {
 		Await: "await",
 		Later: map[string]bool{"lambda": true, "block": true, "generator_expression": true},
 		Definition: func(file string, call *sitter.Node) *analysis.Evidence {
-			d, ok := s.calledDefinition(s.modules[file], call)
-			if !ok {
+			m, definitions := s.calledDefinition(s.modules[file], call)
+			if m == nil {
 				return nil
 			}
-			return parse.DefinitionEvidence(d.module.file, d.module.hash, d.module.src, d.node)
+			return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
 		},
 	})
 }
 
-// calledDefinition returns the function that a call runs, or the class of the object when the
-// call is one of its own methods. It resolves only names with one binding, so a name that a
-// parameter, a second assignment or an import * can change gives nothing (analysis.UnreadCall).
-func (s *pythonSet) calledDefinition(m *pythonModule, call *sitter.Node) (pythonDefinition, bool) {
+// calledDefinition returns the function that a call runs, or for a method of the object's own
+// class the class and then the method, which stands for it when the class is too long to show.
+// It resolves only names with one binding, so a name that a parameter, a second assignment or
+// an import * can change gives nothing (analysis.UnreadCall).
+func (s *pythonSet) calledDefinition(m *pythonModule, call *sitter.Node) (*pythonModule, []*sitter.Node) {
 	fn := unwrapped(call.ChildByFieldName("function"))
-	if d, ok := s.boundTo(m, fn); ok && d.node.Kind() == "function_definition" {
-		return d, s.runsAsWritten(d)
+	if d, ok := s.boundTo(m, fn); ok && d.node.Kind() == "function_definition" && s.runsAsWritten(d) {
+		return d.module, []*sitter.Node{d.node}
 	}
 	if fn == nil || fn.Kind() != "attribute" {
-		return pythonDefinition{}, false
+		return nil, nil
 	}
 	object, name := pythonDefinition{m, unwrapped(fn.ChildByFieldName("object"))}, pyText(m, fn.ChildByFieldName("attribute"))
 	if object.node.Kind() != "call" {
 		var ok bool
 		if object, ok = s.boundTo(m, object.node); !ok || object.node.Kind() != "call" {
-			return pythonDefinition{}, false
+			return nil, nil
 		}
 	}
 	class, ok := s.boundTo(object.module, unwrapped(object.node.ChildByFieldName("function")))
-	if !ok || class.node.Kind() != "class_definition" || !s.runsAsWritten(class) || m.assignsAttribute(name) || class.module.assignsAttribute(name) {
-		return pythonDefinition{}, false
+	if !ok || class.node.Kind() != "class_definition" || !s.runsAsWritten(class) || m.bindingIndex().attributes[name] || class.module.bindingIndex().attributes[name] {
+		return nil, nil
 	}
 	methods := class.module.bindingsIn(class.node, name)
 	if len(methods) != 1 || methods[0].Kind() != "function_definition" || !s.runsAsWritten(pythonDefinition{class.module, methods[0]}) {
-		return pythonDefinition{}, false
+		return nil, nil
 	}
-	return class, true
+	method := methods[0]
+	if p := method.Parent(); p.Kind() == "decorated_definition" {
+		method = p
+	}
+	return class.module, []*sitter.Node{class.node, method}
 }
 
 // boundTo returns what the only binding of a name stands for: a function, a class, the value of
@@ -74,7 +79,7 @@ func (s *pythonSet) boundTo(m *pythonModule, n *sitter.Node) (pythonDefinition, 
 		}
 	case n.Kind() == "attribute":
 		name := pyText(m, n.ChildByFieldName("attribute"))
-		if d, ok := s.boundTo(m, n.ChildByFieldName("object")); ok && d.node.Kind() == "module" && !m.assignsAttribute(name) {
+		if d, ok := s.boundTo(m, n.ChildByFieldName("object")); ok && d.node.Kind() == "module" && !m.bindingIndex().attributes[name] {
 			return s.memberOf(d.module, name, 0)
 		}
 	}
@@ -85,8 +90,10 @@ func (s *pythonSet) memberOf(m *pythonModule, name string, depth int) (pythonDef
 	return s.boundBy(m, name, m.bindingsIn(nil, name), depth)
 }
 
+// boundBy follows the binding of a name. A module that sets names or attributes by their text,
+// as with setattr or globals(), can replace any of them, so it gives nothing.
 func (s *pythonSet) boundBy(m *pythonModule, name string, bindings []*sitter.Node, depth int) (pythonDefinition, bool) {
-	if len(bindings) != 1 || depth > 8 {
+	if len(bindings) != 1 || depth > 8 || m.bindingIndex().dynamic {
 		return pythonDefinition{}, false
 	}
 	switch at := bindings[0]; at.Kind() {
@@ -185,29 +192,17 @@ func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Nod
 	return out
 }
 
-// runsAsWritten reports a definition without a mark of the project or of a package, which can
-// put other code in its place.
+// runsAsWritten reports a definition without a mark that can put other code in its place: one of
+// the project or of a package, and the language's own that picks a function by the argument.
 func (s *pythonSet) runsAsWritten(d pythonDefinition) bool {
 	for _, mark := range decorators(d.node) {
 		if mark.Kind() == "call" {
 			mark = mark.ChildByFieldName("function")
 		}
 		q := s.qualified(d.module, pyText(d.module, mark))
-		if pyText(d.module, mark) == "property" || !s.languageDecorator(d.module, mark) && !strings.HasPrefix(q, "dataclasses.") {
+		if pyText(d.module, mark) == "property" || strings.HasPrefix(q, "functools.singledispatch") || !s.languageDecorator(d.module, mark) && !strings.HasPrefix(q, "dataclasses.") {
 			return false
 		}
 	}
 	return true
-}
-
-// assignsAttribute reports a module that writes an attribute of this name on some object.
-func (m *pythonModule) assignsAttribute(name string) bool {
-	found := false
-	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
-		if n.Kind() == "assignment" {
-			left := n.ChildByFieldName("left")
-			found = found || left.Kind() == "attribute" && pyText(m, left.ChildByFieldName("attribute")) == name
-		}
-	})
-	return found
 }

@@ -59,6 +59,8 @@ func TestUnreadCallDefinition(t *testing.T) {
 	const check = "function check(v) {\n  return v; /*CHECK*/\n}\n"
 	const strict = "function strict(v) {\n  throw 1; /*STRICT*/\n}\n"
 	const ledger = "class Ledger {\n  touch(v) {\n    throw new Error(v); /*LEDGER*/\n  }\n}\n"
+	long := strings.Repeat("  a() {}\n", 60)
+	const exported = "module.exports = { Ledger };\n"
 	const both = "module.exports = { check, strict };\n"
 	for _, tt := range []struct {
 		name, file, head, call string
@@ -78,6 +80,19 @@ func TestUnreadCallDefinition(t *testing.T) {
 		{"object constructed in the call", "a.js", "const { Ledger } = require('./b');", "new Ledger(1).touch(name)", map[string]string{"b.js": ledger + "module.exports = { Ledger };\n"}, "LEDGER"},
 		{"object of an imported file", "a.js", "const ledger = require('./b');", "ledger.touch(name)", map[string]string{"b.js": ledger + "module.exports = new Ledger();\n"}, "LEDGER"},
 
+		{"late method of a long class", "a.js", "const { Ledger } = require('./b');\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": "class Ledger {\n" + long + "  touch(v) {\n    throw 1; /*LATE*/\n  }\n}\n" + exported}, "  touch(v) {\n    throw 1; /*LATE*/\n  }"},
+		{"two exports", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + strict + "exports.check = check;\nmodule.exports.strict = strict;\n"}, "CHECK"},
+
+		{"function over the limit", "a.js", "function check(v) {\n" + long + "}", "check(name)", nil, ""},
+		{"object that is passed on", "a.js", ledger + "const ledger = new Ledger();\nObject.assign(ledger, { touch: strict });", "ledger.touch(name)", nil, ""},
+		{"object with another name", "a.js", ledger + "const ledger = new Ledger();\nconst l = ledger;\nl.touch = strict;", "ledger.touch(name)", nil, ""},
+		{"prototype that is passed on", "a.js", ledger + "Object.assign(Ledger.prototype, { touch: strict });\nconst ledger = new Ledger();", "ledger.touch(name)", nil, ""},
+		{"imported prototype that is passed on", "a.js", "const b = require('./b');\nObject.assign(b.Ledger.prototype, { touch: strict });\nconst ledger = new b.Ledger();", "ledger.touch(name)", map[string]string{"b.js": ledger + exported}, ""},
+		{"prototype that is passed on beside the class", "a.js", "const { Ledger } = require('./b');\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": ledger + "patch(Ledger.prototype);\n" + exported}, ""},
+		{"class that is passed on", "a.js", "const { Ledger } = require('./b');\npatch(Ledger);\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": ledger + exported}, ""},
+		{"exports that are passed on", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + "exports.check = check;\nObject.assign(exports, { check: strict });\n"}, ""},
+		{"exports with another name", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + "exports.check = check;\nconst e = exports; e.check = strict;\n"}, ""},
+		{"exports by their text", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + "exports.check = check;\nmodule['exports'].check = strict;\n"}, ""},
 		{"package of the same name", "a.js", "const check = require('check');", "check(name)", map[string]string{"check.js": check + "module.exports = check;\n"}, ""},
 		{"not exported", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + "module.exports = {};\n"}, ""},
 		{"export that is written twice", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": check + "exports.check = check;\nif (process.env.OFF) { exports.check = other; }\n"}, ""},

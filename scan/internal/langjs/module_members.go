@@ -223,11 +223,23 @@ func exportedObjectWritten(m *sourceModule, obj *sitter.Node, key string) bool {
 // depth, an alias, or either passed to a call such as Object.assign may change
 // what the module exports. A write from another module is not seen.
 func soleExportWrite(m *sourceModule) bool {
-	if m.soleExport != 0 {
-		return m.soleExport > 0
+	sole := false
+	if refs := exportReferences(m); len(refs) == 1 && refs[0].Kind() == "member_expression" {
+		only := refs[0]
+		if a := only.Parent(); a != nil && a.Kind() == "assignment_expression" && a.ChildByFieldName("left") != nil && a.ChildByFieldName("left").Id() == only.Id() {
+			st := a.Parent()
+			sole = st != nil && st.Kind() == "expression_statement" && st.Parent() != nil && st.Parent().Kind() == "program"
+		}
 	}
-	refs := 0
-	var only *sitter.Node
+	return sole
+}
+
+// exportReferences lists where a CommonJS module mentions the object that it exports.
+func exportReferences(m *sourceModule) []*sitter.Node {
+	if m.exportRefsKnown {
+		return m.exportRefs
+	}
+	m.exportRefsKnown = true
 	// ownThis marks code inside a function with its own this; at the top level,
 	// and in arrow functions there, this is the module's exports object.
 	var visit func(n *sitter.Node, ownThis bool)
@@ -235,16 +247,13 @@ func soleExportWrite(m *sourceModule) bool {
 		switch {
 		case n.Kind() == "identifier" && n.Utf8Text(m.src) == "exports",
 			n.Kind() == "this" && !ownThis:
-			refs++
-			only = n
+			m.exportRefs = append(m.exportRefs, n)
 		case n.Kind() == "member_expression" && strings.Join(strings.Fields(n.Utf8Text(m.src)), "") == "module.exports":
-			refs++
-			only = n
+			m.exportRefs = append(m.exportRefs, n)
 			return
 		case n.Kind() == "subscript_expression":
 			if o := n.ChildByFieldName("object"); o != nil && o.Kind() == "identifier" && o.Utf8Text(m.src) == "module" {
-				refs++
-				only = n
+				m.exportRefs = append(m.exportRefs, n)
 			}
 		}
 		if isFunctionNode(n) && n.Kind() != "arrow_function" {
@@ -255,18 +264,7 @@ func soleExportWrite(m *sourceModule) bool {
 		}
 	}
 	visit(m.tree.RootNode(), false)
-	sole := false
-	if refs == 1 && only.Kind() == "member_expression" {
-		if a := only.Parent(); a != nil && a.Kind() == "assignment_expression" && a.ChildByFieldName("left") != nil && a.ChildByFieldName("left").Id() == only.Id() {
-			st := a.Parent()
-			sole = st != nil && st.Kind() == "expression_statement" && st.Parent() != nil && st.Parent().Kind() == "program"
-		}
-	}
-	m.soleExport = -1
-	if sole {
-		m.soleExport = 1
-	}
-	return sole
+	return m.exportRefs
 }
 
 // objectMember returns the value an object literal holds under key: a pair's

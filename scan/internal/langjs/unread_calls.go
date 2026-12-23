@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"slices"
-	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -24,22 +23,30 @@ func (s *moduleSet) readUnreadCalls(out *analysis.AnalysisReport) {
 		Later: map[string]bool{"arrow_function": true, "function_expression": true, "function": true, "generator_function": true,
 			"method_definition": true, "class_body": true, "statement_block": true},
 		Definition: func(file string, call *sitter.Node) *analysis.Evidence {
-			d, ok := s.calledDefinition(s.modules[file], call)
-			if !ok {
+			m, definitions := s.calledDefinition(s.modules[file], call)
+			if m == nil {
 				return nil
 			}
-			return parse.DefinitionEvidence(d.m.file, d.m.hash, d.m.src, d.n)
+			return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
 		},
 	})
 }
 
 // calledDefinition returns the statement or the member that defines the function which a call
-// runs, or the class of the object when the call is one of its own methods. It follows only
-// names with one definition (analysis.UnreadCall).
-func (s *moduleSet) calledDefinition(m *sourceModule, call *sitter.Node) (originRef, bool) {
+// runs. For a method of the object's own class it returns the class and then the method, which
+// stands for it when the class is too long to show. It follows only names with one definition
+// (analysis.UnreadCall).
+func (s *moduleSet) calledDefinition(m *sourceModule, call *sitter.Node) (*sourceModule, []*sitter.Node) {
 	d, ok := s.onlyValue(m, call.ChildByFieldName("function"), nil, 0)
-	if !ok || !isFunctionNode(d.n) {
-		return originRef{}, false
+	if !ok {
+		return nil, nil
+	}
+	if body := d.n.ChildByFieldName("body"); body != nil && body.Kind() == "class_body" {
+		key, _ := memberKey(unwrapTS(call.ChildByFieldName("function")), m.src)
+		if method := ownMethod(d, key); method != nil {
+			return d.m, []*sitter.Node{d.n, method}
+		}
+		return nil, nil
 	}
 	// A function that is a value is shown with the name that it gets.
 	for p := d.n.Parent(); p != nil; p = p.Parent() {
@@ -50,7 +57,7 @@ func (s *moduleSet) calledDefinition(m *sourceModule, call *sitter.Node) (origin
 		}
 		break
 	}
-	return d, true
+	return d.m, []*sitter.Node{d.n}
 }
 
 // onlyValue follows an expression, or the member fields of it, to the one value that the
@@ -65,7 +72,8 @@ func (s *moduleSet) onlyValue(m *sourceModule, n *sitter.Node, fields []string, 
 	var next []originRef
 	switch n.Kind() {
 	case "identifier", "shorthand_property_identifier":
-		if len(fields) > 0 && memberWritten(m, n.Utf8Text(m.src), fields[0]) {
+		// What gets the object, or writes through its name, can replace the member.
+		if len(fields) > 0 && !m.bindingWrites().contractStable(n.Utf8Text(m.src), nil) {
 			return originRef{}, false
 		}
 		defs := s.nameDefs(m, n)
@@ -90,8 +98,9 @@ func (s *moduleSet) onlyValue(m *sourceModule, n *sitter.Node, fields []string, 
 			next = s.onlyExport(m, path, "*", fields)
 		}
 	case "new_expression":
-		class, ok := s.onlyValue(m, n.ChildByFieldName("constructor"), nil, depth+1)
-		if !ok || len(fields) != 1 || class.n.Kind() != "class_declaration" && class.n.Kind() != "class" || !ownMethod(class, fields[0]) {
+		constructor := unwrapTS(n.ChildByFieldName("constructor"))
+		class, ok := s.onlyValue(m, constructor, nil, depth+1)
+		if !ok || len(fields) != 1 || class.n.Kind() != "class_declaration" && class.n.Kind() != "class" || classReplaced(m, constructor) || ownMethod(class, fields[0]) == nil {
 			return originRef{}, false
 		}
 		return class, true
@@ -133,12 +142,18 @@ func (s *moduleSet) onlyExport(m *sourceModule, path, name string, fields []stri
 		export = fields[0]
 	}
 	writes := 0
-	for _, a := range target.originIndex().assignments {
-		left := strings.TrimPrefix(strings.Join(strings.Fields(textNode(a.ChildByFieldName("left"), target.src)), ""), "module.")
-		if left == "exports" || left == "exports."+export {
-			writes++
-		} else if strings.HasPrefix(left, "exports[") {
+	for _, ref := range exportReferences(target) {
+		// Only a plain write shows which export it sets. Whatever else gets the object can set any.
+		key := ""
+		if p := ref.Parent(); p.Kind() == "member_expression" {
+			key, _ = memberKey(p, target.src)
+			ref = p
+		}
+		if p := ref.Parent(); p.Kind() != "assignment_expression" || p.ChildByFieldName("left").Id() != ref.Id() {
 			return nil
+		}
+		if key == "" || key == export {
+			writes++
 		}
 	}
 	if writes > 1 {
@@ -169,25 +184,35 @@ func plainPattern(p *sitter.Node) bool {
 	return false
 }
 
-// ownMethod reports a class that defines the method of its objects itself, once, and that
-// nothing shown marks or replaces.
-func ownMethod(class originRef, name string) bool {
+// classReplaced reports a name of a class through which the module can change its methods.
+func classReplaced(m *sourceModule, class *sitter.Node) bool {
+	name, idx := class.Utf8Text(m.src), m.bindingWrites()
+	if key, ok := memberKey(class, m.src); ok {
+		name = key
+	}
+	return !idx.contractStable(name, nil) || idx.prototypes[name]
+}
+
+// ownMethod returns the member that defines the method of the objects of a class, when the class
+// defines it itself, once, and nothing shown marks or replaces it.
+func ownMethod(class originRef, name string) *sitter.Node {
 	members := classMembers(class.m, class.n.ChildByFieldName("body"), name)
-	if len(members) != 1 || !isFunctionNode(members[0].n) || decorated(class.n) || memberWritten(class.m, textNode(class.n.ChildByFieldName("name"), class.m.src)+".prototype", name) {
-		return false
+	own, _ := callableName(class.m, class.n)
+	if idx := class.m.bindingWrites(); len(members) != 1 || !isFunctionNode(members[0].n) || decorated(class.n) || !idx.contractStable(own, nil) || idx.prototypes[own] {
+		return nil
 	}
 	method := members[0].n
 	if method.Kind() != "method_definition" {
 		method = method.Parent()
 	}
 	if before := method.PrevNamedSibling(); before != nil && before.Kind() == "decorator" {
-		return false
+		return nil
 	}
 	for i := uint(0); i < method.ChildCount(); i++ {
 		switch method.Child(i).Kind() {
 		case "static", "get", "set", "decorator":
-			return false
+			return nil
 		}
 	}
-	return true
+	return method
 }

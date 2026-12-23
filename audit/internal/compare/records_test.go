@@ -175,4 +175,56 @@ func TestCompareRecordPrecision(t *testing.T) {
 			t.Fatalf("platform change: clears %d rows %v", clears(res), advisoryRows(res, ""))
 		}
 	})
+	t.Run("composer ranges follow Composer's rules", func(t *testing.T) {
+		// Key: Packagist joins the ranges of several release lines with a single |, which Python's
+		// specifiers cannot read, and Composer puts 1.2.0-beta1 below 1.2.0, so <1.2.0 holds it.
+		const lines, single = ">=1.0.0,<1.2.0|>=2.0.0,<2.3.0", ">=1.0.0,<1.2.0"
+		side := func(name, version string, records ...Record) *Side {
+			return sideOf(name, composerProject(t, `{"require":{"php":">=8.1","acme/lib":"*"}}`,
+				`{"packages":[{"name":"acme/lib","version":"`+version+`"}],"packages-dev":[]}`, records...))
+		}
+		const cleared, undecided = "cleared/record/replacement", "inconclusive/inconclusive/replacement"
+		for _, tc := range []struct{ name, affected, to, frozen, live, reason string }{
+			{"fixed on its own line", lines, "1.2.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"moved into the next affected line", lines, "2.1.0", undecided, undecided, ReasonPredicateContradictsDetector},
+			{"fixed on the next line", lines, "v2.3.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"stable suffix", single, "1.2.0-stable", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"prerelease of the fix, one line", single, "1.2.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
+			{"prerelease of the fix, two lines", lines, "1.2.0-RC1", undecided, undecided, ReasonPredicateUnsupported},
+		} {
+			adv := Advisory{IDs: []string{"PKSA-aaaa-bbbb-cccc"}, Severity: "high", Affected: tc.affected, Source: "composer"}
+			for _, frozen := range []bool{true, false} {
+				before, after := side("php-range-before", "1.1.0", rec("acme/lib", "1.1.0", adv)), side("php-range-"+tc.to, tc.to)
+				bound(before, after)
+				want := tc.live
+				if frozen {
+					freeze(before, after)
+					want = tc.frozen
+				}
+				res := run(t, before, after, nil)
+				if got := advisoryRows(res, "acme/lib"); !slices.Equal(got, []string{want}) {
+					t.Errorf("%s (frozen %v): rows %v, want %s", tc.name, frozen, got, want)
+				}
+				if tc.reason != "" && len(rowsWith(res, KindAdvisory, tc.reason)) != 1 {
+					t.Errorf("%s (frozen %v): no row with reason %s", tc.name, frozen, tc.reason)
+				}
+			}
+		}
+	})
+	t.Run("composer fix versions compare only stable releases", func(t *testing.T) {
+		for _, tc := range []struct {
+			to           string
+			affected, ok bool
+		}{
+			{"10.0.0", false, true},
+			{"9.0.0", true, true},
+			{"10.0.0-RC1", false, false},
+			{"dev-main", false, false},
+		} {
+			fix := &Advisory{FixVersions: []string{"10.0.0"}}
+			if affected, ok := evaluate(matcherFor("php"), "php", fix, "8.0.0", tc.to); affected != tc.affected || ok != tc.ok {
+				t.Errorf("8.0.0 -> %s: affected %v supported %v, want %v %v", tc.to, affected, ok, tc.affected, tc.ok)
+			}
+		}
+	})
 }

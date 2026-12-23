@@ -228,3 +228,14 @@ also requires the same detector version (`detector_version_changed`), a non-prer
 successor still affected by any advisory keeps its predecessor remaining. Added the live Composer
 CLI case; the long-function split was confirmed a pure refactor. Owner-app results are unchanged.
 
+2026-12-23 — Composer ranges by Composer's rules, branch `audit-compare-composer-ranges` into `stage`. The comparator
+asked for the project ecosystem `composer`, but a captured project has `php`, so Python's rules judged every PHP
+range. A Packagist range that joins release lines with `|` was `predicate_unsupported`, and a prerelease of the fixed
+version could clear on a frozen source. Now `model.ComposerEcosystem` is the one test for a Composer project.
+`composer` stays the ecosystem of lockfile graph nodes and registry lookups; no producer writes it for a project.
+
+- For `>=1.0.0,<1.2.0|>=2.0.0,<2.3.0`, 1.1.0 to 1.2.0 clears and 1.1.0 to 2.1.0 does not.
+- A Composer prerelease or branch version never clears by range. It is `predicate_unsupported`, because Audit's
+  Composer matcher reads stable releases only. The same holds for a comparison with fix versions.
+- Evidence: the `composer` cases of `TestCompareRecordPrecision`, which fail with the earlier code.
+- The comparison rules above are unchanged and the code now follows them, so the algorithm stays `audit-compare-1`.

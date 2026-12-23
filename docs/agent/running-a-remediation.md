@@ -17,8 +17,8 @@ Do this in any application before its first audit or scan.
 [Prepare the project's texts](../remediation/shared/before-a-change.md#prepare-the-projects-texts)
 explains what a separate subagent removes or rewords, and why.
 
-In your own copy of a sample application, this is one commit with a note in the
-README. In any other project it is a first small draft for the owner. Set `base`
+This is one text-only commit, proposed as a first small draft for the owner. If you
+cannot publish, it stays the local base. No audit or scan runs before it. Set `base`
 in the steps below to this commit, or to the original commit when nothing was
 found. If a report already exists and no repair has started, take it again from
 the new commit. The

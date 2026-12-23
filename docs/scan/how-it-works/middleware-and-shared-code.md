@@ -115,8 +115,6 @@ So the weakness is found for each kind. Which entries stand behind it is known f
 
 - **Middleware that is handed over with no path is not on the routes that it runs for.** A clean route can still have a weakness in its
   middleware. Look at the entries of the kind `function`, and in Express at `USE`, too.
-- **In JavaScript and TypeScript most records under `function audit` stay in Review** ([known
-  limit](other-entries.md#review-in-javascript-functions)).
 - **One function with several weaknesses is several records** under its entry today. When two or more entries reach the function, they
   stand together on its card.
 - **A list in the settings ties nothing,** such as the `MIDDLEWARE` texts of Django ([supported

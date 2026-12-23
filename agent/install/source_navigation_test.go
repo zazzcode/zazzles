@@ -75,7 +75,7 @@ func TestInstallEvidenceOnlySourceHandoff(t *testing.T) {
 	check := func(path string, requirements ...string) {
 		t.Helper()
 		body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
-		for _, phrase := range []string{"training variant", "fixed variant", "lab case"} {
+		for _, phrase := range []string{"training variant", "fixed variant", "lab case", "evaluation material", "answer key", "custodian", "evaluator"} {
 			if strings.Contains(body, phrase) {
 				t.Errorf("%s assumes %q", path, phrase)
 			}
@@ -87,14 +87,14 @@ func TestInstallEvidenceOnlySourceHandoff(t *testing.T) {
 		}
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
-		check(dir+"/SKILL.md", "before opening", "evaluation material", "project rules")
+		check(dir+"/SKILL.md", "plan from the scan evidence, the code, the project's rules and its ordinary tests", "do not open a file that step 0 reported as a list of planted flaws")
 		check(dir+"/references/sources.md", "bound", "action", "repair", "work_id",
-			"answer keys", "separate evaluator", "fresh context", "investigation")
+			"lists of planted flaws and earlier solutions", "fresh context", "investigation")
 		check(dir+"/references/behavior.md", "original input", "intended response", "unchanged")
 	}
 	for _, path := range []string{builderPath, builderCopy} {
 		check(path, "before opening", "remediate", "source handoff", "bound repair item",
-			"evaluation material", "fresh design context", "protected controls", "project")
+			"do not open a file that step 0 reported as a list of planted flaws", "fresh design context", "protected controls", "project")
 	}
 	check(loggingStandard, "original revision", "unchanged assertions")
 }

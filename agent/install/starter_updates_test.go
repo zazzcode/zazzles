@@ -101,6 +101,29 @@ func TestStarterChangedDuringUpdate(t *testing.T) {
 	assertContents(t, dir, second, "# Edited meanwhile\n")
 }
 
+// The folder of the private run records explains itself. Records that are there stay as they are.
+func TestRunsReadme(t *testing.T) {
+	source, dir := fixtureSource(t), t.TempDir()
+	initLayoutRepository(t, dir)
+	const readme, record = targetRuns + "/README.md", targetRuns + "/remediation-log.md"
+	writeFixture(t, dir, record, "# Our log\n", 0o600)
+	requirePhrases(t, "preview", invoke(t, source, dir, "install", "--detected", "--dry-run"), "would add "+readme)
+	assertAbsent(t, dir, readme)
+	invoke(t, source, dir, "install", "--detected")
+	requirePhrases(t, "readme", normalizedGuide(readFixture(t, dir, readme)), "git ignores this folder", "do not commit it",
+		"`audit-before/`", "`remediation-log.md`", "`review/`", "delete nothing during a run", "keep `review/` as long as you work on code scan findings", "`.zazzles/ephemeral/`")
+	assertLayoutVisibility(t, dir, readme, true)
+
+	const edited = "# Our own note\n"
+	writeFixture(t, dir, readme, edited, 0o644)
+	requirePhrases(t, "output", invoke(t, source, dir, "install", "--detected"), "keep "+readme+": ")
+	for _, args := range [][]string{{"verify", "--detected"}, {"remove", "--detected"}} {
+		invoke(t, source, dir, args...)
+		assertContents(t, dir, readme, edited)
+		assertContents(t, dir, record, "# Our log\n")
+	}
+}
+
 // Earlier texts are known only when each new text is added to the list with the change.
 func TestStarterTextsAreListed(t *testing.T) {
 	for _, s := range starters {

@@ -238,7 +238,7 @@ func TestInstallReadsPreferencesFirst(t *testing.T) {
 			requirePhrases(t, "skill", skill, "`not decided` means follow what the project shows")
 			sources := readFixture(t, target, dir+"/references/sources.md")
 			_, opening, _ := strings.Cut(sources, "\n\n")
-			if !strings.HasPrefix(normalizedGuide(opening), "read `.zazzles/standards/project-preferences.md` first.") {
+			if !strings.HasPrefix(normalizedGuide(opening), "finish [step 0](prepare-text.md) before the first scan and before you open a report. then read `.zazzles/standards/project-preferences.md` first.") {
 				t.Error("sources.md does not open with the preferences")
 			}
 			requirePhrases(t, "implementer hand-off", normalizedGuide(guideSection(t, sources, "## Select work from Scan evidence")),

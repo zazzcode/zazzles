@@ -137,9 +137,10 @@ and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and s
 
 Run the installer from a trusted Zazzles checkout against an authorized
 application checkout. It installs the `remediate` skill and target-local Go tools
-on macOS or Linux. Open the installed `.zazzles/SETUP.md` guide, select the `remediate`
-skill in your coding agent, and give it the full Audit baseline path.
-[Installer and supported platforms](docs/agent/installing.md)
+on macOS or Linux. Commit the installed files, then let your coding agent open the
+installed `.zazzles/SETUP.md` and follow it. It begins with the project's text, runs the
+Audit and remediates from its result.
+[Install step by step](docs/agent/installing.md#start-here)
 
 ```bash
 installer=/path/to/trusted/zazzles/agent/install/install.sh

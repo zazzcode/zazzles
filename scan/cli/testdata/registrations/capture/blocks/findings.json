@@ -1828,15 +1828,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at node/server.js:38: exec(\"logger \" + message.text). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at node/server.js:38: control_flow",
           "Resolve function_origin_unread at node/server.js:38: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -1850,18 +1849,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "node/server.js",
-            "start_line": 38,
-            "end_line": 38,
-            "start_byte": 1553,
-            "end_byte": 1583
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -31773,6 +31760,20 @@
               "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
             }
           ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{ exec(\"logger \" + message.text); }",
+              "span": {
+                "file": "node/server.js",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1551,
+                "end_byte": 1586
+              },
+              "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+            }
+          ],
           "dispatch_binding": [
             {
               "kind": "function_definition",
@@ -32138,7 +32139,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "3a3c94049e86d47e03f4a3b4afc8a4f160f1570fed1cc2d40e54841249624503",
+        "request_digest": "55d4c5d5095687237987d340627e3d03105787e22539565cd0df1e949f4dff80",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -32194,17 +32195,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "node/server.js",
-              "start_line": 38,
-              "end_line": 38,
-              "start_byte": 1553,
-              "end_byte": 1583
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -32233,7 +32223,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",

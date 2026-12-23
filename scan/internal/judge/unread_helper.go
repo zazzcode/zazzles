@@ -176,7 +176,8 @@ func (c *Client) unreadResolution(use analysis.CandidateUse, data []byte, answer
 }
 
 // applyUnreadCalls runs after the policy of the family and only lowers its result. A finding
-// stands when the calls leave the value alone or still let an unsafe one through. Every other
+// stands when the calls leave the value alone, or when their shown code still lets an unsafe one
+// through. Every other
 // answer, and none, gives Review with the calls named: nothing is Protected or closed.
 func applyUnreadCalls(use analysis.CandidateUse, a *analysis.Assessment) {
 	helpers := unreadHelpers(use)
@@ -189,8 +190,15 @@ func applyUnreadCalls(use analysis.CandidateUse, a *analysis.Assessment) {
 			continue
 		}
 		switch r.Answer {
-		case analysispacks.CallsLeaveValue, analysispacks.CallsStillUnsafe:
+		case analysispacks.CallsLeaveValue:
 			return
+		case analysispacks.CallsStillUnsafe:
+			// The answer says that shown code establishes it. Without code it is a guess about a
+			// function that does check the value.
+			if slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperDefinition }) {
+				return
+			}
+			detail = "The model answered that a call checks the request value but lets unsafe ones through, and the code of the call was not in the request"
 		case analysispacks.CallsMakeSafe:
 			detail = "The model answered that a call which receives the request value lets only safe values through; the scanner did not verify it"
 		}

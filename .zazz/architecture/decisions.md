@@ -97,12 +97,13 @@ and keeps the rule's poor practice, as every record without a model does. Other 
 
 `input_helper_unresolved` says that a call gets the request value and that the scanner did not follow what the call does with it. When it would fix the
 outcome, it is a limit in the same way (`unread_helper.go`): the record is sent, an unsafe answer can be a Confirmed vulnerability, and Protected becomes Review.
-Another blocker still holds the record back. `attachUnreadHelpers` adds the calls to the request before the plan, as `unread_helpers`, with the source of a helper that
-is called by a bare name and has exactly one definition in the project. The rule reads the kind of the gap only, so it is the same for every language.
+Another blocker still holds the record back. `attachUnreadHelpers` adds the calls to the request before the plan, as `unread_helpers`, with the source of a helper when
+the file establishes which code the call runs (`called_code.go`). The question `resolve_unread_calls` (`unread-calls-v1`) asks what the calls let through, and `applyUnreadCalls`
+keeps a Confirmed vulnerability for `value_unchanged`, and for `still_unsafe` when code is shown; everything else gives Review with the gap `unread_call_unresolved`. The rule reads the kind of the gap only, so it is the same for every language.
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
-start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v1`). `applyDestinationStart` runs after the policy of the
-family and reads it only for a Confirmed vulnerability with `path_only`: `sender_chooses_start` keeps it, everything else gives Review with the gap `redirect_start_unresolved`.
+start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v2`). `applyDestinationStart` runs after the policy of the
+family and reads it only for a Confirmed vulnerability: `sender_chooses_start` keeps it, everything else gives Review with the gap `redirect_start_unresolved`.
 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls

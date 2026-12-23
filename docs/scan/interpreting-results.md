@@ -267,8 +267,9 @@ inputs, the steps between them, the guards and the gaps before you change anythi
   same storage key, whether the read query is fixed (`static_read`), and whether all writers are in
   the scanned source (`closed_store`: `closed`, `open` or `unknown`).
 - A function that gets the request value and that the scanner did not read is named as a limit
-  (`input_helper_unresolved`). The record is judged with that limit: it can be a Confirmed
-  vulnerability or in Review, and is never Protected. Look at the named function first, because a
+  (`input_helper_unresolved`). The record is judged with that limit, and one more question asks
+  what the function lets through. It can be a Confirmed vulnerability or in Review
+  (`unread_call_unresolved`), and is never Protected. Look at the named function first, because a
   check inside it is not known to the scanner.
 - Checking a value against a business rule and protecting the operation are separate questions. SQL
   binding, type checks, number conversion and escaping have different effects. A missing check in the

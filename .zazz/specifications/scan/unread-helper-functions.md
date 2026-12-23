@@ -23,8 +23,8 @@ really check the value: the records had almost none.
 
 1. **The record is sent.** An unread helper is a limit that is left to the model. It can become Confirmed or stay in Review, never Protected.
    A record that another blocker holds back stays held back.
-2. **The request names the calls** that were not read (`unread_helpers`), with the source of a helper when the project has exactly one
-   function of that name and the request does not show it already.
+2. **The request names the calls** that were not read (`unread_helpers`), with the source of a helper when the file says which code of the project
+   the call runs. One closed question, `resolve_unread_calls`, asks what the calls let through.
 3. **A redirect to the request's own path is told from a redirect that the sender steers.** One closed question,
    `resolve_destination_start`, asks whether the sender can choose the characters at the start of the destination.
 
@@ -40,13 +40,14 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
    the behaviour when it records the gap `input_helper_unresolved` and the input origins; nothing in this step changes for it.
 2. **Requests that are sent today keep their bytes**, except redirect records that get the new question (rule 5).
 3. **Only a blocker that fixes the outcome moves.** A helper on the path of an operand, which the path families judge already, keeps its treatment.
-4. **Code that is shown is true.** A helper's source is added only for a call by a bare name with exactly one definition in files of the same
-   language. A call on an object (`folder.mkdir()`) never gets the source of a function that shares its last name. A language
-   without a definition pattern gets no source, and the limit stays.
+4. **Code that is shown is true.** A helper's source is added only when the source establishes it (`judge/called_code.go`): a function of the same file or of the file it is
+   imported from; a function of an imported file (`links.check(x)`); a method of an object whose only assignment in the file constructs a class of the project that
+   defines the method itself. A shared name is never enough. A language without these patterns gets no source, and the limit stays.
 5. **Who gets the redirect question:** a record with a raw destination path whose input origin is the request's own path or URL, or is not known.
    A value known to come from the query, the body, a header or a cookie keeps today's rule and bytes.
-6. **What the answer does.** It is read only when the family policy gave Confirmed with `destination_control` = `path_only`.
-   `sender_chooses_start` keeps Confirmed. `start_fixed`, `cannot_tell` and no answer give Review. Nothing becomes Protected or Not applicable.
+6. **What the start answer does.** It is read only when the family policy gave Confirmed. `sender_chooses_start` keeps it. `start_fixed`, `cannot_tell` and no answer give Review. Nothing becomes Protected or Not applicable.
+7. **What the answer about the calls does.** It only lowers a Confirmed finding. `value_unchanged` keeps it, and so does `still_unsafe` when the code of a call is in the
+   request. `made_safe`, `cannot_tell` and no answer give Review, with the gap `unread_call_unresolved` on each call.
 
 ### What a reader of Java or Go has to record
 
@@ -54,7 +55,7 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
    the reader could not follow.
 2. The source of each helper that it did follow, as `helper_definition` evidence in the context.
 3. The origin of each input value (`http.url_path`, `http.query` and the others). An origin that it does not know is `unknown`, which asks the redirect question.
-4. Optional: a definition pattern in `snapshot.resolve` (`judge/followup.go`), so that the source of a helper that was not followed is sent too.
+4. Optional: a definition pattern in `snapshot.definitions` (`judge/followup.go`) and the imports and constructors in `judge/called_code.go`, so that the source of a helper that was not followed is sent too.
 
 The same list is a comment in `judge/unread_helper.go`, where the next person who adds a language works.
 
@@ -66,7 +67,7 @@ The same list is a comment in `judge/unread_helper.go`, where the next person wh
 | 2 | An unsafe answer gives Confirmed; a safe answer gives Review, in every family of the gate |
 | 3 | Hand-built records with files of every supported language and of Java and Go give the same outcome |
 | 4 | The request of every other record is byte-identical, over the sample suite (free comparison) |
-| 5 | A helper called by a bare name with one definition has its source in the request; two definitions, an object call or an unknown language has not |
+| 5 | A helper has its source in the request when rule 4 establishes it; a package function of the same name, two definitions, a parent class, a reassigned object or an unknown language has not |
 | 6 | `res.redirect('/' + req.query.url)` stays Confirmed; `redirect(request.path)` under a fixed route is Review; under a route that accepts any path it is Confirmed |
 | 7 | Both readers accept a judged report that holds such records |
 
@@ -92,11 +93,40 @@ knows its results.
 
 ## 4. Files
 
-- `scan/internal/judge`: `unread_helper.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `followup.go`, `function_origin.go`
-- `scan/internal/analysispacks/destination_start.go` (new)
+- `scan/internal/judge`: `unread_helper.go`, `called_code.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `followup.go`, `function_origin.go`
+- `scan/internal/analysispacks`: `unread_calls.go` and `destination_start.go` (new)
 - Documents: `docs/scan/analysis/open-redirect.md`, `docs/scan/interpreting-results.md` where it says what is held back, `.zazz/architecture/decisions.md`, `spec-index.md`
 - Not touched: the language readers, `agent/internal/codescan`, `internal/scanmeaning`
 
 ## 5. Results
 
-To be filled in from the runs.
+All runs on 2026-12-22 with `gemini-decision-1`. Each test set was judged twice with the same build, and no status of a labeled record with an unread helper differed.
+
+**The first design missed both marks** on the first test set (weak 4 of 9, safe 2 of 6 with the added text and 3 of 6 without). The request named the call, but no
+question asked what it does. Changed after that: the question `resolve_unread_calls`; code only when the source establishes which code a call runs, now also
+for a method of a project class; the start answer counts whatever the family answered; a script file is not presented as a route.
+
+| Records with an unread helper | Weak Confirmed (mark 60 %) | Safe Confirmed (mark 10 %) |
+| --- | --- | --- |
+| First test set, after the change | 3 of 9 | 0 of 6 |
+| Hidden test set, judged once the version was fixed | **3 of 7** | **1 of 6** |
+| Django sample and vulnerable-node, labeled before the first request | 10 of 13 | 0 of 10 |
+| Together | 16 of 29 (55 %) | 1 of 22 (5 %) |
+
+**The hidden set misses both helper marks.** None was Protected. Before this step all of these records were in Review without a request.
+
+- The safe one: the model answered `still_unsafe` for a library call whose code was not in the request. The policy now takes that answer only when code is shown. That
+  changes this one record in all saved runs, to Review. It was made after the hidden set was opened, so the set does not prove it.
+- The weak ones: two calls of packages, whose code is not in the project; one wrong answer about shown code; one unknown answer of the family.
+
+**Redirects miss their mark.** Weak Confirmed: 6 of 10 and 5 of 10 (mark 80 %); none is below Review. Five of the nine others have a value that the scanner did not follow, such as a
+method called on the path; that is another blocker. Safe own-path redirects Confirmed: none in the first set, one in the hidden set
+(a fixed origin before the own URL). It was Confirmed before this step too. No weak redirect lost its finding because of the new question.
+
+**Applications outside the experiment do not confirm the marks.** Helper findings are rare in real code: `vulnapp-python` has 3, PyGoat and four others none. The 3 were not
+labeled before the request. By hand: one is a true finding (the name of an uploaded file). Two are **new false alarms**: `avatars/{user.id}.png`, where the
+Python reader records a value from a login dependency (`Annotated[..., Depends(...)]` behind a name) as a query value. The error is in the
+reader and is older than this step; the gate hid it.
+
+**Re-scan.** Requests outside this step are byte-identical over the 19 applications. Django sample: 7 records are newly Confirmed, all weak. vulnerable-node: 3, all weak.
+DVWA and Damn-Vulnerable-GraphQL-Application: no status changes because of this step. DVWA's redirect to `PHP_SELF` through a helper stays Confirmed, as before.

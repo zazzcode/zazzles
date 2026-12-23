@@ -53,12 +53,12 @@ The questions separate destination control (`full_url`, `host`, `path_only`, `fi
   remain Review. A model's `fixed_origin` answer cannot erase a source-established raw operand.
 
 **A redirect to the request's own path.** `redirect(request.path)` on the route `/settings` can only go to `/settings`. On a
-route that accepts any path, a request for `//evil.example` sends the visitor there. `path_only` is the right answer for
-both. When the destination comes from the request's own path or URL, or the scanner does not know which part of the
-request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v1`):
+route that accepts any path, a request for `//evil.example` sends the visitor there. The questions above do not tell
+the two apart. When the destination comes from the request's own path or URL, or the scanner does not know which part of the
+request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v2`):
 can the sender choose the characters at the start of the destination? The model gets the call and the registered route.
 
-| Answer | A `path_only` finding that would be Confirmed |
+| Answer | A finding that would be Confirmed |
 | --- | --- |
 | `sender_chooses_start` | stays Confirmed |
 | `start_fixed`, `cannot_tell`, no answer | Review, with the gap `redirect_start_unresolved` |

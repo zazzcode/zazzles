@@ -825,8 +825,8 @@
       {
         "id": "candidate:v1:6afc5edd690d5bc6f774a1a4561b896c0ae870e55191105c268260ca92175210",
         "kind": "open_redirect_candidate",
-        "request_sha256": "455890c416348e40646b4c2fd6259fc869c80bb44f5a4c74cb304ba13a163739",
-        "signature_sha256": "c7396189ec82de6584c56324d2e54dde692a506222648a567ecc7028b57acfdf"
+        "request_sha256": "972907811473374e121ce15e313eb5b04dddc34cc562a0cc6ad7f622bc7d7fcf",
+        "signature_sha256": "9f7ab07e99f5e2b2d53f86f3a356c2f87ef1fa652256a4dec979836aecebff06"
       }
     ],
     "report_sha256": "4d6efdbb372be73eaeffc1191b94cdc07e89260dcad092e4a3fe4c473f27b97b",

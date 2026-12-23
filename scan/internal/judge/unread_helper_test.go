@@ -24,17 +24,20 @@ var helperFiles = []string{"a.js", "a.ts", "a.py", "a.php", "A.java", "a.go"}
 // callAnswers are the answers to the question about the calls, and none.
 var callAnswers = []string{analysispacks.CallsLeaveValue, analysispacks.CallsStillUnsafe, analysispacks.CallsMakeSafe, analysispacks.CallsUnknown, ""}
 
-func withHelper(use analysis.CandidateUse, file string) analysis.CandidateUse {
+func withHelper(use analysis.CandidateUse, file string, code bool) analysis.CandidateUse {
 	g := analysis.Gap{Kind: unreadHelperGap, Detail: "a call was not followed", At: analysis.Span{File: file, StartLine: 900, EndLine: 900, StartByte: 90000, EndByte: 90010}}
 	c := *use.Completeness
 	c.Blockers = append(slices.Clone(c.Blockers), g)
+	if code {
+		use.Context = append(slices.Clone(use.Context), analysis.Evidence{Kind: unreadHelperDefinition, Span: g.At})
+	}
 	use.Completeness, use.Gaps = &c, append(slices.Clone(use.Gaps), g)
 	return use
 }
 
 // TestUnreadHelperInEveryFamily adds an unread helper to a record of every kind and contract
 // of the fixtures. The record is sent when it was sent before. Confirmed stays when the calls
-// let an unsafe value through, and is Review for every other answer about them and for none.
+// leave the value alone, or when their code is shown and lets an unsafe value through, and is Review for every other answer about them and for none.
 // Protected becomes Review, and every other status stays.
 func TestUnreadHelperInEveryFamily(t *testing.T) {
 	c, err := New("gemini", "", "key")
@@ -72,7 +75,8 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 				seen[key] = true
 				questions := requestQuestions(use, payload)
 				for i := range 240 {
-					helped := withHelper(use, helperFiles[i%len(helperFiles)])
+					code := random.Intn(2) == 0
+					helped := withHelper(use, helperFiles[i%len(helperFiles)], code)
 					if _, held := resolutionGate(helped); held {
 						t.Fatalf("%s: a record with an unread helper is held back", key)
 					}
@@ -99,7 +103,7 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 					}
 					before, after := judged(use, ""), judged(helped, calls)
 					want := before.FindingStatus
-					stands := calls == analysispacks.CallsLeaveValue || calls == analysispacks.CallsStillUnsafe
+					stands := calls == analysispacks.CallsLeaveValue || calls == analysispacks.CallsStillUnsafe && code
 					if want == "protected_for_claim" || want == "confirmed_vulnerability" && !stands {
 						want = "needs_evidence"
 					}
@@ -130,7 +134,7 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 // TestUnreadHelperBesideAnotherBlocker: the other blocker still holds the record back.
 func TestUnreadHelperBesideAnotherBlocker(t *testing.T) {
 	use := analysis.CandidateUse{Kind: "xss_candidate", Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "render_protection_unresolved"}}}}
-	a, held := resolutionGate(withHelper(use, "A.java"))
+	a, held := resolutionGate(withHelper(use, "A.java", false))
 	if !held || len(a.BlockingGaps) != 1 || a.BlockingGaps[0].Kind != "render_protection_unresolved" {
 		t.Errorf("held %v, by %v", held, a.BlockingGaps)
 	}

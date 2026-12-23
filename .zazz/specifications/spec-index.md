@@ -166,6 +166,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
 | 101 | [Audit support dates](audit/28-support-dates.md) | Audit shows until when each installed and proposed version line gets security fixes, or that it is unknown | 2026-12-23 | In work (issue #499) |
 | 89 | [Audit reports say what is open](audit/26-report-open-findings.md) | Reports count the advisories without a plan, and tell a planned, an unaudited and a clean project apart | 2026-12-23 | In review |
+| 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 
 <a id="3-remediation-skills-agent"></a>
 

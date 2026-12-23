@@ -209,12 +209,18 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 		b.WriteString(label + ": copies not computed.\n\n")
 		return
 	}
-	line := fmt.Sprintf("%s: %d production, %d development", label, scopes["prod"], scopes["dev"])
-	if scopes["unknown"] > 0 {
-		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
-	}
 	// Rule: copies of unknown band meet every threshold, as the gate counts them.
-	b.WriteString(line + ", unknown band included.\n\n")
+	b.WriteString(label + ": " + digest.ScopeSplit(f.Scope, scopes) + ", unknown band included.")
+	var out []digest.ProjectHeader
+	for _, p := range d.Header.Projects {
+		if p.LeftOut() {
+			out = append(out, p)
+		}
+	}
+	if len(out) > 0 {
+		b.WriteString(" Copies not counted for " + digest.ProjectNames(out) + ".")
+	}
+	b.WriteString("\n\n")
 }
 
 // summaryCoverage lists the projects that were not audited and those whose candidate coverage

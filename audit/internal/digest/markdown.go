@@ -190,13 +190,13 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 		if p.Selection != nil && p.Selection.Counts != nil {
 			selected, scopes, _ := p.decisionCounts()
 			w("Selection for %s (%s): **%s** (%s). Whole project: **%s** (%s), %d outside selection.\n",
-				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), scopeSplit(h.Scope, scopes), quantity(p.Affected, "affected copy"), scopeSplit(h.Scope, p.ByScope), p.Selection.Outside)
+				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), ScopeSplit(h.Scope, scopes), quantity(p.Affected, "affected copy"), ScopeSplit(h.Scope, p.ByScope), p.Selection.Outside)
 		}
 	}
 	// Rule: the sentences and the table of copy counts are written only when copies were counted,
 	// and only for the requested scope, so a zero there is always a count.
 	writeOutcomes(b, outcomes(h, views), true)
-	split := scopeSplit(h.Scope, scopes)
+	split := ScopeSplit(h.Scope, scopes)
 	if clauses := h.notComputed(); clauses != "" && total > 0 {
 		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
 	} else if total > 0 {

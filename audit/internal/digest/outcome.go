@@ -195,8 +195,9 @@ func scopeRequested(requested, scope string, n int) bool {
 	return n > 0 || scope != "unknown" && (scope == requested || requested != "prod" && requested != "dev")
 }
 
-// scopeSplit words the counts per scope.
-func scopeSplit(requested string, scopes map[string]int) string {
+// ScopeSplit words the counts per scope. Every report sentence with copy counts uses it, so none
+// has a zero for a scope that was not requested.
+func ScopeSplit(requested string, scopes map[string]int) string {
 	var parts []string
 	for _, s := range []struct{ scope, noun string }{{"prod", "production"}, {"dev", "development"}, {"unknown", "of unknown scope"}} {
 		if n := scopes[s.scope]; scopeRequested(requested, s.scope, n) {

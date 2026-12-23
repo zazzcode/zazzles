@@ -185,3 +185,25 @@ func TestPageShowsRequestedScopes(t *testing.T) {
 		}
 	}
 }
+
+// TestThresholdCountsWhatWasCounted checks that the threshold of summary.md has no zero for a
+// scope that was not requested and names the projects without counted copies.
+func TestThresholdCountsWhatWasCounted(t *testing.T) {
+	f := model.Findings{Scope: "prod", FailOn: "high", Projects: []model.Project{
+		{Dir: "api", Ecosystem: "python", Status: "audited", Libraries: []model.Library{{Name: "zz-a", Version: "1.0.0", Scope: "prod",
+			Advisories: []model.Advisory{{IDs: []string{"GHSA-zz"}, Severity: "high", Source: "test"}}}}},
+		{Dir: "web", Ecosystem: "npm", Status: "audited"}}}
+	res := digest.Build(digest.Input{Findings: f})
+	d := &Digest{Header: res.Header, Copies: []digest.CopyState{{Dir: "web", Ecosystem: "npm", Scope: "prod", Band: "moderate"}}}
+	for scope, want := range map[string]string{"prod": "0 production", "all": "0 production, 0 development"} {
+		f.Scope = scope
+		var summary strings.Builder
+		if err := WriteSummaryEvidence(&summary, f, d, nil); err != nil {
+			t.Fatal(err)
+		}
+		line := "Affected copies at or above it: " + want + ", unknown band included. Copies not counted for `api` (python).\n"
+		if !strings.Contains(summary.String(), line) {
+			t.Errorf("scope %s: summary.md lacks %q:\n%s", scope, line, summary.String())
+		}
+	}
+}

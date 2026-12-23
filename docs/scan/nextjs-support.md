@@ -207,12 +207,12 @@ no request. `review` marks a check that a person should confirm.
 
 ## Limits
 
-- Values given to a component through its props are followed into one imported component, not further.
-- State that changes in a React context, a Redux reducer or a Zustand store is not followed
-  (`react_shared_state_unresolved`).
-- Exports chosen at run time, parallel and intercepting routes, and wrappers around the Next.js
-  configuration are not followed completely.
-- Raw SQL with a table or column name that is not literal is not linked to stored values.
+- Values given to a component through its props are followed into one imported component, and shared state of React is not followed
+  ([following values](how-it-works/following-values.md#javascript-and-typescript)).
+- Raw SQL with a table or column name that is not literal is not linked to stored values
+  ([following values](how-it-works/following-values.md#javascript-and-typescript)).
+- Exports chosen at run time, parallel and intercepting routes, and wrappers around the Next.js configuration are not followed completely
+  ([entries](how-it-works/entries.md#limits-and-nuances)).
 - The advisory check NX-BP-03 reads the version of `next` only. It is not a check of your dependencies
   ([Dependency Audit](../audit/README.md)) and does not show that the weakness can be reached.
 

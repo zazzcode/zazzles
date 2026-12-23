@@ -11,6 +11,7 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
 // NeededEvidenceQuestionVersion versions the one-evidence-request question (W5).
@@ -63,7 +64,7 @@ func neededChoices(u analysis.CandidateUse) []map[string]string {
 	var out []map[string]string
 	for _, g := range append(append([]analysis.Gap{}, u.Completeness.Blockers...), u.Completeness.Coverage...) {
 		kind, ok := symbolGaps[g.Kind]
-		if !ok {
+		if !ok || lookedUp(u, g) {
 			continue
 		}
 		_, tail, found := strings.Cut(g.Detail, ": ")
@@ -145,8 +146,13 @@ func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRe
 }
 
 // resolve returns the one definition of symbol's final name in files of the
-// record's language, or false when there is none or more than one.
+// record's language, or false when there is none or more than one. A language that the
+// scanner knows and that has no pattern below resolves nothing: a definition of another
+// language must not answer for it.
 func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bool) {
+	if l, _ := lang.Detect("file" + language); l == lang.Go || l == lang.Java {
+		return analysis.Evidence{}, false
+	}
 	name := symbol[strings.LastIndex(symbol, ".")+1:]
 	name = strings.TrimPrefix(name, "$")
 	q := regexp.QuoteMeta(name)

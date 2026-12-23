@@ -18,19 +18,23 @@ func finderRawSQL(text string) bool {
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	applyHandlerPolicy(use, a)
+	applyUnreadCalls(use, a)
+	applyDestinationStart(use, a)
 	applyNamedOperation(use, a)
 	applyFunctionOrigin(use, a)
 }
 
-// applyHandlerPolicy judges the operation, and keeps the limits around its handler.
+// applyHandlerPolicy judges the operation, and keeps the limits of what was not read: around
+// its handler and in the helpers that it calls.
 func applyHandlerPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
-	limits := analysis.UnreadAround(use)
-	applyFamilyPolicy(judgeUnreadAround(use), a)
+	helpers := unreadHelpers(use)
+	limits := append(analysis.UnreadAround(use), helpers...)
+	applyFamilyPolicy(judgeUnread(judgeUnreadAround(use), helpers), a)
 	if len(limits) == 0 {
 		return
 	}
 	if a.FindingStatus == "protected_for_claim" {
-		// What runs before the handler was not read, so nothing is protected.
+		// What runs before the handler, or in a helper, was not read, so nothing is protected.
 		a.Protection, a.FindingStatus, a.Reason = "uncertain", "needs_evidence", limits[0].Detail
 	}
 	if a.FindingStatus == "needs_evidence" {
@@ -56,6 +60,21 @@ func judgeUnreadAround(use analysis.CandidateUse) analysis.CandidateUse {
 		c.Judged = append(slices.DeleteFunc(slices.Clone(c.Judged), analysis.AroundHandler), limits...)
 		use.Completeness = &c
 	}
+	return use
+}
+
+// judgeUnread leaves these blockers to the model, as judgeUnreadAround does. The record
+// itself is not changed.
+func judgeUnread(use analysis.CandidateUse, limits []analysis.Gap) analysis.CandidateUse {
+	if len(limits) == 0 {
+		return use
+	}
+	left := func(g analysis.Gap) bool { return slices.Contains(limits, g) }
+	use.Gaps = slices.DeleteFunc(slices.Clone(use.Gaps), left)
+	c := *use.Completeness
+	c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), left)
+	c.Judged = append(slices.Clone(c.Judged), limits...)
+	use.Completeness = &c
 	return use
 }
 

@@ -97,6 +97,9 @@ func (f *phpFlow) recordPHPRedirect(n, callee, node *sitter.Node, v phpValue, op
 	u.Redirect = &analysis.RedirectFacts{Operation: operation, ContractID: contract, DestinationOrigin: analysis.DestinationRequest, Paths: paths}
 	u.APIModel = analysispacks.RedirectContract(contract)
 	u.Context = append(u.Context, f.module.evidence("sink_binding", callee))
+	if e, ok := f.literalStart(node, operation == "header"); ok {
+		u.Context = append(u.Context, e)
+	}
 	c := &analysis.Completeness{ClaimKind: "redirect", Required: []string{"input_source", "sink_binding", "invoked_callable", "control_flow", "redirect_operand"}, Evidence: map[string][]analysis.Evidence{
 		"sink_binding":     {f.module.evidence("sink_binding", callee)},
 		"invoked_callable": {f.entryEvidence()},
@@ -127,15 +130,43 @@ func (f *phpFlow) headerPrefix(node *sitter.Node) string {
 	if prefix := phpConstantPrefix(f.module, node, 32); prefix != "" {
 		return prefix
 	}
+	prefix, _ := f.textBeforeValue(node, 32)
+	return prefix
+}
+
+// textBeforeValue is the fixed text of an operand before its first value, and whether a value
+// follows it. It stops collecting after limit bytes.
+func (f *phpFlow) textBeforeValue(node *sitter.Node, limit int) (string, bool) {
 	pieces, _ := f.sqlTextRootRead(f.module, node, node.StartByte())
 	prefix := ""
 	for _, p := range pieces {
-		if p.Hole || len(prefix) >= 32 {
+		if p.Hole {
+			return prefix, true
+		}
+		if len(prefix) >= limit {
 			break
 		}
 		prefix += p.Text
 	}
-	return prefix
+	return prefix, false
+}
+
+// literalStart records the fixed text that the operand writes at the start of the
+// destination, before a value. In a header it is the text after the name of the header.
+func (f *phpFlow) literalStart(node *sitter.Node, header bool) (analysis.Evidence, bool) {
+	prefix, value := f.textBeforeValue(node, 1<<10)
+	operand, from := f.module.evidence("redirect_operand", node), 0
+	if !value {
+		return analysis.Evidence{}, false
+	}
+	if header {
+		name, rest, found := strings.Cut(prefix, ":")
+		if !found || !strings.EqualFold(strings.TrimSpace(name), "location") {
+			return analysis.Evidence{}, false
+		}
+		prefix, from = strings.TrimLeft(rest, " "), strings.Index(operand.Text, ":")+1
+	}
+	return analysispacks.LiteralStartEvidence(operand, from, prefix)
 }
 
 // phpConstantPrefix collects the leading literal text of a concatenation or

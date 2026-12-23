@@ -199,6 +199,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	for _, item := range guidelines.ForPaths(keys) {
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: item.ID, Version: item.Version, Languages: item.Languages})
 	}
+	s.readUnreadCalls(out)
 	// Last, while the trees are open: no step above adds a use.
 	if err := s.attachFunctions(out, 0); err != nil {
 		return nil, err

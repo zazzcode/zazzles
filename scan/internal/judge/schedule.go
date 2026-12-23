@@ -83,6 +83,7 @@ func (c *Client) AssessScheduled(ctx context.Context, report *analysis.AnalysisR
 	sort.SliceStable(order, func(i, j int) bool {
 		return securitySinkPriority(report.Uses[order[i]]) < securitySinkPriority(report.Uses[order[j]])
 	})
+	attachUnreadHelpers(ctx, report, opts)
 	groups, early, stops := c.plan(ctx, report, order, opts)
 	results := c.waves(ctx, groups, stops, opts.Limit, n)
 	failed := c.finalize(ctx, report, order, opts, groups, early, results, stops)

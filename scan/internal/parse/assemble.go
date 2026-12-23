@@ -2,6 +2,7 @@ package parse
 
 import (
 	"fmt"
+	"maps"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -39,6 +40,11 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		out.Uses = append(out.Uses, more.Uses...)
 		out.Gaps = append(out.Gaps, more.Gaps...)
 		out.Files = append(out.Files, more.Files...)
+		if out.UnreadCalls == nil {
+			out.UnreadCalls = more.UnreadCalls
+		} else {
+			maps.Copy(out.UnreadCalls, more.UnreadCalls) // the files of the languages differ
+		}
 		if len(more.Entries) > 0 {
 			out.Limitations = append(out.Limitations, more.Limitations...)
 			out.AnalysisGuidelines = append(out.AnalysisGuidelines, more.AnalysisGuidelines...)

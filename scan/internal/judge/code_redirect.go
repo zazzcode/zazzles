@@ -3,6 +3,7 @@ package judge
 import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"slices"
 	"strconv"
 )
 
@@ -78,6 +79,19 @@ func applyInterpreterPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 			add("evidence_missing", role)
 		}
 	}
+	blockers, followed := c.Blockers, false
+	if family == "redirect" && startNeedsFlow(use) {
+		// A flow gap that a verified chain resolves leaves the value raw, as in the path family.
+		remaining, discharged := dischargeFlowGaps(a, blockers)
+		if blockers = remaining; len(discharged) > 0 {
+			paths = slices.Clone(paths)
+			for i, p := range paths {
+				if p.Protection == "unknown" && len(p.Controls) == 0 && followedByModel(use, p.Dependency, remaining, discharged) {
+					paths[i].Protection, followed = "raw", true
+				}
+			}
+		}
+	}
 	raw, unknown, guarded := false, false, true
 	for _, p := range paths {
 		if p.Dependency < 0 || p.Dependency >= len(use.Dependencies) || use.Dependencies[p.Dependency].SinkSlot != p.Operand {
@@ -96,7 +110,7 @@ func applyInterpreterPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		}
 	}
 	pathBlockers := []analysis.Gap{}
-	for _, g := range c.Blockers {
+	for _, g := range blockers {
 		touches := false
 		for _, d := range use.Dependencies {
 			touches = touches || gapTouchesCommandDependency(g, d)
@@ -119,6 +133,29 @@ func applyInterpreterPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		// operand) never makes a same-site or parsed-origin answer effective.
 		if (restriction == "same_site_relative" || restriction == "parsed_origin_check") && hasModelFact(c, "redirect_predicate_bypass") {
 			effective = false
+		}
+	}
+	if family == "redirect" && (restriction == "same_site_relative" || restriction == "none" && control == "none") && senderChoosesStart(a) && slashBeforeValue(use) && len(pathBlockers) == 0 &&
+		!slices.ContainsFunc(paths, func(p analysis.CommandPath) bool { return p.Protection != "raw" || len(p.Controls) > 0 }) {
+		// The answer names a restriction, or says that the request controls nothing, and the
+		// scanner recorded a raw value and no control on any path. What
+		// is left is the slash that the code writes before the value, and the scanner computed
+		// that this keeps nothing on the site. With the answer that the sender chooses the start,
+		// the destination has no restriction.
+		restriction, effective = "none", false
+		if control == "none" {
+			control = "path_only"
+		}
+	}
+	if followed && senderChoosesStart(a) {
+		// The family can answer unknown because of the span that the scanner did not follow. The
+		// two questions about it settle the claim: the value passes the span without a check
+		// that limits it, and the sender chooses the start of the destination.
+		if control == "unknown" {
+			control = "path_only"
+		}
+		if restriction == "unknown" {
+			restriction = "none"
 		}
 	}
 	// Transform protection requires a constraint on the complete operand, not

@@ -147,6 +147,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Applying Audit's plan rows: commands, sets, `none` rows, rows with no command, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Advisories that Audit's sources do not have yet, at the baseline, for each target and on the final head | [Publishers' advisories](references/publisher-advisories.md) |
+| A package or line that Audit does not audit, or a package from a Git branch | [Look it up](references/dependencies.md#look-up-a-package-that-audit-does-not-check), [pin it](references/dependencies.md#pin-a-package-from-git-to-a-commit) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
 | Library substitution, removal that needs code changes, or move to a platform API | [Replacement strategy](references/substitution.md) |

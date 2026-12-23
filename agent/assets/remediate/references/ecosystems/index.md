@@ -14,5 +14,8 @@ manager.
 | `composer.lock` | [Composer](composer.md) | PHP | Supervised trials only |
 | `symfony.lock` | [Symfony](symfony.md), with Composer | PHP | Supervised trials only |
 
+[Supervised trials only](supervised-trials.md) means: do the work and open the drafts
+as usual, but the result cannot be signed.
+
 No card for the project's manager means that its dependency work is on hold.
 Report that. Never borrow another manager's commands.

@@ -77,7 +77,8 @@ For dependency-only and combined work, check runtime support before package
 selection or resolution, including when Audit reports zero package findings.
 Use the [runtime lifecycle card](references/runtimes.md) to start from
 `audit query runtime` and Audit's runtime layer, verify target pins and make a
-required end-of-life upgrade the first implementation layer. Use the Audit target by
+required end-of-life upgrade the first implementation layer. Only
+[working tests](references/tests.md) come before it. Use the Audit target by
 default and use the fallback only for a recorded reason.
 Capture and read Audit recommendation evidence where supported and authorized.
 Use the [recommendation evidence card](references/recommendations.md) to check
@@ -111,6 +112,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Situation | Open only the relevant card |
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
+| Before the first upgrade: check, repair or add the tests | [Working tests first](references/tests.md) |
 | Applying Audit's plan rows: commands, sets, `none` rows, rows with no command, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |

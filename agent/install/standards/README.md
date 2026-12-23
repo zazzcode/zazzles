@@ -16,9 +16,12 @@ application.
   [logging of sensitive data](sensitive-data-logging.md),
   [input validation](input-validation.md),
   [database query binding](query-binding.md),
-  [document database queries](document-queries.md) and
-  [text output](text-output.md). Replace their general advice with the
-  project's own choices.
+  [document database queries](document-queries.md),
+  [text output](text-output.md) and
+  [writing tests](writing-tests.md), with one more file each for
+  [JavaScript and TypeScript](writing-tests-javascript.md),
+  [Python](writing-tests-python.md) and [PHP](writing-tests-php.md). Replace
+  their general advice with the project's own choices.
 - **Routing.** [index.yaml](index.yaml) says which file applies to which
   paths and tasks. An agent reads the files whose paths or tasks match its
   change. A file the index does not list is not used, except

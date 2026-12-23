@@ -1,0 +1,54 @@
+# Make the tests work before the first upgrade
+
+Do this before the first dependency or runtime change. "All tests pass" proves
+something only when the tests run and cover the code that the upgrade touches.
+Write tests as `.zazzles/standards/writing-tests.md` and its file for the
+language say, where the project has them.
+
+## Check what is there
+
+On the unchanged project, record:
+
+- which test suites exist, the command that runs each, and how many tests ran;
+- whether a wrong expected value makes the command fail
+  ([check the test runner](strategy.md#check-the-test-runner-before-comparing-upgrades));
+- whether the hosted checks start and run the same suites.
+
+A command that succeeds with zero tests counts as no tests.
+
+## Upgrade the test tool if needed
+
+Upgrade the test tool first when it does not install or run on the runtime
+version that the plan moves to.
+
+- Change no application code in this step.
+- Run the old and the new tool against the same unchanged application. Compare
+  the number of tests and each result. Explain every test that was dropped,
+  skipped or reworded.
+- Break the application once on purpose, in a throwaway copy. The new suite
+  must fail.
+- If the new tool cannot run on the old runtime, upgrade the tool and the
+  runtime in the same draft.
+
+## Add the missing tests
+
+Write and run them on the old version, before any upgrade. Cover only the code
+that uses a package that will change:
+
+- the application starts, and sign-in works if there is one;
+- the main page or request of each such place gives its normal result;
+- a request that must be refused is refused;
+- missing, empty and wrong-typed input is handled.
+
+Record what the application does today, not what it should do. Mark a test that
+shows a flaw, and turn it around in the draft that fixes the flaw.
+
+## Deliver the tests
+
+- A few files: a commit of their own before the upgrade, in the first upgrade's
+  draft.
+- More than that: the first draft, which can be merged alone. Base the runtime
+  layer and the independent units on it.
+- Every later draft must be able to run these tests, also in the hosted checks.
+- Report how tests are written and run, so the team can put the answer in
+  `.zazzles/standards/project-preferences.md`.

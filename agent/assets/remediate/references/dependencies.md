@@ -11,9 +11,11 @@
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. For confirmed end of life, make the runtime upgrade the first implementation layer
-   for affected work. Use the Audit target by default and the fallback only for a recorded reason. Follow `runtime_layer.state`: put the `runtime` layer first for
-   `required` or `floor_only`, and measure the release first for `unverified`. Stack
+2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
+   life, make the runtime upgrade the first implementation layer for affected work. Use
+   the Audit target by default and the fallback only for a recorded reason. Follow
+   `runtime_layer.state`: put the `runtime` layer first for `required` or
+   `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
    `independent` actions on the base revision. After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.

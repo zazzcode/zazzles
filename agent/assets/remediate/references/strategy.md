@@ -1,6 +1,7 @@
 # Choose a dependency upgrade
 
-[Check the runtime first](runtimes.md). Preserve the original baseline.
+[Check the runtime first](runtimes.md) and make the [tests work](tests.md)
+before the first change. Preserve the original baseline.
 If the runtime is end of life, use the Audit target by default and the fallback
 only for a recorded reason. Verify the selected line before comparing package
 strategies that depend on it. Trial `independent`

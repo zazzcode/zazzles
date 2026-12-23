@@ -6,7 +6,10 @@ plan, raw inputs, original logs and run records private.
 1. **Inspect tests before editing the implementation.** Map case IDs to
    callers, success and rejection paths, ordinary use and unaffected controls.
    Keep adequate tests. Add missing coverage or revise obsolete expectations
-   first. Explain changed behavior to the owner and preserve required approvals.
+   first, as the indexed standard for tests says (starter
+   `.zazzles/standards/writing-tests.md`). Before dependency work, make the
+   [tests work](tests.md). Explain changed behavior to the owner and preserve
+   required approvals.
    Before you change a version or a behavior, search the whole repository for
    the old version number, the package name and the behavior: code, comments,
    page text, tests, documents, CI and other manifests. Sort what you find:

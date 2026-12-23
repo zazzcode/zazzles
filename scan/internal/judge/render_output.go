@@ -41,10 +41,16 @@ func asksRenderOutput(u analysis.CandidateUse) bool {
 	}
 	// The question is about the output. Where it is not known that a request value arrives, or
 	// that the response is a page, or where a limit cut the setup of the page, an answer about the output would settle nothing.
-	if u.XSS.ContentType == "" || u.XSS.ContentType == "unknown" || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
+	// Of a page call, the question about the operation settles whether the response is the page.
+	if (u.XSS.ContentType == "" || u.XSS.ContentType == "unknown") && !pageCall(u) || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
 		return false
 	}
 	return u.Sink.Kind != analysis.TemplateRender || slices.ContainsFunc(u.Context, isTemplateSource)
+}
+
+// pageCall reports a record of a call that names a page of the project (parse/page_calls.go).
+func pageCall(u analysis.CandidateUse) bool {
+	return u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract
 }
 
 func isTemplateSource(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }

@@ -40,6 +40,7 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 			done[pythonDefinition{r.dispatch.module, r.dispatch.fn}.key()] = true
 		}
 	}
+	s.handlers = done
 	pick := newRecordPicker(out)
 	read := map[string]bool{}
 	left := 0

@@ -1,0 +1,113 @@
+# A call that names a page is recorded, and the decision model says whether it renders
+
+Held-back findings · between step 2 and step 3 · contract 2026-12-23 · [issue 291](https://github.com/zazzcode/zazzles/issues/291).
+The project owner is the deliverable owner and approved the design on 2026-12-23. One draft pull request to `stage`. Human merge only.
+
+## 0. Capability
+
+### Why we need this
+
+The scanner records a page output only where it knows the call that renders. On the second test set of
+[step 2](unread-page-output.md#4-results), 15 of 23 weak places had no record at all, because the call was one that no reader knows:
+
+```js
+await page(ctx, 'lessons/list.mst', { instrument: ctx.query.instrument })   // a function of the project gets the page
+```
+
+```python
+@shown(route_name='slot', renderer='templates/slot.pt')                     # a decorator names the page
+def slot(request):
+    return {'remarks': request.GET.get('remarks', '')}
+```
+
+```php
+$page->assign('cake', $_GET['cake']); $page->display('cake.tpl');           // set first, displayed later
+```
+
+A list of the render calls of every framework would never end. All of these name a page file of the project, and that needs no list.
+
+### What changes
+
+1. **A page call is recorded.** A call, or a decorator of the handler, that names exactly one page file of the project and hands request values to it gives an
+   XSS record with the source of the page.
+2. **The model says what the call is.** One more entry of the existing question for operations known by name (`resolve_named_operation`) asks whether the code really
+   renders that page. The existing question `resolve_render_output` asks what the page does with the value.
+3. **It is Confirmed only on a clearly unsafe answer, and never Protected.**
+4. **Every record of before stays**, with the same status or more evidence.
+
+### Not in this step
+
+Stored values (step 3). Finding the template folder from the names in the other render calls. A page that a class setting names, a value that is set as a property
+(`$view->q = $q`) or in another function, a plain PHP `include` of a page. Forms of a page that the scanner's own page reader does not read.
+
+## 1. Rules
+
+1. **One rule for every language.** What can name a page, which file it names and whether the page uses a name live in `scan/internal/parse/page_calls.go`. The
+   contract `named-page-call-v1` and its question live in `scan/internal/analysispacks`. None of them names a language, a framework or an engine.
+2. **What names a page.** A fixed text that is a relative path of words. `pkg:a/b.pt` counts without its package, and `a.b` also as `a/b`. A text with a slash at the
+   start or with a scheme is an address and names none. The text is an argument of the call, or else a value in its options (`show({ page: 'list', q })`).
+3. **One page or none.** Exactly one file of the application may have the name, by rule 4 of [step 2](unread-page-output.md#1-rules), with all its extensions (`songs/show` is
+   `songs/show.blade.php`). The file needs markup or a template tag outside of code. The calling file is never its own page. Two texts of one call that each name a page give none.
+4. **Which values count.** A value whose name no shown part of the page uses gives no record, and the request object handed over as it is, is no value. These count, under
+   the name that the page gets where that is known:
+   - the arguments of the call;
+   - what was set earlier on the same object: `view.set('q', q); view.show('list')`;
+   - what is handed later to the object that the naming call made: `view('list')->with('q', $q)`, `t = load('list.pt'); t.fill(q=q)`. An object that two calls can have made has no page;
+   - what the handler returns, when a decorator or an attribute of it has the name.
+5. **No second record.** A value that another record of the same call, or of an output of the same page, already has is left out. Two values are the same when they start at
+   the same source and the same field of it: two fields of one request object are two values. When the handler returns the result of the page call and the return has a
+   record already, that record stands. A call that the reader records as another operation, such as a database query, is no page call.
+6. **What the request shows.** The page with its parts, the settings and helpers that the page uses, the import or the project code of what is called, and the code that names the
+   page where that is other code (`page_named_by`). When a limit left out settings or helpers, the record says so and is not sent.
+7. **Functions of the language and of its standard library are no page calls.** What they do is fixed.
+8. **A render that a reader knows** keeps its own contract. Only request values that no output it read writes are recorded, and not the result of a query: that is step 3.
+9. **The content type of a page call is `unknown`**, because only the question establishes that the response is a page. The gate accepts `unknown` for this contract and for no other.
+10. **Status.** The rules of step 2 decide after `renders_page`. `not_this_operation` at the existing floor gives Not applicable. Everything else is Review.
+11. **Requests of other records keep their bytes.**
+12. **A function without a known route** is read when it holds a page call, as it is for other operations. A function that stands in the handler of a known route is not: the
+    route reads it too, and what a package gives such a function, as the rows of a query, is no request value.
+13. **The run record stays whole.** The names of the files come from the walk that every scan records, so the search for pages adds no limit to the run manifest.
+
+### What a reader of Java or Go has to do
+
+1. Give `parse.PageTemplates.Called` the fixed texts of a call, of an annotation, or of a `return` that names the view.
+2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
+3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
+   `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The question, the gate and the policy need no change.
+4. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`, and keep values that are set first in `parse.PageSets`.
+5. List the language in the XSS family (`analysispacks/families.go`) with its guidance. Every record of a new language needs that, not only this one.
+
+## 2. Goals, fixed before the measurement
+
+At least 60 % of the weak places Confirmed, at most 10 % of the safe places Confirmed, none Protected that is weak. The closed set
+`pagecalls-unseen-20261223` (24 weak and 32 safe places in ten applications, by an author who did not see the scanner) is measured once, when the build is final. A place
+without a record counts as missed. Places are counted as in [step 2](unread-page-output.md#2-goals-fixed-before-the-first-measurement-of-a-test-set). Reported beside it, without a goal: weak places that
+`not_this_operation` closed. The build of `stage` before this change is measured on the same set.
+
+**Pass rule of the open sets**, fixed before the first paid request. The two sets of step 2, each with 23 weak and 29 safe places, are known to the author of the build, so they
+only show that nothing broke. Each set by itself: at least 14 weak places Confirmed, at most 2 safe places Confirmed, no weak place Protected.
+
+**Paid requests**, all with `gemini-decision-1`, one scan at a time. The number is what a free run of the same build says it will send:
+
+| Run | Requests |
+| --- | --- |
+| First open set (`template-first-app`), once | 28 |
+| Second open set (`template-second-app`), once | 25 |
+| Closed set, the final build once and the build before this change once | counted by a free run when the build is final, and added here before the paid run |
+
+An open set is judged again only when a review changes its records or its requests; every such run is added to the count in the results.
+
+## 3. Acceptance
+
+| # | Proof |
+| --- | --- |
+| 1 | What names a page, one page or none, and the use of a name (`parse/page_calls_test.go`) |
+| 2 | Each form in each reader, on at least three packages, one of them made up; no second record (`page_calls_test.go` of `langjs`, `langpy`, `langphp`) |
+| 3 | Both questions in one request, each answer and its status, replay, and hand-built records with files of Java and Go (`judge/page_call_test.go`) |
+| 4 | The sample applications lose no record, and the requests of all other records keep their bytes (free comparison) |
+| 5 | A saved report with the new contract is read by both readers |
+| 6 | Each condition is removed once and a test fails |
+
+## 4. Results
+
+Filled in when the build is measured.

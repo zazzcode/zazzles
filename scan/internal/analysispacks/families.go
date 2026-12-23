@@ -78,7 +78,7 @@ func (f Family) rootIDs() []string {
 		ids = append(ids, entry)
 	}
 	if f.Name == "xss" {
-		ids = append(ids, "render.html-output-v1", "render.browser-output-v1", "render.python-html-output-v1", "render.php-html-output-v1", "render."+NamedHTMLContract, "context.xss", "protection.xss", "browser.xss", "storage.xss", "response.xss")
+		ids = append(ids, "render.html-output-v1", "render.browser-output-v1", "render.python-html-output-v1", "render.php-html-output-v1", "render."+NamedHTMLContract, "render."+PageCallContract, "context.xss", "protection.xss", "browser.xss", "storage.xss", "response.xss")
 	}
 	if f.RequiresAPI || f.Name == "pollution" || f.Name == accountFamilyName {
 		for _, id := range contractIDs(&f) {

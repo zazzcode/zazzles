@@ -1,0 +1,217 @@
+package langphp
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+func pageShown(u analysis.CandidateUse, kind string) string {
+	var out []string
+	for _, e := range u.Context {
+		if e.Kind == kind {
+			out = append(out, e.Span.File+" "+e.Text)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+// pageCallTexts are the page calls of a project: the code, the page, and the code that names it.
+func pageCallTexts(t *testing.T, files map[string]string) (out []string, uses []analysis.CandidateUse) {
+	t.Helper()
+	for _, u := range phpAnalyze(t, phpFixture(t, files), "").Uses {
+		if u.APIModel == nil || u.APIModel.ID != analysispacks.PageCallContract {
+			continue
+		}
+		page, _, _ := strings.Cut(pageShown(u, analysis.TemplateSource), " ")
+		out = append(out, strings.TrimSpace(u.Sink.Text+" | "+page+" | "+pageShown(u, parse.PageCallKind)))
+		uses = append(uses, u)
+	}
+	return out, uses
+}
+
+// TestPageCallForms: each form gives one record, whatever the package is called.
+func TestPageCallForms(t *testing.T) {
+	for name, tt := range map[string]struct{ body, want string }{
+		"a function":                {"shown('list', ['q' => $_GET['q']]);", "shown('list', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a method":                  {"$p = new Pages(); $p->fill('list.tpl', ['q' => $_GET['q']]);", "$p->fill('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a static method":           {"Pages::fill('list', ['q' => $_GET['q']]);", "Pages::fill('list', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"values in a variable":      {"$d = ['q' => $_GET['q']]; shown('list', $d);", "shown('list', $d) | web/list.tpl |"},
+		"compact":                   {"$q = $_GET['q']; $o = $_GET['o']; shown('list', compact('q', 'o'));", "shown('list', compact('q', 'o')) | web/list.tpl |"},
+		"a value alone":             {"shown('list', $_GET['q']);", "shown('list', $_GET['q']) | web/list.tpl |"},
+		"a page in the options":     {"shown(['page' => 'list', 'q' => $_GET['q']]);", "shown(['page' => 'list', 'q' => $_GET['q']]) | web/list.tpl |"},
+		"values set first":          {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('n', 1); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"an array set first":        {"$p = new Pages(); $p->put(['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"set in a branch":           {"$p = new Pages(); if ($_GET['a']) { $p->put('q', $_GET['q']); } $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"the page named first":      {"$p = shown('list'); $p->with(['q' => $_GET['q']]);", "$p->with(['q' => $_GET['q']]) | web/list.tpl | s.php shown('list')"},
+		"a chain":                   {"shown('list')->with('n', 1)->with('q', $_GET['q']);", "shown('list')->with('n', 1)->with('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
+		"two pages for one object":  {"$p = shown('list'); $p = shown('mail'); $p->with(['q' => $_GET['q']]);", ""},
+		"set after the page":        {"$p = new Pages(); $p->end('list.tpl'); $p->put('q', $_GET['q']);", ""},
+		"set on another object":     {"$p = new Pages(); $o = new Pages(); $o->put('q', $_GET['q']); $p->end('list.tpl');", ""},
+		"a name the page never has": {"shown('list', ['other' => $_GET['q']]);", ""},
+		"no request value":          {"shown('list', ['q' => 'fixed']);", ""},
+		"an address":                {"shown('/list', ['q' => $_GET['q']]);", ""},
+		"no page of the name":       {"shown('missing', ['q' => $_GET['q']]);", ""},
+		"a function of PHP":         {"strpos($_GET['q'], 'list'); str_replace('list', '', $_GET['q']);", ""},
+	} {
+		for _, pkg := range []string{"Smarty", "Illuminate\\Support", "Made\\Up"} {
+			t.Run(name+"/"+pkg, func(t *testing.T) {
+				got, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>", "web/mail.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse " + pkg + "\\Pages;\nuse function " + pkg + "\\shown;\n" + tt.body + "\n"})
+				if strings.Join(got, "\n") != tt.want {
+					t.Fatalf("%q, want %q", got, tt.want)
+				}
+				if len(uses) == 0 {
+					return
+				}
+				u := uses[0]
+				if x := u.XSS; u.Sink.Kind != analysis.TemplateRender || x.ContentType != "unknown" || x.Protection != "unknown" || x.OutputContext != "unknown" {
+					t.Errorf("%s %+v", u.Sink.Kind, x)
+				}
+				for _, d := range u.Dependencies {
+					if !strings.Contains(d.Source.Text, "'q'") {
+						t.Errorf("a value under a name that the page never has: %s", d.Source.Text)
+					}
+				}
+				if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }) {
+					t.Error("the record does not say that the operation is known by its name")
+				}
+				if !strings.Contains(pageShown(u, "package_import"), pkg) {
+					t.Error("the import is not shown")
+				}
+			})
+		}
+	}
+}
+
+// TestPageCallThatHandsOn: a function of the project that hands the name and the value on to another
+// call has the record of that call, and the value gets no second one.
+func TestPageCallThatHandsOn(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse function Made\\Up\\shown;\nfunction page($name, $q) { shown('list', ['q' => $q]); }\npage('list', $_GET['q']);\n"})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "shown(") {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallOfOtherValues: a call that the reader records as another operation is no page call. A
+// value from the database and the request as a whole are no request values of the page.
+func TestPageCallOfOtherValues(t *testing.T) {
+	for name, code := range map[string]string{
+		"another operation": "$db = new PDO('x'); $db->query('SELECT ' . $_GET['q'], 'list');",
+		"a stored value":    "$c = mysqli_connect('h', 'u', 'p', 'd'); $row = mysqli_fetch_assoc(mysqli_query($c, 'SELECT q FROM songs')); shown('list', ['q' => $row['q']]);",
+		"the request":       "function run($request) { shown('list', $request); }",
+	} {
+		got, _ := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse function Made\\Up\\shown;\n" + code + "\n"})
+		if len(got) > 0 {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
+// TestPageCallByAttribute: an attribute names the page, and the handler returns the values.
+func TestPageCallByAttribute(t *testing.T) {
+	for _, pkg := range []string{"Symfony\\Bridge\\Twig\\Attribute", "Tempest\\View", "Made\\Up"} {
+		got, uses := pageCallTexts(t, map[string]string{"web/list.html.twig": "<p>{{ q|raw }}</p>",
+			"src/S.php": "<?php\nnamespace App;\nuse " + pkg + "\\Shown;\nclass S {\n  #[Shown('list.html.twig')]\n  public function s($request) { return ['q' => $request->query->get('q'), 'n' => 1]; }\n  public function d($request) { return ['q' => $request->query->get('q')]; }\n}\n"})
+		if len(got) != 1 || !strings.HasPrefix(got[0], "['q' => $request->query->get('q'), 'n' => 1] | web/list.html.twig | src/S.php Shown(") || !strings.Contains(pageShown(uses[0], "package_import"), pkg) {
+			t.Errorf("%s: %q", pkg, got)
+		}
+	}
+}
+
+// TestPageCallInACallbackOfAHandler: the callback of a query stands in the handler, and its rows are
+// no request value.
+func TestPageCallInACallbackOfAHandler(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$rows}</p>",
+		"routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\nuse function Made\\Up\\shown;\nRoute::get('/s', function () { $db = new Made\\Up\\Db(); $db->each(function ($rows) { shown('list', ['rows' => $rows]); }); });\n",
+	})
+	if len(got) > 0 {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallEvidence: the function of the project that gets the name, the setting that switches
+// escaping off, the filter that the page uses and the type of the object are in the record.
+func TestPageCallEvidence(t *testing.T) {
+	got, uses := pageCallTexts(t, map[string]string{"web/list.phtml": "<?php echo mark($q) ?><p>",
+		"lib.php": "<?php\nfunction page($name, $data) { extract($data); include __DIR__ . \"/web/$name.phtml\"; }\nfunction mark($v) { return '<b>' . $v . '</b>'; }\nfunction other($v) { return $v; }\n",
+		"s.php":   "<?php\nrequire 'lib.php';\npage('list', ['q' => $_GET['q']]);\n"})
+	if len(got) != 1 {
+		t.Fatalf("%q", got)
+	}
+	if code := pageShown(uses[0], "helper_definition"); !strings.Contains(code, "extract($data)") || !strings.Contains(code, "function mark") || strings.Contains(code, "function other") {
+		t.Errorf("helpers: %s", code)
+	}
+	got, uses = pageCallTexts(t, map[string]string{"web/list.html": "<p>{{ q|loud }}</p>",
+		"setup.php":       "<?php\n$e = new Made\\Up\\Engine($loader, ['autoescape' => false]);\n$e->addFilter(new Made\\Up\\Filter('loud', fn ($v) => '<b>' . $v . '</b>'));\n$e->addFilter(new Made\\Up\\Filter('quiet', fn ($v) => $v));\n",
+		"tests/setup.php": "<?php\n$e = new Made\\Up\\Engine($loader, ['autoescape' => 'html']);\n",
+		"src/S.php":       "<?php\nnamespace App;\nuse Made\\Up\\Engine;\nclass S {\n  public function __construct(private Engine $pages) {}\n  public function s($request) { return $this->pages->fill('list.html', ['q' => $request->query->get('q')]); }\n}\n"})
+	if len(got) != 1 {
+		t.Fatalf("%q", got)
+	}
+	if s := pageShown(uses[0], analysis.TemplateSetting); !strings.Contains(s, "'autoescape' => false") || strings.Contains(s, "tests/") {
+		t.Errorf("settings: %s", s)
+	}
+	if s := pageShown(uses[0], "helper_definition"); !strings.Contains(s, "'loud'") || strings.Contains(s, "'quiet'") {
+		t.Errorf("filters: %s", s)
+	}
+	if s := pageShown(uses[0], "package_import"); !strings.Contains(s, "Made\\Up\\Engine") {
+		t.Errorf("import: %s", s)
+	}
+}
+
+// TestPageCallSetupLimits: a helper with two definitions is not shown, and a record says when a
+// limit left out settings or helpers, because the answer could depend on them.
+func TestPageCallSetupLimits(t *testing.T) {
+	var settings, helpers, names strings.Builder
+	for i := range maxPageHelpers + 1 {
+		fmt.Fprintf(&settings, "$e%d = new Made\\Up\\Engine(['autoescape' => false]);\n", i)
+		fmt.Fprintf(&helpers, "function mark%d($v) { return $v; }\n", i)
+		fmt.Fprintf(&names, "<?= mark%d($q) ?>", i)
+	}
+	for name, tt := range map[string]struct {
+		page, code string
+		cut        bool
+		want       int // helpers shown
+	}{
+		"all is shown":    {"<p><?= mark0($q) ?></p>", "<?php\nfunction mark0($v) { return $v; }\n", false, 1},
+		"two definitions": {"<p><?= mark0($q) ?></p>", "<?php\nfunction mark0($v) { return $v; }\nif (1) { function mark0($v) { return ''; } }\n", false, 0},
+		"many settings":   {"<p><?= $q ?></p>", "<?php\n" + settings.String(), true, 0},
+		"many helpers":    {"<p>" + names.String() + "</p>", "<?php\n" + helpers.String(), true, maxPageHelpers},
+	} {
+		got, uses := pageCallTexts(t, map[string]string{"web/list.phtml": tt.page, "lib.php": tt.code, "s.php": "<?php\nuse function Made\\Up\\shown;\nshown('list', ['q' => $_GET['q']]);\n"})
+		if len(got) != 1 {
+			t.Errorf("%s: %q", name, got)
+			continue
+		}
+		if cut := slices.ContainsFunc(uses[0].Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }); cut != tt.cut || strings.Count(pageShown(uses[0], "helper_definition"), "function mark") != tt.want {
+			t.Errorf("%s: cut %v, helpers %s", name, cut, pageShown(uses[0], "helper_definition"))
+		}
+	}
+}
+
+// TestPageCallOfAKnownRender: a render that the reader knows gets a record for a request value that
+// no read output writes, and none for the result of a call or for what the database gives.
+func TestPageCallOfAKnownRender(t *testing.T) {
+	for values, want := range map[string]int{"'q' => $request->query->get('q')": 1, "'q' => $songs->find($request->query->get('q'))": 0, "'q' => $row['name']": 0, "'q' => 'fixed'": 0} {
+		r := phpAnalyze(t, phpFixture(t, map[string]string{
+			"composer.json":            `{"require":{"symfony/framework-bundle":"^7.0","symfony/twig-bundle":"^7.0"},"autoload":{"psr-4":{"App\\\\":"src/"}}}`,
+			"templates/list.html.twig": "<p>{% include 'part.html.twig' with {t: q} only %}</p>", "templates/part.html.twig": "<b>static</b>",
+			"src/Controller/S.php": "<?php\nnamespace App\\Controller;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\HttpFoundation\\{Request, Response};\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nclass S extends AbstractController {\n  #[Route('/s')]\n  public function s(Request $request, \\PDO $db, \\Made\\Up\\Songs $songs): Response { $st = $db->query('SELECT name FROM song'); $row = $st->fetch(); return $this->render('list.html.twig', [" + values + "]); }\n}\n"}), "")
+		n := 0
+		for _, u := range r.Uses {
+			if u.Sink.Kind == analysis.TemplateRender {
+				if n++; u.APIModel.ID != "twig-html-output-v1" || u.XSS.ContentType != "text/html" {
+					t.Errorf("%s: a known render is asked as an unknown one", values)
+				}
+			}
+		}
+		if n != want {
+			t.Errorf("%s: %d records, want %d: %+v", values, n, want, r.Gaps)
+		}
+	}
+}

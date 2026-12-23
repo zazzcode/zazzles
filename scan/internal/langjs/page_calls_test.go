@@ -1,0 +1,233 @@
+package langjs
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// pageCallTexts are the page calls of a project: the code, the page, and the code that names it.
+func pageCallTexts(t *testing.T, files map[string]string) (out []string, uses []analysis.CandidateUse) {
+	t.Helper()
+	for _, u := range pageUses(t, files) {
+		if u.APIModel == nil || u.APIModel.ID != analysispacks.PageCallContract {
+			continue
+		}
+		page := ""
+		for _, e := range u.Context {
+			if e.Kind == analysis.TemplateSource && page == "" {
+				page = e.Span.File
+			}
+		}
+		out = append(out, strings.TrimSpace(u.Sink.Text+" | "+page+" | "+strings.TrimSpace(shown(u, parse.PageCallKind))))
+		uses = append(uses, u)
+	}
+	return out, uses
+}
+
+// pageSources are the request values of a record.
+func pageSources(u analysis.CandidateUse) string {
+	var out []string
+	for _, d := range u.Dependencies {
+		out = append(out, d.Source.Text)
+	}
+	slices.Sort(out)
+	return strings.Join(slices.Compact(out), " ")
+}
+
+func pageApp(body string) string {
+	return "const express=require('express');const show=require('PACKAGE');const app=express();\napp.get('/s',async (req,res)=>{ " + body + " });app.listen(1);"
+}
+
+// TestPageCallForms: each form gives one record, whatever the package is called.
+func TestPageCallForms(t *testing.T) {
+	for name, tt := range map[string]struct{ body, want, sources string }{
+		"a call":                    {"res.send(await show('list', { q: req.query.q }))", "show('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a method":                  {"show.fill('list.mst', { 'q': req.query.q })", "show.fill('list.mst', { 'q': req.query.q }) | web/list.mst |", "req.query.q"},
+		"values in a variable":      {"const data = { q: req.query.q }; show(res, 'list', data)", "show(res, 'list', data) | web/list.mst |", "req.query.q"},
+		"a value alone":             {"show('list', req.query)", "show('list', req.query) | web/list.mst |", "req.query"},
+		"a spread object":           {"show('list', { ...req.query, n: 1 })", "show('list', { ...req.query, n: 1 }) | web/list.mst |", "req.query"},
+		"a computed key":            {"show('list', { [k]: req.query.q })", "show('list', { [k]: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a page in the options":     {"show({ page: 'list', q: req.query.q })", "show({ page: 'list', q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"values set first":          {"const p = show.open(); p.set('q', req.query.q); p.set('n', 1); res.send(p.end('list'))", "p.end('list') | web/list.mst |", "req.query.q"},
+		"an object set first":       {"const p = show.open(); p.set({ q: req.query.q }); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"set in a branch":           {"const p = show.open(); if (req.query.a) { p.set('q', req.query.q) } p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"the page named first":      {"const p = await show.load('list'); res.send(p.fill({ q: req.query.q }))", "p.fill({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"a chain":                   {"show.load('list').put('n', 1).put('q', req.query.q)", "show.load('list').put('n', 1).put('q', req.query.q) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"set after the page":        {"const p = show.open(); p.end('list'); p.set('q', req.query.q)", "", ""},
+		"set on another object":     {"const p = show.open(), o = show.open(); o.set('q', req.query.q); p.end('list')", "", ""},
+		"two pages for one object":  {"let p = show.load('list'); p = show.load('mail'); p.fill({ q: req.query.q })", "", ""},
+		"a name the page never has": {"show('list', { other: req.query.q })", "", ""},
+		"only the used name":        {"show('list', { q: req.query.q, other: req.query.o })", "show('list', { q: req.query.q, other: req.query.o }) | web/list.mst |", "req.query.q"},
+		"no request value":          {"show('list', { q: 'fixed' })", "", ""},
+		"the request itself":        {"show('list', req)", "", ""},
+		"an address":                {"show('/list', { q: req.query.q })", "", ""},
+		"no page of the name":       {"show('missing', { q: req.query.q })", "", ""},
+		"a function of Node":        {"require('path').join('list', req.query.q); JSON.stringify('list', req.query.q)", "", ""},
+	} {
+		for _, pkg := range []string{"eta", "@fastify/view", "made-up-pages"} {
+			t.Run(name+"/"+pkg, func(t *testing.T) {
+				got, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>", "web/mail.mst": "<p>{{{ q }}}</p>", "app.js": strings.ReplaceAll(pageApp(tt.body), "PACKAGE", pkg)})
+				if strings.Join(got, "\n") != tt.want {
+					t.Fatalf("%q, want %q", got, tt.want)
+				}
+				if len(uses) == 0 {
+					return
+				}
+				u := uses[0]
+				if pageSources(u) != tt.sources {
+					t.Error(pageSources(u))
+				}
+				if x := u.XSS; u.Sink.Kind != analysis.TemplateRender || x.ContentType != "unknown" || x.Protection != "unknown" || x.OutputContext != "unknown" {
+					t.Errorf("%s %+v", u.Sink.Kind, x)
+				}
+				if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }) {
+					t.Error("the record does not say that the operation is known by its name")
+				}
+				if !strings.Contains(tt.body, "p.") && !strings.Contains(shown(u, "package_import"), pkg) {
+					t.Error("the import is not shown")
+				}
+			})
+		}
+	}
+}
+
+// TestPageCallOfLanguageModule: a module of Node renders no page, under any name.
+func TestPageCallOfLanguageModule(t *testing.T) {
+	for _, line := range []string{"path.join('list', req.query.q)", "join('list', req.query.q)", "util.format('list', req.query.q)"} {
+		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+			"app.js": "const path=require('path'), util=require('node:util');const {join}=require('path');" + strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
+		if len(got) > 0 {
+			t.Errorf("%s: %q", line, got)
+		}
+	}
+}
+
+// TestPageCallOfAProjectFunction: the function of the project that gets the name is shown.
+func TestPageCallOfAProjectFunction(t *testing.T) {
+	got, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js":  "const express=require('express');const {page}=require('./page');const app=express();app.get('/s',(req,res)=>{ page(res,'list',{ q: req.query.q }) });app.listen(1);",
+		"page.js": "const fs=require('fs'), m=require('some-engine');exports.page=function page(res,name,data){ res.locals.html = m.fill(fs.readFileSync('web/'+name+'.mst','utf8'), data) };"})
+	if len(got) != 1 || !strings.Contains(shown(uses[0], "helper_definition"), "m.fill(") {
+		t.Fatalf("%q", got)
+	}
+}
+
+// TestPageCallOfAQuery: a call that the reader records as another operation is no page call, though
+// the name of its collection is the name of a page.
+func TestPageCallOfAQuery(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js": "const express=require('express');const {MongoClient}=require('mongodb');const c=new MongoClient('mongodb://localhost');const app=express();app.use(express.json());app.post('/s',async (req,res)=>{ res.json(await c.db('d').collection('list').find(req.body).toArray()) });app.listen(1);"})
+	if len(got) > 0 {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallThatHandsOn: a function of the project that hands the name and the value on to another
+// call has the record of that call, and the value gets no second one.
+func TestPageCallThatHandsOn(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js": "const express=require('express');const show=require('made-up-pages');function page(name, q){ show('list', { q }) }const app=express();app.get('/s',(req,res)=>{ page('list', req.query.q) });app.listen(1);"})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "show(") {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallByDecorator: a decorator names the page, and the handler returns the values.
+func TestPageCallByDecorator(t *testing.T) {
+	for _, pkg := range []string{"@nestjs/common", "tsed", "made-up-web"} {
+		code := "import { Controller, Get, Shown, Query } from '" + pkg + "';\n@Controller('s')\nexport class C {\n  @Get()\n  @Shown('list')\n  list(@Query('q') q: string) { return { q, n: 1 }; }\n  @Get('/data')\n  data(@Query('q') q: string) { return { q }; }\n}\n"
+		got, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "tsconfig.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "src/c.ts": code})
+		if len(got) != 1 || got[0] != "{ q, n: 1 } | web/list.mst | src/c.ts @Shown('list')" || !strings.Contains(shown(uses[0], "package_import"), pkg) {
+			t.Errorf("%s: %q", pkg, got)
+		}
+	}
+}
+
+// TestPageCallWithoutARoute: a function that nobody in the project calls is read when it holds one.
+func TestPageCallWithoutARoute(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"job.js": "const show=require('made-up-pages');module.exports.run = async function run(ctx){ ctx.body = await show('list', { q: ctx.query.q }) };"})
+	if len(got) != 1 {
+		t.Errorf("%q", got)
+	}
+	// What the function gets as a whole is the request or the context, and no value of the page.
+	got, _ = pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"job.js": "const show=require('made-up-pages');module.exports.run = async function run(ctx){ await show('list', ctx) };"})
+	if len(got) > 0 {
+		t.Errorf("the context itself: %q", got)
+	}
+}
+
+// TestPageCallInTheBrowser: a script of the browser renders no page file of the project.
+func TestPageCallInTheBrowser(t *testing.T) {
+	files := map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "public/index.html": "<script src=\"view.js\"></script>",
+		"public/view.js": "show('list', { q: location.hash });window.addEventListener('message', (m) => { show('list', { q: m.data }) });document.body.onclick = (e) => { show('list', { q: e.detail }) };"}
+	for _, u := range pageUses(t, files) {
+		if u.Sink.Kind == analysis.TemplateRender {
+			t.Errorf("%s", u.Sink.Text)
+		}
+	}
+}
+
+// TestPageCallOfAStoredValue: a page that writes only what the database gives has no request value.
+func TestPageCallOfAStoredValue(t *testing.T) {
+	uses := pageUses(t, map[string]string{"package.json": "{}", "views/page.ejs": "<p><%- notes %></p><%- locals.title %>",
+		"app.js": "const express=require('express');const {Model}=require('sequelize');class Note extends Model {};const app=express();app.set('view engine','ejs');app.get('/read',async (req,res)=>{const note=await Note.findByPk(req.query.id);res.render('page',{ notes: note.body, title: note.title })});app.listen(1);"})
+	if len(uses) == 0 {
+		t.Error("the stored value has no record of its own")
+	}
+	for _, u := range uses {
+		if u.Sink.Kind == analysis.TemplateRender {
+			t.Errorf("%+v", u.Dependencies)
+		}
+	}
+}
+
+// TestPageCallInACallbackOfAHandler: the callback of a query stands in the handler, and its rows are
+// no request value. The callback of an application that the reader does not know is a handler itself.
+func TestPageCallInACallbackOfAHandler(t *testing.T) {
+	files := map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ rows }}}</p>",
+		"app.js": "const express=require('express');const db=require('some-db'), show=require('made-up-pages');const app=express();app.get('/s',(req,res)=>{ db.all(function(err, rows){ show('list', { rows }) }) });app.listen(1);"}
+	if got, _ := pageCallTexts(t, files); len(got) > 0 {
+		t.Errorf("%q", got)
+	}
+	files["app.js"] = "const web=require('made-up-web'), show=require('made-up-pages');web.on('/s', function(ctx){ show('list', { rows: ctx.query.rows }) });"
+	if got, _ := pageCallTexts(t, files); len(got) != 1 {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallAndOtherRecords: a value that has a record of the same output gets no second one, and
+// a render that the reader knows keeps its contract for the values that no read output writes.
+func TestPageCallAndOtherRecords(t *testing.T) {
+	app := func(body string) string {
+		return "const express=require('express');const app=express();app.set('view engine','ejs');app.get('/s',(req,res)=>{ " + body + " });app.listen(1);"
+	}
+	for name, tt := range map[string]struct {
+		page, body string
+		want       []string // source, sink kind, contract
+	}{
+		"every value is read":     {"<p><%- q %></p>", "res.render('list',{ q: req.query.q })", []string{"req.query.q template_output html-output-v1"}},
+		"one value is not read":   {"<p><%- q %></p><%- locals.r %>", "res.render('list',{ q: req.query.q, r: req.query.r })", []string{"req.query.q template_output html-output-v1", "req.query.r template_render html-output-v1"}},
+		"a layout by the request": {"<p>static</p>", "res.render('list', { ...req.body })", []string{"req.body template_render html-output-v1"}},
+		"a value it never writes": {"<p><%- q %></p>", "res.render('list',{ q: req.query.q, r: req.query.r })", []string{"req.query.q template_output html-output-v1"}},
+		"the result of a call":    {"<p><%- q %></p><%- locals.r %>", "res.render('list',{ q: req.query.q, r: find(req.query.r) })", []string{"req.query.q template_output html-output-v1"}},
+	} {
+		uses := pageUses(t, map[string]string{"package.json": "{}", "views/list.ejs": tt.page, "views/part.ejs": "<b><%- t %></b>", "app.js": app(tt.body)})
+		var got []string
+		for _, u := range uses {
+			got = append(got, pageSources(u)+" "+u.Sink.Kind+" "+u.APIModel.ID)
+			if u.Sink.Kind == analysis.TemplateRender && (u.XSS.ContentType != "text/html" || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName })) {
+				t.Errorf("%s: a known render is asked as an unknown one", name)
+			}
+		}
+		if slices.Sort(got); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}

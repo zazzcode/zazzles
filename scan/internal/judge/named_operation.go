@@ -7,6 +7,7 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A record whose operation the scanner knows by a name only (analysispacks.NamedOperation)
@@ -41,6 +42,14 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	}
 	id := use.APIModel.ID
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
+	if pageCall(use) {
+		// The name of the page can stand in other code than the one that hands the values over.
+		for _, e := range use.Context {
+			if e.Kind == parse.PageCallKind {
+				code["page_named_at"], code["page_named_by"] = fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine), shortText(e, maxNamedCode)
+			}
+		}
+	}
 	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id))
 }
 

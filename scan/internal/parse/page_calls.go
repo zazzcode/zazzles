@@ -1,0 +1,308 @@
+package parse
+
+import (
+	"fmt"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// A call that names exactly one page file of the project and hands request values to it is a
+// possible render of that page. A list of the render calls of every framework would never end,
+// and all of them name their page. This file is the part of the rule that every reader shares:
+// which text can be the name of a page, which file it names, whether the page uses a name, and
+// which values another record already has. It knows no language, framework or template engine.
+//
+// What the reader of a new language (Java and Go are planned) has to do:
+//   - give Called the fixed texts of a call, of an annotation, or of a return that names the view;
+//   - give the values with the names under which the page gets them: handed over by the call, set
+//     earlier on the same object, handed later to the object that the call made, or returned by
+//     the handler that the annotation is on;
+//   - leave out functions of the language and of its standard library: what they do is fixed;
+//   - record an xss_candidate with the sink kind analysis.TemplateRender, the content type
+//     "unknown", the contract analysispacks.PageCallContract, the gap
+//     analysis.OperationFromNameGap, the evidence of Source, and the import or the code of what
+//     is called. Where the name stands in other code than the sink, that code is PageCallKind.
+//
+// The decision step asks whether the code renders the page (analysispacks/named_operation.go) and
+// what the page does with the value (judge/render_output.go). Neither needs a change.
+
+// PageCallKind is the kind of the evidence of the code that names the page, where that is not
+// the code that hands the values over: a decorator or an attribute of the handler, or the call
+// that made the object which gets the values.
+const PageCallKind = "page_call"
+
+const maxPageName = 120
+
+// pageNameText is a text that can name a page: a relative path of words, with folders by a
+// slash or a dot. An address (it starts with a slash or has a scheme), a sentence and markup
+// are no names.
+var pageNameText = regexp.MustCompile(`^[\w@-][\w@.-]*(?:[/:][\w@.-]+)*$`)
+var pageNameLetter = regexp.MustCompile(`[A-Za-z]`)
+
+var pageMarkup = regexp.MustCompile(`<[A-Za-z!/][^<>]*>`)
+
+// codeBlock is code inside a file that is also a page.
+var codeBlock = regexp.MustCompile(`(?s)<\?(?:php|=)?.*?(?:\?>|$)`)
+
+// PageNames returns the names that a text can mean as a page, the most literal one first:
+// 'a/b.html', then 'pkg:a/b.pt' without its package, then 'a.b' with folders.
+func PageNames(text string) []string {
+	text = strings.TrimSpace(text)
+	if len(text) < 2 || len(text) > maxPageName || !pageNameText.MatchString(text) || !pageNameLetter.MatchString(text) {
+		return nil
+	}
+	name := text[strings.LastIndexByte(text, ':')+1:]
+	out := []string{name}
+	if !strings.Contains(name, "/") && strings.Contains(name, ".") {
+		out = append(out, strings.ReplaceAll(name, ".", "/"))
+	}
+	return out
+}
+
+// CanNamePage reports a text that can be the name of a page. It reads nothing.
+func CanNamePage(texts []string) bool {
+	return slices.ContainsFunc(texts, func(text string) bool { return PageNames(text) != nil })
+}
+
+// CalledPage is the page that the texts of a call name.
+type CalledPage struct {
+	Search PageSearch
+	Page   analysis.Evidence
+	Folder string // the template folder in which the page has its name
+}
+
+// NamesPage reports texts that name one page. It keeps no source, so a reader can ask it for
+// every call of a project.
+func (p *PageTemplates) NamesPage(in PageSearch, texts []string) bool {
+	file, _ := p.calledFile(in, texts)
+	return file != ""
+}
+
+// Called returns the one page that the texts of a call name. The file of the call is no page of
+// its own call, and a file without markup is none. Two texts that each name a page give nothing:
+// the source of the wrong page would answer the question about this one.
+func (p *PageTemplates) Called(in PageSearch, texts []string) (CalledPage, bool) {
+	file, name := p.calledFile(in, texts)
+	if file == "" {
+		return CalledPage{}, false
+	}
+	page, ok := p.texts.ReadBounded(file, maxPageTemplate)
+	return CalledPage{Search: in, Page: page, Folder: PageFolder(file, name)}, ok
+}
+
+func (p *PageTemplates) calledFile(in PageSearch, texts []string) (file, name string) {
+	for _, text := range texts {
+		for _, candidate := range PageNames(text) {
+			files := slices.DeleteFunc(slices.Clone(p.calledFiles(in, candidate)), func(f string) bool { return f == in.From })
+			if len(files) == 0 {
+				continue
+			}
+			one := p.single(files)
+			if one == "" || file != "" && one != file {
+				return "", ""
+			}
+			file, name = one, candidate
+			break
+		}
+	}
+	return file, name
+}
+
+// calledFiles lists the pages of the application that a name can mean. Only the text of the call
+// says that it is a page, so the name counts with all extensions of the file (songs/show is
+// songs/show.blade.php), and the file has to look like a page.
+func (p *PageTemplates) calledFiles(in PageSearch, name string) []string {
+	key := pageKey{in.Top, "", name, TestFile(in.From)}
+	if known, ok := p.called[key]; ok {
+		return known
+	}
+	if p.stems == nil { // a reader asks for every call with a text, so the files have an index
+		p.stems = map[string][]string{}
+		for _, file := range p.list() {
+			for base := path.Base(file); ; {
+				p.stems[base] = append(p.stems[base], file)
+				ext := path.Ext(base)
+				if ext == "" || ext == base {
+					break
+				}
+				base = strings.TrimSuffix(base, ext)
+			}
+		}
+	}
+	name = strings.TrimPrefix(path.Clean("/"+name), "/")
+	var fits, pages []string
+	for _, file := range p.stems[path.Base(name)] {
+		if in.Top != "" && in.Top != "." && !strings.HasPrefix(file, in.Top+"/") || !key.tests && TestFile(file) || pageStem(file, name) == "" {
+			continue
+		}
+		fits = append(fits, file)
+	}
+	if len(fits) <= maxPageCandidates { // a name of so many files means no one of them
+		for _, file := range fits {
+			if p.isPage(file) {
+				pages = append(pages, file)
+			}
+		}
+	}
+	if p.called == nil {
+		p.called = map[pageKey][]string{}
+	}
+	p.called[key] = pages
+	return pages
+}
+
+// pageStem is the part of a path that ends with the name: the file with its extensions, with
+// fewer, or without one. It is "" when the file has another name.
+func pageStem(file, name string) string {
+	for f := file; ; {
+		if named(f, name) {
+			return f
+		}
+		ext := path.Ext(f)
+		if ext == "" || ext == path.Base(f) {
+			return ""
+		}
+		f = strings.TrimSuffix(f, ext)
+	}
+}
+
+// isPage reports a file with markup or a template tag outside of code. A file of code alone, a
+// list of words and a file of data are no pages, whatever their names are. The file is read once
+// and not kept.
+func (p *PageTemplates) isPage(file string) bool {
+	is, known := p.markup[file]
+	if !known {
+		if e, ok := p.texts.peekBounded(file, maxPageTemplate); ok {
+			rest := codeBlock.ReplaceAllString(e.Text, "")
+			is = pageMarkup.MatchString(rest) || templateTag.MatchString(rest)
+		}
+		if p.markup == nil {
+			p.markup = map[string]bool{}
+		}
+		p.markup[file] = is
+	}
+	return is
+}
+
+// PageUses reports that a shown part of a page uses the name under which a value is handed over.
+// A page that never names it does not write it. Some engines put a sign before the name.
+func PageUses(templates []analysis.Evidence, name string) bool {
+	return slices.ContainsFunc(templates, func(e analysis.Evidence) bool {
+		return e.Kind == analysis.TemplateSource && (hasWord(e.ModelText, name) || hasWord(e.ModelText, "$"+name))
+	})
+}
+
+// ValueOrigins is a set of request values.
+type ValueOrigins map[string]bool
+
+// Add puts the value of a dependency into the set.
+func (o ValueOrigins) Add(d analysis.Dependency) { o[valueOrigin(d)] = true }
+
+// Has reports a value that is in the set, whole or by a field of it: an output that writes
+// post.body stands for the post that the call hands over.
+func (o ValueOrigins) Has(d analysis.Dependency) bool {
+	origin := valueOrigin(d)
+	if o[origin] {
+		return true
+	}
+	for other := range o {
+		if strings.HasPrefix(other, origin+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// valueOrigin says which request value a dependency starts with: its source, and the fields that are
+// read directly from it. A request that a handler gets as a parameter is the one source of all of
+// its values, and only the fields tell them apart.
+func valueOrigin(d analysis.Dependency) string {
+	key := func(e analysis.Evidence) string {
+		return fmt.Sprintf("%s:%d-%d", e.Span.File, e.Span.StartByte, e.Span.EndByte)
+	}
+	out := key(d.Source)
+	for _, t := range d.Transfers {
+		if t.Kind == "field_projection" {
+			out += " " + key(t)
+		} else if t.Kind != "value_reference" || out != key(d.Source) {
+			break
+		}
+	}
+	return out
+}
+
+// PageRecorded returns the origins of the values that another record already has: one of since,
+// the records that the call itself made, or one of before for an output of the same page. A value
+// gets no second record. whole reports a record of this very code, which stands alone: the call has
+// its output already, or it is another operation, as db.collection('songs').find(filter) is a query
+// and no use of the page songs. A render that the reader knows is a render whatever else it does, such
+// as reading a layout that the request names. A field without a check is no operation.
+func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templates []analysis.Evidence, known bool) (origins ValueOrigins, whole bool) {
+	origins = ValueOrigins{}
+	note := func(u analysis.CandidateUse) {
+		for _, d := range u.Dependencies {
+			origins.Add(d)
+		}
+	}
+	for _, u := range before {
+		if u.Kind == "xss_candidate" && slices.ContainsFunc(templates, func(e analysis.Evidence) bool {
+			return e.Kind == analysis.TemplateSource && e.Span.File == u.Sink.Span.File
+		}) {
+			note(u)
+		}
+	}
+	for _, u := range since {
+		whole = whole || u.Sink.Span == at && (u.Kind == "xss_candidate" || !known && u.Kind != "input_validation_candidate")
+		if u.Kind == "xss_candidate" {
+			note(u)
+		}
+	}
+	return origins, whole
+}
+
+// PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
+// is not known. V is the value of the reader.
+type PageValue[V any] struct {
+	Name  string
+	Value V
+}
+
+// PageSets keeps the values that calls set on an object, for a later call on the same object that
+// names the page: view.assign('q', q), then view.display('list.tpl').
+type PageSets[V any] struct{ sets map[string][]pageSet[V] }
+
+type pageSet[V any] struct {
+	at uint
+	PageValue[V]
+}
+
+// Add keeps a value that the call at this place sets. object says which object it is, and in which
+// function and entry. A call that is read again replaces its value.
+func (s *PageSets[V]) Add(object string, at uint, h PageValue[V]) {
+	if s.sets == nil {
+		s.sets = map[string][]pageSet[V]{}
+	}
+	list := s.sets[object]
+	for i, old := range list {
+		if old.at == at && old.Name == h.Name {
+			list[i].Value = h.Value
+			return
+		}
+	}
+	s.sets[object] = append(list, pageSet[V]{at, h})
+}
+
+// Before returns the values that were set on the object before this place. One that a branch sets
+// counts too: it can reach the page.
+func (s *PageSets[V]) Before(object string, at uint) (out []PageValue[V]) {
+	for _, h := range s.sets[object] {
+		if h.at < at {
+			out = append(out, h.PageValue)
+		}
+	}
+	return out
+}

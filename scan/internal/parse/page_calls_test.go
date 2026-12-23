@@ -1,0 +1,187 @@
+package parse
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// TestPageNames: what can name a page, and what it can mean.
+func TestPageNames(t *testing.T) {
+	for text, want := range map[string]string{
+		"show": "show", "a/b.html": "a/b.html", "pkg:a/b.pt": "a/b.pt", "list.tpl": "list.tpl list/tpl", "songs.show": "songs.show songs/show",
+		"@Shop/a.twig": "@Shop/a.twig", " show ": "show", "_part": "_part", "user-list": "user-list",
+		"/login": "", "https://a.example/x": "", "no page here": "", "<b>x</b>": "", "x": "", "": "", "12.50": "", "a?b=1": "", "../secret": "", "a/../b": "a/../b",
+		strings.Repeat("a", maxPageName+1): "",
+	} {
+		if got := strings.Join(PageNames(text), " "); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}
+
+// TestCalledPage: the one page that the texts of a call name, or none. A file is a page when it
+// has markup or a tag outside of code.
+func TestCalledPage(t *testing.T) {
+	for name, tt := range map[string]struct{ files, from, top, texts, want string }{
+		"a name":                       {files: "web/list.html", from: "app.x", texts: "list", want: "web/list.html web"},
+		"a folder in the name":         {files: "web/a/list.html web/list.mst", from: "app.x", texts: "a/list.html", want: "web/a/list.html web"},
+		"folders by dots":              {files: "web/songs/show.blade.php", from: "app.x", texts: "songs.show", want: "web/songs/show.blade.php web"},
+		"the literal name is first":    {files: "web/songs.show web/songs/show.tpl", from: "app.x", texts: "songs.show", want: "web/songs.show web"},
+		"a package before the name":    {files: "site/templates/slot.pt", from: "site/views.x", texts: "site:templates/slot.pt", want: "site/templates/slot.pt site"},
+		"two extensions":               {files: "web/show.html.twig", from: "app.x", texts: "show", want: "web/show.html.twig web"},
+		"a middle extension":           {files: "web/show.html.twig", from: "app.x", texts: "show.html", want: "web/show.html.twig web"},
+		"another text is no name":      {files: "web/list.html", from: "app.x", texts: "list|Our list of things", want: "web/list.html web"},
+		"another text names no file":   {files: "web/list.html", from: "app.x", texts: "title|list", want: "web/list.html web"},
+		"the same page twice":          {files: "web/list.html", from: "app.x", texts: "list|list.html", want: "web/list.html web"},
+		"two texts with a page":        {files: "web/list.html web/title.html", from: "app.x", texts: "title|list"},
+		"two files of the name":        {files: "web/list.mst mail/list.mst", from: "app.x", texts: "list"},
+		"plain HTML beside a page":     {files: "public/list.html=plain web/list.mst", from: "app.x", texts: "list", want: "web/list.mst web"},
+		"a part of a name":             {files: "web/playlist.html", from: "app.x", texts: "list"},
+		"the calling file":             {files: "list.php", from: "list.php", texts: "list"},
+		"a page beside the caller":     {files: "list.php web/list.php", from: "list.php", texts: "list", want: "web/list.php web"},
+		"another application":          {files: "other/web/list.html", from: "shop/app.x", top: "shop", texts: "list"},
+		"a page of a test":             {files: "tests/web/list.html", from: "app.x", texts: "list"},
+		"a page of a test from a test": {files: "tests/web/list.html", from: "tests/app.x", texts: "list", want: "tests/web/list.html tests/web"},
+		"a list of words":              {files: "data/list.txt=words", from: "app.x", texts: "list"},
+		"code alone":                   {files: "lib/list.php=code", from: "app.x", texts: "list"},
+		"a program with markup":        {files: "web/list.jsx", from: "app.x", texts: "list"},
+		"a page and a program":         {files: "web/list.jsx web/list.html", from: "app.x", texts: "list"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := map[string]string{}
+			for _, f := range strings.Fields(tt.files) {
+				file, kind, _ := strings.Cut(f, "=")
+				files[file] = map[string]string{"": "<p>{{ q }}</p>", "plain": "<p>Hello</p>", "words": "one\ntwo", "code": "<?php $a = '<p>' . f($q) . '</p>';"}[kind]
+			}
+			if tt.top == "" {
+				tt.top = "."
+			}
+			pages, in, texts := pagesOf(t, files), PageSearch{From: tt.from, Top: tt.top}, strings.Split(tt.texts, "|")
+			page, ok := pages.Called(in, texts)
+			got := strings.TrimSpace(page.Page.Span.File + " " + page.Folder)
+			if got != tt.want || ok != (tt.want != "") || pages.NamesPage(in, texts) != ok {
+				t.Errorf("%q %v, want %q", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+// TestCalledPageOfManyFiles: a name of very many files means none of them, and they are not read.
+func TestCalledPageOfManyFiles(t *testing.T) {
+	files := map[string]string{}
+	for i := range maxPageCandidates + 1 {
+		files["d"+strings.Repeat("x", i)+"/index.html"] = "<p>Hello</p>"
+	}
+	files["web/index.mst"] = "<p>{{ q }}</p>"
+	pages := pagesOf(t, files)
+	if _, ok := pages.Called(PageSearch{From: "a.x", Top: "."}, []string{"index"}); ok || len(pages.markup) > 0 {
+		t.Errorf("%v, %d files read", ok, len(pages.markup))
+	}
+}
+
+// TestPartWithFoldersByDots: a page shows the parts that it names in the way that calls do.
+func TestPartWithFoldersByDots(t *testing.T) {
+	pages := pagesOf(t, map[string]string{"web/songs/show.blade.php": "@extends('layouts.app')\n<p>{!! $q !!}</p>", "web/layouts/app.blade.php": "<body>{!! $title !!}</body>"})
+	in := PageSearch{From: "app.x", Top: "."}
+	page, ok := pages.Called(in, []string{"songs.show"})
+	if !ok {
+		t.Fatal("no page")
+	}
+	var files []string
+	for _, e := range pages.Source(in, page.Folder, page.Page, []string{"q"}) {
+		files = append(files, e.Span.File)
+	}
+	if !slices.Equal(files, []string{"web/songs/show.blade.php", "web/layouts/app.blade.php"}) {
+		t.Error(files)
+	}
+}
+
+func TestPageUses(t *testing.T) {
+	part := func(kind, text string) analysis.Evidence { return analysis.Evidence{Kind: kind, ModelText: text} }
+	shown := []analysis.Evidence{part(analysis.TemplateSource, "<p>{{ q }}</p>"), part(analysis.TemplateSource, "{$cake} ${beds}"), part(analysis.TemplateSetting, "autoescape")}
+	for name, want := range map[string]bool{"q": true, "cake": true, "beds": true, "bed": false, "autoescape": false} {
+		if PageUses(shown, name) != want {
+			t.Errorf("%q: %v", name, !want)
+		}
+	}
+}
+
+// TestPageRecorded: the values of the records that the call made, and of the outputs of the page.
+func TestPageRecorded(t *testing.T) {
+	span := func(file string, line int) analysis.Span {
+		return analysis.Span{File: file, StartLine: line, StartByte: line}
+	}
+	origin := func(line int) string {
+		return valueOrigin(analysis.Dependency{Source: analysis.Evidence{Span: span("app.x", line)}})
+	}
+	use := func(kind, file string, line, source int) analysis.CandidateUse {
+		return analysis.CandidateUse{Kind: kind, Sink: analysis.Evidence{Span: span(file, line)}, Dependencies: []analysis.Dependency{{Source: analysis.Evidence{Span: span("app.x", source)}}}}
+	}
+	page := []analysis.Evidence{{Kind: analysis.TemplateSource, Span: span("p.html", 1)}, {Kind: analysis.TemplateSetting, Span: span("set.x", 1)}}
+	before := []analysis.CandidateUse{use("xss_candidate", "p.html", 3, 1), use("xss_candidate", "other.html", 3, 2), use("xss_candidate", "set.x", 3, 3), use("sql_query_candidate", "p.html", 3, 4)}
+	since := []analysis.CandidateUse{use("xss_candidate", "helper.x", 9, 5), use("sql_query_candidate", "app.x", 8, 6)}
+	origins, whole := PageRecorded(before, since, span("app.x", 9), page, false)
+	if len(origins) != 2 || !origins[origin(1)] || !origins[origin(5)] || whole {
+		t.Errorf("%v %v", origins, whole)
+	}
+	if _, whole = PageRecorded(before, since, span("helper.x", 9), page, true); !whole {
+		t.Error("a record of the very call is not seen")
+	}
+	if _, whole = PageRecorded(nil, []analysis.CandidateUse{use("nosql_query_candidate", "app.x", 9, 1)}, span("app.x", 9), page, false); !whole {
+		t.Error("a query is a page call too")
+	}
+	if _, whole = PageRecorded(nil, []analysis.CandidateUse{use("path_traversal_candidate", "app.x", 9, 1)}, span("app.x", 9), page, true); whole {
+		t.Error("a known render that also reads a file is no render")
+	}
+	if _, whole = PageRecorded(nil, []analysis.CandidateUse{use("input_validation_candidate", "app.x", 9, 1)}, span("app.x", 9), page, false); whole {
+		t.Error("a field without a check hides the page call")
+	}
+}
+
+// TestValueOrigin: two fields of one request are two values, and one value stays the same on its way.
+func TestValueOrigin(t *testing.T) {
+	step := func(kind string, at int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Span: analysis.Span{File: "a.x", StartByte: at, EndByte: at + 1}}
+	}
+	value := func(source int, steps ...analysis.Evidence) string {
+		return valueOrigin(analysis.Dependency{Source: step("input_source", source), Transfers: steps})
+	}
+	q := value(1, step("value_reference", 10), step("field_projection", 11))
+	if q == value(1, step("value_reference", 20), step("field_projection", 21)) {
+		t.Error("two fields are one value")
+	}
+	if q != value(1, step("value_reference", 10), step("field_projection", 11), step("assignment", 30), step("field_projection", 31)) || q != value(1, step("field_projection", 11), step("value_reference", 40), step("field_projection", 41)) {
+		t.Error("a later use is another value")
+	}
+	if value(1) != value(1, step("assignment", 5)) || value(1) == value(2) {
+		t.Error("a source without a field is not itself")
+	}
+	post, body := analysis.Dependency{Source: step("db", 1)}, analysis.Dependency{Source: step("db", 1), Transfers: []analysis.Evidence{step("field_projection", 50)}}
+	field, whole := ValueOrigins{}, ValueOrigins{}
+	field.Add(body)
+	whole.Add(post)
+	if !field.Has(post) || !field.Has(body) || field.Has(analysis.Dependency{Source: step("db", 9)}) {
+		t.Error("an output of a field does not stand for its value")
+	}
+	if whole.Has(body) {
+		t.Error("a whole object stands for a field that the call hands over by itself")
+	}
+}
+
+// TestPageSets: what was set before a place, on one object. A call that is read twice counts once.
+func TestPageSets(t *testing.T) {
+	var s PageSets[string]
+	s.Add("a", 10, PageValue[string]{"q", "old"})
+	s.Add("a", 10, PageValue[string]{"q", "new"})
+	s.Add("a", 20, PageValue[string]{"r", "late"})
+	s.Add("b", 5, PageValue[string]{"q", "other"})
+	if got := s.Before("a", 15); !slices.Equal(got, []PageValue[string]{{"q", "new"}}) {
+		t.Error(got)
+	}
+	if got := s.Before("a", 30); len(got) != 2 {
+		t.Error(got)
+	}
+}

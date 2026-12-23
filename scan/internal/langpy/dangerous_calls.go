@@ -123,6 +123,13 @@ func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis
 				found = s.dangerousName(m, n.ChildByFieldName("name"))
 			case "identifier":
 				found = statements[pyText(m, n)]
+			case "argument_list":
+				found = s.namesPage(m, n)
+				for p := n.Parent(); found && p != nil; p = p.Parent() {
+					if fn := pyField(p.Parent(), "definition"); p.Kind() == "decorator" && fn != nil && fn.Kind() == "function_definition" {
+						holds[pythonDefinition{m, fn}.key()] = true // the function that returns the values
+					}
+				}
 			}
 			if found {
 				around := enclosingFunctions(m, n)

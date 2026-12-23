@@ -77,10 +77,12 @@ func (s *phpSet) phpDangerousNode(m *phpModule, n *sitter.Node, kind string) (da
 			return false, false // a call known by its words records a value: Cache::get('key') gives none
 		}
 		own := phpWords(callee)
-		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) {
+		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) || s.namesPage(m, phpField(n, "arguments")) {
 			return true, true
 		}
 		return false, false
+	case "attribute":
+		return s.namesPage(m, phpField(n, "parameters")), true // the function returns the values
 	case "object_creation_expression":
 		name := strings.ToLower(phpText(m, n.NamedChild(0)))
 		if phpDangerousClasses[name[strings.LastIndex(name, `\`)+1:]] {

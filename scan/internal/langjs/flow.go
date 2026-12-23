@@ -221,7 +221,9 @@ func (f *flow) statement(n *sitter.Node) bool {
 	case "return_statement":
 		var v value
 		if n.NamedChildCount() > 0 {
+			recorded := len(f.uses)
 			v = f.eval(n.NamedChild(0))
+			f.pageReturn(n.NamedChild(0), v, recorded)
 		}
 		if f.nextData {
 			if redirect, ok := v.fields["redirect"]; ok {
@@ -1070,7 +1072,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if fn == nil {
 		return value{}
 	}
-	name := fn.Utf8Text(f.module.src)
+	name, recorded := fn.Utf8Text(f.module.src), len(f.uses)
 	f.interpreterCall(n, fn, args)
 	if f.pageEffect(n, fn, args) {
 		return value{}
@@ -1155,6 +1157,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if mapped != nil {
 		return f.transfer(*mapped, "collection_map", n)
 	}
+	defer f.pageCall(n, fn, args, slices.Clone(values), recorded)
 	disclosureVerifier := f.noteDisclosureVerifier(n, fn, values)
 	f.configuredSigning(n, fn, args, values)
 	f.pollutionCall(n, fn, args, values)

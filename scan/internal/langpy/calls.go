@@ -25,7 +25,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
-	if ok, rest := f.renderNamed(n); ok {
+	before := len(f.report.Uses)
+	if ok, rest, unread := f.renderNamed(n); ok {
+		f.pageRest(n, unread, before)
 		if len(rest.deps) > 0 {
 			// data that no read output writes goes on as through a call that is not read
 			return pyProtect(rest, "unknown")
@@ -38,6 +40,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.set.followedCall(m, n)
 	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
+	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)

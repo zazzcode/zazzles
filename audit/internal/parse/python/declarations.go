@@ -67,8 +67,8 @@ func (u uvIndexes) public() bool {
 	return (u.URL == nil || publicIndex(address)) && u.Extra == nil && u.FindLinks == nil && u.NoIndex == nil
 }
 
-// PublicIndexOnly reports whether a pyproject.toml names no package index or source of its own.
-// A file that cannot be read is no proof.
+// PublicIndexOnly reports whether a pyproject.toml names no package index or source other than the
+// public index. A file that cannot be read is no proof.
 func PublicIndexOnly(data []byte) bool {
 	var result declarations
 	var settings struct {
@@ -80,16 +80,32 @@ func PublicIndexOnly(data []byte) bool {
 			PipTools map[string]any `toml:"pip-tools"`
 		}
 	}
-	return toml.Unmarshal(data, &result) == nil && result.publicDefaults() &&
+	if toml.Unmarshal(data, &result) != nil {
+		return false
+	}
+	result.Tool.UV.Index = slices.DeleteFunc(result.Tool.UV.Index, publicSource)
+	result.Tool.PDM.Source = slices.DeleteFunc(result.Tool.PDM.Source, publicSource)
+	if poetry := result.Tool.Poetry; poetry != nil {
+		poetry.Source = slices.DeleteFunc(poetry.Source, publicSource)
+	}
+	return result.publicDefaults() &&
 		toml.Unmarshal(data, &settings) == nil && settings.Tool.UV.public() && settings.Tool.UV.Pip.public() &&
 		publicPipTools(settings.Tool.PipTools)
 }
 
-// publicPipTools reports whether the settings of pip-tools name no index of their own. Names can
-// have underscores, and arguments for pip are not read, so they can hold one.
+// publicSource reports whether an index or source table has the address of the public index.
+func publicSource(entry any) bool {
+	table, _ := entry.(map[string]any)
+	address, _ := table["url"].(string)
+	return publicIndex(address)
+}
+
+// publicPipTools reports whether the settings of pip-tools name no index but the public one. Names
+// can be written as flags, in capitals or with underscores. Arguments for pip are not read, so they
+// can hold an index.
 func publicPipTools(settings map[string]any) bool {
 	for key, value := range settings {
-		switch strings.ReplaceAll(key, "_", "-") {
+		switch strings.ToLower(strings.ReplaceAll(strings.TrimLeft(key, "-"), "_", "-")) {
 		case "index-url":
 			if address, _ := value.(string); !publicIndex(address) {
 				return false

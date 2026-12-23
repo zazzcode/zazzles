@@ -17,7 +17,16 @@ func TestPublicIndexOnly(t *testing.T) {
 		{"[tool.pip-tools.sync]\nfind-links = [\"wheels\"]\n", false},
 		{"[tool.pip-tools]\npip-args = \"--index-url https://python.example.com/simple\"\n", false},
 		{"[tool.pip-tools]\nindex-url = 1\n", false},
+		{"[tool.pip-tools]\n\"--Index-URL\" = \"https://python.example.com/simple\"\n", false},
 		{"[tool.pip-tools", false},
+		{"[[tool.uv.index]]\nurl = \"https://pypi.org/simple\"\n", true},
+		{"[[tool.pdm.source]]\nname = \"pypi\"\nurl = \"https://pypi.org/simple\"\n", true},
+		{"[[tool.pdm.source]]\nname = \"pypi\"\nurl = \"https://python.example.com/simple\"\n", false},
+		{"[[tool.poetry.source]]\nname = \"a\"\nurl = \"https://pypi.org/simple/\"\n", true},
+		{"[[tool.poetry.source]]\nname = \"a\"\nurl = \"https://python.example.com/simple\"\n", false},
+		{"[[tool.uv.index]]\nurl = \"https://pypi.org/simple\"\n[[tool.uv.index]]\nurl = \"https://python.example.com/simple\"\n", false},
+		{"[tool.uv]\nindex = [{ name = \"a\" }]\n", false},
+		{"[[tool.uv.index]]\nurl = \"https://pypi.org/simple\"\n[tool.uv.sources]\napp = { index = \"a\" }\n", false},
 	} {
 		if got := PublicIndexOnly([]byte(tc.text)); got != tc.want {
 			t.Errorf("%q: %v, want %v", tc.text, got, tc.want)

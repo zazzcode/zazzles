@@ -37,8 +37,8 @@ type Judge struct {
 	list       List
 	ecosystem  string
 	advisories []comparison.SavedAdvisory
-	// asked holds the versions of the changed lockfile. Audit asked the registry about these only,
-	// and the registry returns only the ranges that cover a version it is asked about.
+	// asked holds the registry versions of the changed lockfile. Audit asked about these, and the
+	// registry returns only the ranges that cover a version it is asked about.
 	asked map[string]bool
 }
 
@@ -154,7 +154,7 @@ func (j Judge) unasked(p Package) string {
 	case p.Version == "":
 		return "This copy has no readable version."
 	case !j.asked[p.Name+"@"+release(p.Version)]:
-		return "The changed lockfile does not have version " + p.Version + ", so Audit did not ask about it."
+		return "The changed lockfile does not have version " + p.Version + " from a registry, so Audit has no answer for this copy."
 	}
 	return ""
 }

@@ -121,8 +121,8 @@ these hold:
 
 ### 4.2 Copies that the lockfile does not show
 
-For each package with an advisory that either capture saved, the entries whose version the changed lockfile does not have are
-compared with all saved ranges of that package. For the versions it has, Audit has already answered.
+For each package with an advisory that either capture saved, the entries whose version the changed lockfile does not have from
+a registry are compared with all saved ranges of that package. For the versions it has, Audit has already answered.
 
 - In a range: listed in `installed_affected` with its path, the range, the capture it is from and the advisory IDs. `state` is
   `findings_present`.

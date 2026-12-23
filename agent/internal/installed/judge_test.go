@@ -95,7 +95,7 @@ func TestHidden(t *testing.T) {
 	}
 }
 
-// Audit asks the registry about neither a folder nor a Git source.
+// The version of a folder or a Git source is no version of the registry.
 func TestJudgeKnowsWhatAuditAsked(t *testing.T) {
 	c := commit(t, "npm:.", map[string]string{"package.json": `{"name":"app"}`, "package-lock.json": `{"lockfileVersion":3,"packages":{"":{"name":"app"},
 		"node_modules/a":{"version":"1.0.0+b1","resolved":"https://registry.npmjs.org/a/-/a-1.0.0.tgz"},
@@ -106,6 +106,9 @@ func TestJudgeKnowsWhatAuditAsked(t *testing.T) {
 	j, err := NewJudge(c.dir, list, nil)
 	if err != nil || len(j.asked) != 1 || !j.asked["a@1.0.0"] {
 		t.Fatalf("asked %v, %v", j.asked, err)
+	}
+	if why := j.unasked(Package{Name: "b", Version: "1.0.0"}); !strings.Contains(why, "does not have version 1.0.0 from a registry") {
+		t.Errorf("Git source: %q", why)
 	}
 	for name, change := range map[string]func(*List){
 		"schema":         func(l *List) { l.Schema = "" },

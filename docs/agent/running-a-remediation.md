@@ -716,8 +716,8 @@ any other. It then adds:
   lockfile does not show, with their paths. They are open, also when `cleared`
   equals `original`, and `state` is `findings_present`.
 - `installed_unknown`: installed copies that cannot be judged, with path and
-  reason: no version, no name, or a version that is not in the changed lockfile,
-  so that Audit did not ask the registry about it. `state` is then at best
+  reason: no version, no name, or a version that the changed lockfile does not
+  have from a registry, so that Audit has no answer for it. `state` is then at best
   `inconclusive`. Look up the advisories for such a copy, or report it with its
   path as open. What was cleared for other copies stays cleared.
 - `installed_reason` in an `unpaired_copies` row that stays open: the first

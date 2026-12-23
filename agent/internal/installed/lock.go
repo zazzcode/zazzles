@@ -20,7 +20,8 @@ type lockEntry struct {
 	name, version, location string
 	bundler, folder, target string
 	optional                bool
-	// registry is false for a folder or Git source, whose version Audit does not ask about.
+	// registry is false for a folder, local archive or Git source. npm asks about some of these too,
+	// but their version need not be the registry's.
 	registry bool
 	bundles  []string
 }

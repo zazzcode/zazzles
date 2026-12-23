@@ -71,8 +71,20 @@ The form of a call does not always say which function is the handler. The scan t
 - Both have another keyword and `check` is the last: `app.get('/files', run=show, guard=check)`.
 - The handler stands in a list, a dictionary or parentheses, which are not read: `Router(path='/files', route_handlers=[show], before_request=check)`.
 
-With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last. Two calls with the same
-handler and path, `app.get('/files', show)` and `app.post('/files', show)`, give one route, the first.
+With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last.
+
+One handler on one path has a route for each method when the same text stands before the method in the same block:
+`app.get('/files', show)` and `app.post('/files', show)` give `GET /files` and `POST /files`, and so do two rows of one list. Any other line for
+the same handler and path gives no further route, because it is often none: `cache.delete('/files', show)`. Limits:
+
+- Missing: a method in another file, another function or method of the class, or under an `if` or `for` of its own; `router.get` with `app.post`;
+  `APPS['a'].get` with `APPS['a'].post`; functions of a module, `kit.get` with `kit.post`, or `@get` with `@post` after `from kit import get, post`.
+- Wrong: a line on the same object that registers nothing, `app.before_request('/files', show, methods=['POST'])`; a line after the name got a new
+  value in the same block, `app = Cache()`.
+- When the line of a cache or a check stands first, its methods count and those of the route are missing: `cache.get`, `cache.delete` and then
+  `app.post` give `GET /files` and `DELETE /files`.
+- A call without a method and one with a method are one route, the first. A handler that a framework's own reader has on the same full path gets no
+  further method.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

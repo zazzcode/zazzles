@@ -337,6 +337,7 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		// The array beside the path, and the array that holds the path.
 		{`$app->get('/a', ['guard' => 'audit', 'handler' => 'show'], 'audit');`, "show"},
 		{`return [['path' => '/a', 'guard' => 'audit', 'handler' => 'show']];`, "show"},
+		{`return [['GET', '/a', ['before' => 'audit', 'handler' => 'show']]];`, "show"},
 		// Deeper the name handler says nothing about the function around it.
 		{`$app->get('/a', ['callback' => 'show', 'errors' => ['handler' => 'audit']]);`, "show"},
 		{`$app->get('/a', 'show', ['errors' => ['handler' => 'audit']]);`, "show"},

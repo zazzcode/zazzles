@@ -2,7 +2,6 @@ package digest
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -93,37 +92,60 @@ func TestPnpmRowEditsEveryDeclaration(t *testing.T) {
 	}
 }
 
+// pnpm update moves every locked copy of a name, so one range that admits, or may admit, a later
+// major withholds the command.
 func TestPnpmRefreshWithheld(t *testing.T) {
-	fix := func(t *testing.T, wide string) *fixture {
-		f := newFixture(t)
-		f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
-		child := loc("zz-kind")
-		f.affected(child, "zz-kind", "1.0.0", "prod", "high", "zz-host")
-		f.declareIn("package.json", "zz-kind", wide, "prod", "1.0.0", child)
-		f.rec("rec-1", "zz-host", "candidate-found", child)
-		f.action("child-refresh", "zz-kind", child, "1.0.0", "1.0.1", "patch", "rec-1")
-		f.cover(child)
-		return f
-	}
+	child, other := loc("zz-kind"), loc("zz-host/node_modules/zz-kind")
+	peer := &PeerDeclarations{Members: map[string]map[string]bool{"": {"zz-kind": true}}}
 	for _, tc := range []struct {
-		name, wide string
-		peers      *PeerDeclarations
-		want       bool
+		name  string
+		edit  func(*fixture)
+		host  string // the range zz-host's release asks of zz-kind
+		peers *PeerDeclarations
+		want  bool
 	}{
-		{"ranges on one major", "^1.0.0", nil, true},
-		{"a range that admits the next major", ">=0.9.0", nil, false},
-		{"a peer-only declaration", "^1.0.0", &PeerDeclarations{Members: map[string]map[string]bool{"": {"zz-kind": true}}}, false},
+		{"every range on one major", func(f *fixture) { f.declareIn("package.json", "zz-kind", "^1.0.0", "prod", "1.0.0", child) }, "^1.0.0", nil, true},
+		{"a declared range admits a later major", func(f *fixture) { f.declareIn("package.json", "zz-kind", ">=0.9.0", "prod", "1.0.0", child) }, "^1.0.0", nil, false},
+		{"a dependent's own range admits it", func(*fixture) {}, ">=1.0.0", nil, false},
+		{"a dependent's range is not known", func(*fixture) {}, "", nil, false},
+		{"another locked copy crosses its major", func(f *fixture) { f.declareIn("apps/o/package.json", "zz-kind", ">=1.5.0", "prod", "1.5.0", other) }, "^1.0.0", nil, false},
+		{"another locked copy stays on its major", func(f *fixture) { f.declareIn("apps/o/package.json", "zz-kind", "^2.0.0", "prod", "2.0.0", other) }, "^1.0.0", nil, true},
+		{"a catalog range is not known", func(f *fixture) { f.declareIn("apps/o/package.json", "zz-kind", "", "prod", "1.0.0", child) }, "^1.0.0", nil, false},
+		{"a peer-only declaration", func(f *fixture) { f.declareIn("package.json", "zz-kind", "^1.0.0", "prod", "1.0.0", child) }, "^1.0.0", peer, false},
 	} {
-		in := pnpmBuilderInput(fix(t, tc.wide), tc.peers)
-		in.Packages = map[string]PackageFacts{"zz-kind": {Releases: map[string]ReleaseFacts{"1.0.0": {}, "1.0.1": {}, "2.1.0": {}}}}
-		commands, seen := []string(nil), false
-		for id, r := range byID(built(t, in).Records) {
-			if r.Action != nil && strings.HasSuffix(id, ":refresh") {
-				commands, seen = r.Action.Commands, true
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.project.Workspaces = []string{".", "apps/o"}
+			f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
+			f.declare("zz-ok", "^1.0.0", "prod", "1.0.0")
+			f.node(loc("zz-host"), child, "zz-kind", "1.0.0", "") // a pnpm lockfile records no range here
+			tc.edit(f)
+			f.affected(child, "zz-kind", "1.0.0", "prod", "high", "zz-host")
+			f.affected(loc("zz-ok"), "zz-ok", "1.0.0", "prod", "high", "zz-ok")
+			f.rec("rec-1", "zz-host", "candidate-found", child, loc("zz-ok"))
+			f.action("child-refresh", "zz-kind", child, "1.0.0", "1.0.1", "patch", "rec-1")
+			f.action("child-refresh", "zz-ok", loc("zz-ok"), "1.0.0", "1.0.1", "patch", "rec-1")
+			f.cover(child, loc("zz-ok"))
+			in := pnpmBuilderInput(f, tc.peers)
+			host := ReleaseFacts{}
+			if tc.host != "" {
+				host.Dependencies = map[string]string{"zz-kind": tc.host}
 			}
-		}
-		if !seen || (len(commands) > 0) != tc.want {
-			t.Errorf("%s: refresh set found %v, commands %q, want a command: %v", tc.name, seen, commands, tc.want)
-		}
+			in.Packages = map[string]PackageFacts{
+				"zz-host": {Releases: map[string]ReleaseFacts{"1.0.0": host}},
+				"zz-kind": {Releases: map[string]ReleaseFacts{"1.0.0": {}, "1.0.1": {}, "1.5.0": {}, "2.0.0": {}, "2.1.0": {}}},
+				"zz-ok":   {Releases: map[string]ReleaseFacts{"1.0.0": {}, "1.0.1": {}}},
+			}
+			res := built(t, in)
+			set := byID(res.Records)["set:.:refresh"]
+			if set.Action == nil || set.Clears.Copies != 2 {
+				t.Fatalf("set %+v clears %+v", set.Action, set.Clears)
+			}
+			// A set counts every member as cleared, so one withheld member leaves it no command.
+			if tc.want && !slices.Equal(set.Action.Commands, []string{"pnpm update -r --no-save zz-kind zz-ok"}) ||
+				!tc.want && (len(set.Action.Commands) != 0 || set.Action.CommandReason != commandUnverified) {
+				t.Errorf("commands %q reason %q, want a command: %v", set.Action.Commands, set.Action.CommandReason, tc.want)
+			}
+		})
 	}
 }

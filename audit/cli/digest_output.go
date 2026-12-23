@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -185,10 +186,25 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 				no := false
 				deprecated = &no
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
+			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published,
+				Dependencies: releaseRanges(release)}
 		}
 		out[name] = pf
 	}
+	return out
+}
+
+// releaseRanges is what a release asks of its dependencies; an optional entry replaces a
+// production one of the same name, as in npm and pnpm.
+func releaseRanges(release freshness.CandidateRelease) map[string]string {
+	if len(release.OptionalDependencies) == 0 {
+		return release.Dependencies
+	}
+	out := maps.Clone(release.Dependencies)
+	if out == nil {
+		out = map[string]string{}
+	}
+	maps.Copy(out, release.OptionalDependencies)
 	return out
 }
 

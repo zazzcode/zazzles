@@ -194,7 +194,9 @@ Audit prints commands only for templates confirmed by a manual integration check
 Some declarations get no command, because the tool would change something other than the row says.
 For npm and pnpm that is an `npm:` alias. For pnpm it is also a member folder whose name has a space
 or a shell character, a dependency declared only in `peerDependencies`, the removal of one that is
-also a peer, and a refresh where a dependent's range admits a later major version than the target. Audit
+also a peer, and a refresh where a range on any locked copy of the package admits, or may admit, a later
+major version, because `pnpm update` moves every copy of the name. A refresh or parent set has no command when one of
+its packages has none; the other packages' own records keep theirs. Audit
 reads peers when it captures the project, so a capture from an earlier build does not hold them.
 
 If an action has no command, check `action.command_reason` in the

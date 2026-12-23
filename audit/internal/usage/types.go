@@ -107,6 +107,8 @@ type Dependency struct {
 	HasBin        bool
 	BinsKnown     bool
 	InstallScript bool
+	// InstallScriptUnknown is set when no saved file says whether the package has one.
+	InstallScriptUnknown bool
 	// Peer is set when another installed package declares this one as a peer dependency.
 	Peer bool
 	// Members are the workspace members (slash paths relative to the scan root, "." for the
@@ -140,6 +142,7 @@ func (f *LockFacts) Add(d Dependency) {
 	existing.HasBin = existing.HasBin || d.HasBin
 	existing.BinsKnown = existing.BinsKnown && d.BinsKnown
 	existing.InstallScript = existing.InstallScript || d.InstallScript
+	existing.InstallScriptUnknown = existing.InstallScriptUnknown || d.InstallScriptUnknown
 	existing.Peer = existing.Peer || d.Peer
 	existing.Members = append(existing.Members, d.Members...)
 	slices.Sort(existing.Members)
@@ -188,6 +191,9 @@ type DependencyResult struct {
 	// Mentions holds up to three path:line locations of category 7 matches, written only with
 	// the guard mention_only.
 	Mentions []string `json:"mentions,omitempty"`
+	// InstallScriptUnknown limits a not-found result: the package can have an install script that
+	// no saved file records.
+	InstallScriptUnknown bool `json:"install_script_unknown,omitempty"`
 	// Members holds, for a declaring manifest directory (repository-relative, "." for the
 	// repository root), the where samples of each surface listed in that member's order, when
 	// that order differs from the project's: locations under a nested declaring manifest's

@@ -175,6 +175,8 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.pretty && (f.Run == nil || f.Run.Options == nil) {
 			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
+		// The saved answers of Packagist are replaced, or dropped without --remediation-facts.
+		stripPublisherStatus(b.normalize(), &f)
 		enrichFindings(&f, b.publisherAnswers(), options, env, rc, stderr)
 		f.CandidateReport = nil
 		refreshPlatform(&f, env.Now())

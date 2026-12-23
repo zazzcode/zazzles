@@ -31,6 +31,8 @@ type CandidateSnapshot struct {
 	// projection allowance was spent ("projection_lookups") or its wall time had passed
 	// ("projection_time"), keyed by npm package name or registry key, so replay stops there too.
 	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
+	// PublisherStatus holds what Packagist said about each locked public Composer package.
+	PublisherStatus map[string]PublisherStatus `json:"publisher_status,omitempty"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -118,6 +120,9 @@ type CandidateClient struct {
 	// clock measures capture, the time spent inside registry and advisory fetches.
 	clock   func() time.Time
 	capture time.Duration
+	// publisher holds the abandonment of each Packagist document the evaluation read, so
+	// ReadPublisherStatus does not request it again.
+	publisher map[string]PublisherStatus
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -215,14 +220,22 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 // per-object limit and the step's remaining metadata budget. It is charged on the stored size,
 // whether fetched or read from the cache, as a bounded read of the response would have been.
 func (c *CandidateClient) document(ctx context.Context, address string) (registryResult, string) {
+	if c.limits.metadata < 1 {
+		return registryResult{}, "metadata_limit"
+	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
+	return c.charge(c.registry.get(ctx, address))
+}
+
+// charge takes one read document from the metadata budget and gives the reason when it cannot
+// be used.
+func (c *CandidateClient) charge(result registryResult) (registryResult, string) {
 	remaining := &c.limits.metadata
 	limit := min(responseLimit, *remaining)
 	if limit < 1 {
 		return registryResult{}, "metadata_limit"
 	}
-	start := c.clock()
-	defer func() { c.capture += c.clock().Sub(start) }()
-	result := c.registry.get(ctx, address)
 	switch {
 	case result.offline:
 		return registryResult{}, offlineMiss
@@ -342,6 +355,13 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 	for key, reason := range snapshot.ProjectionStops {
 		ecosystem, _ := splitRegistryKey(key)
 		if !model.IsNPMPackageName(key) && ecosystem == "" || reason != ProjectionLookupsStop && reason != ProjectionTimeStop {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for name, status := range snapshot.PublisherStatus {
+		if !model.IsComposerPackage(name) || status.Reason != "" && (status.Abandoned || status.Replacement != "") ||
+			!status.Abandoned && status.Replacement != "" || status.Replacement != model.CleanText(status.Replacement) ||
+			!slices.Contains(publisherStatusReasons, status.Reason) {
 			return CandidateSnapshot{}, invalid
 		}
 	}

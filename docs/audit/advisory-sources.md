@@ -12,7 +12,7 @@
 | Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
 | `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. |
 | `--package-freshness` | Eligible public names go to the npm registry. |
-| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. |
+| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. |
 | `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |
 | `report`, `ingest --raw`, `query` or `compare` | These use saved evidence without contacting the network. |
 

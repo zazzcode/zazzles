@@ -152,9 +152,48 @@ type Library struct {
 	PlanTarget string `json:"-"`
 }
 
-// Abandoned is publisher status reported by the audit tool.
+// FromAudit reports whether the audit tool gave the record. One that only Packagist's abandonment
+// adds does not show that a failed project was audited in part.
+func (l Library) FromAudit() bool {
+	return len(l.Advisories) > 0 || l.Abandoned == nil || !l.Abandoned.NotInLock
+}
+
+// HasAuditResult reports whether a project was audited, at least in part, so its counts say something.
+func (p Project) HasAuditResult() bool {
+	return p.Status == "audited" || slices.ContainsFunc(p.Libraries, Library.FromAudit)
+}
+
+// Abandoned is the publisher status that composer.lock or Packagist gives.
 type Abandoned struct {
 	Replacement string `json:"replacement,omitempty"`
+	// Packagist is the current status there, one of the constants below. Empty when it was not
+	// asked. Then, and when it is unknown, the mark comes from composer.lock alone.
+	Packagist string `json:"packagist,omitempty"`
+	// NotInLock is set when only Packagist marks the package, not composer.lock.
+	NotInLock bool `json:"not_in_lock,omitempty"`
+}
+
+// Values of Abandoned.Packagist.
+const (
+	PackagistAbandoned    = "abandoned"
+	PackagistNotAbandoned = "not_abandoned"
+	PackagistUnknown      = "unknown"
+)
+
+// Status says in words who marks the package.
+func (a Abandoned) Status() string {
+	switch {
+	case a.NotInLock:
+		return "Abandoned on Packagist. composer.lock does not say so"
+	case a.Packagist == PackagistAbandoned:
+		return "Abandoned"
+	case a.Packagist == PackagistNotAbandoned:
+		return "Abandoned in composer.lock. No longer abandoned on Packagist"
+	case a.Packagist == PackagistUnknown:
+		return "Abandoned in composer.lock. The current status on Packagist is unknown"
+	default:
+		return "Abandoned in composer.lock. Packagist was not read"
+	}
 }
 
 // Path traces an affected dependency from a workspace member.

@@ -45,6 +45,17 @@ func TestCleanText(t *testing.T) {
 			t.Errorf("machine path escaped: %q", got)
 		}
 	}
+	// A slash between two code spans or words is no path; a private path in backticks is.
+	for text, want := range map[string]string{
+		"Prototype pollution in `merge`/`mergeWith`":  "Prototype pollution in `merge`/`mergeWith`",
+		"a crafted `DELETE`/`OPTIONS` request":        "a crafted `DELETE`/`OPTIONS` request",
+		"Failed reading `/Users/example/private.txt`": "Failed reading `[local path]",
+		"see `/etc/passwd`/`x`":                       "see `[local path]",
+	} {
+		if got := CleanText(text); got != want || HasFilePath(got) {
+			t.Errorf("CleanText(%q) = %q, want %q", text, got, want)
+		}
+	}
 
 	for _, raw := range []string{"javascript:alert(1)", "https://user:password@host.test/"} {
 		if got := AdvisoryURL(raw); got != "" {

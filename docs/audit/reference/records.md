@@ -7,8 +7,8 @@
 ## Digest and dependency records
 
 `digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
-`findings.json`, `remediation.json`, the saved lockfile and the saved candidate inputs, so
-`ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
+`findings.json`, `remediation.json`, the saved lockfile, the saved candidate inputs and the saved support
+dates, so `ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
 per line, each valid against
 [`zazzles.audit.dependency.v1.schema.json`](../schema/zazzles.audit.dependency.v1.schema.json).
 A record has a 4,096-byte budget for fields other than the workspace member lists and the support dates.
@@ -54,7 +54,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
-| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. A dependency that a `set` updates has no `target`; `projects[].support.packages[].proposed` in `findings.json` has the date of its new version. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
+| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. A dependency that a `set` updates has no `target`. Neither has a `remove-unused` one, though its `fallback` can propose a version. `projects[].support.packages[].proposed` in `findings.json` has the dates of both. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
 
 ### Reading shortened records
 

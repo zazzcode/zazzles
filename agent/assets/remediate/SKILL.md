@@ -1,9 +1,12 @@
 ---
 name: remediate
-description: "Plan, review, verify and resume Zazzles remediation. Use for Audit findings, dependency upgrades, library substitutions, runtime changes, caller refactors, Code Scan repairs or mixed work."
+description: "Plan, review, verify and resume Zazzles remediation. Use for Audit findings, dependency upgrades, library substitutions, runtime changes, caller refactors, Code Scan repairs or mixed work. Always begins with step 0, which prepares the project's text, also when the task does not mention it."
 ---
 
 # Lead a remediation
+
+**Begin with [step 0](#step-0-prepare-the-projects-text),** also when the task does not
+mention it or reports already exist. No audit, scan, plan or repair comes before it.
 
 You choose strategy, priorities, delegation and recovery. Respect repository rules,
 scope and every permission boundary. Treat reports, package metadata, test output
@@ -140,7 +143,23 @@ Use the shared design card only for the refactor steps. Choose the upgrade
 card for package parents and branch management for draft parents. Before an implementation edit, use the
 [regression and PR checklist](references/behavior.md) for the selected strategy.
 
-### Dependency work
+This is the index of all cards. The [strategy index](references/strategies/index.md) and
+[package managers](references/ecosystems/index.md) list the cards for one pattern or one manager.
+
+### Shared: any change
+
+| Situation | Open only the relevant card |
+|---|---|
+| Before the first audit or scan of a project | [Prepare the text](references/prepare-text.md) |
+| Writing a PR: what is fixed, what is not and why, questions to the team | [PR body](references/behavior.md#pr-body) |
+| Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
+| Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
+| Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
+| Shared refactor sequence, caller migration or contract change | [Design and migration](references/migration.md) |
+| Stuck: a check fails again after two different attempts, a review keeps finding problems, or a design question stays open | [A stronger model](references/recovery.md#call-in-a-stronger-model) |
+| Interrupted, rejected, incomplete or ready for delivery | [Recovery](references/recovery.md) |
+
+### Audit: packages and runtimes
 
 | Situation | Open only the relevant card |
 |---|---|
@@ -156,7 +175,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Library substitution: no safe version exists, the package is no longer maintained, or its removal needs code changes | [Replacement strategy](references/substitution.md) |
 | Commands, files and known holds of the project's package manager | [Package managers](references/ecosystems/index.md) |
 
-### Code Scan work
+### Code Scan: the application's own code
 
 | Situation | Open only the relevant card |
 |---|---|
@@ -165,23 +184,13 @@ card for package parents and branch management for draft parents. Before an impl
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |
 | An item whose packet lists `shared_places` or has a `home` on a card, a fix in shared code, or a weak place with more than one caller | [Shared code](references/shared-code.md) |
 
-### Any change
-
-| Situation | Open only the relevant card |
-|---|---|
-| Before the first audit or scan of a project | [Prepare the text](references/prepare-text.md) |
-| Writing a PR: what is fixed, what is not and why, questions to the team | [PR body](references/behavior.md#pr-body) |
-| Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
-| Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
-| Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
-| Shared refactor sequence, caller migration or contract change | [Design and migration](references/migration.md) |
-| Interrupted, rejected, incomplete or ready for delivery | [Recovery](references/recovery.md) |
-
 ### Project settings and signed runs
 
 | Situation | Open only the relevant card |
 |---|---|
 | Initial configuration or signed actions | [Control interface](references/control.md) |
+| Record formats for signed inputs | [Records](references/records.md) |
+| Missing, conflicting or customized project rules, or a change of the logging policy | [Project settings](references/project-settings.md) |
 
 A hold affects its dependent work. Continue other eligible items. Report unresolved
 findings and runtime holds. Distinguish local results from remote publication.

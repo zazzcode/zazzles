@@ -49,7 +49,17 @@ it. When it shows nothing, record a question in the PR's
 that keeps existing callers working and propose an answer; for records,
 follow the [reach rule](sources.md#check-what-a-plain-value-reaches). An
 entry left `Not decided` never stops the work. The agent never fills in an
-answer. To stop using an entry, the team sets it back to `Not decided`.
+answer. Four entries have a fixed rule for an open answer, also when an older file does not
+have the entry yet:
+
+| Entry | Without an answer |
+|---|---|
+| Age of a release | The [cooldown period](cooldown.md) of 24 hours |
+| New dependency | Add none. Exceptions: a [test tool](tests.md) and a [replacement](substitution.md#choose-the-replacement). Otherwise list the work as not fixed |
+| Replacing a package | Allowed within the limits of the [replacement strategy](substitution.md#choose-the-replacement) |
+| Detail about open weaknesses | Show everything, as the [overview](behavior.md#start-with-the-overview) says |
+
+To stop using an entry, the team sets it back to `Not decided`.
 A preference cannot permit closing, hiding or skipping a finding, lower a
 repair rule or switch off verification. Name such a conflict in the
 overview and follow the remediation guide. The file is tracked with the

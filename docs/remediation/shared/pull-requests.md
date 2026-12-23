@@ -72,6 +72,24 @@ to read them.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/stack.md#publish-and-maintain)
 
+## Call in a stronger model when the work is stuck
+
+**What the agent does.** When a check fails again after two different attempts, a review keeps finding problems or a
+design question stays open, the agent may ask a stronger model of the same vendor. That model works with the same
+permissions and limits.
+
+**Why.** A fresh and stronger look often costs less than more attempts of the same kind.
+
+**Example.** Two different changes did not make a test pass. The stronger model gets the facts and both attempts, and
+finds that the cause is in another file.
+
+**In the pull request.** The draft says when a stronger model was used and why. If it did not help, the finding is
+listed as not fixed.
+
+**Can you change it?** Your project's instructions can say which models may be used.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/recovery.md#call-in-a-stronger-model)
+
 ## Keep secrets out
 
 **What the agent does.** It keeps passwords, keys and real user data out of drafts, reports and tests. It
@@ -125,6 +143,7 @@ others. A run without any draft opens an issue with the same tables, if it is al
 happens when the server refuses the branches. The agent never goes around such a refusal.
 
 **Can you change it?** You can answer the open question or give the missing permission. The overview itself
-cannot be switched off.
+cannot be switched off. If your pull requests are public, your preferences can limit what it says about open
+weaknesses in your own code to their number and kind.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#start-with-the-overview)

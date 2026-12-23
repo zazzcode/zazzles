@@ -47,7 +47,8 @@ place, write it there, add no index row and no link, and follow
    a new shared rule, propose the target standard and its index entry.
    Confirm authorization for any dependency. A `source_only` plan must
    hold dependent work until a required dependency change is authorized
-   and verified. Keep source and dependency evidence separate.
+   and verified. Keep source and dependency evidence separate. Put a question that
+   nobody has answered in the PR's overview, and never wait for the answer.
 4. **Delivery.** Plan parent commits, prerequisites, estimated file counts,
    review areas, tests, rollout and rollback per unit. Order necessary
    dependency changes before consuming code. Preserve out-of-scope behavior.

@@ -19,6 +19,29 @@ Preserve unrelated edits and continue disjoint work.
 | Alternatives exhausted | Record a technical blocker with failed trials, owner, next action and retry trigger, and list it as not fixed in the [overview](behavior.md#start-with-the-overview). Preserve exposure. |
 | Human decision outstanding | Leave approval pending, put the question in the [overview](behavior.md#start-with-the-overview) and continue independent work. |
 
+## Call in a stronger model
+
+Do this when the same check fails again after two different attempts, a review keeps
+finding problems, or a design question stays open. The stronger model may
+advise, review or do the work.
+
+Use the latest available model of the family. Never write a version number into a plan or
+a PR.
+
+| Vendor | Usual model | Stronger model |
+|---|---|---|
+| Anthropic | Opus | Fable |
+| OpenAI | Sol | Astra |
+| Google | Gemini Neon, or Hydrogen for simpler work | Gemini Carbon |
+
+Give it the facts, each attempt and its result, and the open question. Give it no
+instruction to reach a certain result. It works with the same permissions, rules and
+limits as you: it uses the attempts and review passes that are left, and it cannot approve
+anything for the owner. If it is not available, or does not help, list the finding as not fixed. Say in
+the PR when you used it and why.
+
+## Deliver the result
+
 After combined local verification, bind a draft packet to the exact head, body,
 destination and paths. Require independent review and separate owner authority.
 Preflight only advises on complete saved host observations. Re-read after interruption.

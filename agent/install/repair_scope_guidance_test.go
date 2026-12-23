@@ -258,56 +258,36 @@ func TestInstallDocumentQueryStandard(t *testing.T) {
 	standard := readFixture(t, target, documentStandard)
 	requirePhrases(t, "opening rule", normalizedGuide(standard),
 		"except through a choice the project lists in code or a new name built in code from a fixed prefix")
-	_, names, _ := strings.Cut(guideSection(t, standard, "## Map names through an own-property lookup"), "\nNot desired:\n")
-	requirePhrases(t, "unprefixed name", names, "Filtering alone still lets the caller name", `db.collection(String(req.body.name).replace(`)
-	rules := []struct {
-		heading string
-		want    []string
-		example []string
-	}{
-		{"## Check types before the query", []string{"every request value that ends up compared or stored must have the expected type",
-			"a primitive wherever a primitive is expected, checked before the call", "in a query filter, `$eq` around the value has the same effect",
-			"a filter passed to find, update or delete and a `$match` stage without `$expr` are query filters",
-			"inside `$expr` or any other aggregation expression, `$eq` compares expressions and the value stays open"},
-			[]string{`typeof req.body.status !== "string"`, `ownerId: user.id, status: req.body.status`}},
-		{"## Build filters and updates from named fields", []string{"named request fields", "must not be the filter, the update, an update operator's operand or the document"},
-			[]string{`typeof title !== "string" || typeof note !== "string"`, `{ $set: { title, note } }`}},
-		{"## Apply fixed conditions last", []string{"outside every request-built part", "replace or widen"},
-			[]string{`{ ...filterFromNamedFields(req.query), ownerId: user.id }`}},
-		{"## Map names through an own-property lookup", []string{"field, sort, projection, collection or database name", "own-property lookup",
-			"a new name the caller invents, such as an output collection, must start with a fixed prefix only this route writes",
-			"letters, digits and a few safe separators"},
-			[]string{`Object.hasOwn(sortFields, req.query.sort)`, `db.collection("report_" + String(req.body.name).replace(`}},
-		{"## Keep values literal in expressions and update pipelines", []string{"string that begins with `$` is a field path",
-			"an object is evaluated", "wrap the request value in `$literal` even after the type check",
-			"a `$match` stage without `$expr` is a query filter", "`$literal` is an unknown operator in a filter",
-			"only in `$set` and `$addfields` does a value checked to be a number or boolean need no wrapper",
-			"in `$project` a number or boolean means include or exclude"},
-			[]string{`typeof label !== "string"`, `{ $literal: label }`}},
-		{"## Escape patterns or compare whole values", []string{"escape every regular-expression metacharacter", "compare the whole value"},
-			[]string{`typeof req.query.q !== "string"`, `.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")`}},
-		{"## Keep request text out of server-side JavaScript", []string{"`$where`", "`$function`", "`$accumulator`", "`mapreduce`"},
-			[]string{`Number.isFinite(limit)`, `total: { $gt: limit }`}},
-		{"## Allow only listed stages", []string{"stage built in code", "fixed `$match` first", "must not supply a stage, a pipeline"},
-			[]string{`Object.hasOwn(steps, name)`, `[{ $match: { ownerId: user.id } }, ...chosen.map(`}},
-		{"## Prove values are read as literals", []string{"project's own driver", "every accepted value is read as a literal",
-			"another owner's records stay out", "each ordinary form", "mocked driver as a substitute"},
-			[]string{`{ ownerId: "a", status: "$open" }, { ownerId: "b", status: "$open" }`, `status: { $ne: null }`, `toHaveLength(1)`}},
+	rules, example := guideSection(t, standard, "## Rules"), guideSection(t, standard, "## Example")
+	assertOrder(t, "rules", normalizedGuide(rules),
+		"1. **types.**", "every request value that ends up compared or stored must have the expected type",
+		"a primitive wherever a primitive is expected, checked before the call", "in a query filter, `$eq` around the value has the same effect",
+		"a filter passed to find, update or delete and a `$match` stage without `$expr` are query filters",
+		"inside `$expr` or any other aggregation expression, `$eq` compares expressions and the value stays open",
+		"2. **named fields.**", "named request fields", "must not be the filter, the update, an update operator's operand or the document",
+		"3. **fixed conditions.**", "outside every request-built part", "replace or widen",
+		"4. **names.**", "field, sort, projection, collection or database name", "own-property lookup",
+		"a new name the caller invents, such as an output collection, must start with a fixed prefix only this route writes",
+		"letters, digits and a few safe separators", "filtering alone still lets the caller name",
+		"5. **expressions.**", "string that begins with `$` is a field path", "an object is evaluated",
+		"wrap the request value in `$literal` even after the type check", "a `$match` stage without `$expr` is a query filter",
+		"`$literal` is an unknown operator in a filter",
+		"only in `$set` and `$addfields` does a value checked to be a number or boolean need no wrapper",
+		"in `$project` a number or boolean means include or exclude",
+		"6. **patterns.**", "escape every regular-expression metacharacter", "compare the whole value",
+		"7. **server-side javascript.**", "`$where`", "`$function`", "`$accumulator`", "`mapreduce`",
+		"8. **stages.**", "stage built in code", "fixed `$match` first", "must not supply a stage, a pipeline")
+	desired, notDesired, ok := strings.Cut(example, "\nNot desired:\n")
+	if !ok || strings.Count(example, "```js") != 2 {
+		t.Error("want one desired and one not-desired example")
 	}
-	for _, rule := range rules {
-		section := guideSection(t, standard, rule.heading)
-		requirePhrases(t, rule.heading, normalizedGuide(section), rule.want...)
-		_, desiredBlock, _ := strings.Cut(section, "\nDesired:\n")
-		desiredBlock, _, _ = strings.Cut(desiredBlock, "\nNot desired:\n")
-		requirePhrases(t, rule.heading+" desired example", desiredBlock, rule.example...)
-		desired, notDesired := strings.Count(section, "\nDesired:\n"), strings.Count(section, "\nNot desired:\n")
-		if desired != 1 || notDesired != 1 || strings.Count(section, "```js") != 2 {
-			t.Errorf("%s: want one desired and one not-desired example, got %d and %d", rule.heading, desired, notDesired)
-		}
-	}
-	if got := strings.Count(standard, "\n## "); got != len(rules) {
-		t.Errorf("standard has %d rules, test covers %d", got, len(rules))
-	}
+	requirePhrases(t, "desired example", desired, `typeof v === "string"`, `.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")`,
+		`Object.hasOwn(sortFields, sort)`, `ownerId: user.id }).sort(`, `{ $set: { title } }`, `{ $literal: label }`, `Number.isFinite(limit)`,
+		`Object.hasOwn(steps, s)`, `[{ $match: { ownerId: user.id } }, ...chosen.map(`, `db.collection("report_" + name.replace(`)
+	requirePhrases(t, "not-desired example", notDesired, `ownerId: user.id, status: req.body.status`, `...req.query`, `{ $set: req.body }`, `$where`, `...req.body.stages`)
+	requirePhrases(t, "proof", normalizedGuide(guideSection(t, standard, "## Prove it")), "project's own driver", "every accepted value is read as a literal",
+		"an operator object", "`__proto__` or `constructor`", "an array where a scalar is expected", "another owner's records stay out",
+		"each ordinary form", "mocked driver as a substitute")
 }
 
 // A project installed before the document standard existed receives it on

@@ -4,7 +4,8 @@
    Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
    Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
-   Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
+   Give every capture the [flag for publishers](publisher-advisories.md#let-audit-look-first)
+   when Audit has it. Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
    where supported and authorized. Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and

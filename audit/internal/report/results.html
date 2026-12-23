@@ -4,18 +4,18 @@
 {{range .Screen.Outcomes}}<p>{{.}}</p>
 {{end}}{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Assumes every proposed step succeeds. Changes are unverified.
 {{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
-{{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only. Installation counts are unavailable.
+{{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only.
 {{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.
 {{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{end}}
 <div class="metrics">
 {{if and (not $p.Instances) $p.PackageCount (not .RepositoryTotals.Copies)}}<a href="#packages">Affected packages<b>{{$p.PackageCount}}</b><small>Package versions by project</small></a>
-{{else}}<a href="#instances">Affected dependency instances<b>{{if $p.Instances}}{{len $p.Instances}}{{else if .RepositoryTotals.Copies}}{{.RepositoryTotals.Copies}}{{else if or $p.PackageCount .Unchecked}}Unknown{{else}}0{{end}}</b></a>{{end}}
+{{else}}<a href="#instances">Affected dependency instances<b>{{if $p.Instances}}{{len $p.Instances}}{{else if .Unchecked}}Unknown{{else if .RepositoryTotals.Copies}}{{.RepositoryTotals.Copies}}{{else if not $p.PackageCount}}0{{else}}Unknown{{end}}</b></a>{{end}}
 {{if $p.Planned}}<a href="#actions">Covered by proposed plan<b>{{$p.Covered}}</b></a>
 <a class="warn" href="#decisions">Remaining after proposed changes<b>{{len $p.Decisions}}</b><small>Still affected if all steps succeed</small></a>
 <a href="#refactors" data-filter-plan="refactor">Refactor likely<b>{{$p.Refactors}}</b></a>{{end}}{{if $p.PackagePlan}}
 <a href="#changes">{{if $p.Planned}}Package changes{{else if $p.PackagePlan.Coordinated}}Proposed changes{{else}}Package recommendations{{end}}<b>{{len $p.PackagePlan.Actions}}</b></a>
 <a class="warn" href="#decisions">{{if $p.Planned}}Package reviews{{else}}Needs a decision{{end}}<b>{{len $p.PackagePlan.Reviews}}</b></a>{{end}}
-<a href="#advisories">Security advisories<b>{{if and .Unchecked (not .Advisories)}}Unknown{{else}}{{len .Advisories}}{{end}}</b><small>Distinct advisory IDs</small></a></div>
+<a href="#advisories">Security advisories<b>{{if .Unchecked}}Unknown{{else}}{{len .Advisories}}{{end}}</b><small>Distinct advisory IDs</small></a></div>
 {{if $p.Instances}}<div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span>{{template "severity" $p.Counts.prod}}<span>Development</span>{{template "severity" $p.Counts.dev}}<span>All scopes</span>{{template "severity" $p.Counts.all}}</div>{{end}}
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
@@ -68,7 +68,7 @@
 {{with .Next}}<h4>Recorded options and blockers</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{template "proposal-evidence" .}}</details>{{end}}{{end}}</section>{{end}}
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances ({{if and (not .Instances) (or .PackageCount $.CopyDetailsUnavailable $.Screen.Mismatch $.Unchecked)}}unavailable{{else}}{{len .Instances}}{{end}})</a> <a href="#packages">Affected packages ({{.PackageCount}})</a> <a href="#advisories">Security advisories ({{len $.Advisories}})</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances ({{if and (not .Instances) (or .PackageCount $.CopyDetailsUnavailable $.Screen.Mismatch $.Unchecked)}}unavailable{{else}}{{len .Instances}}{{end}})</a> <a href="#packages">Affected packages ({{if $.Unchecked}}unavailable{{else}}{{.PackageCount}}{{end}})</a> <a href="#advisories">Security advisories ({{if $.Unchecked}}unavailable{{else}}{{len $.Advisories}}{{end}})</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2>{{template "tools" "instance"}}
 {{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>No installation records available. See <a href="#packages">affected packages</a>.</p>{{end}}</section>
 {{end}}{{end}}

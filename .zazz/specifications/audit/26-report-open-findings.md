@@ -29,23 +29,29 @@ Where a sentence would not be true, another one takes its place:
 - **Several projects:** each paragraph names its projects, five at most and then a count. An advisory
   of two projects counts once. Clean projects beside others are counted in one sentence.
 - **npm, pnpm or Yarn without counted copies:** the text adds why, such as `no companion`.
-- **No recommendation recorded:** the text says so and names `findings.json`.
+- **No recommendation recorded:** the text says so and names `findings.json`. When a recorded
+  `remediation.json` is missing or was changed, the text says that instead.
 - **Incomplete count of copies:** "… that Audit could count. The count is incomplete: …" with the reason.
-- **Partly audited project:** "Not fully audited", beside the advisories that were found.
+- **Partly audited project:** "Not fully audited", beside the advisories that were found and apart
+  from the projects that were not audited at all.
 - **Incomplete search for projects, or no project:** "This is not a clean result."
-- **Production or development scope, or projects left out with `--ecosystems`:** the clean text says so.
-- **A selection without affected copies:** the text says how many are outside it.
+- **Production or development scope, or projects left out with `--ecosystems`:** the clean text says so,
+  also beside a project that is not clean.
+- **An imported image report:** the clean text speaks of the projects' packages and gives the number
+  of image findings, or says that the image check is incomplete.
+- **A member selection:** it has its own sentence, with the number of open copies outside it.
 - **`report.html` with package recommendations:** the page does list proposed changes, so it says
   "This page lists Audit's assessment of each package, without a count of installed copies."
-  instead of "This report has no step-by-step plan for …".
+  instead of "This report has no step-by-step plan for …". It names the projects when it lists only some.
 
 ## Rules
 
 - "No known advisories found." stands alone only when every requested project was audited and the
   search for projects was complete.
 - No zero for something that was not counted. The sentences and the table of copy counts appear
-  only when there is an affected copy. `report.html` shows "Unknown" for a count of zero when a
-  project was not audited.
+  only when there is an affected copy. When a project was not
+  audited and nothing was found, `report.html` shows "Unknown" or "unavailable" and the other
+  units say "none counted".
 - Advisories count by primary ID, each at its strongest severity, as "Other units" counts them.
 - `findings.json`, `remediation.json`, `dependencies.jsonl`, `raw/run.json`, their schemas and the
   output of `audit query` keep their form. `audit query summary` reads the counts from `digest.md` and
@@ -62,5 +68,5 @@ decided that a correct report needs no warning there).
 | AC1 | Every case without counted copies has its text in the verdict and in `Left open`, and no zero | `TestOutcomesWithoutCopies` |
 | AC2 | A covered plan, an incomplete count, a mixed repository and a plan that leaves copies | `TestOutcomesWithCopies` |
 | AC3 | Many projects and long reasons stay short | `TestOutcomesNameFewProjects` |
-| AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound` |
+| AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound`, `TestPageNamesProjectsWithAssessments` |
 | AC5 | `audit query summary` reads a digest without the table | `TestOutcomesWithoutCopies` (reads every digest back) |

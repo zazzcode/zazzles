@@ -138,7 +138,7 @@ The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and 
 | "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
 | A table under **Left open** | The plan leaves these copies affected. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
-| "No known advisories found." | Every requested project was audited and none has a known advisory. |
+| "No known advisories found." | Every requested project was audited and none has a known advisory. The text names what it does not cover: the other scope, excluded projects, or findings of an [image report](../image-os-evidence.md). |
 
 Counts of copies and their table appear only when Audit found affected copies.
 

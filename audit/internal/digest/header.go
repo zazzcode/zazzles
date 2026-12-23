@@ -27,7 +27,12 @@ type Header struct {
 	Limits       []string
 	// DiscoveryIncomplete is set when the search for projects did not reach every folder.
 	DiscoveryIncomplete bool
-	Inspect             bool
+	// companionUnread is set when findings.json records a remediation.json that was not read.
+	companionUnread bool
+	// imageFindings and imageIncomplete describe the imported image reports.
+	imageFindings   int
+	imageIncomplete bool
+	Inspect         bool
 	// Archives is the number of archives inspected for vendored contents.
 	Archives int
 	// Other units, never used for clears or leaves of copies.
@@ -80,6 +85,8 @@ func newHeader(in Input) Header {
 	if f.Run != nil && f.Run.Build != nil && len(f.Run.Build.VCSRevision) >= 7 {
 		h.Revision = f.Run.Build.VCSRevision[:7]
 	}
+	h.companionUnread = f.Remediation != nil && f.Remediation.Path != "" && in.Copies == nil && in.Candidates == nil
+	h.imageFindings, h.imageIncomplete = imageOutcome(f)
 	_, h.Inspect = f.Run.CandidateOptions()
 	h.Archives = in.Archives
 	h.Sources, h.SourceStates = sourceStatus(in)

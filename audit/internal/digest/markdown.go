@@ -388,6 +388,13 @@ func conditions(h Header, views []view) []Condition {
 	}
 	units := quantity(h.Records, "affected package version") + "; " + quantity(h.Advisories, "advisory") + "; " +
 		quantity(h.AdvisorySets, "advisory ID set") + "; " + quantity(h.Occurrences, "occurrence") + "."
+	if h.incomplete() {
+		if h.Records == 0 && h.Advisories == 0 {
+			units = "none counted; not every project was audited."
+		} else {
+			units += " Not every project was audited."
+		}
+	}
 	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: "Usage scan", Text: usageConditions(views) + "."},
 		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: otherUnits, Text: units}} {
 		c.Sep, c.Plain, c.Project = ": ", c.Text, -1

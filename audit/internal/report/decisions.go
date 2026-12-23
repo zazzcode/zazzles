@@ -42,13 +42,25 @@ type screen struct {
 	outcomes []digest.Outcome
 }
 
-// setOutcomes words the digest's outcomes and verdict for the page. Rule: a page that lists
-// Audit's package assessments does not say that the report has no plan for their projects.
-func (s *screen) setOutcomes(packagePlan bool) {
+// setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
+// that the report has no plan for a project whose package assessments it lists.
+func (s *screen) setOutcomes(plan *packagePlan) {
 	for _, o := range s.outcomes {
 		text := o.Text()
-		if packagePlan && o.NoPlan != "" {
+		var listed, rest []digest.ProjectHeader
+		for _, p := range o.Projects {
+			if plan != nil && plan.listed[projectKey{p.Dir, p.Ecosystem}] {
+				listed = append(listed, p)
+			} else {
+				rest = append(rest, p)
+			}
+		}
+		if len(listed) > 0 {
 			o.NoPlan = "This page lists Audit's assessment of each package, without a count of installed copies."
+			if len(rest) > 0 {
+				o.NoPlan = "This page lists Audit's assessment of each package of " + digest.ProjectNames(listed) +
+					", without a count of installed copies. It has no plan for " + digest.ProjectNames(rest) + "."
+			}
 			for i, line := range s.Verdict {
 				if line == inline(text) {
 					s.Verdict[i] = inline(o.Text())

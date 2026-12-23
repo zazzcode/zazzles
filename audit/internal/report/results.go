@@ -162,7 +162,7 @@ func (p *resultsPage) indexSteps(d *Digest, x resultIndex) {
 	for _, h := range d.Header.Projects {
 		if pr := x.projects[projectKey{h.Dir, h.Ecosystem}]; pr != nil {
 			pr.Manifest = h.Manifest
-			pr.Planned = h.Candidates == "on" && h.CopiesComputed
+			pr.Planned = h.Candidates == "on" && h.CopiesComputed && !h.NothingChecked()
 			p.Planned = p.Planned || pr.Planned
 		}
 	}

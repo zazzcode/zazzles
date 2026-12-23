@@ -120,7 +120,7 @@
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
 <p>These units are not used for clears or leaves, which count affected copies.</p>
-{{with .RepositoryTotals}}<ul>
+{{if .Unchecked}}<p>None counted; not every project was audited.</p>{{else}}{{with .RepositoryTotals}}<ul>
 <li><strong>{{quantity .Advisories.Total "distinct advisory ID"}}</strong> (advisory ID sets as the tools report them, by ordering band) · {{template "counts" .Advisories}}</li>
 <li>By tool severity · {{template "counts" .AdvisoriesByToolSeverity}}</li>
 <li>{{quantity .Records "affected package-version record"}} (distinct package name and version with an advisory)</li>
@@ -128,7 +128,7 @@
 {{with .Copies}}<li>{{quantity . "affected installed copy"}}</li>{{end}}
 <li>Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}} · Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}</li>
 <li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}</li>
-</ul>{{end}}
+</ul>{{end}}{{end}}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p>{{with .Evidence}}{{$native := capNative .Exposure.Native}}<ul>{{range $native.Shown}}{{template "nativeItem" .}}{{end}}</ul>{{with $native.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "nativeItem" .}}{{end}}</ul></details>{{end}}{{else}}<p class="sub">Not stated: this bundle has no run evidence.</p>{{end}}
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2>{{template "settings" .}}

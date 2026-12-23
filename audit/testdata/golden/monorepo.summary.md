@@ -26,7 +26,7 @@ Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; 
 - Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`.
-- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences.
+- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences. Not every project was audited.
 
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 

@@ -15,8 +15,6 @@ type Sections struct {
 	Left []SectionLine
 	// Outcomes are the paragraphs that open Left open.
 	Outcomes []Outcome
-	// LeftTotal counts every Left open line, shown or not.
-	LeftTotal int
 	// NotShown are digest.md's Not shown lines: the overflow rules it applied.
 	NotShown []string
 	// DigestHidden counts the rows and Left open lines digest.md's own overflow rules hid.
@@ -146,7 +144,6 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	for _, l := range shown {
 		out.Left = append(out.Left, SectionLine{ID: l.id, Dir: l.dir, Cells: leftCells(l)})
 	}
-	out.LeftTotal = len(all)
 	b.Reset()
 	out.Outcomes = outcomes(h, s.views)
 	writeLeftTable(&b, shown, len(all), out.Outcomes)

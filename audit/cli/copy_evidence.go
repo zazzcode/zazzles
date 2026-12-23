@@ -551,6 +551,7 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, mismatch
 	}
+	b.attachPublisherStatus(&f)
 	// A re-evaluation runs another evaluator than the saved companion's, so it has nothing to match.
 	if b.reevaluate {
 		computeTotals(&f)

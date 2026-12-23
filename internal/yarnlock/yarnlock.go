@@ -44,8 +44,8 @@ const (
 const (
 	minBerryVersion = 4
 	maxBerryVersion = 10
-	// binsVersion is the metadata version of Yarn 4.0, whose lockfile holds a bin block for each
-	// package with commands.
+	// binsVersion is the metadata version of Yarn 4.0. From there on a missing bin block means
+	// that the package has no command; an older lockfile is not used for this.
 	binsVersion = 8
 )
 
@@ -96,7 +96,7 @@ type Entry struct {
 	OptionalPeers []string
 	Platforms     []string
 	Architectures []string
-	// Bins are the package's command names. BinsKnown says that the lockfile states them, so an
+	// Bins are the package's command names. BinsKnown says that they can be relied on, so an
 	// empty list then means that the package has none.
 	Bins      []string
 	BinsKnown bool

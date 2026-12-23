@@ -173,6 +173,20 @@ func TestOutcomeNamesPartialPythonInput(t *testing.T) {
 	}
 }
 
+// A package that only Packagist marks is no result of the audit, so a failed project with nothing
+// else stays "Not audited".
+func TestOutcomeIgnoresPackagistOnlyRecord(t *testing.T) {
+	p := project(".", "php", "failed", "Composer audit did not return a JSON object")
+	p.Libraries = []model.Library{{Name: "a/b", Version: "1.0.0", Scope: "prod", Abandoned: &model.Abandoned{Packagist: model.PackagistAbandoned, NotInLock: true}}}
+	if newProjectOutcome(Input{}, p).some {
+		t.Error("a mark of Packagist counts as an audit result")
+	}
+	p.Libraries[0].Abandoned = &model.Abandoned{Packagist: model.PackagistAbandoned}
+	if !newProjectOutcome(Input{}, p).some {
+		t.Error("a mark of the audit tool is a result")
+	}
+}
+
 func TestOutcomesNameFewProjects(t *testing.T) {
 	var projects []model.Project
 	for i := range 200 {

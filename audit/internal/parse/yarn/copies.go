@@ -120,9 +120,9 @@ func ExactCopyAdvisories(libraries []model.Library, graph facts.Graph) map[strin
 
 // UsageFacts lists each member's declared direct dependencies for the usage scan. The installed
 // package gives the bin names and the install script when the caller can read it. Otherwise a
-// lockfile of Yarn 4 or later gives the bin names; an older one gives none, and bin_unknown then
-// holds the result. No yarn.lock records install scripts, so InstallScriptUnknown says so. A name some entry declares as a peer is
-// marked so.
+// lockfile of Yarn 4 or later gives the bin names; an older one is not used, and bin_unknown then
+// holds the result. No yarn.lock records install scripts, so InstallScriptUnknown says so. A name
+// some entry declares as a peer is marked so.
 func UsageFacts(lockData, declData []byte, installed func(member, name string) (usagescan.Installed, bool)) (usagescan.LockFacts, error) {
 	g, err := read(lockData, declData)
 	if err != nil {
@@ -141,7 +141,7 @@ func UsageFacts(lockData, declData []byte, installed func(member, name string) (
 				d := usagescan.Dependency{Name: name, HasBin: true, InstallScriptUnknown: true, Peer: peers[name], Members: []string{m.Dir}}
 				if target, gap := g.lock.ResolveMember(m, name, deps[name], g.decl); gap == "" && target.Entry >= 0 {
 					if e := g.lock.Entries[target.Entry]; e.BinsKnown {
-						d.Bins, d.BinsKnown, d.HasBin = e.Bins, true, len(e.Bins) > 0
+						d.Bins, d.BinsKnown, d.HasBin = slices.Clone(e.Bins), true, len(e.Bins) > 0
 					}
 				}
 				if installed != nil {

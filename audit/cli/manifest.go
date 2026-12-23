@@ -529,7 +529,10 @@ func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte,
 	captured := b.candidates.captureTime()
 	projected := b.candidates.projectionDuration()
 	companion, trace, err := b.deriveCopies(f)
+	// Its requests are candidate capture, which the evaluation time includes.
+	attach := b.run.now()
 	b.attachPublisherStatus(f)
+	b.run.addEvaluation(b.run.now().Sub(attach))
 	total := b.run.now().Sub(start)
 	*derive += total
 	evaluation := b.run.evaluationTime() - evaluated

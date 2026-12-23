@@ -430,3 +430,63 @@ func TestYarnUsageBinsFromLock(t *testing.T) {
 		}
 	}
 }
+
+// TestYarnUsageBinsOfTwoVersions: members that resolve a name to different entries join their
+// commands, and one entry without known commands leaves the package unknown.
+func TestYarnUsageBinsOfTwoVersions(t *testing.T) {
+	const lock = `__metadata:
+  version: 8
+
+"tool@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "tool@npm:1.0.0"
+
+"tool@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "tool@npm:2.0.0"
+  bin:
+    tool: cli.js
+
+"alias@npm:tool@^2.0.0":
+  version: 2.0.0
+  resolution: "tool@npm:2.0.0"
+  bin:
+    tool: cli.js
+
+"forked@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "forked@npm:1.0.0"
+
+"forked@https://example.test/forked.tgz":
+  version: 1.0.0
+  resolution: "forked@https://example.test/forked.tgz"
+`
+	var members []yarnlock.Member
+	for dir, manifest := range map[string]string{
+		".": `{"name":"root","workspaces":["a"],"dependencies":{"tool":"^1.0.0","forked":"^1.0.0","alias":"npm:tool@^2.0.0"}}`,
+		"a": `{"name":"a","dependencies":{"tool":"^2.0.0","forked":"https://example.test/forked.tgz"}}`,
+	} {
+		member, err := yarnlock.ReadMember(dir, []byte(manifest), keep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		members = append(members, member)
+	}
+	slices.SortFunc(members, func(a, b yarnlock.Member) int { return strings.Compare(a.Dir, b.Dir) })
+	declared, err := yarnlock.Declarations{Members: members, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts, err := UsageFacts([]byte(lock), declared, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"tool", "alias"} {
+		if d := facts.Dependencies[name]; !d.HasBin || !d.BinsKnown || !slices.Equal(d.Bins, []string{"tool"}) {
+			t.Errorf("%s: %+v", name, d)
+		}
+	}
+	if d := facts.Dependencies["forked"]; d.BinsKnown || !d.HasBin {
+		t.Errorf("a URL package states no commands: %+v", d)
+	}
+}

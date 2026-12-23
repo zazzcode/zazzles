@@ -22,7 +22,9 @@ then says `remove-unused` instead of an update.
   scope. The requests run after the evaluation, so they take no lookup from a recommendation. The
   answers are saved with the candidate inputs. Two optional fields, `packagist` and `not_in_lock`,
   say who marks the package. The replacement from the lock file wins. A failed request is `unknown`,
-  and a limit counts the packages without an answer.
+  and a limit counts the packages without an answer. `audit enrich` replaces the saved answers, or
+  drops them without `--remediation-facts`. A package that only Packagist marks is one more package
+  record in `counts.libraries`; it changes no advisory count, total or exit code.
 - **Yarn:** the `bin:` block counts from lockfile metadata 8 (Yarn 4), for registry packages and
   their patches. An installed package still comes first. Yarn 1 to 3 stay as they were.
 - **Install scripts:** no `yarn.lock` records them. A `remove-unused` row of a package that is not
@@ -37,6 +39,6 @@ then says `remove-unused` instead of an update.
 | AC2 | Code spans stay; private paths go, also inside backticks | `TestCleanText` |
 | AC3 | Lock file and Packagist are told apart in the data; a package without an advisory is listed; `--scope prod` keeps development packages out | `TestAbandonedOnPackagist` |
 | AC4 | A failed request is `unknown`, the report says that the mark comes from the lock file, and a limit counts the packages | `TestAbandonedOnPackagist` |
-| AC5 | A raw replay gives the same packages without a request | `TestAbandonedOnPackagist` |
+| AC5 | A raw replay gives the same packages without a request, `audit compare` accepts the bundle, and each package takes one request, also with `--no-cache` | `TestAbandonedOnPackagist`, `TestReadPublisherStatus` |
 | AC6 | Yarn 4 without a `bin:` block means no command; Yarn 1, Yarn 3, another form of `bin` and a missing entry stay unknown | `TestYarnUsageBinsFromLock`, `TestReadBerry` |
 | AC7 | The removal row, the usage result and `digest.md` say that the install script is unknown | `TestYarnRemovalNamesInstallScript`, `TestYarnUsageInstallScript` |

@@ -77,6 +77,10 @@ func (c *CandidateClient) registryPackageEvidence(ctx context.Context, key, ecos
 	if reason != "" {
 		return CandidatePackage{Reason: reason}
 	}
+	if c.publisher == nil {
+		c.publisher = map[string]PublisherStatus{}
+	}
+	c.publisher[name] = packagistStatus(result.body, name)
 	return readPackagist(result.body, name, result.fetched)
 }
 

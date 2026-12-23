@@ -49,9 +49,15 @@ const (
 	maxReason          = 300
 )
 
+// auditedRecord reports whether the audit gave a record: one that only Packagist's abandonment
+// adds does not show that a failed project was audited in part.
+func auditedRecord(l model.Library) bool {
+	return len(l.Advisories) > 0 || l.Abandoned == nil || !l.Abandoned.NotInLock
+}
+
 func newProjectOutcome(in Input, p model.Project) projectOutcome {
 	o := projectOutcome{status: p.Status, reason: p.Reason, advisories: map[string]string{}, versions: map[string]bool{},
-		some: len(p.Libraries) > 0 || slices.ContainsFunc(p.PythonInputs, func(i model.PythonInput) bool { return i.Status == "audited" || i.Status == "partial" })}
+		some: slices.ContainsFunc(p.Libraries, auditedRecord) || slices.ContainsFunc(p.PythonInputs, func(i model.PythonInput) bool { return i.Status == "audited" || i.Status == "partial" })}
 	ordered := model.EnrichedDetails(in.Findings.AdvisoryDetails)
 	for _, l := range p.Libraries {
 		for _, a := range l.Advisories {

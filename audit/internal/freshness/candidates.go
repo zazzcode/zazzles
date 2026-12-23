@@ -120,6 +120,9 @@ type CandidateClient struct {
 	// clock measures capture, the time spent inside registry and advisory fetches.
 	clock   func() time.Time
 	capture time.Duration
+	// publisher holds the abandonment of each Packagist document the evaluation read, so
+	// ReadPublisherStatus does not request it again.
+	publisher map[string]PublisherStatus
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -217,14 +220,22 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 // per-object limit and the step's remaining metadata budget. It is charged on the stored size,
 // whether fetched or read from the cache, as a bounded read of the response would have been.
 func (c *CandidateClient) document(ctx context.Context, address string) (registryResult, string) {
+	if c.limits.metadata < 1 {
+		return registryResult{}, "metadata_limit"
+	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
+	return c.charge(c.registry.get(ctx, address))
+}
+
+// charge takes one read document from the metadata budget and gives the reason when it cannot
+// be used.
+func (c *CandidateClient) charge(result registryResult) (registryResult, string) {
 	remaining := &c.limits.metadata
 	limit := min(responseLimit, *remaining)
 	if limit < 1 {
 		return registryResult{}, "metadata_limit"
 	}
-	start := c.clock()
-	defer func() { c.capture += c.clock().Sub(start) }()
-	result := c.registry.get(ctx, address)
 	switch {
 	case result.offline:
 		return registryResult{}, offlineMiss

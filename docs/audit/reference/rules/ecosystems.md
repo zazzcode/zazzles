@@ -156,8 +156,8 @@ Abandonment-only records appear separately from advisory counts and the CI gate.
 Composer reads the status from `composer.lock`. An entry there is as old as its last update. With
 remediation facts, Audit therefore also reads the current status of each locked public package from
 Packagist. Example: a package was abandoned last month, and its lock entry is two years old. Audit
-lists it, and the report says "Abandoned on Packagist. composer.lock does not say so". If a request
-fails, the status is `unknown`, never "not abandoned": the report says that the mark comes from
+lists it, and the report says "Abandoned on Packagist. composer.lock does not say so". If there is
+no answer, for example because a request fails or the run is offline, the status is `unknown`, never "not abandoned": the report says that the mark comes from
 `composer.lock`, and a limit names how many packages have no answer. This takes one request per
 locked public package, and an answer is reused for up to 24 hours.
 

@@ -13,7 +13,9 @@ import (
 
 // attachPublisherStatus compares the abandonment in composer.lock, which is as old as each entry,
 // with Packagist's current one. A live run with remediation facts reads it for every locked public
-// package; a replay uses the saved answers. No recommendation, count or exit code uses it.
+// package; a replay uses the saved answers. No recommendation, advisory count or exit code uses
+// it. A package that only Packagist marks counts as one more package record, as every
+// abandonment-only record does.
 func (b bundle) attachPublisherStatus(f *model.Findings) {
 	if b.candidates == nil {
 		return
@@ -81,6 +83,10 @@ func (b bundle) attachPublisherStatus(f *model.Findings) {
 				}
 				p.Libraries[at].Abandoned = &model.Abandoned{Replacement: status.Replacement, Packagist: model.PackagistAbandoned, NotInLock: true}
 			}
+		}
+		// Records without a rank keep their name order after the ranked ones.
+		if at := slices.IndexFunc(p.Libraries, func(l model.Library) bool { return l.Rank == 0 }); at >= 0 {
+			model.SortLibraries(p.Libraries[at:])
 		}
 		if unread > 0 {
 			f.Limits = append(f.Limits, fmt.Sprintf("%s%s: it is unknown for %d of %d packages; composer.lock can be older",

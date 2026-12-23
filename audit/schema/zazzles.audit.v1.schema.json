@@ -328,7 +328,7 @@
           "type": "string"
         },
         "packagist": {
-          "description": "Current status on Packagist. unknown: the request failed. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
+          "description": "Current status on Packagist. unknown: there is no answer, for example after a failed request or in an offline run. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
           "type": "string",
           "enum": ["abandoned", "not_abandoned", "unknown"]
         },

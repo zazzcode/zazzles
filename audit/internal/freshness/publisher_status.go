@@ -17,41 +17,46 @@ type PublisherStatus struct {
 var publisherStatusReasons = []string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_timeout"}
 
 // ReadPublisherStatus reads the current abandonment of public Composer packages. It runs after
-// the evaluation, so its requests never take a lookup from a recommendation.
+// the evaluation, so its requests never take a lookup from a recommendation. A document that the
+// evaluation read is not requested again.
 func (c *CandidateClient) ReadPublisherStatus(ctx context.Context, names []string) {
-	address := func(name string) string { return "https://" + Packagist + "/p2/" + name + ".json" }
-	var addresses []string
-	for _, name := range names {
-		if _, read := c.used.PublisherStatus[name]; !read && len(addresses) < c.limits.lookups {
-			addresses = append(addresses, address(name))
-		}
-	}
-	if !c.offline && len(addresses) > 0 {
-		start := c.clock()
-		c.registry.warm(ctx, addresses)
-		c.capture += c.clock().Sub(start)
-	}
 	if c.used.PublisherStatus == nil && len(names) > 0 {
 		c.used.PublisherStatus = map[string]PublisherStatus{}
 	}
+	var asked, addresses []string
 	for _, name := range names {
-		if _, read := c.used.PublisherStatus[name]; read {
+		if _, done := c.used.PublisherStatus[name]; done || !model.IsComposerPackage(name) {
 			continue
 		}
-		status := PublisherStatus{Reason: "metadata_limit"}
-		if c.limits.lookups > 0 {
-			c.limits.lookups--
-			document, reason := c.document(ctx, address(name))
-			switch reason {
-			case "":
-				status = packagistStatus(document.body, name)
-			case offlineMiss:
-				status.Reason = "metadata_missing"
-			default:
-				status.Reason = reason
-			}
+		if status, read := c.publisher[name]; read {
+			c.used.PublisherStatus[name] = status
+			continue
 		}
-		c.used.PublisherStatus[name] = status
+		if c.limits.lookups == 0 || c.limits.metadata < 1 {
+			c.used.PublisherStatus[name] = PublisherStatus{Reason: "metadata_limit"}
+			continue
+		}
+		c.limits.lookups--
+		asked, addresses = append(asked, name), append(addresses, "https://"+Packagist+"/p2/"+name+".json")
+	}
+	start := c.clock()
+	results, statuses := make([]registryResult, len(asked)), make([]PublisherStatus, len(asked))
+	c.registry.each(ctx, addresses, func(i int, result registryResult) {
+		statuses[i] = packagistStatus(result.body, asked[i])
+		result.body = nil
+		results[i] = result
+	})
+	c.capture += c.clock().Sub(start)
+	// The budget is charged in name order, whatever order the answers came in.
+	for i, name := range asked {
+		switch _, reason := c.charge(results[i]); reason {
+		case "":
+			c.used.PublisherStatus[name] = statuses[i]
+		case offlineMiss:
+			c.used.PublisherStatus[name] = PublisherStatus{Reason: "metadata_missing"}
+		default:
+			c.used.PublisherStatus[name] = PublisherStatus{Reason: reason}
+		}
 	}
 }
 

@@ -3,10 +3,13 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -118,6 +121,107 @@ func TestAbandonedOnPackagist(t *testing.T) {
 		}
 		if limits := findings(t, out).Limits; !slices.Contains(limits, "current abandonment on Packagist, .: it is unknown for 3 of 3 packages; composer.lock can be older") {
 			t.Errorf("no limit names the packages without an answer: %q", limits)
+		}
+	})
+	t.Run("enrich", func(t *testing.T) {
+		// The second answers no longer mark the cache; the framework's lookup fails.
+		later := adviceTransport(func(req *http.Request) (*http.Response, error) {
+			if strings.HasSuffix(req.URL.Path, "/framework.json") {
+				return &http.Response{StatusCode: 503, Body: http.NoBody}, nil
+			}
+			return packagistFixtureResponse(req)
+		})
+		out, _ := ingest(t, "all", answers, "--remediation-facts")
+		enrich := func(more ...string) map[string]model.Library {
+			env := testEnv()
+			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+			env.packageTransport = later
+			expect(t, 0, env, append([]string{"enrich", "--out", out, "--sources", "osv", "--no-cache"}, more...)...)
+			got := map[string]model.Library{}
+			for _, l := range findings(t, out).Projects[0].Libraries {
+				got[l.Name] = l
+			}
+			return got
+		}
+		got := enrich("--remediation-facts")
+		if a := got["fixture/cache"].Abandoned; a != nil {
+			t.Errorf("cache keeps an old answer: %+v", a)
+		}
+		if a := got["fixture/framework"].Abandoned; a == nil || *a != (model.Abandoned{Replacement: "fixture/old-advice", Packagist: "unknown"}) {
+			t.Errorf("framework: %+v", a)
+		}
+		if a := got["fixture/testkit"].Abandoned; a == nil || *a != (model.Abandoned{Packagist: "not_abandoned"}) {
+			t.Errorf("testkit: %+v", a)
+		}
+		// Without remediation facts the bundle holds no answers, so the findings show none.
+		if a := enrich()["fixture/testkit"].Abandoned; a == nil || *a != (model.Abandoned{}) {
+			t.Errorf("testkit without remediation facts: %+v", a)
+		}
+		if limits := findings(t, out).Limits; slices.ContainsFunc(limits, func(l string) bool { return strings.HasPrefix(l, publisherStatusLimit) }) {
+			t.Errorf("a limit of the earlier answers stays: %q", limits)
+		}
+	})
+	t.Run("offline run", func(t *testing.T) {
+		out, got := ingest(t, "all", func(req *http.Request) (*http.Response, error) {
+			t.Errorf("request in an offline run: %s", req.URL)
+			return nil, errors.New("offline")
+		}, "--remediation-facts", "--offline", "--no-cache")
+		if a := got["fixture/testkit"].Abandoned; a == nil || a.Packagist != "unknown" {
+			t.Errorf("testkit: %+v", a)
+		}
+		// Findings without enrichment have no saved digest; compare derives them again.
+		if err := checkReplayedFindings(filepath.Join(out, "raw"), findings(t, out)); err != nil {
+			t.Errorf("compare refuses the bundle: %v", err)
+		}
+	})
+	t.Run("one request per package", func(t *testing.T) {
+		var mu sync.Mutex
+		requests := map[string]int{}
+		ingest(t, "all", func(req *http.Request) (*http.Response, error) {
+			mu.Lock()
+			requests[req.URL.Path]++
+			mu.Unlock()
+			return answers(req)
+		}, "--remediation-facts", "--no-cache")
+		if want := map[string]int{"/p2/fixture/cache.json": 1, "/p2/fixture/framework.json": 1, "/p2/fixture/testkit.json": 1}; !maps.Equal(requests, want) {
+			t.Errorf("requests %v, want %v", requests, want)
+		}
+	})
+	t.Run("two projects and a private package", func(t *testing.T) {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		// The cache comes from a private host here, so Packagist never hears its name.
+		private := strings.Replace(lock, "api.github.com/repos/fixture/cache", "git.example.test/repos/fixture/cache", 1)
+		if private == lock {
+			t.Fatal("the fixture has no public cache package")
+		}
+		args := []string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--no-cache"}
+		for _, name := range []string{"one", "two"} {
+			put(t, filepath.Join(target, name, "composer.json"), []byte(manifest))
+			put(t, filepath.Join(target, name, "composer.lock"), []byte(private))
+			put(t, filepath.Join(target, name+"-all.json"), []byte(files["all.json"]))
+			put(t, filepath.Join(target, name+"-prod.json"), []byte(files["prod.json"]))
+			args = append(args, "--composer-all", name+"="+filepath.Join(target, name+"-all.json"), "--composer-prod", name+"="+filepath.Join(target, name+"-prod.json"))
+		}
+		var mu sync.Mutex
+		requests := map[string]int{}
+		env := testEnv()
+		env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+		env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+			mu.Lock()
+			requests[req.URL.Path]++
+			mu.Unlock()
+			return answers(req)
+		})
+		expect(t, 0, env, args...)
+		if want := map[string]int{"/p2/fixture/framework.json": 1, "/p2/fixture/testkit.json": 1}; !maps.Equal(requests, want) {
+			t.Errorf("requests %v, want %v", requests, want)
+		}
+		for _, p := range findings(t, out).Projects {
+			for _, l := range p.Libraries {
+				if public := l.Name != "fixture/cache"; public != (l.Abandoned != nil && l.Abandoned.Packagist != "") {
+					t.Errorf("%s %s: %+v", p.Dir, l.Name, l.Abandoned)
+				}
+			}
 		}
 	})
 }

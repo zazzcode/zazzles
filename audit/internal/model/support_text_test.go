@@ -37,7 +37,7 @@ func TestSupportTexts(t *testing.T) {
 		t.Errorf("basis: %s", first.Basis)
 	}
 	want := []string{
-		"`a` `1`: warning, security fixes ended on 2024-12-21. Proposed `2`: security fixes end in 2028-04. Alternative `3`: end unknown (the source does not list this version line). Newest release, on another line: `4`: warning, security fixes end on 2027-01-31, within twelve months; its line ends before the line of the proposed version; a known advisory covers it.",
+		"`a` `1`: warning, security fixes ended on 2024-12-21. Fix target `2`: security fixes end in 2028-04. Alternative `3`: end unknown (the source does not list this version line). Newest release, on another line: `4`: warning, security fixes end on 2027-01-31, within twelve months; its line ends before the line of the fix target; a known advisory covers it.",
 		"`b` `1`: security fixes end in 2028-04. Newest release, on another line: `2`: security fixes end in 2028-04.",
 		"`e` `1`: end unknown (no source has a date for this package). Newest release, on another line: `2`: end unknown (no source has a date for this package); release age not checked; advisories not checked.",
 		"`f` `1` (perhaps not a direct dependency): warning, security fixes end on 2027-01-31, within twelve months. Newest release: none is old enough and usable.",
@@ -59,10 +59,50 @@ func TestSupportTexts(t *testing.T) {
 	if !first.Dated || first.Unread || first.OtherUnknown != 1 || texts[1].Dated || !texts[1].Unread || texts[2].Dated {
 		t.Errorf("facts: %+v", texts)
 	}
-	if texts[1].Rest != "The lockfile was not saved or cannot be read, so the dates are unknown." {
+	if texts[1].Rest != "The installed versions could not be read from a lockfile or requirements file, so the dates are unknown." {
 		t.Errorf("unreadable: %s", texts[1].Rest)
 	}
 	if texts[2].Rest != "1 installed package: the end is unknown. That does not mean supported." {
 		t.Errorf("another status than the known ones: %s", texts[2].Rest)
+	}
+}
+
+// TestSupportTextsGaps checks that requirement lines Audit left out read as unknown, and that only
+// a recommendation of Audit is called proposed.
+func TestSupportTextsGaps(t *testing.T) {
+	supported := Support{Status: SupportSupported, Until: "2028-04"}
+	line := func(n int, kind string) UnauditedLine {
+		return UnauditedLine{File: "requirements.txt", Line: n, Kind: kind}
+	}
+	text := func(reason string, packages []PackageSupport, inputs ...[]UnauditedLine) SupportText {
+		p := Project{Dir: ".", Ecosystem: "python", Support: &ProjectSupport{Reason: reason, Packages: packages}}
+		for _, lines := range inputs {
+			p.PythonInputs = append(p.PythonInputs, PythonInput{NotAudited: lines})
+		}
+		return SupportTexts([]Project{p}, func(s string) string { return "`" + s + "`" })[0]
+	}
+	django := []PackageSupport{{Name: "django", Version: "5.2", Support: supported}}
+	const dated = "1 direct dependency: security fixes for more than twelve months."
+	one := []UnauditedLine{line(2, LineUnpinned)}
+	for name, c := range map[string]struct {
+		got    SupportText
+		unread bool
+		rest   string
+	}{
+		"an included file read twice": {text("", django, one, one), true, dated + " 1 requirements line was not audited, so the end of its package is unknown. That does not mean supported."},
+		"two lines":                   {text("", django, []UnauditedLine{line(2, LineUnpinned), line(3, LineVCS)}), true, dated + " 2 requirements lines were not audited, so the ends of their packages are unknown. That does not mean supported."},
+		"a constraint":                {text("", django, []UnauditedLine{line(2, LineConstraint)}), false, dated},
+		"no pin at all": {text(SupportLockfileNotReadable, nil, one), true, "The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. " +
+			"1 requirements line was not audited, so the end of its package is unknown. That does not mean supported."},
+	} {
+		if c.got.Rest != c.rest || c.got.Unread != c.unread {
+			t.Errorf("%s: unread %v, %s", name, c.got.Unread, c.got.Rest)
+		}
+	}
+	django[0].Proposed = []ProposedVersion{{Version: "5.2.8", Role: ProposedFix, Support: supported}, {Version: "5.2.9", Role: ProposedFix, Support: supported},
+		{Version: "5.2.9", Role: ProposedRecommended, Support: supported}}
+	const want = "`django` `5.2`: security fixes end in 2028-04. Fix target `5.2.8`: security fixes end in 2028-04. Proposed `5.2.9`: security fixes end in 2028-04."
+	if got := text("", django).Lines[0]; got != want {
+		t.Errorf("proposed:\n%s", got)
 	}
 }

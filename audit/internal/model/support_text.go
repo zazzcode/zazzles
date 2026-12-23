@@ -27,7 +27,7 @@ type SupportText struct {
 	// Dated is set when an installed or proposed version has fixes for more than twelve months.
 	Dated bool
 	// OtherUnknown counts the packages outside Lines with an unknown end. Unread is set when an
-	// input is missing or could not be read, so that its packages are not listed at all.
+	// input or a line of it is missing or could not be read, so that its packages are not listed.
 	OtherUnknown int
 	Unread       bool
 }
@@ -41,6 +41,8 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 			continue
 		}
 		t := SupportText{Dir: p.Dir, Ecosystem: p.Ecosystem, Basis: supportBasis(*p.Support), Unread: p.Support.Reason != ""}
+		skipped := unlistedLines(p)
+		t.Unread = t.Unread || skipped > 0
 		var others []string
 		dated, indirect := 0, false
 		for _, row := range p.Support.Packages {
@@ -72,10 +74,22 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 			}
 		}
 		t.Lines = slices.Concat(t.Warnings, others)
-		t.Rest = supportRest(*p.Support, dated, t.OtherUnknown, len(t.Lines) > 0, indirect)
+		t.Rest = supportRest(*p.Support, dated, t.OtherUnknown, skipped, len(t.Lines) > 0, indirect)
 		out = append(out, t)
 	}
 	return out
+}
+
+// unlistedLines counts the requirement lines that Audit left out and that install a package. A
+// constraint installs none.
+func unlistedLines(p Project) int {
+	var lines []UnauditedLine
+	for _, input := range p.PythonInputs {
+		for _, line := range input.NotAudited {
+			lines = AddUnauditedLine(lines, line)
+		}
+	}
+	return len(slices.DeleteFunc(lines, func(l UnauditedLine) bool { return l.Kind == LineConstraint }))
 }
 
 func supportWarns(s Support) bool { return s.Status == SupportEnded || s.Status == SupportEnding }
@@ -98,7 +112,7 @@ func supportBasis(p ProjectSupport) string {
 	return text
 }
 
-func supportRest(p ProjectSupport, dated, unknown int, more, indirect bool) string {
+func supportRest(p ProjectSupport, dated, unknown, skipped int, more, indirect bool) string {
 	var parts []string
 	noun := func(n int) string {
 		text := fmt.Sprint(n)
@@ -131,9 +145,14 @@ func supportRest(p ProjectSupport, dated, unknown int, more, indirect bool) stri
 	case p.Reason != "" && len(p.Packages) > 0:
 		parts = append(parts, "Another input could not be read, so the dates of its packages are unknown.")
 	case p.Reason != "":
-		parts = append(parts, "The lockfile was not saved or cannot be read, so the dates are unknown.")
+		parts = append(parts, "The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.")
 	case len(p.Packages) == 0:
 		parts = append(parts, "No direct dependencies.")
+	}
+	if skipped == 1 {
+		parts = append(parts, "1 requirements line was not audited, so the end of its package is unknown. That does not mean supported.")
+	} else if skipped > 1 {
+		parts = append(parts, fmt.Sprintf("%d requirements lines were not audited, so the ends of their packages are unknown. That does not mean supported.", skipped))
 	}
 	return strings.Join(parts, " ")
 }
@@ -147,12 +166,15 @@ func supportLine(row PackageSupport, code func(string) string) string {
 		text += " (perhaps not a direct dependency)"
 	}
 	text += ": " + supportPhrase(row.Support) + "."
-	target, compared := row.Support, "installed"
+	target, compared := row.Support, "installed version"
 	var said []string
 	for _, v := range row.Proposed {
 		if v.Role != ProposedAlternative {
 			// The recommendation follows the record's fix and is the one the plan uses.
-			target, compared = v.Support, "proposed"
+			target, compared = v.Support, "proposed version"
+			if v.Role == ProposedFix {
+				compared = "fix target"
+			}
 		}
 		if slices.Contains(said, v.Version) {
 			continue
@@ -161,6 +183,9 @@ func supportLine(row PackageSupport, code func(string) string) string {
 		label := "Proposed "
 		if v.Role == ProposedAlternative {
 			label = "Alternative "
+		} else if v.Role == ProposedFix && !slices.ContainsFunc(row.Proposed, func(o ProposedVersion) bool { return o.Role == ProposedRecommended && o.Version == v.Version }) {
+			// The fix of the advisory record is no recommendation of Audit.
+			label = "Fix target "
 		}
 		text += " " + label + code(v.Version) + ": " + supportPhrase(v.Support) + "."
 	}
@@ -179,7 +204,7 @@ func newestNotes(n NewestRelease, target Support, compared string) string {
 	notes := ""
 	if supportDay.MatchString(n.Support.Until) && supportDay.MatchString(target.Until) &&
 		cmp.Compare(monthEnd(n.Support.Until), monthEnd(target.Until)) < 0 {
-		notes += "; its line ends before the line of the " + compared + " version"
+		notes += "; its line ends before the line of the " + compared
 	}
 	if n.Published == "" {
 		notes += "; release age not checked"

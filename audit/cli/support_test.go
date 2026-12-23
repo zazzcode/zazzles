@@ -726,6 +726,20 @@ func TestSupportReport(t *testing.T) {
 			t.Errorf("%s of a run without findings:\n%s", name, text)
 		}
 	}
+	// Beside an incomplete Python project the section says which dates are missing.
+	fakeTools(t)
+	pythonTool(t, "pip-audit", "2.10.1", "", []byte(`{"dependencies":[{"name":"django","version":"5.2","vulns":[]}],"fixes":[]}`), 0)
+	target, partial := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	put(t, filepath.Join(target, "requirements.txt"), []byte("Django==5.2\nrequests>=2\n"))
+	env := supportEnv(supportTime)
+	env.publicPyPIDefaults = func(string) bool { return true }
+	env.packageTransport = adviceTransport(noAdvisoryLookup)
+	expect(t, 3, ownEnv(t, env), "run", "--target", target, "--out", partial, "--no-input", "--ecosystems", "python")
+	for name, text := range sections(partial) {
+		if !strings.Contains(text, "1 installed package: security fixes for more than twelve months. 1 requirements line was not audited, so the end of its package is unknown.") {
+			t.Errorf("%s of a partly audited project:\n%s", name, text)
+		}
+	}
 	dropSupportDates(t, out)
 	old := filepath.Join(t.TempDir(), "old")
 	expect(t, 0, supportEnv(supportTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", old)

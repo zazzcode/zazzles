@@ -150,7 +150,8 @@ line gets security fixes until some day. After that day a new vulnerability in i
 
 **What Audit shows.** For each direct dependency, Audit shows until when the line of the installed
 version gets security fixes. When Audit proposes a version or an alternative, it shows the same for
-that version. When the newest release is on another line than the proposed version, or than the
+that version. A "Fix target" is the version that an advisory's record names as the fix; Audit recommends
+it only when the report says "Proposed". When the newest release is on another line than the proposed version, or than the
 installed one if nothing is proposed, Audit names it with its date. For npm packages this release
 must be old enough for your [release age](candidates.md#release-age) setting. Audit knows it only
 when the run used `--remediation-facts` and read the package's list of releases. Otherwise the report
@@ -176,7 +177,8 @@ warns when that is more than 90 days ago. The address of the source is in `findi
 **What "unknown" means.** Audit has no date. It does **not** mean that the version is supported. The
 report gives the reason where it lists the package: for example, no source has a date for it, the
 publisher states no end, or the package does not come from the public registry. Look at the
-publisher's own page before you rely on such a version.
+publisher's own page before you rely on such a version. A line of a requirements file that Audit could
+not check, such as one without an exact version, has no date either; the report counts these lines.
 
 **Where to find it.** `digest.md` lists the warnings and names the unknown packages that matter for
 the plan. `summary.md` and `report.html` have a "Support dates" section.

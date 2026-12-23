@@ -75,15 +75,15 @@ Not audited: `services/ml` (python): `requirements.txt: requirements not pinned;
 Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in `findings.json`.
 
 - `clients/web` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - `semver` `7.3.7`: end unknown (no source has a date for this package). Proposed `7.5.2`: end unknown (no source has a date for this package). Newest release: not known.
+  - `semver` `7.3.7`: end unknown (no source has a date for this package). Fix target `7.5.2`: end unknown (no source has a date for this package). Newest release: not known.
 - `services/api` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - `mkdirp` `0.5.1`: end unknown (no source has a date for this package). Proposed `0.5.6`: end unknown (no source has a date for this package). Newest release: not known.
-  - `semver` `7.3.7`: end unknown (no source has a date for this package). Proposed `7.8.6`: end unknown (no source has a date for this package). Newest release: not known.
-  - `yargs` `4.8.1`: end unknown (no source has a date for this package). Proposed `18.2.0`: end unknown (no source has a date for this package). Newest release: not known.
+  - `mkdirp` `0.5.1`: end unknown (no source has a date for this package). Fix target `0.5.6`: end unknown (no source has a date for this package). Newest release: not known.
+  - `semver` `7.3.7`: end unknown (no source has a date for this package). Fix target `7.8.6`: end unknown (no source has a date for this package). Newest release: not known.
+  - `yargs` `4.8.1`: end unknown (no source has a date for this package). Fix target `18.2.0`: end unknown (no source has a date for this package). Newest release: not known.
 - `services/ml` (python): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - The lockfile was not saved or cannot be read, so the dates are unknown.
+  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. 1 requirements line was not audited, so the end of its package is unknown. That does not mean supported.
 - `tools/gen` (go): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - The lockfile was not saved or cannot be read, so the dates are unknown.
+  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.
 
 ## Runtime lifecycle
 

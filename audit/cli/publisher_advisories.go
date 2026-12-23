@@ -11,7 +11,10 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
@@ -111,18 +114,13 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		complete = complete && !slices.ContainsFunc(missing, func(reason string) bool {
 			return slices.Contains([]string{"locked_release_unknown", "lockfile_graph_unavailable", "lockfile_version"}, reason)
 		})
-		var own map[string]bool
-		if in.Ecosystem == "python" {
-			var local bool
-			own, local = python.OwnProjects(in.Data)
-			// These lockfiles do not say which packages are for development only.
-			complete = complete && local && (scope != "dev" || in.Source != "uv.lock" && in.Source != "pylock.toml")
-		}
 		// Audit counts every package of a TOML lockfile as production, optional groups included.
 		allProd := run.PythonLock(in.Source) && in.Source != "Pipfile.lock"
 		known := b.provenance(i, in, packages)
-		complete = complete && known.complete
-		for _, row := range append(packages, known.unlisted...) {
+		rows := append(packages, known.unlisted...)
+		own, covered := b.coversLock(i, in, rows, known.public, scope == "dev" && allProd)
+		complete = complete && covered
+		for _, row := range rows {
 			if scope == "prod" && row.Scope == "dev" && !allProd || scope == "dev" && row.Scope != "dev" {
 				continue
 			}
@@ -142,15 +140,14 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 type provenance struct {
 	public, direct map[string]bool
 	addresses      map[string][]string
-	// unlisted are pins of a flat Python input that the inventory leaves out, because they have
-	// extras or a marker that needs an unknown interpreter.
+	// unlisted are Python packages that the inventory can leave out: pins with extras, and
+	// packages whose marker excludes them or needs an unknown interpreter.
 	unlisted []model.LockedPackage
-	complete bool
 }
 
 func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage) provenance {
 	pr := b.Manifest.Projects[i]
-	out := provenance{public: map[string]bool{}, direct: map[string]bool{}, complete: true}
+	out := provenance{public: map[string]bool{}, direct: map[string]bool{}}
 	if model.NodeEcosystem(in.Ecosystem) {
 		public := false
 		if ref := pr.CopyDeclarations; ref != nil {
@@ -162,7 +159,6 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 			out.public[key] = row.Public && public
 			out.direct[key] = row.Direct
 		}
-		out.complete = b.inventoryCoversLock(i, in)
 		return out
 	}
 	var graph facts.Graph
@@ -191,12 +187,13 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 			defaults = defaults && freshness.PinSourcesPublic(sources) && python.PublicDefaults(declarations.Manifest)
 		}
 		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
-		graph, out.complete = read.Graph, python.FlatComplete(in.Source, in.Data)
-		for _, pin := range read.Flat {
-			active, known := model.PythonMarker(pin.Marker, read.Environment)
-			if known && (!active || !pin.Extras) {
-				continue
+		graph = read.Graph
+		for _, node := range graph.Nodes {
+			if node.ExcludedBy != "" {
+				out.unlisted = append(out.unlisted, model.LockedPackage{Name: node.Name, Version: node.Version, Scope: node.Scope})
 			}
+		}
+		for _, pin := range read.Flat {
 			scope := in.Scope
 			if pin.Group != "" {
 				scope = map[string]string{"default": "prod", "develop": "dev"}[pin.Group]
@@ -217,28 +214,57 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 	return out
 }
 
-// inventoryCoversLock reports whether every entry of a Node lockfile is a listed registry package
-// or a workspace member. A git, file or link dependency is not, nor is an entry that is not read. A
-// peer or optional dependency that the lockfile does not resolve is not installed.
-func (b bundle) inventoryCoversLock(i int, in sbom.Input) bool {
+// coversLock compares every entry of the saved lockfile, as written, with the listed packages. It
+// returns the project's own packages, and false when any other entry is not listed: a git, file or
+// link dependency, or one that is not read. An entry from elsewhere is never public. With byGroup,
+// an entry must also say which dependency groups need it.
+func (b bundle) coversLock(i int, in sbom.Input, rows []model.LockedPackage, public map[string]bool, byGroup bool) (own map[string]bool, covered bool) {
 	p := b.Manifest.Projects[i].Project
-	graph, err := readNodeGraph(p, in.Data, in.Declarations)
-	all, _, inventoryErr := sbom.Inventory(in, "all")
-	if err != nil || inventoryErr != nil {
-		return false
+	var entries []model.LockedEntry
+	var err error
+	switch in.Ecosystem {
+	case "npm":
+		entries, err = npm.LockedEntries(in.Data, in.Members)
+	case "pnpm":
+		entries, err = pnpm.LockedEntries(in.Data)
+	case model.EcosystemYarn:
+		entries, err = yarn.LockedEntries(in.Data, in.Declarations)
+	case "python":
+		entries, err = python.LockedEntries(in.Source, in.Data)
+	default:
+		// The inventory of composer.lock is its entries as written.
+		return nil, true
+	}
+	covered = err == nil
+	if model.NodeEcosystem(in.Ecosystem) {
+		// The rows hold the requested scope only.
+		all, _, err := sbom.Inventory(in, "all")
+		graph, graphErr := readNodeGraph(p, in.Data, in.Declarations)
+		rows, covered = all, covered && err == nil && graphErr == nil && !slices.ContainsFunc(graph.Edges, unlockedDependency)
 	}
 	listed := map[string]bool{}
-	for _, row := range all {
+	for _, row := range rows {
 		listed[row.Name+"@"+row.Version] = true
 	}
-	for _, node := range graph.Nodes {
-		if node.Member == "" && !listed[node.Name+"@"+node.Version] {
-			return false
+	own = map[string]bool{}
+	for _, e := range entries {
+		key := e.Name + "@" + e.Version
+		if e.Own {
+			own[key] = true
+			continue
 		}
+		if e.Elsewhere {
+			public[key] = false
+		}
+		covered = covered && listed[key] && (!byGroup || e.Grouped)
 	}
-	return !slices.ContainsFunc(graph.Edges, func(e facts.Edge) bool {
-		return slices.Contains([]string{"unsupported_dependency_name", "manifest_missing", "unsupported_importer", "missing_importer",
-			"unsupported_resolution", "missing_snapshot", "unsupported_workspace_link"}, e.Reason) ||
-			e.Reason == "unresolved_dependency" && (e.Kind == "prod" || e.Kind == "dev")
-	})
+	return own, covered
+}
+
+// unlockedDependency reports a declared dependency of a Node project that the lockfile does not
+// resolve to a package. A peer or optional one is then not installed.
+func unlockedDependency(e facts.Edge) bool {
+	return slices.Contains([]string{"unsupported_dependency_name", "manifest_missing", "unsupported_importer", "missing_importer",
+		"unsupported_resolution", "missing_snapshot", "unsupported_workspace_link"}, e.Reason) ||
+		e.Reason == "unresolved_dependency" && (e.Kind == "prod" || e.Kind == "dev")
 }

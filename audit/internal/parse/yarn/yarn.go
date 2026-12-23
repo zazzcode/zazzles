@@ -517,3 +517,20 @@ func Inventory(lockData, declData []byte, scope string) ([]model.LockedPackage, 
 	model.SortInventory(rows)
 	return rows, nil
 }
+
+// LockedEntries lists every entry with the registry copy it installs.
+func LockedEntries(lockData, declData []byte) ([]model.LockedEntry, error) {
+	g, err := read(lockData, declData)
+	if err != nil {
+		return nil, err
+	}
+	var entries []model.LockedEntry
+	for i, e := range g.lock.Entries {
+		entry := model.LockedEntry{Own: e.Kind == yarnlock.Workspace}
+		if n := g.nodes[g.entryNode[i]]; n != nil && n.copy() {
+			entry.Name, entry.Version = n.name, n.version
+		}
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -14,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 // publishers answers registry address lookups and GitHub advisory requests, and records them.
@@ -261,6 +264,8 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 				"node_modules/lib":{"resolved":"` + lib + `","link":true},"` + lib + `":{"version":"1.0.0"},
 				"node_modules/ms":{"version":"2.1.3","resolved":"https://registry.npmjs.org/ms/-/ms-2.1.3.tgz"}}}`}
 	}
+	optional := npm("../lib")
+	optional["package-lock.json"] = strings.Replace(optional["package-lock.json"], `,"lib":"file:../lib"}`, `},"optionalDependencies":{"lib":"file:../lib"}`, 1)
 	uv := func(entries string) map[string]string {
 		return map[string]string{"a.json": `{"results":[]}`, "uv.lock": "version = 1\n" + entries + `
 			[[package]]
@@ -332,6 +337,29 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 		{"uv dev scope", uv(""), []string{"--osv-python", ".=a.json", "--scope=dev"}, "", true, 0},
 		{"optional group in prod scope", map[string]string{"a.json": `{"results":[]}`, "pdm.lock": pdm},
 			[]string{"--osv-python", ".=a.json", "--scope=prod"}, "idna pysocks", false, 0},
+		{"marker that excludes", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"requires":{"python_full_version":"3.12.1"},
+			"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},"default":{"idna":{"version":"==3.7"},"tomli":{"version":"==2.0.1","markers":"python_version < '3.11'"}},"develop":{}}`},
+			[]string{"--osv-python", ".=a.json"}, "idna tomli", false, 0},
+		{"marker that excludes in pdm.lock", map[string]string{"a.json": `{"results":[]}`, "pdm.lock": strings.Replace(pdm, `">=3.9"`, `"==3.12.1"`, 1) + `
+			[[package]]
+			name = "tomli"
+			version = "2.0.1"
+			groups = ["default"]
+			marker = "python_version < '3.11'"`}, []string{"--osv-python", ".=a.json"}, "idna pysocks tomli", false, 0},
+		{"pdm.lock with git", map[string]string{"a.json": `{"results":[]}`, "pdm.lock": pdm + `
+			[[package]]
+			name = "own"
+			version = "1.0.0"
+			git = "https://git.example.com/own.git"
+			revision = "abc"
+			groups = ["default"]`}, []string{"--osv-python", ".=a.json"}, "idna pysocks", false, 1},
+		{"pdm.lock in dev scope without groups", map[string]string{"a.json": `{"results":[]}`, "pdm.lock": pdm + `
+			[[package]]
+			name = "six"
+			version = "1.16.0"`}, []string{"--osv-python", ".=a.json", "--scope=dev"}, "pysocks", true, 0},
+		{"older index setting in pyproject.toml", map[string]string{"requirements.txt": "own==1.0.0\n", "a.json": clean,
+			"pyproject.toml": "[tool.uv.pip]\nextra-index-url = [\"https://pypi.example.com/simple\"]\n"}, []string{"--pip-all", ".=a.json"}, "", false, 1},
+		{"npm optional link outside", optional, []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 		{"npm link", npm("lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 		{"npm link outside", npm("../lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 	} {
@@ -343,6 +371,78 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 		if got := strings.Join(names, " "); got != tc.want || (len(saved.Gaps) > 0) != tc.gap || len(saved.NotPublic) != tc.notPublic {
 			t.Errorf("%s: %s, not public %v, gaps %v", tc.name, got, saved.NotPublic, saved.Gaps)
 		}
+	}
+}
+
+// lockNames matches the name of each entry in the text of a lockfile, apart from Audit's readers.
+var lockNames = map[string]*regexp.Regexp{
+	"npm":              regexp.MustCompile(`(?m)^\s*"(?:[^"]*/)?node_modules/((?:@[^"/]+/)?[^"/]+)": ?\{`),
+	"pnpm":             regexp.MustCompile(`(?m)^  '?(@?[^@\s:']+)@[^\s:]+:`),
+	"yarn":             regexp.MustCompile(`(?m)^"?(@?[^@\s"#]+)@.*:\n  version "|^  resolution: "(@?[^@"]+)@(?:npm|patch|file|link|portal|https?|git)\b`),
+	"php":              regexp.MustCompile(`(?m)^ {12}"name": "([^"]+/[^"]+)"`),
+	"Pipfile.lock":     regexp.MustCompile(`(?:[{,]|^ {8})\s*"([^"]+)": ?\{[^{}]*"version": ?"==`),
+	"requirements.txt": regexp.MustCompile(`(?m)^([\w.-]+)(?:\[[^\]]*\])?==`),
+	"TOML":             regexp.MustCompile(`(?m)^\[\[packages?\]\]\nname = "([^"]+)"`),
+}
+
+// Each entry of every lockfile under testdata is listed, or the project has a gap. Nothing is left
+// out of both the prod and the dev scope without one.
+func TestPublisherLockedEntries(t *testing.T) {
+	parallel(t)
+	// The projects themselves, a workspace member, a package of pnpm's own document, and aliases of
+	// packages that are listed.
+	other := []string{"uv-lockfiles", "zz-app", "zazzles-fixture-unbound", "legacy-app", "zz-boot", "legacy-qs", "my-ms", "@my/ms-types"}
+	seen := map[string]int{}
+	err := filepath.WalkDir("../testdata", func(file string, d fs.DirEntry, err error) error {
+		name := filepath.Base(file)
+		if err != nil || !run.PythonLock(name) && !slices.Contains([]string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "composer.lock", "requirements.txt"}, name) {
+			return err
+		}
+		target := t.TempDir()
+		if err := os.CopyFS(target, os.DirFS(filepath.Dir(file))); err != nil {
+			return err
+		}
+		installed := func(scope string) (map[string]bool, string, bool) {
+			env := (&publishers{}).env()
+			b := newBundle(target, commonFlags{scope: scope}, run.Detect(target, ""), env.Now(), "external")
+			i := slices.IndexFunc(b.Manifest.Projects, func(p projectRun) bool { return p.Project.Dir == "." && p.Project.Status == "" })
+			if i < 0 || b.ingestProject(i, target, map[string]string{}, map[string]string{}) != nil {
+				return nil, "", false
+			}
+			b.captureRecommendationInputs(target, enrichmentFlags{publisher: true}, env)
+			packages, complete := b.installedPackages(i, scope)
+			names := map[string]bool{}
+			for _, p := range packages {
+				names[p.Name] = true
+			}
+			return names, b.Manifest.Projects[i].Project.Ecosystem, complete
+		}
+		all, ecosystem, complete := installed("all")
+		prod, _, prodComplete := installed("prod")
+		dev, _, devComplete := installed("dev")
+		pattern := lockNames[ecosystem]
+		if ecosystem == "python" {
+			if pattern = lockNames[name]; pattern == nil {
+				pattern = lockNames["TOML"]
+			}
+		}
+		if ecosystem == "" {
+			return nil
+		}
+		for _, m := range pattern.FindAllStringSubmatch(string(get(t, file)), -1) {
+			seen[name]++
+			entry := strings.Join(m[1:], "")
+			if ecosystem == "python" {
+				entry = model.PythonPackage(entry)
+			}
+			if !slices.Contains(other, entry) && (complete && !all[entry] || prodComplete && devComplete && !prod[entry] && !dev[entry]) {
+				t.Errorf("%s: %s is neither listed nor a gap", file, entry)
+			}
+		}
+		return nil
+	})
+	if err != nil || len(seen) != 10 {
+		t.Errorf("%v, entries read: %v", err, seen)
 	}
 }
 

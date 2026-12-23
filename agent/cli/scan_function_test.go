@@ -30,7 +30,7 @@ func functionCapture(t *testing.T, name string, strip bool) []byte {
 		delete(u.(map[string]any), "function_id")
 	}
 	// Without functions, each card of a function is one card for each of
-	// its places, as the scanner saves them.
+	// its places, as the scanner saves them under rule 3.
 	if shared, _ := doc["shared_code"].(map[string]any); shared["cards"] != nil {
 		cards := []any{}
 		for _, c := range shared["cards"].([]any) {

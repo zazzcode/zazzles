@@ -46,6 +46,9 @@ func TestLookup(t *testing.T) {
 		{"npm", "next", "16.6.0-canary.3", [4]string{"unknown", "prerelease", "16", ""}, eol("nextjs")},
 		{"npm", "next", "13.0.0-rc.1", [4]string{"ended", "", "13", "2024-12-21"}, eol("nextjs")},
 		{"npm", "next", "latest", [4]string{"unknown", "not_a_release", "", ""}, ""},
+		// A range is not a release, also on a line that has ended.
+		{"npm", "next", "13.x", [4]string{"unknown", "not_a_release", "", ""}, ""},
+		{"python", "django", "4.2.*", [4]string{"unknown", "not_a_release", "", ""}, ""},
 		{"npm", "mongodb", "3.7.4", [4]string{"unknown", "no_policy", "", ""}, ""},
 		{"npm", "react-dom", "18.3.1", [4]string{"unknown", "no_policy", "", ""}, ""},
 		{"npm", "react", "18.3.1", [4]string{"unknown", "no_end_date", "18", ""}, eol("react")},

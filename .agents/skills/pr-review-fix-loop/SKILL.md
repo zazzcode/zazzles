@@ -35,7 +35,8 @@ in the reserved model of that table. A loop does not close when the first or sec
 - In a stack, finish the review of one pull request before the next is built on it. If several drafts exist already, go from
   the bottom up, each against its own parent.
 - An edited description, a pushed fix or a comment does not start a second loop. A review that the lead or the
-  owner asks for outside the series is posted like a pass. If it leads to a change, it counts as a pass, with the same limits.
+  owner asks for outside the series is posted like a pass. If it finds something that needs a change, it counts as a pass
+  from then on, before any fix, with the same limits.
   Stop when the owner says to pause.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - The loop covers comments and pushes to this pull request's own branch. It gives no permission to widen the scope, approve, merge,
@@ -118,13 +119,14 @@ pass leave a `[sand]` as it is.
 
 | Situation | Next step |
 |---|---|
-| The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Post on the pull request what is open and why, and your proposal: split, simplify, or fix it and do one more pass. Tell the owner the same. If nobody answers, end with your report and leave the draft as it is. When the owner has chosen, post the choice on the pull request, then follow it. For what the owner chose, the choice replaces the rows below and step 1 of "Ready"; the report names each condition of the PR process that is not met |
+| The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Post on the pull request what is open and why, and your proposal: split, simplify, or fix it and do one more pass. Tell the owner the same. If nobody answers, end with your report and leave the draft as it is. When the owner has chosen, post the choice on the pull request, then follow it. Unless the choice says otherwise, another pass still reviews every change. For what the owner chose, the choice replaces the rows below and step 1 of "Ready"; the report names each condition of the PR process that is not met |
 | A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. If it changes the scope of the contract, post it as a question to the owner and wait as the first row says. Otherwise another pass follows |
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
+| A finding that a halt condition of `pr-feedback-resolution` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
 | Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
 | Fewer passes than the least number | Another pass, also when nothing was found |
-| A rejected finding, or one that a halt condition of `pr-feedback-resolution` stopped, waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. The finding does not hold up a pass, but the pull request is not ready |
+| A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. The rejection does not hold up a pass, but the pull request is not ready |
 | None of these | Check readiness |
 
 ## Ready
@@ -132,8 +134,9 @@ pass leave a `[sand]` as it is.
 1. Check that the last pass led to no change. On the current head check every
    [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking), and that every criterion has current
    evidence. Wait for running checks. A failed or missing check keeps the draft. Check that the title and the body still
-   describe the change, the passes and the checks, and that no draft note remains; update them with `pr-builder`. An edited
-   description is not a change.
+   describe the change, the passes and the checks, and that no draft note remains; update them with `pr-builder`. An edit
+   that only keeps the description current is not a change. A finding about the description that had to be fixed is one, and
+   another pass follows.
 2. Read draft state, base and head on GitHub again. If they changed, go back to the table.
 3. **Leave it in draft and tell the owner that it is ready for them.** The lead marks it ready only if the
    owner asked for that in the current work. Asking once covers the pull requests of that work. Confirm the new state on

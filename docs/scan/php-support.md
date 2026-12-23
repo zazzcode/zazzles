@@ -38,10 +38,14 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
-A call can hold more than one function. The handler is the one whose argument name or array key is `handler`, `view`, `endpoint`, `callback`
-or `controller`, else the first without a name, else the only one with any other name: `show` in
-`$app->get('/files', guard: 'audit', handler: 'show')`. When the handler is not read, such as a method of a package or an unknown variable, a
-function under another name does not get the route. The rule is the one of [Python](python-support.md#which-function-is-the-handler).
+A call can hold more than one function. The handler is the one whose argument name or array key is `handler`, else the first without a name, else the
+only one under other names: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`. When the handler is not read, such as a method of a
+package or an unknown variable, a function under another name does not get the route. The rule is the one of
+[Python](python-support.md#which-function-is-the-handler). Limits:
+
+- An array of options with two different functions names no handler, such as `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`
+  or `['uses' => 'Files@show', 'before' => 'check']`. The dangerous calls of `show` are then found under the function.
+- An unread value in an array of options is an option, unless its key is `handler`: in `['callback' => $unknown, 'before' => 'check']` the scan takes `check`.
 
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).

@@ -49,21 +49,23 @@ A route is also found by the form of the code, whatever the framework is called:
 
 A call can hold more than one function. The handler is then, in this order:
 
-1. The function under the keyword `handler`, `view`, `endpoint`, `callback` or `controller`.
+1. The function under the keyword `handler`. No other keyword says what a function is for: `view` and `endpoint` mean a template or a name as often.
 2. The last function without a keyword: `show` in `app.get('/files', check, show, guard=audit)`.
-3. The only function under any other keyword: `show` in `app.get('/files', view_func=show)`. Two of them, `run=show, guard=audit`, name no
-   handler.
+3. The only function under other keywords: `show` in `app.get('/files', endpoint=name, view_func=show)`. The same function under two keywords
+   counts once. A class that answers no request, `schema=Item`, does not count beside a function that does. Two different functions,
+   `run=show, guard=audit`, name no handler.
 
-An argument in 1 or 2 that can be the handler and is not read ends the search, when no function stands beside it there. Everything can be one
-but a written value: a text, a number, a list, a dictionary, or a name of the module for one of them. `app.get('/files', package.show, guard=audit)`
-gives what it gives without `guard=audit`, so `audit` does not get the route.
+An argument without a keyword that can be the handler and is not read ends the search when no function without a keyword stands in the call. So does one
+under `handler`. Everything can be one but a written value: a text, a number, a list, a dictionary, or a name of the module for one of them.
+`app.get('/files', package.show, guard=audit)` gives what it gives without `guard=audit`, so `audit` does not get the route.
 
 A function that is not the handler, such as `audit`, keeps its dangerous calls under an
 [entry of its own](#functions-without-a-route). Limits:
 
-- In `app.get('/files', check, run=show)` the scan takes `check`, because the word `run` does not say that `show` is the handler.
+- In `app.get('/files', check, view=show)` the scan takes `check`. It takes `show` in `app.get('/files', check, handler=show)`.
 - In `app.get('/files', options, run=show)` no handler is found when the scan does not know what `options` is.
-- In `app.get('/files', check, package.show)` the scan takes `check`, because `package.show` is not read.
+- In `app.get('/files', check, package.show)` and `app.get('/files', run=package.show, guard=check)` the scan takes `check`, because `package.show`
+  is not read.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

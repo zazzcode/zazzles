@@ -67,7 +67,7 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 			project("api", "python", "audited", "", shared), project("job", "python", "audited", "", shared), project("web", "php", "audited", "", shared)}},
 			Candidates: []facts.ProjectCandidates{recommended("web", "php")}},
 			"1 advisory found in 2 package versions of `api` (python), `job` (python) and `web` (php): 1 high. This report has no step-by-step plan for Python and PHP. " +
-				"It is still open. Audit's recommendations for PHP are in `remediation.json`. The other advisories are in `findings.json`."},
+				"It is still open. Audit's recommendations for `web` (php) are in `remediation.json`. All advisories are in `findings.json`."},
 		{"clean", Input{Findings: model.Findings{Scope: "all", Projects: []model.Project{project(".", "python", "audited", "")}}},
 			"No known advisories found."},
 		{"clean, production only", Input{Findings: model.Findings{Scope: "prod", Projects: []model.Project{project(".", "npm", "audited", "")}}},
@@ -84,9 +84,9 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 			project("api", "python", "failed", "a `tick`"), project("web", "npm", "audited", "")}}},
 			"Not audited: `api` (python): `a 'tick'`. This is not a clean result.\n\nNo known advisories found in 1 other project."},
 		{"incomplete discovery", Input{Findings: model.Findings{DiscoveryIncomplete: true, Projects: []model.Project{project(".", "npm", "audited", "")}}},
-			"Audit could not search the whole repository, so projects may be missing here. This is not a clean result.\n\nNo known advisories found in the 1 project that was audited."},
+			"Audit did not cover the whole repository. The limits in the run conditions say what is missing. This is not a clean result.\n\nNo known advisories found in the 1 project that was audited."},
 		{"incomplete discovery, production only", Input{Findings: model.Findings{Scope: "prod", DiscoveryIncomplete: true, Projects: []model.Project{project(".", "npm", "audited", "")}}},
-			"Audit could not search the whole repository, so projects may be missing here. This is not a clean result.\n\n" +
+			"Audit did not cover the whole repository. The limits in the run conditions say what is missing. This is not a clean result.\n\n" +
 				"No known advisories found in production packages of the 1 project that was audited. Development packages were not requested."},
 		{"one not audited, one partly audited", Input{Findings: model.Findings{Projects: []model.Project{
 			project("api", "python", "failed", "pip-audit not found"), project("web", "php", "failed", "exit 2", oneLibrary("zz-a", "low", "low"))}}},
@@ -107,6 +107,14 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 		{"clean packages, incomplete image check", Input{Findings: model.Findings{Projects: []model.Project{project(".", "npm", "audited", "")},
 			Platform: &model.Platform{ImageOS: &model.ImageOSReport{Issues: make([]model.ImageOSIssue, 1)}}}},
 			"No known advisories found in the projects' packages. The image check is incomplete. This is not a clean result."},
+		{"recommendations for one of two Python projects, production only", Input{Findings: model.Findings{Scope: "prod", Projects: []model.Project{
+			project("api", "python", "audited", "", oneLibrary("zz-a", "low")), project("job", "python", "audited", "", oneLibrary("zz-b", "low"))}},
+			Candidates: []facts.ProjectCandidates{recommended("api", "python")}},
+			"2 advisories found in 2 package versions of `api` (python) and `job` (python): 2 low. Development packages were not requested. " +
+				"This report has no step-by-step plan for Python. Both are still open. Audit's recommendations for `api` (python) are in `remediation.json`. All advisories are in `findings.json`."},
+		{"clean project, advisories in pnpm's own packages", Input{Findings: model.Findings{Limits: []string{". (pnpm): " + model.ManagerAdvisoriesLimit(2)},
+			Projects: []model.Project{project(".", "pnpm", "audited", "")}}},
+			"No known advisories found in the projects' packages. Audit also found 2 advisories in the package manager's own packages."},
 		{"no project", Input{}, "Not audited: Audit found no project to audit. This is not a clean result."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -180,12 +188,45 @@ func TestOutcomesWithCopies(t *testing.T) {
 		return view{header: p, rows: []Record{{Clears: &Cleared{Copies: affected}}}}
 	}
 	var texts []string
-	for _, o := range plannedOutcomes([]view{header(".", 2, 3), header("web", 4, 0)}, true) {
+	for _, o := range plannedOutcomes(Header{}, []view{header(".", 2, 3), header("web", 4, 0)}, true) {
 		texts = append(texts, o.Text())
 	}
 	if got, want := strings.Join(texts, "\n"), "The plan covers all 4 affected copies of `web` (npm). "+covered+
 		"\nThe plan covers all 2 affected copies in the selection of `.` (npm). Outside it, 3 affected copies are still open. "+covered; got != want {
 		t.Errorf("selection beside a whole project:\n%s\nwant:\n%s", got, want)
+	}
+
+	outside := header(".", 0, 3)
+	outside.rows = nil
+	if got := plannedOutcomes(Header{}, []view{outside}, false); len(got) != 1 ||
+		got[0].Text() != "No affected copy is in the selection. Outside it, 3 affected copies are still open." {
+		t.Errorf("selection without an affected copy: %+v", got)
+	}
+
+	f := newFixture(t)
+	f.declare("zz-solo", "^1.0.0", "prod", "1.0.0")
+	f.affected(loc("zz-solo"), "zz-solo", "1.0.0", "prod", "high", "zz-solo")
+	in = f.input()
+	in.Findings.Scope = "prod"
+	text, _ = rendered(t, in)
+	if !strings.Contains(text, "1 affected copy in 1 project: 1 production.\n") || strings.Contains(text, "| dev |") {
+		t.Errorf("counts development packages, which were not requested:\n%s", text[:min(len(text), 2500)])
+	}
+	if got := plannedOutcomes(Header{Scope: "prod"}, []view{header(".", 2, 0)}, false); len(got) != 1 ||
+		got[0].Text() != "The plan covers all 2 affected copies. Development packages were not requested. "+covered {
+		t.Errorf("covered plan, production only: %+v", got)
+	}
+
+	// Copies were computed, but none of them could be matched to the advisory.
+	unmatched := jointFixture(t, true).input()
+	unmatched.Findings.Projects = []model.Project{project(".", "npm", "audited", "", oneLibrary("zz-unmatched", "high"))}
+	h := newHeader(unmatched)
+	h.Projects[0].State, h.Projects[0].CopiesComputed = stateCopies, true
+	if !h.uncounted() || !strings.Contains(outcomes(h, nil)[0].Text(), "no step-by-step plan for npm (Audit could not tell which installed copies are affected)") {
+		t.Errorf("an advisory without a matched copy: %+v", outcomes(h, nil))
+	}
+	if unit := string(render(h, nil, collapse{}, nil)); !strings.Contains(unit, "Every count uses it, except where the text counts advisories") {
+		t.Error("the unit line does not name the other unit")
 	}
 
 	_, left = rendered(t, twoControllers(t).input())

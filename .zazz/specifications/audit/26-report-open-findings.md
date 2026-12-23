@@ -34,11 +34,13 @@ Where a sentence would not be true, another one takes its place:
 - **Incomplete count of copies:** "… that Audit could count. The count is incomplete: …" with the reason.
 - **Partly audited project:** "Not fully audited", beside the advisories that were found and apart
   from the projects that were not audited at all.
-- **Incomplete search for projects, or no project:** "This is not a clean result."
+- **Repository not covered completely, or no project:** the text points to the recorded limits, such
+  as a member with its own lockfile, and says "This is not a clean result."
 - **Production or development scope, or projects left out with `--ecosystems`:** the clean text says so,
-  also beside a project that is not clean.
-- **An imported image report:** the clean text speaks of the projects' packages and gives the number
-  of image findings, or says that the image check is incomplete.
+  also beside a project that is not clean. Every other text names the scope that was not requested.
+- **Recommendations for some of the projects:** the text names those projects.
+- **Advisories in pnpm's own packages, or an imported image report:** the clean text speaks of the projects' packages and gives the number
+  of the other advisories or findings, or says that the image check is incomplete.
 - **A member selection:** it has its own sentence, with the number of open copies outside it.
 - **`report.html` with package recommendations:** the page does list proposed changes, so it says
   "This page lists Audit's assessment of each package, without a count of installed copies."
@@ -52,6 +54,9 @@ Where a sentence would not be true, another one takes its place:
   only when there is an affected copy. When a project was not
   audited and nothing was found, `report.html` shows "Unknown" or "unavailable" and the other
   units say "none counted".
+- No zero for a scope that was not requested, in the sentences, the tables and `report.html`.
+- `report.html` names the projects that its instance and plan figures leave out. When no copy was
+  counted beside such a project, it shows no plan figures.
 - Advisories count by primary ID, each at its strongest severity, as "Other units" counts them.
 - `findings.json`, `remediation.json`, `dependencies.jsonl`, `raw/run.json`, their schemas and the
   output of `audit query` keep their form. `audit query summary` reads the counts from `digest.md` and
@@ -68,5 +73,5 @@ decided that a correct report needs no warning there).
 | AC1 | Every case without counted copies has its text in the verdict and in `Left open`, and no zero | `TestOutcomesWithoutCopies` |
 | AC2 | A covered plan, an incomplete count, a mixed repository and a plan that leaves copies | `TestOutcomesWithCopies` |
 | AC3 | Many projects and long reasons stay short | `TestOutcomesNameFewProjects` |
-| AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound`, `TestPageNamesProjectsWithAssessments` |
+| AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound`, `TestPageNamesProjectsWithAssessments`, `TestPlanFiguresLeaveOutUncountedProjects`, `TestPageShowsRequestedScopes` |
 | AC5 | `audit query summary` reads a digest without the table | `TestOutcomesWithoutCopies` (reads every digest back) |

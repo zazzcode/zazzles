@@ -97,3 +97,75 @@ func TestPageNamesProjectsWithAssessments(t *testing.T) {
 		t.Errorf("the page says it %d times, want 3", n)
 	}
 }
+
+// TestPlanFiguresLeaveOutUncountedProjects checks that a computed npm project without affected
+// copies brings no plan zeros to a page whose other project has open or unknown findings.
+func TestPlanFiguresLeaveOutUncountedProjects(t *testing.T) {
+	open := model.Library{Name: "zz-a", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{{IDs: []string{"GHSA-zz"}, Severity: "high", Source: "test"}}}
+	python := model.Project{Dir: "ml", Ecosystem: "python", Status: "audited", Libraries: []model.Library{open}}
+	unread := model.Project{Dir: "ml", Ecosystem: "python", Status: "failed", Reason: "bad line 47"}
+	clean := model.Project{Dir: "web", Ecosystem: "npm", Status: "audited"}
+	failed := model.Project{Dir: "web", Ecosystem: "npm", Status: "failed", Reason: "exit 1"}
+	for _, tc := range []struct {
+		name     string
+		projects []model.Project
+		planned  bool
+	}{
+		{"open findings beside a clean project", []model.Project{python, clean}, false},
+		{"unread project beside a clean project", []model.Project{unread, clean}, false},
+		{"failed project with a lockfile", []model.Project{failed}, false},
+		{"clean project", []model.Project{clean}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := model.Findings{Projects: tc.projects}
+			if len(tc.projects[0].Libraries) > 0 {
+				f.CandidateReport = &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{{Project: "ml", Ecosystem: "python", Package: "zz-a", Version: "1.0.0", Status: "unknown"}}}
+			}
+			res := digest.Build(digest.Input{Findings: f})
+			for i := range res.Header.Projects {
+				if p := &res.Header.Projects[i]; p.Ecosystem == "npm" {
+					p.State, p.CopiesComputed, p.Candidates = 1, true, "on"
+				}
+			}
+			var page strings.Builder
+			if err := WriteHTMLEvidence(&page, f, "", &Digest{Header: res.Header}, nil); err != nil {
+				t.Fatal(err)
+			}
+			for _, text := range []string{"Covered by proposed plan", "Remaining after proposed changes", "projected clear"} {
+				if strings.Contains(page.String(), text) != tc.planned {
+					t.Errorf("%q shown: %v", text, !tc.planned)
+				}
+			}
+		})
+	}
+
+	res := digest.Build(digest.Input{Findings: model.Findings{Projects: []model.Project{python, clean}}})
+	p := resultsPage{Planned: true, Instances: []*installation{{}}}
+	p.leaveOut(res.Header.Projects)
+	if !p.Planned || p.LeftOut != "<code>ml</code> (python)" {
+		t.Errorf("with counted copies: planned %v, left out %q", p.Planned, p.LeftOut)
+	}
+}
+
+// TestPageShowsRequestedScopes checks that the page has no zero for a scope that was not requested.
+func TestPageShowsRequestedScopes(t *testing.T) {
+	f := model.Findings{Scope: "prod", Projects: []model.Project{{Dir: ".", Ecosystem: "npm", Status: "audited",
+		Libraries: []model.Library{{Name: "zz-a", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{{IDs: []string{"GHSA-zz"}, Severity: "high", Source: "test"}}}}}}}
+	res := digest.Build(digest.Input{Findings: f})
+	copies := []digest.CopyState{{Dir: ".", Ecosystem: "npm", Scope: "prod", Band: "high"}}
+	for scope, hidden := range map[string]bool{"prod": true, "all": false} {
+		f.Scope = scope
+		var page strings.Builder
+		if err := WriteHTMLEvidence(&page, f, "", &Digest{Header: res.Header, Copies: copies}, nil); err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{"<span>Development</span>", "Development-only records"} {
+			if strings.Contains(page.String(), text) == hidden {
+				t.Errorf("scope %s: %q shown: %v", scope, text, hidden)
+			}
+		}
+		if !strings.Contains(page.String(), "<span>Production</span>") {
+			t.Errorf("scope %s: no production row", scope)
+		}
+	}
+}

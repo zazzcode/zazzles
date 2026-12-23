@@ -126,7 +126,7 @@
 <li>{{quantity .Records "affected package-version record"}} (distinct package name and version with an advisory)</li>
 <li>{{quantity .Occurrences.Total "advisory occurrence"}} (advisory and package-version pairs)</li>
 {{with .Copies}}<li>{{quantity . "affected installed copy"}}</li>{{end}}
-<li>Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}} · Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}</li>
+<li>{{if or .RecordsProd (ne $.Scope "dev")}}Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}}{{end}}{{if eq $.Scope "all" ""}} · {{end}}{{if or .RecordsDev (ne $.Scope "prod")}}Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}{{end}}</li>
 <li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}</li>
 </ul>{{end}}{{end}}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p>{{with .Evidence}}{{$native := capNative .Exposure.Native}}<ul>{{range $native.Shown}}{{template "nativeItem" .}}{{end}}</ul>{{with $native.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "nativeItem" .}}{{end}}</ul></details>{{end}}{{else}}<p class="sub">Not stated: this bundle has no run evidence.</p>{{end}}

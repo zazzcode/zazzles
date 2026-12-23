@@ -49,6 +49,9 @@ func TestWorkspaceServicesGolden(t *testing.T) {
 	if len(p.Libraries) != 3 || slices.ContainsFunc(p.Libraries, func(library model.Library) bool { return library.Name == "zz-boot" }) {
 		t.Fatalf("unexpected project libraries: %+v", p.Libraries)
 	}
+	if n := model.ManagerAdvisories(f.Limits); n != 1 {
+		t.Fatalf("read %d advisories in pnpm's own packages from the limits, want 1: %q", n, f.Limits)
+	}
 	for _, name := range []string{"digest.md", "summary.md", "report.html"} {
 		body := string(get(t, filepath.Join(out, name)))
 		if !strings.Contains(body, "package-manager lockfile document present") ||

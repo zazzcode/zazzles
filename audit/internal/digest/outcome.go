@@ -73,6 +73,9 @@ func (p ProjectHeader) uncounted() bool {
 	return len(p.outcome.advisories) > 0 && (p.State == stateNoCopies || p.Affected == 0)
 }
 
+// LeftOut reports whether counts of installed copies say nothing about the project.
+func (p ProjectHeader) LeftOut() bool { return p.uncounted() || p.NothingChecked() }
+
 // NothingChecked reports whether the project was requested, was not audited and has no advisory
 // from a part of its inputs, so a zero for it is not a count.
 func (p ProjectHeader) NothingChecked() bool {
@@ -111,14 +114,14 @@ func outcomes(h Header, views []view) []Outcome {
 	several := len(requested) > 1
 	var out []Outcome
 	if len(open) > 0 {
-		out = append(out, uncountedOutcome(open, several, h.companionUnread))
+		out = append(out, uncountedOutcome(h, open, several))
 	}
-	out = append(out, plannedOutcomes(views, several)...)
+	out = append(out, plannedOutcomes(h, views, several)...)
 	if len(unaudited) > 0 {
 		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
 	}
 	if h.DiscoveryIncomplete {
-		out = append(out, Outcome{Found: "Audit could not search the whole repository, so projects may be missing here. This is not a clean result."})
+		out = append(out, Outcome{Found: "Audit did not cover the whole repository. The limits in the run conditions say what is missing. This is not a clean result."})
 	}
 	switch {
 	case len(requested) == 0:
@@ -138,29 +141,34 @@ func outcomes(h Header, views []view) []Outcome {
 
 // cleanText is the clean statement for the projects named, or for the whole report when none
 // is named. It names what the statement leaves out: the other scope, projects outside the
-// requested ecosystems and the findings of an imported image report.
+// requested ecosystems, advisories in the package manager's own packages and the findings of an
+// imported image report.
 func cleanText(h Header, excluded int, projects string) string {
-	images := h.imageFindings > 0 || h.imageIncomplete
-	text, note := "No known advisories found", ""
+	own := model.ManagerAdvisories(h.Limits)
+	limited := h.imageFindings > 0 || h.imageIncomplete || own > 0
+	text, note := "No known advisories found", scopeNote(h.Scope)
 	switch h.Scope {
 	case "prod":
-		text, note = text+" in production packages", " Development packages were not requested."
+		text += " in production packages"
 	case "dev":
-		text, note = text+" in development packages", " Production packages were not requested."
+		text += " in development packages"
 	}
 	switch {
 	case projects != "" && note != "":
 		text += " of " + projects
 	case projects != "":
 		text += " in " + projects
-	case images && note != "":
+	case limited && note != "":
 		text += " of the projects"
-	case images:
+	case limited:
 		text += " in the projects' packages"
 	}
 	text += "." + note
 	if excluded > 0 {
 		text += " " + pluralWas(excluded, "project is", "projects are") + " outside the requested ecosystems and not audited."
+	}
+	if own > 0 {
+		text += " Audit also found " + quantity(own, "advisory") + " in the package manager's own packages."
 	}
 	if h.imageFindings > 0 {
 		text += " The image check lists " + quantity(h.imageFindings, "finding") + " in OS packages, in `findings.json`."
@@ -169,6 +177,33 @@ func cleanText(h Header, excluded int, projects string) string {
 		text += " The image check is incomplete. This is not a clean result."
 	}
 	return text
+}
+
+// scopeNote says which packages were not requested, so no text or zero stands for them.
+func scopeNote(scope string) string {
+	switch scope {
+	case "prod":
+		return " Development packages were not requested."
+	case "dev":
+		return " Production packages were not requested."
+	}
+	return ""
+}
+
+// scopeRequested reports whether a count of the scope is shown: a zero only when it was requested.
+func scopeRequested(requested, scope string, n int) bool {
+	return n > 0 || scope != "unknown" && (scope == requested || requested != "prod" && requested != "dev")
+}
+
+// scopeSplit words the counts per scope.
+func scopeSplit(requested string, scopes map[string]int) string {
+	var parts []string
+	for _, s := range []struct{ scope, noun string }{{"prod", "production"}, {"dev", "development"}, {"unknown", "of unknown scope"}} {
+		if n := scopes[s.scope]; scopeRequested(requested, s.scope, n) {
+			parts = append(parts, strconv.Itoa(n)+" "+s.noun)
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // imageOutcome counts the findings of the imported image reports and says whether one of them
@@ -185,9 +220,10 @@ func imageOutcome(f model.Findings) (findings int, incomplete bool) {
 }
 
 // uncountedOutcome counts the advisories of the projects without a plan, each once.
-func uncountedOutcome(projects []ProjectHeader, several, unread bool) Outcome {
+func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
 	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
-	var labels, recommended []string
+	var labels []string
+	var recommended []ProjectHeader
 	for _, p := range projects {
 		for id, band := range p.outcome.advisories {
 			advisories[id] = worse(advisories[id], band)
@@ -199,8 +235,8 @@ func uncountedOutcome(projects []ProjectHeader, several, unread bool) Outcome {
 		if !slices.Contains(labels, label) {
 			labels = append(labels, label)
 		}
-		if name := ecosystemName(p.Ecosystem); p.outcome.recommended && !slices.Contains(recommended, name) {
-			recommended = append(recommended, name)
+		if p.outcome.recommended {
+			recommended = append(recommended, p)
 		}
 	}
 	for _, band := range advisories {
@@ -220,7 +256,7 @@ func uncountedOutcome(projects []ProjectHeader, several, unread bool) Outcome {
 	if several {
 		found += " of " + projectNames(projects)
 	}
-	o := Outcome{Found: found + ": " + strings.Join(split, ", ") + ".",
+	o := Outcome{Found: found + ": " + strings.Join(split, ", ") + "." + scopeNote(h.Scope),
 		Projects: projects, NoPlan: "This report has no step-by-step plan for " + andList(labels) + ".", Open: "It is still open."}
 	switch {
 	case len(advisories) == 2:
@@ -228,21 +264,15 @@ func uncountedOutcome(projects []ProjectHeader, several, unread bool) Outcome {
 	case len(advisories) > 2:
 		o.Open = fmt.Sprintf("All %d are still open.", len(advisories))
 	}
-	with := 0
-	for _, p := range projects {
-		if p.outcome.recommended {
-			with++
-		}
-	}
 	switch {
-	case unread:
+	case h.companionUnread:
 		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
-	case with == 0:
+	case len(recommended) == 0:
 		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
-	case with == len(projects):
+	case len(recommended) == len(projects):
 		o.Open += " Audit's recommendations are in `remediation.json`."
 	default:
-		o.Open += " Audit's recommendations for " + andList(recommended) + " are in `remediation.json`. The other advisories are in `findings.json`."
+		o.Open += " Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
 	}
 	return o
 }
@@ -281,7 +311,7 @@ func ecosystemName(ecosystem string) string {
 
 // plannedOutcomes speaks for the counted copies when no line of Left open does: once for the
 // whole projects and once for those shown through a member selection.
-func plannedOutcomes(views []view, several bool) []Outcome {
+func plannedOutcomes(h Header, views []view, several bool) []Outcome {
 	var whole, selected []view
 	for _, v := range views {
 		if v.header.Selection != nil && v.header.Selection.Counts != nil {
@@ -290,10 +320,10 @@ func plannedOutcomes(views []view, several bool) []Outcome {
 			whole = append(whole, v)
 		}
 	}
-	return append(coveredOutcome(whole, several, false), coveredOutcome(selected, several, true)...)
+	return append(coveredOutcome(h, whole, several, false), coveredOutcome(h, selected, several, true)...)
 }
 
-func coveredOutcome(views []view, several, selection bool) []Outcome {
+func coveredOutcome(h Header, views []view, several, selection bool) []Outcome {
 	total, planned, unknown, outside, emptyOutside := 0, 0, 0, 0, 0
 	var projects, unselected []ProjectHeader
 	var partial []string
@@ -350,7 +380,7 @@ func coveredOutcome(views []view, several, selection bool) []Outcome {
 		if outside > 0 {
 			text += " " + outsideText(outside)
 		}
-		out = append(out, Outcome{Found: text + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true})
+		out = append(out, Outcome{Found: text + scopeNote(h.Scope) + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true})
 	}
 	if len(unselected) > 0 {
 		text := "No affected copy is in the selection"

@@ -189,17 +189,14 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	for _, p := range h.Projects {
 		if p.Selection != nil && p.Selection.Counts != nil {
 			selected, scopes, _ := p.decisionCounts()
-			w("Selection for %s (%s): **%s** (%d production, %d development). Whole project: **%s** (%d production, %d development), %d outside selection.\n",
-				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), scopes["prod"], scopes["dev"], quantity(p.Affected, "affected copy"), p.ByScope["prod"], p.ByScope["dev"], p.Selection.Outside)
+			w("Selection for %s (%s): **%s** (%s). Whole project: **%s** (%s), %d outside selection.\n",
+				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), scopeSplit(h.Scope, scopes), quantity(p.Affected, "affected copy"), scopeSplit(h.Scope, p.ByScope), p.Selection.Outside)
 		}
 	}
 	// Rule: the sentences and the table of copy counts are written only when copies were counted,
-	// so a zero there is never a project without a count.
+	// and only for the requested scope, so a zero there is always a count.
 	writeOutcomes(b, outcomes(h, views), true)
-	split := fmt.Sprintf("%d production, %d development", scopes["prod"], scopes["dev"])
-	if scopes["unknown"] > 0 {
-		split += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
-	}
+	split := scopeSplit(h.Scope, scopes)
 	if clauses := h.notComputed(); clauses != "" && total > 0 {
 		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
 	} else if total > 0 {
@@ -269,7 +266,7 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	}
 	w("%s Total |\n%s ---: |\n", header, align)
 	for _, scope := range []string{"prod", "dev", "unknown"} {
-		if scope == "unknown" && scopes["unknown"] == 0 {
+		if !scopeRequested(h.Scope, scope, scopes[scope]) {
 			continue
 		}
 		bands := table[scope]

@@ -24,7 +24,8 @@ const (
 // item names conditions, and in PHP it can lack an early return.
 var registrationRowNotes = []string{
 	"Registered functions, such as middleware, are facts about lines. An entry on a line means that the line names the function for it, not that the function runs for it, " +
-		"and a line can also remove a function. Which routes a function runs for is not established, unless a line's placement says so, and no route is named as affected. " +
+		"and a line can also remove a function. Which routes a function runs for is not established, with one exception: where a line's placement has the source reader and the reach " +
+		"these_entries, and its limits do not hold object_unresolved, its runs holds for exactly the entries of that line. An answer of a model gives no route, and no route is named as affected. " +
 		"No line says that a function protects something, and an entry without a line proves nothing.",
 	"To test a repair inside a registered function, find a request that runs the weak line, not only the function: read the conditions before that line in the code " +
 		"(the item's evidence names those that the scan recorded and can lack one), then the registration line and the framework's own code. " +
@@ -108,20 +109,23 @@ func registrationNotes(rows []packetRegistration) []string {
 	return registrationRowNotes
 }
 
-// registeredCard is the smallest registered definition that holds the function of a card, or
-// its line when no function is recorded, or -1.
-func (p *packetContext) registeredCard(id string) int {
-	reg := p.c.index.cards.registered
-	it := p.homes.repairItemOf(repairCard, id)
-	if f, ok := p.c.index.cards.blocks.rows[it.functionID]; ok {
-		return reg.holding(f.Span.File, f.SHA256, f.Span.StartByte, f.Span.EndByte)
+// cardDefinitions are the registered definitions that hold a problem of a card, each the
+// smallest around its record, by file and line: those that the page names on the card (ofCard
+// in scan/internal/report/registrations.go). The function of the card can stand in none.
+func (p *packetContext) cardDefinitions(id string) []int {
+	var out []int
+	for _, n := range p.homes.repairItemOf(repairCard, id).records {
+		if d, ok := p.c.index.cards.registered.in[p.c.items[n].UseID]; ok && !slices.Contains(out, d) {
+			out = append(out, d)
+		}
 	}
-	at := p.homes.problems[it.problems[0]].at
-	return reg.holding(at.Span.File, at.SHA256, at.Span.StartByte, at.Span.EndByte)
+	slices.Sort(out)
+	return out
 }
 
 // lineEntries cuts a list of entries: the selected ones and up to 128 others, while the
-// response has room. An ID here brings no row of entries.
+// response has room. An ID here brings no row of entries. The list has its own number of what
+// it leaves out and does not make the context incomplete: it is no list of callers.
 func (p *packetContext) lineEntries(ids []string, room *int) packetLineEntries {
 	out := packetLineEntries{EntryIDs: []string{}, EntriesTotal: len(ids)}
 	others := 0
@@ -135,7 +139,7 @@ func (p *packetContext) lineEntries(ids []string, room *int) packetLineEntries {
 		}
 		out.EntryIDs = append(out.EntryIDs, id)
 	}
-	out.EntriesOmitted = p.omit(len(ids) - len(out.EntryIDs))
+	out.EntriesOmitted = len(ids) - len(out.EntryIDs)
 	p.named += len(out.EntryIDs)
 	return out
 }
@@ -167,28 +171,32 @@ func (p *packetContext) fillRegistrations(items []packetItemV2) {
 		}
 	}
 	defs := map[int]bool{}
-	in := func(d int) registeredIn {
-		if d < 0 {
+	// in lists the definitions with every line of them and gives the ID of the first.
+	in := func(list ...int) registeredIn {
+		if len(list) == 0 {
 			return registeredIn("null")
 		}
-		if !defs[d] {
+		for _, d := range list {
+			if defs[d] {
+				continue
+			}
 			defs[d] = true
 			for _, row := range reg.definitions[d].rows {
 				take(row)
 			}
 		}
-		raw, _ := json.Marshal(reg.definitions[d].id)
+		raw, _ := json.Marshal(reg.definitions[list[0]].id)
 		return raw
 	}
 	for n := range items {
-		d, ok := reg.in[items[n].UseID]
-		if !ok {
-			d = -1
+		if d, ok := reg.in[items[n].UseID]; ok {
+			items[n].RegisteredIn = in(d)
+		} else {
+			items[n].RegisteredIn = in()
 		}
-		items[n].RegisteredIn = in(d)
 	}
 	for n := range t.Cards {
-		t.Cards[n].RegisteredIn = in(p.registeredCard(t.Cards[n].ID))
+		t.Cards[n].RegisteredIn = in(p.cardDefinitions(t.Cards[n].ID)...)
 	}
 	omitted := p.omit(len(left))
 	t.RegistrationsOmitted = &omitted

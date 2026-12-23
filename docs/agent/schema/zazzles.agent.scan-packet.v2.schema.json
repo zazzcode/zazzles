@@ -35,12 +35,12 @@
       "description": "<file>:<start line>-<end line>@<start byte>-<end byte>, as saved."
     },
     "registeredIn": {
-      "description": "The smallest registered function, in registration_context, whose lines hold this code; null when none does. Left out when the report has no registered functions. It does not say that the function runs for an entry.",
+      "description": "The smallest registered function, in registration_context, whose lines hold this code; null when none does. For a card it goes by its problems, as on the report's page: the first, by file and line, of the smallest registered functions around them. Left out when the report has no registered functions. It does not say that the function runs for an entry.",
       "anyOf": [{"type": "null"}, {"$ref": "#/$defs/functionID"}]
     },
     "lineEntryIDs": {
       "$ref": "#/$defs/entryIDs",
-      "description": "The selected and requested entries and up to 128 others. An entry can have no row in entries: request it by entry_ids. Function entries are left out: no handler is known for them."
+      "description": "The selected and requested entries and up to 128 others. An entry can have no row in entries: request it by entry_ids. A cut here does not make context_complete false. Function entries are left out: no handler is known for them."
     },
     "lineEntriesTotal": {
       "$ref": "#/$defs/count",
@@ -352,7 +352,7 @@
         "registration": {"$ref": "#/$defs/index"},
         "access": {"description": "Null when no access is recorded, which proves nothing.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/access"}]},
         "registration_ids": {
-          "description": "The rows of registrations that name this entry. An empty list proves nothing; functions handed to its object are only counted, in objects. Always empty for a function entry: no handler is known for it. Null for an entry that is only context here, and when the report has no registered functions.",
+          "description": "The rows of registrations that name this entry. An empty list proves nothing: functions handed to its object are only counted, in objects, and lines that name the entry can be among registrations_omitted. Always empty for a function entry: no handler is known for it. Null for an entry that is only context here, and when the report has no registered functions.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registrationID"}, "uniqueItems": true}]
         },
         "prefix_unread": {
@@ -535,7 +535,7 @@
         "repair_rank": {"type": "integer", "minimum": 1, "description": "The place in the repair order of the whole report, from 1: repairs by priority (Vulnerable and Exposed tie) and impact_entries, then investigation, then context."},
         "place_kind": {
           "enum": [null, "shared_function", "registered"],
-          "description": "registered: a line hands the function to an object, a text names it, or a reader recorded it. Any other definition that a line names can be a base class and stays shared_function."
+          "description": "registered: a registered function stands around one of the card's problems, and a line hands it to an object, a text names it, or a reader recorded it. Any other definition that a line names can be a base class and stays shared_function."
         },
         "worst": {"$ref": "#/$defs/outcome"},
         "entries_active": {"$ref": "#/$defs/nullableCount", "description": "Entries behind the item with an active outcome."},
@@ -734,7 +734,7 @@
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/unassessed"},
         "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list. Each cut list says how many it left out."},
+        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list, with one exception: the entries of a line in registrations or of an object have only their own entries_omitted. Each cut list says how many it left out."},
         "next_cursor": {"$ref": "#/$defs/cursor", "description": "Null on the last page."},
         "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
         "members": {"type": "array", "items": {"$ref": "#/$defs/member"}},
@@ -772,7 +772,7 @@
           "description": "The saved lines that name a function for a selected or requested entry, and every line of the registered functions around the selected items and listed cards. Null when the report has no registered functions.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registration"}, "maxItems": 1024}]
         },
-        "registrations_omitted": {"$ref": "#/$defs/nullableCount", "description": "Lines that belong in registrations and were left out for size. Null when registrations is null."},
+        "registrations_omitted": {"$ref": "#/$defs/nullableCount", "description": "Lines that belong in registrations and were left out for size, past 1,024. context_complete is then false. Null when registrations is null."},
         "objects": {
           "description": "The objects of the listed lines, those that a selected or requested entry stands on, and those they are handed to. Null when registrations is null.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registrationObject"}}]

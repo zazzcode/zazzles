@@ -17,8 +17,7 @@ import (
 // The entries are facts about lines and objects: those of the rows' entry_ids and those on the
 // rows' objects. None of them says that the function runs for a request, and none reaches a
 // card: a card has the entries that tracing finds (homes.go). Function entries are in no
-// set, since no handler is known for them, and entries with one name and line count once, as
-// on the page (scan/internal/report/registrations.go).
+// set, since no handler is known for them, and entries with one EntryLine count once.
 
 // Runs values of a placement that put a function before or after the handlers of its entries.
 const (
@@ -30,6 +29,19 @@ const (
 	PlacementRunsInsideHandlers = "called_inside_handlers"
 	PlacementRunsUnmatched      = "answers_unmatched_requests"
 )
+
+// EntryLine is what a reader sees of an entry: its kind, its name and its line. A route with
+// two functions in its call can be two entries, which every count of registered functions takes
+// once: here, on the page, and in the Agent (entryLineOf in registration_context.go).
+type EntryLine struct {
+	Kind, Name, File string
+	Line             int
+}
+
+// EntryLineOf is the line of an entry, from its saved name.
+func EntryLineOf(e *EntryPoint) EntryLine {
+	return EntryLine{e.Kind, e.Name, e.Location.Span.File, e.Location.Span.StartLine}
+}
 
 // RegistrationView is the registered functions of one report, grouped by definition.
 type RegistrationView struct {
@@ -200,16 +212,11 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	})
 	for _, k := range order {
 		d, c := defs[k], collected[k]
-		type line struct {
-			kind, name, file string
-			line             int
-		}
-		counted := map[line]bool{}
+		counted := map[EntryLine]bool{}
 		keep := func(set map[string]bool) []string {
 			out := []string{}
 			for _, id := range slices.Sorted(maps.Keys(set)) {
-				e := entries[id]
-				if at := (line{e.Kind, e.Name, e.Location.Span.File, e.Location.Span.StartLine}); !counted[at] {
+				if at := EntryLineOf(entries[id]); !counted[at] {
 					counted[at] = true
 					out = append(out, id)
 				}

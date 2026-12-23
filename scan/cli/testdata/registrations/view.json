@@ -2039,6 +2039,123 @@
    ]
   },
   {
+   "name": "forms of a route line, and a function around a registered one",
+   "capture": "routes",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:13399b66a69d5871bc86dc657702df5b3fd23e92d4e34bca85abaf08030f9d4f",
+      "name": "audit",
+      "path": "node/server.js",
+      "start_line": 4,
+      "end_line": 4,
+      "registration_ids": [
+       "reg:v1:bd3190571928c1818d370e84c4d625b17cbcee02bb61bfae2c12982cc186a6cb"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 8,
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:f623e5a66b187bdae0c89ca94597c93877115ed72f3811d3dcb062398601a7d7"
+     ],
+     "registers": true
+    },
+    {
+     "row": {
+      "id": "fn:v1:9358e0c1742e5c963d38675f8aeafd73534029e3ea7d013450eccf7379c31fde",
+      "name": "tenant",
+      "path": "node/server.js",
+      "start_line": 5,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:121bef2ad7f24cb00a4126db4197d3ab475326476f77361c7f36b1c03191b62c",
+       "reg:v1:3275dc7c3ca89b6e782a74010b74c6ac3f321d3d2e3fe3aec45d3cdbfc75458c",
+       "reg:v1:339dfdaede15cc1780cf5328c06e04db253105f7827eb3052a4668c60b4d1c64"
+      ],
+      "entries_own_lines": 4,
+      "entries_on_object": 0,
+      "outcomes": {},
+      "kinds": {
+       "http": 4
+      }
+     },
+     "records": [],
+     "registers": true
+    },
+    {
+     "row": {
+      "id": "fn:v1:6dd3adcf716e202652116e756cfa18fe68d7f49c020880e7f88ebae82ab4d94a",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 13,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:fde7cb075b76bdaff680508e0331b0876cdf58e8e83a98f7d0401b2e0c846dd4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:5e01603d3d240a8d895a1f45dee142dbe3ebec7e9705d43728105e13f5d670a9",
+      "candidate:v1:a111d994165e4a4cfb7186f2c33aa6207a012c1a19262867e7bcf008426bb276"
+     ],
+     "registers": true
+    },
+    {
+     "row": {
+      "id": "fn:v1:8b7ec1f07e18e287f71d8b9cd0b7449edaf00ce3ac4b759f2cdb3f48071983b6",
+      "name": "Tenant",
+      "path": "shop/app/Http/Middleware/Tenant.php",
+      "start_line": 7,
+      "end_line": 14,
+      "registration_ids": [
+       "reg:v1:4bbb48d0159f975d108395754c47065a0cb7d5859cb8686673c636ed3089a877",
+       "reg:v1:c714027f8eef35f6be197869be239eb0c0f55be1cbd678cee4b87b37bf6647da",
+       "reg:v1:f9c4e3c602e77c75b529eaf825dcdd1603ff234f259fb97083016da39fbe34df"
+      ],
+      "entries_own_lines": 3,
+      "entries_on_object": 0,
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 3
+      }
+     },
+     "records": [
+      "candidate:v1:49bfad06b95894a9c194c48f7fe1122d821e6ecdc77221a145d56fa8981c891a"
+     ],
+     "registers": false
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:49bfad06b95894a9c194c48f7fe1122d821e6ecdc77221a145d56fa8981c891a": "fn:v1:8b7ec1f07e18e287f71d8b9cd0b7449edaf00ce3ac4b759f2cdb3f48071983b6",
+    "candidate:v1:5e01603d3d240a8d895a1f45dee142dbe3ebec7e9705d43728105e13f5d670a9": "fn:v1:6dd3adcf716e202652116e756cfa18fe68d7f49c020880e7f88ebae82ab4d94a",
+    "candidate:v1:a111d994165e4a4cfb7186f2c33aa6207a012c1a19262867e7bcf008426bb276": "fn:v1:6dd3adcf716e202652116e756cfa18fe68d7f49c020880e7f88ebae82ab4d94a",
+    "candidate:v1:f623e5a66b187bdae0c89ca94597c93877115ed72f3811d3dcb062398601a7d7": "fn:v1:13399b66a69d5871bc86dc657702df5b3fd23e92d4e34bca85abaf08030f9d4f"
+   },
+   "objects": [
+    {
+     "id": "obj:v1:4db2727733a6f8d45c401d859b11b9181d528d48f16a72296e9e91b64a7ffa73",
+     "entries": 0,
+     "functions": 0
+    },
+    {
+     "id": "obj:v1:ebf66ccaff5c430083d570deb9848b466f31f04b25b9668e9c634a649b75ab72",
+     "entries": 8,
+     "functions": 2
+    }
+   ]
+  },
+  {
    "name": "placements of the model",
    "capture": "js",
    "edits": [

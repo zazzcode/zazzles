@@ -1,5 +1,7 @@
 # Asking the model which routes a middleware runs for
 
+[Middleware and shared code](README.md) · Before: [No route from a line](registration-gives-no-route.md) · Next: [The weak line](the-weak-line.md)
+
 **Finding (2026-12-22).** The **judge** is the decision model that answers closed questions about a finding. It often knows when a
 middleware runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second,
 2 wrong routes came back in both orders of the answers. A higher bar would have stopped them, but also many of the right ones.
@@ -49,7 +51,8 @@ only one was answered right with enough confidence. We had also built one mark b
 **Second test.** The two wrong routes:
 
 - **A guard that is only listed.** In a NestJS application used in development, a guard class stands in a module's `providers`
-  list. The model said that it runs before all 13 routes of the folder. The code uses it on one resolver.
+  list. The model said that it runs before all 13 routes of the folder. The code uses it on one GraphQL query, which is not among
+  the 13. So all 13 are wrong.
 - **An error handler in the wrong place.** This program was written for the test:
 
   ```js
@@ -74,6 +77,9 @@ Python and PHP had no wrong route in both orders. We saw that afterwards, on few
 wrong in 44 hard cases only shows that the true error rate is probably below about 7%.
 
 ## What a next attempt needs
+
+None is planned: [even a right list would mislead](the-weak-line.md). If [that changes](tradeoffs.md#when-to-look-at-this-again), an attempt
+needs:
 
 - **New rows**, written by someone who has not seen these.
 - **A better way to use the framework's code.** Sending it was not enough: the request with `showError` held the whole loop, and

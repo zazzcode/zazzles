@@ -1,5 +1,7 @@
 # How the work was checked
 
+[Middleware and shared code](README.md) · Before: [Say what was read](say-what-was-read.md)
+
 **Finding (2026-12-23).** Tests written by the author passed almost every time. What found the faults was a reviewer who had not
 written the code and who wrote new programs to break it. The lead's own instructions caused some of the faults.
 
@@ -13,19 +15,8 @@ the scope and merged.
 | **A reviewer who did not write the code,** nearly always a new one for each pass | Nearly all wrong routes and false sentences on these pages. The authors had written down some limits themselves, and the paid tests found two more wrong routes |
 | **Twin programs:** the same code once in a function and once in a route. The two must get the same answer, unless there is a reason | The gaps in [the rule for Confirmed](say-what-was-read.md#javascript-when-may-a-finding-be-confirmed) |
 | **Reversed rules:** change one rule in a copy and see whether a test fails | Rules without a test. In the last pass of [PR 493](https://github.com/zazzcode/zazzles/pull/493#issuecomment-7978033479), 23 of 29 changes made a test fail |
-| **19 applications, scanned free** before and after a change | That nothing else moved. This came before any paid request |
+| **19 applications, scanned without a model** before and after a change | That nothing else moved. This came before any paid request |
 | **Paid requests, counted** | 453 in the night of 2026-12-22 to 23, all with `gemini-decision-1`: 239 for the [two tests](asking-the-model-for-routes.md#the-two-tests), 214 for PR 515, in three runs over the same three applications: before the change, its first version and a later one |
-
-The number of passes that each change needed:
-
-| Pull request | Passes | |
-|---|---:|---|
-| [493](https://github.com/zazzcode/zazzles/pull/493) | 4 | One card for each function |
-| [510](https://github.com/zazzcode/zazzles/pull/510) | 1 | Parked after it |
-| [513](https://github.com/zazzcode/zazzles/pull/513), [517](https://github.com/zazzcode/zazzles/pull/517), [518](https://github.com/zazzcode/zazzles/pull/518) | 3 each | For 513 and 518 no reviewer read the last commit, which changed only words |
-| [515](https://github.com/zazzcode/zazzles/pull/515) | 4 so far | Still open |
-| [516](https://github.com/zazzcode/zazzles/pull/516) | 1 | The lead alone checked its fixes |
-| [519](https://github.com/zazzcode/zazzles/pull/519) | 2 | |
 
 ## What did not find the faults
 
@@ -51,8 +42,8 @@ The number of passes that each change needed:
 
 ## What it cost
 
-- **Time and repetition.** PR 515 has had four passes and is not done.
-- **Work thrown away.** PR 510 is parked, two paid tests led to no feature, and several rules were built and then replaced.
+- **Time and repetition.** PR 515 needed five passes and two short checks.
+- **Work thrown away.** PR 510 was closed, two paid tests led to no feature, and several rules were built and then replaced.
 
 What came out of it is a smaller scanner that claims less. We think that is the better trade, but we have no measurement of what
 the same effort would have given elsewhere.
@@ -73,6 +64,32 @@ The rules behind this are [review passes run in series](../../standards/pr-proce
 
 One night, one project, one family of models as author, reviewer and lead. A fault that this family does not see would have been
 missed by all of them.
+
+## The pull requests
+
+State on 2026-12-23. Passes are counted from PR 493 to 519, the work of the night.
+
+| Pull request | What it changed | State | Review passes |
+|---|---|---|---|
+| [225](https://github.com/zazzcode/zazzles/pull/225) | First list of code that several entries share | Merged |  |
+| [341](https://github.com/zazzcode/zazzles/pull/341) | Settings of the whole application get their own part | Merged |  |
+| [346](https://github.com/zazzcode/zazzles/pull/346) | Saves which function holds each weak line | Merged |  |
+| [348](https://github.com/zazzcode/zazzles/pull/348) | Each problem is shown once; routes link to it | Merged |  |
+| [351](https://github.com/zazzcode/zazzles/pull/351) | Cards are saved; the export in SARIF, a standard file format for scan results, has one result for each problem | Merged |  |
+| [361](https://github.com/zazzcode/zazzles/pull/361) | The Agent gets shared code once, with an order of repair | Merged |  |
+| [450](https://github.com/zazzcode/zazzles/pull/450) | Collects lines that hand over a function, without framework names | Merged |  |
+| [479](https://github.com/zazzcode/zazzles/pull/479) | Keeps the lines that a model could be asked about | Merged |  |
+| [493](https://github.com/zazzcode/zazzles/pull/493) | One card for each function; no route from a line | Merged | 4 |
+| [510](https://github.com/zazzcode/zazzles/pull/510) | Tried to prove which function a line runs | Closed, not merged | 1 |
+| [513](https://github.com/zazzcode/zazzles/pull/513) | A guard no longer takes the route of the real handler | Merged | 3, not the last commit, which changed only words |
+| [514](https://github.com/zazzcode/zazzles/pull/514) | PHP: a guard named in an attribute keeps its line when it holds a dangerous call | Merged | 2 |
+| [515](https://github.com/zazzcode/zazzles/pull/515) | JavaScript function entries can be confirmed | Merged | 5, and two short checks of the last fixes |
+| [516](https://github.com/zazzcode/zazzles/pull/516) | Says who reaches a card and who reaches each line on it | Merged | 1; the lead alone checked its fixes |
+| [517](https://github.com/zazzcode/zazzles/pull/517) | One Python handler on one path keeps a route for each method | Merged | 3 |
+| [518](https://github.com/zazzcode/zazzles/pull/518) | Shows the lines on the page, as facts | Merged | 3, not the last commit, which changed only words |
+| [519](https://github.com/zazzcode/zazzles/pull/519) | Two tests no longer fail now and then | Merged | 2 |
+| [591](https://github.com/zazzcode/zazzles/pull/591) | The Agent gets the lines that hand a function over | Open draft |  |
+| [592](https://github.com/zazzcode/zazzles/pull/592) | The user guide on middleware and shared code, on four pages, and these pages | Open draft |  |
 
 ## Read more
 

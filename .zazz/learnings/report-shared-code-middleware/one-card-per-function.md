@@ -1,5 +1,7 @@
 # One card for each function
 
+[Middleware and shared code](README.md) · Before: [Before and after](before-and-after.md) · Next: [No route from a line](registration-gives-no-route.md)
+
 **Finding (2026-12-22).** The unit a person repairs is a function, not a line and not a route. A report that groups by function
 shows each repair once. The grouping must not hide that each weak line in the function is its own problem.
 
@@ -7,7 +9,7 @@ shows each repair once. The grouping must not hide that each weak line in the fu
 
 The first cards held a **line** that two or more entries reach. That seemed exact: the line is what is shared.
 
-It split functions. Take `archive()` from the [example](README.md#a-small-program):
+It split functions. Take `archive()` from the [example](before-and-after.md#a-small-program):
 
 ```js
 function archive(name, note) {

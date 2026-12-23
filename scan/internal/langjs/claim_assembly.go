@@ -85,7 +85,8 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		blockers := []analysis.Gap{}
 		for _, g := range append(append([]analysis.Gap{}, chainGaps...), s.contextLimits...) {
 			// The operation itself receives the request value; that is the claim, not a missing helper.
-			if g.Kind == "input_helper_unresolved" && g.At.File == u.Sink.Span.File && g.At.StartByte >= u.Sink.Span.StartByte && g.At.EndByte <= u.Sink.Span.EndByte {
+			// For a function entry a call inside the operation is a missing helper.
+			if g.Kind == "input_helper_unresolved" && (function == nil || g.At == u.Sink.Span) && g.At.File == u.Sink.Span.File && g.At.StartByte >= u.Sink.Span.StartByte && g.At.EndByte <= u.Sink.Span.EndByte {
 				continue
 			}
 			if h.chainGapCovered != nil && h.chainGapCovered(u, g) {

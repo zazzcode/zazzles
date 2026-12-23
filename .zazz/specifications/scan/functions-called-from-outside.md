@@ -170,9 +170,10 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    In JavaScript and TypeScript the row "Confirmed" needs the evidence that the family asks for at a route: the control flow, taken from the body of the function, and the calls that
    get the value. A call whose code is not known is asked about ([unread helper functions](unread-helper-functions.md)). The function itself must hold
    the operation, or the call of the helper on the way to it, and get the value. When it does not (a callback, a function inside another one, a field that the
-   constructor sets), when a statement of the body is not followed, when a member of the value is written under a condition, or when a method of the value gets a
-   callback (`m.list.forEach(...)`), the record keeps its missing control flow and stays in Review. An unread call counts when it gets the value, a part of it, what
-   holds it or a plain copy of it. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
+   constructor sets), when a statement of the body is not followed, when the value or a member of it is written under a condition, or when a method of the value gets a
+   callback (`m.list.forEach(...)`), the record keeps its missing control flow and stays in Review. Two kinds of unread calls count:
+   a call whose arguments hold the value, a part of it, its parent or a plain copy (`const c = m.a`), and a call whose result goes on to the operation, also as a method of the
+   value (`m.a.clean()`, `m.list.join(' ')`), in the function, inside the operation or in a helper on the way. The rest is as in a route. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
 8. **The model follows where the scanner cannot.** A dangerous call that no entry reaches and whose value is not fixed in the code becomes a record too, under the function
    that holds it or under the file. It gets the family's question and the same second question, put to the value: "Who can set the value that this call receives?", with the same four answers and the status table of rule 7.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
@@ -245,8 +246,14 @@ language link here and keep only their own limits.
   `automaticQueries` names the input by the third part of `req.query.x`, which `m.x` of a parameter `m` does not have, so the record has no `input_source`.
   A prototype write has its control flow, but the gap `key_control_unknown` (`langjs/pollution.go`) stays, which the same code in a route does not have.
 
-- **An unread call in a helper on the way is not asked about,** and neither is one in a default parameter that gives the value itself (`(m, a = clean(m.a))`). A guard
-  two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard. All of this is the same in a route.
+- **Some unread checks do not keep a record in Review, in a function as in a route:**
+  - a check in a helper whose result does not go on to the operation: `check(m.a)`, when `check` calls the unread `ok(v)`;
+  - a check of a variable that is no plain copy: `let c; c = m.a; ok(c)`, or `ok(c)` after `const c = m.a || ''`, `const c = { a: m.a }` or `const c = m.a as string`;
+  - a check of each item in a loop, or after a spread: `[...m.list].forEach(ok)`;
+  - `new Check(m.a)`, a method of the value whose result is not used (`m.a.check()`), and a default parameter (`(m, a = clean(m.a))`);
+  - every call after the first `.query(...)` or `insertOne(...)` of the function.
+
+  A guard two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard.
 
 ## Out of scope
 

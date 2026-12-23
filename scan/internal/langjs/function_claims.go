@@ -103,7 +103,7 @@ func insideFunction(fn *sitter.Node) bool {
 	return false
 }
 
-// unfollowed reports a write of a member of the value under a condition, such as
+// unfollowed reports a write of the value or of a member of it under a condition, such as
 // if (!ok(m.a)) m.a = 'x', and a callback that a method of the value gets, such as
 // m.list.forEach((x) => check(x)). A route does not follow them either.
 func (b *claimBody) unfollowed(s *moduleSet, u *analysis.CandidateUse) bool {
@@ -112,7 +112,7 @@ func (b *claimBody) unfollowed(s *moduleSet, u *analysis.CandidateUse) bool {
 		switch n.Kind() {
 		case "assignment_expression", "augmented_assignment_expression":
 			left := n.ChildByFieldName("left")
-			if left == nil || left.Kind() == "identifier" || !b.ofValue(left, names) {
+			if left == nil || !b.ofValue(left, names) {
 				return
 			}
 			statement := n.Parent()
@@ -230,6 +230,7 @@ func (b *claimBody) helpers(s *moduleSet, u *analysis.CandidateUse) ([]analysis.
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		gaps = append(gaps, s.inputHelperGaps(b.m, b.fn, name, fields)...)
 	}
+	gaps = append(gaps, s.unreadResults(u)...)
 	var code []analysis.Evidence
 	s.inputHelpers(b.m, b.body, &code, map[string]bool{}, 0, names)
 	// The identifier of a record covers its context: code that it shows is not added again.
@@ -237,6 +238,28 @@ func (b *claimBody) helpers(s *moduleSet, u *analysis.CandidateUse) ([]analysis.
 		return slices.ContainsFunc(u.Context, func(shown analysis.Evidence) bool { return within(e.Span, shown.Span) })
 	})
 	return code, parse.DedupeGaps(gaps)
+}
+
+// unreadResults gives a gap for each call on the way of the value whose result goes on to the
+// operation and whose code is not known: m.a.clean() may check or change the value, in the
+// function itself and in a helper on the way. The value stands before the method there, not in
+// the arguments, so inputHelperGaps does not see it.
+func (s *moduleSet) unreadResults(u *analysis.CandidateUse) []analysis.Gap {
+	var gaps []analysis.Gap
+	for _, d := range u.Dependencies {
+		for _, t := range d.Transfers {
+			m := s.modules[t.Span.File]
+			if t.Kind != "call_argument_dependency" || m == nil {
+				continue
+			}
+			call := parse.NodeAt(m.tree.RootNode(), t.Span.StartByte, t.Span.EndByte)
+			if call == nil || call.Kind() != "call_expression" || nativeStringOperation(m, call) {
+				continue
+			}
+			gaps = append(gaps, analysis.Gap{Kind: analysis.UnreadCallGap, Detail: "call receiving checked input lacks a definition: " + call.ChildByFieldName("function").Utf8Text(m.src), At: t.Span})
+		}
+	}
+	return gaps
 }
 
 // holds reports a gap inside the body. The control flow of the body says nothing about a

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -108,6 +109,14 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 			}
 		})
 		for name, body := range map[string]string{
+			"a method of the value":       fmt.Sprintf(f.call, "m.a.clean()"),
+			"a method of a member":        "const { a } = m; " + fmt.Sprintf(f.call, "a.clean()"),
+			"a method before a variable":  "const c = m.a.clean(); " + fmt.Sprintf(f.call, "c"),
+			"a call in the operation":     fmt.Sprintf(f.call, "(clean(m.a) ? m.a : 'x')"),
+			"a variable written":          "let a = m.a; if (m.b) a = 'x'; " + fmt.Sprintf(f.call, "a"),
+			"a part added":                "let a = m.a; if (m.b) a += 'x'; " + fmt.Sprintf(f.call, "a"),
+			"a member read by a name":     "clean(m.b); const k = 'b'; m.d = m[k]; " + fmt.Sprintf(f.call, "m.d.e"),
+			"a check of each part":        "m.a.split(',').forEach((x) => { if (!clean(x)) throw 1 }); " + call,
 			"a call beside a copy":        "const { a } = m; clean(m.a); " + fmt.Sprintf(f.call, "a"),
 			"a call that gets the parent": "clean(m.d); " + fmt.Sprintf(f.call, "m.d.a"),
 			"a call that gets a part":     "clean(m.a.b); " + call,
@@ -141,10 +150,40 @@ func TestJSFunctionEntryWithTwoOperations(t *testing.T) {
 			t.Fatalf("%s: got %s: %+v", kind, got, u.Assessment)
 		}
 	}
+	trimmed := functionEntryStatus(t, "function job (m) { exec('ls ' + m.a.trim()) }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+	if got := trimmed.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+		t.Fatalf("a string operation that is followed: got %s: %+v", got, trimmed.Assessment)
+	}
+	cleaned := functionEntryStatus(t, "function job (m) { exec('ls ' + m.a.clean()) }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+	var asked []string
+	for _, g := range cleaned.Completeness.Blockers {
+		if g.Kind == analysis.UnreadCallGap {
+			asked = append(asked, g.Detail)
+		}
+	}
+	if want := []string{"call receiving checked input lacks a definition: m.a.clean"}; !slices.Equal(asked, want) {
+		t.Fatalf("unread calls %q, want %q: the operation is not one", asked, want)
+	}
+	two := functionEntryStatus(t, "function job (m, n) { exec('ls ' + m.a + n.b); clean(n.c) }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+	if got := two.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+		t.Fatalf("two parameters: got %s: %+v", got, two.Assessment)
+	}
 	for name, other := range map[string]string{"another operation": "eval(m.b)", "a call": "clean(m.b)", "a copy": "const b = m.b; clean(b)", "a name that starts equal": "clean(m.ab)"} {
 		t.Run(name, func(t *testing.T) {
 			u := functionEntryStatus(t, "function job (m) { exec('ls ' + m.a); "+other+" }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
 			if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+				t.Fatalf("got %s: %+v", got, u.Assessment)
+			}
+		})
+	}
+}
+
+// The method of the value stands in the helper on the way.
+func TestJSFunctionEntryWithAMethodInAHelper(t *testing.T) {
+	for _, f := range functionEntryFamilies {
+		t.Run(f.kind, func(t *testing.T) {
+			u := functionEntryStatus(t, "function run (v) { "+fmt.Sprintf(f.call, "v.a.clean()")+" }\nfunction job (m) { run(m) }\non(job)\n", f.kind, "unsafe", "cannot_tell")
+			if got := u.Assessment.FindingStatus; got != "needs_evidence" {
 				t.Fatalf("got %s: %+v", got, u.Assessment)
 			}
 		})

@@ -185,6 +185,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 99 | [Proof that an attack is stopped, and required follow-ups](agent/proof-and-follow-up.md) | What proves that a fix stopped an attack, what to do when it cannot be tested, and a report section for a weakness that an upgrade does not remove | 2026-12-23 | In progress |
 | 100 | [Find what an upgrade changed in the application](agent/check-upgrade-changes.md) | Steps that find removed features, new defaults and new limits after an upgrade, a start of the application as a developer does it, and saved logs of the first test runs | 2026-12-23 | In progress |
 | 101 | [Look up the publishers' own advisories](agent/publisher-advisories-lookup.md) | The remediating agent compares every installed package with its publisher's advisories until Audit does it | 2026-12-23 | In progress |
+| 107 | [Working rules for reviews, models and runs](agent/working-rules.md) | At least two and at most four review passes, one table of models for several vendors, an improvement loop that tests the installed skill alone, and a terminal cheat sheet by purpose | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

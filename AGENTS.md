@@ -13,9 +13,9 @@ expands into those topics.
 Links are references, not automatic includes. Agents MUST NOT recursively load every linked guide,
 skill, standard or evaluation record. Use the task table below and the orientation's topic maps to
 load only the relevant sections before acting. In particular, load the worktree setup guide for
-worktree operations and the Worktrunk cheat sheet only when using `wt` or configuring its hooks;
-routine edits or builds in an already verified checkout do not require either guide. Mandatory rules
-in this file apply regardless of which reference sections are loaded.
+worktree operations, and from the terminal cheat sheet only the section for the command you look up, such
+as `wt`, plain Git or disk space; routine edits or builds in an already verified checkout do not require
+either guide. Mandatory rules in this file apply regardless of which reference sections are loaded.
 
 The [README](README.md) introduces the project; root [user documentation](docs/README.md) owns
 shared guides (`contributing.md`, `technical-approach.md`, `philosophy.md`,
@@ -48,7 +48,8 @@ results, verify imports and test callers with scoped search and report the fallb
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution discipline](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
-| Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk cheat sheet](.zazz/docs/wt-cheat-sheet.md) only when using Worktrunk |
+| Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk commands](.zazz/docs/terminal-cheat-sheet.md#worktrees-with-worktrunk) only when using Worktrunk |
+| Look up a terminal command: worktrees, branches, build and test, disk space, pull requests | The matching section of the [terminal cheat sheet](.zazz/docs/terminal-cheat-sheet.md) |
 | Set up or troubleshoot Go navigation in Claude Code, Codex or Antigravity | [gopls setup](.zazz/docs/gopls-setup.md) |
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
@@ -109,10 +110,11 @@ These rules apply to every coding tool that starts subagents or separate session
 - No subagent gets its own worktree, clone or other copy of the repository. Subagents share the
   assigned checkout and own disjoint files.
 - Subagents on lower-cost models are acceptable for scoped implementation. The lead reviews their
-  diffs and runs the gates.
+  diffs and runs the gates. [Models for each role](.zazz/standards/project-preferences.md#models-for-each-role)
+  says which model leads, reviews and builds.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because
   an agent started without one can inherit the parent's model. Begin each agent's description with its
-  model, for example `[fable] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
+  model, for example `[opus] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
   model table when starting agents and in every progress or final report. A brief for an agent that can
   start its own agents requires the same labeling and asks it to report the models it used.
 

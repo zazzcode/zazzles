@@ -280,7 +280,8 @@ Contributor references for the operation being performed:
 
 - [Worktree setup](../.zazz/docs/worktree-setup.md) for creating, moving, removing or repairing
   worktrees, local layout, file copying and the optional Worktrunk recommendation.
-- [Worktrunk cheat sheet](../.zazz/docs/wt-cheat-sheet.md) only when using `wt` or configuring its hooks.
+- [Terminal cheat sheet](../.zazz/docs/terminal-cheat-sheet.md) to look up a command: Worktrunk and its hooks, plain
+  Git, build and test, disk space, pull requests.
 - [Agent orientation](../.zazz/docs/zazzles-agent-orientation.md) for the agent entry point and topic map.
 
 For coding agents, [AGENTS.md](../AGENTS.md#start-here) owns startup and context-loading rules,

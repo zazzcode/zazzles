@@ -385,7 +385,6 @@ func responseTable[T any](b *responseBuffer, name string, rows []T) {
 // the cursor of the page after it.
 func (s packetSelection) page(c capture, key string, ids []string, cursor *string) (packetSelection, error) {
 	slices.Sort(s.records)
-	s.records = slices.Compact(s.records)
 	selection := selectionDigest(key, ids)
 	start := 0
 	if cursor != nil {

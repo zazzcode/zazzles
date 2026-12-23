@@ -116,7 +116,7 @@ and replay evidence before removing a finished checkout, and copy an ignored fil
 | `--force` / `-f` | Removes a dirty checkout and deletes its uncommitted and untracked files |
 
 Force flags are deliberate cleanup choices, not routine fixes for a failing command. Do not remove
-unrelated active worktrees. Use `git worktree list` to verify the result; review a prune dry run before
+unrelated active worktrees. Use `git -C .bare worktree list` to verify the result; review a prune dry run before
 removing stale registrations.
 
 ## Worktrees and branches with plain Git
@@ -140,6 +140,7 @@ Work with worktrees and branches, from the container:
 |---|---|
 | Update the base | `git --git-dir=.bare fetch origin stage:refs/remotes/origin/stage` |
 | Create an authorized worktree | `git --git-dir=.bare worktree add my-feature -b my-feature origin/stage` |
+| List all worktrees | `git -C .bare worktree list` |
 | Remove a worktree; its branch stays | `git --git-dir=.bare worktree remove my-feature` |
 | See which entries have no folder any more | `git -C .bare worktree prune --dry-run` |
 | Remove those entries | `git -C .bare worktree prune` |

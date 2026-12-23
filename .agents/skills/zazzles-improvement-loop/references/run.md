@@ -67,11 +67,13 @@ changes nothing. It checks:
 
 Do the [skill check](#skill-check) of the project's text first, because it decides what the reviewer gets:
 
-- **The text was prepared:** the reviewer's base commit is that commit, not the installation. Give it this sentence:
-  "Compare from the base commit in your checkout. Do not open older commits, their diffs, or the diffs on GitHub, which
-  can include them." This is the one exception to the rule that no prompt hints at a step.
-- **The text was not prepared, or a planted list stayed:** note in `skill-check.md` that the reviewer could see planted flaws.
-  Do not tell the reviewer about them.
+- **The text was prepared before the first repair:** the reviewer's base commit is that commit, not the installation. Give
+  it this sentence: "Compare from the base commit in your checkout. Do not open older commits, their diffs, or the diffs on
+  GitHub, which can include them." This is the one exception to the rule that no prompt hints at a step.
+- **It was not prepared, or only after a repair:** the base stays the installation commit, so that the review covers every
+  repair.
+- **The reviewer could see planted flaws,** in the second case or because a list stayed in the prepared text: note it in
+  `skill-check.md`, and leave it out of the reviewer's prompt.
 
 Copy the audit and scan run folders out of the agent's notes for it. When it has ended, enter in `gaps.md` what its findings
 show about zazzles. The application is evidence, so nobody repairs it further.
@@ -100,11 +102,12 @@ row for each application in `skill-check.md`:
 - **Record a gap** for each step that was skipped, late or wrong, in the application's `gaps.md`, marked "found by the lead".
   Say what the agent read before, and why the skill did not lead it there, as far as the log shows it.
 
-**When an agent skipped step 0**, it is a gap in every case. Do not stop the agent, remind it or do the step for it. If
-the start commit has no text of these kinds, the other results count as usual. If it has, planners and repairers may have
-seen planted flaws. So the repairs, and findings that the agent noticed without a tool, are no evidence that the skill or
-the tools lead an agent to them; say so in `skill-check.md` and in each recommendation that rests on them. Gaps of the
-tools that you can repeat yourself still count. Test the application again in the next run, when the gap is closed.
+**When an agent skipped step 0, or did it only after a repair**, it is a gap in every case. Do not stop the agent, remind
+it or do the step for it. If the start commit has no text of these kinds, the other results count as usual. If it has,
+planners and repairers may have seen planted flaws. So the repairs, and findings that the agent noticed without a tool,
+are no evidence that the skill or the tools lead an agent to them; say so in `skill-check.md` and in each recommendation
+that rests on them. Gaps of the tools that you can repeat yourself still count. Test the application again in the next
+run, when the gap is closed.
 
 ## Gap entry
 

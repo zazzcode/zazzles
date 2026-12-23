@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -422,7 +423,7 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		limits = append(limits, fmt.Sprintf("%d locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production", unreached))
 	}
 	if g.unlisted > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory", g.unlisted))
+		limits = append(limits, strconv.Itoa(g.unlisted)+model.LimitUnread)
 	}
 	if len(g.sources) > 0 {
 		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; their own dependencies are not followed", len(g.sources)))

@@ -279,9 +279,11 @@ func safeProject(p model.Project) bool {
 	for _, input := range p.PythonInputs {
 		if input.Source == "." || !relative(input.Source) || seen[input.Source] || model.HasFilePath(input.Reason) ||
 			!slices.Contains([]string{"all", "prod", "dev"}, input.Scope) ||
-			!slices.Contains([]string{"audited", "failed", "unpinned"}, input.Status) ||
+			!slices.Contains([]string{"audited", "partial", "failed", "unpinned"}, input.Status) ||
 			(input.Status == "audited") != (input.Reason == "") ||
-			input.Status == "audited" && input.Output == nil ||
+			(input.Status == "audited" || input.Status == "partial") && input.Output == nil ||
+			input.Status == "partial" && len(input.NotAudited) == 0 || input.Status == "audited" && len(input.NotAudited) != 0 ||
+			slices.ContainsFunc(input.NotAudited, func(l model.UnauditedLine) bool { return !l.Valid() || !relative(l.File) }) ||
 			p.Status == "audited" && input.Status != "audited" ||
 			input.Snapshot != nil && (!validInput(*input.Snapshot) || input.Snapshot.Scope != "source") {
 			return false

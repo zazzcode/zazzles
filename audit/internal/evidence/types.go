@@ -333,6 +333,8 @@ type SourceRow struct {
 	ResponseGranularity *string   `json:"response_granularity"`
 	Gaps                []string  `json:"gaps"`
 	NextStep            *string   `json:"next_step"`
+	// NotAudited lists a Python detector's requirement lines without a check.
+	NotAudited []model.UnauditedLine `json:"not_audited,omitempty"`
 }
 
 // Final reports whether the source's state is final: matches or no_matches.

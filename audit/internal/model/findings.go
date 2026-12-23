@@ -102,6 +102,8 @@ type PythonInput struct {
 	Reason   string `json:"reason,omitempty"`
 	Snapshot *Input `json:"snapshot,omitempty"`
 	Output   *Input `json:"output,omitempty"`
+	// NotAudited lists the requirement lines Audit could not check.
+	NotAudited []UnauditedLine `json:"not_audited,omitempty"`
 }
 
 // Counts holds distinct advisories by severity and the number of library records.

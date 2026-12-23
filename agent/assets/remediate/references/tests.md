@@ -70,5 +70,5 @@ shows a flaw, and turn it around in the draft that fixes the flaw.
   another card says to plan, branch or trial on the base or the original base,
   use this draft. Compare Audit results with the original baseline as before.
 - Every later draft must be able to run these tests, also in the hosted checks.
-- Report how tests are written and run, so the team can put the answer in
+- Write in the PR how tests are written and run, so the team can put the answer in
   `.zazzles/standards/project-preferences.md`.

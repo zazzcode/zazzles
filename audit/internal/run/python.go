@@ -31,6 +31,9 @@ var pythonMetadata = []string{"pyproject.toml", "setup.py", "setup.cfg", "Pipfil
 var requirementName = regexp.MustCompile(`(?i)(?:^|[-_.])requirements(?:[-_.]|$)`)
 var requirementPin = regexp.MustCompile(`(?i)^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?(?:\[\s*[a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*\s*\])?\s*==\s*([^\s;]+)\s*(;.*)?$`)
 var includeOption = regexp.MustCompile(`^(--requirement|--constraint|-r|-c)(?:\s+|=)?(.+)$`)
+
+// pipLineEnd matches each line end of Python's str.splitlines, which pip and pip-audit use.
+var pipLineEnd = regexp.MustCompile(`\r\n|[\n\v\f\r\x{1c}-\x{1e}\x{85}\x{2028}\x{2029}]`)
 var hashOption = regexp.MustCompile(`(?:[ \t]+--hash(?:=|[ \t]+)[a-zA-Z0-9]+:[a-fA-F0-9]+)+$`)
 
 func PythonLock(name string) bool { return slices.Contains(pythonLocks, name) }
@@ -187,7 +190,9 @@ type PythonInput struct {
 	Snapshot       []byte
 	Files          []PythonSource
 	Status, Reason string
-	validated      bool
+	// NotAudited lists the requirement lines left out of Snapshot because Audit cannot check them.
+	NotAudited []model.UnauditedLine
+	validated  bool
 }
 
 type requirementGraph struct {
@@ -198,6 +203,8 @@ type requirementGraph struct {
 	included    map[string]bool
 	constraints map[string]bool
 	lines       []string
+	// gapStatus and gapReason describe the first line left out, for an input with no pin at all.
+	gapStatus, gapReason string
 }
 
 func requirementInputs(dir string, discovered []string) []string {
@@ -284,7 +291,12 @@ func RequirementSources(project *os.Root, roots []string) []string {
 func readRequirements(root *os.Root, name string) requirementGraph {
 	g := requirementGraph{root: root, input: &PythonInput{Name: name}, seen: map[string]bool{},
 		active: map[string]bool{}, included: map[string]bool{}, constraints: map[string]bool{}}
-	g.read(name, false)
+	if reason := g.read(name, false); reason != "" {
+		g.fail("failed", name, 0, reason)
+	}
+	if len(g.lines) == 0 && g.gapStatus != "" && g.input.Status == "" {
+		g.input.Status, g.input.Reason = g.gapStatus, g.gapReason
+	}
 	return g
 }
 
@@ -306,35 +318,35 @@ func prepareRequirements(dir, name string) requirementGraph {
 	return g
 }
 
-func (g *requirementGraph) read(name string, constraint bool) {
+// read adds the requirements of one file. It returns why the file itself cannot be read, which
+// ends the input for its root and leaves out one line for an include.
+func (g *requirementGraph) read(name string, constraint bool) string {
 	if g.active[name] {
 		g.fail("failed", name, 0, "requirements include cycle")
-		return
+		return ""
 	}
 	key := fmt.Sprintf("%t:%s", constraint, name)
 	if g.seen[key] || g.input.Status != "" {
-		return
+		return ""
 	}
 	if len(g.seen) >= 256 {
 		g.fail("failed", name, 0, "requirements include graph exceeds 256 inputs")
-		return
+		return ""
 	}
 	data, err := readPythonSource(g.root, name)
 	if err != nil {
-		g.fail("failed", name, 0, "requirements input is unsafe, unreadable or nonregular")
-		return
+		return "requirements input is unsafe, unreadable or nonregular"
 	}
 	if !utf8.Valid(data) || bytes.ContainsRune(data, 0) {
-		g.fail("failed", name, 0, "requirements input is not valid UTF-8 text")
-		return
+		return "requirements input is not valid UTF-8 text"
 	}
 	if !slices.ContainsFunc(g.input.Files, func(source PythonSource) bool { return source.Path == name }) {
 		g.input.Files = append(g.input.Files, PythonSource{name, data})
 	}
 	g.seen[key], g.active[name] = true, true
 	defer delete(g.active, name)
-	// pip splits requirements at CR, LF and CRLF: a bare CR must not join two lines.
-	s := bufio.NewScanner(bytes.NewReader(LF(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))))
+	// A line that only pip sees would escape the check or reach pip-audit inside another line.
+	s := bufio.NewScanner(bytes.NewReader(pipLineEnd.ReplaceAll(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), []byte("\n"))))
 	s.Buffer(make([]byte, 4096), 1024*1024)
 	var logical strings.Builder
 	start := 1
@@ -360,7 +372,7 @@ func (g *requirementGraph) read(name string, constraint bool) {
 		g.line(name, start, uncomment(logical.String()), constraint)
 		logical.Reset()
 		if g.input.Status != "" {
-			return
+			return ""
 		}
 	}
 	if s.Err() != nil {
@@ -368,32 +380,37 @@ func (g *requirementGraph) read(name string, constraint bool) {
 	} else if logical.Len() != 0 {
 		g.line(name, start, uncomment(logical.String()), constraint)
 	}
+	return ""
 }
 
 func (g *requirementGraph) line(name string, number int, line string, constraint bool) {
 	if match := includeOption.FindStringSubmatch(line); match != nil {
 		child, traversed, ok := includePath(path.Dir(name), match[2])
 		if !ok {
-			g.fail("failed", name, number, "unsafe requirements include")
+			g.skipInclude(name, number, "unsafe requirements include")
 			return
 		}
 		for _, dir := range traversed {
 			if err := checkPythonPath(g.root, dir, true); err != nil {
-				g.fail("failed", name, number, "unsafe or unreadable requirements include directory")
+				g.skipInclude(name, number, "unsafe or unreadable requirements include directory")
 				return
 			}
 		}
-		if constraint || match[1] == "-c" || match[1] == "--constraint" {
+		// As in pip, -r installs its file's requirements even when a constraints file holds it.
+		asConstraint := match[1] == "-c" || match[1] == "--constraint"
+		if asConstraint {
 			g.constraints[child] = true
-			g.read(child, true)
 		} else {
 			g.included[child] = true
-			g.read(child, false)
+		}
+		if reason := g.read(child, asConstraint); reason != "" {
+			g.skipInclude(name, number, reason)
 		}
 		return
 	}
 	if !pinned(line) {
-		g.fail("unpinned", name, number, "requirements not pinned; use pip-compile or uv pip compile")
+		// The line never reaches pip-audit, which could resolve or build it.
+		g.skip(unauditedLine(name, number, line, constraint), "unpinned", "requirements not pinned; use pip-compile or uv pip compile")
 		return
 	}
 	if !constraint && line != "" && !strings.HasPrefix(line, "-") {
@@ -402,11 +419,27 @@ func (g *requirementGraph) line(name string, number int, line string, constraint
 }
 
 func (g *requirementGraph) fail(status, file string, line int, reason string) {
+	g.input.Status, g.input.Reason = status, located(reason, file, line)
+}
+
+func located(reason, file string, line int) string {
 	location := model.CleanText(file)
 	if line > 0 {
 		location += fmt.Sprintf(" line %d", line)
 	}
-	g.input.Status, g.input.Reason = status, reason+" ("+location+")"
+	return reason + " (" + location + ")"
+}
+
+// skip leaves one line out of the snapshot and records it.
+func (g *requirementGraph) skip(line model.UnauditedLine, status, reason string) {
+	if g.gapStatus == "" {
+		g.gapStatus, g.gapReason = status, located(reason, line.File, line.Line)
+	}
+	g.input.NotAudited = model.AddUnauditedLine(g.input.NotAudited, line)
+}
+
+func (g *requirementGraph) skipInclude(file string, line int, reason string) {
+	g.skip(model.UnauditedLine{File: file, Line: line, Kind: model.LineInclude}, "failed", reason)
 }
 
 func uncomment(line string) string {
@@ -445,7 +478,7 @@ func pinned(line string) bool {
 	line = strings.TrimSpace(hashOption.ReplaceAllString(line, ""))
 	match := requirementPin.FindStringSubmatch(line)
 	return match != nil && model.IsPythonVersion(match[1]) &&
-		!strings.ContainsAny(line, "\x00\r\n\\") && !strings.Contains(match[2], "--")
+		!strings.ContainsAny(line, "\x00\r\n\\") && !strings.Contains(match[2], "--") && !strings.Contains(match[2], " -")
 }
 
 func includePath(parent, child string) (string, []string, bool) {

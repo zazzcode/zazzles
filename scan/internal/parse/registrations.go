@@ -179,7 +179,8 @@ type registrationEntry struct {
 	index    int
 	handlers []analysis.Span
 	// own says that the entry has a registration of its own: a registration whose origin
-	// lies outside its handler (a route, a resolver, a mark that registers). A function
+	// lies outside its handler (a route, a resolver) or in a mark on its handler (a mark that
+	// registers; the text of a definition holds its marks in some languages). A function
 	// entry has none (its kind says so; its origin is the function itself), and neither
 	// has a file that a server opens by its path (its origin is the file, its handler).
 	own     bool
@@ -200,7 +201,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		return out
 	}
 	uses, bases := withBases(uses)
-	entries := registrationEntries(r)
+	entries := registrationEntries(r, uses)
 	classes := classSpans(uses)
 	for i := range entries {
 		readEntry(&entries[i], uses, facts.MarksWrapUpward)
@@ -409,8 +410,8 @@ func withFilesUnread(row RegistrationRow, r *analysis.AnalysisReport, uses *Valu
 }
 
 // registrationEntries reads the handlers and the registration origins of each entry from
-// the neutral rows of the report.
-func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
+// the neutral rows of the report, and the marks on the handlers from the collection.
+func registrationEntries(r *analysis.AnalysisReport, uses *ValueUses) []registrationEntry {
 	byID := map[string]int{}
 	for i, e := range r.Entries {
 		byID[e.ID] = i
@@ -435,10 +436,19 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 			out[i].origins = append(out[i].origins, g.Origin.Span)
 		}
 	}
+	marks := map[analysis.Span][]analysis.Span{} // by the definition that they stand on
+	for _, u := range uses.Uses {
+		if u.Site == SiteMark {
+			marks[u.Definition] = append(marks[u.Definition], u.Line)
+		}
+	}
 	for i := range out {
 		e := &out[i]
+		inMark := func(o analysis.Span) bool {
+			return slices.ContainsFunc(e.handlers, func(h analysis.Span) bool { return insideAny(o, marks[h]) })
+		}
 		for _, o := range e.origins {
-			if r.Entries[i].Kind != analysis.FunctionEntryKind && !insideAny(o, e.handlers) {
+			if r.Entries[i].Kind != analysis.FunctionEntryKind && (!insideAny(o, e.handlers) || inMark(o)) {
 				e.own = true
 			}
 		}

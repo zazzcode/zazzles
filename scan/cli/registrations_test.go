@@ -1454,3 +1454,40 @@ class AdminGuard:
 		}},
 	})
 }
+
+// TestRegistrationMarkInsideTheHandler: in PHP the text of a method holds its attributes, so
+// the attribute that registers a route stands inside the handler. The route is still
+// registered by it: a guard named in an attribute keeps its row, tied to the route, also when
+// a method of the guard is a function entry of its own (it holds a dangerous call).
+func TestRegistrationMarkInsideTheHandler(t *testing.T) {
+	guard := func(body string) string {
+		return "<?php\nnamespace App;\n\nclass AuthGuard\n{\n    public function check($cmd) { " + body + " }\n}\n"
+	}
+	files := func(marks, controller, guard string) map[string]string {
+		return map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Shop.php": "<?php\nnamespace App;\n\nuse Quill\\Get;\nuse Quill\\UseGuard;\n\n" + controller + "class Shop\n{\n" + marks +
+				"    public function one($req) { return 1; }\n\n    #[Get('/two')]\n    public function two($req) { return 2; }\n}\n",
+			"src/AuthGuard.php": guard,
+		}
+	}
+	plain, dangerous := guard("return true;"), guard("return shell_exec($cmd);")
+	on, own := "    #[Get('/one')]\n    #[UseGuard(AuthGuard::class)]\n", "class@src/AuthGuard.php:4 - own line "
+	checkRegistrationCases(t, map[string]registrationCase{
+		"a plain guard":     {"php", files(on, "", plain), []string{"src/Shop.php:10 " + own + "[/one]"}},
+		"a dangerous guard": {"php", files(on, "", dangerous), []string{"src/Shop.php:10 " + own + "[/one]"}},
+		"above the route":   {"php", files("    #[UseGuard(AuthGuard::class)]\n    #[Get('/one')]\n", "", dangerous), []string{"src/Shop.php:9 " + own + "[/one]"}},
+		"in one attribute group": {"php", files("    #[Get('/one'), UseGuard(AuthGuard::class)]\n", "", dangerous),
+			[]string{"src/Shop.php:9 " + own + "[/one]"}},
+		"in the route's own attribute": {"php", files("    #[Get('/one', AuthGuard::class)]\n", "", dangerous), []string{"src/Shop.php:9 " + own + "[/one]"}},
+		"on the class": {"php", files("    #[Get('/one')]\n", "#[UseGuard(AuthGuard::class)]\n", dangerous),
+			[]string{"src/Shop.php:7 " + own + "[/one /two]"}},
+		// The handler's own code and the handler itself give no row, as for any other route
+		// (06 section 4, the exclusion by span). The guard of a method that is no route ties
+		// to no route.
+		"the body and the handler": {"php", map[string]string{
+			"index.php": "<?php\nuse Quill\\Get;\nuse Quill\\Bus;\nuse Quill\\UseGuard;\n\nclass Shop\n{\n    #[Get('/one')]\n    public function one($req) { $bus = new Bus(); $bus->add([Shop::class, 'late']); return 1; }\n\n" +
+				"    #[UseGuard(AuthGuard::class)]\n    public static function late($cmd) { return 1; }\n}\n\nclass AuthGuard { public function check($cmd) { return shell_exec($cmd); } }\n\n$app = new Bus();\n$app->add([Shop::class, 'one']);\n",
+		}, []string{}},
+	})
+}

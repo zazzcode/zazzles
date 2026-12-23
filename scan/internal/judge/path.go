@@ -180,15 +180,7 @@ func applyPathPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 			if flow.Protection != "unknown" || len(flow.Controls) > 0 || flow.Selection || flow.Dependency < 0 || flow.Dependency >= len(use.Dependencies) {
 				continue
 			}
-			d := use.Dependencies[flow.Dependency]
-			hit, open := false, false
-			for _, g := range discharged {
-				hit = hit || overlapsDependency(g, d, use.Sink)
-			}
-			for _, g := range scanner {
-				open = open || overlapsDependency(g, d, use.Sink)
-			}
-			if hit && !open {
+			if followedByModel(use, flow.Dependency, scanner, discharged) {
 				resolved.Paths[i].Protection = "raw"
 			}
 		}

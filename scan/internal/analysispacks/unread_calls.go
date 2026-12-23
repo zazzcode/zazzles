@@ -10,7 +10,7 @@ package analysispacks
 const UnreadCallsQuestion = "resolve_unread_calls"
 
 // UnreadCallsVersion versions the wording and the answers of the question.
-const UnreadCallsVersion = "unread-calls-v1"
+const UnreadCallsVersion = "unread-calls-v2"
 
 // The answers of the question.
 const (
@@ -26,9 +26,9 @@ const UnreadCallsInstructions = "unread_helpers lists calls that receive the req
 // UnreadCallsChoices returns the closed answers of the question.
 func UnreadCallsChoices() []map[string]string {
 	return []map[string]string{
-		{"value": CallsLeaveValue, "description": "No listed call stops the request because of the value or replaces what the operation reads. The shown code establishes it, or the call only writes, logs, saves, creates or counts something, and neither its name nor its use suggests a check, a parse, a cleaning or a change of the value."},
-		{"value": CallsStillUnsafe, "description": "A listed call does stop the request for some values or change the value, and its shown code establishes that values which are unsafe for the operation still pass."},
-		{"value": CallsMakeSafe, "description": "The shown code of a listed call establishes that only values pass which are safe for the operation."},
-		{"value": CallsUnknown, "description": "A listed call may check, parse, clean, convert or change the value, and its code, or something that this code depends on, is not shown."},
+		{"value": CallsLeaveValue, "description": "No listed call stops the request because of the value or replaces what the operation reads. The shown code establishes it, or the call only writes, logs, saves, creates or counts something, or you know that it reports only through its result, a verdict or a changed copy, which nothing uses. A call that converts the value, parses it or constructs something from it is not one of these: it can raise for some values and so stop the request."},
+		{"value": CallsStillUnsafe, "description": "A listed call does stop the request for some values or change the value, and its shown code establishes that values which are unsafe for the operation still pass. This includes a check of only the start, the end, a part, the length or the presence of the value. If what passes depends on a list, a pattern or a setting that is not shown, answer cannot_tell."},
+		{"value": CallsMakeSafe, "description": "The shown code of a listed call establishes that only values pass which are safe for the operation. The check covers the whole value, from the first to the last character, and its failure stops the request."},
+		{"value": CallsUnknown, "description": "A listed call may stop the request for some values or change what the operation reads, and its code, or something that this code depends on, is not shown. This is the answer for a call without shown code that validates, converts or parses the value or constructs something from it, also when nothing uses its result, and for a call that you do not know."},
 	}
 }

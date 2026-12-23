@@ -34,6 +34,7 @@ const unreadHelperGap = "input_helper_unresolved"
 // The context evidence that attachUnreadHelpers adds to a record before it is sent.
 const (
 	unreadHelperCall       = "unread_helper_call"
+	unreadHelperStatement  = "unread_helper_statement" // a call whose result is not used
 	unreadHelperDefinition = "unread_helper_definition"
 )
 
@@ -51,15 +52,47 @@ func unreadHelpers(u analysis.CandidateUse) []analysis.Gap {
 	return out
 }
 
-// attachUnreadHelpers adds to each record that is sent with an unread helper the calls that
+// callsBefore returns the unread helpers that can matter to the operation. A call that
+// encloses the operation, as one that sends its result, runs after it.
+func callsBefore(u analysis.CandidateUse) []analysis.Gap {
+	at := u.Sink.Span
+	return slices.DeleteFunc(unreadHelpers(u), func(g analysis.Gap) bool {
+		return g.At.File == at.File && g.At.StartByte <= at.StartByte && g.At.EndByte >= at.EndByte && at.StartByte < at.EndByte
+	})
+}
+
+func isUnreadCall(e analysis.Evidence) bool {
+	return e.Kind == unreadHelperCall || e.Kind == unreadHelperStatement
+}
+
+// judgedApart is the record as its request states it. A question of its own asks about the
+// unread helpers, so they are no blockers there: the instructions say that nothing can fill
+// a blocker, and the model would answer unknown to every other question.
+func judgedApart(u analysis.CandidateUse) analysis.CandidateUse {
+	helpers := unreadHelpers(u)
+	if len(helpers) == 0 || len(callsBefore(u)) > 0 && !asksUnreadCalls(u) {
+		return u
+	}
+	c := *u.Completeness
+	c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), func(g analysis.Gap) bool { return slices.Contains(helpers, g) })
+	c.Coverage = append(slices.Clone(c.Coverage), helpers...)
+	u.Completeness = &c
+	return u
+}
+
+// attachUnreadHelpers adds what a question of this package needs from other lines: the values in
+// the call of a redirect (attachDestinationValues), and to each record that is sent with an unread helper the calls that
 // were not read and, when the project defines what is called exactly once, its source. The
 // evidence is saved with the record, so a replay builds the same request.
 func attachUnreadHelpers(ctx context.Context, report *analysis.AnalysisReport, opts ScheduleOptions) {
 	var snap *snapshot
 	for i := range report.Uses {
 		u := &report.Uses[i]
-		gaps := unreadHelpers(*u)
-		if len(gaps) == 0 || !AssessableUse(*u) || slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperCall }) {
+		gaps := callsBefore(*u)
+		if slices.ContainsFunc(u.Context, isUnreadCall) {
+			gaps = nil
+		}
+		if len(gaps) == 0 && !destinationStart(*u) || !AssessableUse(*u) {
 			continue
 		}
 		if _, excluded := familyExclusion(*u, opts); excluded {
@@ -70,6 +103,10 @@ func attachUnreadHelpers(ctx context.Context, report *analysis.AnalysisReport, o
 		}
 		if snap == nil {
 			snap = newSnapshot(report, analysis.InputRecorderFromContext(ctx))
+		}
+		snap.attachDestinationValues(u)
+		if len(gaps) == 0 {
+			continue
 		}
 		// A new slice: records of one entry can share the array of their context.
 		u.Context = slices.Clone(u.Context)
@@ -92,7 +129,7 @@ func attachUnreadHelpers(ctx context.Context, report *analysis.AnalysisReport, o
 // lookedUp reports a helper whose source was already looked up for this request, so that a
 // follow-up does not ask for it again.
 func lookedUp(u analysis.CandidateUse, g analysis.Gap) bool {
-	return slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperCall && e.Span == g.At })
+	return slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return isUnreadCall(e) && e.Span == g.At })
 }
 
 // calleeOf returns what a call calls: the text before its last argument list.
@@ -126,13 +163,40 @@ func (s *snapshot) at(span analysis.Span) (analysis.Evidence, bool) {
 	for _, f := range s.files {
 		if f.path == span.File && span.StartByte >= 0 && span.StartByte < span.EndByte && span.EndByte <= len(f.src) {
 			text := string(f.src[span.StartByte:span.EndByte])
-			return analysis.Evidence{Kind: unreadHelperCall, Text: text, ModelText: analysis.MaskComments(span.File, text), Span: span, SHA256: f.sha}, true
+			kind := unreadHelperCall
+			if wholeStatement(f.src, span) {
+				kind = unreadHelperStatement
+			}
+			return analysis.Evidence{Kind: kind, Text: text, ModelText: analysis.MaskComments(span.File, text), Span: span, SHA256: f.sha}, true
 		}
 	}
 	return analysis.Evidence{}, false
 }
 
-const unreadHelpersNote = "Calls of this code that receive the request value, or an object that holds it, and that the scanner did not follow. source names the lines that define the called function, or its class, when the request shows them."
+// wholeStatement reports a call that stands alone on its lines, so that nothing uses its
+// result: no operator, bracket or keyword before it, and nothing that goes on after it. It
+// is the same in every language of statements and lines; when in doubt the answer is no.
+func wholeStatement(src []byte, at analysis.Span) bool {
+	before := strings.TrimRight(string(src[:at.StartByte]), " \t")
+	before = strings.TrimSuffix(before, "await")
+	line := before[strings.LastIndexAny(before, "\n;{}")+1:]
+	if strings.TrimSpace(line) != "" {
+		return false
+	}
+	if last := strings.TrimSpace(before); last != "" && strings.Contains("([,=+-*/%&|?<>.\\!~^", last[len(last)-1:]) {
+		return false
+	}
+	after := string(src[at.EndByte:])
+	rest, _, _ := strings.Cut(after, "\n")
+	rest = strings.TrimSpace(rest)
+	if rest != "" && !strings.HasPrefix(rest, ";") && !strings.HasPrefix(rest, "#") && !strings.HasPrefix(rest, "//") && !strings.HasPrefix(rest, "}") {
+		return false
+	}
+	next := strings.TrimSpace(after)
+	return next == "" || strings.HasPrefix(next, "//") || !strings.Contains(".,)]?&|=+*%<>:", next[:1])
+}
+
+const unreadHelpersNote = "Calls of this code that receive the request value, or an object that holds it, and that the scanner did not follow. source names the lines that define the called function, or its class, when the request shows them. result says not_used when nothing reads what the call returns. The other questions are answered as if these calls were absent: resolve_unread_calls alone judges them."
 
 const unreadQuestion = analysispacks.UnreadCallsQuestion
 
@@ -142,7 +206,7 @@ const unreadUnresolved = "unread_call_unresolved"
 
 // asksUnreadCalls reports a record whose request names unread calls.
 func asksUnreadCalls(use analysis.CandidateUse) bool {
-	return len(unreadHelpers(use)) > 0 && slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return e.Kind == unreadHelperCall })
+	return len(callsBefore(use)) > 0 && slices.ContainsFunc(use.Context, isUnreadCall)
 }
 
 // withUnreadQuestion names the calls in a finished request and asks what they let through.
@@ -153,10 +217,13 @@ func (c *Client) withUnreadQuestion(payload []byte, use analysis.CandidateUse) (
 	}
 	calls := []map[string]string{}
 	for i, e := range use.Context {
-		if e.Kind != unreadHelperCall {
+		if !isUnreadCall(e) {
 			continue
 		}
 		call := map[string]string{"calls": calleeOf(e.ModelText), "at": fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine)}
+		if e.Kind == unreadHelperStatement {
+			call["result"] = "not_used"
+		}
 		if i+1 < len(use.Context) && use.Context[i+1].Kind == unreadHelperDefinition {
 			d := use.Context[i+1].Span
 			call["source"] = fmt.Sprintf("%s:%d", d.File, d.StartLine)
@@ -180,7 +247,7 @@ func (c *Client) unreadResolution(use analysis.CandidateUse, data []byte, answer
 // through. Every other
 // answer, and none, gives Review with the calls named: nothing is Protected or closed.
 func applyUnreadCalls(use analysis.CandidateUse, a *analysis.Assessment) {
-	helpers := unreadHelpers(use)
+	helpers := callsBefore(use)
 	if a.FindingStatus != "confirmed_vulnerability" || len(helpers) == 0 {
 		return
 	}

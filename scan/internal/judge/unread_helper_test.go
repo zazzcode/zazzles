@@ -24,12 +24,13 @@ var helperFiles = []string{"a.js", "a.ts", "a.py", "a.php", "A.java", "a.go"}
 // callAnswers are the answers to the question about the calls, and none.
 var callAnswers = []string{analysispacks.CallsLeaveValue, analysispacks.CallsStillUnsafe, analysispacks.CallsMakeSafe, analysispacks.CallsUnknown, ""}
 
-func withHelper(use analysis.CandidateUse, file string, code bool) analysis.CandidateUse {
+func withHelper(use analysis.CandidateUse, file, kind string, code bool) analysis.CandidateUse {
 	g := analysis.Gap{Kind: unreadHelperGap, Detail: "a call was not followed", At: analysis.Span{File: file, StartLine: 900, EndLine: 900, StartByte: 90000, EndByte: 90010}}
 	c := *use.Completeness
 	c.Blockers = append(slices.Clone(c.Blockers), g)
+	use.Context = append(slices.Clone(use.Context), analysis.Evidence{Kind: kind, Span: g.At})
 	if code {
-		use.Context = append(slices.Clone(use.Context), analysis.Evidence{Kind: unreadHelperDefinition, Span: g.At})
+		use.Context = append(use.Context, analysis.Evidence{Kind: unreadHelperDefinition, Span: g.At})
 	}
 	use.Completeness, use.Gaps = &c, append(slices.Clone(use.Gaps), g)
 	return use
@@ -76,7 +77,8 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 				questions := requestQuestions(use, payload)
 				for i := range 240 {
 					code := random.Intn(2) == 0
-					helped := withHelper(use, helperFiles[i%len(helperFiles)], code)
+					kind := []string{unreadHelperCall, unreadHelperStatement}[random.Intn(2)]
+					helped := withHelper(use, helperFiles[i%len(helperFiles)], kind, code)
 					if _, held := resolutionGate(helped); held {
 						t.Fatalf("%s: a record with an unread helper is held back", key)
 					}
@@ -134,7 +136,7 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 // TestUnreadHelperBesideAnotherBlocker: the other blocker still holds the record back.
 func TestUnreadHelperBesideAnotherBlocker(t *testing.T) {
 	use := analysis.CandidateUse{Kind: "xss_candidate", Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "render_protection_unresolved"}}}}
-	a, held := resolutionGate(withHelper(use, "A.java", false))
+	a, held := resolutionGate(withHelper(use, "A.java", unreadHelperCall, false))
 	if !held || len(a.BlockingGaps) != 1 || a.BlockingGaps[0].Kind != "render_protection_unresolved" {
 		t.Errorf("held %v, by %v", held, a.BlockingGaps)
 	}
@@ -164,7 +166,7 @@ func TestAttachUnreadHelpers(t *testing.T) {
 		{"javascript method", "a.js", "const { Ledger } = require('./b');\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": "class Ledger {\n  touch(value) {\n    throw new Error(value);\n  }\n}\n"}, "b.js"},
 		{"php method", "a.php", "<?php\n$ledger = new Ledger();", "$ledger->touch($name)", map[string]string{"b.php": "<?php\nclass Ledger {\n  public function touch($value) {\n    exit;\n  }\n}\n"}, "b.php"},
 		{"php function", "a.php", "<?php", "check($name)", map[string]string{"b.php": "<?php\nfunction check($value) {\n  exit;\n}\n"}, "b.php"},
-		{"two definitions", "a.py", "from b import *", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, ""},
+		{"two definitions", "a.py", "from b import *\nx = 1", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, ""},
 		{"call on an object", "a.py", "from b import mkdir", "folder.mkdir(name)", map[string]string{"b.py": "def mkdir(value):\n    pass\n"}, ""},
 		{"no definition", "a.py", "from b import check", "check(name)", nil, ""},
 		// A language without a definition pattern gets no source of another language.
@@ -189,7 +191,7 @@ func TestAttachUnreadHelpers(t *testing.T) {
 				attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
 			}
 			got := r.Uses[0].Context
-			if len(got) == 0 || got[0].Kind != unreadHelperCall || got[0].Text != tt.call || len(r.Uses[1].Context) != 0 {
+			if len(got) == 0 || got[0].Kind != unreadHelperStatement || got[0].Text != tt.call || len(r.Uses[1].Context) != 0 {
 				t.Fatalf("context %+v, other record %+v", got, r.Uses[1].Context)
 			}
 			source := ""
@@ -227,5 +229,48 @@ func TestCalleeOf(t *testing.T) {
 		if got := calleeOf(call); got != want {
 			t.Errorf("%s: %q, want %q", call, got, want)
 		}
+	}
+}
+
+// TestWholeStatement: a result counts as not used only for a call that is a statement.
+func TestWholeStatement(t *testing.T) {
+	for src, want := range map[string]bool{
+		"  «check(x)»\n  open(x)":        true,
+		"  await «check(x)»;\n":          true,
+		"if (a) { «check(x)»; }":         true,
+		"  «check(x)» # note\n":          true,
+		"ok = «check(x)»\n":              false,
+		"ok = (\n  «check(x)»\n)":        false,
+		"ok = a and \\\n  «check(x)»\n":  false,
+		"return «check(x)»\n":            false,
+		"if «check(x)»:\n":               false,
+		"  «check(x)»\n    .orFail()\n":  false,
+		"  «check(x)».orFail()\n":        false,
+		"run(a,\n  «check(x)»,\n  b)":    false,
+		"const f = x =>\n  «check(x)»\n": false,
+	} {
+		start := strings.Index(src, "«")
+		text := strings.Replace(src, "«", "", 1)
+		end := strings.Index(text, "»")
+		text = strings.Replace(text, "»", "", 1)
+		if got := wholeStatement([]byte(text), analysis.Span{StartByte: start, EndByte: end}); got != want {
+			t.Errorf("%q: %v", src, got)
+		}
+	}
+}
+
+// TestCallAroundTheOperation: a call that encloses the operation runs after it, so it is not
+// asked about, holds nothing back and lowers nothing.
+func TestCallAroundTheOperation(t *testing.T) {
+	use := analysis.CandidateUse{Kind: "command_execution_candidate", Completeness: &analysis.Completeness{}}
+	use.Sink.Span = analysis.Span{File: "a.js", StartByte: 20, EndByte: 30}
+	use.Completeness.Blockers = []analysis.Gap{{Kind: unreadHelperGap, At: analysis.Span{File: "a.js", StartByte: 10, EndByte: 40}}}
+	a := analysis.Assessment{FindingStatus: "confirmed_vulnerability"}
+	applyUnreadCalls(use, &a)
+	if _, held := resolutionGate(use); held || len(callsBefore(use)) != 0 || a.FindingStatus != "confirmed_vulnerability" {
+		t.Errorf("held %v, asked about %v, %s", held, callsBefore(use), a.FindingStatus)
+	}
+	if c := judgedApart(use).Completeness; len(c.Blockers) != 0 || len(c.Coverage) != 1 {
+		t.Errorf("the request still states it as a blocker: %+v", c)
 	}
 }

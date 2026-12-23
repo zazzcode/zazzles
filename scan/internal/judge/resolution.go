@@ -46,8 +46,14 @@ var flowGapKinds = map[string]bool{
 	"unknown_transfer":                true,
 }
 
-// flowGapFamilies are the families whose policy reads flow-gap resolutions.
+// flowGapFamilies are the families whose policy reads flow-gap resolutions. A redirect is
+// asked only with the question about the start of its destination, and only when no path to it
+// is raw already (destination_start.go).
 var flowGapFamilies = map[string]bool{"path": true, "sql": true}
+
+func asksFlowGaps(u analysis.CandidateUse) bool {
+	return flowGapFamilies[familyOf(u)] || startNeedsFlow(u)
+}
 
 // FlowGapChoices is the answer protocol of a flow-gap question (D-3).
 func FlowGapChoices() []map[string]string {
@@ -93,7 +99,7 @@ func overlapsDependency(g analysis.Gap, d analysis.Dependency, sink analysis.Evi
 // flowGapBlockers returns the record's flow blockers that W2 asks about, in
 // record order, or nil when the family has no flow-gap question.
 func flowGapBlockers(u analysis.CandidateUse) []analysis.Gap {
-	if u.Completeness == nil || !flowGapFamilies[familyOf(u)] {
+	if u.Completeness == nil || !asksFlowGaps(u) {
 		return nil
 	}
 	var out []analysis.Gap
@@ -617,6 +623,16 @@ func dischargeFlowGaps(a *analysis.Assessment, blockers []analysis.Gap) (remaini
 		}
 	}
 	return remaining, discharged
+}
+
+// followedByModel reports a dependency whose flow gaps were all discharged: the value is raw,
+// as a model-resolved fact.
+func followedByModel(use analysis.CandidateUse, dependency int, remaining, discharged []analysis.Gap) bool {
+	if dependency < 0 || dependency >= len(use.Dependencies) {
+		return false
+	}
+	touches := func(g analysis.Gap) bool { return overlapsDependency(g, use.Dependencies[dependency], use.Sink) }
+	return slices.ContainsFunc(discharged, touches) && !slices.ContainsFunc(remaining, touches)
 }
 
 // citedDependency returns the dependency index a verified citation follows,

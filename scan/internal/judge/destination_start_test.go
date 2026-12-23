@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -81,5 +82,49 @@ func TestDestinationStartOfScript(t *testing.T) {
 	p, err := c.payload(u)
 	if err != nil || !strings.Contains(string(p), `\"script\":{\"file\":\"/tools/report.php\"`) || strings.Contains(string(p), `\"route\":{\"method\"`) {
 		t.Errorf("request %s %v", p, err)
+	}
+}
+
+// TestDestinationStartThroughFlowGap: a change of the own path that the scanner does not follow
+// is asked about with a flow question. Only both answers together give Confirmed.
+func TestDestinationStartThroughFlowGap(t *testing.T) {
+	u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('*',(req,res)=>{res.redirect(req.path.toLowerCase());});`}, "open_redirect_candidate")
+	gaps := flowGapBlockers(u)
+	if !destinationStart(u) || len(gaps) != 1 {
+		t.Fatalf("asked %v, flow gaps %v, blockers %+v", destinationStart(u), gaps, u.Completeness.Blockers)
+	}
+	for _, tt := range []struct{ flow, start, want string }{
+		{"value_preserved", analysispacks.SenderChoosesStart, "confirmed_vulnerability"},
+		{"value_preserved", analysispacks.StartFixed, "needs_evidence"},
+		{"value_constrained", analysispacks.SenderChoosesStart, "needs_evidence"},
+		{"cannot_tell", analysispacks.SenderChoosesStart, "needs_evidence"},
+	} {
+		a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "path_only", "destination_restriction": "none", "protection_coverage": "incomplete"},
+			Resolutions: []analysis.Resolution{{Question: startQuestion, Answer: tt.start}, {Question: "resolve_flow_1", QuestionVersion: FlowGapQuestionVersion, Answer: tt.flow, Verified: true, Blocker: &gaps[0]}}}
+		if applyPolicy(u, &a); a.FindingStatus != tt.want {
+			t.Errorf("%s with %s: %s, want %s (%s)", tt.flow, tt.start, a.FindingStatus, tt.want, a.Reason)
+		}
+		// The family can answer unknown because of the same span.
+		a.FindingStatus, a.Answers = "", map[string]string{"destination_control": "unknown", "destination_restriction": "unknown", "protection_coverage": "unknown"}
+		if applyPolicy(u, &a); a.FindingStatus != tt.want {
+			t.Errorf("unknown, %s with %s: %s, want %s (%s)", tt.flow, tt.start, a.FindingStatus, tt.want, a.Reason)
+		}
+	}
+}
+
+// TestDestinationValues: the request shows what a constant before the own path holds.
+func TestDestinationValues(t *testing.T) {
+	_, r := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();
+const HOME = 'https://site.example';
+app.get('*',(req,res)=>{res.redirect(HOME + req.originalUrl);});`}, "open_redirect_candidate")
+	attachUnreadHelpers(context.Background(), r, ScheduleOptions{})
+	c, _ := New("gemini", "", "key")
+	for _, u := range r.Uses {
+		if u.Kind != "open_redirect_candidate" {
+			continue
+		}
+		if p, err := c.payload(u); err != nil || !strings.Contains(string(p), `const HOME = 'https://site.example';`) {
+			t.Errorf("request %s %v", p, err)
+		}
 	}
 }

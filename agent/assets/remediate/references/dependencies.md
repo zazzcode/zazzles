@@ -131,8 +131,9 @@ class this way:
   clears); follow that class's bullet. For `template_not_implemented`,
   `template_unverified`, `opaque_declaration` or
   `command_conflicts_earlier_row`, read the reason and either apply the row's
-  class and target by a targeted trial, with the steps in the
-  [manager's card](ecosystems/index.md), or hold the row.
+  class and target by a targeted trial, or hold the row. The
+  [manager's card](ecosystems/index.md) has the steps for some of these cases;
+  without them, build the trial from the installed manager's own help.
   Never borrow another row's command, or a command for another manager or line.
 
 Unless stricter project instructions apply, override rows and sets and the
@@ -146,7 +147,8 @@ specifics stay in the [manager's card](ecosystems/index.md), such as the
 
 ## Prove an override
 
-Use the narrowest key that the manager allows. A successful install is no
+If the row has a command, use its key. When you write the override yourself, use
+the narrowest key that the manager allows. A successful install is no
 proof. Check in the lockfile or, for a manager without one, in its resolved
 dependency list that the affected version is gone and that every copy which was
 not affected kept its version. Explain any that moved.

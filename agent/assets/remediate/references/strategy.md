@@ -77,6 +77,9 @@ rework, and record what you found.
 - **More rework:** take the lower one, while it still gets security fixes.
   Record its end date and the rework found as a follow-up, in the PR and first
   in the report.
+- **More rework, and the support date is unknown:** take the lower one too.
+  Say in the PR and first in the report that its support is unknown, and record
+  the rework found as a follow-up.
 - **Support of the lower one has ended:** do not settle on it. Give the owner
   the size of the move to the higher one.
 

@@ -19,7 +19,8 @@ alternative location and link the document from the index.
 owner name another one, use it. When that place is private, keep the same
 review and pinned revision, and give the owner its location in the report. In
 the PR, state the decision, the reasons, the checks and that a reviewed design
-exists, without a link or a local path. Identify affected
+exists, without a link or a local path. Open no specification-only draft for a
+private design, and put no link to it in the index or a draft. Identify affected
 findings and the owner. Plan the implementation's review units in the
 specification before writing code, as described below. When authorized, open
 a specification-only draft. Get independent review of the design and its

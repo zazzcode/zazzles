@@ -94,6 +94,9 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"planActionTitle":            planActionTitle,
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
+	"supportProjects":            supportProjects,
+	"supportIntro":               func() string { return supportIntro },
+	"supportNotRecorded":         func() string { return model.SupportNotRecorded },
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
 }).Funcs(evidenceFuncs).Parse(htmlSource + resultsSource + reportview.Header))
 

@@ -2,7 +2,7 @@
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Usage evidence](#usage-evidence) · [Dependency maintenance](#dependency-maintenance)
+[Usage evidence](#usage-evidence) · [Dependency maintenance](#dependency-maintenance) · [Support dates](#support-dates)
 
 ## Usage evidence
 
@@ -121,6 +121,48 @@ follow the dependency path to the direct package you can upgrade and verify the 
 version can remain useful for years. Keeping the date, status and version evidence visible
 lets you make a maintenance decision without treating it as a CVE or changing `--fail-on`.
 See the [findings schema](../../findings-schema.md#runtime-and-package-maintenance).
+
+## Support dates
+
+A library or framework often maintains several version lines at once, such as 15.x and 16.x. Each
+line gets security fixes until some day. After that day a new vulnerability in it is not fixed.
+
+**What Audit shows.** For each direct dependency, Audit shows until when the line of the installed
+version gets security fixes. When Audit proposes a version or an alternative, it shows the same for
+that version. When the newest release is on another line than the proposed version, or than the
+installed one if nothing is proposed, Audit names it with its date. For npm packages this release
+must be old enough for your [release age](candidates.md#release-age) setting.
+
+Audit warns when the fixes end within twelve months or have ended. An example:
+
+> `next` `13.4.19`: warning, security fixes ended on 2024-12-21. Proposed `15.5.31`: warning,
+> security fixes end on 2027-01-31, within twelve months. Newest release, on another line:
+> `16.4.6`: …
+
+Here the proposed version repairs the known vulnerabilities, but its line ends soon. You can take it
+now and plan the step to the next line, or take that step at once.
+
+**The dates change nothing else.** They do not change a recommended version, the order of the plan,
+a count or the exit code.
+
+**Where a date comes from.** The dates are part of the Audit program, so a run sends no request for
+them. The publisher's own statement comes first. When Audit has none, it uses
+[endoflife.date](https://endoflife.date). The report says on which day the dates were read, and
+warns when that is more than 90 days ago. The address of the source is in `findings.json`.
+
+**What "unknown" means.** Audit has no date. It does **not** mean that the version is supported. The
+report gives the reason where it lists the package: for example, no source has a date for it, the
+publisher states no end, or the package does not come from the public registry. Look at the
+publisher's own page before you rely on such a version.
+
+**Where to find it.** `digest.md` lists the warnings and names the unknown packages that matter for
+the plan. `summary.md` and `report.html` have a "Support dates" section.
+See the [findings schema](../../findings-schema.md#support-dates) for the fields. A bundle from an
+older Audit version says that support dates were not recorded.
+
+**Limits.** Audit looks at direct dependencies, not at the packages they bring along. In some
+projects it cannot tell which packages are direct; it then lists all of them and says so. It does
+not know about paid support. Runtimes such as Node.js have [their own dates](lifecycle.md#runtime-lifecycle).
 
 ### Shared maintenance terminology
 

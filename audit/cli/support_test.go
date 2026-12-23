@@ -681,6 +681,50 @@ func supportRecord(t *testing.T, out, id string) depdigest.Record {
 	return depdigest.Record{}
 }
 
+// TestSupportReport checks the words of digest.md, summary.md and report.html for the case of the
+// issue and for a bundle without support dates.
+func TestSupportReport(t *testing.T) {
+	var asked []string
+	out := supportRun(t, supportTarget(t), &asked)
+	both := []string{"Status on 2026-12-23, from dates read on or after 2026-11-29.",
+		"warning, security fixes ended on 2024-12-21.", "warning, security fixes end on 2027-01-31, within twelve months.",
+		"That does not mean supported."}
+	section := func(out, name, start, end string) string {
+		t.Helper()
+		_, text, found := strings.Cut(string(get(t, filepath.Join(out, name))), start)
+		text, _, closed := strings.Cut(text, end)
+		if !found || !closed {
+			t.Fatalf("%s has no support section", name)
+		}
+		return strings.NewReplacer("<code>", "`", "</code>", "`").Replace(text)
+	}
+	sections := func(out string) map[string]string {
+		return map[string]string{
+			"digest.md":   section(out, "digest.md", "## Support ends within twelve months or is unknown\n", "\n## "),
+			"summary.md":  section(out, "summary.md", "## Support dates\n", "\n## "),
+			"report.html": section(out, "report.html", `<h2>Support dates</h2>`, "</section>"),
+		}
+	}
+	for name, text := range sections(out) {
+		for _, want := range append(both, "Proposed `15.5.31`: ", "Newest release, on another line: `16.") {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s does not say %q:\n%s", name, want, text)
+			}
+		}
+	}
+	if text := sections(out)["digest.md"]; !strings.Contains(text, "is unknown, which does not mean supported: `mongodb`") {
+		t.Errorf("digest.md does not name mongodb as unknown:\n%s", text)
+	}
+	dropSupportDates(t, out)
+	old := filepath.Join(t.TempDir(), "old")
+	expect(t, 0, supportEnv(supportTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", old)
+	for name, text := range sections(old) {
+		if !strings.Contains(text, model.SupportNotRecorded) || strings.Contains(text, "`next`") {
+			t.Errorf("%s of a bundle without support dates:\n%s", name, text)
+		}
+	}
+}
+
 func TestSupportRecords(t *testing.T) {
 	var asked []string
 	out := supportRun(t, supportTarget(t), &asked)

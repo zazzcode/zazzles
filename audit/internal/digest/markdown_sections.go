@@ -210,6 +210,9 @@ func notShown(views []view, c collapse) []string {
 		}
 		return n
 	}
+	if c.support {
+		out = append(out, "Support dates by package collapsed: `summary.md`.")
+	}
 	if c.devNone {
 		n := count(func(r Record) bool { return hiddenRow(r, collapse{devNone: true}) })
 		out = append(out, fmt.Sprintf("%s of class `none` collapsed: `audit query deps --scope dev --class none`.", quantity(n, "development row")))

@@ -31,7 +31,9 @@ type Header struct {
 	// Other units, never used for clears or leaves.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
-	Selection                                      *Selection
+	// Support has each project's support dates, nil when the bundle did not record any.
+	Support   []model.SupportText
+	Selection *Selection
 }
 
 // ProjectHeader is one audited project's state and totals.
@@ -117,6 +119,7 @@ func newHeader(in Input) Header {
 		}
 		h.Projects = append(h.Projects, ph)
 	}
+	h.Support = model.SupportTexts(f.Projects, digestCode)
 	return h
 }
 

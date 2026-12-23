@@ -32,19 +32,19 @@ func WriteSummaryEvidence(w io.Writer, f model.Findings, d *Digest, e *evidence.
 }
 
 // Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
-// rules 1 and 2, then development rows with commands collapse, then the evidence block and the
-// runtime block each collapse to one line. Workspace member rows are cut before action rows in digest order, then
+// rules 1 and 2, then development rows with commands collapse, then the evidence, support
+// and runtime blocks each collapse to one line. Workspace member rows are cut before action rows in digest order, then
 // Left open lines from the end.
 func fittedSummary(f model.Findings, d *Digest, e *evidence.Evidence) string {
 	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
 		cut := none
 		cut.Level = level
-		if text := summaryText(f, d, cut, summaryEvidence(e, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
+		if text := summaryText(f, d, cut, summaryEvidence(e, false)+summarySupport(f, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
 			return text
 		}
 	}
-	block := summaryEvidence(e, true) + summaryRuntime(f, true)
+	block := summaryEvidence(e, true) + summarySupport(f, true) + summaryRuntime(f, true)
 	members := d.Header.MemberRows()
 	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1, OmitMembers: members}
 	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c, block)) <= SummaryLimit }
@@ -87,7 +87,7 @@ func summaryTitle(b *strings.Builder, f model.Findings) {
 	b.WriteString(line + " · generated " + digest.CodeSpan(f.GeneratedAt) + "\n\n")
 }
 
-// summaryText is summary.md for one cut; block is the evidence and runtime blocks as the cut
+// summaryText is summary.md for one cut; block is the evidence, support and runtime blocks as the cut
 // shows them.
 func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) string {
 	s := digest.RenderSectionsCut(d.Header, d.Records, cut)
@@ -154,6 +154,7 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	summaryThreshold(&b, f, nil)
 	summaryCoverage(&b, f)
 	b.WriteString(summaryEvidence(e, false))
+	b.WriteString(summarySupport(f, false))
 	b.WriteString(summaryRuntime(f, false))
 	b.WriteString("Detail: `report.html` (evidence), `findings.json` and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.\n")
 	return b.String()

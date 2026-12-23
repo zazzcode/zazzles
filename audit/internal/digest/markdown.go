@@ -39,7 +39,7 @@ func cell(s string) string { return strings.ReplaceAll(span(s), "|", "\\|") }
 // applies to digest.md.
 type collapse struct {
 	devNone, devNoCommand, setLines, devLeft, devNotes bool
-	devCommands                                        bool
+	devCommands, support                               bool
 }
 
 // view is the records of one project, indexed for rendering.
@@ -73,6 +73,7 @@ func settle(h Header, records []Record) settled {
 	var c collapse
 	data := render(h, views, c, nil)
 	steps := []func(*collapse){
+		func(c *collapse) { c.support = true },
 		func(c *collapse) { c.devNone = true }, func(c *collapse) { c.devNoCommand = true },
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
@@ -138,6 +139,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	writeConditions(&b, h, views)
 	writeMemberTables(&b, h, -1)
 	writeSelectionCopies(&b, h, 24)
+	writeSupport(&b, h, c)
 	for _, v := range views {
 		writeActionTable(&b, v, c)
 		writeCommands(&b, v, c)

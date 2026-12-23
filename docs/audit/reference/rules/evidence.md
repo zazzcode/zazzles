@@ -135,6 +135,10 @@ folders, and `--parent` adds a third. It decides no outcome of its own and appli
 - **Never remediated without evidence.** A one-sided project, an unknown unit or a key no row
   decided is `unverified`, never `remediated`. A clear on a pair that is not bound carries
   `binding_not_bound`. Aliases such as CVE IDs are used to find entries, never to join them.
+- **Versions follow the ecosystem.** PHP packages are compared by Composer's rules. For the range
+  `>=1.0.0,<1.2.0|>=2.0.0,<2.3.0`, an upgrade from 1.1.0 to 1.2.0 is cleared and one to 2.1.0 is not.
+  An upgrade to a PHP version with a suffix, such as `-beta1` or `-p3`, stays undecided, because Audit
+  compares only plain releases. The row then says `predicate_unsupported`.
 - **Strength.** `strength` is the weakest clear of an entry, from strongest to weakest:
   `frozen_source` (a frozen feed, or a removal on a frozen pair), `two_sided_predicate`,
   `removal` (on a live feed) and `live_feed_range` (the baseline's range alone). One entry's

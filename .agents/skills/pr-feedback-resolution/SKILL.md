@@ -41,7 +41,7 @@ it, then decide.
 - **Change the approach instead of chasing forms.** When a third pass finds one more form of the same problem, do not
   fix that form. Propose a simpler rule that accepts only known safe forms, a smaller change, or splitting the part
   off. Record the decision on the PR. If it changes the scope of the specification, the owner decides.
-- **Fix valid feedback without asking.** When a finding holds and its fix is in scope, fix it.
+- **Fix valid feedback without asking**, except after the fourth pass. When a finding holds and its fix is in scope, fix it.
   Do not ask the owner for permission to fix it. Questions are for challenges.
 
 ## Dispositions
@@ -103,7 +103,8 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    the startup checks of `AGENTS.md`. Choose the checkout as "Where to work" describes. For a
    stack, list which branches sit above the head. Note what files they touch, so you know what a
    change here will cost them when they rebase.
-3. **Triage.** For each finding, reproduce it and assign a disposition. When a finding has a
+3. **Triage.** If this was the fourth or a later pass and it found something that needs a change, go to step 10 and fix
+   nothing until the owner has chosen. Otherwise, for each finding, reproduce it and assign a disposition. When a finding has a
    reasonable reading and the cited rule supports it, implement it. Challenge it only with
    evidence.
 4. **Implement.** One logical change per commit, following the commit labels of the PR process
@@ -129,19 +130,18 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1, unless pass 1
-   found no `[boulder]`, `[rock]` or `[pebble]`. After pass 2 or a later pass,
-   another pass is due only when that pass had a `[boulder]` or `[rock]`; when it had only `[pebble]`, the author's lead
-   checks the fixes with the tests and the reviewer's cases and posts the result on the PR. After the
-   fifth or a later pass with a `[boulder]` or `[rock]`, do not ask for another one: tell the owner why in a few lines,
-   and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
-   needs their decision, and what an upper stacked branch must now take in.
+10. **Hand over.** Name the new head commit. Another pass is due after pass 1, and after every pass that led to a change,
+   also when it found only `[pebble]`. The review ends with a pass that finds nothing that needs a change, pass 2 at the
+   earliest. After the fourth or a later pass that found something that needs a change, nothing is fixed yet: the author's
+   lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or fix it and
+   do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+   branch must now take in.
 
 ## Output
 
-The PR comments are the durable record: the fix comment, the rejection comment when there is one, and the lead's check
-result after a pebble-only pass. Each one names the finding by its original label,
-severity and location, so a reader can match it to the review without re-reading the review.
+The PR comments are the durable record: the fix comment, and the rejection comment when there is one. Each one names the
+finding by its original label, severity and location, so a reader can match it to the review without re-reading the
+review.
 
 ## Halt conditions
 

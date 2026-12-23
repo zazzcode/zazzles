@@ -391,6 +391,7 @@ func (b bundle) nodeExact(i int, p model.Project, scope string, graph facts.Grap
 }
 
 func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error) {
+	dropPackagistOnly(f)
 	var trace *evaluationTrace
 	if b.candidates != nil && b.candidates.trace {
 		trace = newEvaluationTrace()

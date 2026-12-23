@@ -652,7 +652,7 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	discovery := saved.DiscoveryIncomplete == replayed.DiscoveryIncomplete &&
 		run.DiscoveryGapsNamed(saved.Limits) == run.DiscoveryGapsNamed(replayed.Limits)
 	if err1 != nil || err2 != nil || !bytes.Equal(want, got) || !discovery {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence"})
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence" + otherBuildHelp})
 	}
 	return nil
 }

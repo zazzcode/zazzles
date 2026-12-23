@@ -102,19 +102,24 @@ func dropPublisherStatusLimits(f *model.Findings) {
 	f.Limits = slices.DeleteFunc(f.Limits, func(l string) bool { return strings.HasPrefix(l, publisherStatusLimit) })
 }
 
+// dropPackagistOnly removes the packages that only Packagist marks. The audit tool did not report
+// them, so the copy and candidate evaluation never reads them, live or in a replay.
+func dropPackagistOnly(f *model.Findings) {
+	for i := range f.Projects {
+		p := &f.Projects[i]
+		before := len(p.Libraries)
+		p.Libraries = slices.DeleteFunc(p.Libraries, func(l model.Library) bool { return !l.FromAudit() })
+		p.Counts.Libraries -= before - len(p.Libraries)
+	}
+}
+
 // stripPublisherStatus gives saved findings the abandonment that the tool evidence holds: the
 // packages only Packagist marks go, and every other mark is the one of the lock file.
 func stripPublisherStatus(raw model.Findings, saved *model.Findings) {
 	dropPublisherStatusLimits(saved)
+	dropPackagistOnly(saved)
 	for i := range saved.Projects {
 		p := &saved.Projects[i]
-		p.Libraries = slices.DeleteFunc(p.Libraries, func(l model.Library) bool {
-			only := l.Abandoned != nil && l.Abandoned.NotInLock && len(l.Advisories) == 0
-			if only {
-				p.Counts.Libraries--
-			}
-			return only
-		})
 		for j := range p.Libraries {
 			l := &p.Libraries[j]
 			if l.Abandoned == nil || l.Abandoned.Packagist == "" {

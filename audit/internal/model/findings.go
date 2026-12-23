@@ -150,7 +150,18 @@ type Library struct {
 	PlanTarget string `json:"-"`
 }
 
-// Abandoned is publisher status reported by the audit tool.
+// FromAudit reports whether the audit tool gave the record. One that only Packagist's abandonment
+// adds does not show that a failed project was audited in part.
+func (l Library) FromAudit() bool {
+	return len(l.Advisories) > 0 || l.Abandoned == nil || !l.Abandoned.NotInLock
+}
+
+// HasAuditResult reports whether a project was audited, at least in part, so its counts say something.
+func (p Project) HasAuditResult() bool {
+	return p.Status == "audited" || slices.ContainsFunc(p.Libraries, Library.FromAudit)
+}
+
+// Abandoned is the publisher status that composer.lock or Packagist gives.
 type Abandoned struct {
 	Replacement string `json:"replacement,omitempty"`
 	// Packagist is the current status there, one of the constants below. Empty when it was not

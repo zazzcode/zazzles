@@ -40,9 +40,9 @@ then says `remove-unused` instead of an update.
 |---|---|---|
 | AC1 | The documented PHP record gives the same row through either flag; a Node record is refused | `TestRuntimeEvidenceRecords` |
 | AC2 | Code spans stay; private paths go, also inside backticks | `TestCleanText` |
-| AC2a | A bundle whose saved text differs is refused, and the message says what helps | `TestReplayNamesOtherBuild` |
+| AC2a | A bundle whose saved text differs is refused, and the message says what helps | `TestReplayNamesOtherBuild`, `TestAbandonedOnPackagist` |
 | AC3 | Lock file and Packagist are told apart in the data; a package without an advisory is listed; `--scope prod` keeps development packages out | `TestAbandonedOnPackagist` |
 | AC4 | A failed request is `unknown`, the report says that the mark comes from the lock file, and a limit counts the packages | `TestAbandonedOnPackagist` |
-| AC5 | A raw replay gives the same packages without a request, `audit compare` accepts the bundle, and each package takes one request, also with `--no-cache` | `TestAbandonedOnPackagist`, `TestReadPublisherStatus` |
+| AC5 | A raw replay gives the same packages without a request, also when the audit tool found nothing or failed, `audit compare` accepts the bundle, and each package takes one request, also with `--no-cache` | `TestAbandonedOnPackagist`, `TestReadPublisherStatus` |
 | AC6 | Yarn 4 without a `bin:` block means no command; Yarn 1, Yarn 3, another form of `bin` and a missing entry stay unknown | `TestYarnUsageBinsFromLock`, `TestReadBerry` |
 | AC7 | The removal row, the usage result and `digest.md` say that the install script is unknown | `TestYarnRemovalNamesInstallScript`, `TestYarnUsageInstallScript` |

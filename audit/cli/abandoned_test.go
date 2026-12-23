@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"path/filepath"
@@ -104,9 +105,36 @@ func TestAbandonedOnPackagist(t *testing.T) {
 		}()
 		put(t, filepath.Join(dir, "target", "all.json"), []byte(composerClean))
 		put(t, filepath.Join(dir, "target", "prod.json"), []byte(composerClean))
-		_, got := ingest(t, "all", answers, "--remediation-facts")
+		out, got := ingest(t, "all", answers, "--remediation-facts")
 		if l := got["fixture/testkit"]; l.Abandoned == nil || !l.Abandoned.NotInLock || l.Scope != "dev" || !l.Direct || len(got) != 2 {
 			t.Errorf("packages that only Packagist marks: %+v", got)
+		}
+		// The saved record is not read as a result of the audit tool when the bundle is derived again.
+		again := filepath.Join(t.TempDir(), "again")
+		expect(t, 0, replayEnv(t, testEnv().Now()), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+		for _, name := range []string{"findings.json", "remediation.json"} {
+			if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(again, name))) {
+				t.Errorf("replay changed %s", name)
+			}
+		}
+	})
+	t.Run("a failed project", func(t *testing.T) {
+		target := filepath.Join(dir, "target")
+		bad := filepath.Join(target, "bad.json")
+		put(t, bad, []byte("[]"))
+		env := testEnv()
+		env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), answers
+		out, again := filepath.Join(t.TempDir(), "out"), filepath.Join(t.TempDir(), "again")
+		expect(t, 3, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts",
+			"--composer-all", bad, "--composer-prod", bad)
+		// Its only records are marks of Packagist, so the overview shows no counts.
+		html := string(get(t, filepath.Join(out, "report.html")))
+		if !strings.Contains(html, "<td>failed</td><td>—</td><td>—</td>") || !strings.Contains(html, "Abandoned on Packagist") {
+			t.Error("the report gives counts for a project that was not audited, or the mark is missing")
+		}
+		expect(t, 3, replayEnv(t, testEnv().Now()), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+		if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(again, "findings.json"))) {
+			t.Error("replay changed findings.json")
 		}
 	})
 	t.Run("not read", func(t *testing.T) {
@@ -172,6 +200,13 @@ func TestAbandonedOnPackagist(t *testing.T) {
 		// Findings without enrichment have no saved digest; compare derives them again.
 		if err := checkReplayedFindings(filepath.Join(out, "raw"), findings(t, out)); err != nil {
 			t.Errorf("compare refuses the bundle: %v", err)
+		}
+		// Another build can have saved other text; the refusal says what helps.
+		other := findings(t, out)
+		other.Projects[0].Libraries[0].Version = "0.0.1"
+		var refused *queryError
+		if err := checkReplayedFindings(filepath.Join(out, "raw"), other); !errors.As(err, &refused) || !strings.Contains(fmt.Sprint(refused.object), otherBuildHelp) {
+			t.Errorf("compare does not say what helps: %v", err)
 		}
 	})
 	t.Run("one request per package", func(t *testing.T) {

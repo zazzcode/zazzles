@@ -121,7 +121,22 @@ func writeMemberTables(b *strings.Builder, h Header, keep int) {
 			fmt.Fprintf(b, "| %s | %s | %s | %d |\n", cell(member.Dir), bandCell(member.Prod), bandCell(member.Dev), member.Exclusive)
 		}
 		b.WriteString("\n")
+		if note := MemberScopeNote(h.Scope); note != "" {
+			b.WriteString(note + "\n\n")
+		}
 	}
+}
+
+// MemberScopeNote says what the column of the scope that was not requested counts: a production
+// package can be a development need of one member, and nothing else of that scope was requested.
+func MemberScopeNote(scope string) string {
+	switch scope {
+	case "prod":
+		return "The Dev column counts only production packages that the member needs for development." + scopeNote(scope)
+	case "dev":
+		return "The Prod column has no counts." + scopeNote(scope)
+	}
+	return ""
 }
 
 // MemberBandCell is the common display of the copy severity counts.

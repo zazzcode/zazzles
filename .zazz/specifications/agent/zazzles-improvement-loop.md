@@ -13,7 +13,7 @@ been done once by instruction in chat.
 - [Agent skills](../../standards/agent-skills.md), [docs hygiene](../../standards/docs-hygiene.md) and the
   [PR process](../../standards/pr-process.md).
 - [AGENTS.md](../../../AGENTS.md): authorization, worktrees, delegated agents, live model calls.
-- [Code Scan pilot guide](../../../docs/agent/scan-remediation-iterative-improvment-guide.md), the authority for Code Scan
+- [Code Scan pilot guide](../../docs/scan-remediation-iterative-improvement-guide.md), the authority for Code Scan
   evidence and for the pilot on one application.
 
 ## 3. Requirements

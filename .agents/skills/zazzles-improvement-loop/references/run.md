@@ -113,7 +113,7 @@ Example title: "A query built in a helper function is reported for only one of i
 
 The agent that repairs sees only what the scan reports, so it cannot see most missed flaws. After its work is frozen, a
 separate evaluator compares the original scan with the code and, if there is one, the answer key, as the pilot guide's
-[evaluation rules](../../../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate) say. Its
+[evaluation rules](../../../../.zazz/docs/scan-remediation-iterative-improvement-guide.md#keep-evaluation-separate) say. Its
 gaps go into the same list. Describe the code shape in general words, and give each one a small invented case and a safe
 case that must stay quiet.
 

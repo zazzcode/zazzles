@@ -334,7 +334,7 @@ func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
 		}
 	}
 	if len(bootAdvisories) > 0 {
-		limits = append(limits, fmt.Sprintf("package manager's own packages: %d advisories, not attributed to the project", len(bootAdvisories)))
+		limits = append(limits, model.ManagerAdvisoriesLimit(len(bootAdvisories)))
 	}
 	slices.Sort(limits)
 	limits = slices.Compact(limits)

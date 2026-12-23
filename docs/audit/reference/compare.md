@@ -174,8 +174,9 @@ range expansion could invalidate this conclusion.
 The row records `successor_outside_before_predicate`. A met objective relying on
 such a clear carries `before_predicate_clears`. When the evidence is insufficient,
 check for `inconclusive` reasons such as `detector_version_changed`,
-`prerelease_successor` or `predicate_changed`. A Composer version
-with a suffix such as `-beta1` or `-p3`, or a branch version, is `predicate_unsupported`.
+`prerelease_successor` or `predicate_changed`. An upgrade to a Composer version
+with a suffix such as `-beta1` or `-p3`, or to a branch, is `predicate_unsupported`.
+An upgrade from such a version to a plain release can still clear.
 
 ### Objective
 

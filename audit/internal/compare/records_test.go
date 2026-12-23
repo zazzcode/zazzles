@@ -199,6 +199,8 @@ func TestCompareComposerRanges(t *testing.T) {
 			{"prerelease of the lower bound", ">=2.0.0,<2.3.0", "2.1.0", "2.0.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
 			{"range from a prerelease", ">=5.0.0-RC1,<5.11.0", "5.10.0", "5.11.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
 			{"range to a dev version", "<=5.4.3-dev", "5.4.2", "5.4.4", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"from a patch to a release", "<2.4.8", "2.4.7-p3", "2.4.8", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"from a branch to a release", "<2.4.8", "dev-main", "2.4.8", cleared + "+frozen_source", cleared + "+before_predicate", ""},
 			{"below a patch bound", "<2.4.8-p3", "2.4.7", "2.4.8", undecided, undecided, ReasonPredicateContradictsDetector},
 		} {
 			adv := Advisory{IDs: []string{"PKSA-aaaa-bbbb-cccc"}, Severity: "high", Affected: tc.affected, Source: "composer"}
@@ -222,17 +224,18 @@ func TestCompareComposerRanges(t *testing.T) {
 	})
 	t.Run("composer fix versions compare only stable releases", func(t *testing.T) {
 		for _, tc := range []struct {
-			to           string
+			from, to     string
 			affected, ok bool
 		}{
-			{"10.0.0", false, true},
-			{"9.0.0", true, true},
-			{"10.0.0-RC1", false, false},
-			{"dev-main", false, false},
+			{"8.0.0", "10.0.0", false, true},
+			{"8.0.0", "9.0.0", true, true},
+			{"8.0.0", "10.0.0-RC1", false, false},
+			{"8.0.0", "dev-main", false, false},
+			{"8.0.0-p1", "10.0.0", false, false},
 		} {
 			fix := &Advisory{FixVersions: []string{"10.0.0"}}
-			if affected, ok := evaluate(matcherFor("php"), "php", fix, "8.0.0", tc.to); affected != tc.affected || ok != tc.ok {
-				t.Errorf("8.0.0 -> %s: affected %v supported %v, want %v %v", tc.to, affected, ok, tc.affected, tc.ok)
+			if affected, ok := evaluate(matcherFor("php"), "php", fix, tc.from, tc.to); affected != tc.affected || ok != tc.ok {
+				t.Errorf("%s -> %s: affected %v supported %v, want %v %v", tc.from, tc.to, affected, ok, tc.affected, tc.ok)
 			}
 		}
 	})

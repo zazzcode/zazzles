@@ -72,3 +72,14 @@ func TestQuestionsNameNoLanguage(t *testing.T) {
 		}
 	}
 }
+
+// TestDestinationStartOfScript: code that no line registers is a file that the server runs.
+// The request says so, and does not present the path of the file as a route.
+func TestDestinationStartOfScript(t *testing.T) {
+	u, _ := familyFixtureUse(t, map[string]string{"tools/report.php": "<?php\nheader('Location: ' . $_SERVER['PHP_SELF'], true, 303);\n"}, "open_redirect_candidate")
+	c, _ := New("gemini", "", "key")
+	p, err := c.payload(u)
+	if err != nil || !strings.Contains(string(p), `\"script\":{\"file\":\"/tools/report.php\"`) || strings.Contains(string(p), `\"route\":{\"method\"`) {
+		t.Errorf("request %s %v", p, err)
+	}
+}

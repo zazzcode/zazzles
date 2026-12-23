@@ -36,6 +36,8 @@ func destinationStart(use analysis.CandidateUse) bool {
 	})
 }
 
+const scriptNote = "No line registers this code. The server runs this file for a request whose path starts with the path of the file, and can be set up to run it for other paths too. A value that holds the path of the running script starts with the path of this file in both cases; a value that holds the path or URL as the sender wrote it does so only in the first case."
+
 // withStartQuestion adds the question with the call and its registration. Other requests
 // keep their bytes.
 func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([]byte, error) {
@@ -48,9 +50,13 @@ func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([
 	registered := []map[string]string{}
 	facts := map[string]any{"call": line(use.Sink)}
 	if e := use.EntryFacts; e != nil {
-		// Without a registration line the entry is a file, and its path says nothing about
-		// which requests reach the code.
-		if e.HTTP != nil && strings.TrimSpace(e.Location.Text) != "" {
+		switch {
+		case e.HTTP == nil:
+		case strings.TrimSpace(e.Location.Text) == "":
+			// No line registers the code: the entry is a file that the server runs. Its path is
+			// the path of the script, and not a route that every request must match.
+			facts["script"] = map[string]string{"file": e.HTTP.Path, "note": scriptNote}
+		default:
 			facts["route"] = map[string]string{"method": e.HTTP.Method, "path": e.HTTP.Path, "mount": e.HTTP.Mount}
 			registered = append(registered, line(e.Location))
 		}

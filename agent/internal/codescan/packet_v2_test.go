@@ -15,7 +15,7 @@ import (
 func packetContextOf(t *testing.T, findings []byte, selected ...int) *packetContext {
 	t.Helper()
 	c, prose := loadTestCapture(t, findings)
-	return newPacketContext(newPacketIndex(c, nil, nil), mustHomeIndex(t, c, prose), nil, selected, nil)
+	return newPacketContext(newPacketIndex(c, nil, nil), mustHomeIndex(t, c, prose), nil, packetSelection{records: selected})
 }
 
 // TestPacketContextLimits holds the limits of context: a selected record and

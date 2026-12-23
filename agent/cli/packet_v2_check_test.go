@@ -272,7 +272,7 @@ func (c packetV2Check) checkCounts() {
 func (c packetV2Check) checkComplete() {
 	c.t.Helper()
 	cut, _ := c.doc["registrations_omitted"].(float64)
-	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registrations", "objects", "registration_context"} {
+	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registrations", "objects", "registration_context", "protections"} {
 		for _, row := range tableRows(c.doc, table) {
 			for key, v := range row {
 				if n, ok := v.(float64); ok && strings.HasSuffix(key, "omitted") {
@@ -298,6 +298,9 @@ func (c packetV2Check) checkProtections() {
 	for _, row := range tableRows(c.doc, "protections") {
 		if want := prefixedHash("prot:v1:", "protection", row["path"], row["sha256"], row["start_byte"], row["end_byte"]); row["id"] != want {
 			c.t.Errorf("protection ID %v is not that of its row", row["id"])
+		}
+		if total, ok := row["entries_total"].(float64); ok && int(total) != len(row["entries"].([]any))+int(row["entries_omitted"].(float64)) {
+			c.t.Errorf("protection %v: its entries do not add up", row["id"])
 		}
 		for _, v := range row["entries"].([]any) {
 			id := v.(map[string]any)["entry_id"].(string)

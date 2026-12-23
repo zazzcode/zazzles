@@ -33,6 +33,9 @@ type packetContext struct {
 	access   map[string]entryAccessDetail
 	selected []int
 	isOwn    map[int]bool
+	// lines and accessLines are the lines that the request names.
+	lines       []int
+	accessLines map[string]*accessLine
 	// ownEntries are the entries of the selected items and the requested
 	// ones; entries and records are every row so far.
 	ownEntries map[string]bool
@@ -59,17 +62,17 @@ type roster struct {
 	members int
 }
 
-func newPacketContext(x packetIndex, h *homeIndex, access map[string]entryAccessDetail, selected []int, requested []string) *packetContext {
-	p := &packetContext{packetIndex: x, homes: h, access: access, selected: selected, isOwn: map[int]bool{}, ownEntries: map[string]bool{},
+func newPacketContext(x packetIndex, h *homeIndex, access map[string]entryAccessDetail, s packetSelection) *packetContext {
+	p := &packetContext{packetIndex: x, homes: h, access: access, selected: s.records, lines: s.lines, accessLines: s.access, isOwn: map[int]bool{}, ownEntries: map[string]bool{},
 		entries: map[string]bool{}, records: map[int]bool{}, byUse: make(map[string]int, len(x.c.items)), complete: true, located: map[location]int{},
 		triggered: map[string]int{}, tables: contextTables{HoldTriggers: []HoldTrigger{}}}
 	for n, item := range x.c.items {
 		p.byUse[item.UseID] = n
 	}
-	for _, id := range requested {
+	for _, id := range s.empty {
 		p.ownEntries[id] = true
 	}
-	for _, n := range selected {
+	for _, n := range s.records {
 		p.isOwn[n], p.records[n] = true, true
 		for _, id := range p.entriesOf(n) {
 			p.ownEntries[id] = true

@@ -451,6 +451,8 @@ A problem on a card is queried like any other finding:
 | Everything one caller has | `scan-packet` with `entry_ids` |
 | Every record of the card | `scan-packet` v2 with `card_ids`, in pages |
 | Which lines name a function, such as middleware, for this route? | `scan-packet` v2 with `entry_ids`: [registered functions](#registered-functions) |
+| Which problems are inside the function that this line names? | `scan-packet` v2 with `registration_ids`, in pages: [select by a line](#select-by-a-line) |
+| I change a login check. What did the scan find on the routes behind it? | `scan-packet` v2 with `protection_ids`, in pages: [select by a line](#select-by-a-line) |
 | Every record of a setting group | `scan-packet` with the `work_ids` of its line, at most 256 in one request |
 
 Save the response and read it with `jq`. Do not put the packet of a whole
@@ -668,8 +670,10 @@ response. See the [v2 schema](schema/zazzles.agent.scan-packet.v2.schema.json).
 }
 ```
 
-Select with one of `work_ids`, `entry_ids` or `card_ids`. Only `card_ids`
-comes in pages: the response holds 256 items and `next_cursor`.
+Select with one of `work_ids`, `entry_ids`, `card_ids`, `registration_ids`
+or `protection_ids`. The last three come in pages: a response holds at most
+256 items and `next_cursor`. Repeat the request with that value as `cursor`
+until it is null.
 
 **Save it, then read the item first.** A v2 response for one record is
 mostly context and usually larger than packet v1. Give an implementer the
@@ -706,6 +710,7 @@ always cover the whole report. Where the rest of a cut list is:
 | `functions[].other_members` | `uses` of `findings.json` with the same `function_id` |
 | Entries of `applications`, `setting_groups` | `applications[].entry_ids` and `uses[].setting_scope.entry_ids` of `findings.json` |
 | `evidence_omitted` | The record's `use_id` in `uses` of `findings.json` |
+| Entries of a line named in `protection_ids`: `entries_omitted` | Every page of `protection_ids`. For those without an item past 256: `entries[].access.sources` of `findings.json` with the same file and byte range |
 | `registrations_omitted` | `shared_code.registrations` of `findings.json` |
 | Entries of `registrations` and `objects` | `entry_ids` of the same line or object in `shared_code` of `findings.json` |
 | `registration_context[].work_ids` | The intake: the items whose operation lies between the lines of the function |
@@ -781,6 +786,41 @@ jq -c '.registrations as $lines | .entries[] | select(.registration_ids)
   | {path, lines: [.registration_ids[] as $id | $lines[] | select(.id == $id)
     | {name, site, limits, runs: .placement.runs}]}' private/packet.json
 ```
+
+#### Select by a line
+
+Two selectors start at a line instead of an item. Take the IDs from a packet
+that you already have, for example of one route by `entry_ids`:
+
+```sh
+# The access lines of the requested entries, and the lines that name a function for them
+jq -c '(.protections[] | {id, path, start_line, label}),
+  (.registrations // [] | .[] | {id, site, name})' private/packet.json
+```
+
+| Selector | What it selects |
+| --- | --- |
+| `registration_ids`, from `registrations[].id` | Every item inside the functions that these lines name. A function without a problem gives no item: the response then holds its lines, its objects and its row in `registration_context` only |
+| `protection_ids`, from `protections[].id` | Every item of the entries for which one of these access lines is recorded, also the protected ones |
+
+Use `protection_ids` when you change a login or role check, to check again
+what is behind it:
+
+- **Read each item's own answer.** `protection_answer` is the saved answer of
+  that item's check, for its own claim. The line does not say that it protects
+  anything.
+- **Entries without an item** are in `entries_without_items` of the first page,
+  at most 256. They still need a request after the change.
+- **The requested line has counts for the whole report.** `entries_total` are the
+  entries that record it and `entries_omitted` those not listed in this
+  response. `entries_not_established` counts entries with an access source that
+  has no usable range: it can be this line or another one. They are not
+  selected; read them in the code.
+- **This is not every route behind the check.** The scan can miss an entry, and
+  a check that is handed over on several lines has one ID for each line.
+  Request the check's own line by `registration_ids`: the response lists every
+  line of that function with its entries. Request those entries by `entry_ids`
+  to get the IDs of their access lines.
 
 **The check answer.** Each item and each member has the answer of its own
 check, for its own claim: `protects`, `does_not_protect` or `not_judged`

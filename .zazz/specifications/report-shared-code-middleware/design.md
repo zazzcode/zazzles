@@ -800,7 +800,7 @@ a card is still queried by its `work_ids` like any other record. These counts do
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
 Step 05 adds the selector `card_ids` and the `scan-index` command, which lists settings and cards in pages of 256 with a cursor.
 [350 P](350-repair-impact.md#discover-every-repair-from-the-package) adds route lines to discover every repair before selecting work. A selection of more
-than 256 items through `card_ids` comes in pages with the same cursor. Step 07 adds no selector ([why](07-middleware-report.md#4-decisions)). Nothing the Agent does today is removed or narrowed
+than 256 items through `card_ids` comes in pages with the same cursor. Step 07 adds the selectors `registration_ids` and `protection_ids`, paged in the same way, and [no index kind](07-middleware-report.md#4-decisions). Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
 `repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-repair-impact.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of

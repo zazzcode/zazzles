@@ -111,8 +111,9 @@ an ignored file with the actual installed tool.
 - **Symfony**. Apply the [Flex and application checks](ecosystems/symfony.md)
   alongside Composer. Keep recipe and caller changes reviewable.
 
-Python and PHP trials remain supervised and held for qualification. The
-following verified inventory comparison applies to npm and pnpm.
+Python and PHP work is done as usual, but its result
+[cannot be signed](ecosystems/supervised-trials.md). The following verified
+inventory comparison applies to npm and pnpm.
 
 ## Measure a native fix first
 

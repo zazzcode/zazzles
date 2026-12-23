@@ -41,7 +41,8 @@ func TestInstallPythonPHPProof(t *testing.T) {
 			assertOrder(t, "Prove a fix", flat(proof), "`--scope all`", "`--scope prod`", "commit the trial",
 				"`audit compare --before base --after trial --format evidence`", "`stack repo plan`", "`--parent parent`")
 			assertPhrases(t, "dependencies.md", read("dependencies"), "[prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`",
-				"[their own commands](ecosystems/supervised-trials.md#prove-a-fix)")
+				"[their own commands](ecosystems/supervised-trials.md#prove-a-fix)", "cannot be signed. do the work and open the drafts as usual")
+			assertPhrases(t, "strategy.md", read("strategy"), "python and php work is done as usual, but its result [cannot be signed]")
 			for _, name := range []string{"ecosystems/python", "ecosystems/composer"} {
 				assertPhrases(t, name, read(name), "[prove each fix](supervised-trials.md#prove-a-fix)")
 			}

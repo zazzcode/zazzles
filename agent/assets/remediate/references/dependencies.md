@@ -82,8 +82,9 @@
    [recovery](recovery.md) for interrupted or blocked work.
 
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
-needs exact resolved groups and immutable origins. Keep these projects held for
-separate [ecosystem qualification](ecosystems/supervised-trials.md). A lockfile result alone cannot certify an image or runtime.
+needs exact resolved groups and immutable origins. Without that proof the result of these
+projects cannot be signed. Do the work and open the drafts as usual, as the
+[trial guidance](ecosystems/supervised-trials.md) says. A lockfile result alone cannot certify an image or runtime.
 
 ## Signed steps and a real capture
 

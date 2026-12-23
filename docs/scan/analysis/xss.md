@@ -46,6 +46,20 @@ not enough at that place. Every other answer stays Review, and nothing is Protec
 its page is not found, when several files have its name and no template folder is tied to the route, or when the page has more engine settings or
 helpers than a request shows.
 
+The call does not have to be a render that the scanner knows. A call of any package or of the project itself counts when one of its fixed texts names
+exactly one page file of the application and it hands request values to that page (`named-page-call-v1`):
+
+```js
+await page(ctx, 'lessons/list.mst', { instrument: ctx.query.instrument })
+view.set('q', req.query.q); view.show('list')
+```
+
+The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
+(`view('list')->with('q', $q)`). A value counts only when a shown part of the page uses its name, and a value that has an XSS finding for the same page already gets no second one.
+The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
+Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.
+
 For Express, the scanner itself reads a page only with the settings that it can tie to the route. Settings that another file makes are
 shown to the decision model. They never choose the page and never decide whether it is safe.
 

@@ -110,4 +110,18 @@ An open set is judged again only when a review changes its records or its reques
 
 ## 4. Results
 
-Filled in when the build is measured.
+**Without the model** (33 sample applications, the sealed set left out). Of 5,978 records none is lost and none is changed, and all 5,978 requests keep their bytes. 32 records are
+new: 20 in the two open sets and 12 in the 31 other applications, two of them error pages in functions without a route (`NodeGoat`, `vulnerable-node`). All of them are real renders. In the open sets every weak place
+now has a record that shows its page: 23 of 23 and 23 of 23, before 17 and 8.
+
+**The open sets, judged** with `gemini-decision-1`, one run each. They were open while the build was made, so they show only that nothing broke:
+
+| Set | Weak Confirmed | Safe Confirmed | Weak Protected | Before this change | Requests |
+| --- | --- | --- | --- | --- | --- |
+| First | 19 of 23 | 2 of 29 | 0 | 14 of 23 and 2 of 29 | 28 |
+| Second | 21 of 23 | 1 of 29 | 0 | 7 of 23 and 1 of 29 | 27 |
+
+Both pass their rule. The second set took 27 requests and not the 25 that were announced: the scanner asks a follow-up question when an answer leaves something open, and a free run
+cannot know that. Of the safe places of the two sets, 14 and 18 share their call with a weak value; a finding that names only the call does not count against them.
+
+**The closed set** is measured when the review is finished.

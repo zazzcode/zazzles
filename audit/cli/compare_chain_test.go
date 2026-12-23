@@ -228,4 +228,18 @@ func TestComparisonChainRuntimeStep(t *testing.T) {
 	if w := e.Comparisons[2].Associations.Whole; w.Cleared != 0 || w.Remaining != 2 {
 		t.Errorf("unchanged packages = %+v", w)
 	}
+	// Another package version in the middle state: the document and the page say why it stays undecided.
+	changed := composerBundleOn(t, "after", ">=8.4", 1, 0, true)
+	e, _ = chainEvidence(t, before, changed, after)
+	full = e.Comparisons[2]
+	if w := full.Associations.Whole; w.Cleared != 0 || w.Inconclusive != 1 {
+		t.Errorf("another version in the middle = %+v", w)
+	}
+	if !slices.ContainsFunc(full.Inconclusive, func(g evidence.InconclusiveGroup) bool { return g.Reason == "first_step_packages_changed" }) {
+		t.Errorf("the evidence does not name the changed packages: %+v", full.Inconclusive)
+	}
+	page := expect(t, 0, testEnv(), compareArgs(before, after, "--parent", changed, "--format", "html")...).stdout
+	if !strings.Contains(page, `data-inconclusive="first_step_packages_changed"`) {
+		t.Error("the page does not name the changed packages")
+	}
 }

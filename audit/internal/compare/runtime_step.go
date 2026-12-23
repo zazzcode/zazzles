@@ -1,8 +1,6 @@
 package compare
 
 import (
-	"cmp"
-	"maps"
 	"slices"
 	"strings"
 
@@ -16,12 +14,15 @@ func CompareChain(pair *Pair, first, second *Delta) (*Delta, error) {
 	return compareWith(pair, first, second)
 }
 
+// clearSuffixes are the bases of a clear by version, strongest first.
+var clearSuffixes = []string{BasisSuffixFrozenSource, BasisSuffixCommonPredicate, BasisSuffixBeforePredicate}
+
 // decideRuntimeChanged decides a record whose version and runtime both changed. One comparison
 // cannot tell which of the two stopped the report. In a chain the steps can: the first changed
 // only the runtime and kept the advisory on the same version, and the second cleared it by version on one
 // runtime. The baseline's own range must clear the successor too.
 func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
-	if b.first == nil || b.second == nil {
+	if b.first == nil {
 		return g.inconclusive(ReasonEnvironmentChanged)
 	}
 	if reason := b.runtimeOnlyStep(); reason != "" {
@@ -36,9 +37,11 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 		return o
 	}
 	suffix := strings.TrimPrefix(o.basis, g.basis)
-	if step == BasisSuffixBeforePredicate && suffix != step {
+	if slices.Index(clearSuffixes, step) > slices.Index(clearSuffixes, suffix) {
 		suffix = step
-		o.reasons = append(slices.Clone(o.reasons), ReasonSuccessorOutsideBeforePredicate)
+	}
+	if suffix == BasisSuffixBeforePredicate {
+		o.reasons = []string{ReasonSuccessorOutsideBeforePredicate}
 	}
 	o.basis = g.basis + BasisPartRuntimeSteps + suffix
 	return o
@@ -47,22 +50,16 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 // runtimeOnlyStep returns "" when the first step changed the project's runtime and nothing else
 // that a clear rests on, and otherwise the reason.
 func (b *builder) runtimeOnlyStep() string {
-	first, second := b.first.Pair, b.second.Pair
-	i := slices.IndexFunc(first.Projects, func(pp *ProjectPair) bool { return pp.Key == b.pp.Key })
-	if i < 0 || first.Projects[i].Before == nil || first.Projects[i].After == nil {
+	first := b.first.Pair
+	i := slices.IndexFunc(first.Projects, func(pp *ProjectPair) bool { return pp.Key == b.pp.Key && pp.Before != nil && pp.After != nil })
+	if i < 0 || first.Binding.Status != BindingBound {
 		return ReasonFirstStepIncomplete
 	}
-	// A step whose capture is weaker than the whole pair's must not lend it a clear.
-	for _, step := range []*Pair{first, second} {
-		if s := step.Binding.Status; s != BindingBound && s != b.d.Pair.Binding.Status {
-			return ReasonFirstStepIncomplete
-		}
-	}
 	before, after := first.Projects[i].Before, first.Projects[i].After
-	okBefore, _ := detectionComplete(before.p)
-	okAfter, _ := detectionComplete(after.p)
+	// The whole pair already needs a complete baseline detection to reach this decision.
+	detected, _ := detectionComplete(after.p)
 	switch {
-	case !okBefore || !okAfter || !before.complete || !after.complete || before.p.Runtime == "" || after.p.Runtime == "":
+	case !detected || !packagesKnown(before) || !packagesKnown(after) || before.p.Runtime == "" || after.p.Runtime == "":
 		return ReasonFirstStepIncomplete
 	case before.p.Tool != after.p.Tool || before.p.ToolVersion != after.p.ToolVersion:
 		return ReasonFirstStepDetector
@@ -83,45 +80,46 @@ func (b *builder) runtimeOnlyStep() string {
 }
 
 // clearedInSecond returns the clearing suffix of the second step's row for the same version,
-// successor and advisory, or "" when that step did not clear it by version.
+// successor and advisory, or "" when that step is not bound or did not clear it by version.
 func (b *builder) clearedInSecond(g group, e *entry) string {
-	if e == nil || e.before == nil {
+	if e == nil || e.before == nil || b.second.Pair.Binding.Status != BindingBound {
 		return ""
 	}
 	id := model.PrimaryAdvisoryID(e.before.IDs)
 	for _, row := range b.second.Rows {
-		m := b.second.meta[row]
-		if row.Kind != KindAdvisory || row.Outcome != OutcomeCleared || m == nil || m.pp.Key != b.pp.Key ||
-			m.entry == nil || m.entry.before == nil || model.PrimaryAdvisoryID(m.entry.before.IDs) != id ||
-			len(m.before) != 1 || len(m.after) != 1 || m.before[0].key != g.before[0].key ||
-			m.after[0].name != g.after[0].name || m.after[0].version != g.after[0].version {
+		// Only a cleared advisory row with one unit on each side has one of these suffixes.
+		i := slices.IndexFunc(clearSuffixes, func(suffix string) bool { return strings.HasSuffix(row.MatchBasis, suffix) })
+		if i < 0 {
 			continue
 		}
-		for _, suffix := range []string{BasisSuffixFrozenSource, BasisSuffixCommonPredicate, BasisSuffixBeforePredicate} {
-			if strings.HasSuffix(row.MatchBasis, suffix) {
-				return suffix
-			}
+		m := b.second.meta[row]
+		if m.pp.Key == b.pp.Key && m.before[0].key == g.before[0].key && m.after[0].key == g.after[0].key &&
+			model.PrimaryAdvisoryID(m.entry.before.IDs) == id {
+			return clearSuffixes[i]
 		}
 	}
 	return ""
+}
+
+// packagesKnown reports whether the saved lock names every locked package. composer.lock always
+// does: the gaps of its graph are platform and virtual requirements, which most real projects
+// have. A gap of a Python graph can hide a package.
+func packagesKnown(s *state) bool {
+	return s.complete || s.p.Ecosystem == "php" && s.p.Graph != nil
 }
 
 // lockedPackages lists a project's locked packages with their versions, and with their scope
 // and whether the runtime's markers exclude them when scoped.
 func lockedPackages(p *Project, scoped bool) []string {
 	var out []string
-	for _, location := range slices.Sorted(maps.Keys(p.Graph.Nodes)) {
-		n := p.Graph.Nodes[location]
-		if n.Name == "" {
-			continue
-		}
+	for _, n := range p.Graph.Nodes {
 		line := n.Name + "@" + n.Version
 		if scoped {
 			line += " " + n.Scope + " " + n.ExcludedBy
 		}
 		out = append(out, line)
 	}
-	slices.SortFunc(out, cmp.Compare[string])
+	slices.Sort(out)
 	return out
 }
 

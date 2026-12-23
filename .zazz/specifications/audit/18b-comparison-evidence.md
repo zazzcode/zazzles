@@ -182,6 +182,8 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 | `baseline_incomplete`, `after_graph_incomplete` | `complete_lock_graph` | Resolve the listed graph gaps on that side |
 | `before_unit_unknown`, `after_unit_unknown` | `unit_status` | Resolve the copy's unknown reason |
 | `environment_changed`, `environment_unobserved` | `environment_capture` | Capture runtime and platform on both sides |
+| `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages and settings, and pass that folder as `--parent` |
+| `second_step_not_cleared` | `second_step_clear` | Inspect the advisory in the immediate comparison |
 | `replaced_or_provided` | `provider_evidence` | Inspect the providing package |
 | `alias_conflict`, `identity_ambiguous` | `alias_evidence` | Inspect the linked advisory IDs |
 
@@ -783,10 +785,14 @@ reported `environment_changed` for every advisory.
   the same record, successor and advisory by version, and the baseline's own range clears the
   successor. The basis is `<match>+runtime_steps<suffix>`, with the weaker suffix of the two decisions, so
   strengths, `basis_counts` and the claim read it as before.
-- A step whose binding is weaker than the full stack's lends no clear. An advisory that is only
+- A step whose binding is not `bound` lends no clear, also when the full stack is not bound either. An advisory that is only
   missing in the first step never counts.
-- The first step is compared for the whole project, not only for the row's package.
+- The first step is compared for the whole project, not only for the row's package. A `composer.lock` names
+  every package, so gaps of its graph (platform or virtual requirements) do not make it incomplete. A gap of
+  a Python graph can hide a package, so there it does.
 - Otherwise the row keeps `environment_changed` with one `first_step_*` or `second_step_not_cleared` reason.
+  Each has its row in the table of §4.3, so the document and the page show it. When both steps hold and only the
+  baseline's range fails, the row has that `predicate_*` reason alone.
 - No schema change: bases and reasons are free strings. A pair, `--row`, and copy-precision projects (npm, pnpm, Yarn), which
   never use this reason, are unchanged.
-- Tests: `TestCompareChainRuntimeStep` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep` (`audit/cli`).
+- Tests: `TestCompareChainRuntimeStep*` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep` (`audit/cli`).

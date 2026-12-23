@@ -360,17 +360,18 @@ captured right after the runtime change, the row is cleared when both steps hold
 2. `immediate` cleared the same advisory by version, and the baseline's own range clears the new
    version too.
 
-The row names the steps in its basis, such as `replacement+runtime_steps+before_predicate`. Otherwise it
-stays `environment_changed`, with the reason beside it:
+The row names the steps in its basis, such as `replacement+runtime_steps+before_predicate`. Its strength
+is never above that of the clear in `immediate`. Otherwise the row stays undecided. When a step is the
+cause, `inconclusive[]` and the page list `environment_changed` and one of these reasons, with the next step:
 
 | Reason | Meaning |
 |---|---|
 | `first_step_incomplete` | A capture, pass, package list or runtime is missing or not bound |
-| `first_step_packages_changed` | The parent has another package or version |
+| `first_step_packages_changed` | The parent has another package or version, or a Python marker drops a pin on the new runtime |
 | `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
 | `first_step_scope_changed` | The audit scope or the scope of a package differs |
 | `first_step_detector_changed` | Another audit tool or tool version ran |
-| `second_step_not_cleared` | The step after the parent did not clear the advisory by version |
+| `second_step_not_cleared` | The step after the parent did not clear the advisory by version, or one of its captures is not bound |
 
 `--row` and a pair without `--parent` compare two folders only, so there the row stays undecided.
 

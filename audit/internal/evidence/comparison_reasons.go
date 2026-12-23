@@ -22,6 +22,8 @@ var (
 	needGraph       = need{"complete_lock_graph", "Resolve the listed graph gaps on that side"}
 	needUnitStatus  = need{"unit_status", "Resolve the copy's unknown reason"}
 	needEnvironment = need{"environment_capture", "Capture runtime and platform on both sides"}
+	needRuntimeStep = need{"runtime_only_step", "Audit right after the runtime change, with the same packages and settings, and pass that folder as --parent"}
+	needSecondStep  = need{"second_step_clear", "Inspect the advisory in the immediate comparison"}
 	needProvider    = need{"provider_evidence", "Inspect the providing package"}
 	needAlias       = need{"alias_evidence", "Inspect the linked advisory IDs"}
 	// needUnmapped is the group of inconclusive rows whose reasons are all annotations; the
@@ -53,6 +55,12 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonAfterUnitUnknown:             needUnitStatus,
 	compare.ReasonEnvironmentChanged:           needEnvironment,
 	compare.ReasonEnvironmentUnobserved:        needEnvironment,
+	compare.ReasonFirstStepIncomplete:          needRuntimeStep,
+	compare.ReasonFirstStepDetector:            needRuntimeStep,
+	compare.ReasonFirstStepScope:               needRuntimeStep,
+	compare.ReasonFirstStepPackages:            needRuntimeStep,
+	compare.ReasonFirstStepAdvisories:          needRuntimeStep,
+	compare.ReasonSecondStepNotCleared:         needSecondStep,
 	compare.ReasonReplacedOrProvided:           needProvider,
 	compare.ReasonAliasConflict:                needAlias,
 	compare.ReasonIdentityAmbiguous:            needAlias,
@@ -62,8 +70,7 @@ var inconclusiveNeeds = map[string]need{
 var annotationReasons = []string{
 	compare.ReasonSuccessorOutsideBeforePredicate, compare.ReasonSeverityUnknown, compare.ReasonBeforePredicateClears,
 	compare.ReasonReachGained, compare.ReasonReachLost, compare.ReasonEnrichmentChanged, compare.ReasonAliasAdded,
-	compare.ReasonAliasRemoved, compare.ReasonFirstStepIncomplete, compare.ReasonFirstStepDetector, compare.ReasonFirstStepScope,
-	compare.ReasonFirstStepPackages, compare.ReasonFirstStepAdvisories, compare.ReasonSecondStepNotCleared,
+	compare.ReasonAliasRemoved,
 }
 
 // rowLabels are the other reasons an advisory row can carry without being inconclusive: the

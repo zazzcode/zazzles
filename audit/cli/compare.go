@@ -81,13 +81,18 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 			return compareFailure(stderr, sideFailure("parent", err))
 		}
 	}
+	// The objective is resolved against the baseline before the steps of a chain are computed.
+	pair, err := bindSides(bs, as, o, canonical)
+	if err != nil {
+		return compareFailure(stderr, err)
+	}
 	var steps []computed
 	if parent != "" {
 		if steps, err = chainSteps(before, parent, after); err != nil {
 			return compareFailure(stderr, err)
 		}
 	}
-	pair, delta, result, err := runCompareDelta(bs, as, o, canonical, steps...)
+	delta, result, err := comparePair(pair, steps...)
 	if err != nil {
 		return compareFailure(stderr, err)
 	}
@@ -156,35 +161,50 @@ func runCompare(before, after *compare.Side, o *compare.Objective, canonical []b
 }
 
 // runCompareDelta binds, compares and renders two loaded sides, and returns the bound pair and
-// the computed delta the comparison evidence reads beside the rendered result. With the two steps
-// of a chain, the pair is its whole stack.
-func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte, steps ...computed) (*compare.Pair, *compare.Delta, *compare.Result, error) {
+// the computed delta the comparison evidence reads beside the rendered result.
+func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, *compare.Delta, *compare.Result, error) {
+	pair, err := bindSides(before, after, o, canonical)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	delta, result, err := comparePair(pair)
+	return pair, delta, result, err
+}
+
+func bindSides(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, error) {
 	pair, err := compare.Bind(before, after, o, canonical)
 	if err != nil {
 		var ie *compare.InputError
 		if errors.As(err, &ie) {
-			return nil, nil, nil, bundleFailure(ie.Code, entry{"message", ie.Message})
+			return nil, bundleFailure(ie.Code, entry{"message", ie.Message})
 		}
-		return nil, nil, nil, objectiveFailure(err)
+		return nil, objectiveFailure(err)
 	}
+	return pair, nil
+}
+
+// comparePair compares and renders a bound pair. With the two steps of a chain, the pair is its
+// whole stack.
+func comparePair(pair *compare.Pair, steps ...computed) (*compare.Delta, *compare.Result, error) {
 	var delta *compare.Delta
+	var err error
 	if len(steps) == 2 {
 		delta, err = compare.CompareChain(pair, steps[0].delta, steps[1].delta)
 	} else {
 		delta, err = compare.Compare(pair)
 	}
 	if err != nil {
-		return nil, nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
+		return nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
 	}
 	result, err := compare.Render(delta)
 	if err != nil {
 		var le *compare.LimitError
 		if errors.As(err, &le) {
-			return nil, nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
+			return nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
 		}
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
-	return pair, delta, result, nil
+	return delta, result, nil
 }
 
 func compareFailure(stderr io.Writer, err error) int {

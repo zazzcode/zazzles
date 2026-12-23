@@ -22,12 +22,14 @@ plan left the agent to guess. The owner asked on 2026-12-22 to fix them. Each sl
 
 ## 4. Slices
 
-| Slice | Base | Prerequisite | Est. counted | Content |
-|---|---|---|---|---|
-| 1 | `stage` | none | 7 | Commands for pnpm 11, and refresh on pnpm 11 and 12 |
-| 2 | `stage` | slice 1 merged | 14 | One route for a leftover copy, before and after its parent moves |
-| 3 | `stage` | slice 2 merged | 9 | A note when a parent upgrade admits a corrected child but keeps the locked one |
-| 4 | `stage` | slice 3 merged | 18 | Usage of the declaring workspace member, beside the project's |
+| Slice | Branch | Base | Prerequisites | Est. counted | Content | Boundary checks |
+|---|---|---|---|---|---|---|
+| 1 | `audit-pnpm-11-commands` | `stage` | none | 7 | Commands for pnpm 11, and refresh on pnpm 11 and 12 | Hand-run check on both versions; Audit suite |
+| 2 | `audit-stable-route` | `stage` | slice 1 merged | 14, and regenerated samples | One route for a leftover copy, before and after its parent moves. Owns the evaluator version change | Saved captures before and after a parent move give the same route |
+| 3 | `audit-parent-refresh-note` | `stage` | slice 2 merged | 9 | A note when a parent upgrade admits a corrected child but keeps the locked one | The note never claims clearance |
+| 4 | `audit-member-usage` | `stage` | slice 3 merged | 18 | Usage of the declaring workspace member, beside the project's | `remove-unused` and `not-found` rows are unchanged |
+
+`stage` is usable after each slice.
 
 Slices follow one another because they share planning text, digest types and generated samples. The rule of slice 2 is
 settled in its own pull request before implementation: an override that beats a breaking parent upgrade

@@ -307,8 +307,8 @@ func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
 	}
 }
 
-// Of several functions in one call the handler is the one whose name says so, else the
-// first without a name, else the first with any other name. Python has the same words.
+// Of several functions in one call the handler is the one under the name handler, else the
+// first without a name, else the only one under other names (parse.ChooseHandler).
 func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 	const functions = "<?php\nfunction show($r) { exec('ls ' . $r->d); }\nfunction audit($r) { exec('ps ' . $r->d); }\n$list = ['x' => 1];\n"
 	for _, tc := range []struct{ code, want string }{
@@ -316,18 +316,36 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', handler: 'show', guard: 'audit');`, "show"},
 		{`$app->get('/a', 'audit', handler: 'show');`, "show"},
 		{`$app->get('/a', 'show', guard: 'audit');`, "show"},
-		{`$app->get('/a', ['guard' => 'audit', 'callback' => 'show']);`, "show"},
+		{`$app->get('/a', ['guard' => 'audit', 'handler' => 'show']);`, "show"},
 		{`$app->get('/a', ['guard' => 'audit', show(...)]);`, "show"},
-		{`$app->get('/a', guard: 'audit', handler: ['callback' => 'show']);`, "show"},
+		{`$app->get('/a', guard: 'audit', handler: ['run' => 'show']);`, "show"},
 		{`$app->get('/a', handler: 'show', options: ['prefix' => 'v1']);`, "show"},
-		{`return ['/a' => ['guard' => 'audit', 'controller' => 'show']];`, "show"},
+		{`return ['/a' => ['guard' => 'audit', 'handler' => 'show']];`, "show"},
 		{`$app->get('/a', run: 'show');`, "show"},
 		{`$app->get('/a', ['run' => 'show', 'x' => 5]);`, "show"},
 		{`$app->get('/a', 'text', 5, null, ['x' => 1], $list, run: 'show');`, "show"},
 		{`$app->get('/a', [\Pkg\X::class, 'm'], handler: 'show', guard: 'audit');`, "show"},
 		{`$app->get('/a', 'show', $unknown);`, "show"},
 		{`$app->get('/a', $unknown, 'show');`, "show"},
+		{`$app->get('/a', 'show', view: $tpl);`, "show"},
+		{`$app->get('/a', 'show', view: 'audit');`, "show"},
+		{`$app->get('/a', 'show', callback: 'audit');`, "show"},
+		{`return ['/a' => ['uses' => 'show', 'controller' => $x]];`, "show"},
+		{`return ['/a' => ['uses' => 'show', 'as' => 'show']];`, "show"},
+		{`$app->get('/a', ['timeout' => $t], uses: 'show');`, "show"},
+		{`$app->get('/a', ['where' => ['id' => '\d+']], uses: 'show');`, "show"},
+		{`$app->get('/a', [5, 'text'], uses: 'show');`, "show"},
+		{`$app->get('/a', [$x, $y], uses: 'show');`, "show"},
+		{`$app->get('/a', ['x' => $x, 'y' => 'm'], uses: 'show');`, "show"},
 
+		// LIMIT: a word other than handler says nothing.
+		{`$app->get('/a', 'audit', view: 'show');`, "audit"},
+		{`$app->get('/a', ['callback' => $unknown], guard: 'audit');`, "audit"},
+		{`return ['/a' => ['uses' => 'show', 'view' => 'audit']];`, ""},
+
+		{`$pair = [\Pkg\X::class, 'm']; $app->get('/a', $pair, guard: 'audit');`, ""},
+		{`$app->get('/a', Other::class, guard: 'audit');`, ""},
+		{`$app->get('/a', ['run' => 'show', 'x' => 'audit'], guard: 'audit');`, ""},
 		// Two names that say nothing, or a handler that is not read: no function is it.
 		{`$app->get('/a', run: 'show', guard: 'audit');`, ""},
 		{`$app->get('/a', ['run' => 'show', 'x' => 'audit']);`, ""},
@@ -339,9 +357,9 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', $x->m, guard: 'audit');`, ""},
 		{`$app->get('/a', handler: [\Pkg\X::class, 'm'], guard: 'audit');`, ""},
 		{`$app->get('/a', 'audit', handler: $unknown);`, ""},
-		{`$app->get('/a', ['guard' => 'audit', 'callback' => [\Pkg\X::class, 'm']]);`, ""},
-		{`$app->get('/a', ['callback' => $unknown], guard: 'audit');`, ""},
-		{`return ['/a' => ['guard' => 'audit', 'controller' => $unknown]];`, ""},
+		{`$app->get('/a', ['guard' => 'audit', 'handler' => [\Pkg\X::class, 'm']]);`, ""},
+		{`$app->get('/a', ['handler' => $unknown], guard: 'audit');`, ""},
+		{`return ['/a' => ['guard' => 'audit', 'handler' => $unknown]];`, ""},
 		{`$app->get('/a', 'show', 'audit');`, "show"},
 	} {
 		t.Run(tc.code, func(t *testing.T) {

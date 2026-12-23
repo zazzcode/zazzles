@@ -131,7 +131,7 @@ type phpRouteSite struct {
 	node     *sitter.Node // the part that names the handler
 	methods  []string
 	prefixed string // the value of a key "prefix"
-	unread   bool   // a part can be the handler, and none is chosen
+	unread   bool   // no handler is chosen, and one stands among the parts
 }
 
 func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
@@ -361,10 +361,9 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 				in = r.site(phpElements(p.value))
 			}
 			if in.handler != nil {
-				part.Is = parse.CallableRead
-			} else if in.unread || s.canBeCallable(m, p.value, 0) {
-				part.Is = parse.CallableUnread
+				part.Function = in.handler.key()
 			}
+			part.Unread = in.unread || in.handler == nil && s.canBeCallable(m, p.value, 0)
 			seen = append(seen, part)
 			chosen := parse.ChooseHandler(seen, false) == len(seen)-1
 			if chosen {
@@ -382,7 +381,8 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 		}
 	}
 	if parse.ChooseHandler(seen, false) < 0 {
-		site.unread = slices.ContainsFunc(seen, func(p parse.HandlerPart) bool { return p.Is != parse.NoCallable })
+		// An unread value under another key is an option: ['timeout' => $t].
+		site.unread = slices.ContainsFunc(seen, func(p parse.HandlerPart) bool { return p.Function != "" || p.Unread && p.Name == parse.HandlerName })
 		if site.handler != nil {
 			site.handler, site.node = nil, nil
 		}

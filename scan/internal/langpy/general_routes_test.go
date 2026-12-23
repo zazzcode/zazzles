@@ -39,7 +39,7 @@ func TestRoutesKnownByTheirShape(t *testing.T) {
 }
 
 // A function under a keyword is beside a path too, and is not always the handler. It is
-// when its name says so, or when no function stands in the call without a name. The
+// under the name handler, or when it is the only function in the call. The
 // function that is not the handler keeps its weakness under an entry of its own.
 func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 	const functions = "import os\nimport kit\nfrom kit import views\n" +
@@ -66,8 +66,8 @@ func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 		"only a keyword":                                        {"app.get('/a', run=show)", []string{"GET /a 5", audit, page}},
 		"only a keyword that names the handler":                 {"app.get('/a', handler=show)", []string{"GET /a 5", audit, page}},
 		"a guard and a named handler":                           {"app.get('/a', audit, handler=show)", []string{"GET /a 5", audit, page}},
-		"a named handler before a named guard":                  {"app.get('/a', view=show, guard=audit)", []string{"GET /a 5", audit, page}},
-		"a named handler after a named guard":                   {"app.get(path='/a', guard=audit, endpoint=show)", []string{"GET /a 5", audit, page}},
+		"a named handler before a named guard":                  {"app.get('/a', handler=show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a named handler after a named guard":                   {"app.get(path='/a', guard=audit, handler=show)", []string{"GET /a 5", audit, page}},
 		"a keyword of one framework":                            {"app.add_url_rule('/a', view_func=show)", []string{"ALL /a 5", audit, page}},
 		"text, numbers, verbs and options that are no function": {"app.add('/a', 'name', 5, None, ['GET'], {'x': 1}, VERBS, NAME, run=show)", []string{"GET /a 5", audit, page}},
 
@@ -85,8 +85,27 @@ func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 		"a keyword that says nothing and one that is a text": {"app.get('/a', run=show, name='audit')", []string{"GET /a 5", audit, page}},
 		"a choice that is not read, and a guard":             {"app.add('/a', views.a if opts else views.b, guard=audit)", []string{audit, page, show}},
 
-		"LIMIT: a guard and a keyword that says nothing": {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
-		"LIMIT: a value that is not read, and a keyword": {"app.get('/a', opts, run=show)", []string{audit, page, show}},
+		// Another name says nothing, and an unread value under it does not count.
+		"the name of the route from the function":       {"app.add_url_rule('/a', endpoint=show.__name__, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"the name of the route from a parameter":        {"def reg(name):\n    app.add('/a', endpoint=name, view_func=show, methods=['GET'])", []string{"GET /a 5", audit, page}},
+		"the name of the route from a class":            {"app.add('/a', endpoint=Page.__name__, view_func=Page.as_view('v'))", []string{"GET /a 14", audit, show}},
+		"a function and an unread view":                 {"app.add('/a', show, view=opts)", []string{"ALL /a 5", audit, page}},
+		"a function and an unread controller":           {"app.add('/a', show, controller=opts)", []string{"ALL /a 5", audit, page}},
+		"a function and an unread callback":             {"app.add('/a', show, callback=views.done)", []string{"ALL /a 5", audit, page}},
+		"a function and a callback":                     {"app.add('/a', show, callback=audit)", []string{"ALL /a 5", audit, page}},
+		"a class of data and a function":                {"app.add('/a', schema=Item, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"a function and an object of a class of data":   {"app.add('/a', view_func=show, schema=Item())", []string{"ALL /a 5", audit, page}},
+		"one function under two names":                  {"app.add('/a', run=show, doc=show)", []string{"ALL /a 5", audit, page}},
+		"a named view whose handler is inherited":       {"app.add('/a', view_func=Edit.as_view(), guard=audit)", []string{audit, page, show}},
+		"only a named class whose handler is inherited": {"app.add('/a', run=Edit)", []string{"ALL /a", audit, page, show}},
+		"a function in parentheses":                     {"app.add('/a', (show), guard=audit)", []string{"ALL /a 5", audit, page}},
+		"a local name that hides a written value":       {"def reg(VERBS):\n    app.add('/a', VERBS, guard=audit)", []string{audit, page, show}},
+
+		"LIMIT: a guard and the handler under another word":  {"app.get('/a', audit, view=show)", []string{"GET /a 7", page, show}},
+		"LIMIT: a class whose handler is inherited, a guard": {"app.get('/a', run=Edit, guard=audit)", []string{"GET /a 7", page, show}},
+		"LIMIT: an unread function under another word":       {"app.get('/a', run=views.login, guard=audit)", []string{"GET /a 7", page, show}},
+		"LIMIT: a guard and a keyword that says nothing":     {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
+		"LIMIT: a value that is not read, and a keyword":     {"app.get('/a', opts, run=show)", []string{audit, page, show}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": functions + tt.call + "\n"})

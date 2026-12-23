@@ -174,14 +174,30 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 // several operands without a name the last one counts: what stands before it runs before it.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
 	parts, found := make([]parse.HandlerPart, len(items)), make([]pythonDefinition, len(items))
+	var data []int // schema=Item: no function, when another name has one
+	answers := false
 	for i, n := range items {
 		if p := n.Parent(); p != nil && p.Kind() == "keyword_argument" {
 			parts[i].Name = pyText(m, p.ChildByFieldName("name"))
 		}
-		if d, ok := g.handed(m, n, 0); ok {
-			parts[i].Is, found[i] = parse.CallableRead, d
-		} else if g.set.canBeCallable(m, n) {
-			parts[i].Is = parse.CallableUnread
+		d, ok := g.handed(m, n, 0)
+		if !ok {
+			parts[i].Unread = g.set.canBeCallable(m, n)
+			continue
+		}
+		parts[i].Function, found[i] = d.key(), d
+		if name := parts[i].Name; name == "" || name == parse.HandlerName {
+			continue
+		}
+		if g.answers(m, n, d) {
+			answers = true
+		} else {
+			data = append(data, i)
+		}
+	}
+	if answers {
+		for _, i := range data {
+			parts[i].Function = ""
 		}
 	}
 	i := parse.ChooseHandler(parts, true)
@@ -189,6 +205,18 @@ func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []gene
 		return nil
 	}
 	return g.handlers(found[i], verbTable(m, items[i]))
+}
+
+// answers reports a function, a class with a method for a request, and what a call makes of
+// a class (Edit.as_view()). A class without such a method and an object of it, Item and
+// Item(), hold data.
+func (g *generalReader) answers(m *pythonModule, n *sitter.Node, d pythonDefinition) bool {
+	if n.Kind() == "call" {
+		if made, ok := g.set.definition(m, n.ChildByFieldName("function")); !ok || made.key() != d.key() {
+			return true
+		}
+	}
+	return slices.ContainsFunc(g.handlers(d, nil), func(h generalHandler) bool { return h.node != nil })
 }
 
 // writtenValues are the kinds of expressions whose value is no function.
@@ -237,6 +265,9 @@ func verbTable(m *pythonModule, n *sitter.Node) map[string]string {
 // handed finds the function or class in an operand: view, module.view, View.as_view(),
 // Resource(db), login_required(view).
 func (g *generalReader) handed(m *pythonModule, n *sitter.Node, depth int) (pythonDefinition, bool) {
+	if n != nil && n.Kind() == "parenthesized_expression" {
+		n = n.NamedChild(0)
+	}
 	if d, ok := g.set.definition(m, n); ok {
 		return d, true
 	}

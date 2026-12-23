@@ -41,7 +41,7 @@ type scheduleStub struct {
 	usage    func(body []byte) int        // reported input tokens; default 11
 	before   func(n int, body []byte)     // runs before answering, outside the lock
 	broken   func(n int) bool             // answers 200 with an undecodable body
-	hold     func(n int) bool             // never answers: waits until the client has gone
+	hold     func(n int) bool             // waits until the client has gone
 	inFlight int
 	maxConc  int
 	bodies   [][]byte
@@ -75,8 +75,11 @@ func (s *scheduleStub) client(t testing.TB) *Client {
 			s.before(n, body)
 		}
 		if s.hold != nil && s.hold(n) {
-			<-req.Context().Done()
-			return
+			select {
+			case <-req.Context().Done():
+				return
+			case <-time.After(5 * time.Second): // the client ignores the end: answer, so the test fails
+			}
 		}
 		if s.status != nil {
 			if code := s.status(n, body); code != http.StatusOK {

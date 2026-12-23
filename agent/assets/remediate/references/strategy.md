@@ -90,7 +90,9 @@ targeted trial so both comparisons start from the same versions.
   Native totals use different units from Audit. Never treat them as clearance.
 
 Check the installed graph after a clean install, and again in a separate
-production-only install, with the commands in the manager's card. Investigate invalid edges, unmet peers
+production-only install, with the commands in the manager's card. Where it
+gives none, use the installed manager's own list command from its help and
+record it. Investigate invalid edges, unmet peers
 and overrides outside parent ranges even if installation succeeded.
 Trace affected copies to every root. Test the affected callers and compare
 the resolved versions with the lock. Retain disagreements between sources

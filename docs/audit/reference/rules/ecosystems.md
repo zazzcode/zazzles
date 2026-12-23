@@ -14,9 +14,15 @@ pip-audit. It retains the original files, including hashes, in raw evidence. Wil
 URLs, editable installs, and unsafe includes leave coverage incomplete: Audit still checks the exact pins, never
 passes the other lines to pip-audit, and lists each with its file and line in `python_inputs[].not_audited`. Constraints alone add no packages.
 
-**What we recommend.** Commit a fully pinned file from `pip-compile`, `uv pip compile`, or `pip freeze`.
+Example: line 47 of `requirements.txt` installs `flask-sockets` from GitHub. Audit checks the other packages,
+and the report says: "1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a
+source repository on github.com)". The run exits 3, also when the other packages have no advisory.
 
-**Why.** A snapshot of known versions keeps the tool from resolving dependencies or executing build code.
+**What we recommend.** Commit a fully pinned file from `pip-compile`, `uv pip compile`, or `pip freeze`. For a package from a
+source repository, read the advisories of that project.
+
+**Why.** A snapshot of known versions keeps the tool from resolving dependencies or executing build code. One
+line that Audit cannot check must not hide the advisories of the others, and must not look checked.
 
 ### Listed packages
 

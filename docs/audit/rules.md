@@ -59,7 +59,7 @@ For a specific decision, choose the question below.
 | <a id="offline-and-cached-results"></a>[Offline and cached results](reference/rules/advisories.md#offline-and-cached-results) | Reuses shared-cache responses inside their age limit (24 hours, NVD 168 hours); `--offline` makes no advisory request. |
 | <a id="nvd-access-and-retries"></a>[NVD access and retries](reference/rules/advisories.md#nvd-access-and-retries) | Paces NVD to five requests per 30 seconds without a key, 50 with one, and retries only transient failures. |
 | <a id="python"></a>[Python](reference/rules/ecosystems.md#python) | How audit handles Python projects; see the linked rules. |
-| <a id="pinned-requirements"></a>[Pinned requirements](reference/rules/ecosystems.md#pinned-requirements) | Accepts exact `==` pins and passes a flattened snapshot of exact pins and markers to pip-audit. |
+| <a id="pinned-requirements"></a>[Pinned requirements](reference/rules/ecosystems.md#pinned-requirements) | Accepts exact `==` pins and passes a flattened snapshot of exact pins and markers to pip-audit; lists every other line as not audited. |
 | <a id="listed-packages"></a>[Listed packages](reference/rules/ecosystems.md#listed-packages) | pip-audit checks the packages listed in the requirements snapshot; flattened inputs leave directness unknown. |
 | <a id="requirements-scope"></a>[Requirements scope](reference/rules/ecosystems.md#requirements-scope) | File names and directories with `dev`, `test`, `lint`, `docs` or `ci` mark development inputs. |
 | <a id="lockfile-precedence"></a>[Lockfile precedence](reference/rules/ecosystems.md#lockfile-precedence) | Audit runs OSV-Scanner on each supported Python lockfile and skips requirements files beside one. |

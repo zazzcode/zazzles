@@ -256,9 +256,6 @@ func TestIntakeYarn(t *testing.T) {
 			t.Errorf("%s versions %v", id, v)
 		}
 	}
-	if !locked.Unread["yarn:v1-workspaces"]["@ws/b"] {
-		t.Errorf("workspace member not named: %v", locked.Unread["yarn:v1-workspaces"])
-	}
 	if v := versions["yarn:v1-workspaces"]; !slices.Equal(v["lodash"], []string{"4.17.20"}) || v["@ws/b"] != nil {
 		t.Errorf("v1 workspace versions %v", v)
 	}

@@ -11,7 +11,7 @@ func TestLockVersionsRetainNestedCopies(t *testing.T) {
 		{"npm", `{"packages":{"":{"name":"project","version":"9"},"node_modules/@scope/p":{"version":"2"},"node_modules/y/node_modules/@scope/p":{"version":"1"},"node_modules/z":{"name":"@scope/p","version":"1"}}}`},
 		{"pnpm", "packages:\n  '@scope/p@2': {}\n  '@scope/p@1': {}\n"},
 	} {
-		v, _, err := lockVersions(tc.manager, []byte(tc.lock))
+		v, _, _, err := lockVersions(tc.manager, []byte(tc.lock))
 		if err != nil || len(v) != 1 || !slices.Equal(v["@scope/p"], []string{"1", "2"}) {
 			t.Fatal(v, err)
 		}
@@ -22,14 +22,9 @@ func TestLockVersionsNameUnreadEntries(t *testing.T) {
 	for _, tc := range []struct{ manager, lock string }{
 		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{"resolved":"vendor/p","link":true},"node_modules/q":{"version":"1"}}}`},
 		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{},"node_modules/q":{"version":"1"}}}`},
-		{"npm", `{"packages":{"node_modules/p":{"version":"1","resolved":"https://registry.npmjs.org/p/-/p-1.tgz"},"node_modules/y/node_modules/p":{"version":"1","resolved":"git+ssh://git@host/p.git#abc"},"node_modules/q":{"version":"1"}}}`},
-		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/other":{"resolved":"vendor/p","link":true},"vendor/p":{"version":"1"},"node_modules/q":{"version":"1"}}}`},
-		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/other":{"resolved":"vendor/x","link":true},"vendor/x":{"name":"p","version":"1"},"node_modules/q":{"version":"1"}}}`},
-		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{"version":"1","resolved":"https://codeload.github.com/acme/p/tar.gz/abc"},"node_modules/q":{"version":"1","resolved":"https://npm.example.com/q/-/q-1.tgz"}}}`},
-		{"pnpm", "packages:\n  p@1: {}\n  q@1:\n    bundledDependencies:\n      - p\n"},
 		{"pnpm", "packages:\n  p@1: {}\n  'p@git+ssh://git@host/p': {}\n  q@1: {}\n"},
 	} {
-		v, unread, err := lockVersions(tc.manager, []byte(tc.lock))
+		v, unread, _, err := lockVersions(tc.manager, []byte(tc.lock))
 		if err != nil || !slices.Equal(v["p"], []string{"1"}) || !unread["p"] || unread["q"] {
 			t.Fatal(v, unread, err)
 		}
@@ -42,7 +37,7 @@ func TestLockVersionsNameUnreadEntries(t *testing.T) {
 func TestLockVersionsYarn(t *testing.T) {
 	for _, fixture := range []string{"v1-basic", "berry-basic", "berry-protocols"} {
 		t.Run(fixture, func(t *testing.T) {
-			v, unread, err := lockVersions("yarn", fixtureFile(t, filepath.Join(yarnFixtures, fixture, "yarn.lock")))
+			v, _, _, err := lockVersions("yarn", fixtureFile(t, filepath.Join(yarnFixtures, fixture, "yarn.lock")))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -58,57 +53,55 @@ func TestLockVersionsYarn(t *testing.T) {
 				v["portal-pkg"] != nil || v["left-pad"] != nil || !slices.Equal(v["minimist"], []string{"1.2.5"})) {
 				t.Fatalf("versions %v", v)
 			}
-			// Such an entry is named, so nobody takes the versions for every copy.
-			if fixture == "berry-protocols" && (!unread["is-number"] || !unread["file-pkg"] || !unread["link-pkg"] || unread["minimist"]) {
-				t.Fatalf("unread %v", unread)
-			}
 		})
 	}
-	if _, _, err := lockVersions("yarn", []byte("not a lockfile\n")); err == nil {
+	if _, _, _, err := lockVersions("yarn", []byte("not a lockfile\n")); err == nil {
 		t.Fatal("an unreadable yarn.lock gave versions")
 	}
 }
 
-// pnpm writes true when a package bundles all its dependencies, and then names none of them.
-func TestLockVersionsUnnamedBundledPackages(t *testing.T) {
-	for value, want := range map[string]bool{"true": true, "false": false, "[]": false} {
-		_, unread, err := lockVersions("pnpm", []byte("packages:\n  q@1:\n    bundledDependencies: "+value+"\n"))
-		if err != nil || unread[AnyPackage] != want {
-			t.Errorf("%s: unread %v, %v", value, unread, err)
+// These locks announce or allow a copy that they do not name.
+func TestLockVersionsMayMissACopy(t *testing.T) {
+	bundled := func(value string) string { return "packages:\n  q@1:\n    bundledDependencies: " + value + "\n" }
+	npm := func(entry string) string { return `{"packages":{"node_modules/q":` + entry + `}}` }
+	for _, tc := range []struct {
+		manager, lock string
+		want          bool
+	}{
+		{"pnpm", bundled("[p]"), true},
+		{"pnpm", bundled("true"), true},
+		{"pnpm", bundled("{p: 1}"), true},
+		{"pnpm", bundled("false"), false},
+		{"pnpm", bundled("[]"), false},
+		{"pnpm", "settings:\n  excludeLinksFromLockfile: true\npackages:\n  q@1: {}\n", true},
+		{"npm", npm(`{"version":"1","resolved":"git+ssh://git@host/q.git#abc"}`), true},
+		{"npm", npm(`{"resolved":"git+ssh://git@host/q.git#abc"}`), true},
+		{"npm", npm(`{"version":"1","resolved":"file:q-1.tgz"}`), true},
+		{"npm", npm(`{"version":"1","resolved":"https://codeload.github.com/acme/q/tar.gz/abc"}`), true},
+		{"npm", npm(`{"version":"1","resolved":"https://npm.example.com/q/-/q-1.tgz"}`), false},
+		{"npm", npm(`{"version":"1","inBundle":true}`), false},
+	} {
+		_, unread, _, err := lockVersions(tc.manager, []byte(tc.lock))
+		if err != nil || unread[AnyPackage] != tc.want {
+			t.Errorf("%s %s: unread %v, %v", tc.manager, tc.lock, unread, err)
 		}
 	}
 }
 
-// A workspace member or a local directory is a copy of the package its own manifest names. pnpm
-// and Yarn 1 write no member name in the lockfile, and Yarn only the name a directory is linked
-// under.
-func TestLocalPackagesComeFromTheirManifests(t *testing.T) {
+// npm locks a directory under the name it had then, and pnpm locks no name for a member.
+func TestDirectoryPackagesComeFromTheirManifests(t *testing.T) {
+	_, _, dirs, err := lockVersions("npm", []byte(`{"packages":{"":{},"node_modules/q":{"resolved":"dist","link":true},"dist":{"name":"q"},"dist/node_modules/p":{"version":"1"}}}`))
+	if err != nil || !slices.Equal(dirs, []string{"dist"}) {
+		t.Fatal(dirs, err)
+	}
 	s := &committedSnapshot{objects: map[string]gitTreeObject{}, blobs: map[string]committedBlob{}}
-	for dir, name := range map[string]string{"app": "root", "app/packages/a": "member", "app/vendor/x": "vendored"} {
-		s.objects[dir+"/package.json"] = gitTreeObject{kind: "blob", id: name}
-		s.blobs[name] = committedBlob{data: []byte(`{"name":"` + name + `"}`)}
+	for dir, manifest := range map[string]string{"app": `{"name":"root"}`, "app/dist": `{"name":"p"}`, "app/unnamed": "{}", "app/broken": "{"} {
+		s.objects[dir+"/package.json"] = gitTreeObject{kind: "blob", id: dir}
+		s.blobs[dir] = committedBlob{data: []byte(manifest)}
 	}
-	s.objects["app/plain"] = gitTreeObject{kind: "tree"}
-	s.objects["app/broken/package.json"] = gitTreeObject{kind: "blob", id: "broken"}
-	s.blobs["broken"] = committedBlob{data: []byte("{")}
-	local := func(dir string) string {
-		return "# yarn lockfile v1\n\n\n\"other@file:./" + dir + "\":\n  version \"1.0.0\"\n"
-	}
-	for _, tc := range []struct {
-		manager, lock string
-		want          []string
-	}{
-		{"pnpm", "", []string{"member"}},
-		{"yarn", local("vendor/x"), []string{"member", "vendored"}},
-		// Without a readable manifest in the commit, the directory may hold any package.
-		{"yarn", local("build/x"), []string{"member", AnyPackage}},
-		{"yarn", local("broken"), []string{"member", AnyPackage}},
-		// A committed folder without a manifest, as a link: path often names, holds none.
-		{"yarn", local("plain"), []string{"member"}},
-	} {
-		got := s.localPackages(Project{Dir: "app", Ecosystem: tc.manager, Members: []string{".", "packages/a"}}, []byte(tc.lock))
-		if !slices.Equal(got, tc.want) {
-			t.Errorf("%s: %v, want %v", tc.manager, got, tc.want)
+	for dir, want := range map[string][]string{".": nil, "dist": {"p"}, "unnamed": nil, "broken": {AnyPackage}, "absent": {AnyPackage}, "../outside": {AnyPackage}} {
+		if got := s.directoryPackages("app", []string{dir}); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", dir, got, want)
 		}
 	}
 }

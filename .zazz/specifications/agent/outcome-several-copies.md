@@ -10,6 +10,10 @@ copy of the package is in the advisory's affected range any more, and gives the 
 The owner accepted this on 2026-12-23 with two conditions: only for `remediate outcome`, and only when the changed capture
 is complete and every range can be read. In every other case the association stays undecided.
 
+The rule therefore covers npm and pnpm only. A `yarn.lock` names neither the package in a local directory nor a copy
+bundled in another package, so a Yarn capture cannot be shown to be complete. The lead of the work applied the owner's
+condition this way; it is not a further decision of the owner.
+
 ## 2. Required reading
 
 - [Audit comparison](../../../docs/audit/reference/compare.md): outcomes, reasons and how a clear is decided.
@@ -18,7 +22,7 @@ is complete and every range can be read. In every other case the association sta
 
 ## 3. Rule
 
-An inconclusive row is settled only when all of these hold:
+An inconclusive row of an npm or pnpm project is settled only when all of these hold:
 
 1. Audit left it open only because the copies could not be paired: `ambiguous_lineage`, with or without
    `ambiguous_replacement`, and more than one copy on at least one side.
@@ -28,10 +32,16 @@ An inconclusive row is settled only when all of these hold:
 4. Every version of the package in the changed lock lies outside every range the baseline saved for the advisory, by the
    matcher Audit uses for a single matched copy. An advisory without a range leaves the row open, also when it lists fix
    versions; so do a range or version that cannot be read and a prerelease.
-5. The changed lock shows the release of every copy. These leave the row open: a directory of the project whose package has
-   that name, under whatever name it is linked, workspace members included; a local directory of a Yarn project whose
-   manifest is not in the commit or cannot be read, because `yarn.lock` does not name its package; a copy from a Git, file or
-   URL source that is no registry tarball; and a copy that pnpm says is bundled in another package.
+5. The changed lock shows the release of every copy. A directory of the project whose package has that name leaves the row
+   open, under whatever name it is linked or locked, workspace members included. The name comes from its committed manifest.
+6. The changed lock can be taken to name every copy. These leave every such row of the project open:
+   - npm: a package from a Git, file or URL source that is no registry tarball, because its archive may hold copies that npm
+     installs and does not lock; and a directory whose manifest is not in the commit or cannot be read.
+   - pnpm: a package with bundled dependencies, because pnpm lists only the declared ones and not what those bring along;
+     and `excludeLinksFromLockfile`. A folder that is no workspace member, or an archive from no registry, is a gap in the
+     graph (condition 2), so `outcome` refuses the capture.
+
+   npm locks every declared bundled copy with its version, so such a copy counts like any other.
 
 An association is cleared when every row that names it is settled. A missing advisory alone never clears one.
 
@@ -50,10 +60,12 @@ An association is cleared when every row that names it is settled. A missing adv
 |---|---|---|
 | 1 | Two copies before and three after, none affected: both associations cleared with the reason, state `observed_zero` | `TestOutcomeClearsSeveralCopiesWhenNoneIsAffected/none_affected` |
 | 2 | One of the three is still affected, reported or not: not cleared | The same test, `one_still_reported` and `one_in_the_range_but_not_reported` |
-| 3 | Unreadable or missing range, unreadable version, a prerelease, a copy without a proven release: undecided | The same test, `TestSeveralCopiesStayUndecided`, `TestLockVersionsNameUnreadEntries`, `TestLockVersionsUnnamedBundledPackages` and `TestLocalPackagesComeFromTheirManifests` |
+| 3 | Unreadable or missing range, unreadable version, a prerelease, a copy without a proven release: undecided | The same test, `TestSeveralCopiesStayUndecided`, `TestLockVersionsNameUnreadEntries`, `TestLockVersionsMayMissACopy` and `TestDirectoryPackagesComeFromTheirManifests` |
 | 4 | Incomplete capture or a missing scope: undecided, or the command refuses the capture | Both tests |
 | 5 | The comparison and its receipt do not change | `TestOutcomeClearsSeveralCopiesWhenNoneIsAffected`, `TestSeveralCopiesStayOutOfTheReceipt` |
-| 6 | The user guide says when the rule applies and what it leaves open | [Running a remediation](../../../docs/agent/running-a-remediation.md#report-observed-dependency-changes) |
+| 6 | A folder whose manifest has another name, or a copy bundled in another package, in npm and in pnpm: not cleared | `TestOutcomeClearsSeveralCopiesWhenNoneIsAffected`, `TestOutcomeSeveralCopiesInPNPM` |
+| 7 | Yarn: undecided as before | `TestOutcomeSeveralCopiesStayUndecidedForYarn` |
+| 8 | The user guide says when the rule applies and what it leaves open | [Running a remediation](../../../docs/agent/running-a-remediation.md#report-observed-dependency-changes) |
 
 One pull request, about 17 counted files, on `stage`.
 
@@ -63,5 +75,6 @@ One pull request, about 17 counted files, on `stage`.
 - One removed copy and one new copy under another parent: Audit cannot tell whether the copy moved, and it is not a case of
   several copies.
 - Python and PHP projects, which `outcome` does not take.
-- A copy bundled inside another package that the lockfile does not mention. `yarn.lock` never does, and pnpm names only the
-  packages a dependency declares as bundled. Audit does not see such a copy either, before or after.
+- Yarn projects, for the reason in section 1.
+- A copy inside a registry package that does not declare it as bundled. No lockfile mentions it, so neither the rule nor Audit
+  can see it, before or after. npm leaves such copies out when it packs a package.

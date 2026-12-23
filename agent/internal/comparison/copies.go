@@ -124,7 +124,7 @@ func (u *undecided) bind(pair [2]snapshot, b binding) {
 
 // SeveralCopiesCleared lists the associations that Audit left inconclusive only because a
 // package was installed several times, and whose advisory affects no version of the package
-// that the changed lock installs in that project. rows counts the inconclusive rows this
+// that the changed npm or pnpm lock installs in that project. rows counts the inconclusive rows this
 // settles. It needs a complete changed capture of the project and a readable range for every
 // version; a missing advisory alone never settles a row. The conclusion is for outcome: the
 // receipt, its holds and the signed checks keep Audit's own answer.
@@ -163,6 +163,10 @@ func (r Result) SeveralCopiesCleared(after intake.Locked) (clears []CopiesClear,
 func (u undecided) settles(row detailRow, after intake.Locked) ([]string, bool) {
 	project := projectKey(row.Project.Dir, row.Project.Ecosystem)
 	installed := after.Versions[project][row.Subject]
+	// A yarn.lock cannot show that it names every copy, so its capture never counts as complete.
+	if row.Project.Ecosystem != "npm" && row.Project.Ecosystem != "pnpm" {
+		return nil, false
+	}
 	if !u.bound || u.held[""] || u.held[project] || !unpairedCopies(row) || len(installed) == 0 ||
 		after.Unread[project][row.Subject] || after.Unread[project][intake.AnyPackage] {
 		return nil, false

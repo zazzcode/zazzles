@@ -176,8 +176,18 @@ func captureOutcomeCopy(t *testing.T, dir, repo, baseline, location, version str
 // captureOutcomeLock commits one manifest and lock and captures them with the given npm report.
 func captureOutcomeLock(t *testing.T, dir, repo, baseline, version, manifest, lock, report string) intake.Request {
 	t.Helper()
-	put(t, filepath.Join(repo, "package.json"), []byte(manifest))
-	put(t, filepath.Join(repo, "package-lock.json"), []byte(lock))
+	return captureOutcomeFiles(t, dir, repo, baseline, version, "npm", map[string]string{"package.json": manifest, "package-lock.json": lock}, report)
+}
+
+// captureOutcomeFiles commits the files and captures them with the given report of npm or pnpm.
+func captureOutcomeFiles(t *testing.T, dir, repo, baseline, version, manager string, files map[string]string, report string) intake.Request {
+	t.Helper()
+	for name, data := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(repo, name)), 0700); err != nil {
+			t.Fatal(err)
+		}
+		put(t, filepath.Join(repo, name), []byte(data))
+	}
 	git := func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command("/usr/bin/git", args...)
@@ -206,7 +216,7 @@ func captureOutcomeLock(t *testing.T, dir, repo, baseline, version, manifest, lo
 		receipts = append(receipts, map[string]string{"request_sha256": request, "response_sha256": response, "fixture_sha256": feed})
 	}
 	var context map[string]any
-	if err := json.Unmarshal(get(t, "../../audit/testdata/compare/contexts/npm.json"), &context); err != nil {
+	if err := json.Unmarshal(get(t, "../../audit/testdata/compare/contexts/"+manager+".json"), &context); err != nil {
 		t.Fatal(err)
 	}
 	context["baseline_revision"] = baseline
@@ -259,11 +269,17 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 	}
 	linked := with("node_modules/other", `{"resolved":"vendor/leaf","link":true}`)
 	linked["vendor/leaf"] = version("1.5.0")
+	renamed := with("node_modules/other", `{"resolved":"dist","link":true}`)
+	renamed["dist"] = `{"name":"other","version":"1.5.0"}`
+	bundled := with("node_modules/host", `{"version":"1.0.0","bundleDependencies":["mid"],"dependencies":{"mid":"*"}}`)
+	bundled["node_modules/host/node_modules/mid"] = `{"version":"1.0.0","inBundle":true,"dependencies":{"leaf":"*"}}`
+	bundled["node_modules/host/node_modules/leaf"] = `{"version":"1.5.0","inBundle":true}`
 	tests := []struct {
 		name            string
 		affected        string
 		after           map[string]string
 		extra           string
+		folder          string // the manifest in dist
 		reported        string
 		state           string
 		cleared, copies int
@@ -276,6 +292,11 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 		{name: "copy without a version", affected: "<2.0.0", after: with(hostB, `{"resolved":"git+https://example.invalid/leaf.git"}`), state: "inconclusive"},
 		{name: "copy from a Git host's archive", affected: "<2.0.0", after: with(hostB, `{"version":"2.1.0","resolved":"https://codeload.github.com/acme/leaf/tar.gz/0123456789012345678901234567890123456789"}`), state: "inconclusive"},
 		{name: "directory linked under another name", affected: "<2.0.0", after: linked, state: "inconclusive"},
+		{name: "directory whose manifest names the package", affected: "<2.0.0", after: renamed, folder: `{"name":"leaf","version":"1.5.0"}`, state: "inconclusive"},
+		{name: "directory whose manifest names another package", affected: "<2.0.0", after: renamed, folder: `{"name":"other"}`, state: "observed_zero", cleared: 2, copies: 2},
+		{name: "directory without a manifest", affected: "<2.0.0", after: renamed, state: "inconclusive"},
+		{name: "copy bundled in another package", affected: "<2.0.0", after: bundled, state: "inconclusive"},
+		{name: "archive from no registry", affected: "<2.0.0", after: with("node_modules/host", `{"version":"1.0.0","resolved":"file:host-1.0.0.tgz"}`), state: "inconclusive"},
 		{name: "incomplete dependency graph", affected: "<2.0.0", after: fixed, extra: `,"lost":"*"`, state: "refused"},
 	}
 	for _, tt := range tests {
@@ -299,6 +320,12 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 			manifest, lock := leafLock(true, twoBefore, "")
 			before := captureOutcomeLock(t, dir, repo, "", "before", manifest, lock, report(shared, belowV))
 			manifest, lock = leafLock(false, tt.after, tt.extra)
+			if tt.folder != "" {
+				if err := os.Mkdir(filepath.Join(repo, "dist"), 0700); err != nil {
+					t.Fatal(err)
+				}
+				put(t, filepath.Join(repo, "dist", "package.json"), []byte(tt.folder))
+			}
 			var nodes []string
 			if tt.reported != "" {
 				nodes = append(nodes, tt.reported)
@@ -334,6 +361,177 @@ func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
 			after.Bundles = after.Bundles[:1]
 			if _, err := outcome(repo, filepath.Join(dir, "before.json"), put(t, filepath.Join(dir, "one-scope.json"), after)); err == nil {
 				t.Fatal("accepted a capture without the production scope")
+			}
+		})
+	}
+}
+
+// The locks below follow what pnpm 12.23.0 writes for a folder and for a bundled copy.
+func TestOutcomeSeveralCopiesInPNPM(t *testing.T) {
+	const real = `{"name":"leaf","version":"1.5.0"}`
+	// The importer needs roots; a, b and c need the given versions of leaf. The hosts are direct
+	// at first and below w afterwards, so Audit cannot pair the old copy with one of the new.
+	files := func(roots string, leaf []string, more string) map[string]string {
+		deps, importer, packages, snapshots := []string{}, "", more, ""
+		for _, name := range strings.Fields(roots) {
+			deps = append(deps, fmt.Sprintf(`%q:"1.0.0"`, name))
+			importer += fmt.Sprintf("      %s:\n        specifier: 1.0.0\n        version: 1.0.0\n", name)
+		}
+		entry := func(key, needs string) {
+			packages += fmt.Sprintf("  %s:\n    resolution: {integrity: sha512-x}\n", key)
+			snapshots += fmt.Sprintf("  %s:\n    dependencies:\n%s", key, needs)
+		}
+		hosts := ""
+		for i, version := range leaf {
+			host := string(rune('a' + i))
+			hosts += fmt.Sprintf("      %s: 1.0.0\n", host)
+			entry(host+"@1.0.0", "      leaf: "+version+"\n")
+			if slices.Contains(leaf[:i], version) {
+				continue
+			}
+			packages += fmt.Sprintf("  leaf@%s:\n    resolution: {integrity: sha512-x}\n", version)
+			snapshots += fmt.Sprintf("  leaf@%s: {}\n", version)
+		}
+		if roots == "w" {
+			entry("w@1.0.0", hosts)
+		}
+		return map[string]string{
+			"package.json":   `{"name":"app","dependencies":{` + strings.Join(deps, ",") + `}}`,
+			"pnpm-lock.yaml": "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n" + importer + "\npackages:\n\n" + packages + "\nsnapshots:\n\n" + snapshots,
+		}
+	}
+	// other adds the root dependency other, which pnpm locks as the given version.
+	other := func(f map[string]string, specifier, version, snapshot string) {
+		f["package.json"] = strings.Replace(f["package.json"], `"w"`, fmt.Sprintf(`"other":%q,"w"`, specifier), 1)
+		lock := strings.Replace(f["pnpm-lock.yaml"], "      w:\n", fmt.Sprintf("      other:\n        specifier: %s\n        version: %s\n      w:\n", specifier, version), 1)
+		f["pnpm-lock.yaml"] = lock + snapshot
+	}
+	const host = "  h@1.0.0:\n    resolution: {integrity: sha512-x}\n"
+	bundle := func(value string) map[string]string {
+		return files("w", []string{"2.0.0", "2.1.0", "2.2.0"}, host+"    bundledDependencies:"+value+"\n")
+	}
+	plain := func() map[string]string { return files("w", []string{"2.0.0", "2.1.0", "2.2.0"}, "") }
+	folder := plain()
+	other(folder, "file:./dist", "leaf@file:dist", "  leaf@file:dist: {}\n")
+	folder["pnpm-lock.yaml"] = strings.Replace(folder["pnpm-lock.yaml"], "packages:\n\n", "packages:\n\n  leaf@file:dist:\n    resolution: {directory: dist, type: directory}\n\n", 1)
+	folder["dist/package.json"] = real
+	link := plain()
+	other(link, "link:./dist", "link:dist", "")
+	link["dist/package.json"] = real
+	member := plain()
+	other(member, "link:./packages/x", "link:packages/x", "")
+	member["packages/x/package.json"] = real
+	member["pnpm-workspace.yaml"] = "packages:\n  - packages/*\n"
+	member["pnpm-lock.yaml"] = strings.Replace(member["pnpm-lock.yaml"], "\npackages:", "\n  packages/x: {}\n\npackages:", 1)
+	for _, tt := range []struct {
+		name  string
+		after map[string]string
+		state string
+	}{
+		{"none affected", plain(), "observed_zero"},
+		{"folder whose manifest names the package", folder, "refused"},
+		{"linked folder whose manifest names the package", link, "refused"},
+		{"workspace member linked under another name", member, "inconclusive"},
+		{"copy bundled in another package", bundle("\n      - leaf"), "inconclusive"},
+		{"copy bundled for another bundled package", bundle("\n      - mid"), "inconclusive"},
+		{"every dependency bundled", bundle(" true"), "inconclusive"},
+		{"nothing bundled", bundle(" false"), "observed_zero"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo := filepath.Join(dir, "project")
+			if err := os.Mkdir(repo, 0700); err != nil {
+				t.Fatal(err)
+			}
+			frozenFixture(t, dir, repo)
+			if err := os.Rename(filepath.Join(dir, "bin", "npm"), filepath.Join(dir, "bin", "pnpm")); err != nil {
+				t.Fatal(err)
+			}
+			before := captureOutcomeFiles(t, dir, repo, "", "before", "pnpm", files("a b", []string{"1.0.0", "1.0.0"}, ""),
+				`{"advisories":{"1001":{"id":1001,"github_advisory_id":"GHSA-aaaa-aaaa-aaaa","module_name":"leaf","title":"Synthetic advisory","url":"https://github.com/advisories/GHSA-aaaa-aaaa-aaaa","severity":"high","vulnerable_versions":"<2.0.0","findings":[{"version":"1.0.0","paths":[".>a>leaf",".>b>leaf"]}]}},"metadata":{"vulnerabilities":{"high":1}}}`)
+			after := captureOutcomeFiles(t, dir, repo, before.Revision, "after", "pnpm", tt.after, `{"advisories":{},"metadata":{"vulnerabilities":{"total":0,"high":0}}}`)
+			got, err := outcome(repo, put(t, filepath.Join(dir, "before.json"), before), put(t, filepath.Join(dir, "after.json"), after))
+			if tt.state == "refused" {
+				if err == nil || !strings.Contains(err.Error(), "installed copy evidence is partial (unsupported_") {
+					t.Fatalf("an incomplete capture gave state %s, cleared %d, %v", got.State, got.Cleared, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 0
+			if tt.state == "observed_zero" {
+				want = 1
+			}
+			if got.State != tt.state || got.Original != 1 || got.Cleared != want || len(got.SeveralCopiesCleared) != want {
+				t.Fatalf("state %s, cleared %d of %d, several %+v, transitions %+v", got.State, got.Cleared, got.Original, got.SeveralCopiesCleared, got.Comparison.WholeTransitions)
+			}
+		})
+	}
+}
+
+// yarn.lock names neither the package in a local directory nor a bundled copy, so no Yarn capture
+// shows that it has every copy.
+func TestOutcomeSeveralCopiesStayUndecidedForYarn(t *testing.T) {
+	entry := func(name, version, specs, needs string) string {
+		if needs != "" {
+			needs = "  dependencies:\n" + needs
+		}
+		return fmt.Sprintf("%s:\n  version %q\n  resolved \"https://registry.yarnpkg.com/%s/-/%s-%s.tgz#0123456789012345678901234567890123456789\"\n%s\n", specs, version, name, name, version, needs)
+	}
+	osv := func(hosts string, versions ...string) []byte {
+		var packages []string
+		for _, host := range strings.Fields(hosts) {
+			packages = append(packages, fmt.Sprintf(`{"package":{"name":%q,"version":"1.0.0","ecosystem":"npm"}}`, host))
+		}
+		for _, version := range versions {
+			found := ""
+			if version[0] == '1' {
+				found = `,"groups":[{"ids":["GHSA-aaaa-aaaa-aaaa"],"aliases":["GHSA-aaaa-aaaa-aaaa"],"max_severity":"7.5"}],"vulnerabilities":[{"id":"GHSA-aaaa-aaaa-aaaa","summary":"Synthetic advisory","affected":[{"package":{"ecosystem":"npm","name":"leaf"},"ranges":[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"2.0.0"}]}]}]}]`
+			}
+			packages = append(packages, fmt.Sprintf(`{"package":{"name":"leaf","version":%q,"ecosystem":"npm"}%s}`, version, found))
+		}
+		return []byte(`{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[` + strings.Join(packages, ",") + `]}]}`)
+	}
+	for name, local := range map[string]bool{"registry copies only": false, "folder whose manifest is not in the commit": true} {
+		t.Run(name, func(t *testing.T) {
+			dir, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo := filepath.Join(dir, "project")
+			if err := os.MkdirAll(filepath.Join(repo, "dist"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			commit, capture := yarnJourneyFixture(t, dir, repo)
+			const head, w = "# yarn lockfile v1\n\n\n", "    a \"^1.0.0\"\n    b \"^1.0.0\"\n"
+			hosts := entry("a", "1.0.0", "a@^1.0.0", "    leaf \">=1.0.0\"\n") + entry("b", "1.0.0", "b@^1.0.0", "    leaf \">=1.0.1\"\n")
+			commit(map[string][]byte{
+				"package.json": []byte(`{"name":"app","private":true,"dependencies":{"w":"^1.0.0"}}`),
+				"yarn.lock":    []byte(head + hosts + entry("leaf", "1.0.1", `"leaf@>=1.0.0", "leaf@>=1.0.1"`, "") + entry("w", "1.0.0", "w@^1.0.0", w)),
+			})
+			before := capture(osv("a b w", "1.0.1"), 1)
+			extra, lock := "", head+hosts+entry("leaf", "2.0.0", `"leaf@>=1.0.0"`, "")+entry("leaf", "2.1.0", `"leaf@>=1.0.1"`, "")
+			if local {
+				extra = `,"other":"file:./dist"`
+				lock += "\"other@file:./dist\":\n  version \"1.5.0\"\n"
+			}
+			commit(map[string][]byte{
+				"package.json": []byte(`{"name":"app","private":true,"dependencies":{"a":"^1.0.0","b":"^1.0.0"` + extra + `}}`),
+				"yarn.lock":    []byte(lock), ".gitignore": []byte("dist/package.json\n"),
+				"dist/index.js": {}, "dist/package.json": []byte(`{"name":"leaf","version":"1.5.0"}`),
+			})
+			after := capture(osv("a b", "2.0.0", "2.1.0"), 0)
+			got, err := outcome(repo, put(t, filepath.Join(dir, "before.json"), before), put(t, filepath.Join(dir, "after.json"), after))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.State != "inconclusive" || got.Cleared != 0 || len(got.SeveralCopiesCleared) != 0 {
+				t.Fatalf("state %s, cleared %d of %d, several %+v", got.State, got.Cleared, got.Original, got.SeveralCopiesCleared)
 			}
 		})
 	}

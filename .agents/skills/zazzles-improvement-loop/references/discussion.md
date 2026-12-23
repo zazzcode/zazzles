@@ -96,7 +96,7 @@ Write it before you do anything else with a decision. While a condition is still
 ## Record <number>
 - **Decided:** <accepted | changed | deferred | rejected> by the owner, <date>. Reason, in the owner's words where they gave one.
 - **Agreed text or behavior:** <exact words; this is what the builder uses>
-- **Where:** <Audit, Code Scan, remediate tool, installed skill, installed standard, step 0, report>
+- **Where:** <Audit, Code Scan, remediate tool, installed skill, installed standard, report>
 - **Conditions and limits:** <when it applies, when it does not, what must stay. Mark your own reading as "lead's reading">
 - **Replaces:** <earlier text that no longer counts, or "none">
 - **Depends on, and grouped with:** <numbers, pull request>

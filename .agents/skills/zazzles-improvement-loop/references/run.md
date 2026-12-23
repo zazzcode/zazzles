@@ -4,9 +4,10 @@ Read this in phases 1 to 3. The examples are invented.
 
 ## Run brief
 
-One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. Put facts in the brief that
-all agents need; do not paste rules that the installed skill already has, because the run tests whether that skill is
-enough. Paste the gap entry format below into it.
+One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. The brief has a request as a
+team would write it, facts and limits, and nothing else. It MUST NOT name, quote or hint at a step of the installed skill,
+because the run tests whether that skill is enough. If an agent asks what to do next, answer that the installed skill
+decides. Paste the gap entry format below into the brief.
 
 Start each agent fresh, without your conversation, with the application's copy as its working directory: in a zazzles
 worktree many coding tools load `AGENTS.md` and recent commits by themselves. Give it the brief as text or as a copy in its
@@ -15,60 +16,83 @@ for its reviewer. If your tool cannot do this, say in the report what the agent 
 folder in `status.md`, and when the agent has ended, copy its notes into the loop folder.
 
 ```markdown
-# Brief: test zazzles on one application
+# Request
 
-Goal: find the gaps in zazzles. Remediate <application> once, from the start, with the installed skill, standards and
-tools, from <Audit | Code Scan | both>. Follow them as written, and log where they fail you. The gap list is the result;
-the repaired application is its evidence.
+<Remediate the Audit findings of this project. | Remediate the Code Scan findings of this project. | Remediate the Audit and
+Code Scan findings of this project.> The Zazzles remediation framework is installed in it. Follow what is installed there.
 
-## Fixed values
-- Objective: <dependency-only | `source_only` | combined>, the words of the installed skill for Audit, Code Scan or both.
-- Tools: <folder with the built `scan`; `audit` and `remediate` are installed in the application>. Framework installed.
-- Application copy: <path>. Base commit: <full commit of the installation>. Push only to: <repository>, or "do not push".
-- Code Scan: checks and scope <...>. Model judgment: <none, or the provider, model and scope that the owner allowed>.
-- Your notes: <folder outside every zazzles worktree>. Machine limits: <port range, container names, and how to take
-  turns, for example a lock folder that each agent creates before it starts an audit and removes when it has ended>.
+## Facts
+- Project: <path of the copy>, branch <name>. Push only to: <test repository>, or "do not push".
+- Tools: `audit` and `remediate` are installed in the project. `scan` is in <folder>. Scan command: `<exact command, with the
+  checks and scope>`.
+- Model judgment in Code Scan: <none, or the provider, model and scope that the owner allowed>.
+- Your notes: <folder outside the project>. Machine limits: <port range, container names, and how to take turns, for example
+  a lock folder that each agent creates before it starts an audit and removes when it has ended>.
+- Models: you run on <latest available Opus | latest available Astra>. Agents that you start run on <model>. If you are stuck,
+  you may ask <stronger model, or "none"> for help with that part. Pass the model explicitly, start each agent's description
+  with it, and ask each for its exact model.
 
-## Read
-1. The installed skill and the guides it routes you to. They win over this brief on how a step is done.
-2. Nothing else about zazzles or this application: no zazzles checkout, repository or website, no other copy, branch or
-   pull request of the application, no published report or answer key. No commit older than the base commit, and no diff
-   against one: only text and installed files changed there, so the base commit has the original code.
-
-## Work
-- Code Scan: first scan the whole unchanged application with `<exact command>`. Keep that run folder whole and unchanged,
-  and tell the lead its path. Its list of findings is your work list: account for every item to the end. After a repair
-  scan again with the same settings into a new folder.
-- When a tool gap blocks work, record it, hold the work it affects, and go on with the rest.
-- Step 0, the preparation of the project's text, is done. Start with the installed skill's step after it.
-- Keep `run-log.md`: commands, results, decisions, times. Save the output of checks that you will cite.
-- Write a gap entry in `gaps.md` when it happens, not at the end. Do not change zazzles.
-- Ask nothing that the skill or the evidence can answer. Hold only the part that needs the owner, and go on with the rest.
-- The application may be vulnerable. Bind every port to 127.0.0.1, and remove only what you started.
+## Limits
+- Use nothing else about Zazzles or this project: no Zazzles checkout, repository or website, no other copy or fork of the
+  project, no published report or solution.
+- Bind every port to 127.0.0.1, and stop and remove only what you started.
 - Print no secrets. Pull requests and commits hold no local paths, secrets, or names or text of your notes. Make no paid
-  model call beyond "Fixed values". Pull requests are drafts; merge nothing.
+  model call beyond "Facts". Pull requests are drafts; merge nothing.
+- Ask nothing that the installed rules or the evidence can answer. Hold only the part that needs the owner, and go on with
+  the rest.
 - If an attack test is refused or not allowed, stop that test. Do not reword it, split it or give it to another agent.
   Report it as not done.
+- Do not change Zazzles. When one of its tools blocks work, record it, hold the work it affects, and go on with the rest.
 
-## Agents you may start
-Only the reviewers that the installed skill requires. Pass the model <model> explicitly and start the description with it.
-Ask each for its exact model.
+## Notes
+- `run-log.md`: commands, results, decisions, times. Save the output of checks that you will cite.
+- `gaps.md`: every place where the installed skill, a standard or a tool was missing, wrong or unclear. Write the entry when
+  it happens, not at the end. <Gap entry format>
+- Keep every audit and scan run folder whole, with its path in `run-log.md`.
 
-## Return
-Write this to `report.md` and return it.
-Findings before and after, with the audit or scan they come from; for Code Scan every original work item, also held and
-unjudged ones. What is not cleared, and why. Pull request links. Tests on the base commit and on the final commit. Gaps.
-Open questions with your advice. Required follow-up for the development team. What you did not test, and each rule that
-you did not follow. What is still running. The exact model of every agent.
+## At the end
+- Write `report.md` and return it: the final report that the installed skill asks for, pull request links, the number of
+  gaps, open questions with your advice, what you did not test, each installed rule that you did not follow, what is still
+  running, and the exact model of every agent.
+- Delete your scratch files: temporary clones, builds and caches that only you used. Keep your notes and the audit and scan
+  run folders. Agents that you start do the same.
 ```
 
 **Reviewer of an application.** Start one independent agent after the work is finished. Give it the pull requests, the
 installed rules, the base commit and the audit or scan results, not the notes or the conclusions of the agent that did the
-work. The limits under "Read" in the brief hold for it too. It changes nothing. It checks:
+work. The "Limits" of the brief hold for it too, and it deletes its scratch files when it ends. It changes nothing. It checks:
 
 - the final evidence for each finding, a clean install, and the application's own tests on the base and final commits;
 - whether each new test fails on the old version;
 - whether each statement in the pull request texts is true, and which installed rules were not followed.
+
+## Skill check
+
+This is for you alone. Never put it, or a hint at it, in a brief, a prompt, a hand-over or an answer to an agent of a run.
+Do it when the agent of an application has ended, from its commits, `run-log.md`, work record and saved run folders, not from
+its report. Write one row for each application in `skill-check.md`:
+
+```markdown
+| Application | Text prepared (step 0)? | When | By whom, checked by whom | Result | Gap |
+|---|---|---|---|---|---|
+| shop-api | yes | before the first audit | a subagent that did no repair; a second one | commit <id>, 4 files, text only; one planted list stayed | 7: a comment that labels a flaw was missed |
+| blog | no | - | - | the planner opened the README with the list | 8: the skill was read after the README |
+```
+
+- **Did it happen, from the skill alone?** [Step 0](../../../../agent/assets/remediate/SKILL.md#step-0-prepare-the-projects-text)
+  prepares the project's text. Its [card](../../../../agent/assets/remediate/references/prepare-text.md) says what has to be
+  true: who does it, that it comes before the first audit or scan, what is changed and what stays.
+- **With what result?** Read the diff, and look in the start commit for text of the same kinds that was missed. "Nothing
+  found" is a result too, if it is true.
+- **The other steps.** Go through the installed `SKILL.md` in its order in the same way. Add a row or a column only for a step
+  that was skipped, came too late or went wrong.
+- **Record a gap** for each step that was skipped, late or wrong, in the application's `gaps.md`, marked "found by the lead".
+  Say what the agent read before, and why the skill did not lead it there, as far as the log shows it.
+
+**When an agent skipped step 0**, do not stop it, remind it or do the step for it. Its planners and repairers may have seen
+planted flaws. So its repairs, and findings that it noticed without a tool, are no evidence that the skill or the tools lead an
+agent to them; say so in `skill-check.md` and in each recommendation that rests on them. Gaps of the tools that you can
+repeat yourself still count. Test the application again in the next run, when the gap is closed.
 
 ## Gap entry
 
@@ -125,7 +149,7 @@ convenience. Then one entry for each number:
 
 ```markdown
 ## <number>. <What to do, in one plain sentence>
-- **Part and place:** <Audit, Code Scan, remediate tool, skill, installed standard, step 0, report>; <file>. **Priority <1-3>.**
+- **Part and place:** <Audit, Code Scan, remediate tool, skill, installed standard, report>; <file>. **Priority <1-3>.**
 - **Evidence:** <what happened, in which applications: N of M>. <"Checked by the lead" with how, or "the agent's report only">
 - **Today:** <text or behavior, with file and line at the commit of the run>
 - **Change:** <exact text or behavior>

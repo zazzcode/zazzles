@@ -25,7 +25,7 @@ Stop and wait at these points. Everything between them goes on without asking.
 |---|---|
 | Start | The scope below, confirmed once |
 | Each recommendation | One decision, before the next one is shown |
-| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the PR process stops after many passes | A decision for that item; other items go on |
+| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the fourth review pass still finds something | A decision for that item; other items go on |
 | A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
 | Merge | The owner merges. Agents never do |
 | Next run | Their word, after the merges |
@@ -36,7 +36,7 @@ settled and propose a value for the rest. Leave out what the entry phase does no
 - Always: the phases; the model of each role; whether finished pull requests are marked ready or left as drafts; that you
   create one worktree for each independent stack when it is needed.
 - For a run: the applications; one clean worktree at the recorded commit; whether it starts from Audit, Code Scan or both;
-  where agents may push; paid model calls.
+  the test repositories, which the owner creates empty and where agents may push; paid model calls.
 - For a discussion: the topics in the order you propose.
 
 ## Limits
@@ -54,8 +54,8 @@ Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](
 
 | Phase | Goes in | Who | Comes out, and where | Owner decides |
 |---|---|---|---|---|
-| 1 Prepare | Sample applications, one zazzles commit | Lead; one agent for step 0 | Clean copies, `test-bench.md`, `run-brief.md` | Scope, once |
-| 2 Run | Prepared copies, run brief | One agent per application, its reviewer; for Code Scan an evaluator | `<application>/gaps.md` and `report.md`; draft pull requests in the application's copy | Only what the skill cannot settle |
+| 1 Prepare | Sample applications, empty test repositories, one zazzles commit | Lead | Clean copies with the framework installed, `test-bench.md`, `run-brief.md` | Scope, once |
+| 2 Run | Prepared copies, run brief | One agent per application, its reviewer; for Code Scan an evaluator | `<application>/gaps.md` and `report.md`; draft pull requests in the application's copy; `skill-check.md` | Only what the skill cannot settle |
 | 3 Combine | Gap files, evidence | Lead | `recommendations.md` | - |
 | 4 Order | The list | Lead | `decisions.md`, all rows `open` | - |
 | 5 Discuss | One recommendation, its evidence, current `stage` | Lead and owner | Decision and record in `decisions.md` | Every recommendation |
@@ -103,6 +103,7 @@ one.
 | `run-brief.md`, `builder-brief.md` | The briefs | Lead |
 | `<application>/gaps.md`, `<application>/report.md` | Gaps and result of one application | Its agent |
 | `<application>/review.md`, `<application>/evaluation.md` | Independent review; missed and false Code Scan findings | Reviewer; evaluator |
+| `skill-check.md` | What each agent did from the installed skill alone. No agent of a run sees it | Lead |
 | `recommendations.md`, `decisions.md` | The numbered list; order, decision table, agreed wording | Lead |
 
 Copy the folder to another worktree of the repository before this one is removed. For a move to another session use the
@@ -116,25 +117,32 @@ Copy the folder to another worktree of the repository before this one is removed
   and package managers, and for Code Scan different weaknesses: [samples](references/zazzles.md#sample-applications). Build
   and install as [the commands](references/zazzles.md#build-install-audit-scan) show.
 - Record one zazzles commit. Every application of the run uses it, and nothing in zazzles changes for the run until it ends.
-- Give each application a clean copy in a place where the owner allows pushes, never the original project. Write its start
-  commit, before step 0 and the installation, in the [test bench record](references/next-run.md#test-bench-record).
-- **Step 0** comes before the first audit or scan. A separate agent that does no remediation prepares the project's text: it
-  removes text that calls a flaw, package or version intentional, and lists of planted flaws; it rewords absolute warnings
-  such as "never change this" to "use caution if you change this" and keeps the stated reason. It leaves warnings not to
-  deploy, rules that protect security, licences and generated files. It changes text only, in one commit, and you read the
-  diff. If the remediation skill has its own step for this, follow that text.
+- Check the [free disk space](../../../.zazz/docs/terminal-cheat-sheet.md#disk-space): at least 100 GB. Build caches and
+  scratch folders grew to about 350 GB in one run.
+- Set each application up like somebody who just cloned it. The owner creates an empty test repository for each one. Clone
+  the original source, check out the recorded start commit, push it to the test repository as its default branch, and make
+  that repository the copy's only remote. Never push to the original project. Write the start commit, before the
+  installation, in the [test bench record](references/next-run.md#test-bench-record).
 - Then install the framework and commit it separately. The agent starts from this **base commit**; note it in `status.md`.
-- Agents of a run MUST NOT see results, notes or pull requests of earlier runs, an answer key, or the history before the base
-  commit: the diff of step 0 shows the planted flaws that it removed.
+- **Change nothing else in the application**, its documents and comments included, and tell nobody in the run what you left.
+  The run shows whether the installed skill alone leads an agent to everything it asks for. A step that you do, or that a
+  brief mentions, is not tested.
+- Agents of a run MUST NOT see results, notes or pull requests of earlier runs, or a published answer key. Lists of planted
+  flaws inside the application are the installed skill's part: it says who may read them and who may not.
 
 ### 2. Run
 
-Start one agent per application with the [run brief](references/run.md#run-brief). It uses the installed `remediate` skill
-and runs the tools itself, as a team would, from Audit, Code Scan or both, and records
-[every gap](references/run.md#gap-entry) when it happens. It does not repair zazzles. You freeze and reconcile its first
+Start one agent per application with an ordinary request, such as "Remediate the Audit findings of this project", and the
+limits of the [run brief](references/run.md#run-brief). No text for an agent names a step of the installed skill. The agent
+finds the skill, runs the tools itself, as a team would, and records [every gap](references/run.md#gap-entry) when it
+happens. It runs on the [model for an application agent](references/zazzles.md#agents-and-models).
+ It does not repair zazzles. You freeze and reconcile its first
 Code Scan report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). An independent agent
 reviews the application's pull requests. Check the results against the evidence, not against the agent's report. After a
 Code Scan run a separate evaluator looks for [missed and false findings](references/run.md#code-scan-gaps).
+
+When an agent has ended, do the [skill check](references/run.md#skill-check): what did it do from the skill alone? Do not
+remind an agent of a step while it works.
 
 ### 3. Combine
 
@@ -142,7 +150,7 @@ Write one numbered list over all applications in the [recommendation format](ref
 gaps with the same cause and name every application that met it. A repair in a sample application is evidence, never the
 product: each recommendation must hold for any application. Put it
 [where the cause can be fixed for good](references/zazzles.md#where-a-fix-belongs): Audit, Code Scan, the `remediate` tool,
-the installed skill, the installed standards, step 0 or the report. Prefer one simple rule for any application to several
+the installed skill, the installed standards or the report. Prefer one simple rule for any application to several
 special cases.
 
 ### 4. Order
@@ -177,8 +185,8 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 The builder uses [pr-review](../pr-review/SKILL.md) and [pr-feedback-resolution](../pr-feedback-resolution/SKILL.md), by the
 [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series), and leaves the pull request in draft. It is
-finished before the next one is stacked on it. You are the "author's lead" of that process: you check the fixes when pass 2 or
-a later one found only pebbles, create the issues for extensions, and take rejected findings to the owner.
+finished before the next one is stacked on it. You are the "author's lead" of that process: you create the issues for
+extensions, take rejected findings to the owner, and tell the owner what is open when the fourth pass still finds something.
 
 ### 8. Finish
 

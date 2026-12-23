@@ -65,7 +65,9 @@ Load operational guides only when needed:
 - [Using gh-stack](using-gh-stack.md) and the [gh-stack skill](../../.agents/skills/gh-stack/SKILL.md) —
   optional reading when the specification assigns multiple dependent PRs to one worktree. The
   bottom PR targets `stage` and every higher PR targets its immediate parent.
-- [Worktrunk cheat sheet](wt-cheat-sheet.md) — only when using `wt` or configuring its hooks.
+- [Terminal cheat sheet](terminal-cheat-sheet.md) — commands by purpose; load only the matching section:
+  [Worktrunk](terminal-cheat-sheet.md#worktrees-with-worktrunk) when using `wt` or configuring its hooks,
+  plain Git, build and test, [disk space](terminal-cheat-sheet.md#disk-space) or pull requests.
 - [Getting started](../../docs/scan/getting-started.md#local-environment-file) &
   [decision models](../../docs/scan/decision-models.md#credentials-and-local-environment) — local
   `.env`, `direnv`, and provider configuration.

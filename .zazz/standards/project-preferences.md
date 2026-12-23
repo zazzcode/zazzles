@@ -71,9 +71,24 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
 Implementation and review are done by different agents. An independent review of real code paths found defects that
 tests and implementers missed in almost every slice
 ([working with agents](../learnings/remediation-framework/working-with-agents.md)). Every agent's model is visible
-([AGENTS.md](../../AGENTS.md#delegated-agents)). Reviews and the architecture or strategy analysis run on Fable, and Opus
-implements and fixes ([PR process](pr-process.md#review-passes-run-in-series), owner, 2026-12-17). Other model choices are
-the owner's personal configuration.
+([AGENTS.md](../../AGENTS.md#delegated-agents)).
+
+### Models for each role
+
+Owner, 2026-12-23. This is the one place for these choices. Every name means the latest available model of that family.
+Rules and briefs MUST name the family only, never a version number. A report of a run names the exact model that ran.
+
+| Vendor | Lead, plan and review | Implement and simpler tasks | Most difficult work |
+|---|---|---|---|
+| Anthropic | Latest available Opus | Latest available Opus where the work needs judgment, Sonnet for routine, fully specified work | Latest available Fable |
+| OpenAI | Latest available Astra | Latest available Sol | Latest available Astra |
+| Google Gemini | Latest available Neon | Latest available Neon, Hydrogen for simpler tasks | Latest available Carbon |
+
+- **The most difficult work** is strategy, a difficult specification, a difficult review, and a review-fix loop that does not
+  close. Fable and Carbon are reserved for it.
+- An agent that is stuck MAY call in the model of the last column for the part that does not move.
+- This table is no permission for paid calls. The models that judge findings in Code Scan are a separate choice
+  ([live model calls](../../AGENTS.md#credentials-and-live-model-calls)).
 
 ## Remediation
 

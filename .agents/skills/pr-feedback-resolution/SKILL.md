@@ -129,19 +129,18 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1, unless pass 1
-   found no `[boulder]`, `[rock]` or `[pebble]`. After pass 2 or a later pass,
-   another pass is due only when that pass had a `[boulder]` or `[rock]`; when it had only `[pebble]`, the author's lead
-   checks the fixes with the tests and the reviewer's cases and posts the result on the PR. After the
-   fifth or a later pass with a `[boulder]` or `[rock]`, do not ask for another one: tell the owner why in a few lines,
-   and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
-   needs their decision, and what an upper stacked branch must now take in.
+10. **Hand over.** Name the new head commit. Another pass is due after pass 1, and after every pass that led to a change,
+   also when it found only `[pebble]`. The review ends with a pass that finds nothing that needs a change, pass 2 at the
+   earliest. After the fourth or a later pass that found something that needs a change, do not ask for another one: the
+   author's lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or do
+   one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+   branch must now take in.
 
 ## Output
 
-The PR comments are the durable record: the fix comment, the rejection comment when there is one, and the lead's check
-result after a pebble-only pass. Each one names the finding by its original label,
-severity and location, so a reader can match it to the review without re-reading the review.
+The PR comments are the durable record: the fix comment, and the rejection comment when there is one. Each one names the
+finding by its original label, severity and location, so a reader can match it to the review without re-reading the
+review.
 
 ## Halt conditions
 

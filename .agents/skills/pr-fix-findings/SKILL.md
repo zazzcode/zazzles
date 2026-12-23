@@ -1,9 +1,9 @@
 ---
-name: pr-feedback-resolution
+name: pr-fix-findings
 description: "Resolve review feedback on a pull request: verify each finding against the code, implement the ones that hold with failing-first evidence, reject the rest with evidence and settle each rejection with the PR owner, file proposed extensions as Feature issues, then commit, push and reply on the PR; use when asked to address, implement, triage, accept or challenge PR review comments, including feedback from a pr-review pass or another agent. Use pr-review to make findings, and pr-review-fix-loop to take a draft through all passes and fixes."
 ---
 
-# PR feedback resolution
+# Fix the findings of a review
 
 ## Purpose
 

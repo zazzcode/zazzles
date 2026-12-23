@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: "Review a pull request, branch, or local diff once along two independent axes: Standards (does the code follow documented coding standards?) and Spec (does the code match what was asked for?). Use it for one review pass, a self-review of a draft, feedback on another author's PR, or a check whether a PR is approvable. It changes nothing: use pr-review-fix-loop to take a draft through all passes and fixes, and pr-feedback-resolution to resolve findings that exist."
+description: "Review a pull request, branch, or local diff once along two independent axes: Standards (does the code follow documented coding standards?) and Spec (does the code match what was asked for?). Use it for one review pass, a self-review of a draft, feedback on another author's PR, or a check whether a PR is approvable. It changes nothing: use pr-review-fix-loop to take a draft through all passes and fixes, and pr-fix-findings to resolve findings that exist."
 ---
 
 # PR Review Skill
@@ -24,7 +24,7 @@ Actor boundary:
 - `pr-builder` drafts or updates the PR title/body from the author's evidence.
 - `pr-review` inspects the code, tests, evidence, and standards alignment. It may run on the author's own draft branch
   or on someone else's submitted PR.
-- `pr-feedback-resolution` resolves the findings, and `pr-review-fix-loop` runs both until the draft is ready.
+- `pr-fix-findings` resolves the findings, and `pr-review-fix-loop` runs both until the draft is ready.
 
 This skill does not approve, merge, mark a PR ready, or replace human judgment.
 

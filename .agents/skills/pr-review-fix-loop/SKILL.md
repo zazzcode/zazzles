@@ -1,11 +1,11 @@
 ---
 name: pr-review-fix-loop
-description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-feedback-resolution to resolve one set of findings when another session leads the passes."
+description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-fix-findings to resolve one set of findings when another session leads the passes."
 ---
 
 # Review and fix a draft pull request
 
-This skill coordinates. [pr-review](../pr-review/SKILL.md) makes the findings, [pr-feedback-resolution](../pr-feedback-resolution/SKILL.md)
+This skill coordinates. [pr-review](../pr-review/SKILL.md) makes the findings, [pr-fix-findings](../pr-fix-findings/SKILL.md)
 resolves them, and the [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series) has the rules:
 how many passes, who reviews, what blocks, and when a pull request is ready. If this text and that standard differ, the
 standard wins.
@@ -64,7 +64,7 @@ in the reserved model of that table. A loop does not close when the first or sec
    such as a one-line fix, the purpose stated in the pull request is the contract.
 3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged with the reviewer's model.
 4. **Fix.** Look at the first two rows of the [table](#decide-what-comes-next) before any fix. If neither fits, the fixer uses
-   `pr-feedback-resolution`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
+   `pr-fix-findings`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
    before it writes, and stops if they moved unexpectedly. Rejected findings go to the owner, and
    extensions become issues, as that skill says.
 5. **Outcome on the pull request.** For every finding: fix or rejection, commit, evidence. A `[sand]` that stays gets its
@@ -122,7 +122,7 @@ pass leave a `[sand]` as it is.
 | The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Post on the pull request what is open and why, and your proposal: split, simplify, or fix it and do one more pass. Tell the owner the same. If nobody answers, end with your report and leave the draft as it is. When the owner has chosen, post the choice on the pull request, then follow it. Unless the choice says otherwise, another pass still reviews every change. For what the owner chose, the choice replaces the rows below and step 1 of "Ready"; the report names each condition of the PR process that is not met |
 | A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. If it changes the scope of the contract, post it as a question to the owner and wait as the first row says. Otherwise another pass follows |
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
-| A finding that a halt condition of `pr-feedback-resolution` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
+| A finding that a halt condition of `pr-fix-findings` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
 | Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
 | Fewer passes than the least number | Another pass, also when nothing was found |

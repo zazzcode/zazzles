@@ -2,9 +2,9 @@
 
 ## 1. Capability
 
-A lead can take a draft pull request from its creation to "ready for the owner" with one skill that joins the existing ones:
-`pr-review` makes findings, `pr-feedback-resolution` resolves them. The three existing pull request skills no longer
-contradict the repository's rules.
+A lead can take a draft pull request from its creation to "ready for the owner" with one skill that joins the existing
+ones: `pr-review` makes findings, `pr-fix-findings` (until 2026-12-23 `pr-feedback-resolution`) resolves them. The
+three existing pull request skills no longer contradict the repository's rules.
 
 ## 2. Requirements
 

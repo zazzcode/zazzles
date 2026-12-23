@@ -536,6 +536,7 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			}
 			declarations = loaded
 		}
+		sp.Unaudited = b.leftOutForMeasured(pr)
 		merged := facts.Graph{Nodes: map[string]facts.Node{}}
 		read := 0
 		for _, entry := range pr.Python {
@@ -544,12 +545,7 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			}
 			graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest, declarations.Workspaces,
 				declarations.PublicDefaults, p.Markers, entry.Scope)
-			for _, pin := range python.FlatEntries(entry.Source, b.Raw[entry.Snapshot.Path]) {
-				if sp.Listed == nil {
-					sp.Listed = map[string]bool{}
-				}
-				sp.Listed[pin.Name] = true
-			}
+			sp.Pins = append(sp.Pins, python.ListedPins(entry.Source, b.Raw[entry.Snapshot.Path])...)
 			for location, node := range graph.Nodes {
 				merged.Nodes[path.Join(entry.Source)+"|"+location] = node
 			}

@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -38,7 +39,7 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Text: text})
 			}
 		}
-		add("Fixes too new to install", tooNewNote(entry))
+		add("Fixes too new to install", tooNewNote(entry, b.minimumAge(i, p, entry)))
 		switch {
 		case p.Ecosystem == "python":
 			installed, _ := b.installedPackages(i, f.Scope)
@@ -61,7 +62,7 @@ func noted(rows []string) string {
 	return strings.Join(rows, "; ")
 }
 
-func quoted(s string) string { return "`" + model.CleanText(s) + "`" }
+func quoted(s string) string { return "`" + strings.ReplaceAll(model.CleanText(s), "`", "'") + "`" }
 
 // installableAt is when a release published at the given time reaches the minimum release age,
 // "" when that cannot be told.
@@ -73,8 +74,19 @@ func installableAt(published string, minutes int) string {
 	return at.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339Nano)
 }
 
-func tooNewNote(entry *facts.ProjectCandidates) string {
-	if entry.ReleaseAge == nil {
+// minimumAge is the saved minimum release age with the exclusions that shorten it for a package,
+// which the companion does not state.
+func (b bundle) minimumAge(i int, p model.Project, entry *facts.ProjectCandidates) *facts.ReleaseAgeRecord {
+	var captured facts.ProjectCandidates
+	b.attachReleaseAge(i, p, &captured)
+	if captured.ReleaseAge != nil && entry.ReleaseAge != nil && captured.ReleaseAge.Minutes == entry.ReleaseAge.Minutes {
+		return captured.ReleaseAge
+	}
+	return entry.ReleaseAge
+}
+
+func tooNewNote(entry *facts.ProjectCandidates, age *facts.ReleaseAgeRecord) string {
+	if age == nil {
 		return ""
 	}
 	var remaining []facts.RecommendationCopy
@@ -93,7 +105,7 @@ func tooNewNote(entry *facts.ProjectCandidates) string {
 				continue
 			}
 			row := quoted(step.Package+" "+step.Target) + " was published " + quoted(published)
-			if end := installableAt(published, entry.ReleaseAge.Minutes); end != "" {
+			if end := installableAt(published, age.MinutesFor(step.Package, step.Target)); end != "" {
 				row += " and can be installed from " + quoted(end)
 			}
 			rows = append(rows, row)
@@ -117,17 +129,12 @@ func (b bundle) pypiRecord(name string) (freshness.CandidatePackage, bool) {
 // servesPython reports whether a release has a wheel for a Python line, and whether that is
 // known: a release without any wheel is built from source on every Python.
 func servesPython(release freshness.CandidateRelease, line string) (serves, known bool) {
-	switch {
-	case strings.HasSuffix(release.Artifact, "none-any.whl"):
-		return true, true
-	case len(release.Wheels) > 0:
-		return model.PythonWheelServes(release.Wheels, line), true
-	}
-	return false, false
+	return model.PythonWheelServes(release.Wheels, line), len(release.Wheels) > 0
 }
 
 // wheelNote names the affected packages without a wheel for the Python line that Audit proposes,
-// at the version the plan or a next step moves it to, else at the installed one. Audit reads the PyPI records of affected packages only.
+// at the version the plan or a next step moves it to, else at the installed one. Audit reads the
+// PyPI records of affected packages only.
 func (b bundle) wheelNote(entry *facts.ProjectCandidates, installed []publisher.Installed) string {
 	if entry.Runtime == nil || len(entry.Runtime.Projections) == 0 {
 		return ""
@@ -174,9 +181,9 @@ func (b bundle) wheelNote(entry *facts.ProjectCandidates, installed []publisher.
 		}
 		row := quoted(key)
 		if first := firstWithWheel(record, version, line); first != "" {
-			row += " (first release with one: " + quoted(first) + ")"
+			row += " (first stable release with one: " + quoted(first) + ")"
 		} else if record.Complete {
-			row += " (no later release has one)"
+			row += " (no later stable release has one)"
 		}
 		rows = append(rows, row)
 	}
@@ -207,12 +214,35 @@ func firstWithWheel(record freshness.CandidatePackage, version, line string) str
 	return first
 }
 
+var pythonLineStart = regexp.MustCompile(`^(?:>=|==)([0-9.]+)`)
+
+// lowestPython is the lowest release that the project's requires-python admits: 3.8.1 for
+// ">=3.8.1,<4.0", where pythonFloor gives the line. It is "" without a readable requires-python.
+func (b bundle) lowestPython(i int) string {
+	floor := b.pythonFloor(i)
+	if strings.Count(floor, ".") != 1 {
+		return floor
+	}
+	_, admitted := model.PythonSpecifierOnLine(b.requiresPython(i), floor)
+	if start := pythonLineStart.FindStringSubmatch(admitted); start != nil {
+		return start[1]
+	}
+	return floor
+}
+
 // pythonFloorNote names the locked production packages that do not run on the lowest Python the
 // project declares. PyPI records exist for affected packages only.
 func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed []publisher.Installed) string {
-	floor := b.pythonFloor(i)
-	if floor == "" && entry.Runtime != nil && slices.Contains([]string{"floor", "exact", "line"}, entry.Runtime.CurrentBasis) {
-		floor = entry.Runtime.Current
+	floor, line := b.lowestPython(i), ""
+	if rt := entry.Runtime; floor == "" && rt != nil {
+		switch rt.CurrentBasis {
+		case "exact":
+			floor = rt.Current
+		case "line":
+			// A line is installed at its newest patch, so only a package that no release of the
+			// line satisfies stands above it.
+			floor, line = rt.Current, rt.Current
+		}
 	}
 	if !model.StablePythonVersion(floor) {
 		return ""
@@ -231,6 +261,10 @@ func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed
 		record, _ := b.pypiRecord(pkg.Name)
 		requires := record.Releases[pkg.Version].Engines["python_full_version"]
 		admits, known := model.MatchPythonSpecifier(full, requires)
+		if line != "" && known {
+			on, _ := model.PythonSpecifierOnLine(requires, line)
+			admits, known = on != model.LineNone, on != model.LineUnknown
+		}
 		if requires == "" || !known {
 			unchecked[key] = true
 			continue

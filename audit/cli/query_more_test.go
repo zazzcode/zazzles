@@ -13,6 +13,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -547,6 +548,31 @@ func TestQueryAdvisoryID(t *testing.T) {
 	r := queryRun(t, "advisories", "--bundle", out, "--id", "GHSA-zq00-0000-0001,GHSA-nope-nope-nope")
 	if r.code != 2 || r.stdout != "" || r.stderr != `{"error":"unknown_id","id":"GHSA-nope-nope-nope"}`+"\n" {
 		t.Fatalf("unknown --id: exit %d, %q, %q", r.code, r.stdout, r.stderr)
+	}
+}
+
+// TestQueryShownID: a line names the record a reader sees only when it is not the ID.
+func TestQueryShownID(t *testing.T) {
+	parallel(t)
+	out := queryTwoControllers(t)
+	retouchFindings(t, out, func(f *model.Findings) {
+		for i := range f.Projects[0].Libraries {
+			for j := range f.Projects[0].Libraries[i].Advisories {
+				if a := &f.Projects[0].Libraries[i].Advisories[j]; a.ID() == "GHSA-zq00-0000-0001" {
+					a.IDs = append(a.IDs, "GHSA-zq99-0000-0001")
+					a.URL = model.GitHubAdvisoryURL + "GHSA-zq99-0000-0001"
+				}
+			}
+		}
+	})
+	shown := map[string]any{}
+	for _, line := range jsonLines(t, queryOK(t, "advisories", "--bundle", out)) {
+		if value, present := line["shown_id"]; present {
+			shown[line["id"].(string)] = value
+		}
+	}
+	if len(shown) != 1 || shown["GHSA-zq00-0000-0001"] != "GHSA-zq99-0000-0001" {
+		t.Errorf("shown_id: %v", shown)
 	}
 }
 

@@ -77,13 +77,18 @@ func PublishedAffected(policy VersionPolicy, advisories []PackageAdvisory, versi
 	return s.classifyEntries(entries, version)
 }
 
+// minutesFor is the minimum that applies to one release: an exclusion leaves Audit's floor.
+func (p ReleaseAgePolicy) minutesFor(name, version string) int {
+	if p.excluded(name, version) {
+		return min(p.Minutes, p.FloorMinutes)
+	}
+	return p.Minutes
+}
+
 // Check applies the policy to one release by its publish time: "eligible", "ineligible" or
 // "unknown", with the reason of the last two.
 func (p ReleaseAgePolicy) Check(name, version, publishTime string) (string, string) {
-	minutes := p.Minutes
-	if p.excluded(name, version) {
-		minutes = min(minutes, p.FloorMinutes)
-	}
+	minutes := p.minutesFor(name, version)
 	if minutes <= 0 {
 		return "eligible", ""
 	}

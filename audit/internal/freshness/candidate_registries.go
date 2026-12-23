@@ -142,9 +142,7 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 		}
 		files := data.Releases[version]
 		release := pypiArtifact(files)
-		if !strings.HasSuffix(release.Artifact, "none-any.whl") {
-			release.Wheels = model.PythonWheelTags(wheelNames(files))
-		}
+		release.Wheels = model.PythonWheelTags(wheelNames(files))
 		if release.Ineligible == "" && release.EligibilityUnknown == "" && release.Artifact != "" && release.DependencyReason == "" {
 			switch {
 			case c.limits.lookups == 0:

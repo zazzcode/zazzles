@@ -244,7 +244,7 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 		if published, ok := strings.CutPrefix(step.Reason, "release_too_new:"); ok {
 			text := at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published
 			if age != nil {
-				if end := installableAt(published, age.Minutes); end != "" {
+				if end := installableAt(published, age.MinutesFor(step.Package, step.Target)); end != "" {
 					text += "; can be installed from " + end
 				}
 			}

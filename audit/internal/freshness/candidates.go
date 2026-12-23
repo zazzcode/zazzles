@@ -69,7 +69,7 @@ type CandidateRelease struct {
 	Requirements *[]string `json:"requirements,omitempty"`
 	Artifact     string    `json:"artifact,omitempty"`
 	// Wheels lists the Python and ABI tags of a PyPI release's wheels, such as cp311-cp311 or
-	// cp39-abi3. It is empty when Artifact is a wheel for every Python 3, and without any wheel.
+	// cp39-abi3. It is py3-none alone when one wheel serves every Python 3, and empty without a wheel.
 	Wheels               []string          `json:"wheels,omitempty"`
 	Ineligible           string            `json:"ineligible,omitempty"`
 	EligibilityUnknown   string            `json:"eligibility_unknown,omitempty"`

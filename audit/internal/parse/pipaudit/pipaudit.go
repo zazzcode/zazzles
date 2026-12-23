@@ -21,21 +21,25 @@ type dependency struct {
 	} `json:"vulns"`
 }
 
-// Listed names every package the report says was audited.
-func Listed(raw []byte) map[string]bool {
+// Reported returns whether the report names a package release, audited or skipped with a reason
+// of its own. ok is false when the report cannot be read.
+func Reported(raw []byte) (named func(name, version string) bool, ok bool) {
 	var report struct {
 		Dependencies []dependency `json:"dependencies"`
 	}
+	if json.Unmarshal(raw, &report) != nil || report.Dependencies == nil {
+		return nil, false
+	}
 	names := map[string]bool{}
-	if json.Unmarshal(raw, &report) != nil {
-		return names
-	}
 	for _, d := range report.Dependencies {
+		// A skipped package has no version.
+		key := model.PythonPackage(d.Name)
 		if d.Skip == "" {
-			names[model.PythonPackage(d.Name)] = true
+			key += " " + model.PythonVersionKey(d.Version)
 		}
+		names[key] = true
 	}
-	return names
+	return func(name, version string) bool { return names[name] || names[name+" "+model.PythonVersionKey(version)] }, true
 }
 
 // Read returns valid records even when another dependency could not be audited.

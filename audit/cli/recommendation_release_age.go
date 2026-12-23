@@ -334,7 +334,7 @@ func (b bundle) attachReleaseAge(index int, project model.Project, candidates *f
 		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
 	}
 	if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
-		candidates.ReleaseAge = &facts.ReleaseAgeRecord{Minutes: age.Minutes, Source: age.Source}
+		candidates.ReleaseAge = &facts.ReleaseAgeRecord{Minutes: age.Minutes, Source: age.Source, FloorMinutes: age.Floor, Exclude: age.Exclude}
 	}
 }
 

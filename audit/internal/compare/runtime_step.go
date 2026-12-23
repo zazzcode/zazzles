@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // CompareChain computes the whole stack of a chain. first is the computed comparison from the
@@ -62,8 +63,9 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 }
 
 // sameMarkerResult reports whether only the measured Python changed: the audit tool ran on the same
-// interpreter, and the package is installed on both sides. Then the package's own version
-// decides, as on one runtime.
+// interpreter, and each state installs the package on both Pythons. Then the package's own version
+// decides, as on one runtime. A state that pins one version per Python fails this: there the
+// other Python alone picks the other version.
 func (b *builder) sameMarkerResult(g group) bool {
 	if b.pp.Ecosystem != "python" {
 		return false
@@ -72,24 +74,26 @@ func (b *builder) sameMarkerResult(g group) bool {
 	if json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) != nil || json.Unmarshal([]byte(b.pp.After.p.Runtime), &after) != nil {
 		return false
 	}
-	before.Measured, after.Measured = "", ""
-	return before == after && model.IsPythonVersion(before.Version) &&
-		installs(b.pp.Before.p, g.before[0]) && installs(b.pp.After.p, g.after[0])
+	tool, same := before, after
+	tool.Measured, same.Measured = "", ""
+	return tool == same && model.IsPythonVersion(tool.Version) &&
+		installedOnBoth(b.pp.Before.p, g.before[0], &before, &after) && installedOnBoth(b.pp.After.p, g.after[0], &before, &after)
 }
 
-// installs reports whether the project's graph holds the unit's package release and no marker
-// leaves it out.
-func installs(p *Project, u *unit) bool {
+// installedOnBoth reports whether the project pins the unit's release and every pin of the package
+// has the same known marker result on both Pythons.
+func installedOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bool {
 	found := false
-	if p.Graph != nil {
-		for _, n := range p.Graph.Nodes {
-			if n.Name == u.name && n.Version == u.version {
-				if n.ExcludedBy != "" {
-					return false
-				}
-				found = true
-			}
+	for _, pin := range p.Pins {
+		if pin.Name != u.name {
+			continue
 		}
+		was, wasKnown := python.MarkerActive(pin.Marker, before)
+		is, isKnown := python.MarkerActive(pin.Marker, after)
+		if !wasKnown || !isKnown || was != is {
+			return false
+		}
+		found = found || is && pin.Version == u.version
 	}
 	return found
 }
@@ -98,7 +102,7 @@ func installs(p *Project, u *unit) bool {
 // there, so that the other runtime's markers can have left it out.
 func (b *builder) droppedByMarker(g group) bool {
 	return b.pp.Ecosystem == "python" && len(g.before) > 0 && b.pp.Before.p.Runtime != b.pp.After.p.Runtime &&
-		b.pp.After.p.Listed[g.before[0].name]
+		slices.ContainsFunc(b.pp.After.p.Pins, func(pin python.FlatEntry) bool { return pin.Name == g.before[0].name })
 }
 
 // runtimeOnlyStep returns "" when the first step changed the project's runtime and nothing else

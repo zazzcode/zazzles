@@ -331,7 +331,7 @@ func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outco
 		return outcome{result: OutcomeRemaining, basis: g.basis, precision: prec}
 	case !b.comparable:
 		return g.inconclusive()
-	case a.unknown:
+	case a.unknown, slices.Contains(b.pp.After.p.Unaudited, a.name+" "+a.version):
 		return g.inconclusive(ReasonAfterUnitUnknown)
 	case a.version == before.version:
 		return g.inconclusive(ReasonFeedOmissionSameVersion)

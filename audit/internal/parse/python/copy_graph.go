@@ -352,6 +352,17 @@ func FlatEntries(input string, data []byte) []FlatEntry {
 	return readGraph(input, data, nil, nil, false, nil, nil, "", true).Flat
 }
 
+// ListedPins lists every pin of a flat input: FlatEntries and those the graph leaves out for the
+// way they are written, such as "django == 5.2".
+func ListedPins(input string, data []byte) []FlatEntry {
+	switch input {
+	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
+		return nil
+	}
+	graph := readGraph(input, data, nil, nil, false, nil, nil, "", true)
+	return append(graph.Flat, graph.Unlisted...)
+}
+
 func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras, public bool) {
 	if !g.projection {
 		return

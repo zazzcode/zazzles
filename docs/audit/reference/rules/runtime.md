@@ -29,7 +29,8 @@ rows and the [runtime lifecycle](lifecycle.md#runtime-lifecycle) do read that st
 ## Packages above the floor
 
 `digest.md` and the report warn when locked production packages do not support the lowest Node or Python that
-the project declares. For Python, that is the lower bound of `requires-python`, else the bound version.
+the project declares. For Python, that is the lower bound of `requires-python`, else the exact bound version. A
+bound line, such as `3.9` in `.python-version`, counts with its newest patch.
 Example: "Node floor, `.` (npm): the project declares Node `18.0.0`, but locked production packages do not
 support it: `undici 7.1.0` needs `>=20.18.1`".
 
@@ -147,10 +148,12 @@ A wheel is a ready-built package file. A package with native code has one per Py
 builds the package from source, which needs a compiler and can fail.
 
 When Audit proposes a newer Python, `digest.md` and the report name each affected package that has no wheel for
-that Python, at the version that the plan or a next step moves it to. They also name the first later release
-that has one. Example: "no wheel for Python 3.15: `gevent 22.10.2` (first release with one: `26.9.0`)".
+that Python, at the version that the plan or a next step moves it to. They also name the first later stable
+release that has one. Example: "no wheel for Python 3.15: `gevent 22.10.2` (first stable release with one:
+`26.9.0`)".
 
-- A wheel for every Python 3 counts. So does one with the stable ABI (`abi3`) of the same or an earlier Python.
+- A wheel for every Python 3 counts. So does one with the stable ABI (`abi3`) of the same or an earlier Python,
+  and one without native code for an earlier Python, such as `py311-none`.
 - Audit reads the file list of affected packages only. The warning counts the packages it could not check.
 - A release without any wheel counts as not known: it is built from source on every Python.
 - Audit does not check the operating system or processor. A wheel for Windows alone counts as a wheel.

@@ -40,9 +40,10 @@ func PythonWheelTags(files []string) []string {
 	return slices.Compact(tags)
 }
 
-// PythonWheelServes reports whether one of the tags serves a Python 3 line such as 3.15: a wheel
-// for every Python 3, one for this line, or one with the stable ABI (abi3) of this line or an
-// earlier one. A wheel for the free-threaded build (cp315t) does not count.
+// PythonWheelServes reports whether pip takes a wheel with one of the tags on a Python 3 line such
+// as 3.15: one for every Python 3, one for this line, or one without an ABI (py310-none) or with
+// the stable ABI (cp310-abi3) of this line or an earlier one. A wheel for the free-threaded build
+// (cp315t) does not count.
 func PythonWheelServes(tags []string, line string) bool {
 	minor, ok := strings.CutPrefix(line, "3.")
 	wanted, err := strconv.Atoi(minor)
@@ -52,14 +53,13 @@ func PythonWheelServes(tags []string, line string) bool {
 	return slices.ContainsFunc(tags, func(tag string) bool {
 		python, abi, _ := strings.Cut(tag, "-")
 		if python == "py3" {
-			return abi == "none" || abi == "abi3"
+			return abi == "none"
 		}
-		from, cpython := strings.CutPrefix(python, "cp3")
-		if !cpython {
-			if from, ok = strings.CutPrefix(python, "py3"); !ok || abi != "none" {
-				return false
-			}
+		if from, ok := strings.CutPrefix(python, "py3"); ok {
+			have, err := strconv.Atoi(from)
+			return err == nil && abi == "none" && have <= wanted
 		}
+		from, _ := strings.CutPrefix(python, "cp3")
 		have, err := strconv.Atoi(from)
 		if err != nil {
 			return false

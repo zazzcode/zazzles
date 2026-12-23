@@ -140,27 +140,48 @@ func (b *bundle) withMeasuredPython(dir string, markers *model.PythonMarkers) *m
 	return &bound
 }
 
-// leftOutForMeasured lists the packages that the measured Python installs and that pip-audit,
-// which reads the markers for its own interpreter, left out.
+// leftOutForMeasured lists the packages that the measured Python installs and that pip-audit left
+// out, because their marker is not known to hold on its own Python. A package whose marker cannot
+// be read for the measured Python is not listed.
 func (b bundle) leftOutForMeasured(p projectRun) []string {
 	markers := p.Project.Markers
 	if markers == nil || markers.Measured == "" {
 		return nil
 	}
+	own := *markers
+	own.Measured = ""
 	var out []string
 	for _, entry := range p.Python {
-		if entry.Pass == nil || entry.Snapshot == nil {
+		if entry.Pass == nil || entry.Pass.Reason != "" || entry.Snapshot == nil {
 			continue
 		}
-		audited := pipaudit.Listed(b.Raw[entry.Pass.Input.Path])
-		for _, pin := range python.FlatEntries(entry.Source, b.Raw[entry.Snapshot.Path]) {
-			if active, known := python.MarkerActive(pin.Marker, markers); (active || !known) && !audited[pin.Name] {
+		reported, ok := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
+		if !ok {
+			continue
+		}
+		for _, pin := range python.ListedPins(entry.Source, b.Raw[entry.Snapshot.Path]) {
+			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || reported(pin.Name, pin.Version) {
+				continue
+			}
+			if active, known := python.MarkerActive(pin.Marker, &own); !active || !known {
 				out = append(out, pin.Name+" "+pin.Version)
 			}
 		}
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
+}
+
+// maxLeftOut bounds the packages the limit names; the rest is counted.
+const maxLeftOut = 10
+
+func leftOutText(markers *model.PythonMarkers, names []string) string {
+	text := fmt.Sprintf("pip-audit ran on Python %s and left out packages that the measured Python %s installs. They were not audited: %s",
+		markers.Version, markers.Measured, strings.Join(names[:min(len(names), maxLeftOut)], ", "))
+	if rest := len(names) - maxLeftOut; rest > 0 {
+		text += fmt.Sprintf("; and %d more", rest)
+	}
+	return text
 }
 
 func (b *bundle) ingestPython(project int, target string, bindings, versions map[string]string) {
@@ -240,8 +261,7 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 		limits = append(limits, model.UnauditedLinesText(skipped))
 	}
 	if names := b.leftOutForMeasured(p); len(names) != 0 {
-		limits = append(limits, fmt.Sprintf("pip-audit ran on Python %s and left out packages that the measured Python %s installs. They were not audited: %s",
-			p.Project.Markers.Version, p.Project.Markers.Measured, model.CleanText(strings.Join(names, ", "))))
+		limits = append(limits, leftOutText(p.Project.Markers, names))
 	}
 	var err error
 	if len(reasons) != 0 {

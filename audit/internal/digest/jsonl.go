@@ -46,7 +46,7 @@ func Decode(data []byte) ([]Record, error) {
 	}
 	var records []Record
 	scanner := bufio.NewScanner(bytes.NewReader(data))
-	scanner.Buffer(make([]byte, 0, 64*1024), schema.MemberRecordLimit+1)
+	scanner.Buffer(make([]byte, 0, 64*1024), schema.MemberRecordLimit+schema.SupportRecordLimit+1)
 	for n := 1; scanner.Scan(); n++ {
 		line := scanner.Bytes()
 		if schema.DependencyRecordOverCap(line) {

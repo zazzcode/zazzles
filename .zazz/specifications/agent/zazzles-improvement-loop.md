@@ -3,8 +3,8 @@
 ## 1. Capability
 
 Any new session can run the process that improves zazzles itself, the Remediation Framework, Dependency Audit and Code Scan,
-without the owner explaining it again. Five or six sample applications go through the remediation process as a test bench.
-The gaps become one list of recommendations, the owner decides on each in a discussion, sub-agents build the accepted ones
+without the owner explaining it again. The sample applications that the owner confirmed go through the
+remediation process as a test bench. The gaps become one list of recommendations, the owner decides on each in a discussion, sub-agents build the accepted ones
 as pull requests in zazzles, and a new run compares. The owner asked for this skill on 2026-12-23, after the process had
 been done once by instruction in chat.
 
@@ -69,7 +69,8 @@ been done once by instruction in chat.
 ## 5. Decisions
 
 - **Models.** [Models for each role](../../standards/project-preferences.md#models-for-each-role) owns the choice. An
-  application agent runs on the latest available Opus or Astra and may call in a stronger model when it is stuck.
+  application agent runs on the latest available Opus or Astra and may call in a stronger model when it is stuck, if the
+  confirmed scope includes it.
 - **Who prepares the text.** At first the lead's own agent did it before the run. The installed skill has this step now, so a
   run that does it beforehand cannot show whether the skill leads an agent to it.
 - **Marking ready.** The lead marks a finished pull request ready when the scope that the owner confirmed at the start says

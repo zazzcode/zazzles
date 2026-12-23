@@ -118,6 +118,10 @@
       "description": "The runtime schedule snapshot the runtime baselines and the runtime lifecycle were evaluated on, held inline; written when a baseline was evaluated or a project was recognized. Replay reads it, never the schedule built into the binary.",
       "$ref": "#/$defs/RuntimeSchedules"
     },
+    "support_dates": {
+      "description": "The support date snapshot of libraries and frameworks, held inline. Replay reads it, never the one built into the binary. Absent in a bundle of an earlier build, which has no support fields.",
+      "$ref": "#/$defs/SupportDates"
+    },
     "runtime_lifecycle": {
       "description": "The runtime declarations of every recognized project, held inline, as zazzles.audit.runtime-lifecycle.v1.schema.json describes them; absent without a recognized project.",
       "type": "object"
@@ -195,6 +199,38 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "SupportDates": {
+      "description": "An inline support date snapshot, its identity and the time it was read for.",
+      "type": "object",
+      "properties": {
+        "assessed_at": {
+          "description": "Time for which every support status is computed (RFC 3339, UTC); a replay keeps it.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the snapshot as compact JSON without HTML escaping.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snapshot": {
+          "description": "The snapshot, as zazzles.audit.support-dates.v1.schema.json describes it.",
+          "type": "object"
+        },
+        "public_defaults": {
+          "description": "Directories of the Python projects whose pip, uv and PDM settings and pyproject.toml lead only to the public index.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "assessed_at",
+        "sha256",
+        "snapshot"
+      ],
+      "additionalProperties": false
+    },
     "RuntimeSchedules": {
       "description": "An inline runtime schedule snapshot and its identity.",
       "type": "object",
@@ -1345,6 +1381,13 @@
         "output": {
           "description": "The output of this python input.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2076,6 +2119,13 @@
         "diagnostics": {
           "description": "The diagnostics of this python run.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2305,6 +2355,53 @@
       "required": [
         "manifest",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "UnauditedLine": {
+      "description": "UnauditedLine is one line of a requirements file that Audit did not check.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Project-relative requirements file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line's number in that file; its first line when it continues.",
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Why the line cannot be checked.",
+          "type": "string",
+          "enum": [
+            "vcs",
+            "url",
+            "path",
+            "unpinned",
+            "constraint",
+            "include",
+            "unsupported"
+          ]
+        },
+        "package": {
+          "description": "The declared package name or, without one, the name of its repository on a public code host.",
+          "type": "string"
+        },
+        "host": {
+          "description": "The public code host the package is installed from.",
+          "type": "string",
+          "enum": [
+            "bitbucket.org",
+            "codeberg.org",
+            "github.com",
+            "gitlab.com"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "kind"
       ],
       "additionalProperties": false
     }

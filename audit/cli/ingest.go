@@ -195,6 +195,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
+	b.captureSupportDates(target, env, now)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
@@ -464,6 +465,9 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 		}
 	}
 	if err := b.loadRuntimeSchedules(b.companionEvidence); err != nil {
+		return bundle{}, err
+	}
+	if err := b.restoreSupportDates(); err != nil {
 		return bundle{}, err
 	}
 	if input := b.Manifest.PlatformEvidence; input != nil {

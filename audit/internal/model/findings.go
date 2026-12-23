@@ -61,6 +61,9 @@ type Project struct {
 	// ReleaseAgePolicy is an npm, pnpm or Yarn project's captured release-age policy; nil when the
 	// declaration was not captured.
 	ReleaseAgePolicy *ReleaseAgePolicy `json:"release_age_policy,omitempty"`
+	// Support says until when the direct dependencies get security fixes; nil when the bundle did
+	// not record it, which does not mean that they are supported.
+	Support *ProjectSupport `json:"support,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`
@@ -102,6 +105,8 @@ type PythonInput struct {
 	Reason   string `json:"reason,omitempty"`
 	Snapshot *Input `json:"snapshot,omitempty"`
 	Output   *Input `json:"output,omitempty"`
+	// NotAudited lists the requirement lines Audit could not check.
+	NotAudited []UnauditedLine `json:"not_audited,omitempty"`
 }
 
 // Counts holds distinct advisories by severity and the number of library records.

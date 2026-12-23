@@ -61,7 +61,7 @@ shape through the real path:
    gone, no other version of the package moves, no requirement of an untouched package resolves to another
    version, no package script runs, and a frozen install accepts the result.
 
-It has 123 fixed shapes, among them the cases of the five reviews of 507 and of the three reviews of this slice,
+It has 122 fixed shapes, among them the cases of the five reviews of 507 and of the three reviews of this slice,
 and a generator of random shapes (`ZAZZLES_PNPM_CHECK_RANDOM`, a seed and a count).
 `ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try. Each fixed shape states the rows it expects;
 today every one is a row without a command.
@@ -89,12 +89,15 @@ The narrow rule also printed nothing for the repository's own Next.js sample.
 ### What this slice changes
 
 - **No pnpm command on any version.** pnpm 12 had `pnpm add` and `pnpm remove` for every row on `stage`. The
-  check shows them wrong in the same shapes, on pnpm 12 for example for a peer-only declaration, an `npm:`
+  check shows them wrong in about half of its shapes, largely the same ones as on pnpm 11, on pnpm 12 for
+  example for a peer-only declaration, an `npm:`
   alias, another locked copy of the name whose range admits the target, and a copy that a member has only as
   an automatically installed peer. They are withdrawn. The two templates stay in the code, unconfirmed, with
   scripts off.
 - **A pnpm row names every manifest that declares its copy** in `action.edits`, because pnpm keeps the copy of
-  a manifest that is not edited.
+  a manifest that is not edited, also when its range admits the target. The list is cut at 20, and
+  `edits_more` counts the rest, so that a large workspace keeps its digest. A bundle that an earlier build
+  saved keeps its pnpm 12 commands until its plan is made again with `audit ingest --raw`.
 - **An `npm:` alias gets no install command on npm either**: the install would replace the alias by the
   unrelated package of that name.
 - **The check and its registry stub**, which moves to `audit/internal/registrystub` and gains the bulk advisory
@@ -114,6 +117,9 @@ The narrow rule also printed nothing for the repository's own Next.js sample.
 
 1. The check passes with real pnpm 11.25.0 and 12.23.0 for every fixed shape: no row has a command, and every
    row gives a reason.
-2. Every pnpm row on every version has `template_unverified` or `opaque_declaration`.
-3. A row whose copy several manifests declare lists them in `action.edits`.
+2. No pnpm row on any version has a command. A row whose class has a command on other package managers
+   gives `template_unverified`, `opaque_declaration` or `template_not_implemented`.
+3. A row whose copy several manifests declare lists them in `action.edits`, also those whose range admits the
+   target; a unit test holds that and the cut at 20 with `edits_more`, and the check compares the list with
+   the lockfile.
 4. The sample report of the Next.js application does not change: its pnpm rows had no command.

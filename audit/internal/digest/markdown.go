@@ -597,7 +597,11 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 		parts = append(parts, "No command ("+span(a.CommandReason)+").")
 	}
 	if a != nil && len(whole) == 0 && len(a.Edits) > 0 {
-		parts = append(parts, "Also edit "+strings.Join(spans(a.Edits), ", ")+".")
+		more := ""
+		if a.EditsMore > 0 {
+			more = " and " + strconv.Itoa(a.EditsMore) + " more"
+		}
+		parts = append(parts, "Also edit "+strings.Join(spans(a.Edits), ", ")+more+".")
 	}
 	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 {
 		var names []string

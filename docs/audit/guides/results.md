@@ -194,13 +194,17 @@ Audit prints commands only for templates confirmed by a manual integration check
 A pnpm row has no command on any version. `pnpm add` and `pnpm remove` also bring the whole
 project in line with its files and resolve peers again, so Audit cannot show that a command
 changes only what its row names; the [planning rules](../reference/rules/planning.md#pnpm-commands)
-say what was tried. Until 2026-12-23 pnpm 12 rows had commands; they were wrong in the same
-cases. Edit each manifest the row names and follow the steps of the pnpm card.
+say what was tried. Edit each manifest the row names and follow the steps of the pnpm card.
+
+Until 2026-12-23 pnpm 12 rows had commands, and they were wrong in many of the same cases. A
+bundle saved before that still holds them, and `audit report` shows a saved bundle as it is. Do
+not run a pnpm command from such a bundle: make its plan again with `audit ingest --raw`.
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)
 before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
-other declarations the same action changes; edit each of them too.
+other declarations the same action changes; edit each of them too. It holds up to 20 of them, and
+`action.edits_more` counts the rest; each has its own record that names the row.
 
 | Reason | What to do |
 |---|---|

@@ -469,3 +469,73 @@ func TestOwnActionEditsMerge(t *testing.T) {
 		}
 	}
 }
+
+// pnpmMembersFixture is a pnpm workspace in which one member pins zz-a at 1.0.0 and the other
+// members declare ^1.0.0, a range that admits the target 1.0.1. The plan edits only the pin.
+func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
+	f := newFixture(t)
+	f.project.Ecosystem, f.copies.Ecosystem, f.cand.Ecosystem = ecosystem, ecosystem, ecosystem
+	f.project.Tool = model.Tool{Name: ecosystem, Version: "12.23.0"}
+	location := loc("zz-a")
+	f.project.Workspaces = []string{"."}
+	c := f.affected(location, "zz-a", "1.0.0", "prod", "high")
+	for i := range members {
+		dir := fmt.Sprintf("packages/member-number-%04d", i)
+		declared := "^1.0.0"
+		if i == 0 {
+			declared = "1.0.0"
+		}
+		f.project.Workspaces = append(f.project.Workspaces, dir)
+		f.declareIn(dir+"/package.json", "zz-a", declared, "prod", "1.0.0", location)
+		e := f.declared[dir+"/package.json|zz-a|prod"]
+		c = &f.copies.Copies[len(f.copies.Copies)-1]
+		c.Paths = append(c.Paths, facts.Route{Manifest: e.Manifest, Name: e.Name, Range: e.Range, Kind: e.Kind, Scope: "prod", Locations: []string{location}})
+		c.Members = append(c.Members, facts.MemberReach{Dir: dir, Scope: "prod"})
+	}
+	pin := f.declared["packages/member-number-0000/package.json|zz-a|prod"]
+	f.recs = append(f.recs, facts.Recommendation{ID: "rec-pin", Controller: pin, Status: "candidate-found", Coverage: "complete", Eligibility: "eligible"})
+	f.action("direct-upgrade", "zz-a", location, "1.0.0", "1.0.1", "patch", "rec-pin")
+	f.plan.Actions[len(f.plan.Actions)-1].ManifestEdits = []facts.Edge{pin}
+	f.plan.Actions[len(f.plan.Actions)-1].Selectors = []facts.Edge{pin}
+	f.cover(location)
+	in := f.input()
+	in.Findings.Ecosystems = []string{ecosystem}
+	in.Findings.Remediation.Projects[0].Ecosystem = ecosystem
+	return in
+}
+
+// pnpm keeps the locked copy of a manifest that is not edited, also when its range admits the
+// target. So in a pnpm project the row lists every other manifest that declares the copy, and in
+// an npm project only those the plan edits. The list is cut at 20 and the rest counted, so a
+// workspace of a hundred members still gets its digest.
+func TestPNPMRowEditsEveryDeclaringManifest(t *testing.T) {
+	const owner = "dep:packages/member-number-0000/package.json:zz-a"
+	edits := func(ecosystem string, members int) (*Action, Result) {
+		res := built(t, pnpmMembersFixture(t, ecosystem, members))
+		rec := byID(res.Records)[owner]
+		if rec.Action == nil || rec.Action.Target != "1.0.1" {
+			t.Fatalf("%s, %d members: no bump on the pinning member: %+v", ecosystem, members, rec.Action)
+		}
+		return rec.Action, res
+	}
+	if a, _ := edits("pnpm", 3); !slices.Equal(a.Edits, []string{"dep:packages/member-number-0001/package.json:zz-a", "dep:packages/member-number-0002/package.json:zz-a"}) ||
+		a.EditsMore != 0 || len(a.Commands) != 0 || a.CommandReason != commandUnverified {
+		t.Errorf("pnpm: edits %v more %d commands %v %q", a.Edits, a.EditsMore, a.Commands, a.CommandReason)
+	}
+	if a, _ := edits("npm", 3); len(a.Edits) != 0 {
+		t.Errorf("npm: edits %v, want none: the other ranges admit the target", a.Edits)
+	}
+	a, res := edits("pnpm", 100)
+	if len(a.Edits) != capEdits || a.EditsMore != 99-capEdits {
+		t.Errorf("100 members: %d edits and %d more, want %d and %d", len(a.Edits), a.EditsMore, capEdits, 99-capEdits)
+	}
+	// Each declaration that is not listed has its own record, which names the row.
+	for _, rec := range res.Records {
+		if rec.Kind == KindDependency && rec.ID != owner && (rec.Clears == nil || rec.Clears.Via != owner) {
+			t.Fatalf("%s does not name the row that edits it: %+v", rec.ID, rec.Clears)
+		}
+	}
+	if markdown, _ := Render(res.Header, res.Records); !strings.Contains(string(markdown), "and 79 more") {
+		t.Error("digest.md does not count the declarations it leaves out")
+	}
+}

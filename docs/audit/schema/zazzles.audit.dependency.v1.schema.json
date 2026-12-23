@@ -338,7 +338,7 @@
           "type": "boolean"
         },
         "commands": {
-          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm and pnpm commands are confirmed per major version; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
+          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm commands are confirmed per major version, and no pnpm command is confirmed; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
           "type": "array",
           "items": {
             "type": "string"
@@ -384,6 +384,11 @@
           "items": {
             "type": "string"
           }
+        },
+        "edits_more": {
+          "description": "Declarations cut from the end of edits: more than 20, or so that the record fits 4,096 bytes. Each of them has its own dependency record, whose clears.via names this row. Omitted when 0.",
+          "type": "integer",
+          "minimum": 0
         },
         "recommendation": {
           "description": "ID of the recommendation in remediation.json the action came from.",

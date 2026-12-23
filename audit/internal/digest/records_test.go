@@ -361,8 +361,7 @@ func TestDigestCommands(t *testing.T) {
 	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: npm 12 templates and the pnpm 12 install template are confirmed;
-	// pnpm 12 refresh and override are not.
+	// The recorded table: the npm 12 templates are confirmed, and no pnpm template is.
 	pnpmRecorded := cc("pnpm", "12.23.0", false, confirmed)
 	if _, reason := pnpmRecorded.refreshCommand([]string{"zz-a"}); reason != commandUnverified {
 		t.Errorf("pnpm refresh reason %q", reason)

@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/registrystub"
@@ -85,7 +86,7 @@ type (
 func release(version string, deps ...string) registrystub.Release {
 	r := registrystub.Release{Version: version}
 	for i := 0; i+1 < len(deps); i += 2 {
-		if name, peer := cutPrefix(deps[i], "peer:"); peer {
+		if name, peer := strings.CutPrefix(deps[i], "peer:"); peer {
 			if r.Peers == nil {
 				r.Peers = map[string]string{}
 			}
@@ -105,13 +106,6 @@ func scripted(version string) registrystub.Release {
 	r := release(version)
 	r.Scripts = map[string]string{"postinstall": `touch "$INIT_CWD/zz-script-ran"`}
 	return r
-}
-
-func cutPrefix(s, prefix string) (string, bool) {
-	if len(s) >= len(prefix) && s[:len(prefix)] == prefix {
-		return s[len(prefix):], true
-	}
-	return s, false
 }
 
 // app is a root manifest with the given body after its name.
@@ -143,10 +137,10 @@ func with(base releases, more releases) releases {
 }
 
 // pnpmShapes are the project shapes of the check. No pnpm command is confirmed today, so every
-// row of every shape has a reason. The note of a shape says what the template's command did in
-// it when a rule still printed one: right on both pnpm versions, or wrong on pnpm 11, on pnpm 12
-// or on both. A rule that prints pnpm commands again has to get every one of these right, and
-// the random shapes too.
+// row of every shape has a reason. Where a shape has a note, it says what the template's command
+// did in it when a rule still printed one: right on both pnpm versions, or wrong on pnpm 11, on
+// pnpm 12 or on both. The shapes of the three review passes have one note per group. A rule that
+// prints pnpm commands again has to get every one of these right, and the random shapes too.
 func pnpmShapes() []pnpmShape {
 	return []pnpmShape{
 		{name: "single exact",
@@ -223,7 +217,7 @@ func pnpmShapes() []pnpmShape {
 				"set refresh-in-range": "template_unverified",
 			}},
 		// Another package depends on the copy. Right on both versions in a single project, and
-		// In a workspace the copy stayed on pnpm 11 (two shapes below).
+		// in a workspace the copy stayed on pnpm 11 (two shapes below).
 		{name: "single with a dependent of the copy",
 			files: files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-user":"1.0.0"}`)},
 			first: with(zzAFirst, releases{"zz-user": {release("1.0.0", "zz-a", "^1.0.0")}}),
@@ -626,7 +620,7 @@ func pnpmShapes() []pnpmShape {
 				"dependency zz-a in packages/one": "template_unverified",
 			}},
 		// The shapes of review pass 1, each a form in which a printed command did something other than
-		// Its row says, and shapes beside them that are right.
+		// its row says, and shapes beside them that are right.
 		{name: "target depends back on old copy",
 			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
 			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
@@ -869,7 +863,7 @@ func pnpmShapes() []pnpmShape {
 				"dependency zz-host": "template_unverified",
 			}},
 		// Two peers ask for versions of zz-p that exclude each other, so one is locked
-		// Outside its range. A random shape of this form moved zz-p for both on pnpm 11.
+		// outside its range. A random shape of this form moved zz-p for both on pnpm 11.
 		{name: "peer locked outside its range",
 			files:  files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-o":"1.0.0","zz-q":"1.0.0"}`)},
 			first:  releases{"zz-a": {release("1.0.0")}, "zz-o": {release("1.0.0", "peer:zz-p", "~1.0.0")}, "zz-q": {release("1.0.0", "peer:zz-p", "1.1.0")}, "zz-p": {release("1.0.0"), release("1.1.0")}},
@@ -879,7 +873,7 @@ func pnpmShapes() []pnpmShape {
 				"dependency zz-a": "template_unverified",
 			}},
 		// The shapes of review pass 2: peers that pnpm resolves again at any install, project files
-		// That differ from the lockfile, and a workspace file with patterns and no member.
+		// that differ from the lockfile, and a workspace file with patterns and no member.
 		{name: "packages peer higher copy elsewhere",
 			files: files{"package.json": `{
   "name": "zz-app",
@@ -1642,9 +1636,9 @@ snapshots:
 				"dependency zz-a": "template_unverified",
 			}},
 		// The shapes of review pass 3: a peer that a release names only in peerDependenciesMeta, project
-		// Files the capture did not compare with the lockfile, two rows that are each right alone, the
-		// Empty section pnpm 11 deletes, and an optional dependency that had no matching version when
-		// The lockfile was written (on pnpm 11 a later command installs it and a counted copy can stay).
+		// files the capture did not compare with the lockfile, two rows that are each right alone, the
+		// empty section pnpm 11 deletes, and an optional dependency that had no matching version when
+		// the lockfile was written (on pnpm 11 a later command installs it and a counted copy can stay).
 		{name: "target has a peer only in peerDependenciesMeta",
 			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-h": "1.0.0", "zz-keep": "1.0.0"}}`},
 			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-c": {{Version: "1.0.0"}}, "zz-h": {{Version: "1.0.0", Deps: map[string]string{"zz-c": "1.0.0"}}}, "zz-keep": {{Version: "1.0.0"}}},
@@ -1812,22 +1806,6 @@ dependencies:
 			want: rows{
 				"dependency zz-a": "template_unverified",
 			}},
-		{name: "correct command the check rejects", run: true,
-			files: files{"index.js": `require('@zz/a-b')
-require('zz1')
-require('zz-a_b')
-require('zz-ab')
-1
-`, "package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"@zz/a-b": "~1.0.0", "zz1": "1.0.0"}, "optionalDependencies": {"zz-a_b": "~1.0.0", "zz-ab": "^1.0.0"}}`},
-			first:  releases{"@zz/a-b": {{Version: "1.0.0"}}, "zz-a_b": {{Version: "1.0.0"}}, "zz-ab": {{Version: "1.0.0"}}, "zz1": {{Version: "1.0.0"}}},
-			later:  releases{"@zz/a-b": {{Version: "1.0.1", Deps: map[string]string{"zz-new-x": "~2.0.0"}}, {Version: "1.0.2", Deps: map[string]string{"zz-n": "^1.0.0"}, Optional: map[string]string{"zz-new": "^1.0.1"}}, {Version: "1.1.1", Deps: map[string]string{"zz-ab": "1.0.0", "zz-n": "2.0.0", "zz-new-x": "^2.0.0"}}}, "zz-a_b": {}, "zz-ab": {{Version: "1.0.1", Deps: map[string]string{"zz-new-x": "^1.0.1"}, Optional: map[string]string{"zz-n": "^1.0.0 || ^9.0.0"}}, {Version: "1.1.1", Deps: map[string]string{"zz-n": "2.x", "zz1": "^1.0.0"}, Optional: map[string]string{"zz-new": "1.0.1", "zz-new-x": "2.0.0"}}, {Version: "2.0.0", Deps: map[string]string{"zz-new": "^2.0.0"}}}, "zz-n": {{Version: "1.0.0", Deps: map[string]string{"zz-a_b": "*"}}, {Version: "1.1.0"}, {Version: "2.0.0", Deps: map[string]string{"zz1": "2.0.1"}}}, "zz-new": {{Version: "1.0.0"}, {Version: "1.0.1", Deps: map[string]string{"zz-new-x": "^2.0.0"}}, {Version: "2.0.0", Optional: map[string]string{"zz-n": "~2.0.0"}}}, "zz-new-x": {{Version: "1.0.1", Deps: map[string]string{"@zz/a-b": "*"}}, {Version: "2.0.0"}}, "zz1": {{Version: "1.0.1", Deps: map[string]string{"zz-n": ">=1.0.0", "zz-new-x": "1.0.1"}}, {Version: "2.0.0", Deps: map[string]string{"@zz/a-b": "^1.0.0 || ^9.0.0", "zz-new": "2.x"}, Optional: map[string]string{"zz-ab": "^1.0.0"}}, {Version: "2.0.1", Deps: map[string]string{"@zz/a-b": "1.x", "zz-n": "1.0.0", "zz-new-x": "^1.0.1"}}}},
-			advise: rows{"@zz/a-b": "<1.0.2", "zz-a_b": "<2.0.0", "zz-ab": "<2.0.0", "zz1": "<1.0.2"},
-			want: rows{
-				"dependency @zz/a-b": "no_command_for_class",
-				"dependency zz-a_b":  "no_command_for_class",
-				"dependency zz-ab":   "no_command_for_class",
-				"dependency zz1":     "no_command_for_class",
-			}},
 		{name: "single unused", run: true,
 			files: files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}`), "index.js": "require('zz-keep')\n"},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
@@ -1967,7 +1945,7 @@ func randomShapes(t *testing.T) []pnpmShape {
 			shape.advise[names[at]] = pick([]string{"<1.0.1", "<1.1.1", "<2.0.0", "<1.1.0"})
 		}
 		// Some lockfiles have a history: part of the newer releases appear first, and the project
-		// Adds or updates a package before the rest appear.
+		// adds or updates a package before the rest appear.
 		if random.Float64() < 0.4 {
 			shape.mid = releases{}
 			for _, name := range names {

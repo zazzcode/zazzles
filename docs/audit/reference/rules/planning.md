@@ -291,8 +291,6 @@ no pin, the condition is `Commands: none; the Yarn version is not known`, and a 
 | Refresh set | none | `yarn up -R --mode=update-lockfile '<name>'…`, each name once, sorted |
 | Override set | `npm pkg set 'resolutions[<name>]=<to>'` per package, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` |
 
-- **The root of a workspace.** `-w` is printed whenever `pnpm-workspace.yaml` has a `packages`
-  key, with or without a member: pnpm asks for it then.
 - **Scripts off.** `--ignore-scripts` (Yarn 1) and `--mode=update-lockfile` (Yarn 4, which
   links nothing) are part of the command, so a pasted command runs no package script. Yarn 4's
   commands change only `package.json` and `yarn.lock`; the project's own install follows.
@@ -337,8 +335,12 @@ what the row names.
 
 Audit prints no pnpm command, on any pnpm version. A pnpm row has its class, its target and, in
 `action.edits`, every other manifest that declares the copy: pnpm keeps the copy of a manifest
-that is not edited, so each of them needs the edit. The reason is `template_unverified`, or
-`opaque_declaration` for a `catalog:` declaration or one from a folder, Git or a URL. The
+that is not edited, also when its range admits the target, so each of them needs the edit. The
+list holds up to 20 declarations and `edits_more` counts the rest; each of those has its own
+record, which names the row. A row whose class has a command on other package managers gives
+`template_unverified` as its reason, or `opaque_declaration` for a `catalog:` declaration or one
+from a folder, Git or a URL, or `template_not_implemented` when its action also edits a
+declaration of another package. The
 [pnpm card](../../../../agent/assets/remediate/references/ecosystems/pnpm.md#apply-a-row-without-a-command)
 of the remediation skill has the steps, with a check of the lockfile afterwards.
 
@@ -365,7 +367,9 @@ moves. For pnpm that could not be shown.
   of the project. And whether a project is in step with its files is something only pnpm itself
   answers fully.
 - Until that day pnpm 12 had `pnpm add` and `pnpm remove` for every row. The same check shows
-  those commands wrong in the same shapes, so they are withdrawn.
+  those commands wrong in about half of its shapes, largely the same ones as on pnpm 11, so
+  they are withdrawn. A bundle that an earlier build saved still holds them: `audit report`
+  shows a saved bundle as it is, and `audit ingest --raw` makes its plan again without them.
 
 **What a later rule needs.** The peers of every release a plan installs, those named only in
 `peerDependenciesMeta` included; pnpm's own answer that the lockfile is in step with the project

@@ -128,8 +128,11 @@ type Action struct {
 	// Edits lists the IDs of the other declarations the row's action also edits: those of the
 	// same installed copy, whose commands follow the row's own, and those of another copy that
 	// must admit what the action installs, which no command of the row changes.
-	Edits          []string `json:"edits,omitempty"`
-	Recommendation string   `json:"recommendation,omitempty"`
+	Edits []string `json:"edits,omitempty"`
+	// EditsMore counts the declarations cut from Edits. Each of them has its own dependency
+	// record, whose clears.via names this row.
+	EditsMore      int    `json:"edits_more,omitempty"`
+	Recommendation string `json:"recommendation,omitempty"`
 }
 
 // Target holds the facts about a row's target release.

@@ -85,6 +85,7 @@ type pnpmAction struct {
 	CommandReason string   `json:"command_reason"`
 	Cwd           string   `json:"cwd"`
 	Edits         []string `json:"edits"`
+	EditsMore     int      `json:"edits_more"`
 }
 
 // pnpmTree is a project's manifests, workspace file and lockfile at one moment.
@@ -294,6 +295,24 @@ func (tree pnpmTree) locked(manifest, name string) string {
 	return ""
 }
 
+// declaring lists the manifests that declare the lockfile location a manifest's declaration
+// resolves to.
+func (tree pnpmTree) declaring(manifest, name string) []string {
+	location := ""
+	for _, e := range tree.graph.Edges {
+		if e.From == "" && e.Manifest == manifest && e.Name == name {
+			location = e.To
+		}
+	}
+	var out []string
+	for _, e := range tree.graph.Edges {
+		if e.From == "" && e.To == location && location != "" && !slices.Contains(out, e.Manifest) {
+			out = append(out, e.Manifest)
+		}
+	}
+	return out
+}
+
 // lockedPackage is the package an importer locks for a declared name: another one for an alias.
 func (tree pnpmTree) lockedPackage(manifest, name string) string {
 	locked := tree.locked(manifest, name)
@@ -388,7 +407,6 @@ func (r pnpmRun) shape(shape pnpmShape) {
 	}
 	// Some lockfiles have a history: more releases appear, and commands change the project. A
 	// random shape that pnpm cannot install proves nothing and is skipped.
-	publish(nil)
 	for i, line := range append([]string{"pnpm install --ignore-scripts --no-frozen-lockfile"}, shape.steps...) {
 		if i == 1 {
 			publish(shape.mid)
@@ -439,6 +457,19 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		}
 		if rec.Kind == "package" && rec.Package != nil {
 			key += rec.Package.Name
+		}
+		// A row that installs a target names every manifest that declares its copy: pnpm keeps
+		// the copy of one that is not edited.
+		if rec.Kind == "dependency" && rec.Action.Target != "" {
+			named := []string{rec.Project.Manifest}
+			for _, id := range rec.Action.Edits {
+				named = append(named, byID[id].Project.Manifest)
+			}
+			for _, manifest := range before.declaring(rec.Project.Manifest, rec.Name) {
+				if !slices.Contains(named, manifest) && rec.Action.EditsMore == 0 {
+					t.Errorf("%s: %s declares the copy and the row does not name it", key, manifest)
+				}
+			}
 		}
 		switch {
 		case len(rec.Action.Commands) > 0:

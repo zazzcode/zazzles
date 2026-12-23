@@ -53,6 +53,13 @@ const (
 	ReasonEnrichmentChanged = "enrichment_changed"
 	ReasonAliasAdded        = "alias_added"
 	ReasonAliasRemoved      = "alias_removed"
+	// Why the two steps of a chain did not settle a row that carries environment_changed.
+	ReasonFirstStepIncomplete  = "first_step_incomplete"
+	ReasonFirstStepDetector    = "first_step_detector_changed"
+	ReasonFirstStepScope       = "first_step_scope_changed"
+	ReasonFirstStepPackages    = "first_step_packages_changed"
+	ReasonFirstStepAdvisories  = "first_step_advisories_changed"
+	ReasonSecondStepNotCleared = "second_step_not_cleared"
 	// Objective association labels of a matched copy.
 	ReasonSelectedExclusive = "selected_exclusive"
 	ReasonSelectedShared    = "selected_shared"
@@ -140,6 +147,9 @@ const (
 	BasisSuffixFrozenSource    = "+frozen_source"
 	BasisSuffixCommonPredicate = "+common_predicate"
 	BasisSuffixBeforePredicate = "+before_predicate"
+	// BasisPartRuntimeSteps stands before the suffix of a clear that rests on the two steps of a
+	// chain: a runtime change alone, then the version change.
+	BasisPartRuntimeSteps = "+runtime_steps"
 )
 
 // bindingReason is the reason a row or status carries for a binding that is not bound.

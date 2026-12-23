@@ -295,7 +295,7 @@ func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outco
 	case a.version == before.version:
 		return g.inconclusive(ReasonFeedOmissionSameVersion)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
-		return g.inconclusive(ReasonEnvironmentChanged)
+		return b.decideRuntimeChanged(g, e, prec)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
 		// No captured markers or platform on either side: equal emptiness proves no environment.
 		return g.inconclusive(ReasonEnvironmentUnobserved)

@@ -40,7 +40,7 @@ const usage = `remediate commands
   stack REPOSITORY PLAN.json
   trials REPOSITORY PLAN.json
   ci PLAN.json OBSERVED.json
-  outcome REPOSITORY BEFORE.json AFTER.json
+  outcome REPOSITORY BEFORE.json AFTER.json [INSTALLED.json ...]
   installed REPOSITORY REVISION CHECKOUT INSTALL.json
     lists the packages that a finished install of the revision put on disk
   discover BEFORE_BUNDLE AFTER_BUNDLE
@@ -118,6 +118,9 @@ func execute(args []string, in io.Reader) (any, error) {
 		return nil, errors.New(usage)
 	}
 	cmd, f := args[0], args[1]
+	if cmd == "outcome" && len(args) > 3 {
+		return outcome(f, args[2], args[3], args[4:]...)
+	}
 	switch len(args) {
 	case 2:
 		switch cmd {
@@ -179,9 +182,6 @@ func execute(args []string, in io.Reader) (any, error) {
 			return comparison.Bounded(req.Projects, args[2], r.Keys)
 		}
 	case 4:
-		if cmd == "outcome" {
-			return outcome(f, args[2], args[3])
-		}
 		if cmd == "inventory" {
 			return inventory(f, args[2], args[3])
 		}

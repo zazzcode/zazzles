@@ -116,6 +116,7 @@ func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContex
 			return
 		}
 		enrich.Apply(env.Context, f, cache, o.selected)
+		settleLastAffected(f)
 	})
 }
 

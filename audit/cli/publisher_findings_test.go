@@ -481,6 +481,25 @@ func TestPublisherFixOfRecords(t *testing.T) {
 		t.Errorf("covered by the tool's range: %+v", fix)
 	}
 
+	// The next fold must not lose it: OSV's fix for T1, 1.1.0, has taken T1 from the list since.
+	l.Fix = model.Fix{Available: true, Package: "p", Target: "1.2.0", Source: "publisher", Unresolved: []string{"T0"}}
+	if fix, _ := foldFix(l, stated, nil, policy); fix.Target != "1.2.0" || strings.Join(fix.Unresolved, " ") != "T0 T1" {
+		t.Errorf("covered by the tool's range after enrichment: %+v", fix)
+	}
+	l.Fix.Source, l.ToolFix = "osv", &model.Fix{Source: "publisher"}
+	if fix, _ := foldFix(l, stated, nil, policy); strings.Join(fix.Unresolved, " ") != "T0 T1" {
+		t.Errorf("raised by OSV: %+v", fix)
+	}
+
+	// npm can report a fix without a release. An open advisory alone does not take that back.
+	l = model.Library{Name: "p", Version: "1.0.5", Advisories: []model.Advisory{{IDs: []string{"T"}, Source: "npm"}},
+		Fix: model.Fix{Available: true, Change: "unknown", Source: "tool", Unresolved: []string{"T"}}}
+	open, _ := publisher.Match("npm", "p", []model.PublisherEntry{{Ecosystem: "npm", Package: "p", Range: "<1.0.5", Patched: "1.0.6"}})
+	if fix, _ := foldFix(l, []publisher.Stated{{Advisory: publisher.Advisory{ID: "G0"}, Line: open}}, nil, policy); !fix.Available || fix.Source != "tool" ||
+		fix.Target != "" || strings.Join(fix.Unresolved, " ") != "G0 T" {
+		t.Errorf("open advisory, no release: %+v", fix)
+	}
+
 	// A parent upgrade is checked with the parent's own advisories.
 	f := model.Findings{PublisherAdvisories: &model.PublisherAdvisories{}, Projects: []model.Project{{Ecosystem: "npm", Libraries: []model.Library{
 		{Name: "p", Version: "1.0.0", Advisories: []model.Advisory{{IDs: []string{"T"}}}, Fix: model.Fix{Available: true, Package: "parent", Target: "9.0.0"}},

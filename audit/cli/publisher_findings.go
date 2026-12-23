@@ -310,9 +310,13 @@ func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.Ve
 
 	target := fix.Target
 	// A target is sought only when there is one to check or a finding to clear.
-	if target != "" || slices.ContainsFunc(stated, func(s publisher.Stated) bool { return s.State(l.Version) == publisher.Affected }) {
+	sought := target != "" || slices.ContainsFunc(stated, func(s publisher.Stated) bool { return s.State(l.Version) == publisher.Affected })
+	if sought {
 		target = clearTarget(cmp.Or(target, l.Version), stated, policy)
 	}
+	// The audit tool judged its own target. One that a publisher raised, now or before enrichment, is
+	// held against the tool's ranges.
+	raised := target != fix.Target || fix.Source == model.SourcePublisher || l.ToolFix != nil && l.ToolFix.Source == model.SourcePublisher
 
 	unresolved := slices.Clone(fix.Unresolved)
 	inToolRange := map[string]bool{}
@@ -322,7 +326,7 @@ func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.Ve
 			unresolved = append(unresolved, a.IDs[0])
 		} else if affected, supported := policy.Match(target, a.Affected); a.Source != model.SourcePublisher && a.Affected != "" && affected && supported {
 			inToolRange[a.IDs[0]] = true
-			if target != fix.Target {
+			if raised {
 				unresolved = append(unresolved, a.IDs[0])
 			}
 		}
@@ -337,7 +341,7 @@ func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.Ve
 	}
 	if target == fix.Target {
 		same, changed := withUnresolved(fix, unresolved)
-		if !changed || target != "" {
+		if !changed || target != "" || !sought {
 			return same, changed
 		}
 	}

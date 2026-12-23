@@ -70,12 +70,17 @@ func TestStandardsNamePullRequest(t *testing.T) {
 	}
 }
 
-// TestGuideNamesPullRequestOverview holds the same start in the user guide.
+// TestGuideNamesPullRequestOverview holds the same start in the user guide, and
+// that the guides let no question stop the run.
 func TestGuideNamesPullRequestOverview(t *testing.T) {
-	text, err := os.ReadFile(filepath.Join("..", "..", "docs", "agent", "running-a-remediation.md"))
-	if err != nil {
-		t.Fatal(err)
+	for name, want := range map[string][]string{
+		"running-a-remediation.md": {"start the text of each draft with [what is fixed, and what is not and why]", "the pull request is the only way to reach the team"},
+		"how-it-works.md":          {"the agent asks it in the pull request and does not wait for the answer"},
+	} {
+		text, err := os.ReadFile(filepath.Join("..", "..", "docs", "agent", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertPhrases(t, name, string(text), want...)
 	}
-	assertPhrases(t, "running-a-remediation.md", string(text),
-		"start the text of each draft with [what is fixed, and what is not and why]", "the pull request is the only way to reach the team")
 }

@@ -42,7 +42,8 @@ paths there; the draft states the decision and its reasons.
 2. Every card that sends a fact or a question to the team leads to the overview, and the seeded standards name the pull
    request. `TestInstallPullRequestOverview`, `TestStandardsNamePullRequest`.
 3. The required follow-ups stand in full in the pull request. `TestInstallPullRequestOverview`.
-4. The user guide says how each draft starts. `TestGuideNamesPullRequestOverview`.
+4. The user guides say how each draft starts and that a question does not stop the run.
+   `TestGuideNamesPullRequestOverview`.
 
 Not proved here: that an agent fills the overview completely.
 

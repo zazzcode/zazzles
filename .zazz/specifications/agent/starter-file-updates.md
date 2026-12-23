@@ -26,6 +26,13 @@ nothing from these folders. The installer does not change the project's `.docker
 The message for a log over 64 MiB told the agent to ask the owner. Most runs are unattended, so it now says what to do next and
 to report it in the pull request. The limit and the behavior stay.
 
+## 4. The folder for run records
+
+`.zazzles/runs/` existed and was ignored by Git, but nothing in it said what it is for. The installer now writes
+[`.zazzles/runs/README.md`](../../../agent/install/runs/README.md), a starter file like the others: written when missing, renewed
+when nobody changed it, kept on verify, rollback and remove. Other files in the folder are not touched, and
+`.zazzles/.gitignore` stays as it is.
+
 ## Acceptance
 
 | AC | Case | Proof |
@@ -34,3 +41,4 @@ to report it in the pull request. The limit and the behavior stay.
 | 2 | The digest of each current starter is in the list | `TestStarterTextsAreListed` |
 | 3 | The guide has the lines and the check | Read |
 | 4 | The message names the next step and the pull request | `store_test.go` |
+| 5 | The README is written into an old folder with records, which stay. Git ignores it. An edited one stays. Verify and remove leave it. `remediate review` works beside it | `TestRunsReadme`, `TestReviewCopies` |

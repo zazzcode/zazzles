@@ -53,7 +53,9 @@ The npm request holds only the package name and goes to a registry Audit already
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
 nor `..`, is used. For npm the forms `https`, `git+https`, `git`, `git+ssh`, `ssh` and
 `github:owner/repo` and `owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
-for packages mapped to it: its advisory about another package is ignored.
+for packages mapped to it: its advisory about another package is ignored. An entry that names no
+package is matched as a near miss (section 5, principle 7) for each package mapped to it, and an
+advisory without entries is `undecided` for each.
 
 **Split repositories.** A small table in the code maps a vendor's split packages to the repository
 that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`, `twig/*`
@@ -186,7 +188,7 @@ would block every version; the report says so.
 
 | File | Change |
 |---|---|
-| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
+| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
 | `findings.json` | Optional top-level `publisher_advisories`: state, time span, counts of repositories and packages, `not_checked[]`, `undecided[]`. Advisory: `source: "publisher"`, `publisher_only`, `publisher` (repository, original range, publication date). `totals.publisher_only` by severity and `totals.publisher_not_compared` |
 | `dependencies.jsonl`, `remediation.json`, copies | No new field. They carry the advisory ID as for any other finding |
 | `evidence.json` | Only when the object is present: one source row `publisher` for each project and scope, and the existing disagreement `advisory_absent_from_source` with `publisher` as the claiming source |
@@ -209,7 +211,8 @@ would block every version; the report says so.
 - **Fix of the record.** The named fixes of a package's publisher are folded into
   `Library.Fix` as `fillFixes` does it: with the library itself as `package`, the highest needed fix
   wins, and the source is `publisher`. This repeats until the target is `clear` for every saved
-  publisher advisory of that package, also those that do not cover the installed version. When no
+  publisher advisory of that package, also those that do not cover the installed version, but not
+  those whose whole line is `undecided`, which section 5 keeps out of target selection. When no
   named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
@@ -251,7 +254,7 @@ OSV-style intervals have no exclusive lower bound, so `>2` also rejects 2 itself
 |---|---|---|---:|---|---|
 | 1 Contract | `audit-publisher-advisories` | `stage` | 3 | None | docguard |
 | 2 Read ranges and match | `audit-publisher-match` | slice 1 | 8 | Design review | Recorded entries of section 2; no network code; no caller yet |
-| 3 Fetch, map, save | `audit-publisher-fetch` | slice 2 | 30 | Matching | Every state; no request for a private package; token never saved |
+| 3 Fetch, map, save | `audit-publisher-fetch` | slice 2 | 30 | Matching | Every state; an entry without a package name; no request for a private package; token never saved |
 | 4 Findings, totals, fix, evidence, queries, compare | `audit-publisher-findings` | slice 3 | 40 | Saved answers | A1, A2, A4, A5, A9, A11; old bundles keep their bytes |
 | 5 Targets and plan | `audit-publisher-targets` | slice 4 | 12 | Findings | A3 in all ecosystems |
 | 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | #525 merged to `stage`, or merged into this branch once reviewed | Verdict, run conditions, actions, marks, limits |
@@ -285,14 +288,16 @@ All with recorded answers and no live network.
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,
   marked, and is counted once, also with two versions and two projects, and the copies of
   both versions are `affected` (`TestPublisherCounts`).
-- [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has.
+- [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has
+  (`TestPublisherAbsent`).
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
   that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`).
 - [ ] A7: No request is made for a package that is not public. The token appears in no file, no
   output and no request but those to `api.github.com` (`TestPublisherPrivacy`).
 - [ ] A8: Rate limit, offline, 404, 403, redirect, second page and broken answer each give their
   state, and none reads as clean (`TestPublisherStates`).
-- [ ] A9: `ingest --raw` replays the findings offline; a changed raw file is refused.
+- [ ] A9: `ingest --raw` replays the findings offline; a changed raw file is refused
+  (`TestPublisherReplay`).
 - [ ] A10: Every range form of section 2 is read as described or is `undecided`; none is silently
   empty (`TestReadRange`).
 - [ ] A11: `audit compare` does not call a publisher's advisory cleared without a check after; a

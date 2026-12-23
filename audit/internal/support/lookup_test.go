@@ -59,6 +59,8 @@ func TestLookup(t *testing.T) {
 		// A line is numbers, not text: 1.10 is not on 1.1.
 		{"python", "django", "1.10.8+local.1", [4]string{"ended", "", "1.10", "2017-12-02"}, django},
 		{"python", "Django", "5.2.20", [4]string{"supported", "", "5.2", "2028-04"}, django},
+		// A local version is a release, not a prerelease.
+		{"python", "django", "5.2.20+local.1", [4]string{"supported", "", "5.2", "2028-04"}, django},
 		{"python", "django", "5", [4]string{"ended", "", "5.0", "2025-04-02"}, django},
 		{"python", "django", "6.1rc1", [4]string{"unknown", "prerelease", "6.1", ""}, django},
 		{"python", "django", "6.1.post1", [4]string{"ending", "", "6.1", "2027-12"}, django},
@@ -91,6 +93,23 @@ func TestLookup(t *testing.T) {
 	} {
 		if got := Embedded().Lookup(c.p, at("2026-12-23T12:00:00Z")); got != (model.Support{Status: "unknown", Reason: c.want}) {
 			t.Errorf("%+v: got %+v, want %s", c.p, got, c.want)
+		}
+	}
+}
+
+// TestLongestLine checks a product that lists a line and a part of it, which the built-in snapshot
+// does not have today: a version belongs to the longest line that fits.
+func TestLongestLine(t *testing.T) {
+	s, err := Load([]byte(`{"schema": "zazzles.audit.support-dates/v1", "id": "x", "retrieved": "2026-12-23", "products": [
+		{"name": "x", "url": "https://example.com/x", "checked": "2026-12-23", "packages": [{"purl": "pkg:npm/x"}],
+		 "lines": [{"line": "3", "ended": true}, {"line": "3.2", "until": "2029-01"}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for version, want := range map[string]string{"3.2.1": "3.2", "3.1.0": "3", "3.20.0": "3"} {
+		got := s.Lookup(Installed{Ecosystem: "npm", Name: "x", Version: version, Release: true, Public: true}, at("2026-12-23T12:00:00Z"))
+		if got.Line != want {
+			t.Errorf("%s: got %+v, want line %s", version, got, want)
 		}
 	}
 }

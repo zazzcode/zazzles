@@ -24,7 +24,8 @@ write-ups first, then the source. The lead checked every row against its source 
   request title, for `CAP-08`, after it had found that row.
 - **vulnapp-python:** upstream says that `portal/` has 41 intended weaknesses and does not say where. `VAP-11` to
   `VAP-51` are our reading of them, not an upstream list. Ten rows are the top-level files and four are extra.
-- **Safe code is listed too:** 11 places in capital and 36 in vulnapp-python, to count false positives.
+- **Safe code is listed too:** 11 places in capital and 36 in vulnapp-python. Results outside the keys were
+  [reviewed in the source](scanner-runs-20261222.md#false-positive-review).
 - **Doubtful cases are listed in each guide** and are not scored.
 
 [Which rows each scanner found](python-samples-found-20261222.json) · [CodeQL's Juice Shop and OopsSec rows](codeql-found-20261222.json) ·

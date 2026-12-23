@@ -9,27 +9,65 @@ parentheses. Runs of 2026-12-22.
 
 ## Vulnerabilities detected (false positives)
 
-**Key:** `Detected vulnerabilities` (`False positives`). For example, `21 (4)` is 21 detected and 4 false positives.
+**Key:** `Detected vulnerabilities` (`False positives`). For example, `21 (8)` is 21 detected and 8 false positives.
 
 | Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 | 22 | 15 | 10 | 13 |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 | 6 | 11 | 0 | 2 |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 | 8 | 6 | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 | 8 | 7 | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (2) | 4 (2) | 1 (2) | 1 (0) | 2 (0) |
-| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (4) | 21 (4) | 19 (5) | 21 (6) | 28 (9) |
-| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (15) | 68 (18) | 39 (12) | 42 (8) | 49 (12) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
+| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython-2026-12-22), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
-A number without parentheses means that false positives were not measured for that application. The scanners are tuned with more free
-rules and stronger settings. CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
+The scanners are tuned with more free rules and stronger settings. CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
 default setup with its extended set of queries, which finds more than the set that GitHub turns on first. The Code Scan
 column is empty until it is run on these applications again. [Its earlier results](#earlier-runs-with-code-scan) are below.
 
-**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python, 98 in
-vuln-django-play-plus and 778 in BenchmarkPython. They are not a scanner's total, because results outside the keys were not
-reviewed. The keys of the other four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
+**Detected** counts known vulnerabilities, and **false positives** counts places in the code, so the two numbers do not add up to a scanner's
+results. For BenchmarkPython both count test cases.
+
+### How false positives were confirmed
+
+A result that is not in the answer key is not automatically wrong. So every place that a scanner reported in the first seven applications,
+2,977 in all, was looked up in the source before it was counted:
+
+1. **The place is in the answer key.** A known vulnerability counts as detected. A result that claims a weakness in code that the key lists as
+   safe is a false positive.
+2. **The place is not in the key.** A reviewer read the code and followed the value to where it comes from. It is a false positive only when the
+   source shows that the reported weakness cannot occur there. Each verdict has a reason and the line that proves it.
+3. **The scanner is right and the key is not complete.** Then it is a real weakness, and not a false positive. There are 420 such places, and
+   half of them are in Juice Shop. They are not added to **Known** or **Detected**.
+4. **The statement is true, but no attack follows from it,** for example a missing version pin. That is not a false positive either.
+
+A place counts once for each scanner, and only when everything that the scanner says about it is false.
+
+[Every place with its verdict, reason and proof](../../.zazz/evaluation/false-positive-review-20261222.json) ·
+[How the review was checked](../../.zazz/evaluation/scanner-runs-20261222.md#false-positive-review)
+
+### Why the results were false
+
+Number of false positives in the seven applications, by the reason that the source gave:
+
+| Reason | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
+|---|---:|---:|---:|---:|---:|
+| No outside value gets there | 290 | 287 | 67 | 8 | 89 |
+| The value is not a secret or personal | 59 | 59 | 509 | 3 | 13 |
+| A check or escape already stops it | 123 | 133 | 54 | 52 | 46 |
+| The code never runs | 144 | 145 | 67 | 1 | 4 |
+| Tests and developer scripts | 111 | 104 | 55 | 4 | 25 |
+| Other | 70 | 72 | 20 | 5 | 18 |
+| **Total** | **797** | **800** | **772** | **73** | **195** |
+
+- **A few rules give most of them.** One rule about reading an object with a variable key, `detect-object-injection`, is at 46% of the false
+  positives of Semgrep CE and of OpenGrep. Bearer's rule about sensitive data in logs is at 51% of Bearer's. Turning those rules off would change the
+  totals a lot.
+- **CodeQL has far fewer.** Out of the box it follows a value from its source to the risky call, so it seldom reports a call that no input
+  reaches. The rules added by tuning do that more often. It has no result for the two PHP applications, so its total covers five applications and not seven.
+- **Juice Shop has many because it is large** and holds 128 reported places in example code snippets, which it shows as text and never runs.
+- **Tuning adds false positives as well as detections.** CodeQL is shown both ways: tuned, it detects more in every application and has more false positives in every one.
 
 ### Limits of these runs
 
@@ -39,6 +77,8 @@ reviewed. The keys of the other four applications list too little safe code, or 
 - **More rules also give more noise.** Tuned Semgrep and OpenGrep each report over 770 results on Juice Shop.
 - **vuln-django-play-plus is our own lab.** We wrote 177 of its 201 weaknesses, some of them to be hard for scanners, and used it to
   develop Code Scan. [Its page](../samples/vuln-django-play-plus/README.md) counts the 24 original ones apart.
+- **The false positives were reviewed by AI agents, not by independent people.** They read the source and did not run the applications.
+  Another reader would decide some places differently: a second reading of 208 places changed the count in 10 of 355 cases.
 - **Four of the keys were written to evaluate Code Scan.** The keys of capital and vulnapp-python were written from the source
   and public write-ups, by an agent that was given no scanner's result. [Answer keys](../../.zazz/evaluation/answer-keys.md)
 
@@ -196,4 +236,3 @@ false positive with the reason, the results by weakness, the versions and the co
 To run the scanners yourself on the same applications, see the guides for
 [Semgrep CE](../../.zazz/evaluation/semgrep-ce-cheat-sheet.md), [Bearer](../../.zazz/evaluation/bearer-cheat-sheet.md) and
 [OpenGrep](../../.zazz/evaluation/opengrep-cheat-sheet.md), and the
-[test configuration](../../.zazz/evaluation/scanner-test-configuration.md) for CodeQL.

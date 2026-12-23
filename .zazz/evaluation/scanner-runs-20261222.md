@@ -11,25 +11,21 @@ shown out of the box and tuned. Code Scan's numbers will be added later.
 
 Counted with the existing [rules](comparison-results.md#counting-rules).
 
-**Key:** `Detected vulnerabilities` (`False positives`). A number without parentheses means that false positives were not measured
-for that application.
+**Key:** `Detected vulnerabilities` (`False positives`).
 
 | Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 | 22 | 15 | 10 | 13 |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 | 6 | 11 | 0 | 2 |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 | 8 | 6 | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 | 8 | 7 | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (2) | 4 (2) | 1 (2) | 1 (0) | 2 (0) |
-| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (4) | 21 (4) | 19 (5) | 21 (6) | 28 (9) |
-| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (15) | 68 (18) | 39 (12) | 42 (8) | 49 (12) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
+| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
-**False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python, 98 in
-vuln-django-play-plus and 778 in BenchmarkPython. They are not a scanner's total, because results outside the keys were not
-reviewed. The keys of the other four applications list too little safe code, or were written around Code Scan's checks, so nothing is shown there.
-A safe place of a key counts once, however many of its lines a scanner reports. That differs from [counting rule 4](comparison-results.md#counting-rules),
-which counts locations: on capital, Semgrep CE reports four lines of `CAP-S04` and one of `CAP-S05`, and its cell is (2).
+**False positives** are places (file and line) where the source shows that everything the scanner reported there cannot occur. All 2,977 reported
+places in the first seven applications were reviewed: [how](#false-positive-review). For BenchmarkPython they are the safe cases of OWASP's key.
 
 Every found row is listed, so each cell can be checked:
 [Juice Shop, OopsSec Store, DVWA and VulnerableSymfony](javascript-php-samples-found-20261222.json) for Semgrep CE, OpenGrep and Bearer,
@@ -80,6 +76,50 @@ and line rules. A result that is nearest to a safe twin counts as a false positi
 
 [Every matched row](django-lab-found-20261222.json)
 
+The 53 to 46 and 13 to 12 above, and the false positives in [django-lab-found-20261222.json](django-lab-found-20261222.json), count the key's safe twins that were reported.
+The table counts every false place, so its numbers are higher.
+
+## False positive review
+
+The owner asked on 2026-12-22 for the false positives of every application, each one confirmed in the source.
+[Every verdict](false-positive-review-20261222.json) has the rules, a reason and the line that proves it.
+
+| Application | Places reviewed | Real, but not in the key |
+|---|---:|---:|
+| Juice Shop | 1,364 | 223 |
+| OopsSec Store | 467 | 51 |
+| DVWA | 250 | 82 |
+| VulnerableSymfony | 55 | 11 |
+| capital | 180 | 5 |
+| vulnapp-python | 88 | 6 |
+| vuln-django-play-plus | 573 | 42 |
+| **Total** | **2,977** | **420** |
+
+**Rules, the same for every scanner**
+
+- Each rule at a place gets one verdict: **real**, **false** (the claimed weakness cannot occur) or **practice** (the statement is true, but no attack
+  follows from it, such as a missing version pin). A fourth, unclear, was allowed and not needed.
+- A place is a false positive for a scanner when all its rules there are false. Counting a place as soon as one rule is false would add at most
+  3 to a cell, except for tuned CodeQL on vulnapp-python (17, not 9) and on vuln-django-play-plus (45, not 31).
+- The answer key comes first. A place that counts as detected is never also a false positive, and code that the key lists as safe stays safe.
+- Real places outside the key are more than three lines from every key row. They are places, not separate weaknesses: a password in ten
+  test files is ten places. They are not added to the keys, because a key that is extended only from scanner results favors those scanners.
+
+**How it was checked**
+
+- **The reviewers were not told which places are in an answer key.** For 503 detections that were compared with the review, they had called the weakness real.
+  For 11 they had not. Four are containers that run as root (`CAP-21`, `ORIG-024`), called practice. Seven are rows whose doubt the keys already
+  record: `CAP-15`, `VAP-14` and `VAP-27`. All 11 stay detections.
+- **A second reading** of 208 random places in the first four applications, by reviewers who did not see the first verdicts, agreed on 345 of 355
+  counts of false positive or not. After reading the source, the lead corrected four verdicts, three of them because of this reading. The last three applications had no
+  second reading, only the comparison with their keys.
+- **The review of November** called 147 of these results false. 136 were judged false again. The path traversal reports at `routes/fileServer.ts:32` of Juice Shop were put back to
+  false, because of the owner's decision of 2026-11-24. The others stay real or practice.
+- **Limits.** Nothing was run. The packages of the applications were not installed, so what a library does is general knowledge. 128 places are Juice Shop's
+  example snippets, and about 18 of those files were opened; the rest follow from the code that shows them as text.
+
+These counts replace the earlier ones for capital, vulnapp-python and vuln-django-play-plus, which counted only results on code that the keys list as safe.
+
 ## Result counts
 
 A count is not a score. Each cell is results / distinct file and line.
@@ -125,6 +165,8 @@ output. With `--check` it compares them and writes nothing.
 |---|---|---|
 | Lead | Protocol, tuned runs, CodeQL, scoring, documents | Opus 5.6 |
 | Semgrep, Bearer and OpenGrep runners | Setup and first runs | Opus 5.6 |
+| False positive reviewers, 14 | One group of files each | Opus 5.6; Sonnet 5.6 for the tests of Juice Shop and OopsSec Store |
+| Second readers, 2 | Blind second reading of 208 places | Opus 5.6 |
 | Key writer | Keys of capital and vulnapp-python | Fable 5.2 |
 | Bearer rule author | Extra Bearer rules, without seeing applications, keys or results | Opus 5.6 |
 

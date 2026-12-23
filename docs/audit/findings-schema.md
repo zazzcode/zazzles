@@ -368,7 +368,8 @@ version `target` when known. The proposed package may be a parent. `change` is `
 `major`, `unknown` or `none`. Fix `source` is `tool`, or `publisher` when an advisory of the
 package's publisher set the target or left no release. `unresolved` lists the first identifiers
 of advisories without an exact tool target for the record, and of publishers' advisories that the
-target does not clear, for a parent upgrade also those of the parent. The Composer reader preserves
+target does not clear, for a parent upgrade also those of the parent. A publisher's advisory that
+settles no version at all is only in `publisher_advisories.undecided`. The Composer reader preserves
 `affectedVersions` as affected-version evidence and leaves each advisory unresolved for
 enrichment.
 

@@ -54,6 +54,9 @@ type Project struct {
 	Findings       Evidence
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
+	// PublisherClear reports that this side checked the publisher of a package and that its
+	// advisory with one of the IDs leaves the version clear. It is nil without such a check.
+	PublisherClear func(name, version string, ids []string) bool
 }
 
 // Pass is one native detector pass of a project.

@@ -27,8 +27,8 @@ const (
 
 // capturePublisherAdvisories asks the publishers of the installed public packages for their
 // advisories and saves the answers. The captured declarations prove which packages are public, so
-// it runs after them.
-func (b *bundle) capturePublisherAdvisories(f model.Findings, detail enrichmentFlags, env Env, rc *runContext, stderr io.Writer) error {
+// it runs after them. It derives the findings again, now with the publishers' advisories.
+func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichmentFlags, env Env, rc *runContext, stderr io.Writer) error {
 	if !detail.publisher {
 		return nil
 	}
@@ -68,30 +68,35 @@ func (b *bundle) capturePublisherAdvisories(f model.Findings, detail enrichmentF
 	}
 	b.Raw[publisherAdvisoriesPath] = data
 	b.Manifest.PublisherAdvisories = &model.File{Path: publisherAdvisoriesPath, SHA256: digest(data)}
-	fmt.Fprintln(stderr, publisherNotice(saved))
+	*f = b.normalize()
+	fmt.Fprintln(stderr, publisherNotice(*f.PublisherAdvisories, saved.Keyed))
 	return nil
 }
 
 // publisherNotice says how far the check came.
-func publisherNotice(s publisher.Saved) string {
-	checked := 0
-	for _, p := range s.Packages {
-		if p.State == publisher.Checked {
-			checked++
+func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
+	text := fmt.Sprintf("Publisher advisories: %s, %d of %s checked", c.State, c.PackagesChecked, plural(c.Packages, "public package"))
+	private, projects := 0, 0
+	for _, n := range c.NotChecked {
+		if n.Package == "" {
+			projects++
+		} else if n.Reason == publisher.NotPublic {
+			private++
 		}
 	}
-	state := s.State(false)
-	text := fmt.Sprintf("Publisher advisories: %s, %d of %s checked", state, checked, plural(len(s.Packages), "public package"))
-	if n := len(s.NotPublic); n > 0 {
-		text += fmt.Sprintf(", %d installed not proven public", n)
+	if private > 0 {
+		text += fmt.Sprintf(", %d installed not proven public", private)
 	}
-	if n := len(s.Gaps); n > 0 {
-		text += fmt.Sprintf(", %s not or not fully read", plural(n, "project"))
+	if projects > 0 {
+		text += fmt.Sprintf(", %s not or not fully read", plural(projects, "project"))
+	}
+	if n := len(c.Undecided); n > 0 {
+		text += fmt.Sprintf(", %d advisory matches undecided", n)
 	}
 	text += "."
-	if state == publisher.RateLimited {
+	if c.State == publisher.RateLimited {
 		text += " A later run continues from the shared cache."
-		if !s.Keyed {
+		if !keyed {
 			text += " Without " + publisher.TokenVar + " GitHub answers 60 requests an hour."
 		}
 	}
@@ -128,7 +133,11 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 			if own[key] {
 				continue
 			}
-			installed = append(installed, publisher.Installed{Project: p.Dir, Ecosystem: p.Ecosystem, Name: row.Name, Version: row.Version,
+			rowScope := "prod"
+			if row.Scope == "dev" && !allProd {
+				rowScope = "dev"
+			}
+			installed = append(installed, publisher.Installed{Project: p.Dir, Ecosystem: p.Ecosystem, Name: row.Name, Version: row.Version, Scope: rowScope,
 				Direct: known.direct[key], Public: known.public[key], Addresses: known.addresses[row.Name]})
 		}
 	}

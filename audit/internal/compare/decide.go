@@ -228,12 +228,26 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 		return g.inconclusive(e.ambiguous)
 	}
 	if !inBefore {
+		if len(g.before) == 1 && e != nil && fromPublisher(e.after) && !publisherClear(b.pp.Before.p, g.before[0], e) {
+			return g.inconclusive(ReasonPublisherIncomplete)
+		}
 		return b.decideAfterOnly(g, prec)
 	}
 	if len(g.after) == 0 {
 		return b.decideRemoved(g, prec)
 	}
+	if !inAfter && e != nil && fromPublisher(e.before) && !publisherClear(b.pp.After.p, g.after[0], e) {
+		return g.inconclusive(ReasonPublisherIncomplete)
+	}
 	return b.decideCopy(g, e, inAfter, prec)
+}
+
+func fromPublisher(a *Advisory) bool { return a != nil && a.Source == model.SourcePublisher }
+
+// publisherClear asks the side on which an installed unit does not have a publisher's advisory. Its
+// absence there proves nothing unless that side checked the publisher too.
+func publisherClear(p *Project, u *unit, e *entry) bool {
+	return p.PublisherClear != nil && p.PublisherClear(u.name, u.version, entryIDs(e))
 }
 
 // inconclusive builds an inconclusive outcome for the group with the given reasons.

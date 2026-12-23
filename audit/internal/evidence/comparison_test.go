@@ -99,6 +99,7 @@ var inconclusiveNeedTable = [][3]string{
 	{"environment_changed", "environment_capture", "Capture runtime and platform on both sides"},
 	{"environment_unobserved", "environment_capture", "Capture runtime and platform on both sides"},
 	{"replaced_or_provided", "provider_evidence", "Inspect the providing package"},
+	{"publisher_check_incomplete", "publisher_check", "Run both sides with --publisher-advisories until the package is checked"},
 	{"alias_conflict", "alias_evidence", "Inspect the linked advisory IDs"},
 	{"identity_ambiguous", "alias_evidence", "Inspect the linked advisory IDs"},
 }

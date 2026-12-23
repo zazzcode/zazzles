@@ -10,6 +10,7 @@ import (
 const (
 	roleDetector   = "detector"
 	roleEnrichment = "enrichment"
+	rolePublisher  = "publisher"
 	// sourceDetector names the project's native detector in a source row.
 	sourceDetector = "detector"
 )
@@ -63,7 +64,7 @@ func (s sourceBuilder) detector(i int, scope string) verdict {
 		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status != "audited" }) {
 			return verdict{statePartial, "python_input_failed", stepRerunSource}
 		}
-		if len(scopeLibraries(p.Libraries, scope)) > 0 {
+		if len(scopeLibraries(model.ToolLibraries(p.Libraries), scope)) > 0 {
 			return verdict{stateMatches, "", ""}
 		}
 		return verdict{stateNoMatches, "", ""}
@@ -132,6 +133,9 @@ func (s sourceBuilder) rows(selected []int) []SourceRow {
 			for _, source := range sources {
 				rows = append(rows, s.enrichmentRow(p, scope, source, detector))
 			}
+			if check := s.in.Findings.PublisherAdvisories; check != nil {
+				rows = append(rows, s.publisherRow(p, scope, *check))
+			}
 		}
 	}
 	return rows
@@ -187,6 +191,37 @@ func (s sourceBuilder) enrichmentRow(p model.Project, scope, source string, dete
 		}
 	}
 	row.Gaps = []string{"response_not_captured"}
+	return row
+}
+
+// publisherRow is the check of a project's packages with their own publishers. An open question
+// about one of its packages leaves the row partial.
+func (s sourceBuilder) publisherRow(p model.Project, scope string, check model.PublisherAdvisories) SourceRow {
+	open := slices.ContainsFunc(check.NotChecked, func(n model.PublisherNotChecked) bool {
+		return n.Project == p.Dir && n.Ecosystem == p.Ecosystem ||
+			n.Project == "" && model.PackageURLType(n.Ecosystem) == model.PackageURLType(p.Ecosystem)
+	}) || slices.ContainsFunc(check.Undecided, func(u model.PublisherUndecided) bool { return u.Project == p.Dir && u.Ecosystem == p.Ecosystem })
+	found := slices.ContainsFunc(scopeLibraries(p.Libraries, scope), func(l model.Library) bool {
+		return slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Source == model.SourcePublisher })
+	})
+	v := verdict{stateNoMatches, "", ""}
+	switch {
+	case p.Status == "excluded":
+		v, _ = projectStatus(p.Status)
+	case check.State == "offline":
+		v = verdict{stateMissingInput, "skipped_offline", stepEnableSource}
+	case check.State == "failed" || check.State == "rate_limited" && check.PackagesChecked == 0:
+		v = verdict{stateFailed, "lookup_failed", stepRerunSource}
+	case open:
+		v = verdict{statePartial, "lookups_partial", stepRerunSource}
+	case found:
+		v = verdict{stateMatches, "", ""}
+	}
+	row := s.row(p.Dir, scope, model.SourcePublisher, rolePublisher, v)
+	row.Feed.Identity, row.Feed.SnapshotReason = "github-repository-advisories", text("live_source")
+	if check.To != "" {
+		row.Acquired = &Acquired{From: text(check.From), To: check.To, Basis: "answers_fetched"}
+	}
 	return row
 }
 

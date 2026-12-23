@@ -140,12 +140,12 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
-	if err := b.capturePublisherAdvisories(f, detail, env, rc, stderr); err != nil {
+	if err := b.capturePublisherAdvisories(&f, detail, env, rc, stderr); err != nil {
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
-	enrichFindings(&f, detail, env, rc, stderr)
+	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {

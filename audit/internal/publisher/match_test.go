@@ -129,14 +129,14 @@ func within(o order, version string, events []model.OSVRangeEvent) bool {
 
 // Only pre-releases of 3.0.0 lie between the end of the 2.x line and 3.0.0: no empty range is written.
 func TestAffectedWritesNoEmptyRange(t *testing.T) {
-	line, _ := Match("npm", "pkg", []Entry{{"npm", "pkg", "<3.0.0", "2.5.1, 3.0.0"}})
+	line, _ := Match("npm", "pkg", []Entry{written("npm", "pkg", "<3.0.0", "2.5.1, 3.0.0")})
 	if got := line.Affected(); got != "<2.5.1" {
 		t.Errorf("%q", got)
 	}
 }
 
 func TestBlocked(t *testing.T) {
-	entry := func(written, patched string) []Entry { return []Entry{{"npm", "pkg", written, patched}} }
+	entry := func(text, patched string) []Entry { return []Entry{written("npm", "pkg", text, patched)} }
 	for _, c := range []struct {
 		written, patched string
 		want             []model.OSVRangeEvent
@@ -162,9 +162,9 @@ func TestBlocked(t *testing.T) {
 
 func TestBlockedNames(t *testing.T) {
 	for ecosystem, want := range map[string]string{"npm": "npm", "python": "PyPI", "php": "Packagist"} {
-		line, _ := Match(ecosystem, "v/p", []Entry{{feedName(ecosystem), "v/p", "<2.0.0", "2.0.0"}})
+		line, _ := Match(ecosystem, "v/p", []Entry{written(feedName(ecosystem), "v/p", "<2.0.0", "2.0.0")})
 		if ecosystem == "python" {
-			line, _ = Match(ecosystem, "p", []Entry{{"pip", "p", "<2.0.0", "2.0.0"}})
+			line, _ = Match(ecosystem, "p", []Entry{written("pip", "p", "<2.0.0", "2.0.0")})
 		}
 		if blocked := line.Blocked("p"); len(blocked) != 1 || blocked[0].Ecosystem != want {
 			t.Errorf("%s: %+v", ecosystem, blocked)
@@ -221,14 +221,18 @@ func TestMatchLimits(t *testing.T) {
 		ranges = append(ranges, fmt.Sprintf("<%d.0.5", i))
 		fixes = append(fixes, fmt.Sprintf("%d.0.5", i))
 	}
-	most := Entry{"npm", "pkg", strings.Join(ranges, ","), strings.Join(fixes, ",")}
+	most := written("npm", "pkg", strings.Join(ranges, ","), strings.Join(fixes, ","))
 	line, _ := Match("npm", "pkg", []Entry{most})
 	if line.State("3.0.4") != Affected || line.State("3.0.5") != Clear {
 		t.Error("a long advisory within the limits is not decided")
 	}
-	for _, entries := range [][]Entry{{most, most, most}, {{"npm", "pkg", "<" + strings.Repeat("1", 1<<20), ""}}} {
+	for _, entries := range [][]Entry{{most, most, most}, {written("npm", "pkg", "<"+strings.Repeat("1", 1<<20), "")}} {
 		if line, named := Match("npm", "pkg", entries); !named || !line.Unsettled() {
 			t.Error("an advisory above the limits is decided")
 		}
 	}
+}
+
+func written(ecosystem, name, affected, patched string) Entry {
+	return Entry{Ecosystem: ecosystem, Package: name, Range: affected, Patched: patched}
 }

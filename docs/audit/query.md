@@ -56,6 +56,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--decision` | `deps` | Every record of the digest's decision set, residual groups included; ignores `--kind` |
 | `--band <list>` | `deps`, `residual`, `advisories` | Comma-separated bands: `critical`, `high`, `moderate`, `low`, `unknown` |
 | `--id <list>` | `advisories` | Comma-separated advisory IDs or aliases |
+| `--source <name>` | `advisories` | Only advisories from this source, such as `npm` or `publisher` |
 | `--by controller\|owner\|reason` | `residual` | How left copies are grouped; default `controller` |
 | `--units` | `summary` | Add the other counting units |
 | `--limit <n>` | `deps`, `dep`, `why`, `residual`, `advisories`, `release` | At most n lines, default 200; a last line `{"more":n}` counts the rest |
@@ -160,7 +161,9 @@ One line per advisory and package: `id`, `aliases`, `package`, `versions`, `affe
 `band`, `band_source`, `epss`, `kev`, `symbols`, `copies` (at most 20) and `url`. `symbols` is the
 sorted, deduplicated union of the affected function names OSV and NVD give, at most 10, and is
 omitted when there are none, as it usually is for npm. `--id` matches a primary ID or an alias;
-an ID the bundle does not hold is an error.
+an ID the bundle does not hold is an error. An advisory from a package's publisher also has `source`
+`publisher`, its `repository` and `publisher_only`; see
+[Publisher advisories](findings-schema.md#publisher-advisories).
 
 ### `release <name> <version>`
 

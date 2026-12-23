@@ -11,12 +11,7 @@ import (
 )
 
 // Entry is one package entry of a publisher's advisory, as written.
-type Entry struct {
-	Ecosystem string `json:"ecosystem"`
-	Package   string `json:"package"`
-	Range     string `json:"range"`
-	Patched   string `json:"patched,omitempty"`
-}
+type Entry = model.PublisherEntry
 
 // State is what an advisory says about a version.
 type State int

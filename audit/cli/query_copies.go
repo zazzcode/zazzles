@@ -344,10 +344,13 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 // advisoryView accumulates one advisory of one package across its versions and copies.
 type advisoryView struct {
 	advisory model.Advisory
-	pkg      string
-	versions []string
-	copies   []string
-	scopes   map[string]bool
+	sources  map[string]bool
+	// publisher is the advisory as the package's publisher states it, nil without one.
+	publisher *model.Advisory
+	pkg       string
+	versions  []string
+	copies    []string
+	scopes    map[string]bool
 }
 
 // advisories lists each advisory once per package with its evidence and affected copies.
@@ -394,9 +397,13 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 				key := a.ID() + "\n" + l.Name
 				v := views[key]
 				if v == nil {
-					v = &advisoryView{advisory: a, pkg: l.Name, scopes: map[string]bool{}}
+					v = &advisoryView{advisory: a, sources: map[string]bool{}, pkg: l.Name, scopes: map[string]bool{}}
 					views[key] = v
 					order = append(order, key)
+				}
+				v.sources[a.Source] = true
+				if a.Source == model.SourcePublisher && v.publisher == nil {
+					v.publisher = &a
 				}
 				if !slices.Contains(v.versions, l.Version) {
 					v.versions = append(v.versions, l.Version)
@@ -446,6 +453,9 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 				continue
 			}
 		}
+		if o.source != "" && !v.sources[o.source] {
+			continue
+		}
 		band := advisoryBand(a)
 		if o.scope != "" && !v.scopes[o.scope] || len(o.bands) > 0 && !slices.Contains(o.bands, band) {
 			continue
@@ -458,6 +468,12 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 		slices.SortFunc(v.versions, model.CompareVersions)
 		line = line.add("versions", v.versions).add("affected", a.Affected).add("fixed", fixedVersions(a))
 		line = append(line, entry{"band", band}, entry{"band_source", source})
+		if v.publisher != nil {
+			line = append(line, entry{"source", model.SourcePublisher}, entry{"repository", v.publisher.Publisher.Repository})
+			if only := v.publisher.PublisherOnly(); only != nil {
+				line = append(line, entry{"publisher_only", *only})
+			}
+		}
 		if a.Enrichment != nil {
 			if epss, ok := maxEPSS(a.Enrichment); ok {
 				line = append(line, entry{"epss", epss})

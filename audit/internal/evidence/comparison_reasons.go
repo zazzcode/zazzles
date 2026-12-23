@@ -24,6 +24,7 @@ var (
 	needEnvironment = need{"environment_capture", "Capture runtime and platform on both sides"}
 	needProvider    = need{"provider_evidence", "Inspect the providing package"}
 	needAlias       = need{"alias_evidence", "Inspect the linked advisory IDs"}
+	needPublisher   = need{"publisher_check", "Run both sides with --publisher-advisories until the package is checked"}
 	// needUnmapped is the group of inconclusive rows whose reasons are all annotations; the
 	// completeness test fails on it.
 	needUnmapped = need{"unmapped", "Report the row's reasons: no mapping exists"}
@@ -53,6 +54,7 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonAfterUnitUnknown:             needUnitStatus,
 	compare.ReasonEnvironmentChanged:           needEnvironment,
 	compare.ReasonEnvironmentUnobserved:        needEnvironment,
+	compare.ReasonPublisherIncomplete:          needPublisher,
 	compare.ReasonReplacedOrProvided:           needProvider,
 	compare.ReasonAliasConflict:                needAlias,
 	compare.ReasonIdentityAmbiguous:            needAlias,

@@ -105,6 +105,9 @@ func ExactCopyAdvisories(libraries []model.Library, graph facts.Graph) map[strin
 			continue
 		}
 		for _, advisory := range l.Advisories {
+			if advisory.Source == model.SourcePublisher {
+				continue
+			}
 			exact[location] = append(exact[location], advisory.IDs...)
 		}
 	}

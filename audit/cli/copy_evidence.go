@@ -320,7 +320,9 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 			selectors[edge.To] = append(selectors[edge.To], edge.Name)
 		}
 	}
+	undecided := b.publisherUndecided()
 	for location, node := range graph.Nodes {
+		node.AdvisoryUndecided = undecided(p.Ecosystem, node.Name, node.Version)
 		node.Public = node.Public && declarations.PublicRegistry
 		names := []string{node.Name}
 		if p.Ecosystem == model.EcosystemYarn {

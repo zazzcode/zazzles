@@ -35,6 +35,8 @@ type Findings struct {
 	// Runtimes is the runtime lifecycle view of every recognized project; absent from bundles
 	// written before lifecycle capture.
 	Runtimes *Runtimes `json:"runtimes,omitempty"`
+	// PublisherAdvisories is the check with the packages' own publishers; nil when not asked for.
+	PublisherAdvisories *PublisherAdvisories `json:"publisher_advisories,omitempty"`
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`
@@ -173,6 +175,8 @@ type Advisory struct {
 
 	FixVersions []string           `json:"fix_versions,omitempty"`
 	PythonFix   *PythonFixEvidence `json:"-"`
+	// Publisher is set on an advisory whose source is the publisher.
+	Publisher *PublisherStatement `json:"publisher,omitempty"`
 }
 
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
@@ -200,15 +204,16 @@ type advisoryFields Advisory
 type advisoryJSON struct {
 	ID string `json:"id,omitempty"`
 	advisoryFields
+	PublisherOnly *bool `json:"publisher_only,omitempty"`
 }
 
-// MarshalJSON writes the derived primary `id` before the advisory's fields.
+// MarshalJSON writes the derived primary `id` before the advisory's fields and `publisher_only` after them.
 func (a Advisory) MarshalJSON() ([]byte, error) {
-	return json.Marshal(advisoryJSON{ID: a.ID(), advisoryFields: advisoryFields(a)})
+	return json.Marshal(advisoryJSON{ID: a.ID(), advisoryFields: advisoryFields(a), PublisherOnly: a.PublisherOnly()})
 }
 
-// UnmarshalJSON accepts a saved `id` only when it is the primary ID of the saved IDs, and
-// rejects unknown fields as the findings reader does.
+// UnmarshalJSON accepts a saved `id` and `publisher_only` only when they follow from the other
+// fields, and rejects unknown fields as the findings reader does.
 func (a *Advisory) UnmarshalJSON(data []byte) error {
 	var saved advisoryJSON
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -220,6 +225,9 @@ func (a *Advisory) UnmarshalJSON(data []byte) error {
 		return errors.New("advisory id is not the primary ID of its ids")
 	}
 	*a = Advisory(saved.advisoryFields)
+	if only := a.PublisherOnly(); (only == nil) != (saved.PublisherOnly == nil) || only != nil && *only != *saved.PublisherOnly {
+		return errors.New("publisher_only does not follow from the advisory's enrichment")
+	}
 	return nil
 }
 

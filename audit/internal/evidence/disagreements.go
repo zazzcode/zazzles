@@ -145,8 +145,16 @@ func (t tuple) recordRows(a model.Advisory) []Disagreement {
 	return rows
 }
 
+// claimant names who claims a record's advisory: the detector, or the package's publisher.
+func claimant(a model.Advisory) string {
+	if a.Source == model.SourcePublisher {
+		return model.SourcePublisher
+	}
+	return sourceDetector
+}
+
 func (t tuple) detectorClaim(a model.Advisory) Claim {
-	c := Claim{Source: "detector", Advisory: a.ID(), Aliases: aliasesOf(a, a.ID()), RangeState: rangeAbsent, Claim: claimAffected}
+	c := Claim{Source: claimant(a), Advisory: a.ID(), Aliases: aliasesOf(a, a.ID()), RangeState: rangeAbsent, Claim: claimAffected}
 	if a.Affected != "" {
 		c.Range, c.RangeState = text(model.CleanText(a.Affected)), facts.RangeUnsupportedSyntax
 		if _, supported := t.policy.Match(t.version, a.Affected); supported {
@@ -249,6 +257,9 @@ func (t tuple) conflict(libraries []model.Library) []Disagreement {
 			continue
 		}
 		for _, a := range l.Advisories {
+			if a.Source == model.SourcePublisher {
+				continue
+			}
 			if matches, supported := t.policy.Match(t.version, a.Affected); a.Affected == "" || !supported || matches {
 				continue
 			}

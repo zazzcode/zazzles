@@ -254,7 +254,7 @@ func (row *advisoryTarget) applyCVE(f *model.Findings, sources []Source, nvd map
 	} else {
 		recordFailure(KEV, "", kevStatus, e, f)
 	}
-	if releases = distinct(releases); row.advisory.Source != "composer" && row.fix == "" && len(releases) == 1 {
+	if releases = distinct(releases); row.ecosystem != "Packagist" && row.fix == "" && len(releases) == 1 {
 		row.fix, row.fixSource = releases[0], "nvd"
 	}
 }

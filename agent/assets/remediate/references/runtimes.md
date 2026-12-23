@@ -87,7 +87,9 @@ making changes, including both dependency scopes and their original advisory IDs
   disabled PHP platform held while verifying the actual runtime.
   Record why before choosing a line Audit did not name.
   For `floor_only`, edit only the stale floor.
-  Test the selected line. Follow upstream migration guidance and reconcile
+  Test the selected line and
+  [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
+  Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
   layer for affected work, after the [tests work](tests.md). Stack only Audit's

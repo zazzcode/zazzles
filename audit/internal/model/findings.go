@@ -237,6 +237,14 @@ type Fix struct {
 	Change     string   `json:"change"`
 	Source     string   `json:"source"`
 	Unresolved []string `json:"unresolved"`
+	// AboveLastAffected lists the advisories without a fixed release whose range ends below Target.
+	AboveLastAffected []LastAffected `json:"above_last_affected,omitempty"`
+}
+
+// LastAffected is an advisory with the last version its captured OSV range affects.
+type LastAffected struct {
+	ID      string `json:"id"`
+	Version string `json:"last_affected"`
 }
 
 // SeverityRank gives higher values to more severe advisories. Unknown always gates.

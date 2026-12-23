@@ -94,7 +94,9 @@ Audit records the severity the tool supplies and uses `unknown` when no severity
 
 Audit orders Python versions by PEP 440, finds the applicable fixed version for each advisory,
 and checks the combined candidate against known affected intervals. The candidate can leave
-unresolved advisories.
+unresolved advisories. An advisory without a fixed release is settled when the candidate is above the last
+affected version that OSV records for it and for every alias (`fix.above_last_affected`). Without such an end
+it stays unresolved. This rule holds for every ecosystem.
 
 **What we recommend.** Read `fix.unresolved` before adopting a candidate and rerun the audit after updating the lockfile.
 

@@ -912,3 +912,27 @@ Verify parent upgrades with a new Audit run on the updated lockfile.
 
 **Verification Impact.** Review the Agent plan against the path schema, including capped paths
 and multiple direct parents. Implementation and fixtures belong to the Agent deliverable.
+
+### 2026-12-23 — Read `last_affected` as the end of a range
+
+**Source.** Deliverable Owner accepted the change after two remediation runs. PyJWT got no target and its
+comparison stayed undecided, although OSV ends the range of CVE-2025-45768 at 2.10.1. The CVE record names no
+package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affected` into `stage`.
+
+**Changed Sections.** OSV lookups, fixes, and the Python predicate of [Audit 15](15-bundle-comparison.md).
+
+**Summary.**
+
+- When the OSV record of an advisory names no fixed release for the installed version, Audit reads the record of
+  every alias and adds its entries for the package. Each added entry names its record. If one lookup fails, none is
+  added and the advisory stays undecided. Other advisories cost no further request.
+- An advisory without a fixed release leaves `fix.unresolved` when the target is outside every range of every
+  record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
+  says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
+- `audit compare` uses the same entries when pip-audit gives neither a range nor a fixed release. The other tools
+  already report a range with its end.
+- A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
+- The recommendation evaluator does not change; it already read `last_affected` and now gets the entries.
+
+**Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records) and
+`TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup).

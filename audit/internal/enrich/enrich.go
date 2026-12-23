@@ -44,6 +44,8 @@ type advisoryTarget struct {
 	cves      []string
 	fix       string
 	fixSource string
+	// aliases are the other IDs of an advisory whose own record names no fixed release.
+	aliases []string
 }
 
 func targets(f *model.Findings) []*advisoryTarget {
@@ -116,23 +118,7 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 	}
 	osv := map[string]result[*osvRecord]{}
 	if slices.Contains(sources, OSV) {
-		osvIDs = distinct(osvIDs)
-		found := parallelLookup(osvIDs, cache.options.Workers, func(id string) lookedUp[*osvRecord] {
-			r := cache.fetch(ctx, OSV, id)
-			value, status := readOSV(r, id)
-			if status.state != failed {
-				cache.store(OSV, id, r)
-			}
-			return lookedUp[*osvRecord]{result[*osvRecord]{value, status}, r.cached}
-		})
-		for _, id := range osvIDs {
-			r := found[id]
-			status, keep := cache.offlineStatus(r.cached, r.status)
-			if !keep {
-				r.value = nil
-			}
-			osv[id] = result[*osvRecord]{r.value, status}
-		}
+		lookupOSV(ctx, cache, distinct(osvIDs), osv)
 	}
 	var cves []string
 	for _, row := range rows {
@@ -145,6 +131,8 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 			e.OSV, row.fix = r.value.detail(row.ecosystem, row.library.Name, row.library.Version)
 			if row.fix != "" {
 				row.fixSource = "osv"
+			} else {
+				row.aliases = AliasIDs(r.value.ID, ids)
 			}
 		}
 		for _, id := range distinct(ids) {
@@ -156,6 +144,7 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 		e.Status.OSV = statusFor(OSV, row.osvID, sources, osv, e, f)
 	}
 	cves = distinct(cves)
+	readAliases(ctx, f, rows, cache, osv)
 
 	nvd := map[string]result[*nvdRecord]{}
 	if slices.Contains(sources, NVD) {

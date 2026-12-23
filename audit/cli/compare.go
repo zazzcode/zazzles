@@ -421,6 +421,10 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) 
 		for _, a := range l.Advisories {
 			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
 				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
+			if adv.Affected == "" && len(adv.FixVersions) == 0 && p.Ecosystem == "python" {
+				// pip-audit reports no range. Without a fixed release, only OSV says where it ends.
+				adv.Affected = facts.PythonAdvisoryRange(versionPolicy(p.Ecosystem), everyAliasRead(p.Ecosystem, l.Name, a))
+			}
 			if a.Ordering != nil {
 				adv.Band = a.Ordering.Band
 			}

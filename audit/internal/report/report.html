@@ -212,7 +212,7 @@
 {{with paths .}}{{if .Shortest}}<section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of {{quantity (add (len .All) .More) "path"}}: <code>{{.Shortest}}</code></p>
 <details><summary>All paths</summary><ul>{{range .All}}<li><code>{{.}}</code></li>{{end}}</ul>{{if .More}}<p>{{quantity .More "more path"}} in <code>findings.json</code>.</p>{{end}}</details></section>{{end}}{{end}}
-{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
+{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}{{with .Fix}}{{$target := .Target}}{{range .AboveLastAffected}}<p>{{.ID}}: {{$target}} is above the last affected version {{.Version}}.</p>{{end}}{{end}}
 </details></td></tr></tbody>{{end}}</table></div>
 {{if gt (len .Libraries) listCap}}<label class="more-label" for="{{.ID}}-more">{{pluralize (sub (len .Libraries) listCap) "more library" "more libraries"}}</label>{{end}}
 {{end -}}

@@ -90,6 +90,8 @@ type OSVAffected struct {
 	Package   string     `json:"package"`
 	Versions  []string   `json:"versions,omitempty"`
 	Ranges    []OSVRange `json:"ranges,omitempty"`
+	// Record is the alias whose own OSV record holds the entry; empty for the detail's record.
+	Record string `json:"record,omitempty"`
 }
 
 type OSVDetail struct {
@@ -100,7 +102,10 @@ type OSVDetail struct {
 	Severity        string           `json:"severity,omitempty"`
 	CVSS            []CVSSScore      `json:"cvss,omitempty"`
 	Affected        []OSVAffected    `json:"affected,omitempty"`
-	References      []Reference      `json:"references,omitempty"`
+	// AliasRecords lists the aliases whose own OSV records were looked up. It is set when the
+	// detail's record names no fixed release for the installed version.
+	AliasRecords []string    `json:"alias_records,omitempty"`
+	References   []Reference `json:"references,omitempty"`
 }
 
 type FixedRelease struct {

@@ -19,6 +19,8 @@ func candidateOSV(project model.Project) map[string][]model.OSVAffected {
 				if project.Ecosystem == "python" {
 					entry.affected.Ranges = besideVersionRange(entry.affected)
 				}
+				// Entries are compared with a release's published ones, which name no record.
+				entry.affected.Record = ""
 				result[entry.name] = append(result[entry.name], entry.affected)
 			}
 		}
@@ -414,6 +416,7 @@ func candidateAdvisoryOSV(project model.Project) map[string]map[string][]model.O
 			}
 			for i := range entries {
 				entries[i].Ranges = besideVersionRange(entries[i])
+				entries[i].Record = ""
 			}
 			if result[library.Name] == nil {
 				result[library.Name] = make(map[string][]model.OSVAffected)

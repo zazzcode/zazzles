@@ -1,0 +1,108 @@
+package cli
+
+import (
+	"encoding/json"
+	"net/http"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+func pyjwtReleases(req *http.Request) (*http.Response, error) {
+	parts := strings.Split(strings.Trim(req.URL.Path, "/"), "/")
+	files := map[string][]map[string]any{}
+	for _, v := range []string{"2.1.0", "2.10.1", "2.15.0"} {
+		files[v] = []map[string]any{{"filename": "pyjwt-" + v + "-py3-none-any.whl", "requires_python": "", "yanked": false,
+			"digests": map[string]string{"sha256": strings.Repeat("a", 64)}}}
+	}
+	document := map[string]any{"info": map[string]any{"name": "pyjwt"}, "releases": files}
+	if len(parts) != 3 {
+		document = map[string]any{"info": map[string]any{"name": "pyjwt", "version": parts[2], "requires_dist": []string{}}, "urls": files[parts[2]]}
+	}
+	data, err := json.Marshal(document)
+	if err != nil {
+		return nil, err
+	}
+	return releaseReply(data)
+}
+
+// PyJWT 2.1.0 has an advisory without a fixed release. OSV's record of the CVE names no package;
+// the record of its PYSEC alias ends the range at 2.10.1.
+func TestLastAffectedEndsRange(t *testing.T) {
+	parallel(t)
+	const cve, pysec = "CVE-2025-45768", "PYSEC-2025-183"
+	setenv(t, "PATH", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
+	dir := t.TempDir()
+	capture := func(name, version, vulns string, aliasStatus int) (string, *[]string) {
+		target, out := filepath.Join(dir, name, "target"), filepath.Join(dir, name, "out")
+		put(t, filepath.Join(target, "requirements.txt"), []byte("pyjwt=="+version+"\n"))
+		exit := 1
+		if vulns == "" {
+			exit = 0
+		}
+		pythonTool(t, "pip-audit", "2.10.1", "", []byte(`{"dependencies":[{"name":"pyjwt","version":"`+version+`","vulns":[`+vulns+`]}],"fixes":[]}`), exit)
+		env := testEnv()
+		env.publicPyPIDefaults = func(string) bool { return true }
+		var asked []string
+		env.advisoryTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+			id := path.Base(req.URL.Path)
+			asked = append(asked, id)
+			switch {
+			case id == pysec && aliasStatus != 200:
+				return &http.Response{StatusCode: aliasStatus, Body: http.NoBody}, nil
+			case id == cve || id == pysec:
+				return releaseReply(get(t, "../testdata/enrich/osv/"+id+".json"))
+			}
+			return noAdvisoryLookup(req)
+		})
+		env.packageTransport = adviceTransport(pyjwtReleases)
+		env.fetchWorkers = 1
+		expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--no-input")
+		return out, &asked
+	}
+	const vulns = `{"id":"PYSEC-2026-4141","fix_versions":["2.15.0"]},{"id":"` + pysec + `","aliases":["` + cve + `"],"fix_versions":[]}`
+	before, asked := capture("before", "2.1.0", vulns, 200)
+	after, _ := capture("after", "2.15.0", "", 200)
+	if !slices.Contains(*asked, pysec) {
+		t.Fatalf("the alias record was not read: %v", *asked)
+	}
+
+	library := findings(t, before).Projects[0].Libraries[0]
+	want := []model.LastAffected{{ID: cve, Version: "2.10.1"}}
+	if library.Fix.Target != "2.15.0" || len(library.Fix.Unresolved) != 0 || !slices.Equal(library.Fix.AboveLastAffected, want) {
+		t.Fatalf("fix %+v", library.Fix)
+	}
+	for _, a := range library.Advisories {
+		if slices.Contains(a.IDs, cve) && (a.Enrichment.OSV.ID != cve || len(a.Enrichment.OSV.Affected) != 1 || a.Enrichment.OSV.Affected[0].Record != pysec) {
+			t.Fatalf("OSV evidence %+v", a.Enrichment.OSV)
+		}
+	}
+	companion := string(get(t, filepath.Join(before, companionName)))
+	if strings.Contains(companion, "inconclusive_search") || !strings.Contains(companion, `"target":"2.15.0"`) {
+		t.Fatalf("no group for the package: %s", companion)
+	}
+	if page := reportDoc(t, before); !strings.Contains(page, "above the last affected version 2.10.1") {
+		t.Fatal("the report does not give the reason")
+	}
+	expect(t, 0, testEnv(), "report", "--out", before)
+
+	compared := expect(t, 0, testEnv(), compareArgs(before, after, "--format", "jsonl")...).stdout
+	if strings.Contains(compared, "predicate_unsupported") || !strings.Contains(compared, "\\u003c=2.10.1") && !strings.Contains(compared, "<=2.10.1") {
+		t.Fatalf("comparison: %s", compared)
+	}
+
+	// Without the alias record the advisory stays undecided.
+	undecided, _ := capture("failed", "2.1.0", vulns, 500)
+	library = findings(t, undecided).Projects[0].Libraries[0]
+	if !slices.Equal(library.Fix.Unresolved, []string{cve}) || len(library.Fix.AboveLastAffected) != 0 {
+		t.Fatalf("fix without the alias record %+v", library.Fix)
+	}
+	if compared := expect(t, 0, testEnv(), compareArgs(undecided, after, "--format", "jsonl")...).stdout; !strings.Contains(compared, "predicate_unsupported") {
+		t.Fatalf("comparison without the alias record: %s", compared)
+	}
+}

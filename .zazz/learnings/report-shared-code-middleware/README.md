@@ -37,7 +37,8 @@ read the calls.
 say what to repair. So the search for routes ended, and the work goes into finding the weakness. A gap from the same day shows the difference: HTML that a
 middleware returns [can be missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed). In Python and PHP the cause is
 two conditions in our own code. A fix was tried on the same day and stopped, because it was one more rule for forms of code
-([why](../tried-and-dropped.md#finding-the-weak-code)). So the gap is open. No list of routes would close it.
+([why](../tried-and-dropped.md#finding-the-weak-code)). So the gap is open. Its cause is in our own rules, and a list of
+routes in the report would not change them.
 
 ## Verdicts
 

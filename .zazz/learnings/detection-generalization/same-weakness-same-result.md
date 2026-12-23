@@ -1,11 +1,12 @@
 # The same weakness, written another way
 
 **Finding (2026-12-23).** Whether Code Scan sees a weakness still depends on how the code is written. In 583 small programs with a real
-weakness, 515 have a record (88 %). The main cause: when a language reader cannot follow a value to a dangerous call, it makes no record,
-and in Python and PHP it does not say so. Without a record the decision model is never asked.
+weakness, 515 have a record (88 %). The main cause: when a language reader cannot follow a value to a dangerous call, it makes no
+record of the weakness, and for 56 of the 68 lost programs the report does not say so. Without a record the decision model is never asked.
 
 The owner's direction of the same day: the same weakness, written in another ordinary way, gives the same result, and being right comes
-before the cost of calls. Nothing on this page is built or decided. Supports [recall first](../../standards/scan-design.md#recall-first-confidence-informs).
+before the cost of calls. Nothing on this page is built or decided, and the work waits in
+[issue 605](https://github.com/zazzcode/zazzles/issues/605). Supports [recall first](../../standards/scan-design.md#recall-first-confidence-informs).
 
 ## How often it happens
 
@@ -24,28 +25,35 @@ keep the rest.
 
 ## The number
 
-Seven weaknesses, each written in about 29 ordinary ways, in three languages. A free scan of all of them takes seconds.
+Seven weaknesses, each written in 27 to 29 ordinary ways, in three languages. A free scan of all of them takes seconds.
 
 | | Python | PHP | JavaScript | All |
 |---|---:|---:|---:|---:|
 | Weak programs with a record | 181 of 203 | 174 of 186 | 160 of 194 | **515 of 583** |
 | With the same status as the plain form too | 178 | 165 | 148 | **491** |
 
-Seven forms cause 58 of the 68 losses: a function under a second name, such as `go = os.system` (12), unpacking or renaming (12), `:=` (7),
-`d["k"] = v` (7), a list filled step by step (7), a class method that runs the call (7) and a loop (6). A form is lost for almost every
-weakness at once.
+A record means a record of that weakness, in a free scan without the model. In 5 of the 515, all of them SQL, it does not know the value from
+outside.
+
+Seven forms cause 58 of the 68 losses: a function under a second name, such as `go = os.system` (12, all three languages);
+unpacking or renaming (12, PHP and JavaScript); `:=` (7) and `d["k"] = v` (7), both Python; a list filled step by step (7, six of them
+JavaScript); a class method that runs the call (7) and a loop (6), both JavaScript. In its language, a form is lost for almost every weakness
+at once.
 
 ## Another tool as a yardstick
 
-OpenGrep 2.2, with short rules written for the same calls, found 571 of the 583 and marked 57 of 180 harmless twins. Code Scan marked 61.
-On 19 sample applications it pointed to 40 places that Code Scan does not trace. Two of them are dangerous calls that we miss, such as
-`logger.info(f'search {q}')`. It is a free check during development. In the product it would be a second engine with its own lists of calls.
+OpenGrep 2.2, with short rules written for the same calls, found 571 of the 583. It marked 57 of 180 harmless twins, and
+Code Scan has a record for 61, which the model still judges. On 19 sample applications it pointed to 40 places that Code Scan does not trace. Two of them are dangerous calls that we miss, such as
+`logger.info(f'search {q}')`. The other way round, Code Scan traced 255 places that OpenGrep did not, partly because the rules were short.
+It could be a free check during development. In the product it would be a second engine with its own lists of calls.
 
 ## What was proposed
 
-A dangerous call never ends in silence. It becomes a record, a question to the model with the whole function, or a counted line in the
-report, and a "no" of the model is never Protected. On the 19 applications 920 calls would be open, against 1,581 requests today. In a sample
-of 60, a value from outside arrives in 4. No answer of the model to such a question was measured yet.
+A dangerous call should never end in silence. It would become a record, a question to the model with the whole function, or a counted line in
+the report, and a "no" of the model would never mean Protected. Counting comes first and needs no model. The question would follow only if a
+paid test of 300 requests passes, with its rule written before. The same test compares it with asking the model which line of a function is the
+weak one. On the 19 applications about 920 calls would be open, against 1,581 requests today. In a sample of 60, a value from outside arrives
+in 4. No answer of the model to such a question was measured yet.
 
 This is also why the rule for HTML that a function returns was
 [stopped](../tried-and-dropped.md#finding-the-weak-code): it is one more rule that recognizes a weakness by its shape.
@@ -56,6 +64,7 @@ This is also why the rule for HTML that a function returns was
   15 of 23 weak places had no record ([pages](../held-back-findings/asking-about-a-page.md)).
 - **The pull requests and the samples of 60 and 40 were read by one Opus agent.** Of the 31 it read 26 closely and 5 by their headings. The lead
   repeated the scan of the 583 programs and got the same number.
+- **The 920 calls come from a rough list,** and the OpenGrep numbers from one run, with rules by the same agent. Nobody repeated either.
 - **Not covered:** functions that no route calls, values that pass through several files, and weaknesses without a dangerous call, such as a missing
   check of the owner.
 - The programs are kept outside the repository. Making them a test is the first proposed step.

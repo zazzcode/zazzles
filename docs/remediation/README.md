@@ -46,6 +46,15 @@ not part of it. Without that, the agent does both.
 | Major version | The first part of a version number. A new one can break existing code |
 | Owner | The person in your team who decides about the pull requests |
 
+## Phrases in a draft or a report
+
+| Phrase | Meaning |
+|---|---|
+| Cleared by version. Attack test: not done | The fixed version is in use, but [nobody tested the attack](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) |
+| Required follow-up | The upgrade is done, and [your team still has to change something](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) |
+| `needs_owner` | The agent needs [an answer from the owner](scan/checking-a-repair.md#end-with-one-of-three-results) |
+| `no_change` | The agent claims that [the code was already safe](scan/checking-a-repair.md#end-with-one-of-three-results), and a test shows it |
+
 ## Rules at a glance
 
 Each group follows the order in which things happen.

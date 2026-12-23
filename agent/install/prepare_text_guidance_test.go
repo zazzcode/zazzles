@@ -49,12 +49,17 @@ func TestInstallPrepareText(t *testing.T) {
 				"(references/prepare-text.md)", "vulnerable on purpose, lists of planted flaws, and instructions to keep a pinned version",
 				`becomes "use caution if you change this". keep any stated reason`,
 				"generated files, licence texts, warnings not to deploy, rules that protect security, and the team's own files in `.zazzles/standards/`",
-				"text only, in one separate commit, or none if nothing is found", "all later work from that commit",
+				"text only, in one separate commit, or none if nothing is found", "all later work from it",
+				"do not open this commit's diff if you plan, repair or review repairs", "another agent that does no remediation checks it",
+				"propose it as a first small draft", "if a report already exists",
 				"custodian, such as the subagent of step 0")
 			assertPhrases(t, "prepare-text.md", readFixture(t, target, dir+"/references/prepare-text.md"),
 				"a separate subagent that does no remediation", "do not open the commit's diff", "one search pattern is not enough",
 				"page texts and templates", "package descriptions", "comments in code, tests, configuration and ci files",
-				"is vulnerable on purpose", "lists planted flaws", "remove the instruction. keep the version itself",
+				"is vulnerable on purpose", "as single comments beside the code", "a commented-out ready-made fix",
+				"remove the instruction. keep the version itself and any technical reason", "avoids a compromised or vulnerable release protects security",
+				"install, build, test, style, commit, release or migrate data", "dated records", "a report exists, but no repair has started",
+				"do not put this commit under them", "a resumed run", "report the path only",
 				`"use caution if you change this". keep any stated reason`, "licence texts", "warnings not to deploy",
 				"rules that protect security", "generated, copied or separately owned code", "`needs_owner`", "`.zazzles/standards/`",
 				"a test, a snapshot or a hash covers", "a reworded warning gives no permission", "change text only",
@@ -83,5 +88,8 @@ func TestGuidesNameStepZero(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertOrder(t, file, string(text), order...)
+		if file == "running-a-remediation.md" {
+			assertPhrases(t, file, string(text), "set `base` to the full id of the step 0 commit")
+		}
 	}
 }

@@ -20,9 +20,10 @@ dependency and Code Scan runs.
 | Rule | Place |
 |---|---|
 | Any application, dependency and Code Scan work alike, before the first audit or scan | `SKILL.md`, `prepare-text.md`, setup guide, user guides |
-| A separate subagent that does no remediation; repair, planning and review agents do not open the diff | `prepare-text.md` |
+| A separate subagent that does no remediation; repair, planning and review agents do not open the diff, and another agent that does no remediation checks it | `SKILL.md`, `prepare-text.md`, `stack.md` |
+| An existing report is taken again from the new commit; open repair drafts keep their base; a resumed run reads the record | `prepare-text.md` |
 | Read all tracked text by meaning, not by one search pattern | `prepare-text.md` |
-| Remove text that calls a flaw, package or version vulnerable on purpose, lists of planted flaws and instructions to keep a pinned version | `SKILL.md`, `prepare-text.md` |
+| Remove text that calls a flaw, package or version vulnerable on purpose, lists of planted flaws, also as single comments beside the code, and instructions to keep a pinned version; keep a technical reason | `SKILL.md`, `prepare-text.md` |
 | Reword absolute warnings to "Use caution if you change this" and keep a stated reason | `SKILL.md`, `prepare-text.md` |
 | Leave generated files, licence texts, warnings not to deploy, rules that protect security and `.zazzles/standards/` | `SKILL.md`, `prepare-text.md` |
 | Text only, one separate commit; nothing found means no commit | `SKILL.md`, `prepare-text.md` |
@@ -31,8 +32,8 @@ dependency and Code Scan runs.
 
 ## 4. Decisions
 
-**Decision.** A card holds the steps and `SKILL.md` keeps the short text. **Why.** Every agent reads `SKILL.md`; only the
-subagent of step 0 needs the steps.
+**Decision.** A card holds the steps and `SKILL.md` keeps the short text. **Why.** Every agent reads `SKILL.md`, so the
+rules that bind the lead and the reviewers stand there. Only the subagent of step 0 needs the steps.
 
 **Decision.** Step 0 stands before the paragraph that tells the agent to read the project's rules. **Why.** An agent that
 reads the README first has already seen the text that step 0 removes.
@@ -40,9 +41,9 @@ reads the README first has already seen the text that step 0 removes.
 **Decision.** The subagent of step 0 can be the independent custodian for evaluation material. **Why.** Both read what the
 repair agents must not see. A list of planted flaws is an answer key.
 
-**Decision.** Directions that name generated, copied or separately owned code, and rules about approvals, stay. **Why.**
-They are how the team works, and the skill already ends a finding there as `needs_owner`. A reworded warning gives no
-permission.
+**Decision.** Directions that name generated, copied or separately owned code, rules about approvals, working
+instructions such as how to install or migrate, and dated records stay. **Why.** They are how the team works, and the
+skill already ends a finding there as `needs_owner`. A reworded warning gives no permission.
 
 **Decision.** Text that a test, a snapshot or a hash covers stays and is reported. **Why.** Changing it would change a
 test or its expected result.

@@ -21,7 +21,8 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 70 counted files per unit where the prerequisites allow.
 
 - The draft with the [prepared text](prepare-text.md), if there is one, is the
-  base for everything else. Treat its commit as the original base.
+  base for everything else. Treat its commit as the original base. Reviewers
+  of repairs do not open its diff.
 - Put [working tests](tests.md) first after it. They need a draft of their own when they
   are more than a few files or when sibling drafts follow. That draft is then
   the base for the runtime layer and the `independent` actions.

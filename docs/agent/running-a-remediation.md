@@ -22,7 +22,8 @@ this". It changes no code, dependency or test.
 
 In your own copy of a sample application, this is one commit with a note in the
 README. In any other project it is a first small draft for the owner. Set `base`
-in the steps below to this commit. The
+in the steps below to this commit, or to the original commit when nothing was
+found. If a report already exists, take it again from the new commit. The
 [card](../../agent/assets/remediate/references/prepare-text.md) lists what to
 change and what to leave.
 
@@ -165,7 +166,8 @@ Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
 After the [runtime check](#check-runtime-support-before-selecting-packages),
-set `base` to the full original commit ID and `base_checkout` to a clean
+set `base` to the full ID of the step 0 commit, or of the original commit when
+step 0 changed nothing, and `base_checkout` to a clean
 checkout of that revision. Inspect the baseline before choosing or preparing a trial.
 
 Use a combined all-dependency and production capture at each revision. Supply an

@@ -23,8 +23,14 @@ remediation read the project's documents, comments and configuration, as
 - **Leave alone** generated files, licence texts, warnings not to deploy, rules
   that protect security, and the team's own files in `.zazzles/standards/`.
 
-It changes text only, in one separate commit, or none if nothing is found.
-Start the audit, the scan and all later work from that commit.
+It changes text only, in one separate commit, or none if nothing is found. In a
+copy of a sample application the commit adds the README note. In any other
+project, propose it as a first small draft. Start the audit, the scan and all
+later work from it. If a report already exists, the card says what to do.
+
+Do not open this commit's diff if you plan, repair or review repairs: it can
+hold a list of planted flaws. Another agent that does no remediation checks it.
+The lead sees only the file list and that lockfiles did not change.
 
 ## Read the project's rules
 

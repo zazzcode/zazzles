@@ -4,6 +4,14 @@ Do this once, before the first audit or scan. Text that calls a flaw
 intentional, or forbids a change without a reason, misleads the agents that
 work on the project later.
 
+- **A report exists, but no repair has started:** do it now. Take the audit and
+  the scan again from the new commit, and keep the old report for its original
+  work IDs.
+- **Repair drafts exist:** do not put this commit under them. Report the text
+  you would change.
+- **A resumed run:** read the work record. It says that step 0 was done, with
+  its commit or "nothing found". Do not repeat it.
+
 ## Who does it
 
 A separate subagent that does no remediation in this run. It can see lists of
@@ -30,20 +38,28 @@ keep this version, in any language. Read:
 | Text | Do |
 |---|---|
 | Says that a flaw, package or version is vulnerable on purpose, or that this is the purpose of the project | Remove it |
-| Lists planted flaws, with or without their fixes | Remove the list, and links to it. Delete a file that holds nothing else, unless code, a test or the build uses it |
-| Tells people to keep a pinned version | Remove the instruction. Keep the version itself, and a plain fact such as "version 5 needs Node.js 20" |
-| An absolute warning, such as "Don't change this ever, or this will break" | Reword it: "Use caution if you change this". Keep any stated reason |
+| Lists planted flaws, in one place or as single comments beside the code, with or without their fixes | Remove it, and links to it. A comment that labels a planted flaw, and a commented-out ready-made fix beside it, belong to the list. Delete a file that holds nothing else, unless code, a test or the build uses it |
+| Tells people to keep a pinned version | Remove the instruction. Keep the version itself and any technical reason, as a fact: "version 8.8 broke replication" |
+| An absolute warning against changing a piece of code, a setting or a package, such as "Don't change this ever, or this will break" | Reword it: "Use caution if you change this". Keep any stated reason |
 
 ## What to leave alone
 
 - Generated files, lockfiles, licence texts and installed Zazzles files.
 - Warnings not to deploy or expose the application.
-- Rules that protect security, and rules about approvals.
+- Rules that protect security, and rules about approvals. An instruction that
+  avoids a compromised or vulnerable release protects security.
+- Instructions on how to install, build, test, style, commit, release or migrate
+  data.
+- Dated records, such as changelogs and decision records. Remove only a list of
+  planted flaws from them.
 - Directions that name generated, copied or separately owned code. A finding
   there still ends as `needs_owner`.
 - The team's own files in `.zazzles/standards/`.
-- Text that a test, a snapshot or a hash covers. List it in the report.
-- Factual descriptions of what the code does.
+- Text that a test, a snapshot or a hash covers, and a list of planted flaws
+  that code or a test uses. Report the path only, so that repair agents do not
+  open it.
+- Factual descriptions of what the code does, unless they label a planted flaw.
+  An ordinary TODO or a comment on a known weakness is not a planted flaw.
 
 A reworded warning gives no permission. The other rules of this skill still
 decide whether a change is allowed and how it is tested.
@@ -65,7 +81,8 @@ decide whether a change is allowed and how it is tested.
    In any other project, or when you do not know, add no note. Propose the
    commit as a first small draft for the owner.
 5. Report the files, the number of places of each kind and what you left, with
-   the reason. Do not quote a list of planted flaws.
+   the reason. Do not quote a list of planted flaws. The lead writes the commit
+   or "nothing found" in the work record.
 
 Take the first audit and scan from this commit, because removed comments move
 line numbers. Build the later drafts on it, also while its own draft is open.

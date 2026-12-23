@@ -21,6 +21,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -421,11 +422,12 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) 
 		for _, a := range l.Advisories {
 			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
 				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
-			if adv.Affected == "" && p.Ecosystem == "python" && !slices.ContainsFunc(a.FixVersions, func(fix string) bool {
+			if adv.Affected == "" && a.Source == run.PipAudit && !slices.ContainsFunc(a.FixVersions, func(fix string) bool {
 				order, known := model.ComparePythonVersions(fix, l.Version)
 				return !known || order > 0
 			}) {
-				// A Python tool's findings give no range. Without a later fixed release, only OSV says where it ends.
+				// pip-audit gives no range. Without a later fixed release, only OSV says where it ends.
+				// OSV-Scanner has its own range, but findings.json does not hold it.
 				adv.Affected = facts.PythonAdvisoryRange(versionPolicy(p.Ecosystem), everyAliasRead(p.Ecosystem, l, a))
 			}
 			if a.Ordering != nil {

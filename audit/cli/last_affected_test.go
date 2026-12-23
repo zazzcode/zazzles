@@ -201,8 +201,8 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 	}
 }
 
-// A later enrich reads OSV-Scanner's ranges from the raw evidence, because findings.json does not
-// hold them. Without that evidence the advisory stays undecided.
+// OSV-Scanner must give a range that can be read and that leaves the target out. A later enrich
+// reads it from the raw evidence, because findings.json does not hold it.
 func TestEnrichKeepsToolRange(t *testing.T) {
 	const cve, pysec = "CVE-2025-45768", "PYSEC-2025-183"
 	setenv(t, "PATH", t.TempDir())
@@ -213,38 +213,59 @@ func TestEnrichKeepsToolRange(t *testing.T) {
 		}
 		return noAdvisoryLookup(req)
 	})
-	vulnerability := func(id, end string) string {
-		return `{"id":"` + id + `","affected":[{"package":{"ecosystem":"PyPI","name":"pyjwt"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}` + end + `]}]}]}`
+	const (
+		ended  = `{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"last_affected":"2.10.1"}]}`
+		commit = `{"type":"GIT","events":[{"introduced":"0"}]}`
+	)
+	vulnerability := func(id, evidence string) string {
+		return `{"id":"` + id + `","affected":[{"package":{"ecosystem":"PyPI","name":"pyjwt"},` + evidence + `}]}`
 	}
-	for end, settled := range map[string]bool{"": false, `,{"last_affected":"2.10.1"}`: true} {
-		dir := t.TempDir()
-		target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
-		put(t, filepath.Join(target, "uv.lock"), []byte("version = 1\n\n[[package]]\nname = \"pyjwt\"\nversion = \"2.1.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n"))
-		put(t, filepath.Join(target, "osv-scanner.toml"), []byte("# config\n"))
-		pythonTool(t, "osv-scanner", "2.7.1", "", []byte(`{"results":[{"source":{"path":"uv.lock","type":"lockfile"},"packages":[{"package":{"name":"pyjwt","version":"2.1.0","ecosystem":"PyPI"},"vulnerabilities":[`+
-			vulnerability("PYSEC-2026-4141", `,{"fixed":"2.15.0"}`)+`,`+vulnerability(pysec, end)+`]}]}]}`), 1)
-		check := func(step string, want bool) {
-			t.Helper()
-			if fix := findings(t, out).Projects[0].Libraries[0].Fix; fix.Target != "2.15.0" || (len(fix.Unresolved) == 0) != want || (len(fix.AboveLastAffected) == 1) != want {
-				t.Errorf("tool range end %q, %s: fix %+v", end, step, fix)
+	for _, tc := range []struct {
+		name, evidence string
+		settled        bool
+	}{
+		{"range that ends", `"ranges":[` + ended + `]`, true},
+		{"range that ends beside commits", `"ranges":[` + commit + `,` + ended + `]`, true},
+		{"range without an end", `"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}]`, false},
+		{"range past the target", `"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"last_affected":"3.0.0"}]}]`, false},
+		{"only a list of versions", `"versions":["2.1.0"]`, false},
+		{"list of versions in a second entry", `"ranges":[` + ended + `]},{"package":{"ecosystem":"PyPI","name":"pyjwt"},"versions":["2.1.0"]`, false},
+		{"list of versions in an alias record", `"ranges":[` + ended + `]}]},{"id":"` + cve + `","aliases":["` + pysec + `"],"affected":[{"package":{"ecosystem":"PyPI","name":"pyjwt"},"versions":["2.1.0"]`, false},
+		{"alias record of another package", `"ranges":[` + ended + `]}]},{"id":"` + cve + `","aliases":["` + pysec + `"],"affected":[{"package":{"ecosystem":"PyPI","name":"other"},"ranges":[` + ended + `]`, false},
+		{"commits only", `"ranges":[` + commit + `],"versions":["2.1.0"]`, false},
+		{"range without events beside one that ends", `"ranges":[` + ended + `,{"type":"ECOSYSTEM","events":[]}]`, false},
+		{"unreadable range beside one that ends", `"ranges":[` + ended + `,{"type":"ECOSYSTEM","events":[{"introduced":"2.12.0"},{"fixed":"next"}]}]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
+			put(t, filepath.Join(target, "uv.lock"), []byte("version = 1\n\n[[package]]\nname = \"pyjwt\"\nversion = \"2.1.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n"))
+			put(t, filepath.Join(target, "osv-scanner.toml"), []byte("# config\n"))
+			pythonTool(t, "osv-scanner", "2.7.1", "", []byte(`{"results":[{"source":{"path":"uv.lock","type":"lockfile"},"packages":[{"package":{"name":"pyjwt","version":"2.1.0","ecosystem":"PyPI"},"vulnerabilities":[`+
+				vulnerability("PYSEC-2026-4141", `"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"2.15.0"}]}]`)+`,`+vulnerability(pysec, tc.evidence)+`]}]}]}`), 1)
+			check := func(step string, want bool) {
+				t.Helper()
+				if fix := findings(t, out).Projects[0].Libraries[0].Fix; fix.Target != "2.15.0" || (len(fix.Unresolved) == 0) != want || (len(fix.AboveLastAffected) == 1) != want {
+					t.Errorf("%s: fix %+v", step, fix)
+				}
 			}
-		}
-		expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--no-input")
-		check("run", settled)
-		expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
-		check("enrich", settled)
-		if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
-			t.Fatal(err)
-		}
-		expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
-		check("enrich without raw evidence", false)
+			expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--no-input")
+			check("run", tc.settled)
+			expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
+			check("enrich", tc.settled)
+			if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
+				t.Fatal(err)
+			}
+			expect(t, 0, env, "enrich", "--out", out, "--sources", "osv")
+			check("enrich without raw evidence", false)
+		})
 	}
 }
 
 // The comparison uses the OSV range when the tool names no fixed release above the installed version.
 func TestComparePythonRange(t *testing.T) {
 	for fix, want := range map[string]string{"": ">=2.1.0,<=2.1.2", "2.0.6": ">=2.1.0,<=2.1.2", "2.5.0": ""} {
-		a := model.Advisory{IDs: []string{"PYSEC-2026-733"}, Enrichment: &model.Enrichment{OSV: &model.OSVDetail{ID: "PYSEC-2026-733",
+		a := model.Advisory{IDs: []string{"PYSEC-2026-733"}, Source: "pip-audit", Enrichment: &model.Enrichment{OSV: &model.OSVDetail{ID: "PYSEC-2026-733",
 			Affected: []model.OSVAffected{{Ecosystem: "PyPI", Package: "plone", Ranges: []model.OSVRange{
 				{Type: "ECOSYSTEM", Events: []model.OSVRangeEvent{{Introduced: "2.1.0"}, {LastAffected: "2.1.2"}}}}}}}}}
 		if fix != "" {
@@ -253,6 +274,11 @@ func TestComparePythonRange(t *testing.T) {
 		p := model.Project{Ecosystem: "python", Libraries: []model.Library{{Name: "plone", Version: "2.1.1", Advisories: []model.Advisory{a}}}}
 		if got := sideProject(p, compare.Evidence{}, nil).Records[0].Advisories[0].Affected; got != want {
 			t.Errorf("fixed release %q: range %q, want %q", fix, got, want)
+		}
+		// OSV-Scanner has its own range, so the OSV range alone says nothing.
+		p.Libraries[0].Advisories[0].Source = "osv-scanner"
+		if got := sideProject(p, compare.Evidence{}, nil).Records[0].Advisories[0].Affected; got != "" {
+			t.Errorf("fixed release %q: OSV-Scanner's own range is ignored: %q", fix, got)
 		}
 	}
 }

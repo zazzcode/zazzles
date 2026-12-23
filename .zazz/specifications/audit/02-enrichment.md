@@ -933,15 +933,17 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
   says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
 - The advisory stays undecided when no range of the entries holds the installed version that the audit tool reports,
   or when a range of the tool holds the target. Prereleases are ordered within the tool's range, as npm audit does.
-  Only pip-audit gives no range; for another tool a missing range also leaves the advisory undecided. A later
-  `audit enrich` reads the ranges of OSV-Scanner from the raw evidence.
-- `audit compare` uses the same entries when the audit tool of a Python project gives neither a range nor a fixed
-  release above the installed version. The tools of the other ecosystems already report a range with its end.
+  Only pip-audit gives no range; for another tool a missing or unreadable range also leaves the advisory
+  undecided. Commits or a list of versions alone are no range. A later `audit enrich` reads the ranges of
+  OSV-Scanner from the raw evidence.
+- `audit compare` uses the same entries when pip-audit names no fixed release above the installed version. For
+  OSV-Scanner in a Python project the predicate stays unsupported, because `findings.json` does not hold its range.
+  The tools of the other ecosystems already report a range with its end.
 - A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
 - The recommendation evaluator does not change; it already read `last_affected` and now gets the entries.
 
 **Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records),
 `TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
 `TestReadAliases` (which records are read), `TestSettleLastAffectedEvidence` (evidence that contradicts the tool),
-`TestEnrichKeepsToolRange` (OSV-Scanner's range in a later enrich),
+`TestEnrichKeepsToolRange` (OSV-Scanner's range, also missing or unreadable, in a run and a later enrich),
 `TestOSVRangesHold` (lists of versions) and `TestComparePythonRange` (when the comparison uses the OSV range).

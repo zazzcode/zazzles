@@ -154,10 +154,13 @@ func severity(value string) (string, *model.CVSS) {
 
 func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 	e := &model.PythonFixEvidence{}
+	named := false
 	for _, a := range v.Affected {
 		if !strings.EqualFold(a.Package.Ecosystem, "PyPI") || model.PythonPackage(a.Package.Name) != name {
 			continue
 		}
+		named = true
+		ranged := false
 		for _, version := range a.Versions {
 			if !model.IsPythonVersion(version) {
 				e.Incomplete = true
@@ -166,10 +169,13 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 			e.Affected = append(e.Affected, version)
 		}
 		for _, r := range a.Ranges {
-			if len(r.Events) == 0 || r.Type != "ECOSYSTEM" && r.Type != "SEMVER" {
+			versions := r.Type == "ECOSYSTEM" || r.Type == "SEMVER"
+			if len(r.Events) == 0 || !versions {
 				e.Incomplete = true
+				e.NoRange = e.NoRange || versions
 				continue
 			}
+			ranged = true
 			var start string
 			for _, v := range r.Events {
 				close, end := "", ""
@@ -186,7 +192,7 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 				}
 				order, known := model.ComparePythonVersions(start, end)
 				if !known || order > 0 && start != "0" {
-					e.Incomplete = true
+					e.Incomplete, e.NoRange = true, true
 				} else {
 					e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start, End: end, Close: close})
 				}
@@ -196,6 +202,8 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 				e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start})
 			}
 		}
+		e.NoRange = e.NoRange || !ranged
 	}
+	e.NoRange = e.NoRange || !named
 	return e
 }

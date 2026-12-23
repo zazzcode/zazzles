@@ -28,9 +28,10 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 }
 
 // toolRangeAdmits reports whether the audit tool's own range leaves version out. Only pip-audit
-// gives no range; when the range of another tool is missing here, it could still hold version.
+// gives no range; when the range of another tool is missing or unreadable, it could still hold
+// version.
 func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version string) bool {
-	if a.PythonFix != nil && a.PythonFix.Holds(version) {
+	if a.PythonFix != nil && (a.PythonFix.NoRange || a.PythonFix.Holds(version)) {
 		return false // Also when other parts of the evidence, such as commits, are unreadable.
 	}
 	affected := a.Affected

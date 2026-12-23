@@ -80,9 +80,13 @@ func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 		"a class that answers nothing and a guard":         {"app.add('/a', Plain, guard=audit)", []string{audit, page, show}},
 		"an item of a table that is not read, and a guard": {"app.add('/a', views.all['a'], guard=audit)", []string{audit, page, show}},
 
-		"LIMIT: a guard and a keyword that says nothing":     {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
-		"LIMIT: a value that is not read, and a keyword":     {"app.get('/a', opts, run=show)", []string{audit, page, show}},
-		"LIMIT: two keywords that say nothing, the last one": {"app.get('/a', run=show, guard=audit)", []string{"GET /a 7", page, show}},
+		"two keywords that say nothing":                      {"app.get('/a', run=show, guard=audit)", []string{audit, page, show}},
+		"two keywords that say nothing and another route":    {"app.add('/b', show)\napp.add('/a', run=Page, guard=audit)", []string{"ALL /a", "ALL /b 5", audit, page}},
+		"a keyword that says nothing and one that is a text": {"app.get('/a', run=show, name='audit')", []string{"GET /a 5", audit, page}},
+		"a choice that is not read, and a guard":             {"app.add('/a', views.a if opts else views.b, guard=audit)", []string{audit, page, show}},
+
+		"LIMIT: a guard and a keyword that says nothing": {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
+		"LIMIT: a value that is not read, and a keyword": {"app.get('/a', opts, run=show)", []string{audit, page, show}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": functions + tt.call + "\n"})

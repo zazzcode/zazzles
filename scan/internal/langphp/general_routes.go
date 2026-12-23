@@ -131,6 +131,7 @@ type phpRouteSite struct {
 	node     *sitter.Node // the part that names the handler
 	methods  []string
 	prefixed string // the value of a key "prefix"
+	unread   bool   // a part can be the handler, and none is chosen
 }
 
 func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
@@ -324,13 +325,13 @@ func phpResultUsed(call *sitter.Node) bool {
 	return false
 }
 
-// site reads the path, the function and the verbs of a list of parts. Of several functions
-// the handler is the one whose name says so, else the first without a name, else the first
-// with any other name.
+// site reads the path, the function and the verbs of a list of parts.
+// parse.ChooseHandler says which function is the handler; of several without a name it is
+// the first.
 func (r *routeReader) site(parts []phpElement) phpRouteSite {
 	var site phpRouteSite
 	s, m := r.set, r.module
-	best := 0 // how well the name of the handler that is found says that it is one
+	var seen []parse.HandlerPart
 	for _, p := range parts {
 		key := strings.ToLower(p.name)
 		if text, ok := s.textOf(m, p.key, 0); ok {
@@ -341,12 +342,6 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			site.methods, text = phpVerbs(verb), strings.TrimSpace(path) // 'GET /a'
 		}
 		verbs := r.verbList(p.value)
-		rank := 1
-		if parse.NamesHandler(key) {
-			rank = 3
-		} else if key == "" {
-			rank = 2
-		}
 		switch {
 		case key == "prefix" && isText:
 			site.prefixed = text
@@ -359,28 +354,69 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			site.path, site.hasPath, site.slash = text, true, true
 		case key == "" && isText && !site.hasPath && phpPlainPath.MatchString(text):
 			site.path, site.hasPath = text, true // 'users/{id}' without a slash before it
-		case rank > best && !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
-			if h := s.functionOf(m, p.value, 0); h != nil {
-				site.handler, site.node, best = h, p.value, rank
-				continue
+		case !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
+			part, in := parse.HandlerPart{Name: key}, phpRouteSite{handler: s.functionOf(m, p.value, 0)}
+			nested := in.handler == nil && p.value.Kind() == "array_creation_expression"
+			if nested { // ['callback' => f, 'methods' => 'GET']
+				in = r.site(phpElements(p.value))
 			}
-			if p.value.Kind() == "array_creation_expression" { // ['callback' => f, 'methods' => 'GET']
-				if in := r.site(phpElements(p.value)); in.handler != nil || in.prefixed != "" && site.handler == nil {
-					if in.handler != nil {
-						best = rank
-					}
-					site.handler, site.node, site.prefixed = in.handler, p.value, in.prefixed
-					if len(in.methods) > 0 {
-						site.methods = in.methods
-					}
-					if in.hasPath && !site.hasPath {
-						site.path, site.hasPath, site.slash = in.path, true, in.slash
-					}
+			if in.handler != nil {
+				part.Is = parse.CallableRead
+			} else if in.unread || s.canBeCallable(m, p.value, 0) {
+				part.Is = parse.CallableUnread
+			}
+			seen = append(seen, part)
+			chosen := parse.ChooseHandler(seen, false) == len(seen)-1
+			if chosen {
+				site.handler, site.node = in.handler, p.value
+			}
+			if nested && (chosen || site.handler == nil && in.prefixed != "") {
+				site.node, site.prefixed = p.value, in.prefixed
+				if len(in.methods) > 0 {
+					site.methods = in.methods
+				}
+				if in.hasPath && !site.hasPath {
+					site.path, site.hasPath, site.slash = in.path, true, in.slash
 				}
 			}
 		}
 	}
+	if parse.ChooseHandler(seen, false) < 0 {
+		site.unread = slices.ContainsFunc(seen, func(p parse.HandlerPart) bool { return p.Is != parse.NoCallable })
+		if site.handler != nil {
+			site.handler, site.node = nil, nil
+		}
+	}
 	return site
+}
+
+// canBeCallable reports a part that functionOf finds no function for and that can still be
+// one: everything but a written value. Of the written values X::class, a text that names a
+// method or a class with its namespace, and the pair [X::class, 'm'] can.
+func (s *phpSet) canBeCallable(m *phpModule, n *sitter.Node, depth int) bool {
+	if n == nil || depth > 4 {
+		return true
+	}
+	if text, ok := s.textOf(m, n, 0); ok {
+		return n.Kind() == "class_constant_access_expression" && strings.HasSuffix(strings.ToLower(phpText(m, n)), "::class") ||
+			!strings.ContainsAny(text, " \t\n()$") && slices.ContainsFunc([]string{"::", "->", "@", `\`}, func(sep string) bool { return strings.Contains(text, sep) })
+	}
+	switch n.Kind() {
+	case "string", "encapsed_string", "heredoc", "nowdoc", "integer", "float", "boolean", "null", "binary_expression", "unary_op_expression":
+		return false
+	case "array_creation_expression":
+		parts := phpElements(n)
+		if len(parts) != 2 || parts[0].key != nil || parts[1].key != nil {
+			return false
+		}
+		_, method := s.textOf(m, parts[1].value, 0)
+		return method && s.canBeCallable(m, parts[0].value, depth+1)
+	case "variable_name":
+		if v := s.soleValue(m, n); v != nil {
+			return s.canBeCallable(m, v, depth+1)
+		}
+	}
+	return true
 }
 
 // table reads an array of routes: '/a' => f, or the list ['GET', '/a', f].

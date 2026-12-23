@@ -170,49 +170,44 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 	return out
 }
 
-// handlersIn reads the handler among the operands beside a path: an argument whose name
-// says that it is the handler, else the last one without a name (what stands before it
-// runs before it), else the last one with any other name. So guard=audit beside a function
-// is not the handler, and run=show is when it stands alone. An operand that can be the
-// handler and is not read ends the search: no function after it in this order is one.
+// handlersIn reads the handler among the operands beside a path (parse.ChooseHandler). Of
+// several operands without a name the last one counts: what stands before it runs before it.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
-	var named, plain, other []*sitter.Node
-	for _, n := range items {
-		switch p := n.Parent(); {
-		case p == nil || p.Kind() != "keyword_argument":
-			plain = append(plain, n)
-		case parse.NamesHandler(pyText(m, p.ChildByFieldName("name"))):
-			named = append(named, n)
-		default:
-			other = append(other, n)
+	parts, found := make([]parse.HandlerPart, len(items)), make([]pythonDefinition, len(items))
+	for i, n := range items {
+		if p := n.Parent(); p != nil && p.Kind() == "keyword_argument" {
+			parts[i].Name = pyText(m, p.ChildByFieldName("name"))
+		}
+		if d, ok := g.handed(m, n, 0); ok {
+			parts[i].Is, found[i] = parse.CallableRead, d
+		} else if g.set.canBeCallable(m, n) {
+			parts[i].Is = parse.CallableUnread
 		}
 	}
-	for _, group := range [][]*sitter.Node{named, plain, other} {
-		for _, n := range slices.Backward(group) {
-			if d, ok := g.handed(m, n, 0); ok {
-				return g.handlers(d, verbTable(m, n))
-			}
-		}
-		if slices.ContainsFunc(group, func(n *sitter.Node) bool { return g.set.canBeCallable(m, n) }) {
-			return nil
-		}
+	i := parse.ChooseHandler(parts, true)
+	if i < 0 {
+		return nil
 	}
-	return nil
+	return g.handlers(found[i], verbTable(m, items[i]))
 }
 
+// writtenValues are the kinds of expressions whose value is no function.
+var writtenValues = map[string]bool{"string": true, "concatenated_string": true, "integer": true, "float": true, "true": true, "false": true, "none": true,
+	"list": true, "tuple": true, "set": true, "dictionary": true, "list_comprehension": true, "set_comprehension": true, "dictionary_comprehension": true,
+	"generator_expression": true, "binary_operator": true, "unary_operator": true, "not_operator": true, "comparison_operator": true, "comment": true, "dictionary_splat": true}
+
 // canBeCallable reports an operand that no definition is found for and that can still be a
-// function: a name, a field, an item of a table, the result of a call or unpacked
-// arguments. A fixed text and a name that the module binds to a written value can not.
+// function: everything but a written value, a fixed text, and a name that the module binds
+// to a written value.
 func (s *pythonSet) canBeCallable(m *pythonModule, n *sitter.Node) bool {
-	switch n.Kind() {
-	case "call", "list_splat":
-		return true
-	case "identifier", "attribute", "subscript":
-	default:
+	if writtenValues[n.Kind()] {
 		return false
 	}
 	if _, ok := s.textOf(m, n); ok {
 		return false
+	}
+	if n.Kind() != "identifier" && n.Kind() != "attribute" {
+		return true
 	}
 	name := pyText(m, n)
 	for p := n.Parent(); p != nil; p = p.Parent() {
@@ -221,14 +216,7 @@ func (s *pythonSet) canBeCallable(m *pythonModule, n *sitter.Node) bool {
 		}
 	}
 	target, key := s.resolve(m, name, 0)
-	if target == nil || target.vars[key] == nil {
-		return true
-	}
-	switch target.vars[key].Kind() {
-	case "string", "integer", "float", "true", "false", "none", "list", "tuple", "set", "dictionary":
-		return false
-	}
-	return true
+	return target == nil || target.vars[key] == nil || !writtenValues[target.vars[key].Kind()]
 }
 
 // verbTable reads {'get': 'list', 'post': 'create'}: which method answers which request.

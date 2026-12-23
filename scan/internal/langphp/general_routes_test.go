@@ -310,7 +310,7 @@ func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
 // Of several functions in one call the handler is the one whose name says so, else the
 // first without a name, else the first with any other name. Python has the same words.
 func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
-	const functions = "<?php\nfunction show($r) { exec('ls ' . $r->d); }\nfunction audit($r) { exec('ps ' . $r->d); }\n"
+	const functions = "<?php\nfunction show($r) { exec('ls ' . $r->d); }\nfunction audit($r) { exec('ps ' . $r->d); }\n$list = ['x' => 1];\n"
 	for _, tc := range []struct{ code, want string }{
 		{`$app->get('/a', guard: 'audit', handler: 'show');`, "show"},
 		{`$app->get('/a', handler: 'show', guard: 'audit');`, "show"},
@@ -322,7 +322,26 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', handler: 'show', options: ['prefix' => 'v1']);`, "show"},
 		{`return ['/a' => ['guard' => 'audit', 'controller' => 'show']];`, "show"},
 		{`$app->get('/a', run: 'show');`, "show"},
-		{`$app->get('/a', ['run' => 'show', 'x' => 'audit']);`, "show"},
+		{`$app->get('/a', ['run' => 'show', 'x' => 5]);`, "show"},
+		{`$app->get('/a', 'text', 5, null, ['x' => 1], $list, run: 'show');`, "show"},
+		{`$app->get('/a', [\Pkg\X::class, 'm'], handler: 'show', guard: 'audit');`, "show"},
+		{`$app->get('/a', 'show', $unknown);`, "show"},
+		{`$app->get('/a', $unknown, 'show');`, "show"},
+
+		// Two names that say nothing, or a handler that is not read: no function is it.
+		{`$app->get('/a', run: 'show', guard: 'audit');`, ""},
+		{`$app->get('/a', ['run' => 'show', 'x' => 'audit']);`, ""},
+		{`$app->get('/a', [\Pkg\X::class, 'm'], guard: 'audit');`, ""},
+		{`$app->get('/a', \Pkg\X::class, guard: 'audit');`, ""},
+		{`$app->get('/a', 'Pkg\X@m', guard: 'audit');`, ""},
+		{`$app->get('/a', new \Pkg\X(), guard: 'audit');`, ""},
+		{`$app->get('/a', $unknown, guard: 'audit');`, ""},
+		{`$app->get('/a', $x->m, guard: 'audit');`, ""},
+		{`$app->get('/a', handler: [\Pkg\X::class, 'm'], guard: 'audit');`, ""},
+		{`$app->get('/a', 'audit', handler: $unknown);`, ""},
+		{`$app->get('/a', ['guard' => 'audit', 'callback' => [\Pkg\X::class, 'm']]);`, ""},
+		{`$app->get('/a', ['callback' => $unknown], guard: 'audit');`, ""},
+		{`return ['/a' => ['guard' => 'audit', 'controller' => $unknown]];`, ""},
 		{`$app->get('/a', 'show', 'audit');`, "show"},
 	} {
 		t.Run(tc.code, func(t *testing.T) {
@@ -338,7 +357,7 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 					}
 				}
 			}
-			if !slices.Equal(got, []string{tc.want}) {
+			if strings.Join(got, ", ") != tc.want {
 				t.Errorf("handlers %q, want %q", got, tc.want)
 			}
 		})

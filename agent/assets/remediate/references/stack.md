@@ -5,6 +5,18 @@ guide, CI, templates and signing requirements. Verify the actual destination,
 identity, default or assigned base and pinned head. Check existing drafts and
 branch ownership. Preserve local changes and other contributors' work.
 
+## Keep a log of the run
+
+Beside the work record, the lead keeps `.zazzles/runs/remediation-log.md`. Write an entry
+when it happens, not at the end:
+
+- **A difficulty:** what happened, and how you solved it or why it is still open.
+- **A decision that you made without the team:** what you chose, the other options and
+  the reason.
+
+Never write secrets in it and never commit it. What the team must know still stands in the
+[pull request](behavior.md#start-with-the-overview).
+
 ## Choose review units
 
 Plan review units before writing code so each draft starts small. Size each
@@ -15,11 +27,15 @@ draft that mixes areas overloads review. Record a unit table with branch,
 parent, prerequisites, review areas, estimated counted files, checks and any
 planned exception. A refactor keeps it in its [specification](migration.md).
 Routine work keeps it in the work record: the lead's plan for the run, kept
-with its other run records and outside tracked target files unless the target
-tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's runtime layer, `dependent` and
+in `.zazzles/runs/`, which Git ignores, unless the target tracks plans. Write down there
+what is done, also the commit of step 0, so that another session can go on. Repeat each unit's row in its draft PR body. Estimate from Audit's runtime layer, `dependent` and
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
+- If this run installed Zazzles, that commit has a draft of its own below all others. It is
+  no application change: leave it out of the unit table and the stack plan. The
+  base for every count and size is the commit of step 0, or this commit when step 0 changed
+  nothing.
 - The draft with the [prepared text](prepare-text.md), if there is one, is the
   base for everything else. Treat its commit as the original base. Reviewers
   of repairs do not open its diff.
@@ -113,8 +129,7 @@ in force and cannot qualify an unmatched remote draft.
 ## Compare mutually exclusive options
 
 When two solutions have meaningful tradeoffs, create sibling branches from
-the same parent commit. Test and audit each independently. Within publication
-authority, open a separate draft for each. Cross-link them as mutually
+the same parent commit. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
 exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
 other, combine their results or close the unselected PR.
@@ -171,8 +186,19 @@ has 100 or more counted files, reflect on whether it can be sliced into
 smaller installable heads. If it can, follow
 [slice an oversized layer](#slice-an-oversized-layer) instead of opening it.
 If not, confirm the exception and its reason in the PR body.
-Under separate publication authority, open drafts bottom up. Record parent
-links, remaining findings, commands and results. Keep every PR in draft.
+
+**When to publish.** Push the branch and open its draft as soon as the unit is implemented,
+checked and committed, parents first. Do not collect the drafts for the end of the run. The
+review and the fixes then happen on the draft. A request to fix findings permits this.
+
+**Where to publish.** Only in the project's own repository, the one that `origin` names. Give
+it by name, such as `gh pr create --draft --repo OWNER/REPO --base PARENT --head BRANCH`: in
+a fork, `gh` can choose the repository that it was forked from. If there is no remote, or the
+account may not push or open drafts, keep each unit as a local branch, review it there, and
+name the branches in the overview, which is then your
+[final message](behavior.md#start-with-the-overview).
+
+Record parent links, remaining findings, commands and results. Keep every PR in draft.
 Before requesting independent review, rerun `remediate stack` on the final
 heads and repeat the reflection for any head that changed.
 Finish writing the evidence before the review starts. Request independent agent
@@ -181,7 +207,15 @@ returned it, before you act on it, with the run records. Note the reviewer's
 model, the round and the exact revision reviewed. Call a design or a draft
 reviewed only when a saved report passes that revision. A later change needs a
 new check. Address findings, rerun affected checks and obtain passing re-review on the final
-head. Record unresolved checks and blockers. Only the owner marks a draft
+head.
+
+Four review rounds for one draft are the limit. When the second still finds problems, you
+may [call in a stronger model](recovery.md#call-in-a-stronger-model). When the fourth does,
+stop work on this draft: list the open review findings under "Not fixed, and why", and go
+on with work that does not depend on it. If no other agent can review, write "Not reviewed
+by another agent" there. Never call your own check a review.
+
+Record unresolved checks and blockers. Only the owner marks a draft
 ready after review passes and they are satisfied with the implementation.
 Never mark ready, enable auto-merge, merge or close a PR.
 
@@ -222,6 +256,9 @@ go around the refusal, and do not use a link that unblocks it. Finish, check and
 the branches locally. No PR is possible then, so
 [open an issue](behavior.md#start-with-the-overview) with the overview and the refusal,
 if you are allowed to. Never write the secret there.
+If the secret is in a commit that you made in this run and that is not published, take it
+out of that commit, use an invented value and push again. Push the branches that the host
+accepts: only the refused ones stay local.
 
 **The base moves during the run.** If the new commits change no manifest, lockfile or
 runtime version, keep the audited commit as `baseline_revision`. Record both commits and
@@ -232,6 +269,19 @@ ownership and reassess each dependent diff. Rebuild affected layers in order,
 renew evidence and reviews and recheck remote bases. Stop on divergence.
 Sync can rewrite or publish history. Never force a shared update. After an
 interruption, inspect live state before retrying a write.
+
+## Integrate the drafts
+
+Code Scan work and the final checks need one commit with every reviewed dependency draft of
+this run. Do not wait for a merge:
+
+- All drafts are in one stack: take the head of the top draft.
+- Some stand beside it: merge them all into a new local branch and run the checks there.
+  Publish it as a draft with the title "Integration only, do not merge", which links the
+  drafts it holds.
+
+Base the Code Scan drafts on that commit. If a draft in it changes later, integrate again
+and repeat the checks.
 
 ## Slice an oversized layer
 

@@ -27,8 +27,8 @@ dependency and Code Scan runs.
 | Reword absolute warnings to "Use caution if you change this" and keep a stated reason | `SKILL.md`, `prepare-text.md` |
 | Leave generated files, licence texts, warnings not to deploy, rules that protect security and `.zazzles/standards/` | `SKILL.md`, `prepare-text.md` |
 | Change only the matching part of a text and keep the rest | `prepare-text.md` |
-| Text only, one separate commit that includes the README note, if any; nothing found means no note and no commit | `SKILL.md`, `prepare-text.md` |
-| The README note only in a copy of a sample application; elsewhere a first small draft | `prepare-text.md` |
+| Text only, one separate commit; nothing found means no commit | `SKILL.md`, `prepare-text.md` |
+| A first small draft in every application, also in a copy of a sample application; without the right to publish, a local base | `prepare-text.md` |
 | The first audit and scan, and all later drafts, start from this commit | `SKILL.md`, `prepare-text.md`, `stack.md`, `dependencies.md` |
 
 ## 4. Decisions
@@ -58,7 +58,7 @@ repair agents that it is no reason to keep a flaw. **Why.** Changing it would ch
 
 1. Both installed copies hold the card, and `SKILL.md` places step 0 before the project's rules and the objective.
    `TestInstallPrepareText`.
-2. The card holds each rule of section 3, and the README note word for word. `TestInstallPrepareText`.
+2. The card holds each rule of section 3. `TestInstallPrepareText`.
 3. The tests card, branch card and setup guide put step 0 first. `TestInstallPrepareText`.
 4. The two user guides name step 0 before the baseline. `TestGuidesNameStepZero`.
 

@@ -127,11 +127,11 @@ func collectPython(root string, dirs map[string]*directory, order []string, resu
 		case len(locks) != 0:
 			p.Tool.Name = OSVScanner
 			if len(files) != 0 {
-				limit("requirements skipped because a lockfile is present: " + model.CleanText(strings.Join(files, ", ")))
+				limit(model.LimitSkippedRequirements + model.CleanText(strings.Join(files, ", ")))
 			}
 			if slices.ContainsFunc(locks, func(name string) bool { return name != "Pipfile.lock" }) {
 				p.ScopeRule = "lockfile has no split"
-				limit("TOML lockfiles report all packages as production; development dependencies were not told apart")
+				limit(model.LimitNoScopeSplit)
 			} else {
 				p.ScopeRule = "Pipfile.lock default and develop"
 			}
@@ -143,7 +143,7 @@ func collectPython(root string, dirs map[string]*directory, order []string, resu
 			if len(files) == 1 && PythonInputScope(rel, files[0]) == "prod" {
 				p.ScopeRule = "single file, all production"
 			}
-			limit("only listed packages were audited; transitive dependencies not listed are outside coverage")
+			limit(model.LimitUnlisted)
 			limit("directness is unknown from flattened requirements pins")
 		case d.pythonMarker() != "":
 			marker := d.pythonMarker()

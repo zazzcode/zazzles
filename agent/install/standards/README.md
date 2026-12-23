@@ -5,27 +5,33 @@ wants security repairs and the code around them written. The team owns
 them. Edit them like any other project file and commit them with the
 application.
 
+Work with Zazzles in this project begins with
+[step 0](../docs/remediation/references/prepare-text.md), before any audit,
+scan or repair. No preference and no standard switches it off.
+
 ## What is here
 
 - **Team preferences.** [project-preferences.md](project-preferences.md)
   records how code is written here: who may read and change which records,
-  the data layer, dependencies, validation and errors, tests, style and
-  compatibility. Agents read it before every repair.
+  the data layer, dependencies, validation and errors, tests, style, pull
+  requests and compatibility. Agents read it before every repair.
 - **A rule for one topic.** Each other Markdown file says how this project
-  handles one kind of repair. The starters cover
-  [logging of sensitive data](sensitive-data-logging.md),
-  [input validation](input-validation.md),
-  [database query binding](query-binding.md),
-  [document database queries](document-queries.md),
-  [text output](text-output.md) and
-  [writing tests](writing-tests.md), with one more file each for
-  [JavaScript and TypeScript](writing-tests-javascript.md),
-  [Python](writing-tests-python.md) and [PHP](writing-tests-php.md). Replace
-  their general advice with the project's own choices.
+  handles one kind of repair, as the table below shows. Replace their general
+  advice with the project's own choices.
 - **Routing.** [index.yaml](index.yaml) says which file applies to which
   paths and tasks. An agent reads the files whose paths or tasks match its
   change. A file the index does not list is not used, except
   `project-preferences.md`, which agents always read.
+
+| Topic | File |
+|---|---|
+| Team preferences | [project-preferences.md](project-preferences.md) |
+| Incoming data | [input-validation.md](input-validation.md) |
+| SQL queries | [query-binding.md](query-binding.md) |
+| Document database queries | [document-queries.md](document-queries.md) |
+| Text on a page | [text-output.md](text-output.md) |
+| Logs | [sensitive-data-logging.md](sensitive-data-logging.md) |
+| Tests | [writing-tests.md](writing-tests.md), with one more file each for [JavaScript and TypeScript](writing-tests-javascript.md), [Python](writing-tests-python.md) and [PHP](writing-tests-php.md) |
 
 ## Add a standard
 
@@ -67,9 +73,11 @@ working if Zazzles is removed; the files here stay.
 ## Upgrades
 
 An upgrade adds starter files that are missing. It updates a file only when it
-still has an earlier starter text, and never changes a file that you edited.
-When it adds a starter beside an index that you edited, it lists the new file
-and asks you to review the routes. Add the route yourself. Verify, rollback and remove leave this folder as it
+still has an earlier starter text, and never changes a file that you edited:
+copy what you want, such as a new entry in the preferences, from the new
+starter. Without the entry, agents follow the rule for an open answer. When it
+adds a starter beside an index that you edited, it lists the new file and asks
+you to review the routes. Add the route yourself. Verify, rollback and remove leave this folder as it
 is. To retire a topic starter, remove its entry from the index. To stop
 using a preference, set it back to `Not decided`.
 

@@ -29,20 +29,23 @@ func parameterNames(fn *sitter.Node, src []byte) []string {
 	return out
 }
 
-func readsInput(n *sitter.Node, src []byte, names map[string]bool, fields []string) bool {
+// readsInput reports whether an expression holds one of the names. Of a request it takes only
+// the fields of the record; the parameter of a function entry is no known request, so there
+// job.payload.name is a member as any other.
+func (s *moduleSet) readsInput(n *sitter.Node, src []byte, names map[string]bool) bool {
 	if n == nil {
 		return false
 	}
 	if n.Kind() == "identifier" {
 		return names[n.Utf8Text(src)]
 	}
-	if n.Kind() == "member_expression" {
+	if n.Kind() == "member_expression" && !s.anyMember {
 		text := n.Utf8Text(src)
 		// A request's different fields are separate dependencies. Whole-body access
 		// remains relevant, while a password-only operation cannot validate email.
 		for name := range names {
 			if strings.HasPrefix(text, name+".body.") || strings.HasPrefix(text, name+".payload.") || strings.HasPrefix(text, name+".query.") {
-				for _, field := range fields {
+				for _, field := range s.contextFields {
 					if text == name+".body."+field || text == name+".query."+field || text == name+".payload."+field || strings.HasPrefix(text, name+".body."+field+".") {
 						return true
 					}
@@ -52,7 +55,7 @@ func readsInput(n *sitter.Node, src []byte, names map[string]bool, fields []stri
 		}
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if readsInput(n.NamedChild(i), src, names, fields) {
+		if s.readsInput(n.NamedChild(i), src, names) {
 			return true
 		}
 	}
@@ -69,7 +72,7 @@ func (s *moduleSet) inputHelpers(m *sourceModule, n *sitter.Node, out *[]analysi
 		if node.Kind() == "variable_declarator" {
 			id := node.ChildByFieldName("name")
 			v := node.ChildByFieldName("value")
-			if id != nil && id.Kind() == "identifier" && readsInput(v, m.src, names, s.contextFields) {
+			if id != nil && id.Kind() == "identifier" && s.readsInput(v, m.src, names) {
 				names[id.Utf8Text(m.src)] = true
 			}
 		}
@@ -81,7 +84,7 @@ func (s *moduleSet) inputHelpers(m *sourceModule, n *sitter.Node, out *[]analysi
 	walkCalls(n, func(call *sitter.Node) {
 		args := call.ChildByFieldName("arguments")
 		fn := call.ChildByFieldName("function")
-		if args == nil || fn == nil || !readsInput(args, m.src, names, s.contextFields) {
+		if args == nil || fn == nil || !s.readsInput(args, m.src, names) {
 			return
 		}
 		if predicate := inputPredicateEvidence(m, call); len(predicate) > 0 {
@@ -109,7 +112,7 @@ func (s *moduleSet) inputHelpers(m *sourceModule, n *sitter.Node, out *[]analysi
 			if isFunction(arg) {
 				continue
 			}
-			if readsInput(arg, m.src, names, s.contextFields) && params[i] != "" {
+			if s.readsInput(arg, m.src, names) && params[i] != "" {
 				bound[params[i]] = true
 			}
 		}

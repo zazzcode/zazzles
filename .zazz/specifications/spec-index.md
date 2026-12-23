@@ -159,6 +159,7 @@ Specifications live in [`audit/`](audit/README.md).
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
 | 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01 to 04 and 07 to 19 merged. 05 not written; [06 Yarn](audit/06-yarn.md) specified 2026-12-20, slices 1 to 5 implemented, not merged; the services, images and base OS draft not implemented |
+| 87 | [Audit gaps from the first end-to-end remediation](audit/25-first-run-gaps.md) | Commands for pnpm 11 and 12 from a rule that accepts only proven forms, one route for a leftover copy, a note on parent upgrades, usage per workspace member | 2026-12-22 | Slice 1 in review |
 | 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
 
 <a id="3-remediation-skills-agent"></a>

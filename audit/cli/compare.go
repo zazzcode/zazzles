@@ -632,7 +632,7 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	}
 	replayed, err := b.replay()
 	if err != nil {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence"})
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence" + otherBuildHelp})
 	}
 	// Without a recorded digest the whole project list must be the one the raw evidence gives
 	// again: members, markers, inputs and counts included, not only the advisory facts. The

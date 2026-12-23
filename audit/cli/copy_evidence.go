@@ -547,7 +547,7 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 	}
 	saved := f.Remediation
 	data, _, err := b.deriveCopies(&f)
-	mismatch := errors.New("remediation evidence does not match the audit inputs")
+	mismatch := errors.New("remediation evidence does not match the audit inputs" + otherBuildHelp)
 	if err != nil {
 		return model.Findings{}, mismatch
 	}

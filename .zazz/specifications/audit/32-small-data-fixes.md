@@ -18,6 +18,8 @@ then says `remove-unused` instead of an update.
   forms for one fact. The older form stays, because it also holds `ext_mongodb`.
 - **Text:** a slash directly before a backtick starts no path. A path inside backticks is still
   removed, together with the text up to the next space.
+- **Older bundles:** a bundle with such a title and saved advisory details cannot be replayed by a
+  newer build. There is no compatibility rule. The message says to make the audits again with one build.
 - **Packagist:** with `--remediation-facts`, Audit reads the status of each locked public package in
   scope. The requests run after the evaluation, so they take no lookup from a recommendation. The
   answers are saved with the candidate inputs. Two optional fields, `packagist` and `not_in_lock`,
@@ -38,6 +40,7 @@ then says `remove-unused` instead of an update.
 |---|---|---|
 | AC1 | The documented PHP record gives the same row through either flag; a Node record is refused | `TestRuntimeEvidenceRecords` |
 | AC2 | Code spans stay; private paths go, also inside backticks | `TestCleanText` |
+| AC2a | A bundle whose saved text differs is refused, and the message says what helps | `TestReplayNamesOtherBuild` |
 | AC3 | Lock file and Packagist are told apart in the data; a package without an advisory is listed; `--scope prod` keeps development packages out | `TestAbandonedOnPackagist` |
 | AC4 | A failed request is `unknown`, the report says that the mark comes from the lock file, and a limit counts the packages | `TestAbandonedOnPackagist` |
 | AC5 | A raw replay gives the same packages without a request, `audit compare` accepts the bundle, and each package takes one request, also with `--no-cache` | `TestAbandonedOnPackagist`, `TestReadPublisherStatus` |

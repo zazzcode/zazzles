@@ -280,12 +280,13 @@ func (l *supportList) collectPython(pr projectRun) string {
 
 // knownPinLine matches the lines of a requirements file that cannot name an unread package index:
 // comments, pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
-var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|--hash[= ]|--require-hashes$|(?:-r|-c|-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
+var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|-[rc]|--hash[= ]|--require-hashes(?:[ \t]+#.*)?$|(?:-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
 
 // knownPinLines reports whether every line has a known form. Any other line is no proof that the
 // packages come from the public index.
 func knownPinLines(data []byte) bool {
-	return !slices.ContainsFunc(run.ConfigLines(data), func(line string) bool {
+	// pip also ends a line at these characters, and the readers here do not.
+	return !bytes.ContainsAny(data, "\v\f\x1c\x1d\x1e\u0085\u2028\u2029") && !slices.ContainsFunc(run.ConfigLines(data), func(line string) bool {
 		line = strings.TrimSpace(line)
 		return line != "" && !knownPinLine.MatchString(line)
 	})

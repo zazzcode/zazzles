@@ -155,7 +155,7 @@ override rows and unreferenced removal; see
 [choose and review a candidate](how-it-works.md#choose-and-review-a-candidate).
 
 The installer seeds missing project settings, field names and standards.
-Existing regular files survive updates, rollback and removal.
+Files that you edited survive updates. Rollback and removal leave all of these files as they are.
 
 The sensitive field names are in `.zazzles/policies/pii-redacted-fields.yaml`.
 The Agent masks these fields, and Code Scan reports log calls that write them.

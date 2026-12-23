@@ -147,11 +147,11 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
 4. **Alternatives.** `;` and `||` separate them. A comma, a space or `and` joins one lower and one
    upper bound; when two bounds have the same direction or the joined interval would be empty, a new
    alternative starts.
-5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided` and clears what
-   follows. It is never named as a fix. An exactly listed version stays `affected`.
+5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided`. What follows the
+   line is decided as after a fix in it. It is never named as a fix. An exactly listed version stays `affected`.
    A short version such as `15` or `<= 1.5` means that version; the rest of its line is `undecided`.
 6. **Unreadable text** makes the whole line `undecided`, except from the advisory's highest fix on
-   when every fix is readable. A fix text with other words in it names no fix, and from its version
+   when every fix is readable, and only in a major version for which the same entry names a fix. A fix text with other words in it names no fix, and from its version
    on nothing is settled; words such as "none" mean that there is no fix. Text or lists far beyond
    what publishers write are not read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after

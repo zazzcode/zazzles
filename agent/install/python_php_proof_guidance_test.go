@@ -35,7 +35,9 @@ func TestInstallPythonPHPProof(t *testing.T) {
 				"the new locked version is outside the affected range that the first audit run recorded",
 				"only missing from the list proves nothing", "`inventory` refuses these projects",
 				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`--runtime-evidence` does not change this", "at both commits", "`predicate_unsupported`",
-				"names only packages or lines that audit did not audit", "lists the fixed package with its new version",
+				"none of them is the package that you fixed", "names only packages or lines that audit did not audit", "lists the fixed package with its new version",
+				"then the output for the full project is enough", "\"incomplete composer audit coverage\"", "\"composer omits unversioned branches from advisory checks\"",
+				"with a version number, not a branch",
 				"if the advisory lookup itself failed, or the package or its scope was not checked, nothing counts",
 				"never call the project clean", "did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",
 				"capture that layer before you change any package", "`environment_changed`",
@@ -74,8 +76,9 @@ func TestInstallUncheckedPackages(t *testing.T) {
 			const lookupLink, pinLink = "dependencies.md#look-up-a-package-that-audit-does-not-check", "dependencies.md#pin-a-package-from-git-to-a-commit"
 			assertPhrases(t, "SKILL.md", read("SKILL.md"), lookupLink, pinLink)
 			assertPhrases(t, "python.md", read("references/ecosystems/python.md"), lookupLink, pinLink, "do not remove the line to get a clean result",
-				"audit checked no package of that file", "look up every package in the file")
-			assertPhrases(t, "composer.md", read("references/ecosystems/composer.md"), pinLink)
+				"has no `output`, or that output lists no package", "audit checked no package of that file", "look up every package in the file")
+			assertPhrases(t, "composer.md", read("references/ecosystems/composer.md"), pinLink, lookupLink,
+				"[still count](supervised-trials.md#when-audit-cannot-check-every-package)")
 		})
 	}
 }

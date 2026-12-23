@@ -42,6 +42,10 @@ says `environment_changed` for every advisory. The first step must keep advisory
 **Decision.** In Composer the commit rule covers only branches. **Why.** A tag is a normal version there. Composer refuses
 `1.2.0#COMMIT`, and with `dev-main#COMMIT` the lockfile no longer holds the version that Audit needs.
 
+**Decision.** For a package that Audit cannot check, the card has separate steps for Python and Composer. **Why.** For a
+Composer project with a package on a branch, Audit's `reason` names no package, and Composer's output lists only packages with
+an advisory. The lockfile shows which packages have a version number, and Composer checks those.
+
 **Decision.** The commit rule stands once in `dependencies.md` for every package manager. **Why.** One place per rule; the
 language cards link to it.
 

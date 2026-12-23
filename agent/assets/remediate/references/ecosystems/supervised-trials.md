@@ -76,10 +76,21 @@ Audit can end with exit 3 only because it cannot check certain packages, such as
 from a Git address. Point 1 then refers to the checks for the package that you fixed.
 Its fix counts when all of this is true, in the full project and in production:
 
-1. The project's `reason` in `findings.json` names only packages or lines that Audit
-   did not audit.
-2. The tool's saved output, at `projects[].inputs[].path`, lists the fixed package with
-   its new version. So Audit checked it.
+1. In `findings.json`, only unchecked packages keep the run incomplete, and none of
+   them is the package that you fixed:
+   - Python: the project's `reason` names only packages or lines that Audit did not
+     audit.
+   - Composer: the `reason` is "incomplete Composer audit coverage". The only entry
+     about Composer in `limits`, for each pass, is "Composer omits unversioned branches
+     from advisory checks". The unchecked packages are those in `composer.lock` with a
+     branch as version, such as `dev-main`.
+2. Audit checked the fixed package in its new version:
+   - Python: the tool's saved output, at `projects[].inputs[].path`, lists the fixed
+     package with its new version. A package that only development uses is not in the
+     production output. Then the output for the full project is enough.
+   - Composer: the saved output lists only packages with an advisory. Read the trial's
+     `composer.lock` instead: it has the fixed package with a version number, not a
+     branch.
 3. Points 2 and 3 above hold. `audit compare` can leave these advisories out. Then
    compare the new locked version with the affected range in the baseline's
    `findings.json`, and write both in the PR.

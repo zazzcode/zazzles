@@ -22,8 +22,9 @@ outputs and scopes.
    Without a supported lock, pip-audit covers listed active exact pins. If Audit
    does not audit a line, or stops at it,
    [look up that package](../dependencies.md#look-up-a-package-that-audit-does-not-check).
-   If the pass is not `audited`, Audit checked no package of that file, also when its
-   summary shows 0 findings: look up every package in the file.
+   If the file's entry in `projects[].python_inputs[]` of `findings.json` has no
+   `output`, or that output lists no package, Audit checked no package of that file,
+   also when its summary shows 0 findings: look up every package in the file.
    Do not remove the line to get a clean result.
    [Pin a package from Git](../dependencies.md#pin-a-package-from-git-to-a-commit).
 2. For a trusted, already isolated installed environment, preview

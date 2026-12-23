@@ -200,8 +200,9 @@ allowed to. Otherwise make it your final message.
 ## Required follow-up
 
 Use this when an upgrade does not remove a weakness, because it is in how the
-application uses the package. Put the section directly under the result, in the
-PR's [overview](#start-with-the-overview) and in the report, and name the number of
+application uses the package. Use it also for a
+[replacement that was not started](substitution.md#choose-the-replacement).
+Put the section directly under the result, in the PR's [overview](#start-with-the-overview) and in the report, and name the number of
 open follow-ups in the result line: "all 306 advisories are cleared in Audit. 1
 required follow-up is still open."
 
@@ -218,5 +219,6 @@ remove <advisory>, because <reason>." All five points follow there in full.
 Never create, request or print a production key.
 
 Give the Audit report and this report to the agent that does the Code Scan
-work. It makes the dev team's part as a draft, which the dev team reviews.
+work. It makes the dev team's part as a draft, which the dev team reviews. It does not
+start a replacement that was left out: that one stays open for the dev team.
 Without Code Scan work, both parts stay open for the dev team and the owner.

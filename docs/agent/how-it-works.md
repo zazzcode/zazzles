@@ -200,8 +200,10 @@ Stricter project instructions take precedence.
 
 If upgrading requires caller or runtime changes, open design work with a caller
 and API inventory. Record coverage gaps and add tests before proposing the
-migration. If no maintained clearing release works, compare removal, maintained
-alternatives, platform facilities, and owned code. Audit publication history
+migration. If no maintained clearing release works, the agent
+[replaces the part that the application uses](../../agent/assets/remediate/references/substitution.md#choose-the-replacement):
+first with the platform or a small module of its own, then with another maintained
+package. If neither fits, the finding is reported as not fixed. Audit publication history
 supports that judgment. A year without a publication warrants considering
 replacement. Unknown publication dates and the age of the installed version
 are distinct facts. When a fix crosses a major version, the

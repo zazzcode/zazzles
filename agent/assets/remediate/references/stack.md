@@ -115,7 +115,7 @@ in force and cannot qualify an unmatched remote draft.
 When two solutions have meaningful tradeoffs, create sibling branches from
 the same parent commit. Test and audit each independently. Within publication
 authority, open a separate draft for each. Cross-link them as mutually
-exclusive. Give the pros and cons of each, residual findings, compatibility,
+exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
 other, combine their results or close the unselected PR.
 

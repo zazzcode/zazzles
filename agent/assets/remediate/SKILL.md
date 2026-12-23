@@ -153,7 +153,7 @@ card for package parents and branch management for draft parents. Before an impl
 | A command that chooses versions, or a fix that is only hours old | [Cooldown period](references/cooldown.md) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
-| Library substitution, removal that needs code changes, or move to a platform API | [Replacement strategy](references/substitution.md) |
+| Library substitution: no safe version exists, the package is no longer maintained, or its removal needs code changes | [Replacement strategy](references/substitution.md) |
 | Commands, files and known holds of the project's package manager | [Package managers](references/ecosystems/index.md) |
 
 ### Code Scan work

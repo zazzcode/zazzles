@@ -201,21 +201,32 @@ accept the risk.
 [How Audit applies the limit](../../audit/reference/rules/candidates.md#release-age) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/cooldown.md)
 
-## Compare options when no release helps
+## Replace a package that has no safe version
 
-**What the agent does.** Sometimes no release fixes the weakness, or a package seems abandoned. The agent
-first checks whether an upgrade of its parent, if it has one, solves the problem. It then compares four options:
-remove the function, use another maintained package, use what the platform offers, or write the code in
-your project. It moves your code only after a reviewed design.
+**What the agent does.** Sometimes no release fixes the weakness, or nobody maintains the package any more. If the
+package comes in through another one, the agent first tries to upgrade or remove that parent. If that fails,
+the parent is the package to replace. Then it goes in this order:
 
-**Why.** Waiting for a release that may never come leaves the weakness open.
+1. It lists what your application really uses from the package.
+2. It replaces that part with what your language or platform offers, or with a small module of its own: one file,
+   under 500 lines.
+3. If that does not fit, it uses another maintained package, but only when the change is small and your users notice
+   no difference.
+4. If neither fits, it does not start the work.
 
-**Example.** A package that only creates random IDs is abandoned. Your runtime can create them itself, so
-the agent moves each place that uses the package.
+It runs the old and the new code on the same input and explains every difference. It writes no code of its own for
+encryption, sign-in, sessions, cleaning HTML or reading untrusted data.
 
-**In the pull request.** You see how each old function was replaced, the tests of the places that use it and
-what remains open.
+**Why.** Many applications use only a few functions of a large library. Newer versions of Node.js, Python and PHP
+often have them built in. Waiting for a release that may never come leaves the weakness open.
+
+**Example.** A package that only creates random IDs is abandoned. Your runtime can create them itself, so the agent
+changes the places that use the package and removes it.
+
+**In the pull request.** Each replacement has a draft of its own, with the comparison. When own code and another
+package are both good, you get two drafts, "Option A" and "Option B": merge only one. If the work was not started, the
+finding stands under "Not fixed, and why" with what a replacement would need.
 
 **Can you change it?** Your preferences can name libraries to use or avoid, and who approves a new one.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/substitution.md)
+[Instructions for the agent](../../../agent/assets/remediate/references/substitution.md#choose-the-replacement)

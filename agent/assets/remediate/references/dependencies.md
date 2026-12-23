@@ -229,8 +229,8 @@ class this way:
   then run the remove command. If you find a use, or the removal breaks the
   install or tests, apply the record's `fallback` action instead (`digest.md`:
   "If a reference is found").
-- **`replace`**: no release clears the copies. Use the
-  [replacement strategy](substitution.md).
+- **`replace`**: no release clears the copies.
+  [Choose the replacement](substitution.md#choose-the-replacement).
 - **After every command that changes versions**, with every manager, read the
   lockfile. The target must be there, and nothing else may have moved without a
   reason. A command that ends with exit 0 proves nothing. Set the

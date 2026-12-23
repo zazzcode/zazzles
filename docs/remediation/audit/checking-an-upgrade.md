@@ -79,6 +79,8 @@ fixed parser and still reads an ordinary file.
 packages and for all packages. It compares every affected copy and advisory with the first audit. It also
 checks the versions in the lockfile and looks for new findings. An advisory counts as fixed only when the new
 audit completed every check, no longer lists it, and the new version is outside the affected range.
+When Audit cannot check certain packages, a fix of a package that it did check still counts. If the search for
+advisories itself failed, nothing counts.
 
 **Why.** An advisory can be missing from a report because a project was not checked. That does not prove
 that the weakness is gone.

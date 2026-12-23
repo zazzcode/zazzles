@@ -35,7 +35,9 @@ func TestInstallPythonPHPProof(t *testing.T) {
 				"the new locked version is outside the affected range that the first audit run recorded",
 				"only missing from the list proves nothing", "`inventory` refuses these projects",
 				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`--runtime-evidence` does not change this", "at both commits", "`predicate_unsupported`",
-				"did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",
+				"names only packages or lines that audit did not audit", "lists the fixed package with its new version",
+				"if the advisory lookup itself failed, or the package or its scope was not checked, nothing counts",
+				"never call the project clean", "did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",
 				"capture that layer before you change any package", "`environment_changed`",
 				"says `open`, and `tracking.libraries[]` shows the same package version", "if `immediate` says `open`, the advisory is open", "in every other case it is undecided")
 			assertOrder(t, "Prove a fix", flat(proof), "`--scope all`", "`--scope prod`", "commit the trial",

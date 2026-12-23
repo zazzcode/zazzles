@@ -111,8 +111,8 @@ Git address. Do these steps for each such package:
    Audit did not check: in the source repository's security advisories, as the
    [lookup card](publisher-advisories.md) says, and in OSV. The rule for private
    packages there applies here too.
-4. Report the package in the PR's [overview](behavior.md#start-with-the-overview)
-   as "not audited by Audit", with the commit, the sources that you searched, the
+4. Report the package in the PR's [overview](behavior.md#start-with-the-overview),
+   under "Not fixed, and why", as "not audited by Audit", with the commit, the sources that you searched, the
    date and what you found. If you found nothing, write "no advisory found in these
    sources", not "clean".
 

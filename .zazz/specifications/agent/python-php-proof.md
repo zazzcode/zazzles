@@ -17,6 +17,8 @@ owner accepted the rules below on 2026-12-23. This deliverable changes the insta
 
 - For Python and PHP an advisory counts as fixed only when a new Audit run completed every check, no longer lists it, and the
   new locked version is outside the affected range that the first run recorded, for the full project and for production.
+- When Audit is incomplete only because it cannot check certain packages, a fix of a package that it did check counts if all
+  other conditions hold. Each unchecked package stands under "Not fixed, and why". The project is never called clean.
 - The cards name the commands that work there: `coverage`, trial commits with a new capture each, `stack` and
   `audit compare`. "Supervised trials only" limits the signature, not the work.
 - When a stack starts with a runtime upgrade, that layer is captured before any package changes and is the `--parent`.

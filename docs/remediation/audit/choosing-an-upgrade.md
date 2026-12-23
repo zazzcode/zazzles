@@ -58,8 +58,9 @@ without running its code. Then it searches the repository's advisories and the p
 **Example.** A Python project installs a library from a Git address. The agent names the commit, the
 two sources that it searched and the date.
 
-**In the pull request.** The package is listed as "not audited by Audit", with what was found. If nothing was
-found, the text says "no advisory found in these sources", not "clean".
+**In the pull request.** The package stands under "Not fixed, and why" as "not audited by Audit", with what was
+found. If nothing was found, the text says "no advisory found in these sources". The project is never called
+clean. Fixes of the packages that Audit did check still count.
 
 **Can you change it?** No. You can replace the package with a published release, which Audit can check.
 

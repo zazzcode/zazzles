@@ -18,7 +18,8 @@ to review actions and recover gaps. Keep the results separate from signed invent
 An advisory counts as fixed only when all of this is true, for the full project
 and for production:
 
-1. A new Audit run completed every check.
+1. A new Audit run completed every check. The one exception is
+   [a package that Audit cannot check](#when-audit-cannot-check-every-package).
 2. It no longer lists the advisory.
 3. The new locked version is outside the affected range that the first Audit run
    recorded.
@@ -68,6 +69,26 @@ when both are true:
 
 If `immediate` says `open`, the advisory is open. In every other case it is undecided.
 Report both steps in the PR.
+
+### When Audit cannot check every package
+
+Audit can end with exit 3 only because it cannot check certain packages, such as one
+from a Git address. Point 1 then refers to the checks for the package that you fixed.
+Its fix counts when all of this is true, in the full project and in production:
+
+1. The project's `reason` in `findings.json` names only packages or lines that Audit
+   did not audit.
+2. The tool's saved output, at `projects[].inputs[].path`, lists the fixed package with
+   its new version. So Audit checked it.
+3. Points 2 and 3 above hold. `audit compare` can leave these advisories out. Then
+   compare the new locked version with the affected range in the baseline's
+   `findings.json`, and write both in the PR.
+
+If the advisory lookup itself failed, or the package or its scope was not checked,
+nothing counts. Put each unchecked package under "Not fixed, and why" as "not audited
+by Audit", with the results of its
+[lookup](../dependencies.md#look-up-a-package-that-audit-does-not-check). Never call
+the project clean. The exit code stays 3.
 
 ## Compare the same producer
 

@@ -66,7 +66,7 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 }
 
 func (p targetLayoutPlan) changed() bool {
-	return p.replaceIgnore || len(p.dirs) != 0 || len(p.starters.files) != 0
+	return p.replaceIgnore || len(p.dirs) != 0 || len(p.starters.files) != 0 || len(p.starters.updates) != 0
 }
 
 func (p targetLayoutPlan) say(out io.Writer, prefix string) {

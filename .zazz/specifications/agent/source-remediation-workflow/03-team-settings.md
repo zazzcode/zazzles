@@ -10,7 +10,8 @@ Parent: [Source remediation workflow](README.md).
 | `.zazzles/standards/project-preferences.md` (starter of the planned target-preferences slice) | How code is written here: record access, data layer, dependencies and who approves them, validation, tests, style, compatibility | Every repair agent and the lead |
 | The team's CI workflow or cron file | When Audit and full scans run | The scheduler; `remediation-workflow.md` names the file |
 
-Both standards are seeded once, tracked with the application, never overwritten, and routed in `index.yaml`:
+Both standards are seeded once, tracked with the application, never overwritten once the team edited them,
+and routed in `index.yaml` ([starter file updates](../starter-file-updates.md)):
 
 ```yaml
   - file: remediation-workflow.md
@@ -61,6 +62,7 @@ in the installed workflow guide cannot be switched off here. It names no applica
 
 ## 4. Installation
 
-As for the other starters: seeded when missing; an existing file byte-identical after refresh, verify, rollback and
-remove; an existing `index.yaml` kept and the operator asked to add the route. Tested in empty JavaScript, Python and PHP
+As for the other starters: seeded when missing; renewed while it still has an earlier starter text
+([starter file updates](../starter-file-updates.md)); an edited file byte-identical after refresh, verify, rollback and
+remove; an edited `index.yaml` kept and the operator asked to add the route. Tested in empty JavaScript, Python and PHP
 applications (README slice 3).

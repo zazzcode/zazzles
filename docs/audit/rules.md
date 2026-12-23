@@ -35,6 +35,7 @@ For a specific decision, choose the question below.
 | <a id="severity"></a>[Severity](reference/rules/findings.md#severity) | Severity is the tool's label; npm supplies CVSS and CWE, and pnpm supplies CWE when present. |
 | <a id="timeouts-and-cancellation"></a>[Timeouts and cancellation](reference/rules/execution.md#timeouts-and-cancellation) | Each command has a positive `--timeout` (default five minutes); a timed-out project fails and the audit continues. |
 | <a id="failures-and-exit-codes"></a>[Failures and exit codes](reference/rules/execution.md#failures-and-exit-codes) | Exit 3 is incomplete coverage or error, 2 invalid arguments, 1 a threshold advisory, 0 eligible coverage complete and no configured threshold met. |
+| <a id="trusted-folders"></a>[Trusted folders](reference/rules/execution.md#trusted-folders) | Audit runs a tool only from a folder on `PATH` that other accounts cannot change, and says so when it leaves an installed tool out. |
 | <a id="tool-versions"></a>[Tool versions](reference/rules/execution.md#tool-versions) | Preflight checks tool versions and required audit flags before running. |
 | <a id="pinned-package-manager"></a>[Pinned package manager](reference/rules/execution.md#pinned-package-manager) | Audit uses trusted PATH executables and the local Corepack pin, with downloads disabled. |
 | <a id="container-os-coverage"></a>[Container OS coverage](reference/rules/evidence.md#container-os-coverage) | Image OS findings have their own evidence and coverage. |

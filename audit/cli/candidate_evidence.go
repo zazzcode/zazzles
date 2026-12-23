@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -50,9 +51,11 @@ type candidateEvidence struct {
 	projection     *facts.ProjectionAllowance
 	clock          func() time.Time
 	projectionTime atomic.Int64
+	// publishers is the saved check with the publishers, nil without one.
+	publishers *publisher.Saved
 }
 
-func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *candidateEvidence {
+func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext, publishers *publisher.Saved) *candidateEvidence {
 	if !options.remediationFacts {
 		return nil
 	}
@@ -66,7 +69,7 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *can
 	}
 	return &candidateEvidence{
 		assessedAt: now, floor: options.minReleaseAge, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
-		trace: options.evaluationTrace, clock: env.Now,
+		trace: options.evaluationTrace, clock: env.Now, publishers: publishers,
 		projection: facts.NewProjectionAllowanceOf(projectionLookupAllowance, facts.ProjectionTimeAllowance, env.Now),
 	}
 }
@@ -138,6 +141,14 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	for _, advisory := range pkg.Advisories {
 		result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: advisory.ID, Affected: advisory.Affected})
 	}
+	if s.publishers != nil {
+		_, stated, _ := s.publishers.Of(projectEcosystem(node), node.Name)
+		for _, a := range stated {
+			if blocked := a.Blocked(node.Name); blocked != nil {
+				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Affected: blocked})
+			}
+		}
+	}
 	for version, release := range pkg.Releases {
 		if key != "" {
 			result.Releases[version] = foreignRelease(node, release)
@@ -166,6 +177,17 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 		}
 	}
 	return result
+}
+
+// projectEcosystem names the ecosystem of a graph node as its project does. Node graphs leave it empty.
+func projectEcosystem(node facts.Node) string {
+	switch node.Ecosystem {
+	case "":
+		return model.EcosystemNPM
+	case "composer":
+		return "php"
+	}
+	return node.Ecosystem
 }
 
 // ProjectionReleases answers a projection's lookup of a package outside the lock. A live run
@@ -351,7 +373,7 @@ func (b *bundle) restoreCandidateInputs() error {
 		return errors.New("invalid saved remediation candidate inputs")
 	}
 	_, inspect := b.Manifest.Run.CandidateOptions()
-	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot, reevaluate: b.reevaluate}
+	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot, reevaluate: b.reevaluate, publishers: b.publisherAnswers()}
 	if v := b.Manifest.CandidateEvaluationVersion; v != nil {
 		if *v != recommendationEvaluator && !b.reevaluate {
 			return errors.New("saved candidate evaluator " + strconv.Itoa(*v) + " differs from this build's " +

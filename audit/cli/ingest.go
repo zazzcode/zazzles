@@ -203,7 +203,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
-	b.candidates = newCandidateEvidence(detail, env, rc)
+	b.candidates = newCandidateEvidence(detail, env, rc, b.publisherAnswers())
 	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
@@ -461,6 +461,15 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			return bundle{}, err
 		}
 	}
+	// The evaluator reads the publishers' answers, so they come before its inputs.
+	if input := b.Manifest.PublisherAdvisories; input != nil {
+		if err := readEvidence(input.Path, input.SHA256, publisherAdvisoriesLimit); err != nil {
+			return bundle{}, err
+		}
+		if _, err := publisher.Load(b.Raw[input.Path]); err != nil {
+			return bundle{}, err
+		}
+	}
 	if input := b.Manifest.CandidateInputs; input != nil {
 		if err := readEvidence(input.Path, input.SHA256, candidateInputLimit); err != nil {
 			return bundle{}, err
@@ -477,14 +486,6 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 	}
 	if input := b.Manifest.PlatformEvidence; input != nil {
 		if err := readEvidence(input.Path, input.SHA256, platformEvidenceLimit); err != nil {
-			return bundle{}, err
-		}
-	}
-	if input := b.Manifest.PublisherAdvisories; input != nil {
-		if err := readEvidence(input.Path, input.SHA256, publisherAdvisoriesLimit); err != nil {
-			return bundle{}, err
-		}
-		if _, err := publisher.Load(b.Raw[input.Path]); err != nil {
 			return bundle{}, err
 		}
 	}

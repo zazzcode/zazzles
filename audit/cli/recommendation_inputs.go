@@ -198,7 +198,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			}
 			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
 				declarations.Workspaces, defaults, p.Markers, entry.Scope)
-			project.Libraries = pythonCandidateLibraries(rows, p.Libraries)
+			project.Libraries = pythonCandidateLibraries(rows, p.Libraries, graph)
 			assessment := b.recommendCandidateGraph(graph.Graph, project, scope, policy)
 			result.Reasons = append(result.Reasons, assessment.Reasons...)
 			result.Assessments = append(result.Assessments, assessment.Assessments...)
@@ -229,7 +229,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 	}
 }
 
-func pythonCandidateLibraries(rows, enriched []model.Library) []model.Library {
+func pythonCandidateLibraries(rows, enriched []model.Library, input python.ProjectionGraph) []model.Library {
 	for i := range rows {
 		// Native Python advisory intervals are available in the parsed raw pass.
 		// Enrichment is rejoined from its verified advisory identities.
@@ -246,6 +246,31 @@ func pythonCandidateLibraries(rows, enriched []model.Library) []model.Library {
 					}
 				}
 			}
+		}
+	}
+	// The saved pass lacks what only a publisher reports. The records are the project's; this pass
+	// takes those of the packages its input lists, also a pin whose marker leaves it out of the graph.
+	here := map[facts.RecordKey]bool{}
+	for _, node := range input.Nodes {
+		here[recordKey("python", node.Name, node.Version)] = true
+	}
+	for _, pin := range input.Flat {
+		here[recordKey("python", pin.Name, pin.Version)] = true
+	}
+	for _, observed := range enriched {
+		key := recordKey("python", observed.Name, observed.Version)
+		if !here[key] {
+			continue
+		}
+		own := slices.DeleteFunc(slices.Clone(observed.Advisories), func(a model.Advisory) bool { return a.Source != model.SourcePublisher })
+		at := slices.IndexFunc(rows, func(l model.Library) bool {
+			return recordKey("python", l.Name, l.Version) == key
+		})
+		if len(own) > 0 && at >= 0 {
+			rows[at].Advisories = append(rows[at].Advisories, own...)
+		} else if len(own) > 0 {
+			observed.Advisories = own
+			rows = append(rows, observed)
 		}
 	}
 	return rows

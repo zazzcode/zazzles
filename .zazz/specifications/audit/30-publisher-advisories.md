@@ -326,8 +326,9 @@ All with recorded answers and no live network.
   next 16.5.2 and undici 8.14.1 have nothing undecided; `lodash.merge` gets nothing from `lodash`
   (`TestMatchRecorded`).
 - [ ] A3: A release that a publisher's advisory covers is neither recommended nor shown as the fix,
-  with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1;
-  marked 4.0.8 gets 4.0.10; next 15.3.0 gets 15.5.31 from the advisories that name it, never a
+  with and without `--remediation-facts`. One exception: the audit tool's own upgrade of a parent
+  package stays, with the advisories it leaves open in `unresolved` (section 6). A Python
+  plan names `urllib3` 2.8.1; marked 4.0.8 gets 4.0.10; next 15.3.0 gets 15.5.31 from the advisories that name it, never a
   placeholder, and not 15.5.31 when a saved advisory has only the fix `15.5.?`
   (`TestPublisherTargets`, `TestPublisherFix`).
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,

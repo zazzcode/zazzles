@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -29,6 +30,41 @@ type publishers struct {
 	// osv is OSV's answer for an advisory ID, 404 when nil; down makes GitHub fail.
 	osv  func(id string) (int, []byte)
 	down bool
+	// releases are the published versions of a package, for a run that evaluates targets.
+	releases map[string][]string
+}
+
+// published answers a registry's document of a package with releases.
+func (p *publishers) published(host, path string) []byte {
+	name := strings.TrimSuffix(strings.TrimPrefix(path, "p2/"), ".json")
+	if host == "pypi.org" {
+		name = strings.Split(path, "/")[1]
+	}
+	versions, ok := p.releases[name]
+	if !ok {
+		return nil
+	}
+	npm, files, packagist, document := map[string]any{}, map[string]any{}, []any{}, map[string]any{}
+	for _, v := range versions {
+		npm[v] = map[string]any{"name": name, "version": v, "dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + v + ".tgz"}}
+		files[v] = []any{map[string]any{"filename": name + "-" + v + "-py3-none-any.whl", "requires_python": "", "yanked": false, "digests": map[string]string{"sha256": strings.Repeat("a", 64)}}}
+		packagist = append([]any{map[string]any{"name": name, "version": v, "require": map[string]string{}}}, packagist...)
+	}
+	switch host {
+	case "registry.npmjs.org":
+		document = map[string]any{"name": name, "versions": npm}
+	case "pypi.org":
+		info := map[string]any{"name": name, "requires_dist": []string{}, "project_urls": map[string]string{"Source": "https://github.com/pypi/" + name}}
+		document = map[string]any{"info": info, "releases": files}
+		if parts := strings.Split(path, "/"); len(parts) == 4 {
+			info["version"] = parts[2]
+			document = map[string]any{"info": info, "urls": files[parts[2]]}
+		}
+	default:
+		document = map[string]any{"minified": "composer/2.0", "packages": map[string]any{name: packagist}}
+	}
+	data, _ := json.Marshal(document)
+	return data
 }
 
 func (p *publishers) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -39,6 +75,9 @@ func (p *publishers) RoundTrip(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
 	}
 	path := strings.Trim(req.URL.Path, "/")
+	if body := p.published(req.URL.Host, path); body != nil {
+		return reply(200, string(body))
+	}
 	switch req.URL.Host {
 	case "api.github.com":
 		if p.down {

@@ -64,5 +64,5 @@ in the installed workflow guide cannot be switched off here. It names no applica
 
 As for the other starters: seeded when missing; renewed while it still has an earlier starter text
 ([starter file updates](../starter-file-updates.md)); an edited file byte-identical after refresh, verify, rollback and
-remove; an existing `index.yaml` kept and the operator asked to add the route. Tested in empty JavaScript, Python and PHP
+remove; an edited `index.yaml` kept and the operator asked to add the route. Tested in empty JavaScript, Python and PHP
 applications (README slice 3).

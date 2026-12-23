@@ -60,7 +60,7 @@ func workOf(doc map[string]any) []string {
 func TestPacketV2SelectRegistrations(t *testing.T) {
 	t.Parallel()
 	idle, flawed, several := 0, 0, 0
-	for _, name := range []string{"blocks", "express", "functions", "handed", "inline", "js", "next", "pages", "php", "py"} {
+	for _, name := range []string{"blocks", "express", "functions", "handed", "inline", "js", "next", "pages", "php", "py", "routes"} {
 		report := registrationReport(t, name)
 		dir := writeScanPair(t, scanJSON(t, report), nil)
 		lines, defs := map[string]map[string]any{}, map[string]map[string]any{}
@@ -123,7 +123,7 @@ func TestPacketV2SelectRegistrations(t *testing.T) {
 func TestPacketV2RegistrationIDsFound(t *testing.T) {
 	t.Parallel()
 	access := 0
-	for _, name := range []string{"blocks", "express", "functions", "handed", "inline", "js", "next", "pages", "php", "py"} {
+	for _, name := range []string{"blocks", "express", "functions", "handed", "inline", "js", "next", "pages", "php", "py", "routes"} {
 		report := registrationReport(t, name)
 		dir := writeScanPair(t, scanJSON(t, report), nil)
 		byWork := askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...)
@@ -270,6 +270,19 @@ func TestPacketV2SelectProtections(t *testing.T) {
 		if _, ok := rowsBy(byEntry, "protections", "id")[line][key]; ok || slices.Contains(notesOf(byEntry), accessLineNote) {
 			t.Errorf("a selection by entry has %s or the note", key)
 		}
+	}
+	// A line with 300 entries that have no record: the response names 256 and counts the others,
+	// which leaves the context complete, as every entry list of a line does.
+	for n := range 300 {
+		wide := decodeSaved(t, scanJSON(t, idle))
+		wide["id"] = builtEntryID(1000 + n)
+		wide["access"].(map[string]any)["sources"] = []any{accessSource("auth.php", 90, 99)}
+		report["entries"] = append(report["entries"].([]any), wide)
+	}
+	third := accessLineID("auth.php", 90, 99)
+	doc = askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "protection_ids", third)
+	if row := rowsBy(doc, "protections", "id")[third]; row["entries_total"] != 300.0 || row["entries_omitted"] != 44.0 || doc["context_complete"] != true {
+		t.Errorf("of 300 entries %v are omitted, complete %v", row["entries_omitted"], doc["context_complete"])
 	}
 	without := writeScanPair(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"), nil)
 	refusedSelections(t, selectorTexts(t, "protection_ids", "prot:v1:", "this report records no access lines", "access line", min(line, second), dir, without))

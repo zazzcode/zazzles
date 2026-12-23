@@ -17,8 +17,9 @@ const registrationNoRowNote = "No line that names a function, such as middleware
 // registrationRowNotes are the sentences of a packet with a row, pinned word for word.
 var registrationRowNotes = []string{
 	"Registered functions, such as middleware, are facts about lines. An entry on a line means that the line names the function for it, not that the function runs for it, and a line can " +
-		"also remove a function. Which routes a function runs for is not established, unless a line's placement says so, and no route is named as affected. No line says that a function " +
-		"protects something, and an entry without a line proves nothing.",
+		"also remove a function. Which routes a function runs for is not established, with one exception: where a line's placement has the source reader and the reach " +
+		"these_entries, and its limits do not hold object_unresolved, its runs holds for exactly the entries of that line. An answer of a model gives no route, and no route is named as " +
+		"affected. No line says that a function protects something, and an entry without a line proves nothing.",
 	"To test a repair inside a registered function, find a request that runs the weak line, not only the function: read the conditions before that line in the code (the item's evidence " +
 		"names those that the scan recorded and can lack one), then the registration line and the framework's own code. Where the application can run, send the same request before and " +
 		"after the repair and compare the effect.",
@@ -235,7 +236,7 @@ func TestPacketV2RegistrationsOfCaptures(t *testing.T) {
 			checkRegistrationCapture(t, c, report, kinds)
 		}
 	}
-	if seen != 10 || kinds["registered"] == 0 || kinds["shared_function"] == 0 || kinds["card inside another definition"] == 0 {
+	if seen != 11 || kinds["registered"] == 0 || kinds["shared_function"] == 0 || kinds["card of another function"] == 0 {
 		t.Errorf("%d captures with the place kinds %v", seen, kinds)
 	}
 }
@@ -272,32 +273,32 @@ func checkRegistrationCapture(t *testing.T, c registrationCorpusCase, report map
 			t.Errorf("%s: the entry %v, selected %v, has registration_ids %v", c.Capture, e["id"], selected[e["id"].(string)], e["registration_ids"])
 		}
 	}
-	// A card stands in the smallest definition around its function.
-	functions := rowsBy(byWork, "functions", "id")
-	for _, card := range tableRows(byWork, "cards") {
-		f := functions[textOf(card["function_id"])]
-		if f == nil {
+	// A card stands in the definitions of its problems, of which it names the first, and is
+	// called registered when one of them is, as on the page. Its function can hold them.
+	onCard, inside := map[string]bool{}, map[string]map[string]bool{}
+	for _, p := range tableRows(byWork, "packets") {
+		card, def := textOf(p["home"].(map[string]any)["card_id"]), textOf(p["registered_in"])
+		if card == "" || def == "" {
 			continue
 		}
-		at := byWork["locations"].([]any)[int(f["location"].(float64))].(map[string]any)
-		want, lines := "", 0.0
-		for _, d := range c.Definitions {
-			if r := d.Row; r.Path == at["path"] && r.Start <= at["start_line"].(float64) && at["end_line"].(float64) <= r.End && (want == "" || r.End-r.Start < lines) {
-				want, lines = r.ID, r.End-r.Start
+		if inside[card] == nil {
+			inside[card] = map[string]bool{}
+		}
+		inside[card][def] = true
+		onCard[card] = onCard[card] || registers[def]
+	}
+	for _, card := range tableRows(byWork, "cards") {
+		want := ""
+		for _, d := range slices.Backward(c.Definitions) {
+			if inside[card["id"].(string)][d.Row.ID] {
+				want = d.Row.ID
 			}
 		}
 		if textOf(card["registered_in"]) != want {
-			t.Errorf("%s: the card of %v stands in %v, not %q", c.Capture, f["name"], card["registered_in"], want)
+			t.Errorf("%s: the card %v stands in %v, not %q", c.Capture, card["id"], card["registered_in"], want)
 		}
 		if want != "" && want != card["function_id"] {
-			kinds["card inside another definition"]++
-		}
-	}
-	// A card is called registered as the page calls it: by the definitions of its problems.
-	onCard := map[string]bool{}
-	for _, p := range tableRows(byWork, "packets") {
-		if card := textOf(p["home"].(map[string]any)["card_id"]); card != "" && registers[textOf(p["registered_in"])] {
-			onCard[card] = true
+			kinds["card of another function"]++
 		}
 	}
 	for _, row := range tableRows(byWork, "repair_order") {
@@ -407,6 +408,39 @@ func TestPacketV2RegistrationItems(t *testing.T) {
 	}
 }
 
+// TestPacketV2RegistrationCard is the function follow, which no line registers around two
+// callbacks that a line does: its card names the first, both are listed with their lines, and
+// it is registered also when only the second is more than named.
+func TestPacketV2RegistrationCard(t *testing.T) {
+	t.Parallel()
+	report := registrationReport(t, "routes")
+	entry := entryNamed(t, report, "GET /follow")
+	check := func(what string) {
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		doc := askPacketV2(t, dir, "entry_ids", entry)
+		cards, defs := tableRows(doc, "cards"), tableRows(doc, "registration_context")
+		if len(cards) != 1 || len(defs) != 2 {
+			t.Fatalf("%s: %d cards, %d functions", what, len(cards), len(defs))
+		}
+		if defs[0]["start_line"].(float64) > defs[1]["start_line"].(float64) || cards[0]["registered_in"] != defs[0]["id"] || cards[0]["function_id"] == defs[0]["id"] {
+			t.Errorf("%s: the card %v stands in %v of %v", what, cards[0]["function_id"], cards[0]["registered_in"], defs)
+		}
+		if kind := rowsBy(doc, "repair_order", "id")[cards[0]["id"].(string)]["place_kind"]; kind != "registered" {
+			t.Errorf("%s: the card is %v", what, kind)
+		}
+		for _, p := range tableRows(doc, "packets") {
+			if n := len(tableRows(askPacketV2(t, dir, "work_ids", p["work_id"].(string)), "registration_context")); n != 2 {
+				t.Errorf("%s: the packet of one item lists %d functions of its card", what, n)
+			}
+		}
+	}
+	check("two callbacks")
+	first := tableRows(report["shared_code"].(map[string]any), "registrations")
+	n := slices.IndexFunc(first, func(g map[string]any) bool { return g["name"] == nil })
+	first[n]["object_id"], first[n]["object_tie"], first[n]["placement"], first[n]["site_kind"] = nil, "none", nil, "value"
+	check("the first only named")
+}
+
 // TestPacketV2RegistrationObjects lists the objects that an entry's object is handed to, and
 // those that these are handed to.
 func TestPacketV2RegistrationObjects(t *testing.T) {
@@ -425,6 +459,31 @@ func TestPacketV2RegistrationObjects(t *testing.T) {
 	}
 	if len(rows) != 3 {
 		t.Errorf("%d objects, not 3", len(rows))
+	}
+}
+
+// TestPacketV2RegistrationObjectKept lists the object that a placement names for its group
+// beside the line's own, with the numbers that the report saved for it.
+func TestPacketV2RegistrationObjectKept(t *testing.T) {
+	t.Parallel()
+	report := registrationReport(t, "inline")
+	shared := report["shared_code"].(map[string]any)
+	row, other := tableRows(shared, "registrations")[1], tableRows(shared, "objects")[3]
+	if row["object_id"] == other["id"] {
+		t.Fatal("the line stands on the other object")
+	}
+	row["placement"] = map[string]any{"source": "model", "runs": "before_the_handler", "reach": "group", "order": nil,
+		"group": map[string]any{"by": "named_object", "object_id": other["id"], "path": nil, "kind": "http"}}
+	want := map[string]any{"entries_left_out": 3.0, "entries_outside_selection": 4.0, "unresolved_values": 5.0}
+	for key, n := range want {
+		other[key] = n
+	}
+	doc := askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "entry_ids", stringList(row["entry_ids"])[0])
+	got := rowsBy(doc, "objects", "id")[other["id"].(string)]
+	for key, n := range want {
+		if got[key] != n {
+			t.Errorf("the object of the group has %s %v, saved %v", key, got[key], n)
+		}
 	}
 }
 
@@ -454,7 +513,8 @@ func TestPacketV2RegistrationRowKept(t *testing.T) {
 }
 
 // TestPacketV2RegistrationLimits holds the numbers of what a packet leaves out: entries past
-// 128 on an object, where the selected one is always listed, and lines past 1024.
+// 128 on an object, where the selected one is always listed, and past 4096 in all lines and
+// objects, which leave the context complete, and lines past 1024, which do not.
 func TestPacketV2RegistrationLimits(t *testing.T) {
 	t.Parallel()
 	report := registrationReport(t, "express")
@@ -486,20 +546,39 @@ func TestPacketV2RegistrationLimits(t *testing.T) {
 	report["entries"], object["entry_ids"] = entries, on
 	doc := askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "entry_ids", last)
 	row := rowsBy(doc, "objects", "id")[object["id"].(string)]
-	if listed := stringList(row["entry_ids"]); len(listed) != 129 || !slices.Contains(listed, last) || row["entries_total"] != float64(len(on)) || doc["context_complete"] != false {
+	if listed := stringList(row["entry_ids"]); len(listed) != 129 || !slices.Contains(listed, last) || row["entries_total"] != float64(len(on)) || doc["context_complete"] != true {
 		t.Errorf("%d entries listed of %v, omitted %v, complete %v", len(listed), row["entries_total"], row["entries_omitted"], doc["context_complete"])
 	}
 
-	report = registrationReport(t, "express")
-	shared = report["shared_code"].(map[string]any)
-	rows := shared["registrations"].([]any)
-	for n := range 1100 {
-		at := 100 + n
-		rows = append(rows, map[string]any{"site_kind": "value", "site": fmt.Sprintf("wide.js:%d-%d@%d-%d", at, at, at*10, at*10+5), "name": "wide", "result_handed": false,
-			"definition": fmt.Sprintf("%d-%d@%d-%d", 1+n/64, 1+n/64, n/64*10, n/64*10+9), "object_id": nil, "object_tie": "none", "entry_ids": []any{orders}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
+	// wide are n further lines that name a function for the given entries.
+	wide := func(shared map[string]any, n int, entries ...string) {
+		rows := shared["registrations"].([]any)
+		for n := range n {
+			at := 100 + n
+			rows = append(rows, map[string]any{"site_kind": "value", "site": fmt.Sprintf("wide.js:%d-%d@%d-%d", at, at, at*10, at*10+5), "name": "wide", "result_handed": false,
+				"definition": fmt.Sprintf("%d-%d@%d-%d", 1+n/64, 1+n/64, n/64*10, n/64*10+9), "object_id": nil, "object_tie": "none", "entry_ids": entries, "placement": nil, "limits": []any{}, "lines_left_out": 0})
+		}
+		shared["registrations"] = rows
+		shared["file_digests"] = append(shared["file_digests"].([]any), map[string]any{"file": "wide.js", "sha256": strings.Repeat("a", 64)})
 	}
-	shared["registrations"] = rows
-	shared["file_digests"] = append(shared["file_digests"].([]any), map[string]any{"file": "wide.js", "sha256": strings.Repeat("a", 64)})
+	wide(shared, 40, on...)
+	doc = askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "entry_ids", last)
+	others := 0
+	for _, table := range []string{"registrations", "objects"} {
+		for _, row := range tableRows(doc, table) {
+			for _, id := range stringList(row["entry_ids"]) {
+				if id != last {
+					others++
+				}
+			}
+		}
+	}
+	if others != 4096 || doc["context_complete"] != true {
+		t.Errorf("%d further entries, complete %v", others, doc["context_complete"])
+	}
+
+	report = registrationReport(t, "express")
+	wide(report["shared_code"].(map[string]any), 1100, orders)
 	doc = askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "entry_ids", orders)
 	if got := len(tableRows(doc, "registrations")); got != 1024 || doc["registrations_omitted"] != 78.0 || doc["context_complete"] != false {
 		t.Errorf("%d lines, omitted %v, complete %v", got, doc["registrations_omitted"], doc["context_complete"])

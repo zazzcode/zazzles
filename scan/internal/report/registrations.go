@@ -235,14 +235,20 @@ func (x *registered) routes(ids []string) []string {
 	return out
 }
 
-// distinct sorts entries by label and keeps one of each: a route with two functions in its
-// call can be two entries, which a reader sees as one.
+// distinct sorts entries by label and keeps one of those that a reader sees as one
+// (analysis.EntryLine).
 func (x *registered) distinct(ids []string) []string {
 	out := slices.Clone(ids)
 	slices.SortFunc(out, func(a, b string) int {
 		return cmp.Or(strings.Compare(x.w.label(a), x.w.label(b)), strings.Compare(a, b))
 	})
-	return slices.CompactFunc(out, func(a, b string) bool { return x.w.label(a) == x.w.label(b) })
+	seen := map[analysis.EntryLine]bool{}
+	return slices.DeleteFunc(out, func(id string) bool {
+		at := analysis.EntryLineOf(x.entries[id])
+		again := seen[at]
+		seen[at] = true
+		return again
+	})
 }
 
 // at is the registered definition that holds the operation of a finding, or -1.

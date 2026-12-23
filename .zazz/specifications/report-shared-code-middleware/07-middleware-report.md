@@ -416,7 +416,8 @@ reports written by hand.
   fact from these tables.
   The v2 notes for a rule 5 report with registrations stand once for each packet, in
   `registrationRowNotes` and `registrationNoneNote` of `C/packet_registrations.go`. With a row they
-  say that rows are facts about lines and that routes are not established, how to test a repair, and
+  say that rows are facts about lines and that routes are not established, but for the entries of a line whose
+  reader's placement has `reach` `these_entries`, as on the page, how to test a repair, and
   what one test does not prove. The test needs a request that runs the weak line, not only the
   function: in the four middleware weaknesses of the measured applications the function runs for
   nearly every request and the line only behind a condition on path, method or header. The item's
@@ -434,9 +435,10 @@ reports written by hand.
   by impact. Each work ID stays in exactly one item.
   - **Records inside a registered definition follow their home.** A registered definition
     is never an item. A record whose function two or more entries reach is in the
-    `card` item of its function, with `place_kind` `registered` when a row of the definition has an
-    object, stands in a text or is a reader's, as the page decides it: any other can be a base class
-    and keeps `shared_function`. `count_sources` stays `["roster"]`. Otherwise it is in its entry's `route`
+    `card` item of its function, with `place_kind` `registered` when a row of a definition that holds
+    one of the card's problems has an object, stands in a text or is a reader's, as the page decides it: any other can
+    be a base class and keeps `shared_function`. The card's function itself can stand in no definition, when it is the
+    function around a registered one. `count_sources` stays `["roster"]`. Otherwise it is in its entry's `route`
     item: `publicScope`, which only its own function entry reaches, is a `route` item. A registered
     class with two methods that two or more entries reach each gives one card for each, with
     `registered_in` the class.
@@ -462,9 +464,9 @@ reports written by hand.
   - `protection_ids` selects every record of the entries for which one of these access lines is recorded,
     so that somebody who changes a login check can check again what is behind it. Entries
     behind a line without a record stand in `entries_without_items`, on the first page and at most 256.
-    A requested line also has `entries_total`, `entries_omitted` and `entries_not_established`. The last counts the
-    entries with an access source without a usable range and without this line: whether the line runs for them is
-    not established, and they are not selected. No other response has these keys. One note says that the
+    A requested line also has `entries_total`, `entries_omitted` (which leaves `context_complete` as it is, like every
+    entry list of a line) and `entries_not_established`. The last counts the entries with an access source without a
+    usable range and without this line: whether the line runs for them is not established, and they are not selected. No other response has these keys. One note says that the
     scan can miss an entry and that a line does not say that it protects something.
   - The refusals keep the order of [05](05-agent-packet.md#4-decisions). Step 4 says `registration_ids: this report records
     no registered functions` or `unknown registration at index N`, and `protection_ids: this report records no access
@@ -492,12 +494,12 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, its keys unchanged (`object_tie` and `lines_left_out` included), with one change: `definition` always names its file, so that a row reads alone. Plus `id`, the `reg:v1:` ID that the reader derives from the saved row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. `entry_ids` is the second change: the selected entries and up to 128 others, without function entries, with `entries_total` and `entries_omitted`. |
+| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, its keys unchanged (`object_tie` and `lines_left_out` included), with one change: `definition` always names its file, so that a row reads alone. Plus `id`, the `reg:v1:` ID that the reader derives from the saved row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. `entry_ids` is the second change: the selected entries and up to 128 others, without function entries, with `entries_total` and `entries_omitted`. This cut, here and at an object, leaves `context_complete` as it is: the entries of a line are no callers. |
 | `registrations_omitted` | integer or null | The rows left out past 1,024. `context_complete` is then false. |
 | `objects` | array or null | One row for each referenced object: `id`, `label`, `path`, `start_line`, `entry_ids` (the selected entries and up to 128 others), `entries_total` (the whole saved roster), `entries_omitted`, `entries_left_out` (cut by the scanner's budget), `entries_outside_selection` (removed by a selection at scan time), `handed_to` (`object_id` and `line`), `functions_total` (the functions on it as the page counts them) and `unresolved_values`. Function entries are left out. `entries_total` counts IDs; the page counts entries with one name and line once. |
 | `registration_context` | array or null | One row for each registered definition, below. |
-| `registration_ids`, on an entry | array or null | The rows whose `entry_ids` hold the entry. Null for an entry that is only context, so that an empty list always means that no row names it. Empty when there are none, and for a function entry. A row tied to the entry only by the same object is not listed here; the entry's object in `objects` leads to it. |
-| `registered_in`, on a selected item or card | optional string or null | The ID of the smallest registered definition whose span holds the sink. |
+| `registration_ids`, on an entry | array or null | The rows whose `entry_ids` hold the entry. Null for an entry that is only context. Empty when no row names the entry, for a function entry, and when its rows were cut past 1,024: only `registrations_omitted` tells. A row tied to the entry only by the same object is not listed here; the entry's object in `objects` leads to it. |
+| `registered_in`, on a selected item or card | optional string or null | The ID of the smallest registered definition whose span holds the sink. For a card, the first by file and line of those of its problems, and the packet lists every one of them. |
 
 | Key of a context row | Type | Meaning |
 | --- | --- | --- |
@@ -936,6 +938,14 @@ and three parts of the packet shape. `registrations_omitted` is new: a reader mu
 that is only context has null `registration_ids`, not an empty list. The notes ask for a request that runs the weak
 line, since a middleware often runs for every request and its weak line for few. A packet for an entry without items
 wrote `locations` as null against its schema; it is an empty list now.
+
+2026-12-23 · Review pass 1 of the packet · (1) The packet said that a `placement` settles for which routes a function
+runs. It does for the entries of a line only with the `reach` `these_entries`, as on the page. (2) The Agent took
+entries as one by the packet's descriptor, which leaves out a path with `?`: two routes with an optional part on one
+line counted once. Each module has one owner of the rule now, by kind, saved name and line, and the corpus has the form.
+(3) The cut entries of a line or an object no longer make `context_complete` false: one object with more than 129
+entries made every packet of its entries incomplete. (4) A card is registered by the definitions of its problems, as on
+the page. (5) An empty `registration_ids` can also mean that its rows were cut; the text said that it never does.
 
 2026-12-23 · The selectors (07.9, 07.10) · The owner asked for both selectors of decision 17, so they leave the list “Left
 out of the packet”. `protection_ids` takes access lines only, since no other protection line is built. Those are always

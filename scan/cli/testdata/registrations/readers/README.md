@@ -36,3 +36,10 @@ method has a card and the page does not own it. It is scanned into
 functions handed over, the results of calls, marks, a base class, their helpers and functions
 that run for no request, in Python, JavaScript and PHP. It is scanned into
 `../capture/handed/findings.json`, which `TestRule5HandedOver` reads.
+
+`routes/` has forms of a route line in Express and Laravel: two routes with an optional part
+(`?`) on one line, which are two entries, one route on two lines, which is two as well, and one
+route with a handler on each side of a check, for which the check's row says nothing about the
+first. It also has a function that two routes call and that no line registers, with a problem
+in each of two callbacks that a line does register. It is scanned into `../capture/routes/findings.json`, which `TestRegistrationViewCorpus` and the
+Agent's `TestRegistrationContextCorpus` and `TestPacketV2RegistrationsOfCaptures` read.

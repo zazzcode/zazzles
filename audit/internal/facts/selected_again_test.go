@@ -91,7 +91,8 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 		// version is what comes back, 1.0.0 when empty.
 		version string
 		stop    string // the package the check stops at, "" for none
-		// yarnKeeps marks a copy that does not come back with Yarn, which installs no missing peer.
+		// yarnKeeps marks a copy that does not come back with Yarn, which installs no missing peer
+		// and reuses a locked copy only for a range the lockfile has.
 		yarnKeeps bool
 	}{
 		"the target needs a package that needs the old version": {back: "alpha", shape: againShape{
@@ -107,13 +108,13 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 			locked: map[string]string{"alpha": "1.0.0"}, edges: []string{">alpha 1.0.0"}, affected: []string{"alpha <=1.9.9"},
 			releases: map[string]Release{"alpha@1.0.0": deps(), "alpha@2.0.0": deps("compat", "^1.0.0")}}},
 		"another upgrade takes the dropped package that holds it": {back: "child", shape: dropAndTake(deps("mid", "^1.0.0"), nil)},
-		"another upgrade takes it in one order of the changes only": {back: "child",
+		"another upgrade takes it in one order of the changes only": {back: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("mid", "^1.0.0"), map[string]Release{"mid@1.1.0": deps()})},
 		"another upgrade takes a later release without it": {
 			shape: dropAndTake(deps("mid", "^2.0.0"), map[string]Release{"mid@2.0.0": deps()})},
 		"another upgrade needs a new package that needs it": {back: "child",
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "1.0.0")})},
-		"another upgrade needs a new package that reuses it from the lock": {back: "child",
+		"another upgrade needs a new package that reuses it from the lock": {back: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "^1.0.0")})},
 		"another upgrade needs a new package with the peer that is the old version": {back: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": peers("child", "1.0.0")})},
@@ -185,6 +186,26 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 			edges:    []string{"parent>child@1.0.0 1.0.0", ">child@2.0.0 ^2.0.0"},
 			releases: map[string]Release{"host@1.0.1": deps("fresh", "1.0.0"), "fresh@1.0.0": deps("child", "1.0.0"), "child@2.0.0": deps(), "child@2.0.1": deps()},
 			covered:  []string{"child@2.0.0", "host"}},
+		"npm keeps the old version for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{n + "parent>" + n + "child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.1": deps("child", "^2.0.0"), "host@1.0.1": deps("child", "^1.0.0"), "child@2.0.0": deps()},
+			covered:  []string{n + "host"}},
+		"npm moves the old version for a range that admits the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{n + "parent>" + n + "child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.2.0"), "host@1.0.1": deps("child", "^1.0.0")},
+			covered:  []string{n + "child", n + "host"}},
+		"pnpm keeps the old version for a range that admits it": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{"parent>child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.2.0"), "host@1.0.1": deps("child", "^1.0.0")},
+			covered:  []string{"host"}},
+		"npm places a new package above the copy nested in its dependent": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0", n + "host/node_modules/child=child@1.2.0"},
+			edges:    []string{n + "parent>" + n + "child 1.0.0", n + "host>" + n + "host/node_modules/child 1.2.0"},
+			releases: map[string]Release{"host@1.0.0": deps("child", "1.2.0"), "host@1.0.1": deps("child", "1.2.0", "fresh", "^1.0.0"), "fresh@1.0.0": deps("child", "^1.0.0")},
+			covered:  []string{n + "host"}},
 		"an override replaces the range of a new package": {ecosystem: "npm", childAffected: "<=1.0.0", override: true,
 			nodes:    []string{n + "child=child@1.0.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0"},

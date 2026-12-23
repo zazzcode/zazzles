@@ -36,7 +36,10 @@ type againItem struct {
 type againCheck struct {
 	*coordinatedSearch
 	// moved maps each location the plan moves to its new version.
-	moved   map[string]string
+	moved map[string]string
+	// forced holds the moved locations that no command of their own moves: a planned release's
+	// selector excludes the locked version. Before that release is installed the old one can be reused.
+	forced  map[string]bool
 	covered map[string]Copy
 	seen    map[string]bool
 	visits  int
@@ -61,7 +64,7 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 	saved := p.search.source
 	p.search.source = &cachedSource{}
 	defer func() { p.search.source = saved }()
-	c := &againCheck{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, moved: map[string]string{}, covered: map[string]Copy{}}
+	c := &againCheck{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, moved: map[string]string{}, forced: map[string]bool{}, covered: map[string]Copy{}}
 	for _, copy := range p.affected {
 		if slices.Contains(plan.Covered, copy.Location) && (copy.Bundled == nil || !*copy.Bundled) {
 			c.covered[copy.Location] = copy
@@ -72,6 +75,7 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 		if version := cmp.Or(a.ResolvesTo, a.Target); version != "" && p.search.graph.nodes[a.Location].Name == a.Package {
 			c.moved[a.Location] = version
 			by[a.Location] = a.Recommendations
+			c.forced[a.Location] = c.replaced(a, plan.Actions)
 		}
 	}
 	back, version := map[string][]string{}, map[string]string{}
@@ -95,6 +99,34 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 	}
 	slices.SortStableFunc(plan.Remaining, func(a, b RecommendationCopy) int { return strings.Compare(a.Location, b.Location) })
 	slices.SortStableFunc(plan.Reconciled, func(a, b PlanReconciliation) int { return strings.Compare(a.Location, b.Location) })
+}
+
+// replaced reports whether a refresh has no command of its own, by the rule the digest uses for
+// its rows (selectedByPlanMove): only releases that other plan actions install select the copy,
+// one of them excludes the locked version, and the ranges locked today exclude the target.
+func (c *againCheck) replaced(a PlanAction, actions []PlanAction) bool {
+	if a.Action != "child-refresh" && a.Action != "intermediate-refresh" || len(a.Selectors) == 0 {
+		return false
+	}
+	excluded := false
+	for _, e := range a.Selectors {
+		if e.From == "" || !slices.ContainsFunc(actions, func(other PlanAction) bool {
+			return other.Location == e.From && other.Target != "" && other.Action != "range-refresh" && other.Action != "child-refresh"
+		}) {
+			return false
+		}
+		admitted, known := c.admits(e, a.Current)
+		excluded = excluded || known && !admitted
+	}
+	return excluded && slices.ContainsFunc(c.graph.incoming[a.Location], func(e Edge) bool {
+		admitted, known := c.admits(e, a.Target)
+		return known && !admitted
+	})
+}
+
+func (c *againCheck) admits(e Edge, version string) (bool, bool) {
+	_, selector := c.constraint(e.Name, e.Range)
+	return c.match(version, selector)
 }
 
 // follow walks everything the release at a moved location installs.
@@ -142,9 +174,9 @@ func (c *againCheck) installsPeers() bool {
 }
 
 // reusable lists the locked copies the package manager can give an item, best first. npm
-// searches the node_modules folders above the dependent; pnpm and Yarn take any locked copy,
-// here the highest version first.
-func (c *againCheck) reusable(item againItem, name string) []string {
+// searches the node_modules folders above the dependent. pnpm takes any locked copy, here the
+// highest version first. Yarn takes one only for a range the lockfile already has.
+func (c *againCheck) reusable(item againItem, name, selector string) []string {
 	var out []string
 	if c.graph.nodes[item.to].Location != "" {
 		out = append(out, item.to)
@@ -157,11 +189,33 @@ func (c *againCheck) reusable(item againItem, name string) []string {
 		}
 		return out
 	}
-	rest := slices.DeleteFunc(slices.Clone(c.graph.byName[name]), func(at string) bool { return at == item.to })
+	rest := slices.DeleteFunc(slices.Clone(c.graph.byName[name]), func(at string) bool {
+		return at == item.to || c.graph.nodes[at].Ecosystem == "yarn" && !slices.ContainsFunc(c.graph.incoming[at], func(e Edge) bool {
+			_, locked := c.constraint(e.Name, e.Range)
+			return e.Name == item.name && locked == selector
+		})
+	})
 	slices.SortStableFunc(rest, func(a, b string) int {
 		return c.policy.Compare(c.graph.nodes[b].Version, c.graph.nodes[a].Version)
 	})
 	return append(out, rest...)
+}
+
+// placed is the location npm gives a new package: the highest folder above its dependent up to
+// which no copy that stays has its name. Other package managers need no location.
+func (c *againCheck) placed(item againItem) string {
+	at := item.from
+	if !c.npmPaths() {
+		return at
+	}
+	for _, location := range npmScopes(item.from, item.name) {
+		_, moved := c.moved[location]
+		if _, ok := c.graph.nodes[location]; ok && (moved || !c.leaves(location) && c.stays(location)) {
+			break
+		}
+		at = location
+	}
+	return at
 }
 
 // overridden is the selector a root override puts in place of the item's own, and false when an
@@ -199,7 +253,7 @@ func (c *againCheck) resolve(item againItem) []againItem {
 		return nil
 	}
 	dropped, reused := "", false
-	for _, location := range c.reusable(item, name) {
+	for _, location := range c.reusable(item, name, selector) {
 		node := c.graph.nodes[location]
 		version, moved := c.moved[location]
 		if !moved {
@@ -209,6 +263,13 @@ func (c *againCheck) resolve(item againItem) []againItem {
 		admitted, known := c.match(version, selector)
 		if node.Name != name {
 			admitted, known = false, true
+		}
+		// Rule: a copy another planned release replaces is still there when this one is installed
+		// first. npm then keeps it only for a range that excludes the new version.
+		if _, ok := c.covered[location]; ok && c.forced[location] && dropped == "" && !(admitted && c.npmPaths()) {
+			if old, _ := c.match(node.Version, selector); old {
+				dropped = location
+			}
 		}
 		switch {
 		case !known:
@@ -250,7 +311,7 @@ func (c *againCheck) resolve(item againItem) []againItem {
 	}
 	if fresh {
 		c.installs(name, version)
-		next = append(next, c.dependencies(item.from, name, release)...)
+		next = append(next, c.dependencies(c.placed(item), name, release)...)
 	}
 	return next
 }

@@ -18,9 +18,9 @@ After the plan is chosen, Audit follows what each planned release installs. A co
 `remaining` with `selected_again`, even if only one order of the changes brings it back. It is in no row's `clears`, and
 removing an unused dependency does not clear it while a kept upgrade selects it.
 
-What a new package gets depends on the package manager: npm takes the nearest copy above it, pnpm and Yarn any locked
-copy, npm and pnpm also install a missing peer, and a verified root override replaces the range. Only the copy that comes
-back stays open. Its entry names the version, which can be another affected version than the locked one.
+What a new package gets depends on the package manager: npm takes the nearest copy above it, pnpm any locked copy,
+Yarn a locked copy only for a range the lockfile already has, npm and pnpm also install a missing peer, and a verified root override replaces the range. A copy that another
+planned release replaces can stay when this one is installed first. Only the copy that comes back stays open. Its entry names the version, which can be another affected version than the locked one.
 
 In a saved capture of NodeGoat this finds a real case: the upgrade of `mocha` to 4.0.0 installs `growl` 1.10.2, which
 brings `semver` 5.3.0, an affected version. The plan counted `semver` as cleared.

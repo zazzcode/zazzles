@@ -139,11 +139,27 @@ func TestPlanFiguresLeaveOutUncountedProjects(t *testing.T) {
 		})
 	}
 
-	res := digest.Build(digest.Input{Findings: model.Findings{Projects: []model.Project{python, clean}}})
-	p := resultsPage{Planned: true, Instances: []*installation{{}}}
-	p.leaveOut(res.Header.Projects)
-	if !p.Planned || p.LeftOut != "<code>ml</code> (python)" {
-		t.Errorf("with counted copies: planned %v, left out %q", p.Planned, p.LeftOut)
+	// With counted copies beside it, a project without them still has its own plan. The refactor and
+	// package figures include that plan, so only the instance counts leave the project out.
+	f := model.Findings{Projects: []model.Project{python, clean}, CandidateReport: &model.CandidateOverview{Plans: []model.CandidatePlanSummary{
+		{Project: "ml", Ecosystem: "python", Actions: []model.CandidatePlanAction{{CandidateActionSummary: model.CandidateActionSummary{
+			Action: "upgrade", Package: "zz-a", Current: "1.0.0", Target: "2.0.0", RefactorRequired: true}}}}}}}
+	res := digest.Build(digest.Input{Findings: f})
+	for i := range res.Header.Projects {
+		if p := &res.Header.Projects[i]; p.Ecosystem == "npm" {
+			p.State, p.CopiesComputed, p.Candidates, p.Affected = 1, true, "on", 1
+		}
+	}
+	d := &Digest{Header: res.Header, Copies: []digest.CopyState{{Dir: "web", Ecosystem: "npm", Scope: "prod", Band: "high"}}}
+	var page strings.Builder
+	if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"Refactor likely<b>1</b>", "Package changes<b>1</b>",
+		"<p>The counts of affected, covered and remaining instances do not include <code>ml</code> (python).</p>"} {
+		if !strings.Contains(page.String(), text) {
+			t.Errorf("the page lacks %q", text)
+		}
 	}
 }
 

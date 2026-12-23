@@ -55,8 +55,9 @@ Where a sentence would not be true, another one takes its place:
   audited and nothing was found, `report.html` shows "Unknown" or "unavailable" and the other
   units say "none counted".
 - No zero for a scope that was not requested, in the sentences, the tables and `report.html`.
-- `report.html` names the projects that its instance and plan figures leave out. When no copy was
-  counted beside such a project, it shows no plan figures.
+- `report.html` names the projects that its counts of affected, covered and remaining instances leave
+  out. Its refactor and package figures can include them. When no copy was counted beside such a
+  project, it shows no plan figures.
 - Advisories count by primary ID, each at its strongest severity, as "Other units" counts them.
 - `findings.json`, `remediation.json`, `dependencies.jsonl`, `raw/run.json`, their schemas and the
   output of `audit query` keep their form. `audit query summary` reads the counts from `digest.md` and

@@ -21,7 +21,8 @@ type resultsPage struct {
 	Phases                                 []phase
 	Rows, Covered, Refactors, PackageCount int
 	Planned, Partial                       bool
-	// LeftOut names the projects that the instance and plan figures say nothing about.
+	// LeftOut names the projects that the counts of instances say nothing about. The refactor and
+	// package figures can include them.
 	LeftOut      template.HTML
 	Counts       map[string]map[string]int
 	Checks       []runtimeCheck

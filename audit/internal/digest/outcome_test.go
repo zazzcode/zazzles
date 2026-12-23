@@ -217,6 +217,13 @@ func TestOutcomesWithCopies(t *testing.T) {
 		t.Errorf("covered plan, production only: %+v", got)
 	}
 
+	selected := header(".", 2, 1).header
+	selected.ByScope = map[string]int{"prod": 3}
+	const line = "Selection for `.` (npm): **2 affected copies** (2 production). Whole project: **3 affected copies** (3 production), 1 outside selection.\n"
+	if md := string(render(Header{Scope: "prod", Projects: []ProjectHeader{selected}}, nil, collapse{}, nil)); !strings.Contains(md, line) {
+		t.Errorf("selection, production only:\n%s", md[:min(len(md), 1500)])
+	}
+
 	// Copies were computed, but none of them could be matched to the advisory.
 	unmatched := jointFixture(t, true).input()
 	unmatched.Findings.Projects = []model.Project{project(".", "npm", "audited", "", oneLibrary("zz-unmatched", "high"))}

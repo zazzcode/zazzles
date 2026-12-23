@@ -56,6 +56,20 @@ reads it: “Runs before the handler (model answer) · 2 recorded routes on `bus
 routes name `check_token`. An answer never gives a status, never closes a finding and never
 makes an entry Protected. An offline scan sends nothing and shows the rows as 07 does.
 
+**The path to a card is built here** (owner, 2026-12-22: “No routes until 08”). In
+[07](07-middleware-report.md#2-invariants-and-cross-branch-contract) no registration gives an entry to a
+card. This step builds the path from a placed registration to the card of a function, in both readers:
+
+- The row first has to say which function its line proves to run. That comes from a closed list of three
+  shapes: a function named or written in the registering call, a call in that place that returns exactly
+  one function, and a Python mark on the handler. Any other form is null, the default.
+- Null gives no entry to a card: the problem stays at its own entry, routes not established.
+- With one of the three shapes and a placement that names its entries, these entries count for that
+  function's card, marked with their source and apart from the entries that tracing finds.
+- A wrong route is an error, a missing one is not. The programs of the review passes of 07 are test cases.
+
+This needs a saved fact and a change of the saved rule, so section 2 is refined before the first code.
+
 **The paid probe of 2026-12-21** asked this question, outside the scanner, on rows of the
 pinned applications in three languages. In its second round (60 rows) every one of the 16 rows
 that the model said run before or after the handler did, and no row was placed beside a route
@@ -71,11 +85,11 @@ when `runs` is `before_the_handler` or `after_the_handler` at a confidence of at
 One upper layer, stacked on 07 in the same lane: `report-registrations` (06), then
 `report-middleware` (07), then `report-registration-question` (08). Target the immediate parent
 while open and `stage` after it lands. It is the only step of the three that adds a model
-request, so it is reviewed alone, with its paid check. **What lands where.** 07 owns every
-reading of a saved placement: the closed values of rule 5 (`called_inside_handlers` included),
-the count of a chosen group, the words, the route lists and the homes. 08 owns the asking: the
-candidates, the budget, the groups offered, the request, the floor and the writing of the
-placement, and the accounting of the new purpose. 08 changes no saved rule and no reading code.
+request, so it is reviewed alone, with its paid check. **What lands where.** 07 owns the
+closed values of a placement in rule 5 (`called_inside_handlers` included), the words and the cards
+by tracing. 08 owns the asking: the candidates, the budget, the groups offered, the request, the
+floor and the writing of the placement, and the accounting of the new purpose. It also owns every
+use of a placement: the count of a chosen group, the route lists of settled rows and the path to a card.
 The owner merges 06, 07 and 08 in that order. 07 may land before the paid check of 08 passes;
 the refresh of the published samples ([352 PR 3](352-current-reports-only.md#pr-3--listed-specified-later))
 waits for 08. Use the assigned sibling worktree for the whole lane. See
@@ -89,8 +103,7 @@ Check [the index](../../standards/index.yaml) again against section 3 before edi
 Prior contracts · [06-middleware](06-middleware.md#4-decisions) as built (the Owner bar, the
 measurement listing of section 7 and the change log) and
 [07 sections 2 and 4](07-middleware-report.md#2-invariants-and-cross-branch-contract): which
-entries stand behind a definition, what a route record lists, the placement table and the
-wording table.
+entries a card has, what a route record lists, the placement table and the wording table.
 Read [requests to the decision model](../../standards/decision-model-requests.md),
 [the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
 [how a status is decided](../../architecture/decisions.md), the
@@ -103,16 +116,15 @@ Read [registered functions](design.md#24-registered-functions) for `placement`.
 Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold
 and strategy. **Every existing model request keeps its exact bytes.** The new request has
 its own purpose and is counted apart. No new finding or status. A home changes only when an
-answer settles entries that raise the entries behind an operation to two or more
-([07 section 2](07-middleware-report.md#2-invariants-and-cross-branch-contract)); the scanner
-then saves that card under rule 5.
+answer settles entries that raise the entries of a function to two or more, by the path of
+section 0.
 
-**No saved field, value or rule of its own.** The answer is written into the row's `placement`,
+**The answer has its field already.** It is written into the row's `placement`,
 with the source `model`, as [design 2.4](design.md#24-registered-functions) defines it: the
 field, its `group` and the source `model` exist since 06, and the value
 `called_inside_handlers` since 07. `placement` is no input of the `reg:v1:` ID, so every ID is
-the same in an offline and a judged scan. No change to access facts, to the question about
-function entries, to the collection of 06 or to any reading code of 07.
+the same in an offline and a judged scan. The function that a line proves to run (section 0) is the one
+new saved fact. No change to access facts or to the question about function entries.
 
 **The one manifest change.** The run accounting gets the phase `registration` and its two counts,
 `registration_attempts` and `registration_requests`, beside the phase `discovery`, in both readers
@@ -158,8 +170,7 @@ one line of why. M means modify and N means new.
 
 **Excluded** · No question about what a function checks. No status from an answer. No row
 for a value from a package. No change to an existing request. No retry or fallback beyond
-the existing transport rules. No saved field, value or rule, and no change to the words,
-counts, route lists or homes that 07 reads from a placement. No change to the rule that tells a
+the existing transport rules. No change to the words of 07. No change to the rule that tells a
 file of tests. No answer kept across scans. No unrelated cleanup or refresh of published samples.
 
 ## 4. Decisions
@@ -242,14 +253,13 @@ file of tests. No answer kept across scans. No unrelated cleanup or refresh of p
   `{"source":"model","runs":…,"reach":…,"group":…,"order":null}`, `group` set only for a chosen
   group. Confidences are not saved. A request that fails after the transport's own retries
   leaves `placement` null: the row reads as offline, and the accounting records the failure.
-  The scanner then computes the homes and the cards of rule 5 from the saved rows, the answers
-  included, before the report is prepared.
-- **What an answer changes.** Only what [07](07-middleware-report.md#2-invariants-and-cross-branch-contract)
-  reads from the saved placement: the row's words, whether it stands beside a route, the entries
+  The scanner then computes the homes and the cards from the entries that tracing finds and the
+  path of section 0, before the report is prepared.
+- **What an answer changes.** The row's words, whether it stands beside a route, the entries
   behind it, whether its definition is a card and whether it is folded. The words are those of
   the [wording table of 07](07-middleware-report.md#4-decisions).
 
-  | Saved `runs` | Saved `reach` | Beside a route | Entries behind it added (source `model`) |
+  | Saved `runs` | Saved `reach` | Beside a route | Entries added to the card of the function that the line proves to run (source `model`) |
   | --- | --- | --- | --- |
   | `before_the_handler` or `after_the_handler` | `these_entries` | Yes, each entry tied by the same object | The entries of its object that `object_tie` names |
   | The same | A group | Yes, each member | The group's members, less the row's own function entry |
@@ -295,7 +305,7 @@ with owner permission. Never merge into integration or force-push.
 | Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
 
 Use explicit model labels and report the agent table. Stop for an unresolved decision, a
-changed byte in an existing request, a change to the reading code of 07, a saved field, a
+changed byte in an existing request, a saved field beyond section 0, a
 failed pass rule, three consecutive failures of the same test or contract drift. Record the
 issue and obtain owner direction.
 
@@ -304,13 +314,13 @@ issue and obtain owner direction.
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 08.1 | Candidates are exactly those of section 4 on the fixtures: a row tied by the same object and an untied row with a group are asked; a row tied only by its `entry_ids`, a row with a reader's placement, a package value, an untied row with no group and a row whose site or definition lies in a file of tests (each language's existing rule) send nothing. The order of section 4 holds, and the 65th candidate is not asked. A report with no `applications` row asks its rows with their groups. The groups of a row are those of section 4: one kind each, no browser entry, no empty or repeated group, none equal to the row's ties, no group of function entries for a function entry's row, at most 12 with the cut stated, at most eight entry lines. | `TestRegistrationCandidates` |
-| 08.2 | With the local stub each answer pair gives exactly its saved `placement`: each `runs` and `reach` at 0.6 and above, each key just below 0.6 saved as `cannot_tell`, a group number not listed, `these_entries` on an untied row and a malformed answer saved as `cannot_tell`, a failed request saved as no placement. The report and the text then give the words of 07 for each. No status or finding differs from the offline scan. A home differs only where settled entries raise the entries behind an operation to two or more. | `TestRegistrationAnswers` |
+| 08.2 | With the local stub each answer pair gives exactly its saved `placement`: each `runs` and `reach` at 0.6 and above, each key just below 0.6 saved as `cannot_tell`, a group number not listed, `these_entries` on an untied row and a malformed answer saved as `cannot_tell`, a failed request saved as no placement. The report and the text then give the words of 07 for each. No status or finding differs from the offline scan. A home differs only where settled entries raise the entries of a function to two or more. | `TestRegistrationAnswers` |
 | 08.3 | Every existing request body is byte for byte the pinned one. The new requests are counted under their own phase. Two rows with equal request bodies send one request and both get its answer. | `TestRegistrationQuestionParity` |
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows, words and homes of 07 unchanged, and every `reg:v1:` ID equals that of the judged scan. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
-| 08.7 | After stub answers for a row tied by the same object, an untied row, an untied function entry's row and a report with no `applications` row, the packet's `entries_total`, `count_source`, `registration_ids` of the entries and `repair_order` equal the report's on the same input. When an answer raises the entries behind an operation to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. Verify one problem, no duplicate work, and no increase in `impact_entries` from settled entries alone. | `TestPacketV2RegistrationAnswers` |
-| 08.8 | After an answer that raises the entries behind an operation to two or more (`publicScope` with the group of its folder, and a flawed function tied by the same object with `these_entries`), the judged scan saves the card under rule 5 with its `places` row, `count_sources` `["model","roster"]` and `entries_by_source`. Both readers accept the report and reject it with the placement removed. SARIF has the card result with the union in its message and the earlier local key in `scan.previousProblemKeys`. | `TestRegistrationAnswerSavesCard` (`scan/cli/registration_question_test.go`) |
+| 08.7 | After stub answers for a row tied by the same object, an untied row, an untied function entry's row and a report with no `applications` row, the packet's `entries_total`, `count_source`, `registration_ids` of the entries and `repair_order` equal the report's on the same input. When an answer raises the entries of a function to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. Verify one problem, no duplicate work, and no increase in `impact_entries` from settled entries alone. | `TestPacketV2RegistrationAnswers` |
+| 08.8 | After an answer that raises the entries of a function to two or more (`publicScope` with the group of its folder, and a flawed function tied by the same object with `these_entries`), the judged scan saves the card with its `places` row and names the source of each entry. A row whose line has none of the three shapes of section 0 gives no entry to a card, whatever the answer says. Both readers accept the report and reject it with the placement removed. SARIF has the card result with the union in its message and the earlier local key in `scan.previousProblemKeys`. | `TestRegistrationAnswerSavesCard` (`scan/cli/registration_question_test.go`) |
 | 08.9 | The run manifest of a judged scan has the phase `registration` with its two counts; both readers of the run manifest accept it, and refuse counts that do not match the attempts of the phase and more completed requests of the phase than saved rows with a model placement. A scan without these requests has both counts at 0. | `TestRegistrationAccounting` (`A/judgment_test.go`), the Agent's run manifest tests |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages say, per language, that a hook on a server object, a provider list and a settings list can be placed beside routes in a judged scan, with the bar, and stay counts offline. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
@@ -403,7 +413,7 @@ for the focused run. Names in section 6 are proposed tests.
 
 **Base.** `report-registration-question` starts on `report-middleware` after the last step of
 [07 section 8](07-middleware-report.md#8-tdd-entry-point-and-prescriptive-execution-sequence):
-the placements this step writes are read by code that 07 already has.
+both readers accept the placements that this step writes, and no card uses them yet.
 
 1. Count the candidates. Check the free pass rule. Pin the parent's request bodies.
 2. Fail `TestRegistrationCandidates` and `TestRegistrationQuestionParity`.
@@ -471,8 +481,7 @@ Lead only 08 in the assigned sibling checkout at its root on report-registration
 stacked on report-middleware. Read AGENTS.md,
 .zazz/specifications/report-shared-code-middleware/08-registration-question.md, the linked
 prerequisites in section 1 and the full local report-shared-code-middleware series log.
-Confirm path, branch, parent, standards, scope and that 07's reading of placements is on the
-parent before editing. Copy "How far to trace" from section 2 into every brief of an agent
+Confirm path, branch, parent, standards and scope before editing. Copy "How far to trace" from section 2 into every brief of an agent
 that changes or reviews the question. Start with section 8: the free count and its pass rule.
 Use the local stub for all tests. Write the labels and the paid pass rule before any paid
 request, state the number of requests, and send them only with the owner's word, once, with
@@ -480,8 +489,8 @@ gemini and gemini-decision-1. Verify every criterion on the combined tip. Dispat
 explicitly modelled verifier with this prompt.
 “Read this step, its prerequisites and private evidence. Inspect the parent-to-tip diff,
 repeat the focused checks and assess each acceptance row. Check that no existing request
-changed, that no answer gives a status, that no reading code of 07 and no saved field changed,
-and that no framework is named in Go or in the question. Return PASS or FAIL with evidence per
+changed, that no answer gives a status, that no entry reaches a card from a row whose function is
+null, and that no framework is named in Go or in the question. Return PASS or FAIL with evidence per
 row. Change nothing.”
 Resolve findings. Return scoped work, test evidence, log updates and draft PR text.
 No push, PR creation, merge or following step without owner instruction.
@@ -547,3 +556,8 @@ manifest change. Section 6: 08.1 to 08.8 follow, 08.9 (accounting) and 08.U are 
 evidence and rewrites the paid check precision first, with a cap of 200 requests of this purpose. `publicScope` is checked
 against the group of the gateway's folder, not 140 routes. Section 10 holds the counted-lines decision, the test harness
 fork and the reach hint.
+
+2026-12-22 · Owner: “No routes until 08” · [07](07-middleware-report.md) no longer reads a placement for a card, and the
+path from a registration to a card is gone from both readers. Sections 0, 1, 2, 3, 4 and 6: this step builds that path,
+from the closed list of three shapes with null as the default, and owns every use of a placement. The earlier notes that
+say 07 owns the reading describe the plan of their date.

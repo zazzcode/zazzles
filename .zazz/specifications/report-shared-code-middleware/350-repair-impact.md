@@ -74,8 +74,8 @@ two items of a full selection. Here is the rank projection, omitting unrelated p
 ```
 
 Repeat with the two top outcomes interchanged. If only one function entry has exposure evidence and ten
-routes are connected by registration alone, show **1 affected entry · 10 additional routes to verify**.
-There are eleven distinct entries behind the card if none overlap. Registration alone cannot supply ten
+routes are connected by registration alone, show **1 affected entry** at that entry: the routes are not
+established and in no count ([07](07-middleware-report.md#2-invariants-and-cross-branch-contract)). Registration alone cannot supply ten
 confirmed exposures or break an impact tie. No arithmetic sum of card reach is a global route count.
 
 ## HTML navigation for a shared fix

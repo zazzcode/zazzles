@@ -392,13 +392,13 @@ it links there. The rule asks four questions in this order:
 2. **Is it in a file that one page includes and one other entry opens directly?** Then its home is
    that page, at its entry row. The row says that the other entry also opens the file, with that
    entry's own result.
-3. **Do two or more entries stand behind the function that holds it?** Then its home is the row of
+3. **Do two or more entries reach the function that holds it?** Then its home is the row of
    that function in [Shared code and middleware](#shared-code), together with every other problem of
-   the function, also one that a single entry reaches. An entry stands behind the function when it
-   reaches an operation in it, or when it has the function in its registration, as `/pay` has `audit` in
-   `app.get("/pay", audit, pay)`. A route, a browser entry and a function entry count alike, and an entry
-   whose result is Protected or Not applicable counts too. The function's own function entry does not
-   count, but one operation that two entries reach is always here. When the report records no function
+   the function, also one that a single entry reaches. An entry reaches the function when the scan
+   follows its code to an operation in it. A route that only names the function, in its registration or
+   in a mark, does not count: the scan did not establish that the function runs for it. A route, a
+   browser entry and a function entry count alike, and an entry whose result is Protected or Not
+   applicable counts too. The function's own function entry does not count, but one operation that two entries reach is always here. When the report records no function
    around an operation, its code line has the row.
 4. **Otherwise** its home is its entry.
 
@@ -546,31 +546,25 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 ### Shared code and middleware
 
 The "Shared code and middleware" part comes after the settings. Each row is one function that two or
-more entries reach or have in their registration, with the callbacks inside it, or one code line when the
+more entries reach, with the callbacks inside it, or one code line when the
 report records no function around it ([where each problem is shown](#where-each-problem-is-shown),
 [one place to repair](#one-function-one-place-to-repair)). A function without a name, such as the one in
 `app.use((req, res, next) => { ... })`, is shown by its file and line, `function (no name) (server.js:12)`. The rows start in
 [repair order](#the-order-of-repair). Select a result column to sort by that column alone, and **Report order**
 beside the sort line to get the repair order back.
 
-**Middleware for the whole application is not listed yet.** Middleware that two or more routes name in
-their own registration, such as [`audit`](#one-function-one-place-to-repair), has a row. A problem inside
-middleware that is handed to the server as a whole, such as `app.use(check)`, `@app.before_request` or
-`$app->add($check)`, is shown for repair under its own `function` entry when the scan did not establish the
-routes that it runs for. The same holds for a method of a class that is handed over: the code does not say
-which method runs, so the routes of the class are counted behind none of them. The same holds for
-a function that is handed over and returns another function of its own, such as a decorator `@guarded`
-with the wrapper inside it: the scan does not establish which of the two runs for a request, so the routes
-are counted behind neither. Its problems are still shown, under their own `function` entries. The scan summary on the
-terminal says "middleware not listed".
+**Routes of middleware are often not established.** Middleware that the scan traces from two or more
+routes, such as [`audit`](#one-function-one-place-to-repair), has a row with these routes. Any other
+middleware is shown for repair too, with its weakness and its function, under its own `function` entry: a
+function handed to the server with `app.use(check)`, `@app.before_request` or `$app->add($check)`, a
+decorator such as `@guarded`, and a method of a class that is handed over. The scan did not establish the
+routes that it runs for, so the report names none, also when route lines name the function. The scan
+summary on the terminal says "middleware not listed".
 [Supported scenarios](detection-capabilities.md#supported-scenarios)
 
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
 entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
-Entries that only have the function in their registration are not in this number or in the list of callers
-yet, so a row can say "1 function entry". Their number is in `entries_by_source` of the
-[saved card](findings-schema.md#shared-code).
 Open the row to see each line of the place with its problems. Each problem names how many entries it
 affects and how many have each result, such as "Confirmed vulnerability · 1 route" and
 "Protected · 1 route". Its records form groups by result, check and value origin:

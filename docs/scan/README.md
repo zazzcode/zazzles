@@ -30,7 +30,7 @@ the evidence and what the scanner's own rules settle.
 |---|---|
 | [Interpreting results](interpreting-results.md) | What each result means, how it was decided, the model's answers, what to do, and the HTML report |
 | [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown) | The one place in the report where each problem is shown with all its records: settings, shared code and middleware, or its entry, and what links to it |
-| [Shared code and middleware](interpreting-results.md#shared-code) | Functions that two or more entries reach or have in their registration, their problems and the list of callers with each one's own result. Middleware for the whole application is not listed yet |
+| [Shared code and middleware](interpreting-results.md#shared-code) | Functions that two or more entries reach, their problems and the list of callers with each one's own result. Middleware for the whole application is not listed yet |
 | [Glossary](glossary.md) | Short meanings of the labels and words in a report |
 | [Sample reports](../samples/README.md) | Nine project repositories, five saved Code Scan reports and how to verify a finding |
 | [Saved evidence for remediation](../agent/code-scan-evidence.md) | Inspecting, comparing and verifying saved runs with `remediate` |

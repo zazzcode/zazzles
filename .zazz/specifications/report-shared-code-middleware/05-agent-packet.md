@@ -49,13 +49,11 @@ adds no kind. A route that lacks a check its similar routes have is a comparison
 2. The home is decided by the record's own operation, in this order. A setting record: its
    setting group, or the entry of its single mount, never a card. Every other record: the
    page that owns its included file; else the card of its place, when two or more entries
-   stand behind the operation; else its own entry.
-3. A registration is a fact about entries, never an owner. The entries behind an operation
-   are the distinct entries that reached it (the roster), together with the entries that
-   [07](07-middleware-report.md#2-invariants-and-cross-branch-contract) counts behind the function
-   whose card holds it (ties, and a group chosen by the model after 08). Ties and a
-   model group count for the home from rule 5 on; a build reads only its own rule, so a
-   report of rule 4 under a rule 5 build is a report of another version (rescan,
+   reach the operation, from rule 5 on its function; else its own entry.
+3. A registration is a fact about entries, never an owner. The entries of an operation
+   are the distinct entries that reached it (the roster). No registration adds one
+   ([07](07-middleware-report.md#2-invariants-and-cross-branch-contract), owner, 2026-12-22). A build
+   reads only its own rule, so a report of rule 4 under a rule 5 build is a report of another version (rescan,
    [design 2.5](design.md#25-identity-validation-and-compatibility)). Which operations are eligible is
    one definition, in [design 2.5](design.md#25-identity-validation-and-compatibility).
 4. A card is always a place: the operation's own function (`card:v1:` of its `function_id`),
@@ -208,9 +206,8 @@ installed guides keep every sentence that the existing install tests pin.
 - **Optional keys and values that 07 adds.** The four reserved fields stay as they are. Step
   07 also adds, in the change that first writes them, keys and values that this step does
   not emit: a nullable `registered_in` on a selected item and a card, the `place_kind`
-  `registered` on a `card` item that has `registered_in`, the values `ties` and `model` in
-  `count_sources` and `entries_by_source`, and protection lines with the source
-  `registration`. Both packet readers, the v2 schema check and `ReadSavedPacket`, validate
+  `registered` on a `card` item that has `registered_in`, and protection lines with the source
+  `registration`. `count_sources` and `entries_by_source` get no new value there. Both packet readers, the v2 schema check and `ReadSavedPacket`, validate
   them in 07. This step's schema does not carry them and its writer never emits them. The
   installed guide and the binary ship together, so a client of this step never meets them.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
@@ -219,14 +216,9 @@ installed guides keep every sentence that the existing install tests pin.
   of `scanmeaning` at step 05: `vulnerable`, `poor_practice`, `review`,
   `protected` and `not_applicable`; raw statuses stay on packets and member rows, each entry counted once by
   its worst outcome there. **One meaning per key:** `entries_total` of a `cards` row is the
-  same union as on its `repair_order` item; the roster and tie counts live only in
-  `entries_by_source`. The card's `entry_ids` list every entry behind it, and
-  `entry_sources` is an object from entry ID to a sorted list of `model`, `roster` and
-  `ties`, holding only the entries that are not roster-only, for example
-  `{"e7":["ties"],"e9":["roster","ties"]}`; it is `{}` in this step and on any report
-  without rule 5; `outcomes` cover the roster
-  entries only, because a tied entry has no result of its own, so their sum can be below
-  `entries_total`. A mixed roster adds `kinds` with distinct entries for each entry
+  same roster as on its `repair_order` item, with `count_sources` `["roster"]` and its number in
+  `entries_by_source`. The card's `entry_ids` list these entries and `entry_sources` is `{}`.
+  `outcomes` cover the same entries. A mixed roster adds `kinds` with distinct entries for each entry
   kind. Each `cards` row also has `problems` ([design](design.md#agent-packet)): one row for
   each problem, keyed by `zazzlesProblem/v1`, with its counts and work IDs. The counts come
   from the saved report and do not shrink when context is omitted.
@@ -249,12 +241,10 @@ installed guides keep every sentence that the existing install tests pin.
   | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), and from 07 `registered` for a card that has `registered_in` | The `card:v1:` ID | `entry_id`. `function_id` when no function is recorded |
   | `route` | The home's owner entry, of any kind, with 1 entry. It also holds the records of an included file that this page owns and records with an unknown home | The entry ID | `place_kind`, `function_id` |
 
-  `count_sources` is the sorted list of what contributed to the count, a subset of
-  `roster`, `ties` and `model`, and `entries_by_source` gives the number from each. For a
-  card, `entries_total` is the number of distinct entries in the roster of its operations,
-  joined as a set with the entries that 07 counts behind the card's function by a registration. `entries_active` is the distinct roster entries with an active outcome,
-  joined with all of those tied entries when the problem they stand behind is active. With
-  no registration it is today's roster count. A route has `["roster"]`. A
+  `count_sources` is the sorted list of what contributed to the count, and `entries_by_source`
+  gives the number from each. For a card it is `["roster"]`: `entries_total` is the number of distinct
+  entries in the roster of its operations, and `entries_active` those with an active outcome. No
+  registration adds to either ([07](07-middleware-report.md#2-invariants-and-cross-branch-contract)). A route has `["roster"]`. A
   setting has `["members"]`, the members of its application or group; its `entries_active`
   is all of them when the group has an active problem, else 0, as 03 defines it. Only a
   setting whose reach is not recorded has null counts and an empty list.
@@ -766,3 +756,6 @@ sink without a byte range or a file digest has none, so it has no site and no v1
 2026-12-22 · [07](07-middleware-report.md) has no route gap any more (owner, 2026-12-22; the comparison is
 [11](11-route-checks.md)) · Sections 0 and 4 and 05.12 no longer announce the item kind `route_gap`, the selector
 `gap_ids` and the index kind `gap`. Nothing built changes. The notes above keep the words of their date.
+
+2026-12-22 · Owner: “No routes until 08” · Sections 0 and 4: no registration adds an entry to an operation, a card or
+a count, so `count_sources` has no value `ties` or `model` and `entry_sources` stays `{}`. The packet does not change.

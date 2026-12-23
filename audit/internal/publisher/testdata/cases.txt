@@ -1,0 +1,658 @@
+# Reviewed cases of the publisher matcher: one block for each advisory and package.
+# case ID ECOSYSTEM PACKAGE, then its entries (ecosystem | name | range | patched) as published,
+# then one row for each installed version: version, state, named fix. "none" means that no entry
+# names the package. Blocks with an ID are recorded; those named made-up are constructed.
+
+# A plain range.
+case GHSA-rhw4-jf8v-p749 python urllib3
+entry pip | urllib3 | >=1.26.0, <2.8.1 | 2.8.1
+  2.8.0 affected 2.8.1
+  2.8.1 clear -
+  1.25.11 clear -
+  1.26.0 affected 2.8.1
+  2.9.0 clear -
+
+# One entry for each release line.
+case GHSA-34jh-p97f-mpxf python urllib3
+entry pip | urllib3 | <=1.26.18 | 1.26.19
+entry pip | urllib3 | <=2.2.1 | 2.2.2
+  1.26.18 affected 1.26.19
+  1.26.20 clear -
+  2.0.7 affected 2.2.2
+  2.2.2 clear -
+
+# The upper bound is written first.
+case GHSA-v845-jxx5-vc9f python urllib3
+entry pip | urllib3 | <=2.0.5,>2 | 2.0.6
+entry pip | urllib3 | <=1.26.16 | 1.26.17
+  2.0.5 affected 2.0.6
+  1.26.17 clear -
+  2.0.6 clear -
+
+# No fix is named.
+case GHSA-pq67-6m6q-mj2v python urllib3
+entry pip | urllib3 | <2.5.0 | 
+  2.4.0 affected -
+  2.5.0 clear -
+
+case GHSA-fgj4-8x8v-fqhm npm undici
+entry npm | undici | >= 8.0.0, < 8.14.1 | 8.14.1
+entry npm | undici | >= 7.0.0, < 7.30.4 | 7.30.4
+entry npm | undici | >= 6.8.0, < 6.29.2 | 6.29.2
+  8.12.4 affected 8.14.1
+  8.14.1 clear -
+  7.30.3 affected 7.30.4
+  7.30.4 clear -
+  6.7.0 clear -
+
+# A semicolon separates ranges; a bare version is a lower bound.
+case GHSA-hm92-r4w5-c3mj npm undici
+entry npm | undici | 7.23.0 < 7.28.0; < 8.2.0 | 7.28.0; 8.2.0
+  7.28.5 clear -
+  8.1.0 affected 8.2.0
+  7.24.0 affected 7.28.0
+
+# The range ends before the fix.
+case GHSA-m4v8-wqvr-p9f7 npm undici
+entry npm | undici | < 5.28.3; > 6.0.0 < 6.11.0 | >= 5.28.4 < 6.0.0; >= 6.11.1
+  5.28.3 undecided 5.28.4
+  5.28.4 clear -
+
+# A v before versions, and joined bounds that would be empty.
+case GHSA-3787-6prv-h9w3 npm undici
+entry npm | undici | <= v5.28.2, >= v6.0.0 <= v6.6.0 | v5.28.3, v6.6.1
+  5.28.2 affected 5.28.3
+  6.6.0 affected 6.6.1
+  8.14.1 clear -
+
+case GHSA-9h5m-6mj8-8r36 php egulias/email-validator
+entry composer | egulias/email-validator | >= 1.0.0, <= 4.0.4 | 4.0.5
+  4.0.4 affected 4.0.5
+  4.0.5 clear -
+  1.0.0 affected 4.0.5
+
+# Each entry covers the release lines before it.
+case GHSA-vvj3-c3rp-c85p php phpunit/phpunit
+entry composer | phpunit/phpunit | <= 8.5.51 | 8.5.52
+entry composer | phpunit/phpunit | <= 9.6.32 | 9.6.33
+entry composer | phpunit/phpunit | <= 10.5.61 | 10.5.62
+entry composer | phpunit/phpunit | <= 11.5.49 | 11.5.50
+entry composer | phpunit/phpunit | <= 12.5.7 | 12.5.8
+  9.6.39 clear -
+  9.7.0 clear -
+  9.6.32 affected 9.6.33
+  8.5.51 affected 8.5.52
+  12.5.7 affected 12.5.8
+  12.5.8 clear -
+
+# The range ends before the fix.
+case GHSA-jr5f-v2jv-69x6 npm axios
+entry npm | axios | <= 1.7.9 | 1.8.2
+entry npm | axios | <=0.29.0 | 0.30.0
+  1.7.9 affected 1.8.2
+  1.8.1 undecided 1.8.2
+  1.8.2 clear -
+
+# A fixed 0.x line inside a wider range.
+case GHSA-pmwg-cvhr-8vh7 npm axios
+entry npm | axios | <=1.15.0 | >=1.15.1
+entry npm | axios | <=0.31.0 | >=0.31.1
+  0.31.0 affected 0.31.1
+  0.36.0 clear -
+  1.15.0 affected 1.15.1
+  1.15.1 clear -
+
+# Open ranges, each with its own fix.
+case GHSA-x97p-jq2g-jp4f npm axios
+entry npm | axios | >=0.28.0 | >=0.34.0
+entry npm | axios | >=1.15.1 | >=1.20.0
+  0.30.0 affected 0.34.0
+  0.35.0 clear -
+  1.16.0 affected 1.20.0
+  1.20.0 clear -
+  2.0.0 clear -
+
+# An open range without a fix.
+case GHSA-5gxj-9r28-x6r4 npm axios
+entry npm | axios | >=1.16.0 | 
+  1.15.0 clear -
+  1.22.0 affected -
+
+# The range ends before the fix.
+case GHSA-rrrm-qjm4-v8hf npm marked
+entry npm | marked | < 4.0.9 | 4.0.10
+  4.0.8 affected 4.0.10
+  4.0.9 undecided 4.0.10
+  4.0.10 clear -
+
+# Commas between ranges.
+case GHSA-9qr9-h5gf-34mp npm next
+entry npm | next | >=14.3.0-canary.77, >=15, >=16 | v16.0.7, v15.5.7, v15.4.8, v15.3.6, v15.2.6, v15.1.9, v15.0.5, 15.6.0-canary.58, 16.1.0-canary.12
+  14.2.35 clear -
+  15.0.4 affected 15.0.5
+  15.1.8 affected 15.1.9
+  16.5.2 clear -
+
+# Commas between ranges with both bounds.
+case GHSA-h25m-26qc-wcjf npm next
+entry npm | next | >=13.0.0 <15.0.8, >=15.0.0 <15.6.0-canary.61, >=16.0.0 <16.1.5 | 15.0.8, 15.1.12, 15.2.9, 15.3.9, 15.4.11, 15.5.10, 15.6.0-canary.61, 16.0.11, 16.1.5
+  13.5.11 affected 15.0.8
+  15.0.7 affected 15.0.8
+  16.1.4 affected 16.1.5
+  16.1.5 clear -
+  12.3.5 clear -
+
+# Commas between upper bounds.
+case GHSA-223j-4rm8-mrmf npm next
+entry npm | next | <=12.3.5, <=13.5.9, <=14.2.25, <=15.2.3 | =>12.3.6, =>13.5.10, =>14.2.26, =>15.2.4
+  12.3.5 affected 12.3.6
+  13.5.9 affected 13.5.10
+  15.2.3 affected 15.2.4
+  16.0.0 clear -
+
+# A bare version with a later fix.
+case GHSA-9g9p-9gw9-jx7f npm next
+entry npm | next | 10.0.0 | 
+entry npm | next | 11.0.0 | 
+entry npm | next | 12.0.0 | 
+entry npm | next | 13.0.0 | 
+entry npm | next | 14.0.0 | 
+entry npm | next | 15.0.0 | 15.5.10
+entry npm | next | 16.0.0 | 16.1.5
+  15.0.0 affected 15.5.10
+  15.3.0 undecided 15.5.10
+  15.5.10 clear -
+  16.5.2 clear -
+
+# A placeholder as the fix.
+case GHSA-4jqv-mc3x-m676 npm next
+entry npm | next | >= 15.0.0 | 15.5.?
+entry npm | next | >= 16.0.0 | 16.3.?
+  15.3.0 affected -
+  15.5.31 undecided -
+  15.6.0 clear -
+  14.2.35 clear -
+
+# A placeholder in the range.
+case GHSA-cjq9-62q9-8jv4 npm next
+entry npm | next | >= 16.0.0 < 16.3.? | 16.3.?
+  14.2.35 clear -
+  16.2.0 affected -
+  16.3.0 undecided -
+  16.5.2 clear -
+
+# Another package of the same repository.
+case GHSA-543v-p5mr-fvjx npm flatted
+entry other | webreflection-flatted (Rust) | <= 0.3.5 | 3.6.0
+  none
+
+# Another package of the same repository.
+case GHSA-xxjr-mmjv-4gpg npm lodash.merge
+entry npm | lodash | >=4.0.0, <4.17.23 | 4.17.23
+entry npm | lodash.unset | >=4.0.0, <4.18.0 | 4.18.0
+entry npm | lodash-es | >=4.0.0, <4.17.23 | 4.17.23
+entry npm | lodash-amd | >=4.0.0, <4.17.23 | 4.17.23
+entry npm | lodash.omit | >=4.0.0, <4.18.0 | 4.18.0
+  none
+
+# A fix below a later range does not clear it.
+case made-up-1 npm pkg
+entry npm | pkg | <2.0.3 | 2.0.3
+entry npm | pkg | >=2.0.5, <=2.0.7 | 
+  2.0.2 affected 2.0.3
+  2.0.4 clear -
+  2.0.6 affected -
+  2.0.8 clear -
+
+# The fix of another package does not clear this one.
+case made-up-2 npm a
+entry npm | a | <3.0.0 | 3.0.0
+entry npm | b | <2.1.0 | 2.1.0
+  2.5.0 affected 3.0.0
+
+# A backport inside one range settles only its own minor version.
+case made-up-3 npm pkg
+entry npm | pkg | <3.0.0 | 2.5.1, 3.0.0
+  2.5.0 affected 2.5.1
+  2.5.2 clear -
+  2.6.0 undecided 3.0.0
+  3.0.0 clear -
+
+# Two fixes of one major version, with a broad range.
+case made-up-4 npm pkg
+entry npm | pkg | <15.0.5 | 15.0.5
+entry npm | pkg | <15.1.9 | 15.1.9
+  15.1.3 affected 15.1.9
+  15.0.6 clear -
+  15.2.0 clear -
+
+# A pre-release of the next major version is not cleared by a fix of this one.
+case made-up-5 npm pkg
+entry npm | pkg | <14.2.32, <15.4.7 | 14.2.32, 15.4.7
+  14.2.40 clear -
+  15.0.0-canary.3 affected 15.4.7
+
+# Nobody can read this.
+case made-up-6 npm pkg
+entry npm | pkg | all versions before the rewrite | 
+  1.0.0 undecided -
+
+# Unreadable, but the fixes are clear.
+case made-up-7 npm pkg
+entry npm | pkg | see the text | 2.0.0
+  1.0.0 undecided 2.0.0
+  2.0.0 clear -
+
+# Text beside a fix: its version is not named and clears nothing.
+case made-up-8 npm pkg
+entry npm | pkg | >=1.0.0 | 1.2.0 or the next one
+  1.1.0 affected -
+  1.3.0 undecided -
+
+# Near misses of the name, never more than undecided.
+case made-up-9 npm next
+entry npm | next.js | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+  2.0.0 clear -
+
+# The ecosystem is not stated.
+case made-up-10 npm axios
+entry  | axios/ | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+
+# Another ecosystem.
+case made-up-11 npm pkg
+entry go | pkg | <2.0.0 | 2.0.0
+  none
+
+# Normalized names.
+case made-up-12 python typing-extensions
+entry pip | Typing_Extensions | <4 | 4.0
+  3.10.0.2 affected 4.0
+  4.0.0 clear -
+
+# Unicode signs and a trailing space.
+case made-up-13 npm pkg
+entry npm | pkg | ≤ 3.4.1  | 3.4.2
+  3.4.1 affected 3.4.2
+  3.4.2 clear -
+
+# A list of exact versions.
+case made-up-14 npm pkg
+entry npm | pkg | 18.0.0,18.0.1 | 18.0.2
+  18.0.0 affected 18.0.2
+  18.0.1 affected 18.0.2
+  18.0.2 clear -
+  17.0.0 clear -
+
+# A short upper bound may mean its whole line.
+case made-up-15 npm pkg
+entry npm | pkg | <= 1.5 | 
+  1.5.0 affected -
+  1.5.3 undecided -
+  1.6.0 clear -
+
+# A hyphen range and a line.
+case made-up-16 npm pkg
+entry npm | pkg | 10.x, 15.0.0 - 15.4.4 | 15.4.5
+  10.2.0 affected 15.4.5
+  11.0.0 clear -
+  15.4.4 affected 15.4.5
+
+# A Composer pre-release bound orders like its release.
+case made-up-17 php v/p
+entry composer | V/P | >=6.0.0-BETA1, <6.4.0 | 6.4.0
+  6.0.0 affected 6.4.0
+  5.9.0 clear -
+  dev-main undecided -
+# One entry for each release line, published for a component of a split repository.
+case GHSA-37r6-p6wq-5762 php symfony/http-foundation
+entry composer | symfony/http-foundation | >=6.4, <6.4.53 | 6.4.53
+entry composer | symfony/http-foundation | >=7, <7.4.27 | 7.4.27
+entry composer | symfony/http-foundation | >=8, <8.1.15 | 8.1.15
+entry composer | symfony/http-foundation | >=8.2, <8.2.2 | 8.2.2
+  6.4.22 affected 6.4.53
+  6.4.53 clear -
+  5.4.50 clear -
+  8.1.15 clear -
+  8.2.1 affected 8.2.2
+
+# A fix at the start of a range does not clear it.
+case made-up-18 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0
+entry npm | pkg | >=1.2.0 | 
+  1.1.0 affected -
+  1.2.0 affected -
+  1.9.0 affected -
+
+# The first fix was incomplete.
+case made-up-19 npm pkg
+entry npm | pkg | <2.0.0 | 2.0.0
+entry npm | pkg | >=2.0.0, <2.1.0 | 2.1.0
+  1.0.0 affected 2.1.0
+  2.0.5 affected 2.1.0
+  2.1.0 clear -
+
+# The next range starts just after the fix.
+case made-up-20 npm pkg
+entry npm | pkg | <2.0.0 | 2.0.0
+entry npm | pkg | >2.0.0, <=2.1.3 | 
+  2.0.0 clear -
+  2.0.1 affected -
+  2.1.4 clear -
+
+# One line is fixed, the open one is not.
+case made-up-21 npm pkg
+entry npm | pkg | <4.9.0, >=5.0.0 | 4.9.0
+  4.8.0 affected 4.9.0
+  4.9.0 clear -
+  5.1.0 affected -
+
+# A range that starts in the fix's major version speaks for that line.
+case made-up-22 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0
+entry npm | pkg | >=1.1.0, <1.4.0 | 1.4.0
+  1.0.0 affected 1.4.0
+  1.2.5 affected 1.4.0
+  1.4.0 clear -
+
+# A bare short version may mean its whole line.
+case made-up-23 npm pkg
+entry npm | pkg | 15, 16 | 16.3.1
+  15.0.0 affected 16.3.1
+  15.3.0 undecided 16.3.1
+  16.3.1 clear -
+  14.0.0 clear -
+
+# A hyphen without spaces is no pre-release.
+case made-up-24 npm pkg
+entry npm | pkg | 1.0.0-2.0.0 | 
+  1.5.0 undecided -
+
+# A local build of an affected Python release.
+case made-up-25 python torch
+entry pip | torch | <=2.8.0 | 
+  2.8.0+cu118 affected -
+  2.8.1 clear -
+
+# Words in place of a fix.
+case made-up-26 npm pkg
+entry npm | pkg | * | none
+  1.0.0 affected -
+
+# A display name instead of the package.
+case made-up-27 npm next
+entry npm | Next.js | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+
+# Two fixes in one minor version.
+case made-up-28 npm pkg
+entry npm | pkg | <1.5.5 | 1.5.3, 1.5.5
+  1.5.2 affected 1.5.5
+  1.5.4 undecided 1.5.5
+  1.5.5 clear -
+
+# The range includes its own fix.
+case made-up-29 npm pkg
+entry npm | pkg | >=1.0.0, <=2.0.0 | 2.0.0
+  1.9.0 affected -
+  2.0.0 undecided -
+  2.0.1 clear -
+
+# Other joins, signs and wildcards.
+case made-up-30 npm pkg
+entry npm | pkg | >=1.0.0 and =<1.4.0 || 2.16.* || ≥3.0.0 <3.1.0 | 1.4.1: 3.1.0
+  1.4.0 affected 1.4.1
+  1.5.0 clear -
+  2.16.7 affected 3.1.0
+  2.17.0 clear -
+  3.0.5 affected 3.1.0
+
+# A v before the installed version, and build metadata.
+case made-up-31 npm pkg
+entry npm | pkg | <=1.5.0 | 
+  v1.5.0 affected -
+  1.5.0+build.7 affected -
+
+# Numbers no version has.
+case made-up-32 npm pkg
+entry npm | pkg | <5.0.0 | 9223372036854775807.x
+  4.0.0 affected -
+  5.0.0 clear -
+
+# A one-number bound may mean its major version.
+case made-up-33 npm pkg
+entry npm | pkg | <= 1 | 
+  1.0.0 affected -
+  1.7.0 undecided -
+  2.0.0 clear -
+
+# A placeholder alone is no range.
+case made-up-34 npm pkg
+entry npm | pkg | 16.3.? | 16.4.0
+  16.3.1 undecided 16.4.0
+  16.4.0 clear -
+
+# A fix written as an exclusive bound names no version.
+case made-up-35 npm pkg
+entry npm | pkg | <=1.2.3 | >1.2.3
+  1.2.3 affected -
+  1.2.4 clear -
+
+# Composer pre-release bounds in the other directions.
+case made-up-36 php v/p
+entry composer | v/p | >6.0.0-RC1, <=6.4.0-RC1 | 
+  6.0.0 affected -
+  6.3.9 affected -
+  6.4.0 clear -
+
+# The vendor is part of a Composer name.
+case made-up-37 php v/p
+entry composer | other/v/p | <2.0.0 | 2.0.0
+  none
+
+# A Python fix does not clear a pre-release of the next major version.
+case made-up-38 python pkg
+entry pip | pkg | <1.2.0, <2.1.0 | 1.2.0, 2.1.0
+  1.3.0 clear -
+  2.0.0.dev1 affected 2.1.0
+
+# The range ends above a fix of the same minor version, so the fix does not settle the rest.
+case made-up-39 npm pkg
+entry npm | pkg | <1.5.9 | 1.5.3
+  1.5.2 affected -
+  1.5.4 undecided -
+  1.5.9 clear -
+
+# The same in one major version: only the first range is fixed.
+case made-up-40 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0
+entry npm | pkg | <1.4.0 | 
+  1.1.0 affected 1.2.0
+  1.2.5 clear -
+  1.3.0 undecided -
+  1.4.0 clear -
+
+# The range includes the release after a fixed pre-release.
+case made-up-41 npm pkg
+entry npm | pkg | <=1.3.0 | 1.3.0-beta.2
+  1.2.0 affected -
+  1.3.0 undecided -
+
+# A short upper bound means its version when bounds are joined.
+case made-up-42 npm pkg
+entry npm | pkg | <=2, >=2.1.0 | 
+  1.0.0 affected -
+  2.0.0 affected -
+  2.0.5 undecided -
+  2.2.0 affected -
+
+# A hyphen and a number after a version may be a range.
+case made-up-43 python pkg
+entry pip | pkg | 1.0-2 | 
+  1.5 undecided -
+
+# A number no version has among the fixes of an unreadable range.
+case made-up-44 npm pkg
+entry npm | pkg | see the text | 2.0.0, 9999999999.x
+  2.1.0 undecided -
+
+# A range that ends in another major version does not support a fix.
+case made-up-45 npm pkg
+entry npm | pkg | <1.2.0, <3.0.0 | 1.2.0, 2.5.1, 3.0.0
+  2.5.2 clear -
+  2.6.0 undecided 3.0.0
+
+# One entry's fix cannot be read, so the other's does not settle the unreadable range.
+case made-up-46 npm pkg
+entry npm | pkg | see the text | 2.0.0
+entry npm | pkg | see the text | 3.0.0 or later
+  2.1.0 undecided -
+
+# Another entry's fix settles a gap.
+case made-up-47 npm pkg
+entry npm | pkg | <=1.5.0 | 2.0.0
+entry npm | pkg | <=1.5.0 | 1.5.2
+  1.5.1 undecided 1.5.2
+  1.5.3 clear -
+
+# Words in place of the fix of an open range.
+case made-up-48 npm pkg
+entry npm | pkg | >=1.0.0 | contact us
+  0.9.0 clear -
+  1.5.0 undecided -
+
+# A fix does not clear the range that starts with it, also in one entry.
+case made-up-49 npm pkg
+entry npm | pkg | <2.0.0, >=2.0.0 <2.1.0 | 2.0.0, 2.1.0
+  1.0.0 affected 2.1.0
+  2.0.5 affected 2.1.0
+
+# A range that starts in an older major version takes the fix of another entry.
+case made-up-50 npm pkg
+entry npm | pkg | >=1.5.0, <3.0.0 | 3.0.0
+entry npm | pkg | <2.2.0 | 2.2.0
+  1.4.0 affected 2.2.0
+  2.5.0 clear -
+
+# An exact version stays affected on the line of a placeholder.
+case made-up-51 npm pkg
+entry npm | pkg | 16.3.1 | 16.3.?
+  16.3.1 affected -
+  16.3.2 undecided -
+  16.4.0 clear -
+
+# Text beside a fix that lies outside the range: it is still not named.
+case made-up-52 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0 or the next one
+  1.1.0 affected -
+  1.2.0 clear -
+
+# The right name in no known ecosystem.
+case made-up-53 npm pkg
+entry other | pkg | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+
+# The owner before the name.
+case GHSA-5r9g-qh6m-jxff npm undici
+entry npm | nodejs/undici | >=2.0.0 < 5.19.1 | 5.19.1
+  5.19.0 undecided 5.19.1
+  5.19.1 clear -
+
+# A scope is part of an npm name.
+case made-up-54 npm pkg
+entry npm | @other/pkg | <2.0.0 | 2.0.0
+  none
+
+# An exact Python version.
+case made-up-55 python pkg
+entry pip | pkg | 2.8.0 | 2.8.1
+  2.8.0 affected 2.8.1
+  2.8.1 clear -
+
+# A wildcard in a lower bound.
+case made-up-56 npm pkg
+entry npm | pkg | >1.x | 
+  1.2.0 undecided -
+  2.2.0 affected -
+
+# An open range whose fix is an exclusive bound.
+case made-up-57 npm pkg
+entry npm | pkg | >=1.0.0 | >1.2.3
+  1.1.0 undecided -
+  2.0.0 undecided -
+
+# Numbers no version has, in a range.
+case made-up-58 python pkg
+entry pip | pkg | <99999999999999999999 | 
+  1.0 undecided -
+
+# A placeholder clears no more than a fix of its own line would.
+case made-up-59 npm pkg
+entry npm | pkg | <17.0.0 | 16.3.?, 17.0.0
+  16.2.0 affected 17.0.0
+  16.3.1 undecided 17.0.0
+  16.4.1 undecided 17.0.0
+  17.0.0 clear -
+case made-up-60 npm pkg
+entry npm | pkg | <20.0.0 | 16.?
+  16.5.0 undecided -
+  17.0.5 affected -
+
+# Another entry's fix does not settle a range that nobody can read.
+case made-up-61 npm pkg
+entry npm | pkg | ^3.0.0 | 
+entry npm | pkg | <2.0.0 | 2.0.0
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.1.0 undecided -
+
+# Nor does a fix settle it in a later major version.
+case made-up-62 npm pkg
+entry npm | pkg | ^1.0.0 || ^3.0.0 | 1.2.0
+  1.1.0 undecided 1.2.0
+  1.3.0 clear -
+  3.1.0 undecided -
+
+# The range ends with the first release of a major version, and an older line has its own fix.
+case made-up-63 npm pkg
+entry npm | pkg | <=2.0.0 | 1.5.3, 2.0.1
+  1.5.2 affected 1.5.3
+  1.6.0 undecided 2.0.1
+  2.0.0 affected 2.0.1
+  2.0.1 clear -
+
+# Only a pre-release is listed.
+case made-up-64 python pkg
+entry pip | pkg | 2.8.0.dev0 | 2.8.0
+  2.8.0.dev0 affected 2.8.0
+  2.8.0 clear -
+
+# Nothing lies between the bounds around one line, so they are two ranges.
+case made-up-65 npm pkg
+entry npm | pkg | <1.5.x, >1.5.x | 
+  1.4.0 affected -
+  1.5.3 undecided -
+  1.6.0 affected -
+case made-up-66 npm pkg
+entry npm | pkg | <2.0.0, >=2.x | 
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.0.0 affected -
+case made-up-67 python pkg
+entry pip | pkg | <=2, >2.x | 
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.0.0 affected -
+
+# A placeholder can lie above a version of its own line.
+case made-up-68 npm pkg
+entry npm | pkg | >=16.3.1 <16.3.? | 
+  16.2.0 clear -
+  16.3.2 undecided -
+  16.4.0 clear -
+case made-up-69 npm pkg
+entry npm | pkg | >=2.0.? <2.x | 
+  1.0.0 clear -
+  2.5.0 undecided -
+  3.0.0 clear -

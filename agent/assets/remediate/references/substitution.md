@@ -15,7 +15,9 @@ version's age alone says nothing about maintenance.
 
 Trace each direct and transitive copy to its owner, import sites, generated
 artifacts and runtime consumers. For a transitive copy, use this card only when its
-[parent cannot be upgraded or removed](dependencies.md#prove-an-override).
+[parent cannot be upgraded or removed](dependencies.md#prove-an-override). The package
+to replace is then the parent: own code in the application does not change what the
+parent loads.
 
 ## Choose the replacement
 
@@ -51,9 +53,10 @@ review as any other draft. When own code and another package are both good, you 
 one draft for each, as [mutually exclusive options](stack.md#compare-mutually-exclusive-options):
 call them "Option A" and "Option B", and say "merge only one".
 
-**When not to start.** If own code needs more than one such file, and another package
-means a large change or a difference that users notice, do not do the work. The same holds
-when users would lose a function. List the finding under
+**When not to start.** Do not do the work when neither choice fits: own code is not
+allowed or needs more than one such file, and no other package is suitable or it means a
+large change or a difference that users notice. The same holds when users would lose a
+function. List the finding under
 ["Not fixed, and why"](behavior.md#start-with-the-overview) and add a
 [required follow-up](behavior.md#required-follow-up): what you tried, why it did not
 work, and what the replacement would need.

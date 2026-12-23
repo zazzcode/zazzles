@@ -21,7 +21,8 @@ page.
 - No own code for encryption, sign-in, sessions, cleaning HTML or parsing untrusted data. The package's source is never copied.
 - Old and new code run on the same input, also hostile input, and every difference is explained.
 - Every replacement has a draft of its own. Two good options may become two drafts, "Option A" and "Option B".
-- A package that comes in through a parent is replaced only when the parent cannot be upgraded or removed.
+- For a package that comes in through a parent, the parent is replaced, and only when it cannot be upgraded or removed.
+- The Code Scan agent, which receives the required follow-ups, does not start a replacement that was left out.
 
 ## 4. Decisions
 
@@ -31,7 +32,7 @@ documentation of the version that the application runs on.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold the order, the limits and the case in which the work is not started. `TestInstallReplaceLibrary`.
-2. The cards that name a replacement lead to this order. `TestInstallReplaceLibrary`.
+2. The cards that name a replacement lead to this order, and no card has a replacement started that was left out. `TestInstallReplaceLibrary`.
 3. The user page describes the rule. `TestRemediationRulePages`.
 
 Not proved here: that an agent follows the card. No run has replaced a package by own code yet.

@@ -204,8 +204,8 @@ accept the risk.
 ## Replace a package that has no safe version
 
 **What the agent does.** Sometimes no release fixes the weakness, or nobody maintains the package any more. If the
-package comes in through another one, the agent first tries to upgrade or remove that parent. Then it goes in this
-order:
+package comes in through another one, the agent first tries to upgrade or remove that parent. If that fails,
+the parent is the package to replace. Then it goes in this order:
 
 1. It lists what your application really uses from the package.
 2. It replaces that part with what your language or platform offers, or with a small module of its own: one file,

@@ -396,8 +396,8 @@ status and no page shows it yet. The rows are found by the grammar, with no list
 
 - **A name as a value**, `app.use(requireLogin)` or `router.get('/a', check, show)`, and a class or
   function named in a decorator, `@UseGuards(AuthGuard)` on a handler or on its class.
-- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is
-  `isAuthorized`, the function that the line calls.
+- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is the
+  function that `isAuthorized` returns.
 - **An inline function**, `app.use((req, res, next) => { ... })`.
 
 A row is tied to the entries that have the line as their own, such as the route of

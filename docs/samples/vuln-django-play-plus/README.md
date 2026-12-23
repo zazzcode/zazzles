@@ -28,16 +28,17 @@ weaknesses, some of them in shapes that are hard for scanners. The other 24 come
 
 | Scanner | Known found, of 201 | Ours, of 177 | Original, of 24 | False positives | Results | Data |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Semgrep CE | 63 | 54 | 9 | 15 | 300 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
-| OpenGrep | 68 | 59 | 9 | 18 | 329 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
-| Bearer | 39 | 36 | 3 | 12 | 111 | [Results](bearer/20261222-extended-rules-01/results.json) · [Provenance](bearer/20261222-extended-rules-01/metadata.json) |
-| CodeQL, out of the box | 42 | 41 | 1 | 8 | 88 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
-| CodeQL, tuned | 49 | 47 | 2 | 12 | 531 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
+| Semgrep CE | 63 | 54 | 9 | 96 | 300 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
+| OpenGrep | 68 | 59 | 9 | 103 | 329 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
+| Bearer | 39 | 36 | 3 | 46 | 111 | [Results](bearer/20261222-extended-rules-01/results.json) · [Provenance](bearer/20261222-extended-rules-01/metadata.json) |
+| CodeQL, out of the box | 42 | 41 | 1 | 29 | 88 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
+| CodeQL, tuned | 49 | 47 | 2 | 31 | 531 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
 
 - **Scanners saw only the application's source export**, without the key, tests and documentation.
-- **False positives** are results on the 98 safe twins.
+- **False positives** are places where the source shows that the reported weakness cannot occur.
+  [Every verdict with its reason](../../../.zazz/evaluation/false-positive-review-20261222.json)
 - **Not a neutral test.** We wrote most of the application and used it to develop Code Scan.
 - **Most of tuned CodeQL's results are one audit rule.** `py/untrusted-data-to-external-api` gives 377 of 531.
-- **Results outside the key were not reviewed.** [Which rows each scanner found](../../../.zazz/evaluation/django-lab-found-20261222.json)
+- **Results outside the key were reviewed too.** [Which rows each scanner found](../../../.zazz/evaluation/django-lab-found-20261222.json)

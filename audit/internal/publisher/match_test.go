@@ -1,10 +1,12 @@
 package publisher
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -124,5 +126,82 @@ func TestBlocked(t *testing.T) {
 		if len(blocked) != 1 || len(blocked[0].Ranges) != 1 || !slices.Equal(blocked[0].Ranges[0].Events, c.want) {
 			t.Errorf("%q: %+v, want %+v", c.written, blocked, c.want)
 		}
+	}
+}
+
+func TestBlockedNames(t *testing.T) {
+	for ecosystem, want := range map[string]string{"npm": "npm", "python": "PyPI", "php": "Packagist"} {
+		line, _ := Match(ecosystem, "v/p", []Entry{{feedName(ecosystem), "v/p", "<2.0.0", "2.0.0"}})
+		if ecosystem == "python" {
+			line, _ = Match(ecosystem, "p", []Entry{{"pip", "p", "<2.0.0", "2.0.0"}})
+		}
+		if blocked := line.Blocked("p"); len(blocked) != 1 || blocked[0].Ecosystem != want {
+			t.Errorf("%s: %+v", ecosystem, blocked)
+		}
+	}
+}
+
+func TestReadRange(t *testing.T) {
+	for text, want := range map[string]string{
+		">=1.26.0, <2.8.1":                     "[1.26.0 2.8.1)",
+		"<=2.0.5,>2":                           "(2.0.0 2.0.5]",
+		"> 1.1.1 < 2.0.0":                      "(1.1.1 2.0.0)",
+		"7.0.0 < 7.29.0; 8.0.0 < 8.9.0":        "[7.0.0 7.29.0) [8.0.0 8.9.0)",
+		">1.0.0,<1.44.7  || >2.0.0,<2.15.3":    "(1.0.0 1.44.7) (2.0.0 2.15.3)",
+		"18.0.0,18.0.1":                        "[18.0.0 18.0.0] [18.0.1 18.0.1]",
+		">= 13.3, >= 14":                       "[13.3.0 ) [14.0.0 )",
+		"<=12.3.5, <=13.5.9":                   "[ 12.3.5] [ 13.5.9]",
+		">=13.0.0 < 15.5.15, >= 16.0 < 16.2.3": "[13.0.0 15.5.15) [16.0.0 16.2.3)",
+		"<= v5.28.2, >= v6.0.0 <= v6.6.0":      "[ 5.28.2] [6.0.0 6.6.0]",
+		"10.x":                                 "[10.0.0-0 11.0.0-0)",
+		"15.0.0 - 15.4.4":                      "[15.0.0 15.4.4]",
+		">=1.0.0\n<2.0.0":                      "[1.0.0 ) [ 2.0.0)",
+		"*":                                    "[ )",
+		"":                                     "unreadable",
+		"all versions":                         "unreadable",
+		"^1.2.0":                               "unreadable",
+		"!=1.2.0":                              "unreadable",
+	} {
+		alternatives, ok := orderOf("npm").alternatives(text)
+		var got []string
+		for _, a := range alternatives {
+			open, end := "[", ")"
+			if a.lowOut {
+				open = "("
+			}
+			if a.highIn {
+				end = "]"
+			}
+			got = append(got, open+a.low+" "+a.high+end)
+		}
+		if !ok {
+			got = []string{"unreadable"}
+		}
+		if s := strings.Join(got, " "); s != want {
+			t.Errorf("%q: %s, want %s", text, s, want)
+		}
+	}
+}
+
+// A publisher's text comes from the network: its size must not decide how long a run takes.
+func TestMatchLimits(t *testing.T) {
+	var ranges, fixes []string
+	for i := range 60 {
+		ranges = append(ranges, fmt.Sprintf("<%d.0.5", i))
+		fixes = append(fixes, fmt.Sprintf("%d.0.5", i))
+	}
+	most := Entry{"npm", "pkg", strings.Join(ranges, ","), strings.Join(fixes, ",")}
+	started := time.Now()
+	line, _ := Match("npm", "pkg", []Entry{most})
+	if line.State("3.0.4") != Affected || line.State("3.0.5") != Clear {
+		t.Error("a long advisory within the limits is not decided")
+	}
+	for _, entries := range [][]Entry{{most, most, most}, {{"npm", "pkg", "<" + strings.Repeat("1", 1<<20), ""}}} {
+		if line, named := Match("npm", "pkg", entries); !named || !line.Unsettled() {
+			t.Error("an advisory above the limits is decided")
+		}
+	}
+	if took := time.Since(started); took > 5*time.Second {
+		t.Errorf("took %s", took)
 	}
 }

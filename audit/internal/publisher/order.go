@@ -20,7 +20,13 @@ type order struct {
 func orderOf(ecosystem string) order {
 	switch ecosystem {
 	case "python":
-		return order{model.IsPythonVersion, func(a, b string) int { n, _ := model.ComparePythonVersions(a, b); return n }, ".dev0"}
+		return order{model.IsPythonVersion, func(a, b string) int {
+			// An advisory about 2.8.0 is also about the local build 2.8.0+cu118.
+			a, _, _ = strings.Cut(a, "+")
+			b, _, _ = strings.Cut(b, "+")
+			n, _ := model.ComparePythonVersions(a, b)
+			return n
+		}, ".dev0"}
 	case "php":
 		return order{model.IsComposerStable, model.CompareComposerVersions, ""}
 	}
@@ -28,7 +34,7 @@ func orderOf(ecosystem string) order {
 		// Build metadata has no precedence.
 		a, _, _ = strings.Cut(a, "+")
 		b, _, _ = strings.Cut(b, "+")
-		return model.CompareVersions(a, b)
+		return model.CompareVersions(strings.TrimPrefix(a, "v"), strings.TrimPrefix(b, "v"))
 	}, "-0"}
 }
 
@@ -49,10 +55,16 @@ func (o order) startOf(epoch string, major, minor int) string {
 	return epoch + strconv.Itoa(major) + "." + strconv.Itoa(minor) + ".0" + o.lowest
 }
 
-// minorEnd and majorEnd are the first version after a version's minor and major release line.
+// minorEnd and majorEnd are the first version after a version's minor and major release line;
+// majorStart is the first of its major line.
 func (o order) minorEnd(version string) string {
 	epoch, major, minor := line(version)
 	return o.startOf(epoch, major, minor+1)
+}
+
+func (o order) majorStart(version string) string {
+	epoch, major, _ := line(version)
+	return o.startOf(epoch, major, 0)
 }
 
 func (o order) majorEnd(version string) string {
@@ -65,18 +77,6 @@ func (o order) majorEnd(version string) string {
 type place struct {
 	version string
 	after   bool
-}
-
-// against orders a place read as a version: at the version itself, or between it and the next
-// one named.
-func (o order) against(p place, version string) int {
-	if p.version == "" {
-		return -1
-	}
-	if n := o.compare(p.version, version); n != 0 || !p.after {
-		return n
-	}
-	return 1
 }
 
 func (o order) places(a, b place) int {

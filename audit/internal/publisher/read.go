@@ -25,19 +25,25 @@ type token struct {
 }
 
 var (
-	rangeWords = strings.NewReplacer("≤", "<=", "≥", ">=", "=<", "<=", "=>", ">=", "\u00a0", " ", "&&", " ", "==", "=")
+	rangeWords = strings.NewReplacer("≤", "<=", "≥", ">=", "=<", "<=", "=>", ">=", "\u00a0", " ", "\r", " ", "\n", ";", "&&", " ", "==", "=")
 	joinWord   = regexp.MustCompile(`(?i)\s+and\s+`)
 	orWord     = regexp.MustCompile(`(?i)\s+or\s+|\|\|?|;`)
 	hyphenated = regexp.MustCompile(`(^|[\s,])v?([0-9][0-9A-Za-z.+-]*)\s+-\s+v?([0-9][0-9A-Za-z.+-]*)`)
 	tokenText  = regexp.MustCompile(`^[\s,]*(<=|>=|<|>|=)?\s*v?([0-9][0-9A-Za-z.+!_*?-]*)`)
 	wildcard   = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?((?:\.[xX*?])+)$`)
 	preRelease = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+){0,3})[-_.]?(?i:alpha|beta|a|b|rc|dev)[-_.]?[0-9]*$`)
+	longNumber = regexp.MustCompile(`^[0-9.!]*[0-9]{10}`)
+	joined     = regexp.MustCompile(`^[0-9.]+-[0-9]+\.[0-9]`) // 1.0.0-2.0.0 without spaces is no pre-release
+	noFix      = regexp.MustCompile(`(?i)^\s*(?:-+|n/?a|none(?: yet)?|no (?:fix|patch)[a-z ]*|not (?:yet )?(?:fixed|patched|available)|unfixed|unpatched|unknown|pending|tb[ad])\s*\.?\s*$`)
 	shortForm  = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
 )
 
 // version completes a written version for its ecosystem, or returns "". pre reports a Composer
 // pre-release, whose base release is returned: Audit orders only Composer's stable releases.
 func (o order) version(raw string) (version string, pre bool) {
+	if longNumber.MatchString(raw) || o.lowest == "-0" && joined.MatchString(raw) {
+		return "", false
+	}
 	if o.valid(raw) {
 		return raw, false
 	}
@@ -72,6 +78,9 @@ func (o order) tokens(text string) ([]token, bool) {
 			t.operator = m[1]
 		}
 		if w := wildcard.FindStringSubmatch(t.version); w != nil {
+			if longNumber.MatchString(t.version) {
+				return out, false
+			}
 			first := w[1] + ".0"
 			t.end = o.majorEnd(first)
 			if w[2] != "" {
@@ -101,8 +110,8 @@ func (o order) tokens(text string) ([]token, bool) {
 			case "":
 				return out, false
 			}
-		} else if t.operator == "<=" && shortForm.MatchString(t.version) {
-			// "<= 1.5" may mean 1.5.0 or every 1.5 release.
+		} else if (t.operator == "<=" || t.operator == "") && shortForm.MatchString(t.version) {
+			// "<= 1.5" and "1.5" may mean 1.5.0 or every 1.5 release.
 			t.start, t.end = version, o.minorEnd(version)
 			if !strings.Contains(t.version, ".") {
 				t.end = o.majorEnd(version)
@@ -165,7 +174,12 @@ func (o order) join(tokens []token) []alternative {
 	}
 	for i, t := range tokens {
 		operator := t.operator
-		if operator == "" && t.start == "" && i+1 < len(tokens) && strings.HasPrefix(tokens[i+1].operator, "<") &&
+		if operator == "" && t.start != "" && t.start != t.version {
+			flush()
+			out = append(out, alternative{low: t.start, high: t.end}) // a line such as 10.x
+			continue
+		}
+		if operator == "" && i+1 < len(tokens) && strings.HasPrefix(tokens[i+1].operator, "<") &&
 			o.compare(t.version, cmpVersion(tokens[i+1])) < 0 {
 			operator = ">="
 		}
@@ -173,7 +187,7 @@ func (o order) join(tokens []token) []alternative {
 		case "":
 			flush()
 			if t.start != "" {
-				out = append(out, alternative{low: t.start, high: t.end})
+				out = append(out, alternative{low: t.version, high: t.end, doubtful: place{version: t.version, after: true}, doubtEnd: t.end})
 			} else {
 				out = append(out, alternative{low: t.version, high: t.version, highIn: true, exact: true})
 			}
@@ -181,7 +195,7 @@ func (o order) join(tokens []token) []alternative {
 			add(func(a *alternative) bool {
 				free := a.low == ""
 				a.low, a.lowOut = t.version, operator == ">"
-				if t.version != "" && t.end != "" {
+				if t.end != "" && t.start != t.version {
 					a.low, a.lowOut, a.doubtful, a.doubtEnd = t.start, false, place{version: t.start}, t.end
 				}
 				return free
@@ -210,8 +224,11 @@ func cmpVersion(t token) string {
 }
 
 // fixes reads the fixed versions a publisher names. known is false when some of the text is no
-// version, so another fix may exist.
+// version. The versions beside it, as in "unfixed in 1.5.0", then say nothing certain.
 func (o order) fixes(text string) (out []fix, known bool) {
+	if noFix.MatchString(text) {
+		return nil, true
+	}
 	text = joinWord.ReplaceAllString(rangeWords.Replace(text), " ")
 	text = strings.ReplaceAll(text, ":", " ")
 	known = true

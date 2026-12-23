@@ -43,43 +43,47 @@ type Line struct {
 	fixes     []string
 }
 
-type readEntry struct {
-	alternatives []alternative
-	fixes        []fix
-	readable     bool // the range
-	fixesKnown   bool // every fix
-	near         bool // the entry names the package only nearly
-}
-
-type advisory struct {
-	order
-	entries []readEntry
-	fixes   []fix
-}
+// Limits of one advisory's text for one package. Real ones hold up to about 100 characters and
+// a dozen versions; more is not read, and the advisory is undecided.
+const (
+	textLimit    = 1000
+	versionLimit = 200
+)
 
 // Match reads the entries of one advisory for a package. It returns false when none names it.
 func Match(ecosystem, name string, entries []Entry) (Line, bool) {
-	a := advisory{order: orderOf(ecosystem)}
+	l := Line{ecosystem: ecosystem, order: orderOf(ecosystem)}
 	named := entriesFor(ecosystem, name, entries)
 	if len(named) == 0 {
-		return Line{}, false
+		return l, false
 	}
+	var read []readEntry
+	count := len(named)
 	for _, n := range named {
+		if len(n.Range) > textLimit || len(n.Patched) > textLimit {
+			count = versionLimit + 1
+			break
+		}
 		e := readEntry{near: n.near}
-		e.alternatives, e.readable = a.alternatives(n.Range)
-		e.fixes, e.fixesKnown = a.order.fixes(n.Patched)
-		a.entries = append(a.entries, e)
-		a.fixes = append(a.fixes, e.fixes...)
+		e.alternatives, e.readable = l.order.alternatives(n.Range)
+		e.fixes, e.fixesKnown = l.order.fixes(n.Patched)
+		count += len(e.alternatives) + len(e.fixes)
+		read = append(read, e)
 	}
-	l := Line{ecosystem: ecosystem, order: a.order}
-	for _, f := range a.fixes {
-		if f.from == "" {
-			l.fixes = append(l.fixes, f.at)
+	if count > versionLimit {
+		l.parts = []part{{state: Undecided}}
+		return l, true
+	}
+	for _, e := range read {
+		for _, f := range e.fixes {
+			if f.from == "" && e.fixesKnown {
+				l.fixes = append(l.fixes, f.at)
+			}
 		}
 	}
-	slices.SortFunc(l.fixes, a.compare)
-	l.fixes = slices.CompactFunc(l.fixes, func(x, y string) bool { return a.compare(x, y) == 0 })
-	l.parts = a.parts()
+	slices.SortFunc(l.fixes, l.order.compare)
+	l.fixes = slices.CompactFunc(l.fixes, func(x, y string) bool { return l.order.compare(x, y) == 0 })
+	l.parts = l.order.decide(read)
 	return l, true
 }
 
@@ -112,7 +116,8 @@ func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 			short = rest
 		}
 		for _, candidate := range []string{written, short, strings.TrimSuffix(short, ".js")} {
-			if normalName(ecosystem, candidate) == want {
+			// npm names are lower case; a display name such as Next.js is not.
+			if strings.EqualFold(normalName(ecosystem, candidate), want) {
 				near = append(near, namedEntry{e, true})
 				break
 			}
@@ -143,187 +148,6 @@ func normalName(ecosystem, name string) string {
 		return strings.ToLower(name)
 	}
 	return name
-}
-
-// parts evaluates the rules at every version the advisory names and between each two of them.
-func (a advisory) parts() []part {
-	var named []string
-	add := func(versions ...string) {
-		for _, v := range versions {
-			if v != "" {
-				named = append(named, v)
-			}
-		}
-	}
-	for _, e := range a.entries {
-		for _, alt := range e.alternatives {
-			add(alt.low, alt.high, alt.doubtful.version, alt.doubtEnd)
-		}
-	}
-	for _, f := range a.fixes {
-		add(f.at, f.from, a.minorEnd(f.at), a.majorEnd(f.at))
-	}
-	slices.SortFunc(named, a.compare)
-	named = slices.CompactFunc(named, func(x, y string) bool { return a.compare(x, y) == 0 })
-	probes := []place{{}}
-	for _, v := range named {
-		probes = append(probes, place{version: v}, place{version: v, after: true})
-	}
-	var out []part
-	for _, p := range probes {
-		state := a.decide(p)
-		if last := len(out) - 1; last >= 0 {
-			if out[last].state == state {
-				continue
-			}
-			out[last].to = p
-		}
-		out = append(out, part{from: p, state: state})
-	}
-	return out
-}
-
-// decide gives the state at a place. Affected wins over undecided, and undecided over clear.
-func (a advisory) decide(p place) State {
-	result := Clear
-	for _, e := range a.entries {
-		state := a.decideEntry(p, e)
-		if e.near {
-			state = min(state, Undecided)
-		}
-		result = max(result, state)
-	}
-	return result
-}
-
-func (a advisory) decideEntry(p place, e readEntry) State {
-	if !e.readable {
-		if len(a.fixes) == 0 {
-			return Undecided
-		}
-		for _, other := range a.entries {
-			if !other.fixesKnown {
-				return Undecided
-			}
-		}
-		for _, f := range a.fixes {
-			if a.against(p, f.at) < 0 {
-				return Undecided
-			}
-		}
-		return Clear
-	}
-	result := Clear
-	for _, alt := range e.alternatives {
-		result = max(result, a.decideAlternative(p, alt, e))
-	}
-	return result
-}
-
-func (a advisory) decideAlternative(p place, alt alternative, e readEntry) State {
-	if alt.low != "" {
-		if n := a.against(p, alt.low); n < 0 || n == 0 && alt.lowOut {
-			return Clear
-		}
-	}
-	if a.past(p, alt) {
-		if a.inGap(p, alt, e) && a.fixed(p, alt) != Clear {
-			return Undecided
-		}
-		return Clear
-	}
-	if alt.exact {
-		return Affected
-	}
-	state := a.fixed(p, alt)
-	if alt.high == "" && len(e.fixes) > 0 {
-		reached := !slices.ContainsFunc(e.fixes, func(f fix) bool { return a.against(p, f.at) < 0 })
-		if reached && e.fixesKnown {
-			return Clear
-		}
-	}
-	if alt.high == "" && !e.fixesKnown && !slices.ContainsFunc(e.fixes, func(f fix) bool { return a.against(p, f.at) < 0 }) {
-		state = min(state, Undecided)
-	}
-	if state == Affected && alt.doubtEnd != "" && a.places(p, alt.doubtful) >= 0 && a.against(p, alt.doubtEnd) < 0 {
-		return Undecided
-	}
-	return state
-}
-
-func (a advisory) past(p place, alt alternative) bool {
-	if alt.high == "" {
-		return false
-	}
-	n := a.against(p, alt.high)
-	return n > 0 || n == 0 && !alt.highIn
-}
-
-// inGap reports a place past an alternative and below the entry's next fix, which the publisher
-// left open. A later alternative that starts before that fix shows that there is no gap.
-func (a advisory) inGap(p place, alt alternative, e readEntry) bool {
-	next := ""
-	for _, f := range e.fixes {
-		if a.compare(f.at, alt.high) >= 0 && (next == "" || a.compare(f.at, next) < 0) {
-			next = f.at
-		}
-	}
-	if next == "" || a.against(p, next) >= 0 {
-		return false
-	}
-	return !slices.ContainsFunc(e.alternatives, func(other alternative) bool {
-		return other.low != "" && a.compare(other.low, alt.high) >= 0 && other != alt && a.compare(other.low, next) < 0
-	})
-}
-
-// fixed applies the advisory's fixes to a place inside an alternative, or in its gap. A fix below
-// the alternative never clears it.
-func (a advisory) fixed(p place, alt alternative) State {
-	usable := func(f fix) bool { return alt.low == "" || a.compare(f.at, alt.low) >= 0 }
-	for _, f := range a.fixes {
-		if f.from != "" && a.against(p, f.from) >= 0 && a.against(p, f.at) < 0 {
-			return Undecided
-		}
-	}
-	for _, f := range a.fixes {
-		if !usable(f) || a.against(p, f.at) < 0 || a.against(p, a.minorEnd(f.at)) >= 0 {
-			continue
-		}
-		if !slices.ContainsFunc(a.fixes, func(o fix) bool {
-			return a.against(p, o.at) < 0 && a.compare(o.at, a.minorEnd(f.at)) < 0
-		}) {
-			return Clear
-		}
-		return Affected
-	}
-	for _, f := range a.fixes {
-		end := a.majorEnd(f.at)
-		if !usable(f) || a.against(p, f.at) < 0 || a.against(p, end) >= 0 ||
-			slices.ContainsFunc(a.fixes, func(o fix) bool { return a.compare(o.at, f.at) > 0 && a.compare(o.at, end) < 0 }) {
-			continue
-		}
-		if a.endsAt(f) {
-			return Clear
-		}
-		return Undecided
-	}
-	return Affected
-}
-
-// endsAt reports an alternative whose upper bound lies at a fix, or below it in its major version.
-func (a advisory) endsAt(f fix) bool {
-	epoch, major, _ := line(f.at)
-	for _, e := range a.entries {
-		for _, alt := range e.alternatives {
-			if alt.high == "" || a.compare(alt.high, f.at) > 0 {
-				continue
-			}
-			if otherEpoch, other, _ := line(alt.high); otherEpoch == epoch && other == major {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // State returns what the advisory says about a version. A version the ecosystem cannot order is

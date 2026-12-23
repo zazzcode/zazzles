@@ -354,6 +354,18 @@ func afterPredicateClears(match matcher, ecosystem string, after *Advisory, from
 	return supported && !affected
 }
 
+// OutsideRange reports whether version lies outside an advisory's affected range, by the matcher
+// that decides a matched copy. readable is false when the range is missing, or it or the version
+// cannot be evaluated. It is also false for a prerelease: the matchers exclude one from ordinary
+// ranges, while audit tools report it.
+func OutsideRange(ecosystem, affected, version string) (outside, readable bool) {
+	if affected == "" || prerelease(ecosystem, version) {
+		return false, false
+	}
+	inside, supported := matcherFor(ecosystem)(version, affected)
+	return supported && !inside, supported
+}
+
 var pythonPrerelease = regexp.MustCompile(`(?i)(a|b|c|rc|alpha|beta|pre|preview|dev)\.?[0-9]*$`)
 
 // prerelease reports whether version is a prerelease in its ecosystem's own notation.

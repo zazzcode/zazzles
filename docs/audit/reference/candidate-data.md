@@ -197,6 +197,9 @@ peers) and `introduces_affected` (the row was chosen over, or offers, a projecti
 introduces affected versions, set only when such an alternative is listed), and the alternative reasons `introduces_affected` and
 `advisory_scope_partial`, come from these fields.
 
+For Composer they also hold `publisher_status`: what Packagist said about each locked public package,
+`abandoned` with its `replacement`, or a `reason` why the status is unknown.
+
 ## Joint recommendations
 
 Evaluator version 8 tries two or three controllers moved together and adds these fields.

@@ -185,6 +185,15 @@ resulting version in `composer.lock`.
 Audit shows **Abandoned** as publisher status, with the replacement when Composer names one.
 Abandonment-only records appear separately from advisory counts and the CI gate.
 
+Composer reads the status from `composer.lock`. An entry there is as old as its last update. With
+remediation facts, Audit therefore also reads the current status of each locked public package from
+Packagist. Example: a package was abandoned last month, and its lock entry is two years old. Audit
+lists it, and the report says "Abandoned on Packagist. composer.lock does not say so". If there is
+no answer, for example because a request fails or the run is offline, the status is `unknown`, never "not abandoned": the report says that the mark comes from
+`composer.lock`, and a limit names how many packages have no answer. This takes one request per
+locked public package, and an answer is reused for up to 24 hours. The requests
+of one project stop after two minutes.
+
 **What we recommend.** Plan a replacement. Consider the publisher's suggested package when one is available.
 
 **Why.** An abandoned package may no longer receive security fixes. See the
@@ -377,11 +386,20 @@ can.
 **Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is
 stated, so no copy is counted as cleared or safe on a guess.
 
-`yarn.lock` records neither a package's bin names nor its install scripts. The
-[usage scan](../../guides/recommendations.md#usage-scan) reads both from the installed
-`package.json` under `node_modules`, of the member and then of the project root; a
-`preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
-package can be read, a dependency with no reference is `inconclusive` with `bin_unknown`.
+The [usage scan](../../guides/recommendations.md#usage-scan) reads a package's commands and install
+scripts from the installed `package.json` under `node_modules`, of the member and then of the project
+root; a `preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
+package can be read, the lockfile decides:
+
+- **Yarn 4 or later:** `yarn.lock` has a `bin:` block for each package with commands. No block means
+  no command. Example: `node-serialize` has no `bin:` block and nothing references it, so it is
+  `not-found`, and the plan can say `remove-unused`.
+- **Yarn 1 to 3:** the lockfile is not used for this. A dependency with no reference is
+  `inconclusive` with `bin_unknown`.
+
+No `yarn.lock` records install scripts. If the package is not installed, its `remove-unused` row
+therefore carries the note `install_script_unknown`, and `digest.md` says: read `scripts` in the
+published `package.json` before you remove it.
 
 ### Yarn candidates and runtime
 

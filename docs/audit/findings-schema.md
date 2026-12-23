@@ -401,8 +401,10 @@ version. `paths` holds up to five distinct paths ordered by length, chain and me
 the cap.
 
 PHP records may carry an `abandoned` object. Its optional `replacement` names the publisher's
-reported replacement. An empty object records abandonment without a replacement. An omitted
-field carries no abandonment evidence. Abandonment-only entries have an empty `advisories`
+reported replacement. `packagist` is the current status there: `abandoned`, `not_abandoned`, or
+`unknown` when there is no answer, for example after a failed request or in an offline run. Without
+the field, Packagist was not asked. If the status is `unknown` or absent, the mark comes from
+`composer.lock`. `not_in_lock` is true when only Packagist marks the package. An omitted `abandoned` field carries no abandonment evidence. Abandonment-only entries have an empty `advisories`
 array and contribute to the package-version count. They contribute no advisories, rank, fix,
 or threshold hits.
 

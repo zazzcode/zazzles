@@ -224,11 +224,17 @@ func (r *Registry) retainedBytes() int64 {
 
 // warm fetches documents concurrently so later demand-driven reads find them in memory.
 func (r *Registry) warm(ctx context.Context, addresses []string) {
+	r.each(ctx, addresses, func(int, registryResult) {})
+}
+
+// each reads documents concurrently and hands over each one with its index in addresses. A
+// non-npm document is not kept in memory, so its consumer reads it here instead of after warm.
+func (r *Registry) each(ctx context.Context, addresses []string, read func(int, registryResult)) {
 	var workers sync.WaitGroup
 	for worker := range min(r.workers, len(addresses)) {
 		workers.Go(func() {
 			for i := worker; i < len(addresses); i += r.workers {
-				r.get(ctx, addresses[i])
+				read(i, r.get(ctx, addresses[i]))
 			}
 		})
 	}

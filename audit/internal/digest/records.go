@@ -114,7 +114,7 @@ func (b *projectBuilder) addSupport(records []Record) {
 	}
 }
 
-var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,
+var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteInstallScriptUnknown, NoteNoWithinLineCandidate,
 	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected,
 	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept}
 

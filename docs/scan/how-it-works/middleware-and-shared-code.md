@@ -22,17 +22,22 @@ weakness inside it reaches every route without any of them showing it.
 
 | How `audit` is handed over | Where its weakness stands | Row for the line in `findings.json` |
 |---|---|---|
-| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes |
+| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes. In PHP not for a mark ([known limit](#php)) |
 | In the route's own call, `app.get('/a', audit, show)`, in JavaScript and TypeScript | `GET /a`: a second entry with the name of the route, beside the one of `show` | No |
 | With a path in Express, `app.use('/shop', audit)` | `USE /shop`, an entry of its own | No |
-| The same line in an unknown framework | `function audit` | Yes |
+| The same line in an unknown framework, in JavaScript and TypeScript | `function audit` | Yes |
 | Next.js `middleware.ts` | `function middleware` | Yes, tied to the routes that its matcher covers |
 
 In the second and third form the scan reads `audit` as a handler. A function that is read as a handler gets no row, also not for another line
 that hands it over. A login check without a dangerous call in the same place, `app.get('/a', check, show)`, does get its row.
 
-Python has the first form only: also `app.get('/a', audit, show)` gives `function audit`. In PHP the first function in the call of a route is
-read as its handler, so there `audit` stands under `GET /a` and `show` under `function show`.
+**Python and PHP read a call with a path in another way:**
+
+- **The route's own call.** Python reads the last function in the call as the handler, so `app.get('/a', audit, show)` gives `function audit` and
+  a row. With `app.get('/a', show, guard=audit)` the last one is `audit`: it stands under `GET /a`, with no row. PHP reads the first function as
+  the handler: with `audit` before `show`, `audit` stands under `GET /a` with no row, and a dangerous call in `show` under `function show`.
+- **A path and one function.** `app.use('/shop', audit)` is read as a route: `audit` stands under `ALL /shop` in Python and under `ANY /shop` in
+  PHP, with no row.
 
 What is recorded about a line that has a row:
 
@@ -171,7 +176,8 @@ in `Flask(__name__)`, is no such value.
 ### PHP
 
 - **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
-  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes.
+  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes. **Known limit of this build:** when a method of that class is a
+  `function` entry, because it holds a dangerous call, the line gives no row. The weakness still stands under that entry.
 - **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`, and its definition is the factory `limit`.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list

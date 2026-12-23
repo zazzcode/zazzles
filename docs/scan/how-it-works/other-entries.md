@@ -154,12 +154,13 @@ What a model sends to a tool can come from a web page or a document that the mod
 ## Limits and nuances
 
 - **Never Protected.** What runs before the function, and who calls it, was not read (`function_origin_unread`).
-- <a id="review-in-javascript-functions"></a>**Known limit of this build, in JavaScript and TypeScript only:** the record of a command, a file
-  path, a request to another server (SSRF), executed code or unsafe deserialization under a `function` entry stays in Review, also when the model
-  answers that it is unsafe and that data from outside reaches it. The record lacks the evidence of the control flow (`control_flow`) that the
-  rules need for a finding. SQL text is not affected, and Python and PHP are not affected. Routes are not affected. GraphQL and gRPC entries with
-  a schema are not affected either, unless the server has options that are not read: with `plugins` of Apollo Server these records of a resolver
-  stay in Review too, and with `interceptors` of a gRPC server the call has its record under the `function` entry of the method.
+- <a id="review-in-javascript-functions"></a>**Known limit of this build, in JavaScript and TypeScript only:** these records under a `function`
+  entry stay in Review, also when the model answers that the call is unsafe and that data from outside reaches it: a command, a file path, a
+  request to another server (SSRF), executed code, unsafe deserialization, a raw query of Sequelize and a query of Mongoose. They lack evidence
+  that the rules need for a finding, such as the control flow (`control_flow`). SQL that is recognized by its text alone, such as a query of
+  `mysql2` or `pg`, is not affected, and Python and PHP are not affected. Routes are not affected. GraphQL and gRPC entries with a schema are not
+  affected either, unless the server has options that are not read: with `plugins` of Apollo Server these records of a resolver stay in Review
+  too, and with `interceptors` of a gRPC server the call has its record under the `function` entry of the method.
 - **No kind for messages, jobs and command lines.** They are `function` entries, without the name of the queue or the job.
 - **GraphQL and gRPC with another library** are `function` entries too, so each parameter counts as data from outside.
 - **Options of the server.** Plugins of Apollo Server leave the gap `graphql_config_unresolved` on its entries, and interceptors of a gRPC

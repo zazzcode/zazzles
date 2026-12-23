@@ -38,7 +38,7 @@ results, verify imports and test callers with scoped search and report the fallb
 | Task | Load |
 |---|---|
 | Run zazzles or configure a decision provider | [README](README.md), then [decision-model user guide](docs/scan/decision-models.md) when needed |
-| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](docs/agent/scan-remediation-iterative-improvment-guide.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
+| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](.zazz/docs/scan-remediation-iterative-improvement-guide.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
 | Improve zazzles itself from runs on several sample applications: find gaps in the framework, Audit or Code Scan, discuss the recommendations with the owner, build the accepted ones | `zazzles-improvement-loop` skill |
 | Product, scope, or architecture decisions | Orientation's [documentation map](.zazz/docs/zazzles-agent-orientation.md#documentation-map); select the document that owns the topic |
 | Support a framework, library or driver, or extend its support, in any language | **[Frameworks and libraries: the general rule first](.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first).** Read it before any code that names one |

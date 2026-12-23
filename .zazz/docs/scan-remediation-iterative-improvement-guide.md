@@ -170,9 +170,9 @@ An empty work list alone cannot prove coverage or a repair.
    files out of the measured source unless they are part of the pinned tree.
    Preserve local work. A clean Git status alone cannot establish binding.
 2. Use the approved capture for that objective. In the trusted checkout,
-   see [running scans](../scan/running-scans.md) for selection and reports,
-   [decision models](../scan/decision-models.md) for authorized assessment and
-   [binding requests](code-scan-evidence.md#bind-a-retained-run) for independent pins.
+   see [running scans](../../docs/scan/running-scans.md) for selection and reports,
+   [decision models](../../docs/scan/decision-models.md) for authorized assessment and
+   [binding requests](../../docs/agent/code-scan-evidence.md#bind-a-retained-run) for independent pins.
    Keep credentials out of arguments and evidence. Offline analysis leaves
    model questions open. When the objective requires paid judgment,
    separate completed, reused, skipped, failed and unrun uses. Check

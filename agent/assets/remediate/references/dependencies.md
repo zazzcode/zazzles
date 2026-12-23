@@ -1,6 +1,7 @@
 # Unattended dependency loop
 
-1. Read the repository rules and grant. Identify the exact Git base, expected projects,
+1. Finish [step 0](prepare-text.md). Its commit, if there is one, is the Git base.
+   Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
    Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
    Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
@@ -10,19 +11,25 @@
    inspect, passing the repository so a Yarn project's committed settings are read.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
+   Then [look up the publishers' own advisories](publisher-advisories.md) for every
+   installed package.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. For confirmed end of life, make the runtime upgrade the first implementation layer
-   for affected work. Use the Audit target by default and the fallback only for a recorded reason. Follow `runtime_layer.state`: put the `runtime` layer first for
-   `required` or `floor_only`, and measure the release first for `unverified`. Stack
+2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
+   life, make the runtime upgrade the first implementation layer for affected work. Use
+   the Audit target by default and the fallback only for a recorded reason. Follow
+   `runtime_layer.state`: put the `runtime` layer first for `required` or
+   `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
-   `independent` actions on the base revision. After a runtime change, verify the upgrade
+   `independent` actions on the base revision, or on the tests draft when there is
+   one. After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.
    Then select and resolve the dependent package changes on the new runtime; independent
-   actions proceed on the base. Use the [strategy](strategy.md) and
+   actions proceed on the base or the tests draft. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
    Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
    `remove-unused` rows. For a change of library, or a removal that needs code
    changes, use the [replacement strategy](substitution.md).
+   Check each target against its [publisher's advisories](publisher-advisories.md).
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
@@ -46,6 +53,11 @@
    changes and assertions. For signed dispatch, use the controller and collect any
    approvals it requires. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
+   Lead, worker and reviewer all follow steps 2 and 4 of
+   [behavior and delivery](behavior.md): what proves that an attack is stopped, what
+   to do when it cannot be tested, new limits, and the start of the application.
+   For each upgrade, also
+   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
 5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove
@@ -53,12 +65,16 @@
    for stacked layers. Reconcile a stacked layer with
    `audit compare --before BASE --after HEAD --parent PARENT --format evidence` and one
    original advisory with `--advisory ID`, or one library with `--library NAME`.
-   A zero registry result remains an observation. Verify the runtime pins and lifecycle
+   A zero registry result remains an observation: repeat the
+   [lookup at the publishers](publisher-advisories.md) on the final head, and report
+   which sources show zero on which date. Verify the runtime pins and lifecycle
    evidence at the final candidate revision. Capture and read its
    recommendation evidence and record any remaining recommendation gaps.
-6. Repeat on each exact published head and the exact integrated commit. Report the
-   original total, verified IDs, regressions, residuals, unknowns, unresolved runtime
-   work, recommendation gaps and pending decisions.
+6. Repeat on each exact published head and the exact integrated commit. Report in
+   the PR's [overview](behavior.md#start-with-the-overview) the original total, open
+   [required follow-ups](behavior.md#required-follow-up), verified IDs, regressions,
+   residuals, unknowns, unresolved runtime work, recommendation gaps and pending
+   decisions.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.
 
@@ -140,7 +156,8 @@ Unless stricter project instructions apply, override rows and sets and the
 removal of a dependency that nothing in code, scripts, configuration or CI
 references apply without an owner decision. A trial and review still check
 each; an override's trial exercises the dependents' callers and recaptures, as
-the Sets bullet says. Escalate only the size of a refactor (`major` rows and
+the Sets bullet says. Only the size of a refactor is a question for the owner,
+in the PR's [overview](behavior.md#start-with-the-overview) (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
 specifics stay in the [manager's card](ecosystems/index.md), such as the
 [Yarn steps](ecosystems/yarn.md#apply-and-verify-yarn-work).
@@ -177,9 +194,12 @@ Use each layer's own capture to check what it cleared and to find what is new.
 - **Same copy, another class or target:** keep the plan. Change it only if the
   row's trial fails, leaves a copy affected, or the capture shows a fact that
   the choice did not consider. Record both proposals and the reason.
+- **A later small fix of the planned line** that
+  [the comparison](behavior.md#compare-the-old-and-the-new-version) tells you to
+  take: use that version as the target and record the reason.
 - **A copy or advisory that the baseline did not have:** add it to the plan
   from the newest capture.
-- **The planned target is now affected itself:** take the newest capture's
-  target.
+- **The planned target is now affected itself,** also when only its publisher says
+  so: take the newest capture's target, or the publisher's fixed version.
 - **After a runtime layer:** take the `dependent` rows from the capture on the
   new runtime, as step 2 of the [loop](#unattended-dependency-loop) says.

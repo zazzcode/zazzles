@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-23
 ---
 
 # PR process
@@ -203,21 +203,19 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   why in the fix comment. A finding is fixed or rejected with evidence, never deferred. An extension beyond the pull request's
   scope is not a finding: the author's lead creates a Feature issue for it (type set through the API, labels `enhancement`
   and the area) before the pull request is called ready, and links it.
-- **Two passes per pull request during the trial** (owner's trial, 2026-12-17). Pass 1, fixes, then pass 2, which checks
-  every fix of pass 1 in the code and looks for new problems. Pass 2 runs even when pass 1 found only `[pebble]`; when
-  pass 1 found no `[boulder]`, `[rock]` or `[pebble]`, no pass 2 is needed (lead's choice, 2026-12-17). A third pass, and each later one, follows only a pass that
-  found a `[boulder]` or `[rock]`. When pass 2 or a later pass found only `[pebble]`, the author's lead checks the fixes with
-  the tests and the reviewer's cases and posts the result on the pull request; no further pass (lead's rule that makes two
-  passes reachable, 2026-12-17). The fix comment of each pass ends with one line per pass so far: its head commit and its
-  counts per size, so the owner can judge the trial.
-- **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a `[boulder]` or `[rock]`, stop. Tell the owner why
-  in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
-  `[boulder]`, `[rock]` or `[pebble]` is never called ready, whatever the number of passes.
-- **Fable reviews; Opus fixes** (owner, 2026-12-17, replacing the rule of 2026-12-16). Every independent review pass, and the
-  architecture or strategy analysis before a change is built, runs on Fable. Its reviewer also says whether the approach is
-  right, not only whether the code is. Opus implements and fixes; a lower-cost model MAY take fully specified, scoped work
-  as [AGENTS.md](../../AGENTS.md#delegated-agents) allows. The owner's yes to this rule covers these uses of Fable; any
-  other use still needs the owner's word. This rule takes precedence over a review model named in an older specification.
+- **At least two passes, at most four** (owner, 2026-12-23). The last pass finds nothing that needs a change, and nothing
+  is changed after it. So a pass that led to a change is followed by another one, also when it found only a `[pebble]`,
+  and pass 2 runs even when pass 1 found nothing. A `[sand]` that stays needs no change; if it is fixed after all, another
+  pass follows. Merging `stage` or the parent branch is no such change, and neither is a conflict that is resolved by
+  keeping both sides, such as two new rows of an index. Any other resolved conflict is a change, and another pass follows.
+  The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
+- **Stop after the fourth pass.** If it still finds something that needs a change, do not fix it yet. The author's lead
+  tells the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and
+  do one more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]`
+  or `[pebble]` is never called ready, whatever the number of passes.
+- **An independent agent reviews.** It also says whether the approach is right, not only whether the code is.
+  [Models for each role](project-preferences.md#models-for-each-role) says which model reviews, builds and fixes. That table
+  takes precedence over a model named in an older specification.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
@@ -229,15 +227,15 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 ```text
 Pass 1 at commit A: one [rock] and one [pebble], posted. Fixes pushed as commit B, outcome posted.
 Pass 2 at commit B: checks both fixes, then reviews A..B and what pass 1 may have missed.
-  It finds one [pebble], two [sand] and one proposed extension.
-Pebble fixed in commit C; the lead ran the reviewer's case and posted the result.
-Sand left, with the reason in the fix comment. Extension filed as a Feature issue and linked. No pass 3.
+  It finds one [pebble], one [sand] and one proposed extension. Pebble fixed as commit C. Sand left, with the reason
+  in the fix comment. Extension filed as a Feature issue and linked.
+Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothing is changed. The review has ended.
 ```
 
 ## Review before stacking
 
-- Every draft gets at least one independent review, by someone who did not write the change. Findings and fixes are posted as
-  comments on that pull request.
+- Every draft is reviewed by someone who did not write the change, in the passes that the
+  [rule above](#review-passes-run-in-series) asks for. Findings and fixes are posted as comments on that pull request.
 - Finish the passes of a draft, as the rule above ends them, before starting the next branch on top of it. Do not stack several unreviewed drafts.
 - Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
   with its parent and can look clean while it conflicts with `stage`.

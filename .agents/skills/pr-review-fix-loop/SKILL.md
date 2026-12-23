@@ -25,8 +25,8 @@ in the reserved model of that table.
 
 - When GitHub confirms a draft that an agent opened, the lead starts this loop in the same session. Do not stop at the link.
 - An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
-  it leads the passes, it is the lead of this loop instead, and everything for the owner goes through the one who gave the
-  brief.
+  it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
+  goes through the one who gave the brief.
 - Confirm repository, number, draft state, head branch and base first. If it is not clear whether a draft was created, look on
   GitHub before you create another.
 - In a stack, finish the review of one pull request before the next is built on it. If several drafts exist already, go from
@@ -39,7 +39,8 @@ in the reserved model of that table.
 ## Resume
 
 1. Check worktree, branch, identity and remote as [AGENTS.md](../../../AGENTS.md#worktree-location) says. The head on GitHub must match
-   the checkout. Never switch a checkout that another session uses.
+   the checkout. If the checkout is ahead only by commits or changes that belong to the open pass, check them against its
+   findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout that another session uses.
 2. Read the whole conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
    outcomes, fix commits and evidence.
 3. Count each started pass once, also across sessions. Go on at the first unfinished step. If a fix was pushed and its comment is
@@ -75,7 +76,8 @@ Contract: <specification or issue>. Approved changes to it: <...>. Earlier findi
 - Tell missing evidence apart from a shown failure. Say whether the approach is right, not only the code.
 - Change nothing, approve nothing and mark nothing ready.
 - Pass an explicit model to every agent that you start, and begin its description with that model.
-- <You post the findings on the pull request | Return them, the lead posts them>. The text is public.
+- <You post the findings on the pull request | Return them, the lead posts them>. The text is
+  public: no local paths, secrets or private notes.
 
 Return: findings by size, the state of earlier findings, the table of criteria, the checks you ran, what you could not check,
 your exact model and that of every agent you started.

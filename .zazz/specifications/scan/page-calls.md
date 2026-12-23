@@ -21,7 +21,7 @@ def slot(request):
 ```
 
 ```php
-$page->assign('cake', $_GET['cake']); $page->display('cake.tpl');           // set first, displayed later
+$page->assign('name', $_GET['name']); $page->display('card.tpl');           // set first, displayed later
 ```
 
 A list of the render calls of every framework would never end. All of these name a page file of the project, and that needs no list.
@@ -42,7 +42,7 @@ Stored values (step 3). Finding the template folder from the names in the other 
 
 ## 1. Rules
 
-1. **One rule for every language.** What can name a page, which file it names and whether the page uses a name live in `scan/internal/parse/page_calls.go`. The
+1. **One rule for every language.** What can name a page, which file it names and whether the page uses a name live in `scan/internal/parse/page_calls.go`, and whether a value is certain to arrive in `page_maps.go`. The
    contract `named-page-call-v1` and its question live in `scan/internal/analysispacks`. None of them names a language, a framework or an engine.
 2. **What names a page.** A fixed text that is a relative path of words, or the fixed parts of a path that code joins (`path.join(root, 'web', 'list.ejs')`). `pkg:a/b.pt` counts
    without its package, `./a/b.pt` without the dot, and `a.b` also as `a/b`. `user:profile` has no extension and is a key. A text with a slash at the start or with a scheme is an address and names none. The text is an argument of the call, or else a value in its options (`show({ page: 'list', q })`).
@@ -84,12 +84,18 @@ Stored values (step 3). Finding the template folder from the names in the other 
 13. **The run record stays whole.** The names of the files come from the walk that a scan with a run manifest records, so the search for pages adds no limit to it. Without a manifest the search
     lists the folders itself. Neither has a limit on the number of files.
 
-14. **A value that an earlier line set stays in Review.** Whether the page still has it depends on the library, and the code does not say it. So the value is recorded under every name that counts (rule 4), the record gets the gap
-    `page_value_unresolved` (`analysis.PageValueGap`), and nothing is asked about it: no answer could change its status. It is never Confirmed. An output that such a call feeds (rule 5) is judged as it was without the page. A write into a map or
-    an array, `data['q'] = q`, is certain, because the language defines it; when the last line for that key writes a fixed value or removes it (`delete data.q`, `del data['q']`, `unset($data['q'])`), the record has the gap (`PageSets.Settle`). A copy with a fixed element, `{ ...data, q: 'all' }`, has it when the
-    names of the copied values are not known, also when another element is the fixed one. In a chain, `view('list')->with('q', $q)->with('q', 'all')`, a value has it when a later call has its name again (`SetAgain`).
-    A function that merges, or a method that replaces or removes an element, is not followed, and such a value is still asked about ([issue 544](https://github.com/zazzcode/zazzles/issues/544)).
-    Five rules of the scanner and a question to the model were tried before ([why they failed](../../learnings/page-calls/README.md)). The work goes on in [issue 593](https://github.com/zazzcode/zazzles/issues/593).
+14. **Only a value that is certain to arrive is asked about.** Between the request value and the page, code can replace it: a later line, a loop, a helper, a callback. Seven review passes each found a form that a
+    list of the dangerous lines had missed. So `parse/page_maps.go` lists the opposite, the few cases in which the value is certain:
+    - the call writes the map itself: `show('list', { q })`, `{ ...data, title }`, `Object.assign({}, data)`, `array_merge($data, [...])`, or a project function whose one `return` writes it;
+    - the map is in a variable that only reads and writes of a fixed key touch before the call, and the last write of the key carries the value (`data.q = q`). `delete`, `del` and `unset` are such writes too.
+
+    Everything else holds the value: a variable that another function touches, a second name for the same map, a key that is not fixed, a method that is not known, a value that an earlier call set on the object
+    (`view.put('q', q); view.show('list')`), and in a chain or on the variable of the object a later call that can set the name again. A form that nobody thought of is then in Review, not reported wrongly.
+    The held value gets a record of its own with the gap `page_value_unresolved` (`analysis.PageValueGap`). Nothing is asked about it, so it is never Confirmed on this question, and an output that such a call feeds
+    (rule 5) is judged as it was without the page. The certain values of the same call are asked about as before (`ByCertainty`).
+    A whole part of the request next to names that the code writes, `{ ...req.query, n: 'all' }`, is held when the page uses one of these names, because the request value may be replaced there.
+    What the rule costs is in the results. Weak forms that it holds are in [issue 544](https://github.com/zazzcode/zazzles/issues/544); values that are set earlier are the work of
+    [issue 593](https://github.com/zazzcode/zazzles/issues/593). [How we came to this rule](../../learnings/page-calls/README.md).
 
 ### What a reader of Java or Go has to do
 
@@ -97,9 +103,13 @@ Stored values (step 3). Finding the template folder from the names in the other 
 2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
 3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
    `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The ID gets the suffix `:page`, because another record can have the same place. The question, the gate and the policy need no change.
-4. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`, keep in `parse.PageSets` what each call on an object can set (`SetBy`), also a call that names a page, give the call that shows a page the values of `Before`, and those of `Elements` for a map that was filled line by line, pass each handed value through `Settle` and those of a chain through `SetAgain`, add `analysis.PageValueGap` to the record when one that is `Unsettled` counts, ask `CalledPage.Writes` when an object was made for a page and a call on it has the name of another page, and ask `parse.ScopeValues` for what made an object. Mark a value
-   that the call gets by itself with `Alone`. Give each value that goes through a call a transfer with the place of the call: that links the call to the output that writes its result.
-5. List the language in the XSS family (`analysispacks/families.go`) with its guidance. Every record of a new language needs that, not only this one.
+4. Write a `parse.MapCode`: what a mention of a variable does to the map in it. Name only the mentions that surely read, or that set one fixed key; everything else is `TouchOther`, which holds the finding back.
+   `data.put("q", q)` on a standard map of Java and `data["q"] = q` in Go set one key. The rule itself is in `PageMaps` and is not written again.
+5. Pass what a call hands over through `Settle`, values on an object also through `Kept`, and make the two records of `ByCertainty`. Keep in `parse.PageSets` what each call on an object can set (`SetBy`), also a call that names a page,
+   and give the call that shows a page the values of `Before`, and those of `Elements` for a map that was filled line by line.
+6. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`. Mark a value that the call gets by itself with `Alone`. Give each value that goes through a call a transfer with the place of the call: that
+   links the call to the output that writes its result.
+7. List the language in the XSS family (`analysispacks/families.go`) with its guidance. Every record of a new language needs that, not only this one.
 
 ## 2. Goals, fixed before the measurement
 
@@ -134,7 +144,7 @@ After review pass 1 the first set keeps all of its requests. In the second set t
 | 4 | The sample applications lose no record, and the requests of all other records keep their bytes (free comparison) |
 | 5 | A saved report with the new contract is read by both readers |
 | 6 | Each condition is removed once and a test fails |
-| 7 | A value that an earlier line set has the gap in each reader, is held back, and leaves an output as it was (`TestValueSetEarlier`, `TestElements`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
+| 7 | Of the forms in which code fills, copies, changes and shares a map, each safe one is held back in each reader, and each weak one that the rule lists is asked about (`TestCertainValues`). A held value has its own record next to an asked one (`TestHeldNextToAsked`, `TestByCertainty`, `TestOperationKey`), and leaves an output as it was (`TestValueSetEarlier`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
 
 ## 4. Results
 
@@ -154,7 +164,21 @@ Both pass their rule. In the second run `cake` of `bakery/tpl/cake.tpl` is in Re
 That made 81 paid requests. The second set took 27 requests and not the 25 that were announced: the scanner asks a follow-up question when an answer leaves something open, and a free run
 cannot know that. Of the safe places of the two sets, 14 and 18 share their call with a weak value; a finding that names only the call does not count against them.
 
-**A value that an earlier line set** (rule 14). The question to the model that rule 14 replaced, its numbers and its flaw are in the [learnings](../../learnings/page-calls/which-value-a-page-has.md). On the three applications that were
-written for it, all 54 weak places have a record in Review, and none of the 54 safe ones can be Confirmed. The second open set, judged once more with `gemini-decision-1`: 19 of 23 weak and 1 of 29 safe places Confirmed, in 24 paid requests. The work on this contract has taken 1,812 paid requests so far.
+**A value that an earlier call set** (rule 14). The question to the model that rule 14 replaced, its numbers and its flaw are in the [learnings](../../learnings/page-calls/which-value-a-page-has.md). On the three applications that were
+written for it, all 54 weak places have a record in Review, and the model is asked about none of the 54 safe ones. The second open set, judged once more with `gemini-decision-1`: 19 of 23 weak and 1 of 29 safe places Confirmed, in 24 paid requests.
+
+**A map that code changes before the call** (rule 14). 127 small programs in three languages, 58 weak and 69 safe, written by the author of the build and used while building:
+
+| | List of ways to replace a value (before review pass 7) | List of ways to arrive (now) |
+| --- | --- | --- |
+| Safe programs that the model is asked about | 54 | 0 |
+| Weak programs that are held or not seen | 14 | 8 |
+
+Judged once with `gemini-decision-1`: none of the 69 safe programs is Confirmed. In JavaScript 24 of 29 weak ones are. In Python and PHP the page did not say whether its made-up engine escapes, so the model mostly could not tell. With a page
+that says so, 13 of 14 in PHP and 6 of 15 in Python are Confirmed, and again no safe one. That took 145 paid requests.
+
+After the change of rule 14, all requests of the 5,978 earlier records and of both open sets keep their bytes, so no set was judged again. In the 33 sample applications 4 findings are held by rule 14.
+
+The work on this contract has taken 1,957 paid requests so far.
 
 **The closed set** is measured when the review is finished.

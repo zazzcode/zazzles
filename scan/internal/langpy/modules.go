@@ -89,6 +89,7 @@ type pythonSet struct {
 	pages        *parse.PageTemplates
 	pageSets     parse.PageSets[pythonValue]
 	given        parse.ScopeValues          // what made the objects of page calls
+	pageMaps     parse.PageMaps             // what the code does to the dictionaries that pages get
 	handlerNames map[string]map[string]bool // what each function gets, for page calls
 	handlers     map[string]bool            // the functions of the known entries, for the page calls
 	pageSetups   map[bool]*pageSetup

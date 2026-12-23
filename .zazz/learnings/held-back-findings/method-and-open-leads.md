@@ -19,6 +19,7 @@ Statements about a single event are from that log and were not repeated.
 | 2026-12-23 | One more narrow review after the checkpoint of pass 5 | PR 512 was neither split nor redesigned |
 | 2026-12-23 | Leaning on the decision model is fine when it gets the data for the decision, and results must be neither fragile nor flaky | A question to the model took the place of a rule, and each design was judged several times ([page calls](../page-calls/README.md)) |
 | 2026-12-23 | "Split it off", after review pass 6 found that a right answer could confirm a safe page | Values that are set earlier stay in Review, the question moved to [issue 593](https://github.com/zazzcode/zazzles/issues/593) |
+| 2026-12-23 | "Flip the rule and retest", after review pass 7 broke the list of the ways to replace a value | The scanner lists the ways in which a value surely arrives, and holds everything else ([page calls](../page-calls/README.md)) |
 
 Older rules of the owner that this work leaned on: finding a weakness matters more than suppressing a false one, Review is fine and
 missed is not, no question may make the model guess, and no framework name in Go rules

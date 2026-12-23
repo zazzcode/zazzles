@@ -3,9 +3,9 @@
 **Verdict (2026-12-23).** Code Scan detects template XSS without a framework list: a call that names a template file of the project and passes request data is a candidate sink, and a decision model judges it. That holds when one call
 does both. It breaks when state is set on a view object first and rendered later, because which value survives depends on library semantics that are not in the scanned code.
 
-We tried to settle that case with five static rules and then with a closed question to the model. An independent review broke each of them. The question looked good on our own benchmark (recall 53/54, false positives down from 24/54 to
-6/54), until a review showed that a *correct* model answer could confirm a safe sink. We split it off. **Values set earlier are now reported as Review and never as Confirmed**, and
-[issue 593](https://github.com/zazzcode/zazzles/issues/593) has the next design.
+We tried to settle that case with five static rules and then with a closed question to the model. An independent review broke each of them, and then a sixth rule for plain maps. The question looked good on our own benchmark (recall 53/54, false positives down from 24/54 to
+6/54), until a review showed that a *correct* model answer could confirm a safe sink. We split it off. **A value is now judged only when the analyzer can show that it reaches the template. Every other value stays in Review**, and
+[issue 593](https://github.com/zazzcode/zazzles/issues/593) has the next design for values that an earlier call set.
 
 | Design | Accepted | Why |
 | --- | --- | --- |
@@ -14,7 +14,9 @@ We tried to settle that case with five static rules and then with a closed quest
 | A static rule for the value that survives | **No** | Five rules, five counterexamples |
 | Drop earlier values when a call names a template | **No** | Stable, and it lost 6 of 36 true positives |
 | Ask the model which call supplied the value | **Not yet** | Right idea, wrong granularity of the facts: per call, where it has to be per name |
-| Record the flow, cap it at Review, say why | **Yes, for now** | No flow is lost silently, and a value from an earlier call is never confirmed |
+| List the ways in which code can replace a value | **No** | 68 of 127 forms wrong. The list has no end |
+| List the ways in which a value surely arrives, hold the rest | **Yes** | No safe form of the 127 is asked about, and an unknown form lands in Review |
+| Record the flow, cap it at Review, say why | **Yes, for now** | No flow is lost silently |
 
 ## Setting
 
@@ -57,7 +59,7 @@ Each rule passed its tests, and each condition was proven by removing it. An ind
 
 | # | Commit | Hypothesis | Counterexample |
 | --- | --- | --- | --- |
-| 1 | `efd7320c` | Earlier bindings reach the next render. A literal that names a template is a render | `assign('cake', v)` with a template `cake.tpl`: taken for the sink, and the real render lost its taint |
+| 1 | `efd7320c` | Earlier bindings reach the next render. A literal that names a template is a render | `assign('name', v)` with a template `name.tpl`: taken for the sink, and the real render lost its taint |
 | 2 | `3b8a1c9a` | One literal and one scalar is always a binding | `show('error', { m }); show('user', { m: 'ok' })`: the taint leaks into the second template |
 | 3 | `7a202740` | What a call passes to a template stays with that template | `assign('user', { name }); display('profile')` with a template `user`: under-tainted |
 | 4 | `5fb305c2` | It reaches every *other* template of the object | The leak of rule 2 is back |
@@ -111,13 +113,37 @@ PR 536 ships the part that held, and caps the rest:
 
 - A call that passes its own values to a template that it names can be Confirmed.
 - A value that an earlier call bound is followed to the render under every plausible name. The finding gets the gap `page_value_unresolved`, stays in Review, and is not sent to the model, because no answer could change its status.
-- A map or an array that is filled line by line (`data['q'] = q`) counts as certain: the *language* defines that write. Only a key that a later line overwrites with a
-  fixed value, or removes, has the gap, and so has a copy with a fixed element.
+- A map that code fills before the call, `data['q'] = q`, is asked about only when the analyzer can show that the value is still there. The next section is about that condition.
 
-One form still gets past the cap: a function or a method that merges, replaces or removes an element, such as `Object.assign(data, { q: 'x' })`, `array_merge` or `data.pop('q')`. It is in
-[issue 544](https://github.com/zazzcode/zazzles/issues/544). We first listed chains and copies there, too. Six paid requests changed that: four of the six safe programs were Confirmed.
+## The same mistake once more, one level down
 
-The cost is small in what we can measure: in 33 sample applications 2 findings have this form, both in an application that was written for the tests.
+After the split we thought that plain maps were easy: the *language* defines what `data['q'] = q` does, not a library. So the first version called such a value certain and listed the exceptions: a later fixed value, a `delete`, a copy with a
+fixed element, a chain that sets a name twice. A merge by a function, `Object.assign(data, { q: 'fixed' })`, was already a known gap. The seventh review found more with small programs, for example:
+
+```python
+data = {'q': request.args['q']}
+del data['q']                                # in the list, but only for a map that is handed over as `data`
+return page('list.pt', **data)               # safe, and still a candidate for Confirmed
+```
+
+We then wrote 127 short programs in three languages, 58 weak and 69 safe, each filling, copying, sharing or changing a map in another way. The list of exceptions got 68 of them wrong. **A list of the ways to change a map is as open as
+a list of frameworks**, and an omission in it can become a wrong Confirmed.
+
+So the rule was turned around. It names the few cases in which a value is *certain*, and everything else is held:
+
+| | List of exceptions | List of certain cases |
+| --- | --- | --- |
+| The analyzer has to know | every way to replace a value | the ways that keep it: a literal, a read, a write of one fixed key |
+| A form that nobody thought of | a safe template is Confirmed | the finding stays in Review |
+| Safe forms that are still asked about | 54 of 69 | 0 of 69 |
+| Weak forms that are held or not seen | 14 of 58 | 8 of 58 |
+| Safe forms Confirmed by the model | not measured | 0 of 69 |
+| A new language has to supply | its own list of exceptions | what a mention of a variable means in its syntax, about 350 lines |
+
+The certain cases are decided once, in `scan/internal/parse/page_maps.go`, for every language. What is held is listed in [issue 544](https://github.com/zazzcode/zazzles/issues/544).
+
+The cost is small in what we can measure: in 33 sample applications 4 of 6,009 findings are held back by one of the two rules, two of them in an application that was written for the tests. The 127 programs are ours too, and we used them while
+building, so they show that the known holes are closed, and not that there is no other.
 
 The next design keeps the split of work and records taint per name: each program point states the names under which it carries request data, and an unsafe template is confirmed only when every name that it writes raw resolves to a tainted binding.
 [Issue 593](https://github.com/zazzcode/zazzles/issues/593) has the counterexamples as acceptance tests.
@@ -135,11 +161,13 @@ The next design keeps the split of work and records taint per name: each program
 - **Let the analyzer prove and the model interpret, and check that both speak about the same subject.** The contract between them needs the same care as an API: the join was the bug.
 - **Over-approximate in recording, be strict in confirming.** That order made it cheap to cap the feature: the split removed a question and kept every record.
 - **Measure the simple option before recommending it.** Dropping earlier values looked like the safe choice, and it cost one true positive in six.
-- **The separate adversarial review found what our own checks could not.** Each pull request gets one from a model that did not write the code (here Fable, where Opus built). All six designs passed our tests, the check that removes each condition,
+- **The separate adversarial review found what our own checks could not.** Each pull request gets one from a model that did not write the code (here Fable, where Opus built). All seven designs passed our tests, the check that removes each condition,
   and 33 sample applications. Each time the reviewer broke the design with a program of a few lines, written for that purpose.
 - **Watch the filter as well as the result.** While we split the question off, a new test failed for a while without notice: the script that ran the page tests chose them by an old name pattern. The check that removes one condition at
   a time reported success for the same reason, because a test that always fails "catches" everything. Programs that ran through the real scanner showed it.
-- **Fix the exit in advance.** The rule "a serious finding after the fifth review stops the work" turned an open loop into a decision by the owner, twice.
+- **Choose the side on which a list may be incomplete.** Both lists miss forms. One of them pays for that with a wrong report, the other with a finding that a person still sees.
+- **Remove each condition once, also from a rule that looks finished.** That check found six conditions that nothing needed. One of them hid a hole: a function that replaces a global map (`global $d`) was not seen.
+- **Fix the exit in advance.** The rule "a serious finding after the fifth review stops the work" turned an open loop into a decision by the owner, three times.
 
 ## Questions for a later reader
 
@@ -155,7 +183,8 @@ The next design keeps the split of work and records taint per name: each program
 | 2026-12-23, 08:17 to 11:18 | Rules 1 to 5, a review after each | Commits above; [PR 536](https://github.com/zazzcode/zazzles/pull/536) has the reviews |
 | 11:26 | Review 5 finds a counterexample. The owner chooses the model | [The options with numbers](which-value-a-page-has.md#the-choice-after-the-fifth-review) |
 | 15:11 | The question ships to the branch, after 1,652 paid requests | `d3b6916b` |
-| Evening | Review 6 finds the wrong join. The owner chooses to split it off | [Review 6](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8008106652), [issue 593](https://github.com/zazzcode/zazzles/issues/593) |
+| 15:41 | Review 6 finds the wrong join. The owner chooses to split it off | [Review 6](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8008106652), [issue 593](https://github.com/zazzcode/zazzles/issues/593) |
+| Late afternoon | Review 7 breaks the rule for maps. The owner decides to turn it around | [Review 7](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8010154697) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

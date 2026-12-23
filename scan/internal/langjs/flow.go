@@ -673,7 +673,6 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		left := n.ChildByFieldName("left")
 		f.pollutionAssignment(n, left)
 		v := f.transfer(f.eval(n.ChildByFieldName("right")), "assignment", n)
-		f.setElement(n, left, v)
 		if f.client != nil {
 			text := left.Utf8Text(f.module.src)
 			if (text == "window.location" || text == "window.location.href" || text == "location.href") && browserGlobal(f.module, n, strings.Split(text, ".")[0]) && !bindingReassigned(f.module, strings.Split(text, ".")[0]) {
@@ -728,7 +727,6 @@ func (f *flow) evalNode(n *sitter.Node) value {
 	case "unary_expression":
 		v := f.transfer(f.children(n), "expression", n)
 		if op := n.ChildByFieldName("operator"); op != nil && op.Utf8Text(src) == "delete" {
-			f.setElement(n, n.ChildByFieldName("argument"), value{})
 			v.gaps = append(v.gaps, f.heapWrite("heap/property delete is not modeled", n))
 		}
 		return v
@@ -1145,7 +1143,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 					mapped = &result
 				}
 				values = append(values, value{})
-			} else if isFunction(arg) && f.client == nil && (continuationCall(fn, f.module.src) || f.respondsInCallback(arg)) {
+			} else if isFunction(arg) && f.client == nil && (continuationCall(fn, f.module.src) || f.respondsInCallback(arg) || f.showsPageIn(arg)) {
 				f.enterContinuation(arg)
 				values = append(values, value{})
 			} else {

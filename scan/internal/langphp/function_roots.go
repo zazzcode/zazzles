@@ -217,7 +217,7 @@ func (n phpReportSize) restore(r *analysis.AnalysisReport) {
 }
 
 func phpSinkKey(u analysis.CandidateUse) string {
-	return fmt.Sprintf("%s@%s:%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte)
+	return parse.OperationKey(u)
 }
 
 // rootCandidates returns, among the functions that lead to a dangerous call, those that the

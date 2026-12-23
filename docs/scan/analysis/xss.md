@@ -60,8 +60,9 @@ a whole part of the request does (`show('list', req.query)`). In JavaScript and 
 When the result reaches an output that has its own finding, as in `res.send(show('list', { q }))`, that finding gets the page and the questions, and there is no second one. An output that writes the results of
 several page calls gets the page of each.
 The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
-Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. A value that an earlier line set, as `view.set` above, can be replaced before the page is shown, and every library has its own rule for that. Such a finding has the gap `page_value_unresolved`, is not sent, and stays Review: check by hand
-whether the page still has the value ([issue 593](https://github.com/zazzcode/zazzles/issues/593)). `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. The scanner asks only when it can show that the value is still there when the page gets it: the call writes the map itself, or the map is in a variable that only plain reads and writes of a fixed key touch before.
+A value that a call set earlier, as `view.set` above, or a map that a loop, a helper or a callback can have changed, may be replaced before the page is shown. Such a finding has the gap `page_value_unresolved`, is not sent, and stays Review: check by hand
+whether the page still has the value ([issue 544](https://github.com/zazzcode/zazzles/issues/544), [issue 593](https://github.com/zazzcode/zazzles/issues/593)). `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
 An output that has its own finding is judged as one without a page then, or is Review when the code sets no content type.
 A route, a key or a message can have the name of a page: `redirect()->route('users.index', ['q' => $q])` is recorded, and the first question tells it from a render.
 Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.

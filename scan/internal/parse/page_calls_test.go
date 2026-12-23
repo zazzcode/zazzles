@@ -188,7 +188,7 @@ func TestPageSets(t *testing.T) {
 	s.Add("a", 10, PageValue[string]{Name: "q", Value: "new"})
 	s.Add("a", 20, PageValue[string]{Name: "r", Value: "late"})
 	s.Add("b", 5, PageValue[string]{Name: "q", Value: "other"})
-	if got := s.Before("a", 0, 15, ""); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new", Unsettled: true}}) {
+	if got := s.Before("a", 0, 15, ""); len(got) != 1 || got[0].Value != "new" || !got[0].Unsettled {
 		t.Error(got)
 	}
 	if got := s.Before("a", 0, 30, ""); len(got) != 2 {
@@ -325,7 +325,11 @@ func TestSetBy(t *testing.T) {
 		"data without a text":       {nil, inside, []string{"all"}, "name=n"},
 	} {
 		var got []string
-		for _, h := range SetBy(tt.texts, tt.handed, tt.given, "web/x.tpl") {
+		var given [][]PageValue[string]
+		for _, v := range tt.given {
+			given = append(given, []PageValue[string]{{Value: v}})
+		}
+		for _, h := range SetBy(tt.texts, tt.handed, given, "web/x.tpl") {
 			got = append(got, h.Name+"="+h.Value)
 			if (h.Page == "") != (h.Value == "all" || h.Value == "v") {
 				t.Errorf("%s: %s is handed to %q", name, h.Name, h.Page) // the value of the name goes to no page yet
@@ -337,76 +341,65 @@ func TestSetBy(t *testing.T) {
 	}
 }
 
-// TestElements: a value that a line writes into a map arrives, unless the last line for its name wrote a fixed
-// value or removed it. A name keeps its last values.
+// TestElements: a map hands over the last values that lines wrote under each name. Settle says which are certain.
 func TestElements(t *testing.T) {
 	var s PageSets[string]
-	for i, h := range []PageValue[string]{{Name: "q", Value: "old"}, {Name: "q", Fixed: true}, {Name: "q", Value: "new"}, {Name: "n", Value: "n"}, {Name: "n", Fixed: true}} {
-		s.Add("data", uint(10*i+10), h)
+	s.Add("many", 5, PageValue[string]{Name: "n", Value: "n"})
+	for i := uint(0); i < maxValuesOfName+5; i++ {
+		s.Add("many", i+10, PageValue[string]{Name: "q", Value: fmt.Sprint(i)})
 	}
-	about := func(v string) (bool, bool) { return v != "", v == "req.query" }
-	old, fresh, n, gone := PageValue[string]{Name: "q", Value: "old"}, PageValue[string]{Name: "q", Value: "new"}, PageValue[string]{Name: "n", Value: "n"}, PageValue[string]{Name: "n", Value: "n", Unsettled: true}
-	unsure := PageValue[string]{Name: "q", Value: "old", Unsettled: true}
+	got := s.Elements("many", 0, 99)
+	if len(got) != maxValuesOfName+1 || got[len(got)-1].Value != fmt.Sprint(maxValuesOfName+4) || got[0].Unsettled {
+		t.Errorf("%v", got)
+	}
+	if s.Elements("other", 0, 50) != nil || len(s.Elements("many", 30, 32)) != 2 {
+		t.Error("another map, or lines outside of the range")
+	}
+}
+
+// TestByCertainty: an uncertain value does not hold back a certain one next to it, and one that is certain
+// under the same name gets no second record.
+func TestByCertainty(t *testing.T) {
+	at := func(line int) analysis.Dependency {
+		return analysis.Dependency{Source: analysis.Evidence{Span: analysis.Span{File: "a", StartByte: line, EndByte: line + 1}}}
+	}
+	type list = []analysis.Dependency
+	page := []analysis.Evidence{{Kind: analysis.TemplateSource, ModelText: "<p>{{ q }} {{ n }}</p>", Span: analysis.Span{File: "list.html"}}}
 	for name, tt := range map[string]struct {
-		since, at uint
-		want      []PageValue[string]
+		handed []PageValue[list]
+		want   string // the lines of the certain values | those of the others
 	}{
-		"replaced, then set": {0, 45, []PageValue[string]{old, fresh, n}},
-		"removed":            {0, 60, []PageValue[string]{old, fresh, gone}},
-		"replaced":           {0, 25, []PageValue[string]{unsure}},
-		"a new object":       {25, 45, []PageValue[string]{fresh, n}},
-		"before the lines":   {0, 10, nil},
+		"two names":                   {[]PageValue[list]{{Name: "q", Value: list{at(1)}}, {Name: "n", Value: list{at(2)}, Unsettled: true}}, "1|2"},
+		"the same value again":        {[]PageValue[list]{{Name: "q", Value: list{at(1), at(3)}, Unsettled: true}, {Name: "q", Value: list{at(1)}}}, "1|3"},
+		"the same value, other names": {[]PageValue[list]{{Name: "q", Value: list{at(1)}}, {Name: "n", Value: list{at(1)}, Unsettled: true}}, "1|1"},
+		"beside a name of the page":   {[]PageValue[list]{{Value: list{at(1)}, Beside: []string{"n"}}}, "|1"},
+		"beside another name":         {[]PageValue[list]{{Value: list{at(1)}, Beside: []string{"title"}}}, "1|"},
 	} {
-		if got := s.Settle("data", tt.since, tt.at, s.Elements("data", tt.since, tt.at), about); !slices.Equal(got, tt.want) {
-			t.Errorf("%s: %v, want %v", name, got, tt.want)
-		}
-	}
-	// A value that the map had from the start counts the same. One without a name can be what the removed
-	// element had, and a whole part of the request is not.
-	handed := []PageValue[string]{{Name: "n", Value: "first"}, {Value: "rest"}, {Value: "req.query"}, {Name: "x", Value: "x"}}
-	for name, tt := range map[string]struct {
-		since uint
-		want  []bool
-	}{"removed": {45, []bool{true, true, false, false}}, "nothing after": {55, []bool{false, false, false, false}}} {
-		for i, h := range s.Settle("data", tt.since, 60, slices.Clone(handed), about) {
-			if h.Unsettled != tt.want[i] {
-				t.Errorf("%s: %v", name, h)
+		parts := ByCertainty(tt.handed, page, func(v list) []analysis.Dependency { return v }, func(v list, keep func(analysis.Dependency) bool) list {
+			return slices.DeleteFunc(slices.Clone(v), func(d analysis.Dependency) bool { return !keep(d) })
+		})
+		var got [2]string
+		for i, handed := range parts {
+			for _, h := range handed {
+				for _, d := range h.Value {
+					got[i] += fmt.Sprint(d.Source.Span.StartByte)
+				}
 			}
 		}
-	}
-	// { ...data, q: 'all' } has no variable, and the fixed element is in the map itself.
-	for name, tt := range map[string]struct {
-		handed []PageValue[string]
-		want   bool
-	}{
-		"a copy with a fixed element":    {[]PageValue[string]{{Value: "rest"}, {Name: "q"}}, true},
-		"a copy with a value":            {[]PageValue[string]{{Value: "rest"}, {Name: "q", Value: "q"}}, false},
-		"the request with a fixed value": {[]PageValue[string]{{Value: "req.query"}, {Name: "q"}}, false},
-	} {
-		if got := s.Settle("", 0, 60, tt.handed, about); got[0].Unsettled != tt.want || got[1].Unsettled {
-			t.Errorf("%s: %v", name, got)
+		if got[0]+"|"+got[1] != tt.want {
+			t.Errorf("%s: %v, want %s", name, got, tt.want)
 		}
 	}
-	if got := SetAgain([]PageValue[string]{{Name: "q"}, {Name: "n"}, {}}, []string{"q", ""}); !got[0].Unsettled || got[1].Unsettled || got[2].Unsettled {
-		t.Errorf("set again: %v", got)
-	}
-	if s.Elements("other", 0, 50) != nil {
-		t.Error("another map")
-	}
-	s.Add("fixed", 5, PageValue[string]{Name: "q", Fixed: true})
-	if s.Any("fixed", 0, 9) || s.Before("fixed", 0, 9, "") != nil {
-		t.Error("a fixed value is no value for a page")
-	}
-	for i := uint(0); i < maxValuesOfName+5; i++ {
-		s.Add("many", i, PageValue[string]{Name: "q", Value: fmt.Sprint(i)})
-	}
-	for name, got := range map[string][]PageValue[string]{"Elements": s.Elements("many", 0, 500), "Before": s.Before("many", 0, 500, "")} {
-		if len(got) != maxValuesOfName || got[len(got)-1].Value != fmt.Sprint(maxValuesOfName+4) {
-			t.Errorf("%s: %v", name, got)
-		}
-	}
-	if !s.Has("data", 0, 50, []string{"x", "n"}) || s.Has("data", 0, 40, []string{"n"}) || s.Has("data", 0, 50, nil) {
-		t.Error("Has")
+}
+
+// TestOperationKey: a function without a route keeps one record for each key, and the held values of a page
+// call are not covered by the asked ones.
+func TestOperationKey(t *testing.T) {
+	asked := analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Span: analysis.Span{File: "a", StartByte: 3}}}
+	held := asked
+	held.Gaps = []analysis.Gap{analysis.PageValueGap(analysis.Span{})}
+	if OperationKey(asked) == OperationKey(held) || OperationKey(asked) != "xss_candidate@a:3" {
+		t.Error(OperationKey(asked), OperationKey(held))
 	}
 }
 

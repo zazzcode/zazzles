@@ -29,7 +29,7 @@ view.set('q', 'all')
 view.show('list')
 ```
 
-Whether the page `list` shows `q` or `all` depends on the library, and the scanned code does not say it. The scanner follows the value, reports the finding as Review, and names the gap `page_value_unresolved`. A question to the model was
+Whether the page `list` shows `q` or `all` depends on the library, and the scanned code does not say it. The scanner follows the value, reports the finding as Review, and names the gap `page_value_unresolved`. It does the same for a map that other code can have changed, such as `fill(data)`, before the page gets it. A question to the model was
 tried here. It confirmed safe code even where it chose the right call, because the facts beside the question were about the whole call and not about one name
 ([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
 

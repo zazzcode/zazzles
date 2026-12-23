@@ -16,7 +16,7 @@ import (
 // possible render of that page (parse/page_calls.go has the rule; no package is named here):
 //
 //	render('permit', ['zone' => $zone])                   a function of the project or a package
-//	$page->assign('cake', $cake); $page->display('cake.tpl');   values set first on the object
+//	$page->assign('name', $name); $page->display('card.tpl');   values set first on the object
 //	view('songs.show')->with('verse', $verse)             the page named first
 //	#[Page('list.twig')] ... return ['q' => $q];          an attribute has the name
 //	$this->render('list.html.twig', ['q' => $q])          a render that the reader knows, for the
@@ -54,11 +54,11 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	}
 	texts := f.pageTexts(phpField(n, "arguments"))
 	var handed []pageHanded
-	var given []phpValue
+	var given [][]pageHanded
 	for i, a := range nodes {
 		if _, ok := phpStringLiteral(f.module, a); !ok && !phpIsClosure(a) && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue(a, values[i])...)
-			given = append(given, values[i])
+			given = append(given, f.settle(a, []pageHanded{{Value: values[i]}}, values[i], true))
 		}
 	}
 	// Only the reader's own path to a render says that a call is one. A redirect gives a response too.
@@ -67,7 +67,7 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		return // the reader knows the call, and it is no render
 	}
 	object, key, since := f.pageObject(n)
-	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) || slices.ContainsFunc(given, func(v phpValue) bool { return phpTextFromOutside(v) })
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) || slices.ContainsFunc(values, phpTextFromOutside)
 	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
@@ -90,7 +90,10 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	if object != nil {
 		if made := f.madeBy(object); made != nil {
 			if of, found := f.calledPage(f.pageTexts(phpField(made, "arguments"))); found && (!ok || of.Writes(texts[0])) {
-				p.named, page, ok, handed = made, of, true, parse.SetAgain(set, f.laterNames(n))
+				p.named, page, ok, handed = made, of, true, set
+				for i, h := range handed {
+					handed[i].Unsettled = h.Unsettled || !f.set.pageMaps.Kept(f.mapCode(), made, n, h.Name)
+				}
 			}
 		}
 	}
@@ -129,12 +132,12 @@ func (f *phpFlow) languageObject(n *sitter.Node, depth int) bool {
 }
 
 // setElement keeps $data['q'] = $q for an array that the code never made before: PHP makes it then,
-// and a page call can hand it over. It keeps the fixed value that replaces one too.
+// and a page call can hand it over.
 func (f *phpFlow) setElement(array, at *sitter.Node, name string, v phpValue) {
-	if f.report == nil || name == "" {
+	if f.report == nil || name == "" || !phpTextFromOutside(v) {
 		return
 	}
-	f.set.pageSets.Add(f.objectKey(array), at.StartByte(), pageHanded{Name: name, Value: phpTransfer(v, f.module.evidence("assignment", at)), Fixed: !phpTextFromOutside(v)})
+	f.set.pageSets.Add(f.objectKey(array), at.StartByte(), pageHanded{Name: name, Value: phpTransfer(v, f.module.evidence("assignment", at))})
 }
 
 // pageReturn is the same for a handler that returns the values, when an attribute of it names the
@@ -192,8 +195,15 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	if whole {
 		return
 	}
+	for held, handed := range parse.ByCertainty(handed, shown, phpPageDeps, phpWithDeps) {
+		f.recordValues(p, handed, held == 1, shown, recorded)
+	}
+}
+
+// recordValues makes one record of the values. held says that the page may have other values by now.
+func (f *phpFlow) recordValues(p pagePlace, handed []pageHanded, held bool, shown []analysis.Evidence, recorded parse.ValueOrigins) {
+	m, span := f.module, parse.Span(f.module.file, p.at)
 	var all phpValue
-	unsettled := false // the page may have another value by now
 	for _, h := range handed {
 		if h.Name != "" && !parse.PageUses(shown, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
@@ -204,7 +214,6 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 			// result of a call that was not read, such as a query, is another value.
 			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
 		})
-		unsettled = unsettled || h.Unsettled && len(v.deps) > 0
 		all = phpCombine(all, v)
 	}
 	if !phpTextFromOutside(all) || !slices.ContainsFunc(all.deps, func(d phpDep) bool { return d.dep.StorageKey == "" }) {
@@ -222,7 +231,8 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	}
 	u := &f.report.Uses[before]
 	u.ID += ":page" // another record can have the same place
-	if unsettled {
+	if held {
+		u.ID += ":held"
 		u.Gaps = append(u.Gaps, analysis.PageValueGap(span))
 	}
 	u.XSS.ProtectionReason = "What the page does with the value was not read."
@@ -416,21 +426,6 @@ func (f *phpFlow) given(variable *sitter.Node) []*sitter.Node {
 	})
 }
 
-// laterNames are the names in the calls that follow this one in a chain: q in .put('q', 'all'), .put({ q }).
-// One that is no name of a value only leaves a finding in Review.
-func (f *phpFlow) laterNames(n *sitter.Node) (out []string) {
-	for call := n.Parent(); call != nil && (call.Kind() == "member_call_expression" || call.Kind() == "nullsafe_member_call_expression"); call = call.Parent() {
-		phpWalk(phpField(call, "arguments"), func(x *sitter.Node) {
-			if text, ok := phpStringLiteral(f.module, x); ok {
-				out = append(out, text)
-			} else if x.Kind() == "argument" && phpField(x, "name") != nil {
-				out = append(out, phpText(f.module, phpField(x, "name")))
-			}
-		})
-	}
-	return out
-}
-
 // madeBy is the call that made an object: the object itself, or what its only assignment gives it. In view('list')->with('q', $q) that is view('list').
 func (f *phpFlow) madeBy(object *sitter.Node) *sitter.Node {
 	if object.Kind() == "variable_name" {
@@ -467,13 +462,32 @@ func phpFunctionAround(n *sitter.Node) *sitter.Node {
 // under its name, and what has no known key without a name. A parameter of the handler that is
 // handed over as it is, such as the request, is no value of the page.
 func (f *phpFlow) handedValue(a *sitter.Node, v phpValue) []pageHanded {
-	key, since := "", uint(0)
-	if a.Kind() == "variable_name" {
-		key, since = f.objectKey(a), parse.LastBefore(f.given(a), a.StartByte())
+	return f.settle(a, f.valuesOf(a, v), v, false)
+}
+
+// settle asks what the code around the call says about the values: see parse/page_maps.go. one says that the
+// argument is one value under one name, and no array of them.
+func (f *phpFlow) settle(a *sitter.Node, handed []pageHanded, all phpValue, one bool) []pageHanded {
+	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) {
+		return handed
 	}
-	return f.set.pageSets.Settle(key, since, a.StartByte(), f.valuesOf(a, v), func(v phpValue) (outside, whole bool) {
-		return phpTextFromOutside(v), slices.ContainsFunc(v.deps, phpWholeInput)
-	})
+	sure := f.set.pageMaps.Sure
+	if one {
+		sure = f.set.pageMaps.Value
+	}
+	return parse.Settle(sure(f.mapCode(), a), handed, phpPageDeps(all), phpPageDeps, phpWithDeps, func(v phpValue) bool { return one || slices.ContainsFunc(v.deps, phpWholeInput) })
+}
+
+func phpPageDeps(v phpValue) (out []analysis.Dependency) {
+	for _, d := range v.deps {
+		out = append(out, d.dep)
+	}
+	return out
+}
+
+func phpWithDeps(v phpValue, keep func(analysis.Dependency) bool) phpValue {
+	v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d phpDep) bool { return !keep(d.dep) })
+	return v
 }
 
 func (f *phpFlow) valuesOf(a *sitter.Node, v phpValue) []pageHanded {
@@ -510,6 +524,21 @@ func (f *phpFlow) valuesOf(a *sitter.Node, v phpValue) []pageHanded {
 	}
 	rest := v
 	rest.fields = nil
+	for _, d := range f.set.pageMaps.Copied(f.mapCode(), a) { // [...$d, 'title' => $t] has the names of $d
+		from := f.env[phpVarName(f.module, d)]
+		for _, key := range slices.Sorted(maps.Keys(from.fields)) {
+			origins := parse.ValueOrigins{}
+			for _, dep := range from.fields[key].deps {
+				origins.Add(dep.dep)
+			}
+			if field := phpWithDeps(rest, func(dep analysis.Dependency) bool { return origins.Has(dep) && !named.Has(dep) }); len(field.deps) > 0 {
+				out = append(out, pageHanded{Name: key, Value: field})
+				for _, dep := range field.deps {
+					named.Add(dep.dep)
+				}
+			}
+		}
+	}
 	rest.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d phpDep) bool { return named.Has(d.dep) })
 	if len(rest.deps) > 0 {
 		out = append(out, pageHanded{Value: rest})

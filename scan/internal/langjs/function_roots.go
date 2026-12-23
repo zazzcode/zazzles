@@ -224,7 +224,7 @@ func dependedParameters(m *sourceModule, fn *sitter.Node, deps []analysis.Depend
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
 func dangerousCall(u analysis.CandidateUse) string {
-	return fmt.Sprintf("%s@%s:%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte)
+	return parse.OperationKey(u)
 }
 
 // unreached looks at each function once, as if all its parameters were outside data and

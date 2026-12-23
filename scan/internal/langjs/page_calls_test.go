@@ -293,7 +293,7 @@ func TestPageCallInAnOutput(t *testing.T) {
 		"res.send(await show('list', { q: req.query.q, n: req.query.n }))":                            "html_response web/list.mst",
 		"res.send(show('mail', { q: req.query.q }) + show('list', { n: req.query.n }))":               "html_response web/list.mst web/mail.mst",
 		"res.send(show('list', { n: 1, q: show('mail', { q: req.query.q }) }))":                       "html_response web/list.mst web/mail.mst",
-		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response; template_render web/list.mst", // n is set earlier
+		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response web/list.mst; template_render web/list.mst", // n was set earlier, and stays in Review
 	} {
 		for _, pkg := range []string{"eta", "nunjucks-like", "made-up-pages"} {
 			var got []string
@@ -366,7 +366,6 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('other', a); return v.show('list', { q: a })":                         false,
 		"v.put('q', a); return v.show('list')":                                       true,
 		"v.put('q', a); v.put({ q: 'all', n: b }); return v.show('list')":            true,
-		"v.put('n', b); return v.show('list', { q: a })":                             true,
 		"const p = pages.open('list'); return p.put('q', a)":                         false,
 		"const p = pages.open('list'); p.put('q', a); return p.put('q', 'all')":      true,
 		"const d = {}; d.q = a; return v.show('list', d)":                            false,
@@ -379,9 +378,9 @@ func TestValueSetEarlier(t *testing.T) {
 		"return pages.open('list').put('q', 'all').put('q', a)":                      false,
 		"const d = { q: a }; return v.show('list', { ...d, q: 'all' })":              true,
 		"const d = { q: a }; const e = { ...d, q: 'all' }; return v.show('list', e)": true,
-		"return v.show('list', { ...res.req.query, n: 'all' })":                      false,
+		"return v.show('list', { ...res.req.query, n: 'all' })":                      true,
 		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":          false,
-		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":      false,
+		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":      true,
 		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":               false,
 		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":              false,
 		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":            false,
@@ -396,5 +395,130 @@ func TestValueSetEarlier(t *testing.T) {
 		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
 			t.Errorf("%s: gap %v, want %v", body, got, want)
 		}
+	}
+}
+
+// TestCertainValues: the forms in which the value that the page gets is certain, and forms in which another line can
+// have replaced it. The model is asked about the first ones only. The second list can never be complete: a form
+// that the rule does not know has to stay in Review too.
+func TestCertainValues(t *testing.T) {
+	const before = `const express = require('express'); const pages = require('made-up'); const db = require('./db'); const app = express();
+function build(q) { return { q }; }
+const arrow = (q) => ({ q });
+function late(q) { const d = { q }; d.q = 'x'; return d; }
+function two(q) { if (!q) return {}; return { q }; }
+app.get('/s', (req, res) => { const q = req.query.q; `
+	for asked, bodies := range map[bool][]string{
+		true: {
+			`let t='a'; pages.note(t); t+=q; pages.show(res,'list',{q:t});`,
+			`const e=req.query; pages.show(res,'list',{...pages.more(), ...e});`,
+			`const v=pages.open('list').put('q',q); pages.note(res); return v;`,
+			`const v=pages.open('list').put('q',q); pages.finish(v);`,
+			`const d={q}; if (!q) return pages.note(d); db.find(() => pages.show(res,'list',d));`,
+			`const d={q}; db.find(() => pages.show(res,'list',d)); d.title='x';`,
+			`const d={q}; if (q) { const d={q:'x'}; d.q='y'; pages.note(d); } pages.show(res,'list',d);`,
+			`let d=req.query; d={...d, title:'x'}; pages.show(res,'list',d);`,
+			`pages.show(res,'list',{...pages.more(), ...req.query});`,
+			`pages.show(res,'list',{q:'x', ...req.query});`,
+			`const d={q}; if (!q) { return pages.note(d); } pages.show(res,'list',d);`,
+			`const d={q}; pages.show(res,'list',d); d.q='x';`,
+			`let d={}; d={...d, q}; pages.show(res,'list',d);`,
+			`let d={}; pages.note(d); d={q}; pages.show(res,'list',d);`,
+			`pages.show(res,'list',build(q));`,
+			`const d=arrow(q); pages.show(res,'list',d);`,
+			`const d={q}; pages.show(res,'list',d);`,
+			`const d={}; d.q=q; pages.show(res,'list',d);`,
+			`const d={q:'x'}; if(q) d.q=q; pages.show(res,'list',d);`,
+			`const d={q}; d.title='x'; console.log(d); pages.show(res,'list',d);`,
+			`const d={q}; if(!d.q) return res.json(d); pages.show(res,'list',d);`,
+			`const d={q}; pages.show(res,'list',{...d,title:'x'});`,
+			`const d={q}; const e={title:'x',...d}; pages.show(res,'list',e);`,
+			`const d={q}; pages.show(res,'list',Object.assign({},d,{title:'x'}));`,
+			`const base={title:'x'}; pages.show(res,'list',{...base,q});`,
+			`let d={}; d={q}; pages.show(res,'list',d);`,
+			`const d={q}; if(q.length>5){ return pages.show(res,'empty',d); } pages.show(res,'list',d);`,
+			`const t=q.trim(); log(t); pages.show(res,'list',{q:t});`,
+			`let t=req.query.q; if(!t) t='all'; pages.show(res,'list',{q:t});`,
+			`const u={q}; pages.show(res,'user',{user:u});`,
+			`const u={}; u.q=q; pages.show(res,'user',{user:u});`,
+			`{ const d={q:'x'}; pages.show(res,'empty',d); } { const d={q}; pages.show(res,'list',d); }`,
+			`const v=pages.open('list').put('q',q); return v.html();`,
+			`return pages.open('list').put('q',q).render();`,
+			`pages.show(res,'list',req.query);`,
+			`pages.show(res,'list',{...req.query});`,
+			`db.find(1,(err,row)=>{ const d={q,row}; pages.show(res,'list',d); });`,
+			`const d={q}; db.find(1,(err,row)=>{ d.row=row; pages.show(res,'list',d); });`,
+			`const d={q:req.query.q||'all'}; pages.show(res,'list',d);`,
+		},
+		false: {
+			`let t=q; db.each(() => { t='x'; }); pages.show(res,'list',{q:t});`,
+			`const d=req.query; pages.fill(d); pages.show(res,'list',{...d});`,
+			`pages.show(res,'list',{...req.query, [res.k]:'x'});`,
+			`const u={q}; const d={}; d.user=u; db.fill(u); pages.show(res,'user',d);`,
+			`const d={q}; pages.fill(d); pages.show(res,'list',{q:d.q});`,
+			`pages.show(res,'list',{...pages.more(q)});`,
+			`let v; const a=()=>v.put('q','x'); v=pages.open('list').put('q',q); a(); return v;`,
+			`const d={}; const a=()=>{ d.q='x'; }; d.q=q; a(); pages.show(res,'list',d);`,
+			`let d; const a=()=>{ d.q='x'; }; d={q}; a(); pages.show(res,'list',d);`,
+			`pages.show(res,'list',{...req.query, ...pages.more()});`,
+			`pages.show(res,'list',{...req.query, q:db.name()});`,
+			`const d={q}; pages.show(res,'list',{...d, get q() { return 'x'; }});`,
+			`const u={n:q}; db.fill(u); pages.show(res,'list',{...req.query, q:u});`,
+			`const e=pages.more(); pages.show(res,'list',{q, ...e});`,
+			`pages.show(res,'list',{q, [res.k]:'x'});`,
+			`const d={q:'x'}; const later=()=>{ d.q=q; }; pages.show(res,'list',d);`,
+			`const d={q}; setTimeout(()=>pages.show(res,'list',d)); d.q='x';`,
+			`let d={q}; if (q) d={q:db.name()}; pages.show(res,'list',d);`,
+			`const d=build(q); d.q='x'; pages.show(res,'list',d);`,
+			`pages.show(res,'list',late(q));`,
+			`pages.show(res,'list',two(q));`,
+			`const d={q}; const e=d; e.q='x'; pages.show(res,'list',d);`,
+			`const d={q}; const e=d; d.q='x'; pages.show(res,'list',e);`,
+			`const d={q}; clean(d); pages.show(res,'list',d);`,
+			`const d={q}; const k='q'; d[k]='x'; pages.show(res,'list',d);`,
+			`const d={q}; [d.q]=['x']; pages.show(res,'list',d);`,
+			`const d={q}; ({a:d.q}=other); pages.show(res,'list',d);`,
+			`const d={q}; const f=()=>{d.q='x'}; f(); pages.show(res,'list',d);`,
+			`const d={q}; Object.defineProperty(d,'q',{value:'x'}); pages.show(res,'list',d);`,
+			`const d={q}; for (const k of Object.keys(d)) d[k]='x'; pages.show(res,'list',d);`,
+			`const d={q}; for (const k in d) { delete d[k]; } pages.show(res,'list',d);`,
+			`const d={q}; with_(()=>pages.show(res,'list',d)); d.q='x';`,
+			`const d={user:{q}}; d.user.q='x'; pages.show(res,'user',d);`,
+			`const u={q}; u.q='x'; pages.show(res,'user',{user:u});`,
+			`const u={q}; const d={user:u}; u.q='x'; pages.show(res,'user',d);`,
+			`const u={q}; clean(u); pages.show(res,'user',{user:u});`,
+			`pages.show(res,'list',{q, ...defaults});`,
+			`const d={q}; const o={q:'x'}; pages.show(res,'list',{...d, ...o});`,
+			`const d={q}; pages.show(res,'list',Object.assign({},d,{q:'x'}));`,
+			`const d={q}; pages.show(res,'list',{...d,['q']:'x'});`,
+			`let d={q}; if(cond) d={q:'x'}; pages.show(res,'list',d);`,
+			`let d={q}; d={...d,q:'x'}; pages.show(res,'list',d);`,
+			`const d={q}; try { d.q='x'; } finally {} pages.show(res,'list',d);`,
+			`const v=pages.open('list').put('q',q); reset(v); res.send(v.html());`,
+			`const v=pages.open('list'); v.put('q',q); v.put({q:'x'}); return v.html();`,
+			`const v=pages.open('list').put('q',q); const w=v; w.put('q','x'); return v.html();`,
+			`const v=pages.open('list').put('q',q); v.put(name,'x'); return v.html();`,
+			`const v=pages.open('list').put('q',q); v.vars.q='x'; return v.html();`,
+			`const v=pages.open('list').put('q',q); [1].forEach(()=>v.put('q','x')); return v.html();`,
+			`return pages.open('list').put('q',q).clear().put('n',1);`,
+			`const v=pages.open('list').put('q',q); v.reset(); return v.html();`,
+		},
+	} {
+		for _, body := range bodies {
+			_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "v/list.mst": "<p>{{{ q }}}</p>", "v/user.mst": "<p>{{{ user.q }}}</p>", "v/empty.mst": "<p>none</p>", "app.js": before + body + " });"})
+			if got := slices.ContainsFunc(uses, func(u analysis.CandidateUse) bool { return !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }); got != asked {
+				t.Errorf("%s: asked %v, want %v", body, got, asked)
+			}
+		}
+	}
+}
+
+// TestHeldNextToAsked: a value that was set earlier has a record of its own next to the one that the call hands over.
+func TestHeldNextToAsked(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>",
+		"app.js": "const pages = require('made-up');\nexports.run = function (res, a, b) { const v = pages.open(res); v.put('n', b); return v.show('list', { q: a }); };"})
+	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+		t.Errorf("%d records: %+v", len(uses), uses)
 	}
 }

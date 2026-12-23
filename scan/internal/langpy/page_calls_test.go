@@ -318,7 +318,6 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('other', a)\n    return v.show('list', q=a)":                          false,
 		"v.put('q', a)\n    return v.show('list')":                                   true,
 		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":  true,
-		"v.put('n', b)\n    return v.show('list', q=a)":                              true,
 		"p = made_up.load('list')\n    return p.put('q', a)":                         false,
 		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":  true,
 		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       false,
@@ -326,7 +325,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
 		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":             true,
 		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                 true,
-		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   false,
+		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   true,
 		"return made_up.load('list').put('q', a).put('q', 'all')":                    true,
 		"return made_up.load('list').put(q=a).put(q='all')":                          true,
 		"return made_up.load('list').put('q', a).put('n', 'all')":                    false,
@@ -344,5 +343,72 @@ func TestValueSetEarlier(t *testing.T) {
 		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
 			t.Errorf("%s: gap %v, want %v", body, got, want)
 		}
+	}
+}
+
+// TestCertainValues: the forms in which the value that the page gets is certain, and forms in which another line can
+// have replaced it. The model is asked about the first ones only. The second list can never be complete: a form
+// that the rule does not know has to stay in Review too.
+func TestCertainValues(t *testing.T) {
+	const before = "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\ndef build(q):\n    return {'q': q}\ndef late(q):\n    d = {'q': q}\n    d['q'] = 'x'\n    return d\ndef reset():\n    global kept\n    kept = {'q': 'x'}\ndef shared(q):\n    global kept\n    kept = {'q': q}\n    reset()\n    return pages.show('list.pt', kept)\ndef either(q):\n    if not q:\n        return {'q': q}\n    return {'q': 'x'}\n@app.route('/s')\ndef s():\n    q = request.args.get('q'); "
+	for asked, bodies := range map[bool][]string{
+		true: {
+			`return pages.show('list.pt',build(q))`,
+			`d={'q':q}; return pages.show('list.pt',d)`,
+			`d={}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':'x'}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':q}; d['title']='x'; return pages.show('list.pt',**d)`,
+			`d={'q':q}; print(d); return pages.show('list.pt',d)`,
+			`d={'q':q}; return pages.show('list.pt',dict(d,title='x'))`,
+			`t=q.strip(); log(t); return pages.show('list.pt',q=t)`,
+			`u={'q':q}; return pages.show('user.pt',user=u)`,
+			`v=pages.open('list.pt').put('q',q); return v.html()`,
+			`return pages.show('list.pt',q=q)`,
+			`t=q or 'all'; return pages.show('list.pt',q=t)`,
+		},
+		false: {
+			`return shared(q)`,
+			`return pages.show('list.pt',either(q))`,
+			`return pages.show('list.pt',late(q))`,
+			`d={'q':q}; e=d; e['q']='x'; return pages.show('list.pt',d)`,
+			`d={'q':q}; d.update(q='x'); return pages.show('list.pt',d)`,
+			`d={'q':q}; d.update({'q':'x'}); return pages.show('list.pt',**d)`,
+			`d={'q':q}; d.pop('q'); return pages.show('list.pt',d)`,
+			`d={'q':q}; d |= {'q':'x'}; return pages.show('list.pt',d)`,
+			`d={'q':q}; clean(d); return pages.show('list.pt',d)`,
+			`d={'q':q}; d['q'],n='x',1; return pages.show('list.pt',d)`,
+			`d={'q':q}; k='q'; d[k]='x'; return pages.show('list.pt',d)`,
+			`d={'q':q}; del d['q']; return pages.show('list.pt',d)`,
+			`d={'q':q}; d=dict(d,q='x'); return pages.show('list.pt',d)`,
+			`d={'q':q}; return pages.show('list.pt',dict(d,q='x'))`,
+			`u={'q':q}; u['q']='x'; return pages.show('user.pt',user=u)`,
+			`u={'q':q}; u.update(q='x'); return pages.show('user.pt',user=u)`,
+			`v=pages.Bag(); v.set('q',q); v.set('q','x'); return pages.show('list.pt',v)`,
+			`v=pages.open('list.pt').put('q',q); v.put('q','x'); return v.html()`,
+			`v=pages.open('list.pt').put('q',q); w=v; w.put('q','x'); return v.html()`,
+			`v=pages.open('list.pt'); v.put('q',q); v.put(q='x'); return v`,
+			`d={'q':q}; setattr(d,'q','x'); return pages.show('list.pt',d)`,
+			`v=pages.open('list.pt').put('q',q); v.reset(); return v.html()`,
+		},
+	} {
+		for _, body := range bodies {
+			shown := false // with its page: an output of the route that is asked without one is no page call
+			for _, u := range pageProject(t, map[string]string{"v/list.pt": "<p>${q}</p>", "v/user.pt": "<p>${user.q}</p>", "app.py": before + body + "\n"}) {
+				shown = shown || shownText(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk)
+			}
+			if shown != asked {
+				t.Errorf("%s: asked %v, want %v", body, shown, asked)
+			}
+		}
+	}
+}
+
+// TestHeldNextToAsked: a value that was set earlier has a record of its own next to the one that the call hands over.
+func TestHeldNextToAsked(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
+		"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    v.put('n', b)\n    return v.show('list', q=a)\n"})
+	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+		t.Errorf("%d records: %+v", len(uses), uses)
 	}
 }

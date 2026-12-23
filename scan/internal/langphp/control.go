@@ -191,16 +191,6 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		// die(...)/exit(...) parse as calls; as a statement they never fall
 		// through, exactly like the exit_statement form.
 		return f.terminatingCall(n)
-	case "unset_statement":
-		f.evalChildren(n)
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if left := n.NamedChild(i); left.Kind() == "subscript_expression" {
-				if array, index := phpSubscriptParts(left); array != nil {
-					key, _ := phpStringLiteral(f.module, index)
-					f.setElement(array, left, key, phpValue{})
-				}
-			}
-		}
 	case "echo_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			v := f.eval(n.NamedChild(i))

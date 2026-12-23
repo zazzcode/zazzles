@@ -92,10 +92,21 @@ As a control, the third form *without* an earlier value was judged in all three 
 
 ## What the code does now
 
-`parse.PageSets.Before` marks each value from an earlier call as unsettled, and the reader adds the gap `page_value_unresolved` to a record that has one. `analysis.NothingToAsk` keeps such a record from the model: no answer could change its
-status, so a request would cost money for nothing. `PageSets.Elements` treats a write into a map as certain, because the language defines it, and `PageSets.Settle` takes that back when the last line for the key writes a fixed value or removes it. It does the same for a copy with a fixed element, and `SetAgain` for a chain that sets a name twice.
+`parse.PageSets.Before` marks each value from an earlier call as unsettled. For a map that the call hands over, `parse.PageMaps` reads what every mention of the variable does to it, in the order of the lines, and says which keys are certain
+to have the value that the analyzer followed. `Settle` marks all others. `ByCertainty` then makes two records of one call when it has both kinds, so that one uncertain value does not hold back a certain one.
 
-The rule is number 14 of the [contract](../../specifications/scan/page-calls.md), and it is the same for each language. The work goes on in [issue 593](https://github.com/zazzcode/zazzles/issues/593).
+A record with an unsettled value has the gap `page_value_unresolved`, and `analysis.NothingToAsk` keeps it from the model: no answer could change its status, so a request would cost money for nothing.
+
+The reader of a language supplies a `MapCode`, which says what a mention means in its syntax: a read, a write of one fixed key, or anything else. The rule is number 14 of the [contract](../../specifications/scan/page-calls.md).
+
+### What the rule holds although it is weak
+
+- A map that is handed to another function first, because that function can change it. This is the price of the rule, and the reason why an unknown form is not reported wrongly.
+- `data = { ...data, title }`: the value arrives, but the analyzer no longer knows under which name.
+- `{ ...req.query, n: 'all' }` with a template that uses `n`: which of the names the request has is not known.
+
+An application whose render calls all look like this gives Review findings and no Confirmed ones. The remaining forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544), the values of earlier calls in
+[issue 593](https://github.com/zazzcode/zazzles/issues/593).
 
 ## Cost
 
@@ -105,6 +116,7 @@ The rule is number 14 of the [contract](../../specifications/scan/page-calls.md)
 | The small programs for this page, review 6 and the control | 49 |
 | The second open set on the build after the split | 24 |
 | Safe programs with a replaced value that the first version of the split still asked about | 6 |
+| The 127 programs with maps, two runs for Python and PHP | 145 |
 
 Three runs of the final wording gave the same status for 248 records. Repeating a run therefore told us that a design is stable, and nothing about its accuracy. New programs told us more than more runs.
 

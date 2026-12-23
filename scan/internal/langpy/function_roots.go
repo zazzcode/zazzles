@@ -372,7 +372,7 @@ func inSpan(in, at analysis.Span) bool {
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
 func dangerousCall(u analysis.CandidateUse) string {
-	return fmt.Sprintf("%s@%s:%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte)
+	return parse.OperationKey(u)
 }
 
 // functionsIn returns these functions in the order of the files.

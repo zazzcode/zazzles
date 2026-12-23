@@ -79,6 +79,7 @@ type phpSet struct {
 	pageSets   parse.PageSets[phpValue]
 	called     map[string]*phpCalledNames // by file
 	given      parse.ScopeValues          // what made the objects of page calls
+	pageMaps   parse.PageMaps             // what the code does to the arrays that pages get
 	pageSetups map[bool]*pageSetup
 	// objects numbers created objects.
 	objects int

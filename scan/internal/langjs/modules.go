@@ -106,6 +106,7 @@ type moduleSet struct {
 	pages        *parse.PageTemplates
 	pageSets     parse.PageSets[value]
 	given        parse.ScopeValues          // what made the objects of page calls
+	pageMaps     parse.PageMaps             // what the code does to the maps that pages get
 	handlerNames map[string]map[string]bool // what each function gets, for page calls
 	pageSetups   map[pageScope]pageSetup
 	helpersOf    map[pageScope]map[string][]helperDefinition

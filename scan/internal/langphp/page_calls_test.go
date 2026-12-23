@@ -352,7 +352,6 @@ func TestValueSetEarlier(t *testing.T) {
 		"$v->put('other', $a); $v->show('list.tpl', ['q' => $a]);":                    false,
 		"$v->put('q', $a); $v->show('list.tpl');":                                     true,
 		"$v->put('q', $a); $v->put(['q' => 'all', 'n' => $b]); $v->show('list.tpl');": true,
-		"$v->put('n', $b); $v->show('list.tpl', ['q' => $a]);":                        true,
 		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                       false,
 		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":      false,
 		"$p = Made\\view('list'); $p->put('q', $a); $p->put('q', 'all'); return $p;":  true,
@@ -362,7 +361,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"$d = []; $d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":           true,
 		"$d = ['q' => $a]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                true,
 		"$d = ['q' => $a]; unset($d['q']); $v->show('list.tpl', $d);":                 true,
-		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                             false,
+		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                             true,
 		"return Made\\view('list')->put('q', $a)->put('q', 'all');":                   true,
 		"return Made\\view('list')->put('q', $a)->put(['q' => 'all']);":               true,
 		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                   false,
@@ -381,5 +380,77 @@ func TestValueSetEarlier(t *testing.T) {
 		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
 			t.Errorf("%s: gap %v, want %v", body, got, want)
 		}
+	}
+}
+
+// TestCertainValues: the forms in which the value that the page gets is certain, and forms in which another line can
+// have replaced it. The model is asked about the first ones only. The second list can never be complete: a form
+// that the rule does not know has to stay in Review too.
+func TestCertainValues(t *testing.T) {
+	const functions = "<?php function build($q) { return ['q' => $q]; }\nfunction late($q) { $d = ['q' => $q]; $d['q'] = 'x'; return $d; }\n"
+	for asked, bodies := range map[bool][]string{
+		true: {
+			`$d=['q'=>$q]; function put(&$d) { $d['n']='x'; } echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; function other() { $d=['q'=>'x']; $d['q']='y'; } echo Made\show('list.tpl',$d);`,
+			`echo Made\show('list.tpl',build($q));`,
+			`$d=['q'=>$q]; echo Made\show('list.tpl',$d);`,
+			`$d=[]; $d['q']=$q; echo Made\show('list.tpl',$d);`,
+			`$d['q']=$q; $d['title']='x'; echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; echo Made\show('list.tpl',array_merge($d,['title'=>'x']));`,
+			`$d=['q'=>$q]; $d['title']=count($d); echo Made\show('list.tpl',[...$d,'n'=>1]);`,
+			`echo Made\show('list.tpl',compact('q'));`,
+			`$d['q']='<b>'; $d['q'].=$q; echo Made\show('list.tpl',$d);`,
+			`$t=trim($q); track($t); echo Made\show('list.tpl',['q'=>$t]);`,
+			`$rows=[]; $rows[]=$q; echo Made\show('list.tpl',['q'=>$rows]);`,
+			`$u=['q'=>$q]; echo Made\show('user.tpl',['user'=>$u]);`,
+			`$v=Made\view('list.tpl'); $v->with('q',$q); echo $v;`,
+			`$v=Made\view('list.tpl')->with('q',$q)->with('n',1); echo $v;`,
+		},
+		false: {
+			`$t=$q; function reset_() { global $t; $t='x'; } array_map('reset_', [1]); echo Made\show('list.tpl',['q'=>$t]);`,
+			`$d=['q'=>$q]; function reset_() { global $d; $d['q']='x'; } array_map('reset_', [1]); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; function reset_() { global $d; $d=['q'=>'x']; } array_map('reset_', [1]); echo Made\show('list.tpl',$d);`,
+			`$v=Made\view('list.tpl'); $v->with('q',$q); $v->with('q','x'); echo $v;`,
+			`$v=Made\view('list.tpl'); $a=fn() => $v->with('q','x'); $v->with('q',$q); $a(); echo $v;`,
+			`echo Made\show('list.tpl',late($q));`,
+			`$d=['q'=>$q]; $e=&$d; $e['q']='x'; echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; clean($d); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; unset($d['q']); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; $k='q'; $d[$k]='x'; echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; [$d['q']]=['x']; echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; foreach($d as &$x){$x='x';} echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; $f=function() use (&$d){$d['q']='x';}; $f(); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; array_walk($d,'clean'); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; echo Made\show('list.tpl',array_merge($d,['q'=>'x']));`,
+			`$d=['q'=>$q]; $d=array_merge($d,['q'=>'x']); echo Made\show('list.tpl',$d);`,
+			`$d=['q'=>$q]; array_pop($d); echo Made\show('list.tpl',$d);`,
+			`$u=['q'=>$q]; $u['q']='x'; echo Made\show('user.tpl',['user'=>$u]);`,
+			`$v=new Made\Bag(); $v->set('q',$q); $v->set('q','x'); echo Made\show('list.tpl',$v);`,
+			`$v=Made\view('list.tpl')->with('q',$q); $v->with('q','x'); echo $v;`,
+			`$v=Made\view('list.tpl')->with('q',$q); $w=$v; $w->with('q','x'); echo $v;`,
+			`$v=Made\view('list.tpl')->with('q',$q); $v->with(['q'=>'x']); echo $v;`,
+			`$v=Made\view('list.tpl')->with('q',$q); $v->q='x'; echo $v;`,
+			`$v=Made\view('list.tpl')->with('q',$q); $v->reset(); echo $v;`,
+		},
+	} {
+		for _, body := range bodies {
+			shown := false // with its page: an output that is asked without one is no page call
+			for _, u := range phpAnalyze(t, phpFixture(t, map[string]string{"composer.json": "{}", "v/list.tpl": "<p>{$q}</p>", "v/user.tpl": "<p>{$user.q}</p>", "lib.php": functions, "s.php": "<?php $q = $_GET['q']; " + body}), "").Uses {
+				shown = shown || slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }) && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk)
+			}
+			if shown != asked {
+				t.Errorf("%s: asked %v, want %v", body, shown, asked)
+			}
+		}
+	}
+}
+
+// TestHeldNextToAsked: a value that was set earlier has a record of its own next to the one that the call hands over.
+func TestHeldNextToAsked(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>",
+		"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); $v->put('n', $b); $v->show('list.tpl', ['q' => $a]); }\n"})
+	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+		t.Errorf("%d records: %+v", len(uses), uses)
 	}
 }

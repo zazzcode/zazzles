@@ -179,6 +179,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 95 | [Working tests before the first upgrade](agent/tests-before-remediation.md) | A card that puts working tests before any upgrade, and seeded standards for writing them, one general and one per language | 2026-12-23 | In progress |
 | 96 | [Prepare the project's text before a run](agent/prepare-project-text.md) | Step 0: a separate subagent removes or rewords text that would mislead a remediating agent, in any application | 2026-12-23 | In progress |
 | 99 | [Proof that an attack is stopped, and required follow-ups](agent/proof-and-follow-up.md) | What proves that a fix stopped an attack, what to do when it cannot be tested, and a report section for a weakness that an upgrade does not remove | 2026-12-23 | In progress |
+| 100 | [Find what an upgrade changed in the application](agent/check-upgrade-changes.md) | Steps that find removed features, new defaults and new limits after an upgrade, a start of the application as a developer does it, and saved logs of the first test runs | 2026-12-23 | In progress |
 
 <a id="5-repository-and-release"></a>
 

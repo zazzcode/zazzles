@@ -50,8 +50,11 @@
    changes and assertions. For signed dispatch, use the controller and collect any
    approvals it requires. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
-   Lead, worker and reviewer all follow step 2 of [behavior and delivery](behavior.md):
-   what proves that an attack is stopped, and what to do when it cannot be tested.
+   Lead, worker and reviewer all follow steps 2 and 4 of
+   [behavior and delivery](behavior.md): what proves that an attack is stopped, what
+   to do when it cannot be tested, new limits, and the start of the application.
+   For each upgrade, also
+   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
 5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove

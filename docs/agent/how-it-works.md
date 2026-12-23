@@ -205,6 +205,9 @@ replacement. Unknown publication dates and the age of the installed version
 are distinct facts. When a fix crosses a major version, the
 agent also examines and tries the higher one before it
 [chooses the version for the whole stack](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack).
+It then
+[compares the old and the new version](../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
+of the application and names every difference it found in the PR.
 
 Each proposed group requires verified prerequisites outside the group.
 A trial identity combines base, commit, version, resolver and runtime. A

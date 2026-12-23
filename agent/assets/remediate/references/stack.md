@@ -193,7 +193,8 @@ Never mark ready, enable auto-merge, merge or close a PR.
   size or depth advisory with its exception, reason and verification.
 - Check each proof against step 2 of [behavior and delivery](behavior.md). Do not
   ask for an attack test that is impossible or not allowed. Check that the PR
-  names each open [required follow-up](behavior.md#required-follow-up).
+  names each open [required follow-up](behavior.md#required-follow-up) and the
+  [differences between the versions](behavior.md#compare-the-old-and-the-new-version).
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 

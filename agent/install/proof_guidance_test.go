@@ -24,7 +24,7 @@ func TestInstallProofRules(t *testing.T) {
 				"a repair of the application's own code, or an unsafe setting:** this is not enough. it stays open",
 				"the [structural proof](sources.md#prove-the-result) stays valid for the code scan items that the source handoff names")
 			assertPhrases(t, "dependencies.md", readFixture(t, target, dir+"/references/dependencies.md"),
-				"lead, worker and reviewer all follow step 2 of [behavior and delivery](behavior.md)")
+				"lead, worker and reviewer all follow steps 2 and 4 of [behavior and delivery](behavior.md)")
 			assertPhrases(t, "stack.md", readFixture(t, target, dir+"/references/stack.md"),
 				"check each proof against step 2 of [behavior and delivery](behavior.md)",
 				"do not ask for an attack test that is impossible or not allowed",

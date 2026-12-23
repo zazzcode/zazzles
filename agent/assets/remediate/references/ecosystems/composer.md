@@ -26,8 +26,11 @@ artifact verification. Review the recipe lock separately for Symfony.
    `require vendor/package:VERSION` in place of `update vendor/package`. Add `--dev` for
    a package in `require-dev`: without it Composer moves the package to production.
    Review the complete lock diff. Never bypass platform requirements.
-3. Keep plugins and scripts disabled for inspection. Run `composer validate --strict`
-   with those safeguards. Reproduce both full and `--no-dev` installs in clean
+3. Keep plugins and scripts disabled for inspection. Run
+   `composer validate --strict --no-check-publish` with those safeguards, first on the
+   unchanged base. Leave `--no-check-publish` out only for a package that is published.
+   A warning that the base has too, such as a missing license, is no fault of the
+   change. A new message is. Reproduce both full and `--no-dev` installs in clean
    directories. Run `composer check-platform-reqs` on each actual runtime,
    adding `--no-dev` for production. Check installed versions, replacements,
    polyfills, extensions, origins and artifact digests. Re-audit both scopes and

@@ -87,7 +87,9 @@ that installs alone:
 2. Move every pinned package that they exclude in the same unit, also when it has no advisory, and
    record why. Name each package whose own exact pin excludes the target.
 3. Move only packages that block each other. Never upgrade everything at once.
-4. The evidence for a unit is a trial of exactly the command and package list that it commits.
+4. Where a group and `fix.target` name different versions, use the group's target: it was
+   checked against the advisories of the releases themselves.
+5. The evidence for a unit is a trial of exactly the command and package list that it commits.
 
 Composer and Python projects have no dependency records or digest decision set, so
 `remediation.json` is the plan source. A package with an `unknown` assessment, such as

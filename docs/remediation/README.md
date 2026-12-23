@@ -51,7 +51,7 @@ not part of it. Without that, the agent does both.
 | Phrase | Meaning |
 |---|---|
 | Cleared by version. Attack test: not done | The fixed version is in use, but [nobody tested the attack](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) |
-| Required follow-up | The upgrade is done, and [your team still has to change something](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) |
+| Required follow-up | A weakness is still there, and [your team has to change something](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) |
 | `needs_owner` | The agent needs [an answer from the owner](scan/checking-a-repair.md#end-with-one-of-three-results) |
 | `no_change` | The agent claims that [the code was already safe](scan/checking-a-repair.md#end-with-one-of-three-results), and a test shows it |
 
@@ -93,8 +93,9 @@ Each group follows the order in which things happen.
 | [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
 | [Move packages together only when they block each other](audit/choosing-an-upgrade.md#move-packages-together-only-when-they-block-each-other) | Only packages that do not allow each other's new version move in one step. |
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
-| [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
-| [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
+| [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | The parent is upgraded or removed first. A forced version is the exception and is named near the top. |
+| [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a warning. |
+| [Replace a package that has no safe version](audit/choosing-an-upgrade.md#replace-a-package-that-has-no-safe-version) | Your own code first if the used part is small, then another package. Otherwise it is listed as not fixed. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
 | [Start the application](audit/checking-an-upgrade.md#start-the-application) | After a framework upgrade, the agent starts the application as a developer does. |
 | [Accept proof by version for upgrades only](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) | When an attack cannot be tested, the loaded version is checked instead. |

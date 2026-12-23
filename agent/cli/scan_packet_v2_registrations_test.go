@@ -17,8 +17,8 @@ const registrationNoRowNote = "No line that names a function, such as middleware
 // registrationRowNotes are the sentences of a packet with a row, pinned word for word.
 var registrationRowNotes = []string{
 	"Registered functions, such as middleware, are facts about lines. An entry on a line means that the line names the function for it, not that the function runs for it, and a line can " +
-		"also remove a function. Which routes a function runs for is not established, with one exception: where a line's placement has the source reader and the reach " +
-		"these_entries, and its limits do not hold object_unresolved, its runs holds for exactly the entries of that line. An answer of a model gives no route, and no route is named as " +
+		"also remove a function. Which routes a function runs for is not established, with one exception: a line's placement holds for exactly the entries of " +
+		"that line when its source is reader, its reach is these_entries, its runs is not cannot_tell, and the line's limits do not hold object_unresolved. An answer of a model gives no route, and no route is named as " +
 		"affected. No line says that a function protects something, and an entry without a line proves nothing.",
 	"To test a repair inside a registered function, find a request that runs the weak line, not only the function: read the conditions before that line in the code (the item's evidence " +
 		"names those that the scan recorded and can lack one), then the registration line and the framework's own code. Where the application can run, send the same request before and " +

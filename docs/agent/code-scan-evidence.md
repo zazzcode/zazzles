@@ -766,12 +766,12 @@ known for them. `shared_code_notes` says what the rows mean:
   remove a function. Which routes a function runs for is not established,
   and the packet names no route as affected. No line says that a function protects something, and an entry
   without a line proves nothing.
-- **A `placement` settles one case.** With the `source` `reader`, the
-  `reach` `these_entries` and no `object_unresolved` in the line's `limits`,
-  its `runs` holds for exactly the entries of that line. With another
-  `reach` it is not known for which entry of the line it holds: in
-  `app.get('/two', first, check, last)` the check runs before `last` and not
-  before `first`. An answer of a model gives no route.
+- **A `placement` settles one case.** It holds for exactly the entries of its
+  line when its `source` is `reader`, its `reach` is `these_entries`, its
+  `runs` is not `cannot_tell`, and the line's `limits` do not hold
+  `object_unresolved`. With another `reach` it is not known for which entry of
+  the line it holds: in `app.get('/two', first, check, last)` the check runs
+  before `last` and not before `first`. An answer of a model gives no route.
 - **Test a repair at the weak line.** Find a request that runs the weak line,
   not only the function: middleware often runs for nearly every request, and
   its weak line only behind a condition on the path, the method or a header.

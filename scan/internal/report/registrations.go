@@ -12,6 +12,7 @@ package report
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -181,9 +182,8 @@ func newRegistered(w *homeWords) *registered {
 		h.tied = append(h.tied, x.routes(analysis.ObjectTieEntries(row.ObjectTie, h.object, x.function))...)
 	}
 	for _, h := range x.groups {
-		h.own, h.tied = x.distinct(h.own), x.distinct(h.tied)
-		own := setOf(h.own)
-		h.tied = slices.DeleteFunc(h.tied, func(id string) bool { return own[id] })
+		h.own = x.distinct(h.own)
+		h.tied = x.further(x.distinct(h.tied), x.lineSet(h.own))
 	}
 	for _, routed := range []bool{true, false} {
 		for _, h := range x.groups {
@@ -235,8 +235,22 @@ func (x *registered) routes(ids []string) []string {
 	return out
 }
 
-// distinct sorts entries by label and keeps one of those that a reader sees as one
-// (analysis.EntryLine).
+// lineSet are the lines of entries, by which a reader tells them apart (analysis.EntryLine).
+func (x *registered) lineSet(ids []string) map[analysis.EntryLine]bool {
+	out := make(map[analysis.EntryLine]bool, len(ids))
+	for _, id := range ids {
+		out[analysis.EntryLineOf(x.entries[id])] = true
+	}
+	return out
+}
+
+// further are the entries of ids on none of the counted lines: a line can name one of the two
+// entries of a route, and the other one is no further route.
+func (x *registered) further(ids []string, counted map[analysis.EntryLine]bool) []string {
+	return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return counted[analysis.EntryLineOf(x.entries[id])] })
+}
+
+// distinct sorts entries by label and keeps one of those that a reader sees as one.
 func (x *registered) distinct(ids []string) []string {
 	out := slices.Clone(ids)
 	slices.SortFunc(out, func(a, b string) int {
@@ -486,9 +500,9 @@ func (x *registered) facts(def int, atEntry bool) factLine {
 	if own = x.distinct(own); len(own) > 0 {
 		add(fact("Recorded for " + x.counted(own)))
 	}
-	counted := setOf(own)
+	counted := x.lineSet(own)
 	for _, h := range groups {
-		tied := slices.DeleteFunc(slices.Clone(h.tied), func(id string) bool { return counted[id] })
+		tied := x.further(h.tied, counted)
 		if len(tied) > 0 {
 			more := ""
 			if len(counted) > 0 {
@@ -496,9 +510,7 @@ func (x *registered) facts(def int, atEntry bool) factLine {
 			}
 			add(fact(more+x.counted(tied)+isAre(len(tied), " is", " are")+" recorded on {}", x.objectName(h.object)))
 		}
-		for _, id := range tied {
-			counted[id] = true
-		}
+		maps.Copy(counted, x.lineSet(tied))
 	}
 	words, settled := x.said(len(counted) == len(own), groups...)
 	switch {

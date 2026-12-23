@@ -811,7 +811,7 @@ never an item. Selectors and index lines are queries and may overlap. There are 
 | Kind | What it is | `id` |
 | --- | --- | --- |
 | `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Use proven members for impact. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
-| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for the card of a registered function. Counted by its roster | The `card:v1:` ID |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with a problem inside a registered function, by the rule of [07](07-middleware-report.md#4-decisions). Counted by its roster | The `card:v1:` ID |
 | `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
 
 A route item with no record left is not written. A registration row without a flaw is a fact, not an item. The comparison of routes is [step 11](11-route-checks.md).

@@ -90,4 +90,5 @@ Links marked ↗ open third-party sites.
 - [Zazzles documentation](../README.md) covers the full solution.
 - [Automation examples](../automation.md) show how to run Audit and Code Scan on pull requests, on a schedule or with cron.
 - [From audit to fixed dependencies](../dependency-remediation-flow.md#the-three-rule-layers) explains how Audit, the coding agent and the remediation workflow divide the work.
+- [Fix packages and runtimes](../remediation/audit/README.md) has the rules that the remediation agent follows when it applies Audit's suggestions.
 - [Remediation Framework qualification and recovery](../agent/how-it-works.md) covers the checks required for a remediation trial. For read-only use of an Audit bundle, start with the [Audit agent guide](agents/README.md).

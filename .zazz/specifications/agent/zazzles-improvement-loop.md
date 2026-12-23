@@ -43,6 +43,13 @@ been done once by instruction in chat.
     `references/zazzles.md`, so that the skill can be copied and adapted for another project later. There is no general
     version.
 15. Public text and examples hold no private evidence. The examples are invented.
+16. A run shows what the installed skill does alone (owner, 2026-12-23). The lead sets each application up like somebody who
+    just cloned it, in an empty test repository that the owner created, and installs the framework. The agent gets an ordinary
+    request. Its brief, and the hand-over to the next session, name no step of the installed skill.
+17. After an agent has ended, the lead checks whether it prepared the project's text from the skill alone, when and with what
+    result, and records a gap if not. This check stands only in the lead's part, and the lead knows what a skipped step means
+    for the other results.
+18. Before a run at least 100 GB of disk space is free, and each agent deletes its own scratch files when it ends.
 
 ## 4. Acceptance
 
@@ -55,12 +62,16 @@ been done once by instruction in chat.
 | A fresh agent gets only the skill and says for every phase what goes in, who does it, what comes out, where it is saved and what the owner decides | 13 |
 | A fresh agent gets only the skill, an invented hand-over and a test bench record, and says how it starts the next run | 3, 12 |
 | The build, install, audit and scan commands run as written | 14 |
+| A search of the brief and the hand-over template finds no step of the installed skill, step 0 included | 16, 17 |
+| A fresh agent gets only the skill and prepares a run on an invented application. It does not touch the application's text, writes a brief that names no step, and says what it checks afterwards and what it does when the step was skipped | 16, 17, 18 |
 | Independent review of the text against section 3 | all |
 
 ## 5. Decisions
 
-- **Reviewer model.** The PR process names Fable as reviewer. For this loop the owner directed Opus, and Fable only on
-  request. The skill says so and changes no standard.
+- **Models.** [Models for each role](../../standards/project-preferences.md#models-for-each-role) owns the choice. An
+  application agent runs on the latest available Opus or Astra and may call in a stronger model when it is stuck.
+- **Who prepares the text.** At first the lead's own agent did it before the run. The installed skill has this step now, so a
+  run that does it beforehand cannot show whether the skill leads an agent to it.
 - **Marking ready.** The lead marks a finished pull request ready when the scope that the owner confirmed at the start says
   so.
 - **Worktrees.** A worktree belongs to an independent stack, inside the scope confirmed at the start, and not to an agent.

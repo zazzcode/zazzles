@@ -19,7 +19,7 @@ What the phases need to know about this repository, in one place. The linked doc
 | Saved evidence cannot be read, selected or compared | The `remediate` tool |
 | The agent had the facts and did the wrong thing, or had no rule | The installed skill |
 | A rule about how the target's code or tests are written | The standards installed in the target. They are not zazzles' own `.zazz/standards/` |
-| Text in the target misled the agent | Step 0, not a rule that argues with the text |
+| Text in the target misled the agent | The installed skill's step that prepares the text, not a rule that argues with the text |
 | Work that the agent cannot do, such as replacing a production key | A "Required follow-up" for the development team in the remediation report, also handed to the agent that repairs the code |
 
 ## Sample applications
@@ -29,8 +29,18 @@ expected Code Scan findings, and the [sample reports](../../../../docs/samples/R
 covers. Both hold answers: they are for you and the evaluator, never for the agents of a run. A good set has npm, pnpm,
 Yarn, Python and PHP, a server framework of each language, and one larger application.
 
-Work on a copy: a clone outside every zazzles worktree, pushed only to a test repository that the owner named, such as
-`<application>-test`.
+Work on a copy: a clone outside every zazzles worktree, pushed only to a test repository that the owner created empty, such
+as `<application>-test`. Fill it like this, for a first and for a next run. The copy then has the history up to the start
+commit, and no tags, other branches or later commits, which can hold fixes or an earlier run. `$BRANCH` is the name
+of the original's default branch, because its CI may run for that name only:
+
+```bash
+git init -b "$BRANCH" "$APP"
+git -C "$APP" fetch --no-tags <original source> <full start commit>
+git -C "$APP" checkout -B "$BRANCH" FETCH_HEAD
+git -C "$APP" remote add origin <test repository>
+git -C "$APP" push -u origin "$BRANCH"
+```
 
 ## Build, install, audit, scan
 
@@ -62,10 +72,9 @@ the owner's word. More: [install](../../../../docs/agent/installing.md),
 
 ## Agents and models
 
-Lead, builders whose work needs judgment, evaluators and reviewers: Opus. Fully specified routine work: Sonnet. Fable only
-when the owner asks for it in the current work. This is the owner's direction for this loop (2026-12-23). It applies here in
-place of the reviewer model that the [PR process](../../../../.zazz/standards/pr-process.md#review-passes-run-in-series)
-names; every other rule there stays.
+[Models for each role](../../../../.zazz/standards/project-preferences.md#models-for-each-role) owns the choice for the lead,
+builders, evaluators and reviewers. An application agent runs on the latest available Opus or Astra. When it is stuck, it may
+call in the model that the table has for the most difficult work, if the scope that the owner confirmed includes it.
 
 ## Branches, pull requests and checks
 
@@ -97,7 +106,8 @@ place of `origin/stage`.
 | [`remediate` skill](../../../../agent/assets/remediate/SKILL.md) | How an application is remediated |
 
 Code Scan work in a run follows the guide's evidence rules. You apply them; the application agents do not get the guide,
-which is not for a clean remediation context. Two things differ, because all applications of a run must meet the same
-zazzles: they may run side by side, and a tool gap is recorded and its affected work held, not corrected during the run.
+which is not for a clean remediation context. Three things differ. All applications of a run must meet the same zazzles, so
+they may run side by side, and a tool gap is recorded and its affected work held, not corrected during the run. And the
+application's agent prepares the text and takes the baseline as the installed skill leads it; you do neither.
 When the owner asks for the pilot instead, the guide governs all of it; use phases 3 to 8 for the gaps that the owner wants
 to discuss.

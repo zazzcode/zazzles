@@ -74,7 +74,7 @@ the owner's word. More: [install](../../../../docs/agent/installing.md),
 
 [Models for each role](../../../../.zazz/standards/project-preferences.md#models-for-each-role) owns the choice for the lead,
 builders, evaluators and reviewers. An application agent runs on the latest available Opus or Astra. When it is stuck, it may
-call in the model that the table has for the most difficult work.
+call in the model that the table has for the most difficult work, if the scope that the owner confirmed includes it.
 
 ## Branches, pull requests and checks
 

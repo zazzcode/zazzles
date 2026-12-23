@@ -33,8 +33,8 @@ Stop and wait at these points. Everything between them goes on without asking.
 **Confirm the scope once**, in one short message with one question: is this right? Take what the owner has already said as
 settled and propose a value for the rest. Leave out what the entry phase does not need. Record the answer in `status.md`.
 
-- Always: the phases; the model of each role; whether finished pull requests are marked ready or left as drafts; that you
-  create one worktree for each independent stack when it is needed.
+- Always: the phases; the model of each role; whether finished pull requests of zazzles are marked ready or left as
+  drafts; that you create one worktree for each independent stack when it is needed.
 - For a run: the applications; one clean worktree at the recorded commit; whether it starts from Audit, Code Scan or both;
   the test repositories, which the owner creates empty and where agents may push; paid model calls.
 - For a discussion: the topics in the order you propose.
@@ -133,17 +133,18 @@ Copy the folder to another worktree of the repository before this one is removed
 
 ### 2. Run
 
-Start one agent per application with an ordinary request, such as "Remediate the Audit findings of this project", and
-the limits of the [run brief](references/run.md#run-brief). No text for this agent, or for one that it starts, names a
-step of the installed skill. The agent finds the skill, runs the tools itself, as a team would, and records [every
+Start one agent per application with an ordinary request, such as "Remediate the Audit findings of this project", and the
+limits of the [run brief](references/run.md#run-brief). No text for this agent, or for one that it starts, names a step of
+the installed skill. The agent finds the skill, runs the tools itself, as a team would, and records [every
 gap](references/run.md#gap-entry) when it happens. It runs on the [model for an application
-agent](references/zazzles.md#agents-and-models). It does not repair zazzles. You freeze and reconcile its first Code
-Scan report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). An independent agent
-reviews the application's pull requests. Check the results against the evidence, not against the agent's report. After
-a Code Scan run a separate evaluator looks for [missed and false findings](references/run.md#code-scan-gaps).
+agent](references/zazzles.md#agents-and-models). It does not repair zazzles. You freeze and reconcile its first Code Scan
+report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). Check the results against the
+evidence, not against the agent's report. After a Code Scan run a separate evaluator looks for [missed and false
+findings](references/run.md#code-scan-gaps).
 
 When an agent has ended, do the [skill check](references/run.md#skill-check): what did it do from the skill alone? Do not
-remind an agent of a step while it works.
+remind an agent of a step while it works. Then an independent agent [reviews the application's pull
+requests](references/run.md#run-brief).
 
 ### 3. Combine
 

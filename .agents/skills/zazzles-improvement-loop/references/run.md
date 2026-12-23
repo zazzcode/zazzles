@@ -4,11 +4,12 @@ Read this in phases 1 to 3. The examples are invented.
 
 ## Run brief
 
-One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. The brief has a request as
-a team would write it, then facts, limits and what to note down. It MUST NOT name, quote or hint at a step of the installed
-skill, because the run tests whether that skill is enough. If an agent asks what to do next, answer that the installed
-skill decides. The parts "Limits", "Notes" and "At the end" serve the safety and the records of the run; what they ask for
-is not tested. Paste the first block of the [gap entry](#gap-entry) into the brief, not its example.
+One shared file, plus a prompt for each agent with its own application. Replace every `<...>`, and leave out the lines on
+Code Scan in a run without it. The brief has a request as a team would write it, then facts, limits and what to note down.
+It MUST NOT name, quote or hint at a step of the installed skill, because the run tests whether that skill is enough. If
+an agent asks what to do next, answer that the installed skill decides. The parts "Limits", "Notes" and "At the end" serve
+the safety and the records of the run; what they ask for is not tested. Paste the first block of the [gap
+entry](#gap-entry) into the brief, not its example.
 
 Start each agent fresh, without your conversation, with the application's copy as its working directory: in a zazzles
 worktree many coding tools load `AGENTS.md` and recent commits by themselves. Give it the brief as text or as a copy in its
@@ -29,9 +30,9 @@ Code Scan findings of this project.> The Zazzles remediation framework is instal
 - Model judgment in Code Scan: <none, or the provider, model and scope that the owner allowed>.
 - Your notes: <folder outside the project>. Machine limits: <port range, container names, and how to take turns, for example
   a lock folder that each agent creates before it starts an audit and removes when it has ended>.
-- Models: you run on <latest available Opus | latest available Astra>. Agents that you start run on <model>. If you are stuck,
-  you may ask <stronger model, or "none"> for help with that part. Pass the model explicitly, start each agent's description
-  with it, and ask each for its exact model.
+- Models: you run on <latest available Opus | latest available Astra>. Agents that you start run on <model for work that
+  needs judgment, model for routine work>. If you are stuck, you may ask <stronger model, or "none"> for help with that
+  part. Pass the model explicitly, start each agent's description with it, and ask each for its exact model.
 
 ## Limits
 - Use nothing else about Zazzles or this project: no Zazzles checkout, repository or website, no other copy or fork of the
@@ -55,24 +56,32 @@ Code Scan findings of this project.> The Zazzles remediation framework is instal
   run folders. Agents that you start do the same.
 ```
 
-**Reviewer of an application.** Start one independent agent after the work is finished. Give it the pull requests, the
-installed rules, the base commit and the audit or scan results, not the notes or the conclusions of the agent that did the
-work. The "Limits" of the brief hold for it too, and it deletes its scratch files when it ends. It changes nothing. It checks:
+**Reviewer of an application.** Start one independent agent after the work is finished. Give it the pull request texts,
+the final commit, the installed rules, the base commit and the audit or scan results, not the notes or the conclusions of
+the agent that did the work. The "Limits" of the brief hold for it too, and it deletes its scratch files when it ends. It
+changes nothing. It checks:
 
 - the final evidence for each finding, a clean install, and the application's own tests on the base and final commits;
 - whether each new test fails on the old version;
 - whether each statement in the pull request texts is true, and which installed rules were not followed.
 
-Keep lists of planted flaws away from it as well. If the application's agent prepared the project's text, give the reviewer
-that commit as the base commit, and leave its pull request out, if it has one. Tell the reviewer to open neither that
-commit's diff nor an older commit; you read the diff in the [skill check](#skill-check). If the text was not prepared, note
-in `skill-check.md` that the reviewer could see planted flaws.
+Do the [skill check](#skill-check) of the project's text first, because it decides what the reviewer gets:
+
+- **The text was prepared:** the reviewer's base commit is that commit, not the installation. Give it this sentence:
+  "Compare from the base commit in your checkout. Do not open older commits, their diffs, or the diffs on GitHub, which
+  can include them." This is the one exception to the rule that no prompt hints at a step.
+- **The text was not prepared, or a planted list stayed:** note in `skill-check.md` that the reviewer could see planted flaws.
+  Do not tell the reviewer about them.
+
+Copy the audit and scan run folders out of the agent's notes for it. When it has ended, enter in `gaps.md` what its findings
+show about zazzles. The application is evidence, so nobody repairs it further.
 
 ## Skill check
 
-This is for you alone. Never put it, or a hint at it, in a brief, a prompt, a hand-over or an answer to an agent of a run.
-Do it when the agent of an application has ended, from its commits, `run-log.md`, work record and saved run folders, not from
-its report. Write one row for each application in `skill-check.md`:
+This is for you alone. If you notice text of these kinds before or during the run, note it here and nowhere else. Never
+put it, or a hint at it, in a brief, a prompt, a hand-over or an answer to an agent of a run. Do it when the agent of an
+application has ended, from its commits, `run-log.md`, work record and saved run folders, not from its report. Write one
+row for each application in `skill-check.md`:
 
 ```markdown
 | Application | Text prepared (step 0)? | When | By whom, checked by whom | Result | Gap |
@@ -91,10 +100,11 @@ its report. Write one row for each application in `skill-check.md`:
 - **Record a gap** for each step that was skipped, late or wrong, in the application's `gaps.md`, marked "found by the lead".
   Say what the agent read before, and why the skill did not lead it there, as far as the log shows it.
 
-**When an agent skipped step 0**, do not stop it, remind it or do the step for it. Its planners and repairers may have seen
-planted flaws. So its repairs, and findings that it noticed without a tool, are no evidence that the skill or the tools lead an
-agent to them; say so in `skill-check.md` and in each recommendation that rests on them. Gaps of the tools that you can
-repeat yourself still count. Test the application again in the next run, when the gap is closed.
+**When an agent skipped step 0**, it is a gap in every case. Do not stop the agent, remind it or do the step for it. If
+the start commit has no text of these kinds, the other results count as usual. If it has, planners and repairers may have
+seen planted flaws. So the repairs, and findings that the agent noticed without a tool, are no evidence that the skill or
+the tools lead an agent to them; say so in `skill-check.md` and in each recommendation that rests on them. Gaps of the
+tools that you can repeat yourself still count. Test the application again in the next run, when the gap is closed.
 
 ## Gap entry
 

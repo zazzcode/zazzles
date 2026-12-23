@@ -3,7 +3,7 @@
 This directory belongs to the target repository. Keep the proposed design,
 review decision and implementation links for each refactor here. Start with
 the [specification index](specs-index.md). The installer creates missing
-starter documents and preserves existing documents and local edits.
+starter documents and preserves documents with local edits.
 
 ## When to write a specification
 

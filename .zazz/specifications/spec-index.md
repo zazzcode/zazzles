@@ -166,6 +166,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
 | 101 | [Audit support dates](audit/28-support-dates.md) | Audit shows until when each installed and proposed version line gets security fixes, or that it is unknown | 2026-12-23 | In work (issue #499) |
 | 89 | [Audit reports say what is open](audit/26-report-open-findings.md) | Reports count the advisories without a plan, and tell a planned, an unaudited and a clean project apart | 2026-12-23 | In review |
+| 114 | [Help, tools that are not used, and the last line](audit/31-tool-lookup-help.md) | `audit --help` works, an installed tool that Audit does not use is explained, and the last line has no false zero | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 | 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
 
@@ -198,6 +199,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 108 | [Review-fix loop for pull requests](agent/pr-review-fix-loop.md) | One skill that takes a draft through review passes and fixes until it is ready for the owner, and pull request skills that work without questions | 2026-12-23 | In review |
 | 109 | [Choose a safe version and prove it is used](agent/choose-version.md) | Parents before forced versions, the cooldown period, the lockfile check, and corrections in the package manager cards | 2026-12-23 | In progress |
 | 110 | [Replace a package that has no safe version](agent/replace-library.md) | Own code for the used part first, then another package, otherwise not fixed | 2026-12-23 | In progress |
+| 113 | [Starter files on an update of the installation](agent/starter-file-updates.md) | The installer renews a starter file that nobody changed and names each file it keeps; the install guide keeps private files out of container images; the message of a full review log says what an unattended agent does | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

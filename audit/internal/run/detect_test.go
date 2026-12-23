@@ -84,7 +84,7 @@ func TestInstallHints(t *testing.T) {
 		{OSVScanner, "windows", "go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v" + TestedOSVScanner},
 	} {
 		hint := InstallHint(tc.tool, tc.goos)
-		if !strings.Contains(hint, tc.want) || !strings.HasSuffix(hint, installGuide) || strings.Contains(hint, "|") {
+		if !strings.Contains(hint, tc.want) || !strings.HasSuffix(hint, installGuide) || !strings.HasPrefix(installGuide, "https://") || strings.Contains(hint, "|") {
 			t.Errorf("%s/%s: %s", tc.tool, tc.goos, hint)
 		}
 	}

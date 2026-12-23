@@ -46,6 +46,10 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&advisory, "advisory", "", "with --format evidence or html, print the tracking of one advisory ID or alias")
 	fs.StringVar(&library, "library", "", "with --format evidence or html, print the tracking of one library, NAME[@ECOSYSTEM]")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		if errors.Is(err, flag.ErrHelp) && helpFlag(args[0]) {
+			fmt.Fprintln(stderr, compareUsage)
+			return exitOK
+		}
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
 	}
 	if err := validateCompareFlags(fs, before, after, parent, format, row, advisory, library); err != nil {

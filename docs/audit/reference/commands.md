@@ -10,6 +10,7 @@ the original evidence must stay unchanged.
 
 | Task | Command pattern | Effect |
 |---|---|---|
+| Get help | `audit --help`, `audit run --help` | Lists the commands, or the options of one command. |
 | [Check tools](../install-tools.md) | `audit tools` | Checks available executables, versions and flags. Project pins can change the effective version. |
 | [Audit a project](../guides/running.md) | `audit run --target DIR --out NEW` | Discovers projects, runs detection and writes a bundle. |
 | [Import tool files](../guides/saved-audits.md#import-tool-output) | `audit ingest --target DIR --out NEW` plus input flags | Associates supplied detector JSON with matching inputs. |

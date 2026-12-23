@@ -48,7 +48,7 @@ Decision set: none.
 
 ## Left open
 
-Nothing is left open.
+The plan covers all 3 affected copies that Audit could count. The count is incomplete: some copies could not be checked (`unresolved_dependency`). Nothing has been changed yet. Run Audit again after the work to confirm.
 
 ## Not shown
 

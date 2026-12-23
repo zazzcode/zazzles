@@ -409,7 +409,7 @@
           "type": "boolean"
         },
         "commands": {
-          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm and pnpm commands are confirmed per major version; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
+          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm commands are confirmed per major version, and no pnpm command is confirmed; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
           "type": "array",
           "items": {
             "type": "string"
@@ -450,11 +450,16 @@
           }
         },
         "edits": {
-          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes.",
+          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes. Those of another copy come first.",
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "edits_more": {
+          "description": "Declarations cut from the end of edits: more than 20, or so that the record fits 4,096 bytes. Those of the row's own copy are among the other dependency records of the project with the same name and installed version, except a declaration under another name (an alias). A declaration of another package is not found that way either; it is cut only when those of other copies alone do not fit. Omitted when 0.",
+          "type": "integer",
+          "minimum": 0
         },
         "recommendation": {
           "description": "ID of the recommendation in remediation.json the action came from.",

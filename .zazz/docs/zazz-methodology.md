@@ -216,6 +216,7 @@ The shared skills under [`.agents/skills/`](../../.agents/skills/) implement the
 | Standard creation | `standard-builder` |
 | Standards conformance | `conformance` |
 | Documentation checks | `doc-check` |
+| Improving zazzles from runs on sample applications | `zazzles-improvement-loop` |
 
 Companion utility skills such as `gh-issue`, `handoff`, `zazz-board`, `jira`, `psql`, and `sqlcmd` provide repo-specific or tool-specific support when a project uses those systems.
 

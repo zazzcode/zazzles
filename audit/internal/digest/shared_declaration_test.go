@@ -111,18 +111,15 @@ func TestSharedDeclarationCommands(t *testing.T) {
 		{"plan action, Yarn 1", sharedPlanFixture, yarn(1), sharedWeb, sharedAPI, []string{
 			"yarn --cwd packages/web add --ignore-scripts --exact 'zz-shared@1.0.3'",
 			"yarn --cwd packages/api add --ignore-scripts --dev --exact 'zz-shared@1.0.3'"}, ""},
-		{"plan action, pnpm", sharedPlanFixture, pnpm, sharedWeb, sharedAPI, []string{
-			"pnpm add --filter ./packages/web zz-shared@1.0.3",
-			"pnpm add -D --filter ./packages/api zz-shared@1.0.3"}, ""},
+		// pnpm has no confirmed template, so the row has no command and still names both manifests.
+		{"plan action, pnpm", sharedPlanFixture, pnpm, sharedWeb, sharedAPI, nil, commandUnverified},
 		// npm has no confirmed member template, so no command at all rather than one that edits
 		// only some of the declarations.
 		{"plan action, npm", sharedPlanFixture, plain, sharedWeb, sharedAPI, nil, commandUnverified},
 		{"manifest-edit step, Yarn 4", sharedStepFixture, yarn(4), sharedAPI, sharedWeb, []string{
 			"yarn --cwd packages/api add --mode=update-lockfile -D -E 'zz-shared@1.0.3'",
 			"yarn --cwd packages/web add --mode=update-lockfile -E 'zz-shared@1.0.3'"}, ""},
-		{"manifest-edit step, pnpm", sharedStepFixture, pnpm, sharedAPI, sharedWeb, []string{
-			"pnpm add -D --filter ./packages/api zz-shared@1.0.3",
-			"pnpm add --filter ./packages/web zz-shared@1.0.3"}, ""},
+		{"manifest-edit step, pnpm", sharedStepFixture, pnpm, sharedAPI, sharedWeb, nil, commandUnverified},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			in := tc.input(tc.fixture(t))
@@ -469,6 +466,148 @@ func TestOwnActionEditsMerge(t *testing.T) {
 		b.stepOwnAction(stepped, tc.step)
 		if stepped.own.target != tc.target || !slices.Equal(stepped.own.allEdits(), tc.edits) {
 			t.Errorf("step %s: target %s edits %v, want %s %v", tc.step.Target, stepped.own.target, stepped.own.allEdits(), tc.target, tc.edits)
+		}
+	}
+}
+
+// pnpmMembersFixture is a pnpm workspace in which one member pins zz-a at 1.0.0 and the other
+// members declare ^1.0.0, a range that admits the target 1.0.1. The plan edits only the pin.
+func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
+	return pnpmMembersIn(t, ecosystem, members, "packages/member-number-")
+}
+
+// pnpmMembersIn is pnpmMembersFixture with the member folders under a prefix of any length.
+func pnpmMembersIn(t *testing.T, ecosystem string, members int, prefix string) Input {
+	f := newFixture(t)
+	f.project.Ecosystem, f.copies.Ecosystem, f.cand.Ecosystem = ecosystem, ecosystem, ecosystem
+	f.project.Tool = model.Tool{Name: ecosystem, Version: "12.23.0"}
+	location := loc("zz-a")
+	f.project.Workspaces = []string{"."}
+	c := f.affected(location, "zz-a", "1.0.0", "prod", "high")
+	for i := range members {
+		dir := fmt.Sprintf("%s%04d", prefix, i)
+		declared := "^1.0.0"
+		if i == 0 {
+			declared = "1.0.0"
+		}
+		f.project.Workspaces = append(f.project.Workspaces, dir)
+		f.declareIn(dir+"/package.json", "zz-a", declared, "prod", "1.0.0", location)
+		e := f.declared[dir+"/package.json|zz-a|prod"]
+		c = &f.copies.Copies[len(f.copies.Copies)-1]
+		c.Paths = append(c.Paths, facts.Route{Manifest: e.Manifest, Name: e.Name, Range: e.Range, Kind: e.Kind, Scope: "prod", Locations: []string{location}})
+		c.Members = append(c.Members, facts.MemberReach{Dir: dir, Scope: "prod"})
+	}
+	pin := f.declared[prefix+"0000/package.json|zz-a|prod"]
+	f.recs = append(f.recs, facts.Recommendation{ID: "rec-pin", Controller: pin, Status: "candidate-found", Coverage: "complete", Eligibility: "eligible"})
+	f.action("direct-upgrade", "zz-a", location, "1.0.0", "1.0.1", "patch", "rec-pin")
+	f.plan.Actions[len(f.plan.Actions)-1].ManifestEdits = []facts.Edge{pin}
+	f.plan.Actions[len(f.plan.Actions)-1].Selectors = []facts.Edge{pin}
+	f.cover(location)
+	in := f.input()
+	in.Findings.Ecosystems = []string{ecosystem}
+	in.Findings.Remediation.Projects[0].Ecosystem = ecosystem
+	return in
+}
+
+// pnpm keeps the locked copy of a manifest that is not edited, also when its range admits the
+// target. So in a pnpm project the row lists every other manifest that declares the copy, and in
+// an npm project only those the plan edits. The list is cut at 20 and the rest counted, so a
+// workspace of a hundred members still gets its digest. With long folder names fewer than 20 fit
+// the record, and the list is cut further.
+func TestPNPMRowEditsEveryDeclaringManifest(t *testing.T) {
+	const owner = "dep:packages/member-number-0000/package.json:zz-a"
+	edits := func(ecosystem string, members int) (*Action, Result) {
+		res := built(t, pnpmMembersFixture(t, ecosystem, members))
+		rec := byID(res.Records)[owner]
+		if rec.Action == nil || rec.Action.Target != "1.0.1" {
+			t.Fatalf("%s, %d members: no bump on the pinning member: %+v", ecosystem, members, rec.Action)
+		}
+		return rec.Action, res
+	}
+	if a, _ := edits("pnpm", 3); !slices.Equal(a.Edits, []string{"dep:packages/member-number-0001/package.json:zz-a", "dep:packages/member-number-0002/package.json:zz-a"}) ||
+		a.EditsMore != 0 || len(a.Commands) != 0 || a.CommandReason != commandUnverified {
+		t.Errorf("pnpm: edits %v more %d commands %v %q", a.Edits, a.EditsMore, a.Commands, a.CommandReason)
+	}
+	if a, _ := edits("npm", 3); len(a.Edits) != 0 {
+		t.Errorf("npm: edits %v, want none: the other ranges admit the target", a.Edits)
+	}
+	a, res := edits("pnpm", 100)
+	if len(a.Edits) != capEdits || a.EditsMore != 99-capEdits {
+		t.Errorf("100 members: %d edits and %d more, want %d and %d", len(a.Edits), a.EditsMore, capEdits, 99-capEdits)
+	}
+	// The declarations that are not listed are among the other records with the same name and
+	// installed version.
+	same := 0
+	for _, rec := range res.Records {
+		if rec.Kind == KindDependency && rec.ID != owner && rec.Name == "zz-a" && rec.Installed == "1.0.0" {
+			same++
+		}
+	}
+	if same != len(a.Edits)+a.EditsMore {
+		t.Errorf("%d other records of zz-a 1.0.0, and the row counts %d edits", same, len(a.Edits)+a.EditsMore)
+	}
+	if markdown, _ := Render(res.Header, res.Records); !strings.Contains(string(markdown), "and 79 more") {
+		t.Error("digest.md does not count the declarations it leaves out")
+	}
+	// Forty members in folders of about 120 characters: twenty IDs do not fit one record.
+	long := "packages/" + strings.Repeat("a-long-folder-name-", 6)
+	res = built(t, pnpmMembersIn(t, "pnpm", 40, long))
+	rec := byID(res.Records)["dep:"+long+"0000/package.json:zz-a"]
+	if rec.Action == nil || len(rec.Action.Edits) == 0 || len(rec.Action.Edits) >= capEdits || len(rec.Action.Edits)+rec.Action.EditsMore != 39 || !recordFits(rec) {
+		t.Errorf("long folder names: %d edits and %d more of 39", len(rec.Action.Edits), rec.Action.EditsMore)
+	}
+}
+
+// A grandparent step edits every member that declares the grandparent and, for the release it
+// must admit, the declarations of the parent. The parent's come first in action.edits, so the
+// cut takes declarations of the row's own copy, which its name and installed version find. Only
+// when the parent's alone do not fit are some of them cut.
+func TestEditsOfAnotherPackageAreCutLast(t *testing.T) {
+	for _, tc := range []struct{ grandparents, parents, listed int }{
+		{25, 1, 1},
+		{2, 25, capEdits},
+	} {
+		f := newFixture(t)
+		f.project.Ecosystem, f.copies.Ecosystem, f.cand.Ecosystem = model.EcosystemPNPM, model.EcosystemPNPM, model.EcosystemPNPM
+		f.project.Tool = model.Tool{Name: "pnpm", Version: "12.23.0"}
+		f.project.Workspaces = []string{"."}
+		child := loc("zz-p/node_modules/zz-c")
+		f.node(loc("zz-p"), child, "zz-c", "1.0.0", "1.0.0")
+		c := f.affected(child, "zz-c", "1.0.0", "prod", "high")
+		declare := func(dir, name, location string, route ...string) facts.Edge {
+			manifest := dir + "/package.json"
+			f.project.Workspaces = append(f.project.Workspaces, dir)
+			f.declareIn(manifest, name, "1.0.0", "prod", "1.0.0", location)
+			e := f.declared[manifest+"|"+name+"|prod"]
+			c.Paths = append(c.Paths, facts.Route{Manifest: manifest, Name: name, Range: e.Range, Kind: e.Kind, Scope: "prod", Locations: route})
+			c.Members = append(c.Members, facts.MemberReach{Dir: dir, Scope: "prod"})
+			return e
+		}
+		// The parent's manifests sort after the grandparent's.
+		for i := range tc.grandparents {
+			declare(fmt.Sprintf("apps/m-%02d", i), "zz-g", loc("zz-g"), loc("zz-g"), loc("zz-p"), child)
+		}
+		s := step("parent-upgrade", "zz-g", loc("zz-g"), "1.0.0", "1.1.0", "minor")
+		s.Reason = "admits_zz-p 1.1.0"
+		for i := range tc.parents {
+			s.Selectors = append(s.Selectors, declare(fmt.Sprintf("libs/m-%02d", i), "zz-p", loc("zz-p"), loc("zz-p"), child))
+		}
+		f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-g"), To: loc("zz-p"), Name: "zz-p", Range: "1.0.0", Kind: "prod"})
+		f.remain(child, "range_excludes", s)
+		a := byID(built(t, f.input()).Records)["dep:apps/m-00/package.json:zz-g"].Action
+		if a == nil {
+			t.Fatal("the grandparent has no action")
+		}
+		listed := 0
+		for i, id := range a.Edits {
+			if strings.HasSuffix(id, ":zz-p") {
+				if listed++; listed != i+1 {
+					t.Errorf("%+v: %s comes after a declaration of the row's own copy", tc, id)
+				}
+			}
+		}
+		if listed != tc.listed || len(a.Edits) != capEdits || len(a.Edits)+a.EditsMore != tc.grandparents-1+tc.parents {
+			t.Errorf("%+v: %d declarations of zz-p in %d edits and %d more", tc, listed, len(a.Edits), a.EditsMore)
 		}
 	}
 }

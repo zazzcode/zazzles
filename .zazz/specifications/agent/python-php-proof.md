@@ -1,0 +1,51 @@
+# Prove a fix in Python and PHP, and cover what Audit does not check
+
+## 1. Capability
+
+The signed commands of the remediation tool refuse Python and Composer projects. The cards named those commands and did
+not say what proves a fix instead, so an agent could take an advisory that is only missing from a list for a fixed one.
+Audit can also leave out a package, above all one that comes from a Git address, and such a package looked clean. The
+owner accepted the rules below on 2026-12-23. This deliverable changes the installed `remediate` skill and the user guides.
+
+## 2. Required reading
+
+- [Proof that an attack is stopped, and required follow-ups](proof-and-follow-up.md).
+- [Look up the publishers' own advisories](publisher-advisories-lookup.md).
+- [The pull request tells the team everything](pull-request-overview.md).
+
+## 3. Rules
+
+- For Python and PHP an advisory counts as fixed only when a new Audit run completed every check, no longer lists it, and the
+  new locked version is outside the affected range that the first run recorded, for the full project and for production.
+- The cards name the commands that work there: `coverage`, trial commits with a new capture each, `stack` and
+  `audit compare`. "Supervised trials only" limits the signature, not the work.
+- When a stack starts with a runtime upgrade, that layer is captured before any package changes and is the `--parent`.
+- A package that Audit does not audit gets a lookup in four steps and stands in the pull request as "not audited by Audit".
+- A branch or tag in a Git requirement is replaced by the full commit that the application has now. The pull request says that
+  changes from that branch no longer arrive by themselves. If the commit cannot be found, nothing is changed.
+
+## 4. Decisions
+
+**Decision.** `unverified` in a comparison is undecided, and the card says what resolves each of the two common reasons.
+**Why.** A trial with a small Composer project gave `unverified` for every advisory until the PHP version was known.
+
+**Decision.** The commit rule stands once in `dependencies.md` for every package manager. **Why.** One place per rule; the
+language cards link to it.
+
+**Decision.** The user pages describe the rules of the two earlier layers too. **Why.** Those layers were built before the
+pages existed.
+
+## 5. Acceptance criteria
+
+1. Both installed copies hold the three conditions, the commands and the meaning of `unverified`. `TestInstallPythonPHPProof`.
+2. Both copies hold the four lookup steps and the commit rule for every package manager. `TestInstallUncheckedPackages`.
+3. The running guide names the commands for these projects, and the user pages describe each rule.
+   `TestGuidePythonPHPProof`, `TestRemediationRulePages`.
+
+Tried on a small Python and a small Composer project: each named command, and each place of the commit except the Python
+lockfiles. Not proved here: that an agent follows the cards.
+
+## 6. Out of scope
+
+Signed support for Python and PHP in the tool. Which packages move together, unused packages and the order of a Python runtime
+upgrade come in the next layer.

@@ -107,20 +107,23 @@ agent writes code. No setting lets the agent merge.
 [Work in draft PRs](../../agent/running-a-remediation.md#work-in-draft-prs) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/stack.md#publish-and-maintain)
 
-## Say what is still open
+## Say what is fixed, what is not and why
 
-**What the agent does.** When something is missing, such as a permission or a decision, it holds only the
-work that depends on it. It goes on with the rest and reports what is open.
+**What the agent does.** Every draft starts with two tables: "Fixed" and "Not fixed, and why". Something that is
+undecided, was not checked or waits for your approval counts as not fixed. Questions and required follow-ups
+stand below, in full. The agent never waits for an answer. When something is missing, it holds only the work
+that depends on it and goes on with the rest.
 
-**Why.** One open question should not stop the whole run. It also must not disappear.
+**Why.** Most runs have nobody watching, and the pull request is what you read. A fact that stands only in a
+private report gets lost. One open question should not stop the whole run.
 
 **Example.** One package cannot be upgraded without your decision. The other upgrades are finished, and
-the report names the open one.
+the draft lists the open one under "Not fixed, and why", with what it needs from you.
 
-**In the pull request.** Remaining findings, checks that did not run and risks are listed. Unknown results
-stay marked as unknown.
+**In the pull request.** Each draft covers its own part. The last draft covers the whole run and links the
+others. A run without any draft opens an issue with the same tables, if it is allowed to.
 
-**Can you change it?** You can answer the open question or give the missing permission. The report itself
+**Can you change it?** You can answer the open question or give the missing permission. The overview itself
 cannot be switched off.
 
-[Instructions for the agent](../../../agent/assets/remediate/references/recovery.md)
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#start-with-the-overview)

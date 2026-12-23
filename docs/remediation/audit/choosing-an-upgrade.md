@@ -27,6 +27,61 @@ approves a new one. There is no setting to skip the trials.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#keep-one-plan-for-the-stack)
 
+## Ask the publishers for their advisories
+
+**What the agent does.** It looks up every installed package in the package's own source repository, also
+the packages that it does not change. It does this at the start, for each version that it wants to
+take and on the final version. It never sends the name of a private package to a public service.
+
+**Why.** A project often publishes an advisory in its own repository days before the public databases
+have it. Until then an audit can report zero for a weak package, or suggest a weak version.
+
+**Example.** Audit suggests version 2.8.0 of a package. Its publisher has already listed a weakness that
+2.8.1 fixes. The agent takes 2.8.1.
+
+**In the pull request.** You see which sources show no advisory, on which date, and which packages could not
+be checked. The text never says only "all advisories cleared".
+
+**Can you change it?** No. Your registry settings decide which packages count as private. If all packages come
+through a private registry, none of them is looked up, and the draft says so.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/publisher-advisories.md)
+
+## Look up a package that Audit cannot check
+
+**What the agent does.** Audit can list a package that it does not check, for example one that comes straight
+from a Git repository. The agent finds the exact commit that you use and reads which packages it needs,
+without running its code. Then it searches the repository's advisories and the public OSV database.
+
+**Why.** Without this, a package that nobody checked looks like a clean one.
+
+**Example.** A Python project installs a library from a Git address. The agent names the commit, the
+two sources that it searched and the date.
+
+**In the pull request.** The package is listed as "not audited by Audit", with what was found. If nothing was
+found, the text says "no advisory found in these sources", not "clean".
+
+**Can you change it?** No. You can replace the package with a published release, which Audit can check.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#look-up-a-package-that-audit-does-not-check)
+
+## Fix a package from Git to one commit
+
+**What the agent does.** When a package follows a branch or a tag of a Git repository, the agent replaces the
+branch or tag with the exact commit that your application uses now.
+
+**Why.** A branch can change at any time. Then the next installation brings code that nobody tested.
+
+**Example.** `my-library@main` becomes `my-library@` and the full commit. The installed code stays the same.
+
+**In the pull request.** The text says that changes from that branch, also security fixes, no longer arrive by
+themselves. If the commit could not be found, nothing is changed and the text says that.
+
+**Can you change it?** The agent does this without asking, unless your project's instructions require
+approval. You can later move to a newer commit, or better, to a published release.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#pin-a-package-from-git-to-a-commit)
+
 ## Remove a package that nothing uses
 
 **What the agent does.** Audit can report that it found no use of a package. The agent treats this as a

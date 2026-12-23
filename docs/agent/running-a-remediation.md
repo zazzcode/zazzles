@@ -235,6 +235,22 @@ and report the result as unsigned. Without a frozen feed, the Agent's
 `compare` reports holds and never qualifies. The signed sections below need
 the frozen feed, which only the offline rehearsal above supplies.
 
+### Python and PHP projects
+
+`inventory` exits with 1 for these projects, so `inspect`, `outcome` and `trials` have no
+input. Capture each commit with `--scope all` and with `--scope prod`, read each capture
+with `coverage`, and compare each scope:
+
+```sh
+"$audit" compare --before "$work/before-all" --after "$work/after-all" --format evidence |
+  jq -r '.comparisons[].tracking.advisories[] | [.status, .package, .ids[0], (.reasons | join(","))] | @tsv'
+```
+
+`remediated` means that the new version is outside the affected range that the first
+capture recorded. `unverified` is undecided.
+[What proves a fix](../../agent/assets/remediate/references/ecosystems/supervised-trials.md#prove-a-fix)
+has the full steps, also for a runtime upgrade at the start of a stack.
+
 ## Prepare and inspect the trial
 
 Use the assessed baseline and any evidenced native preview to choose a trial.

@@ -77,7 +77,8 @@ fixed parser and still reads an ordinary file.
 
 **What the agent does.** It runs Audit again on the exact new version of your project, for production
 packages and for all packages. It compares every affected copy and advisory with the first audit. It also
-checks the versions in the lockfile and looks for new findings.
+checks the versions in the lockfile and looks for new findings. An advisory counts as fixed only when the new
+audit completed every check, no longer lists it, and the new version is outside the affected range.
 
 **Why.** An advisory can be missing from a report because a project was not checked. That does not prove
 that the weakness is gone.
@@ -97,7 +98,7 @@ A runtime without support stays open, even when all package findings are gone.
 
 **What the agent does.** It reads what each critical or high advisory is about. Sometimes the weakness is
 in how your application uses the package. An upgrade does not change that. The agent checks your setting.
-If it is still unsafe, the advisory does not count as fixed. The report gets a "Required follow-up".
+If it is still unsafe, the advisory does not count as fixed. The draft gets a "Required follow-up".
 
 **Why.** Audit compares versions. It cannot see an unsafe setting, so its result can look clean too early.
 
@@ -105,7 +106,7 @@ If it is still unsafe, the advisory does not count as fixed. The report gets a "
 still uses a key of eight characters.
 
 **In the pull request.** The text says "Required follow-up, not fixed here" and names the advisory and the
-reason. The report describes the problem, the risk, the change in the code, what needs access to servers
+reason. It describes the problem, the risk, the change in the code, what needs access to servers
 or secrets, and how to see that it is done.
 
 **Can you change it?** No. If the run also repairs your code, the agent

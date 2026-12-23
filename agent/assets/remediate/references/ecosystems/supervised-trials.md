@@ -1,8 +1,9 @@
 # Python and PHP trial guidance
 
-These procedures support supervised investigation. The signed remediation
-workflow still holds Python and PHP for qualification. Keep diagnostic captures
-separate from supported receipts. Use the target's documented tool versions,
+"Supervised trials only" limits the signature, not the work. Plan, build, test and
+open drafts as usual, within your permissions. The signed remediation workflow still
+holds Python and PHP for qualification, so say in the PR that the result is unsigned.
+Keep diagnostic captures separate from supported receipts. Use the target's documented tool versions,
 a disposable checkout, isolated configuration and no inherited credentials.
 Inspect local help first. Require authority for resolution, installs and code
 execution. Builds, plugins, scripts and even test collection can run code.
@@ -11,6 +12,47 @@ Capture eligible Python and Composer runs with `--remediation-facts` where
 supported and authorized. Read recommendation evidence in `coverage.projects[]`
 for both all and production scopes. Use the [recommendation evidence card](../recommendations.md)
 to review actions and recover gaps. Keep the results separate from signed inventory.
+
+## Prove a fix
+
+An advisory counts as fixed only when all of this is true, for the full project
+and for production:
+
+1. A new Audit run completed every check.
+2. It no longer lists the advisory.
+3. The new locked version is outside the affected range that the first Audit run
+   recorded.
+
+An advisory that is only missing from the list proves nothing.
+
+`inventory` refuses these projects, so `inspect`, `outcome`, `trials` and
+`relations` have no input. Use these commands:
+
+1. Capture the baseline from a clean checkout: `audit run` once with `--scope all`
+   and once with `--scope prod`, each into its own folder. Run
+   [`coverage`](#check-both-scopes) on both.
+2. Commit the trial. Capture that commit in the same way and run `coverage` again.
+   Point 1 holds when `audit run` did not end with exit 3 and every pass in
+   `projects[].passes[]` is `audited` with exit 0. A planning hold, such as
+   `flat_directness_unknown`, does not change that. A line or package that Audit
+   did not audit stays open:
+   [look it up](../dependencies.md#look-up-a-package-that-audit-does-not-check).
+3. For each scope run
+   `audit compare --before BASE --after TRIAL --format evidence` and read
+   `comparisons[].tracking.advisories[]`. `remediated` shows points 2 and 3.
+   `unverified` is undecided, not fixed. Its `reasons` say what is missing:
+   - `environment_unobserved`: the project does not say which PHP version it uses.
+     Capture both sides again with `--runtime-evidence FILE`, the
+     [measured release](../runtimes.md#establish-which-releases-are-in-use-or-supported).
+   - `predicate_unsupported`: Audit cannot read the range. Compare the locked version
+     with the advisory's range in the baseline's `findings.json`, by the version
+     rules of the package manager. Write both in the PR. If that does not settle it,
+     it stays open.
+4. For several drafts, check the branches with `stack REPO PLAN`, and compare each
+   layer with the baseline and with the layer below it: add `--parent PARENT`.
+
+If the stack starts with a runtime upgrade, capture that layer before you change any
+package, and use this capture as `PARENT`.
 
 ## Compare the same producer
 

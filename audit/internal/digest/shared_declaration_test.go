@@ -473,6 +473,11 @@ func TestOwnActionEditsMerge(t *testing.T) {
 // pnpmMembersFixture is a pnpm workspace in which one member pins zz-a at 1.0.0 and the other
 // members declare ^1.0.0, a range that admits the target 1.0.1. The plan edits only the pin.
 func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
+	return pnpmMembersIn(t, ecosystem, members, "packages/member-number-")
+}
+
+// pnpmMembersIn is pnpmMembersFixture with the member folders under a prefix of any length.
+func pnpmMembersIn(t *testing.T, ecosystem string, members int, prefix string) Input {
 	f := newFixture(t)
 	f.project.Ecosystem, f.copies.Ecosystem, f.cand.Ecosystem = ecosystem, ecosystem, ecosystem
 	f.project.Tool = model.Tool{Name: ecosystem, Version: "12.23.0"}
@@ -480,7 +485,7 @@ func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
 	f.project.Workspaces = []string{"."}
 	c := f.affected(location, "zz-a", "1.0.0", "prod", "high")
 	for i := range members {
-		dir := fmt.Sprintf("packages/member-number-%04d", i)
+		dir := fmt.Sprintf("%s%04d", prefix, i)
 		declared := "^1.0.0"
 		if i == 0 {
 			declared = "1.0.0"
@@ -492,7 +497,7 @@ func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
 		c.Paths = append(c.Paths, facts.Route{Manifest: e.Manifest, Name: e.Name, Range: e.Range, Kind: e.Kind, Scope: "prod", Locations: []string{location}})
 		c.Members = append(c.Members, facts.MemberReach{Dir: dir, Scope: "prod"})
 	}
-	pin := f.declared["packages/member-number-0000/package.json|zz-a|prod"]
+	pin := f.declared[prefix+"0000/package.json|zz-a|prod"]
 	f.recs = append(f.recs, facts.Recommendation{ID: "rec-pin", Controller: pin, Status: "candidate-found", Coverage: "complete", Eligibility: "eligible"})
 	f.action("direct-upgrade", "zz-a", location, "1.0.0", "1.0.1", "patch", "rec-pin")
 	f.plan.Actions[len(f.plan.Actions)-1].ManifestEdits = []facts.Edge{pin}
@@ -507,7 +512,8 @@ func pnpmMembersFixture(t *testing.T, ecosystem string, members int) Input {
 // pnpm keeps the locked copy of a manifest that is not edited, also when its range admits the
 // target. So in a pnpm project the row lists every other manifest that declares the copy, and in
 // an npm project only those the plan edits. The list is cut at 20 and the rest counted, so a
-// workspace of a hundred members still gets its digest.
+// workspace of a hundred members still gets its digest. With long folder names fewer than 20 fit
+// the record, and the list is cut further.
 func TestPNPMRowEditsEveryDeclaringManifest(t *testing.T) {
 	const owner = "dep:packages/member-number-0000/package.json:zz-a"
 	edits := func(ecosystem string, members int) (*Action, Result) {
@@ -529,13 +535,25 @@ func TestPNPMRowEditsEveryDeclaringManifest(t *testing.T) {
 	if len(a.Edits) != capEdits || a.EditsMore != 99-capEdits {
 		t.Errorf("100 members: %d edits and %d more, want %d and %d", len(a.Edits), a.EditsMore, capEdits, 99-capEdits)
 	}
-	// Each declaration that is not listed has its own record, which names the row.
+	// The declarations that are not listed are among the other records with the same name and
+	// installed version.
+	same := 0
 	for _, rec := range res.Records {
-		if rec.Kind == KindDependency && rec.ID != owner && (rec.Clears == nil || rec.Clears.Via != owner) {
-			t.Fatalf("%s does not name the row that edits it: %+v", rec.ID, rec.Clears)
+		if rec.Kind == KindDependency && rec.ID != owner && rec.Name == "zz-a" && rec.Installed == "1.0.0" {
+			same++
 		}
+	}
+	if same != len(a.Edits)+a.EditsMore {
+		t.Errorf("%d other records of zz-a 1.0.0, and the row counts %d edits", same, len(a.Edits)+a.EditsMore)
 	}
 	if markdown, _ := Render(res.Header, res.Records); !strings.Contains(string(markdown), "and 79 more") {
 		t.Error("digest.md does not count the declarations it leaves out")
+	}
+	// Forty members in folders of about 120 characters: twenty IDs do not fit one record.
+	long := "packages/" + strings.Repeat("a-long-folder-name-", 6)
+	res = built(t, pnpmMembersIn(t, "pnpm", 40, long))
+	rec := byID(res.Records)["dep:"+long+"0000/package.json:zz-a"]
+	if rec.Action == nil || len(rec.Action.Edits) == 0 || len(rec.Action.Edits) >= capEdits || len(rec.Action.Edits)+rec.Action.EditsMore != 39 || !recordFits(rec) {
+		t.Errorf("long folder names: %d edits and %d more of 39", len(rec.Action.Edits), rec.Action.EditsMore)
 	}
 }

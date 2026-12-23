@@ -129,8 +129,9 @@ type Action struct {
 	// same installed copy, whose commands follow the row's own, and those of another copy that
 	// must admit what the action installs, which no command of the row changes.
 	Edits []string `json:"edits,omitempty"`
-	// EditsMore counts the declarations cut from Edits. Each of them has its own dependency
-	// record, whose clears.via names this row.
+	// EditsMore counts the declarations cut from Edits. They are among the other dependency
+	// records of the project with the same name and installed version; a declaration under
+	// another name (an alias) is not found that way.
 	EditsMore      int    `json:"edits_more,omitempty"`
 	Recommendation string `json:"recommendation,omitempty"`
 }

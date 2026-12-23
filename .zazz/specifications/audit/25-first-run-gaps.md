@@ -96,7 +96,8 @@ The narrow rule also printed nothing for the repository's own Next.js sample.
   scripts off.
 - **A pnpm row names every manifest that declares its copy** in `action.edits`, because pnpm keeps the copy of
   a manifest that is not edited, also when its range admits the target. The list is cut at 20, and
-  `edits_more` counts the rest, so that a large workspace keeps its digest. A bundle that an earlier build
+  `edits_more` counts the rest, so that a large workspace keeps its digest; the rest are among the project's
+  other dependency records with the same name and installed version. A bundle that an earlier build
   saved keeps its pnpm 12 commands until its plan is made again with `audit ingest --raw`.
 - **An `npm:` alias gets no install command on npm either**: the install would replace the alias by the
   unrelated package of that name.

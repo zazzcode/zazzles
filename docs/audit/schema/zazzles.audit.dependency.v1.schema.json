@@ -386,7 +386,7 @@
           }
         },
         "edits_more": {
-          "description": "Declarations cut from the end of edits: more than 20, or so that the record fits 4,096 bytes. Each of them has its own dependency record, whose clears.via names this row. Omitted when 0.",
+          "description": "Declarations cut from the end of edits: more than 20, or so that the record fits 4,096 bytes. They are among the other dependency records of the project with the same name and installed version; a declaration under another name (an alias) is not found that way. Omitted when 0.",
           "type": "integer",
           "minimum": 0
         },

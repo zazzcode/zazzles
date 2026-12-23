@@ -964,12 +964,16 @@ func TestRule5InlineFunctionCards(t *testing.T) {
 	}
 	// The page and the text print the label as the entry does, without the parentheses of a call.
 	var page, text bytes.Buffer
-	if err := reportpkg.HTML(&page, r); err != nil {
+	p, err := reportpkg.PrepareSaved(r)
+	if err != nil {
 		t.Fatal(err)
 	}
-	reportpkg.Text(&text, r)
-	if !strings.Contains(page.String(), `<span class="source">Function</span><span class="signature">function (no name) (site/index.php:6)<`) ||
-		!strings.Contains(text.String(), `place Function "function (no name) (site/index.php:6)" card=`) ||
+	if err := reportpkg.HTMLPrepared(&page, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	reportpkg.TextPrepared(&text, p)
+	if !strings.Contains(page.String(), `<span class="source">Registered function</span><span class="signature">function (no name) (site/index.php:6)<`) ||
+		!strings.Contains(text.String(), `place Registered function "function (no name) (site/index.php:6)" card=`) ||
 		strings.Contains(page.String()+text.String(), ":6)()") {
 		t.Error("the page or the text does not print the label of a function without a name")
 	}

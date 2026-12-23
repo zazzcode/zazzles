@@ -158,8 +158,12 @@ func outcomeStatus(o analysis.Outcome) string {
 	return ""
 }
 
-// cardKind is the Kind column of a card.
-func cardKind(c *analysis.Card) string {
+// cardKind is the Kind column of a card: a registered function when a problem on it lies in
+// a registered definition.
+func cardKind(c *analysis.Card, registered bool) string {
+	if registered {
+		return "Registered function"
+	}
 	if c.FunctionID != "" {
 		return "Function"
 	}
@@ -506,6 +510,8 @@ type reviewBuilder struct {
 	counts  *reviewCounts
 	// settingRow is the anchor of each setting problem's row.
 	settingRow map[int]string
+	// reg holds the registered functions and their words.
+	reg *registered
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
 	// excerpts numbers the excerpts of cards and settings rows, units their
@@ -1371,13 +1377,20 @@ func (b *reviewBuilder) cards() []*htmlCard {
 	for ci := range h.Cards {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
-		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
+		defs := b.reg.ofCard(c)
+		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c, slices.ContainsFunc(defs, b.reg.registers)), Place: w.cardPlace(c), File: file, Lines: lines,
 			OutcomeCounts: c.Counts, Mixed: mixedMarks(h, c.Problems),
 			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
 		card.RankLabel = w.rankLabel(card.Repair)
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
+		if c.FunctionID != "" {
+			card.CallerHeading = "All " + head + " that reach this function"
+		}
+		for _, d := range defs {
+			card.Registered = append(card.Registered, b.reg.facts(d, false))
+		}
 		if rest != "" {
 			card.CallerHeading += " · " + rest
 		}
@@ -1400,7 +1413,11 @@ func (b *reviewBuilder) cards() []*htmlCard {
 				if pr.Operation != oi {
 					continue
 				}
-				hop.Problems = append(hop.Problems, b.problem(pr, p, x, own))
+				hp := b.problem(pr, p, x, own)
+				if len(pr.Callers) < len(c.Entries) {
+					hp.Affects += fmt.Sprintf(" · reached by %d of the %d", len(pr.Callers), len(c.Entries))
+				}
+				hop.Problems = append(hop.Problems, hp)
 				o, seen := worst[pr.Type]
 				if !seen {
 					types, o = append(types, pr.Type), analysis.OutcomeNotApplicable
@@ -1672,6 +1689,9 @@ type htmlCard struct {
 	AffectedAnchor string
 	Views          []htmlRouteView
 	FilterDetail   string
+	// Registered are the sentences about each registered definition that holds a problem of
+	// the card.
+	Registered []factLine
 	// Repair is the card's repair rank and impact, and RankLabel its rank
 	// label (homeWords.rankLabel).
 	Repair    *analysis.RankedHome

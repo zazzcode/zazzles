@@ -377,6 +377,8 @@ func TestCompareMeasuredPython(t *testing.T) {
 		{"the old pin was for the old Python only", "requests==2.32.3" + legacy + "\n", "requests==2.32.4\n", old, current, nil, "inconclusive", ReasonEnvironmentChanged},
 		{"the audit tool left the new version out", "requests==2.32.3\n", "requests==2.32.4" + modern + "\n", current, current, []string{"requests 2.32.4"}, "inconclusive", ReasonAfterUnitUnknown},
 		{"the audit tool left the pin out of the graph too", "requests==2.32.3\n", "requests == 2.32.4" + modern + "\n", current, current, []string{"requests 2.32.4"}, "inconclusive", ReasonAfterGraphIncomplete},
+		{"only the audit tool installs both", "requests==2.32.3" + modern + "\n", "requests==2.32.4" + modern + "\n", on("3.14", "3.9.1"), old, nil, "cleared", ""},
+		{"a new marker that no Python here satisfies", "requests==2.32.3\n", "requests==2.32.3; sys_platform == 'win32'\n", old, current, nil, "cleared", ""},
 		{"really removed", "requests==2.32.3\nflask==3.1.3\n", "flask==3.1.3\n", old, current, nil, "cleared", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

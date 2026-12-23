@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path"
 	"path/filepath"
 	"slices"
@@ -150,17 +151,26 @@ func (b bundle) leftOutForMeasured(p projectRun) []string {
 	}
 	own := *markers
 	own.Measured = ""
+	// A release that another file lists without a marker was audited there.
+	audited := map[string]bool{}
+	for _, entry := range p.Python {
+		if entry.Pass != nil && entry.Pass.Reason == "" {
+			releases, _, _ := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
+			maps.Copy(audited, releases)
+		}
+	}
 	var out []string
 	for _, entry := range p.Python {
 		if entry.Pass == nil || entry.Pass.Reason != "" || entry.Snapshot == nil {
 			continue
 		}
-		reported, ok := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
+		_, skipped, ok := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
 		if !ok {
 			continue
 		}
 		for _, pin := range python.ListedPins(entry.Source, b.Raw[entry.Snapshot.Path]) {
-			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || reported(pin.Name, pin.Version) {
+			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || skipped[pin.Name] ||
+				audited[pipaudit.ReleaseKey(pin.Name, pin.Version)] {
 				continue
 			}
 			if active, known := python.MarkerActive(pin.Marker, &own); !active || !known {

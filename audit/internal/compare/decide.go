@@ -290,6 +290,9 @@ func (b *builder) decideAfterOnly(g group, prec string) outcome {
 	switch {
 	case !b.comparable:
 		return g.inconclusive()
+	case b.pp.Before.leftOut(g.after[0]):
+		// The baseline installed the package and did not audit it, so the advisory can be older.
+		return g.inconclusive(ReasonBeforeUnitUnknown)
 	case pred == nil && (g.basis == BasisNewInstall || g.basis == BasisSameVersionNewReport):
 		if !b.pp.Before.complete {
 			return g.inconclusive(ReasonBaselineIncomplete)

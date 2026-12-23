@@ -281,6 +281,11 @@ func newState(side *Side, label string, p *Project, names map[string]bool) *stat
 				s.versions[node.Name] = append(s.versions[node.Name], node.Version)
 			}
 		}
+		for name, versions := range toolOnlyVersions(p) {
+			if len(s.versions[name]) == 0 {
+				s.versions[name] = versions
+			}
+		}
 		for name, versions := range s.versions {
 			s.versions[name] = sortedUnique(versions)
 		}

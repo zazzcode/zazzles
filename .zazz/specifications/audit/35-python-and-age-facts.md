@@ -28,9 +28,10 @@
   stays the audit tool's interpreter. A bundle without the field reads as before. A limit names the packages
   that pip-audit left out for its own Python.
 - **Comparison:** a change of the measured version alone does not make a package undecided that both Pythons
-  install. A pin that only its marker drops is `environment_changed`, not removed. A package that pip-audit left
-  out is `after_unit_unknown`, not cleared. The next step of that reason
-  is a capture right after the runtime change, passed as `--parent`.
+  install. A pin that only its marker drops is `environment_changed`, not removed; the next step of that reason
+  is a capture right after the runtime change, passed as `--parent`. A package that pip-audit left out is
+  `after_unit_unknown`, not cleared, and `before_unit_unknown`, not new. A package that only pip-audit's own
+  Python installs was audited, so its version decides, not its absence from the measured inventory.
 - **Shown record:** `id` and `ids` stay. `url` and `title` come from the record that covers the installed
   version, and the display takes its name from `url`. No schema change. An older Yarn bundle with this case
   cannot be replayed by a newer build; the message says to make the audit again.
@@ -45,7 +46,7 @@
 | AC4 | Tags of native, `abi3`, pure and free-threaded wheels are read correctly | `TestPythonWheels` |
 | AC5 | A planned version without a wheel is named with the first later release that has one; `abi3`, source only and older bundles give no note | `TestPythonWheelNote`, `TestWheelNoteVersions` |
 | AC6 | A locked package above the declared Node or Python is named | `TestAgentIntakeBundlesCurrent`, `TestPythonFloorNote` |
-| AC7 | One measured Python binds the markers, two do not; packages left out are named; a replay gives the same | `TestMeasuredPythonMarkers`, `TestReported` |
+| AC7 | One measured Python binds the markers, two do not; packages left out are named; a replay gives the same | `TestMeasuredPythonMarkers`, `TestReported`, `TestLeftOutSeveralInputs` |
 | AC8 | A changed measured Python leaves a clear cleared, and a pin dropped by its marker undecided | `TestCompareMeasuredPython`, `TestCompareMeasuredPythonBundles` |
 | AC9 | The covering record is shown and its details are looked up; the ID stays | `TestReadNPMCoveringRecord`, `TestShownAdvisoryRecord`, `TestShownRecordIsLookedUp`, `TestQueryShownID` |
 

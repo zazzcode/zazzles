@@ -63,9 +63,9 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 }
 
 // sameMarkerResult reports whether only the measured Python changed: the audit tool ran on the same
-// interpreter, and each state installs the package on both Pythons. Then the package's own version
-// decides, as on one runtime. A state that pins one version per Python fails this: there the
-// other Python alone picks the other version.
+// interpreter, and each state's markers for the package give the same result on both Pythons. Then the
+// package's own version decides, as on one runtime. A state that pins one version per Python fails
+// this: there the other Python alone picks the other version.
 func (b *builder) sameMarkerResult(g group) bool {
 	if b.pp.Ecosystem != "python" {
 		return false
@@ -77,12 +77,12 @@ func (b *builder) sameMarkerResult(g group) bool {
 	tool, same := before, after
 	tool.Measured, same.Measured = "", ""
 	return tool == same && model.IsPythonVersion(tool.Version) &&
-		installedOnBoth(b.pp.Before.p, g.before[0], &before, &after) && installedOnBoth(b.pp.After.p, g.after[0], &before, &after)
+		sameOnBoth(b.pp.Before.p, g.before[0], &before, &after) && sameOnBoth(b.pp.After.p, g.after[0], &before, &after)
 }
 
-// installedOnBoth reports whether the project pins the unit's release and every pin of the package
+// sameOnBoth reports whether the project pins the unit's release and every pin of the package
 // has the same known marker result on both Pythons.
-func installedOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bool {
+func sameOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bool {
 	found := false
 	for _, pin := range p.Pins {
 		if pin.Name != u.name {
@@ -93,16 +93,61 @@ func installedOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bo
 		if !wasKnown || !isKnown || was != is {
 			return false
 		}
-		found = found || is && pin.Version == u.version
+		found = found || pin.Version == u.version
 	}
 	return found
 }
 
 // droppedByMarker reports whether a package without a unit in the changed state is still listed
-// there, so that the other runtime's markers can have left it out.
+// there with a marker that the runtime before could satisfy, so that only the other runtime left it
+// out.
 func (b *builder) droppedByMarker(g group) bool {
-	return b.pp.Ecosystem == "python" && len(g.before) > 0 && b.pp.Before.p.Runtime != b.pp.After.p.Runtime &&
-		slices.ContainsFunc(b.pp.After.p.Pins, func(pin python.FlatEntry) bool { return pin.Name == g.before[0].name })
+	if b.pp.Ecosystem != "python" || len(g.before) == 0 || b.pp.Before.p.Runtime == b.pp.After.p.Runtime {
+		return false
+	}
+	var before model.PythonMarkers
+	readable := json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) == nil
+	return slices.ContainsFunc(b.pp.After.p.Pins, func(pin python.FlatEntry) bool {
+		if pin.Name != g.before[0].name {
+			return false
+		}
+		active, known := python.MarkerActive(pin.Marker, &before)
+		return !readable || !known || active
+	})
+}
+
+// toolOnlyVersions lists, by package, the pins that the measured Python does not install and the
+// audit tool's own Python does, or can. The tool audited them, so their records need them in the
+// inventory.
+func toolOnlyVersions(p *Project) map[string][]string {
+	var measured model.PythonMarkers
+	if p.Ecosystem != "python" || json.Unmarshal([]byte(p.Runtime), &measured) != nil || measured.Measured == "" {
+		return nil
+	}
+	tool := measured
+	tool.Measured = ""
+	if strings.Count(tool.Version, ".") == 1 {
+		// Any patch of the line decides a python_version marker.
+		tool.Version += ".0"
+	}
+	out := map[string][]string{}
+	for _, pin := range p.Pins {
+		if active, known := python.MarkerActive(pin.Marker, &measured); active || !known || pin.Version == "" {
+			continue
+		}
+		if active, known := python.MarkerActive(pin.Marker, &tool); active || !known {
+			out[pin.Name] = append(out[pin.Name], pin.Version)
+		}
+	}
+	return out
+}
+
+// leftOut reports whether the side installs the unit's release, or in its place another one of the
+// package, that its audit tool left out.
+func (s *state) leftOut(u *unit) bool {
+	return slices.ContainsFunc(s.p.Unaudited, func(release string) bool {
+		return release == u.name+" "+u.version || strings.HasPrefix(release, u.name+" ") && !slices.Contains(s.versions[u.name], u.version)
+	})
 }
 
 // runtimeOnlyStep returns "" when the first step changed the project's runtime and nothing else

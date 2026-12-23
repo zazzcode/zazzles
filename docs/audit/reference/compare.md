@@ -365,10 +365,12 @@ role.
 **A changed Python version.** `environment_changed` leaves an advisory undecided, and its next step says how to
 settle it: audit right after the runtime change and pass that folder as `--parent`. One case needs no parent.
 When only the [measured Python](rules/ecosystems.md#python-version-for-markers) changed, the audit tool ran on
-the same Python, and each state installs its version on both Pythons, that version decides. A pin that is still
-listed and that only its marker drops on the new Python is never counted as removed; a parent does not settle
-it, removing the pin does. A package that the audit tool left out for its own Python was not audited: it reads
-`after_unit_unknown`. Run the audit tool on the application's Python to settle it.
+the same Python, and the package's markers give the same result on both Pythons, its version decides. A pin that
+is still listed and that only its marker drops on the new Python is never counted as removed; a parent does not
+settle it, removing the pin does. A package that the audit tool left out for its own Python was not audited: it
+reads `after_unit_unknown`, or `before_unit_unknown` when the baseline left it out. Run the audit tool on the
+application's Python for both states to settle it. A package that only the audit tool's Python installs was
+audited, so it is compared by its version.
 
 One rule uses the steps for `full_stack`. In a Python or Composer project, `environment_changed`
 leaves an advisory undecided when the runtime and the package version both changed. With a parent

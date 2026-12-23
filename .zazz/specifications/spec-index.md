@@ -194,6 +194,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 106 | [`remediate installed`: what an install really contains](agent/installed-packages.md) | A list of the packages on disk after an install, and its use in `outcome` to settle unpaired copies and to find affected ones that the lockfile does not show | 2026-12-23 | Built, in review |
 | 107 | [Working rules for reviews, models and runs](agent/working-rules.md) | At least two and at most four review passes, one table of models for several vendors, an improvement loop that tests the installed skill alone, and a terminal cheat sheet by purpose | 2026-12-23 | In review |
 | 108 | [Review-fix loop for pull requests](agent/pr-review-fix-loop.md) | One skill that takes a draft through review passes and fixes until it is ready for the owner, and pull request skills that work without questions | 2026-12-23 | In review |
+| 109 | [Choose a safe version and prove it is used](agent/choose-version.md) | Parents before forced versions, the cooldown period, the lockfile check, and corrections in the package manager cards | 2026-12-23 | In progress |
 
 <a id="5-repository-and-release"></a>
 

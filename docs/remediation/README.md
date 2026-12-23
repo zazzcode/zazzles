@@ -93,7 +93,8 @@ Each group follows the order in which things happen.
 | [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
 | [Move packages together only when they block each other](audit/choosing-an-upgrade.md#move-packages-together-only-when-they-block-each-other) | Only packages that do not allow each other's new version move in one step. |
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
-| [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
+| [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | The parent is upgraded or removed first. A forced version is the exception and is named near the top. |
+| [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a warning. |
 | [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
 | [Start the application](audit/checking-an-upgrade.md#start-the-application) | After a framework upgrade, the agent starts the application as a developer does. |

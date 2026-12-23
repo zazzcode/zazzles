@@ -142,7 +142,7 @@ now. Newer code is an upgrade and gets the checks of an upgrade.
   comes from a Git tag: the lockfile holds its commit, and Audit needs the version.
 - npm 12 refuses packages from Git. Add `--allow-git=root` to the command that refreshes
   the lockfile and to `npm ci`, not to the project's settings.
-- `composer validate --strict` then fails with a warning about the commit. That is
+- `composer validate --strict --no-check-publish` then fails with a warning about the commit. That is
   expected: check that it is the only new message.
 - If the commit cannot be found, change nothing. Record that, and do not take the
   newest commit in its place without the checks of an upgrade.
@@ -203,7 +203,11 @@ class this way:
 - **Owner rows** (`bump`, `major`, `parent-led`): run every command. With no
   command and an `Also edit` list (`action.edits`), move the row's own
   declaration to the target, edit each listed declaration so it admits what the
-  row installs, then update the lock with the project's manager. The changed
+  row installs, then update the lock with the project's manager. For pnpm, set every
+  listed declaration to the target, also when its range already admits it: otherwise
+  the old copy stays. With `action.edits_more` the list was cut: find the other
+  manifests that declare the package. A row without a command never means that there
+  is nothing to do. The changed
   paths and the review unit include every declaring manifest the row edits.
 - **Sets**: the override, refresh and parent sets (`set:<dir>:override`,
   `set:<dir>:refresh`, `set:<dir>:parent`; the parent set has class
@@ -212,7 +216,9 @@ class this way:
   unchanged. The override set writes the manager's override setting in the file
   where the installed version reads it, then refreshes the lock. Take the file
   and the key from the [manager's card](ecosystems/index.md) and follow
-  [prove an override](#prove-an-override). It applies without an owner
+  [prove an override](#prove-an-override). Before you apply it, take out every
+  package that an [upgrade or removal of its parent](#prove-an-override) clears. The
+  rest applies without an owner
   decision, but an override can conceal an incompatible parent pin: its trial
   must exercise the callers of each dependent whose range it replaces and
   confirm clearance by recapture, as [strategy](strategy.md) says. The refresh set is project-wide and runs from
@@ -225,6 +231,10 @@ class this way:
   "If a reference is found").
 - **`replace`**: no release clears the copies. Use the
   [replacement strategy](substitution.md).
+- **After every command that changes versions**, with every manager, read the
+  lockfile. The target must be there, and nothing else may have moved without a
+  reason. A command that ends with exit 0 proves nothing. Set the
+  [cooldown period](cooldown.md) for each command.
 - **No command** (`command_reason`): `no_command_for_class` means the class
   has no command of its own (`none`, `replace`, the runtime row, a row a set
   clears); follow that class's bullet. For `template_not_implemented`,
@@ -247,6 +257,20 @@ specifics stay in the [manager's card](ecosystems/index.md), such as the
 
 ## Prove an override
 
+An override forces a version that the parent did not ask for. It is the exception:
+
+1. Always upgrade the parent when a release of it brings in a safe version.
+2. If nothing uses the parent, [remove it](#find-out-whether-anything-uses-a-package).
+3. Force a version only when no release of the parent fixes it, or when that release
+   cannot be used now, for example because it breaks the application or needs a newer
+   runtime. Write down why, and what lets the forced version go away.
+4. Check that the application really loads the forced package, for example with a trace
+   of the loaded files. A parent can carry an old copy inside its own files, which no
+   override changes. Then the finding is not fixed:
+   [replace the parent](substitution.md).
+
+Name each one in the PR under [Forced versions](behavior.md#start-with-the-overview).
+
 If the row has a command, use its key. When you write the override yourself, use
 the narrowest key that the manager allows. A successful install is no
 proof. Check in the lockfile or, for a manager without one, in its resolved
@@ -256,9 +280,8 @@ not affected kept its version. Explain any that moved.
 Find where the dependent uses the package, and show that your test runs that
 code. If nothing in the application, its tests or its tools reaches it:
 
-1. Check whether the parent is still needed, or whether its own upgrade brings
-   a corrected version. Prefer that to an override when it needs no more rework.
-2. Otherwise run the dependent's code directly with the old and the new
+1. Check again whether the parent is needed at all.
+2. If it is, run the dependent's code directly with the old and the new
    version. Ordinary cases must give the same result. Where practical, the
    advisory's attack must work on the old version only.
 3. Say in the PR that the application does not reach this code, and name

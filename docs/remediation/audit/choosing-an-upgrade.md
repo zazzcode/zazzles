@@ -155,8 +155,10 @@ other version.
 
 ## Prove a forced version
 
-**What the agent does.** Sometimes a weak package comes in through another package, its parent. A setting
-of the package manager can force a safe version, which is called an override. The agent checks that the
+**What the agent does.** Sometimes a weak package comes in through another package, its parent. The agent
+always upgrades the parent when a release of it brings in a safe version. If nothing uses the parent, it removes
+it. Only when neither works, it forces a safe version with a setting of the package manager, which is called an
+override. It checks that your application really loads the forced version, and that the
 weak version is gone and that no other version moved without a reason. It then runs the code of the parent
 that uses the forced package.
 
@@ -166,7 +168,8 @@ fail.
 **Example.** A PDF package needs an old image package. The agent forces the safe image package and creates
 a PDF with an image in it.
 
-**In the pull request.** You see the forced version and its test. If your application never reaches that code,
+**In the pull request.** A section "Forced versions" near the top names each one: the parent, why upgrading or
+removing it did not work, the test, and what lets the forced version go away. If your application never reaches that code,
 the text says so. If the agent cannot test the version at all, it holds the change and reports it as not
 proven.
 
@@ -175,6 +178,28 @@ require approval. The proof stays.
 
 [How Audit suggests overrides](../../audit/reference/rules/candidates.md#overrides) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#prove-an-override)
+
+## Wait a day before using a new release
+
+**What the agent does.** It takes no release that is younger than 24 hours, or than the longer limit that your
+project sets. This is the cooldown period. It applies to every package that an upgrade brings in. If the only fix
+is younger, the agent checks it and puts it into a draft of its own.
+
+**Why.** A harmful release is often found within hours. A fix for a weakness that attackers already use can still
+be worth the risk, but that is your decision.
+
+**Example.** A fix came out three hours ago, and no older release has it. The other upgrades go on without it.
+Its own draft tells you when the 24 hours end.
+
+**In the pull request.** That draft starts with a warning. It names the risk of waiting, what was checked and the
+conditions for a merge. If the release looks suspicious, there is no draft, only the warning. The other drafts list
+the finding as not fixed, with a link.
+
+**Can you change it?** Yes. Set a longer limit in your package manager. You can merge the draft earlier if you
+accept the risk.
+
+[How Audit applies the limit](../../audit/reference/rules/candidates.md#release-age) ·
+[Instructions for the agent](../../../agent/assets/remediate/references/cooldown.md)
 
 ## Compare options when no release helps
 

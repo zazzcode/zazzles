@@ -217,6 +217,16 @@ same-repository drafts only. Follow [CI diagnosis](ci.md). Re-audit each exact
 published head and the exact integrated commit when available. Capture and read
 recommendation evidence for both scopes at those revisions.
 
+**The host refuses a push,** for example because of a secret in the old history. Never
+go around the refusal, and do not use a link that unblocks it. Finish, check and review
+the branches locally. No PR is possible then, so
+[open an issue](behavior.md#start-with-the-overview) with the overview and the refusal,
+if you are allowed to. Never write the secret there.
+
+**The base moves during the run.** If the new commits change no manifest, lockfile or
+runtime version, keep the audited commit as `baseline_revision`. Record both commits and
+the comparison that shows this. Otherwise run Audit again on the new base.
+
 If a parent changes or is merged by the owner, fetch its new base, verify
 ownership and reassess each dependent diff. Rebuild affected layers in order,
 renew evidence and reviews and recheck remote bases. Stop on divergence.

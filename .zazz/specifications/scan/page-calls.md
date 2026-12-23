@@ -121,8 +121,8 @@ After review pass 1 the first set keeps all of its requests. In the second set t
 
 ## 4. Results
 
-**Without the model** (33 sample applications, the sealed set left out). Of 5,978 records none is lost and none is changed, and all 5,978 requests keep their bytes. 32 records are
-new: 20 in the two open sets and 12 in the 31 other applications, two of them error pages in functions without a route (`NodeGoat`, `vulnerable-node`). All of them are real renders. In the open sets every weak place
+**Without the model** (33 sample applications, the sealed set left out). Of 5,978 records none is lost and none is changed, and all 5,978 requests keep their bytes. Two findings
+about a file path (`juice-shop`) get a link to the new record of the same call. 31 records are new: 19 in the two open sets and 12 in the 31 other applications, two of them error pages in functions without a route (`NodeGoat`, `vulnerable-node`). All of them are real renders. In the open sets every weak place
 now has a record that shows its page: 23 of 23 and 23 of 23, before 17 and 8.
 
 **The open sets, judged** with `gemini-decision-1`, one run each. They were open while the build was made, so they show only that nothing broke:
@@ -131,8 +131,10 @@ now has a record that shows its page: 23 of 23 and 23 of 23, before 17 and 8.
 | --- | --- | --- | --- | --- | --- |
 | First | 19 of 23 | 2 of 29 | 0 | 14 of 23 and 2 of 29 | 28 |
 | Second | 21 of 23 | 1 of 29 | 0 | 7 of 23 and 1 of 29 | 27 |
+| Second, again after review pass 1 | 20 of 23 | 1 of 29 | 0 | | 26 |
 
-Both pass their rule. The second set took 27 requests and not the 25 that were announced: the scanner asks a follow-up question when an answer leaves something open, and a free run
+Both pass their rule. In the second run `cake` of `bakery/tpl/cake.tpl` is in Review: the model says that the page writes it raw, and does not say whether every path is protected.
+That makes 81 paid requests so far. The second set took 27 requests and not the 25 that were announced: the scanner asks a follow-up question when an answer leaves something open, and a free run
 cannot know that. Of the safe places of the two sets, 14 and 18 share their call with a weak value; a finding that names only the call does not count against them.
 
 **The closed set** is measured when the review is finished.

@@ -43,6 +43,9 @@ The tools also work independently.
 
 ## Remediation Framework
 
+- [How the remediation agent works](remediation/README.md) lists its rules: what it does and why, what you
+  see in a pull request and what you can change. It has separate parts for
+  [packages and runtimes](remediation/audit/README.md) and for [your own code](remediation/scan/README.md).
 - [Install Remediation Skills](agent/installing.md) for your local coding agent.
 - [Check runtime support](agent/running-a-remediation.md#check-runtime-support-before-selecting-packages)
   before selecting package changes. Follow the [remediation walkthrough](agent/running-a-remediation.md)

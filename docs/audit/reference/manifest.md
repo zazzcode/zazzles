@@ -34,7 +34,15 @@ lists each runtime's `boundary` rule, the `interpretation` of its source's end d
 `sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
 `release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
 `security_end` (the first unsupported day or
-month) and `provisional`. Bundles written before this layout also kept
+month) and `provisional`. The manifest also holds the support dates of libraries inline as
+`support_dates`: `assessed_at`, the time every status is computed for, the `snapshot`, its `sha256`,
+and `public_defaults`, the directories of the Python projects whose settings and `pyproject.toml` lead
+only to the public index. The snapshot
+([`zazzles.audit.support-dates.v1.schema.json`](../schema/zazzles.audit.support-dates.v1.schema.json))
+has an `id`, its `retrieved` date and `products`, each with its source `url`, the day it was `checked`,
+its `packages` (`purl`, and the `lines` a package has when it lacks some) and its `lines` (`line`,
+`until`, `ended`, and an own `source` when the publisher states the date). A bundle without
+`support_dates` gets no support fields on replay. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
 replay verifies the saved companion against its digest and compares it with the re-derived one

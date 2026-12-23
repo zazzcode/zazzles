@@ -23,6 +23,8 @@ type lockSource struct {
 	Path     string `toml:"path"`
 	Editable string `toml:"editable"`
 	Virtual  string `toml:"virtual"`
+	// Directory names a uv.lock package built from a local folder.
+	Directory string `toml:"directory"`
 }
 
 type lockEntry struct {
@@ -49,6 +51,10 @@ type lockEntry struct {
 		URL string `toml:"url"`
 	} `toml:"sdist"`
 	Directory, VCS, Archive any
+	// Git, Path and URL name the source of a pdm.lock entry that is no registry release.
+	Git  string `toml:"git"`
+	Path string `toml:"path"`
+	URL  string `toml:"url"`
 }
 
 type lockInput struct {
@@ -87,6 +93,12 @@ type ProjectionGraph struct {
 	Environment map[string]string
 	Markers     []MarkerDependency
 	Flat        []FlatEntry
+	// Unlisted lists the flat entries that Graph and Flat leave out: those of a Pipfile.lock
+	// without an exact version, such as git sources, which have no Version here, and the pins of
+	// a requirements file with a space before the version ("django == 5.2").
+	Unlisted []FlatEntry
+	// Projects names the project of each pyproject.toml whose declarations the graph has.
+	Projects map[string]string
 }
 
 type MarkerDependency struct {
@@ -190,7 +202,7 @@ func (g *graphReader) addNode(entry lockEntry, public, inventory bool, scope, va
 	}
 	node := facts.Node{
 		Location: location, Name: name, Version: entry.Version, Scope: scope, Public: public, Ecosystem: "python",
-		Environment: g.environment, InventoryOnly: inventory,
+		Environment: g.environment, InventoryOnly: inventory, Origin: entryOrigin(entry),
 	}
 	marker, unbound := variantMarker(entry, "")
 	if active, known := model.PythonMarker(marker, g.environment); !unbound && known && !active && model.SafePythonMarker(marker) {
@@ -223,6 +235,9 @@ func (g *graphReader) readPins(data []byte, public bool, scope string) {
 	for _, r := range pinnedRequirements(data) {
 		version := strings.TrimPrefix(r.Specifier, "==")
 		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras, public)
+		if spaced := strings.TrimSpace(version); g.projection && spaced != version && model.IsPythonVersion(spaced) {
+			g.Unlisted = append(g.Unlisted, FlatEntry{Name: r.Name, Version: spaced, Marker: r.Marker, Public: public})
+		}
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
 			g.gap("marker_unbound")
@@ -279,9 +294,19 @@ func (g *graphReader) readPipenv(data []byte) {
 		for _, name := range slices.Sorted(maps.Keys(group.packages)) {
 			entry := group.packages[name]
 			version, pinned := strings.CutPrefix(entry.Version, "==")
-			public := entry.public(lock)
+			registry := entry.Git == nil && entry.Path == nil && entry.File == nil && entry.URL == nil && entry.Ref == nil
+			sourcePublic, count := false, 0
+			for _, source := range lock.Meta.Sources {
+				if source.Name == entry.Index || entry.Index == "" && len(lock.Meta.Sources) == 1 {
+					count++
+					sourcePublic = source.Verify && publicIndex(source.URL)
+				}
+			}
+			public := registry && count == 1 && sourcePublic
 			if pinned {
 				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, public)
+			} else if g.projection && model.PythonPackage(name) != "" {
+				g.Unlisted = append(g.Unlisted, FlatEntry{Name: model.PythonPackage(name), Marker: entry.Markers, Group: group.name, Source: !registry})
 			}
 			active, known := model.PythonMarker(entry.Markers, g.environment)
 			if !known || len(entry.Extras) > 0 {
@@ -291,29 +316,23 @@ func (g *graphReader) readPipenv(data []byte) {
 			if !active || !pinned {
 				continue
 			}
-			g.addNode(lockEntry{Name: name, Version: version}, public, true, group.scope, ":"+group.name)
+			locked := lockEntry{Name: name, Version: version}
+			if !registry {
+				locked.VCS = true
+			}
+			g.addNode(locked, public, true, group.scope, ":"+group.name)
 		}
 	}
-}
-
-// public reports an entry that comes from the one source it names, and that source is PyPI.
-func (e pipenvEntry) public(lock pipenvLock) bool {
-	sourcePublic, count := false, 0
-	for _, source := range lock.Meta.Sources {
-		if source.Name == e.Index || e.Index == "" && len(lock.Meta.Sources) == 1 {
-			count++
-			sourcePublic = source.Verify && publicIndex(source.URL)
-		}
-	}
-	return e.Git == nil && e.Path == nil && e.File == nil && e.URL == nil && e.Ref == nil && count == 1 && sourcePublic
 }
 
 // FlatEntry is one pinned entry of a flat Python input, a requirements file or Pipfile.lock:
 // the location its copy has when selected, its name and release, the marker that selects it,
-// its Pipfile group, whether it requests extras, and whether it is proven to come from PyPI.
+// its Pipfile group, whether it requests extras, and whether its source is proven public.
 type FlatEntry struct {
 	Location, Name, Version, Marker, Group string
 	Extras, Public                         bool
+	// Source marks an entry without an exact version that comes from git, a URL or a path.
+	Source bool
 }
 
 // FlatEntries lists a flat input's pinned entries in the order the graph reader reads them,
@@ -412,6 +431,10 @@ func (g *graphReader) readTOML(data, declaration []byte, workspace map[string][]
 		return strings.Compare(entryIdentity(a), entryIdentity(b))
 	})
 	for index, entry := range lock.Package {
+		if name := model.PythonPackage(entry.Name); name != "" && !model.IsPythonVersion(entry.Version) && entryOrigin(entry) == facts.OriginSource {
+			// A local package with a dynamic version is locked without one.
+			g.SourceNames = append(g.SourceNames, name)
+		}
 		if entry.Source != nil && (entry.Source.Virtual != "" || entry.Source.Editable != "") && !model.IsPythonVersion(entry.Version) {
 			continue
 		}
@@ -451,6 +474,20 @@ func entryIdentity(e lockEntry) string {
 		source = e.Source.Registry + e.Source.Type + e.Source.URL + e.Source.Git + e.Source.Path
 	}
 	return strings.Join([]string{e.Name, e.Version, e.Marker, strings.Join(e.ResolutionMarkers, ","), strings.Join(e.Groups, ","), source}, "\x00")
+}
+
+// entryOrigin tells a registry release from a git, URL or path source and from the project itself.
+func entryOrigin(entry lockEntry) string {
+	source := entry.Source
+	switch {
+	case source != nil && (source.Virtual == "." || source.Editable == "."):
+		return facts.OriginProject
+	case entry.Directory != nil || entry.VCS != nil || entry.Archive != nil || entry.Git != "" || entry.Path != "" || entry.URL != "",
+		source != nil && (source.Git != "" || source.Path != "" || source.Directory != "" || source.Editable != "" || source.Virtual != "" ||
+			slices.Contains([]string{"git", "url", "file", "directory"}, source.Type) || source.Registry == "" && source.Type == "" && source.URL != ""):
+		return facts.OriginSource
+	}
+	return ""
 }
 
 func entryPublic(input string, entry lockEntry, defaults bool) bool {

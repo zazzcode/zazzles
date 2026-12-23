@@ -23,6 +23,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/support"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
@@ -60,6 +61,9 @@ type manifest struct {
 	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
 	// evaluated on; written only when a baseline was evaluated.
 	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
+	// SupportDates holds, inline, the support date snapshot of the run and its assessment time;
+	// absent in a bundle of an earlier build, which then has no support fields.
+	SupportDates *supportDates `json:"support_dates,omitempty"`
 	// RuntimeLifecycle holds, inline, the runtime declarations of every recognized project and
 	// the instant and schedule they were assessed at; absent without a recognized project.
 	RuntimeLifecycle *lifecycle.Raw `json:"runtime_lifecycle,omitempty"`
@@ -183,6 +187,8 @@ type bundle struct {
 	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
 	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
 	schedule *freshness.Snapshot
+	// support is the snapshot of Manifest.SupportDates; nil without one.
+	support *support.Snapshot
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -336,7 +342,7 @@ func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
 		}
 	}
 	if len(bootAdvisories) > 0 {
-		limits = append(limits, fmt.Sprintf("package manager's own packages: %d advisories, not attributed to the project", len(bootAdvisories)))
+		limits = append(limits, model.ManagerAdvisoriesLimit(len(bootAdvisories)))
 	}
 	slices.Sort(limits)
 	limits = slices.Compact(limits)
@@ -445,6 +451,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	}
 	b.Manifest.Remediation = findings.Remediation
 	b.attachReleaseAgePolicies(&findings)
+	if err := b.attachSupport(&findings, companion); err != nil {
+		return err
+	}
 	computeTotals(&findings)
 	if !b.platformReplay && findings.Platform != nil && findings.CandidateReport != nil && len(findings.CandidateReport.Groups) > 0 {
 		if asOf, err := time.Parse(time.DateOnly, findings.Platform.AsOf); err == nil {

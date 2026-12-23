@@ -349,8 +349,8 @@ func TestYarnEnv(t *testing.T) {
 // halts the line (AC2).
 func TestYarnStubRefuses(t *testing.T) {
 	stub := newStubRegistry(t)
-	stub.publish("zz-child", stubRelease{version: "1.0.0"})
-	host, port, _ := net.SplitHostPort(stub.host())
+	stub.Publish("zz-child", stubRelease{Version: "1.0.0"})
+	host, port, _ := net.SplitHostPort(stub.Host())
 	next, _ := strconv.Atoi(port)
 	connect := func(target, hostHeader string) string {
 		return "CONNECT " + target + " HTTP/1.1\r\nHost: " + hostHeader + "\r\n\r\n"
@@ -364,8 +364,8 @@ func TestYarnStubRefuses(t *testing.T) {
 		{connect("localhost:"+port, "localhost:"+port), "CONNECT localhost:" + port},
 		{connect("[::1]:"+port, "[::1]:"+port), "CONNECT [::1]:" + port},
 		{connect("0.0.0.0:"+port, "0.0.0.0:"+port), "CONNECT 0.0.0.0:" + port},
-		{connect(net.JoinHostPort(host, strconv.Itoa(next+1)), stub.host()), "CONNECT " + net.JoinHostPort(host, strconv.Itoa(next+1))},
-		{connect("evil.invalid:443", stub.host()), "CONNECT evil.invalid:443"},
+		{connect(net.JoinHostPort(host, strconv.Itoa(next+1)), stub.Host()), "CONNECT " + net.JoinHostPort(host, strconv.Itoa(next+1))},
+		{connect("evil.invalid:443", stub.Host()), "CONNECT evil.invalid:443"},
 	}
 	var want []string
 	for _, c := range refused {
@@ -377,20 +377,20 @@ func TestYarnStubRefuses(t *testing.T) {
 		want = append(want, c.recorded)
 	}
 	conn, reader := dialStub(t, stub)
-	_, _ = conn.Write([]byte("GET " + stub.server.URL + "/zz-child HTTP/1.1\r\nHost: " + stub.host() + "\r\nConnection: close\r\n\r\n"))
+	_, _ = conn.Write([]byte("GET " + stub.URL() + "/zz-child HTTP/1.1\r\nHost: " + stub.Host() + "\r\nConnection: close\r\n\r\n"))
 	if status, _ := reader.ReadString('\n'); !strings.Contains(status, "200") {
 		t.Errorf("proxy-form request for the stub: %s", status)
 	}
-	foreign := stub.takeForeign()
+	foreign := stub.TakeForeign()
 	if !slices.Equal(foreign, want) {
 		t.Errorf("refused %q, want %q", foreign, want)
 	}
-	if proxied, _, _ := stub.forms(); proxied != 1 {
+	if proxied, _, _ := stub.Forms(); proxied != 1 {
 		t.Errorf("%d own-origin requests in proxy form, want 1", proxied)
 	}
 	// A CONNECT to the stub's own origin is tunneled back to it, which serves its own Host only.
 	conn, reader = dialStub(t, stub)
-	_, _ = conn.Write([]byte(connect(stub.host(), stub.host())))
+	_, _ = conn.Write([]byte(connect(stub.Host(), stub.Host())))
 	if status, _ := reader.ReadString('\n'); !strings.Contains(status, "200") {
 		t.Fatalf("CONNECT to the stub: %s", status)
 	}
@@ -405,16 +405,16 @@ func TestYarnStubRefuses(t *testing.T) {
 		_ = resp.Body.Close()
 		return resp.StatusCode
 	}
-	if status := through(stub.host()); status != http.StatusOK {
+	if status := through(stub.Host()); status != http.StatusOK {
 		t.Errorf("a request for the stub through the tunnel: %d", status)
 	}
 	if status := through("other.invalid"); status != http.StatusForbidden {
 		t.Errorf("a request for another host through the tunnel: %d", status)
 	}
-	if _, _, tunneled := stub.forms(); tunneled != 1 {
+	if _, _, tunneled := stub.Forms(); tunneled != 1 {
 		t.Errorf("%d tunneled CONNECTs, want 1", tunneled)
 	}
-	if got := stub.takeForeign(); !slices.Equal(got, []string{"GET other.invalid"}) {
+	if got := stub.TakeForeign(); !slices.Equal(got, []string{"GET other.invalid"}) {
 		t.Errorf("refused through the tunnel %q, want GET other.invalid", got)
 	}
 	checkForeignHalt(t, foreign)
@@ -423,7 +423,7 @@ func TestYarnStubRefuses(t *testing.T) {
 // dialStub opens a connection to the stub that the test's cleanup closes.
 func dialStub(t *testing.T, stub *stubRegistry) (net.Conn, *bufio.Reader) {
 	t.Helper()
-	conn, err := net.Dial("tcp", stub.host())
+	conn, err := net.Dial("tcp", stub.Host())
 	if err != nil {
 		t.Fatal(err)
 	}

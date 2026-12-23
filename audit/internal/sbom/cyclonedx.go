@@ -30,6 +30,8 @@ type Input struct {
 	Declarations []byte
 	Members      []string
 	Markers      *model.PythonMarkers
+	// NotListed counts requirement lines whose package the data does not hold.
+	NotListed int
 }
 
 type property struct {
@@ -85,6 +87,9 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 			status = "unavailable"
 		} else if len(packages) == 0 && len(components) == 0 {
 			status = "no recognized versions"
+		}
+		if in.NotListed > 0 && err == nil {
+			gaps = append(gaps, fmt.Sprintf("%d requirement lines not audited", in.NotListed))
 		}
 		omitted, eligible := 0, 0
 		for _, pkg := range packages {

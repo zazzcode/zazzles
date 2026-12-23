@@ -182,6 +182,9 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 | `baseline_incomplete`, `after_graph_incomplete` | `complete_lock_graph` | Resolve the listed graph gaps on that side |
 | `before_unit_unknown`, `after_unit_unknown` | `unit_status` | Resolve the copy's unknown reason |
 | `environment_changed`, `environment_unobserved` | `environment_capture` | Capture runtime and platform on both sides |
+| `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages, settings and `--comparison-context` lineage, and pass that folder as `--parent` |
+| `discovery_incomplete` | `complete_discovery` | Make every directory of the target readable, and audit each state again |
+| `second_step_not_cleared` | `second_step_clear` | Inspect the advisory in the immediate comparison |
 | `replaced_or_provided` | `provider_evidence` | Inspect the providing package |
 | `alias_conflict`, `identity_ambiguous` | `alias_evidence` | Inspect the linked advisory IDs |
 
@@ -275,6 +278,9 @@ an installation.
 **Chain rules.**
 
 - **Independent computation.** Each chain comparison is computed and reported on its own.
+- **Runtime step.** The one exception, decided 2026-12-23: a `full_stack` row that a changed runtime
+  leaves undecided takes the clear of the `immediate` step when `parent_step` changed the runtime alone.
+  See the change log entry of that date.
 - **`no_baseline_association` on the immediate step.** When the parent is already clean, the
   `immediate` step reads `no_baseline_association`. The full stack keeps the original baseline's
   outcome.
@@ -462,7 +468,8 @@ purpose.
 - **No run history in Audit 18.** The owner limited tracking to the per-advisory and per-library
   summary and the lookup (2026-12-12). A timeline over many runs would need its own specification.
 - **Three comparator runs for a chain.** Deriving the full stack from the two steps is the
-  summation the proposal forbids.
+  summation the proposal forbids. The runtime step (2026-12-23) adds no counts: it decides single
+  rows, and every tally still comes from the full stack's own rows.
 
 ## 6. Acceptance criteria
 
@@ -769,3 +776,31 @@ regeneration of the compare goldens in 19B, proved by `TestCompareGoldensModuloS
 the normalized pre-19 copies. Runtime captures are inline in `raw/run.json`, so side IDs of new
 bundles move; saved bundles keep theirs. Results are unchanged apart from side and comparison
 IDs and digests of `findings.json`, which gains `runtimes`.
+
+2026-12-23 — Runtime step of a chain, decided by the owner. The remediation flow upgrades a runtime
+first and the packages after it, so a comparison of a Python or Composer project from the baseline
+reported `environment_changed` for every advisory.
+
+- A `full_stack` record row with that reason is cleared when the first step has the same locked packages,
+  scopes, advisories (by primary ID) and detector version on complete captures with an observed runtime version, the second step cleared
+  the same record, successor and advisory by version, and the baseline's own range clears the
+  successor. The basis is `<match>+runtime_steps<suffix>`, with the weaker suffix of the two decisions, so
+  strengths, `basis_counts` and the claim read it as before.
+- A step whose binding is not `bound` lends no clear, also when the full stack is not bound either. An advisory that is only
+  missing in the first step never counts.
+- The first step is compared for the whole project, not only for the row's package. A `composer.lock` names
+  every package, so gaps of its graph (platform or virtual requirements) do not make it incomplete. A gap of
+  a Python graph can hide a package, so there it does. A Composer package locked on a branch
+  (`2.x-dev`, `dev-main`) keeps its version when the branch moves, so its commit must be the same too.
+- **Incomplete discovery, decided by the owner:** a proven fix counts although Audit missed another part of
+  the repository. When a state's limits name every missed part (a member lockfile, a workspace), the row may clear, because its own
+  project was audited in each state, and the status names `discovery_incomplete`, also for the middle state.
+  When a directory could not be read, no limit says which project it holds, so the row stays undecided with `discovery_incomplete`.
+  A `findings.json` without a recorded digest that disagrees with `raw/run.json` about these gaps is refused.
+- Otherwise the row keeps `environment_changed` with one `first_step_*`, `second_step_not_cleared` or `discovery_incomplete` reason.
+  Each has its row in the table of §4.3, so the document and the page show it. When both steps hold and only the
+  baseline's range fails, the row has that `predicate_*` reason alone.
+- No schema change: bases and reasons are free strings. A pair, `--row`, and copy-precision projects (npm, pnpm, Yarn), which
+  never use this reason, are unchanged.
+- Python markers with an `unknown` version and a disabled PHP platform are not an observed runtime version.
+- Tests: `TestCompareChainRuntimeStep*` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep*` (`audit/cli`).

@@ -139,6 +139,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
+	b.captureSupportDates(target, env, now)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
 	if err := b.capturePublisherAdvisories(f, detail, env, rc, stderr); err != nil {
 		return operational(stderr, err)

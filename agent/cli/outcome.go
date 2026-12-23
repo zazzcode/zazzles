@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/agent/internal/comparison"
+	"github.com/zazzcode/zazzles/agent/internal/installed"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
 
@@ -33,6 +34,27 @@ type observation struct {
 	CurrentAssociations []currentAssociation `json:"current_associations"`
 	Packages            []packageOutcome     `json:"packages"`
 	Comparison          comparison.Result    `json:"comparison"`
+	// UnpairedCopies says why an association stayed inconclusive. It changes no count.
+	UnpairedCopies []comparison.UnpairedCopies `json:"unpaired_copies,omitempty"`
+	// The next four come from lists of installed packages.
+	ClearedByInstalled []clearedByInstalled `json:"cleared_by_installed,omitempty"`
+	InstalledAffected  []installed.Affected `json:"installed_affected,omitempty"`
+	InstalledUnknown   []installed.Unknown  `json:"installed_unknown,omitempty"`
+	// InstalledIncomplete has the reasons of each list that does not show the whole install.
+	InstalledIncomplete map[string][]string `json:"installed_incomplete,omitempty"`
+}
+
+// clearedByInstalled is an association that Audit could not pair, and what shows that no installed
+// copy is affected.
+type clearedByInstalled struct {
+	Key         string   `json:"key"`
+	RowID       string   `json:"row_id"`
+	Project     string   `json:"project"`
+	Name        string   `json:"name"`
+	AdvisoryIDs []string `json:"advisory_ids"`
+	Ranges      []string `json:"affected_ranges"`
+	Versions    []string `json:"installed_versions"`
+	Platform    string   `json:"platform"`
 }
 
 type currentAssociation struct {
@@ -62,7 +84,7 @@ func inspectOutcomeSide(repo string, request intake.Request, baseline string) (o
 
 // outcome is descriptive. Only the signed finish action can complete a run.
 // An old key disappearing and a different key appearing need not be a fix.
-func outcome(repo, left, right string) (observation, error) {
+func outcome(repo, left, right string, lists ...string) (observation, error) {
 	var base, candidate intake.Request
 	if err := read(left, &base); err != nil {
 		return observation{}, err
@@ -78,7 +100,15 @@ func outcome(repo, left, right string) (observation, error) {
 	if err != nil {
 		return observation{}, err
 	}
-	return outcomeFromInspected(before, after)
+	out, err := outcomeFromInspected(before, after)
+	if err != nil {
+		return out, err
+	}
+	out.UnpairedCopies = out.Comparison.UnpairedCopies(after.versions)
+	if len(lists) != 0 {
+		err = out.useInstalled(repo, before, after, lists)
+	}
+	return out, err
 }
 
 func outcomeFromInspected(before, after outcomeSide) (observation, error) {
@@ -103,17 +133,24 @@ func outcomeFromInspected(before, after outcomeSide) (observation, error) {
 	out.Packages = packageOutcomes(b, a, before.versions, after.versions, r.Cleared)
 	out.BeforeCopies, out.AfterCopies = countCopies(b.Associations), countCopies(a.Associations)
 	out.CurrentAssociations = currentAssociations(a.Associations, r)
-	switch {
-	case b.Tree == a.Tree || maps.Equal(lockDigests(base), lockDigests(candidate)):
-		out.State = "unchanged_control"
-	case out.Current > 0:
-		out.State = "findings_present"
-	case !changedVersions(b.Associations, before.versions, after.versions) || out.Cleared != out.Original || r.WholeTransitions.Inconclusive > 0 || r.WholeTransitions.New > 0:
-		out.State = "inconclusive"
-	default:
-		out.State = "observed_zero"
-	}
+	out.State = out.state(before, after, r.WholeTransitions.Inconclusive)
 	return out, nil
+}
+
+// state decides from the counts, and from the installed copies that the lockfile does not show.
+func (out observation) state(before, after outcomeSide, undecidedRows int) string {
+	b, a := before.result, after.result
+	switch {
+	case b.Tree == a.Tree || maps.Equal(lockDigests(before.request), lockDigests(after.request)):
+		return "unchanged_control"
+	case out.Current > 0 || len(out.InstalledAffected) != 0:
+		return "findings_present"
+	case !changedVersions(b.Associations, before.versions, after.versions) || out.Cleared != out.Original ||
+		undecidedRows > 0 || out.Comparison.WholeTransitions.New > 0 || len(out.InstalledUnknown) != 0 || len(out.InstalledIncomplete) != 0:
+		return "inconclusive"
+	default:
+		return "observed_zero"
+	}
 }
 
 func currentAssociations(items []intake.Association, result comparison.Result) []currentAssociation {

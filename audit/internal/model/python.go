@@ -83,6 +83,13 @@ func MergePythonLibraries(input []Library, scope string) []Library {
 			out.Advisories = append(out.Advisories, advisory)
 		}
 	}
+	records := map[string][]Advisory{}
+	for _, l := range result {
+		records[l.Name] = append(records[l.Name], l.Advisories...)
+	}
+	for _, l := range result {
+		JoinToolRanges(l.Advisories, records[l.Name])
+	}
 	result = slices.DeleteFunc(result, func(l Library) bool { return scope != "all" && scope != l.Scope })
 	for i := range result {
 		result[i].Fix = pythonFix(result[i])
@@ -104,6 +111,11 @@ func mergePythonAdvisory(a, b Advisory) Advisory {
 		}
 	} else if a.PythonFix == nil {
 		a.PythonFix = b.PythonFix
+	}
+	if len(a.ToolRanges) == 0 || len(b.ToolRanges) == 0 {
+		a.ToolRanges = nil
+	} else {
+		a.ToolRanges = slices.Concat(a.ToolRanges, b.ToolRanges)
 	}
 	if b.Severity != "unknown" && (a.Severity == "unknown" || SeverityRank(b.Severity) > SeverityRank(a.Severity)) {
 		a.Severity, a.CVSS = b.Severity, b.CVSS
@@ -136,12 +148,12 @@ func pythonMinimum(a Advisory, installed string) string {
 }
 
 func pythonAffected(e *PythonFixEvidence, candidate string) bool {
-	if e == nil {
-		return false
-	}
-	if e.Incomplete {
-		return true
-	}
+	return e != nil && (e.Incomplete || e.Holds(candidate))
+}
+
+// Holds reports whether a captured interval or listed version holds the candidate. It orders a
+// prerelease within an interval, while a specifier such as <2.0 leaves out 2.0rc1.
+func (e *PythonFixEvidence) Holds(candidate string) bool {
 	for _, interval := range e.Intervals {
 		if affected, known := interval.contains(candidate); affected || !known {
 			return true

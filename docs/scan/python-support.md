@@ -64,10 +64,15 @@ The form of a call does not always say which function is the handler. The scan t
 
 - The handler has another keyword and `check` has none: `app.get('/files', check, view=show)`. It takes `show` in
   `app.get('/files', check, handler=show)`.
+- `check` has the keyword `handler`: `app.get('/files', handler=check, view=show)`.
 - The handler is not read, or its method for the request is inherited from a package: `app.get('/files', package.show, guard=check)`,
+  `app.get('/files', login(show), guard=check)`,
   `app.get('/files', check, package.show)`, `app.get('/files', Edit.as_view(), guard=check)`.
 - Both have another keyword and `check` is the last: `app.get('/files', run=show, guard=check)`.
 - The handler stands in a list, a dictionary or parentheses, which are not read: `Router(path='/files', route_handlers=[show], before_request=check)`.
+
+With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last. Two calls with the same
+handler and path, `app.get('/files', show)` and `app.post('/files', show)`, give one route, the first.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

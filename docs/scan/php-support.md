@@ -53,6 +53,8 @@ The form of a call does not always say which function is the handler. The scan t
 
 - `check` has the name `handler`: `$app->get('/files', 'show', handler: 'check')`.
 - `check` has no name and the handler has another one: `$app->get('/files', 'check', view: 'show')`, `['callback' => 'show', ['x' => 'check']]`.
+- `handler` stands in an array of its own, where it only wins over functions of the same array: `$app->get('/files', 'check', ['handler' => 'show'])`,
+  `$app->get('/files', guard: 'check', options: ['handler' => 'show'])`.
 - The handler is not read: `['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'check']]]`.
 - Both have another name and `check` is the first: `['before' => 'check', 'uses' => 'show']`, `['guard' => 'check', 'options' => ['handler' => 'show']]`.
 

@@ -84,15 +84,16 @@ func PyprojectNamesNoIndex(project string) bool {
 	}
 }
 
-// namesIndex looks in a tool's table and the tables in it, such as tool.uv.pip.
+// namesIndex looks in a tool's table and the tables in it, such as tool.uv.pip. pip-tools also takes
+// underscores in names, and arguments for pip, which are not read and may name an index.
 func namesIndex(settings any) bool {
 	table, _ := settings.(map[string]any)
 	for key, value := range table {
 		if text, ok := value.(string); ok && PublicPyPIIndex(text) {
 			continue
 		}
-		switch key {
-		case "index", "index-url", "extra-index-url", "default-index", "find-links", "source":
+		switch strings.ReplaceAll(key, "_", "-") {
+		case "index", "index-url", "extra-index-url", "default-index", "find-links", "source", "pip-args":
 			return true
 		case "pip", "compile", "sync":
 			if namesIndex(value) {

@@ -14,6 +14,7 @@
 .agents/skills/remediate/references/migration.md
 .agents/skills/remediate/references/prepare-text.md
 .agents/skills/remediate/references/project-settings.md
+.agents/skills/remediate/references/publisher-advisories.md
 .agents/skills/remediate/references/recommendations.md
 .agents/skills/remediate/references/records.md
 .agents/skills/remediate/references/recovery.md
@@ -72,6 +73,7 @@
 .zazzles/docs/remediation/references/migration.md
 .zazzles/docs/remediation/references/prepare-text.md
 .zazzles/docs/remediation/references/project-settings.md
+.zazzles/docs/remediation/references/publisher-advisories.md
 .zazzles/docs/remediation/references/recommendations.md
 .zazzles/docs/remediation/references/records.md
 .zazzles/docs/remediation/references/recovery.md

@@ -36,10 +36,12 @@ type observation struct {
 	Comparison          comparison.Result    `json:"comparison"`
 	// UnpairedCopies says why an association stayed inconclusive. It changes no count.
 	UnpairedCopies []comparison.UnpairedCopies `json:"unpaired_copies,omitempty"`
-	// The next three come from lists of installed packages.
+	// The next four come from lists of installed packages.
 	ClearedByInstalled []clearedByInstalled `json:"cleared_by_installed,omitempty"`
 	InstalledAffected  []installed.Affected `json:"installed_affected,omitempty"`
 	InstalledUnknown   []installed.Unknown  `json:"installed_unknown,omitempty"`
+	// InstalledIncomplete has the reasons of each list that does not show the whole install.
+	InstalledIncomplete map[string][]string `json:"installed_incomplete,omitempty"`
 }
 
 // clearedByInstalled is an association that Audit could not pair, and what shows that no installed
@@ -144,7 +146,7 @@ func (out observation) state(before, after outcomeSide, undecidedRows int) strin
 	case out.Current > 0 || len(out.InstalledAffected) != 0:
 		return "findings_present"
 	case !changedVersions(b.Associations, before.versions, after.versions) || out.Cleared != out.Original ||
-		undecidedRows > 0 || out.Comparison.WholeTransitions.New > 0 || len(out.InstalledUnknown) != 0:
+		undecidedRows > 0 || out.Comparison.WholeTransitions.New > 0 || len(out.InstalledUnknown) != 0 || len(out.InstalledIncomplete) != 0:
 		return "inconclusive"
 	default:
 		return "observed_zero"

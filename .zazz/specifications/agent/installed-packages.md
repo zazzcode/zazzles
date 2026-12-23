@@ -137,6 +137,9 @@ be true, so one such copy is enough for `inconclusive`; what was cleared for oth
 own pairing, stays cleared. The cost: a framework that ships compiled copies without a version, such as Next.js with `cookie`,
 does not reach `observed_zero` with a list when one of those packages has an advisory.
 
+A list that is not complete is named in `installed_incomplete` with its reasons, and `state` is then at best `inconclusive`: it
+was given to show the whole install, and does not.
+
 ### 4.3 What does not change
 
 - `comparison` and its receipt, `audit compare`, `trials`, `compare`, `verify` and `finish`. No signed step reads a list, so

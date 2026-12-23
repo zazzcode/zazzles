@@ -173,4 +173,18 @@ func TestOutcomeReportsHiddenCopyBesidePairedOnes(t *testing.T) {
 	if got := run(); got.State != "inconclusive" || got.Cleared != 1 || len(got.InstalledUnknown) != 1 || len(got.InstalledAffected) != 0 {
 		t.Fatalf("copy without a version: %s, %d cleared, %+v", got.State, got.Cleared, got.InstalledUnknown)
 	}
+
+	// Neither does a list that does not show the whole install.
+	if err := os.RemoveAll(filepath.Join(repo, "node_modules/leaf/dist")); err != nil {
+		t.Fatal(err)
+	}
+	if got := run(); got.State != "observed_zero" {
+		t.Fatalf("complete list: %s", got.State)
+	}
+	if err := os.Symlink(dir, filepath.Join(repo, "node_modules/away")); err != nil {
+		t.Fatal(err)
+	}
+	if got := run(); got.State != "inconclusive" || got.Cleared != 1 || len(got.InstalledIncomplete["npm:."]) != 1 {
+		t.Fatalf("incomplete list: %s, %d cleared, %v", got.State, got.Cleared, got.InstalledIncomplete)
+	}
 }

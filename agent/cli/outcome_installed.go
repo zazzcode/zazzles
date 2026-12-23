@@ -82,6 +82,12 @@ func (out *observation) judges(repo string, after outcomeSide, files []string) (
 			return nil, nil, fmt.Errorf("%s: %w", file, err)
 		}
 		platforms[list.Project] = list.Declared.Platform
+		if !list.Complete {
+			if out.InstalledIncomplete == nil {
+				out.InstalledIncomplete = map[string][]string{}
+			}
+			out.InstalledIncomplete[list.Project] = list.Reasons
+		}
 	}
 	return judges, platforms, nil
 }

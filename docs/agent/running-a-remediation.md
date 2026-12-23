@@ -740,7 +740,7 @@ Give the list to `outcome`, one for each project:
 ```sh
 "$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" "$work/installed.json" > "$work/result.json"
 jq '{state, cleared, original, cleared_by_installed, installed_affected, installed_unknown,
-     unpaired_copies}' "$work/result.json"
+     installed_incomplete, unpaired_copies}' "$work/result.json"
 ```
 
 The list must be about the changed commit and its lockfile; `outcome` refuses
@@ -757,6 +757,8 @@ any other. It then adds:
   have from a registry, so that Audit has no answer for it. `state` is then at best
   `inconclusive`. Look up the advisories for such a copy, or report it with its
   path as open. What was cleared for other copies stays cleared.
+- `installed_incomplete`: the reasons of a list that is not complete, for each
+  project. A copy can be missing from it, so `state` is at best `inconclusive`.
 - `installed_reason` in an `unpaired_copies` row that stays open: the first
   thing that kept the list from settling it.
 

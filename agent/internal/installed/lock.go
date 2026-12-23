@@ -63,6 +63,7 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 			}
 		}
 	}
+	delete(asked, "") // an empty range, and an entry without an address, name no archive
 	var out []lockEntry
 	for _, location := range slices.Sorted(maps.Keys(lock.Packages)) {
 		p := lock.Packages[location]

@@ -98,14 +98,15 @@ func TestHidden(t *testing.T) {
 // The version of a folder, a Git source or an archive at an address is no version of the registry.
 func TestJudgeKnowsWhatAuditAsked(t *testing.T) {
 	c := commit(t, "npm:.", map[string]string{"package.json": `{"name":"app","dependencies":{"d":"https://example.invalid/d.tgz"}}`, "package-lock.json": `{"lockfileVersion":3,"packages":{"":{"name":"app","dependencies":{"d":"https://example.invalid/d.tgz"}},
-		"node_modules/a":{"version":"1.0.0+b1","resolved":"https://registry.npmjs.org/a/-/a-1.0.0.tgz"},
+		"node_modules/a":{"version":"1.0.0+b1","resolved":"https://registry.npmjs.org/a/-/a-1.0.0.tgz","dependencies":{"e":""},"bundleDependencies":["e"]},
+		"node_modules/a/node_modules/e":{"version":"1.0.0","inBundle":true},
 		"node_modules/b":{"version":"1.0.0","resolved":"git+ssh://git@example.invalid/b.git#1"},
 		"node_modules/c":{"resolved":"c","link":true},"c":{"version":"1.0.0"},
 		"node_modules/d":{"version":"1.0.0","resolved":"https://example.invalid/d.tgz"}}}`, "c/package.json": pkg("c", "1.0.0")})
-	c.write(t, map[string]string{"node_modules/a/package.json": pkg("a", "1.0.0"), "node_modules/b/package.json": pkg("b", "1.0.0"), "node_modules/c": "->../c", "node_modules/d/package.json": pkg("d", "1.0.0")})
+	c.write(t, map[string]string{"node_modules/a/package.json": pkg("a", "1.0.0"), "node_modules/a/node_modules/e/package.json": pkg("e", "1.0.0"), "node_modules/b/package.json": pkg("b", "1.0.0"), "node_modules/c": "->../c", "node_modules/d/package.json": pkg("d", "1.0.0")})
 	list := c.list(t)
 	j, err := NewJudge(c.dir, list, nil)
-	if err != nil || len(j.asked) != 1 || !j.asked["a@1.0.0"] {
+	if err != nil || len(j.asked) != 2 || !j.asked["a@1.0.0"] || !j.asked["e@1.0.0"] {
 		t.Fatalf("asked %v, %v", j.asked, err)
 	}
 	if why := j.unasked(Package{Name: "b", Version: "1.0.0"}); !strings.Contains(why, "does not have version 1.0.0 from a registry") {

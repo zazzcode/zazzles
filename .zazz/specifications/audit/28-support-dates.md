@@ -90,8 +90,11 @@ stay unknown, also when the name is close (`react-dom`). An npm alias is looked 
 name. A git, URL or path dependency is not a registry release and is `unknown`, also when the lockfile
 gives it a name and a version. The same holds for a copy whose public registry source is not proven,
 because a private package can have the same name. The proof is the one that the candidates use. A
-requirements file or `poetry.lock` often names no index. There the pip settings are the proof, which are
-saved today only with `--remediation-facts`, so the run saves the answer with the snapshot (section 6).
+requirements file, `poetry.lock` or `pdm.lock` often names no index. There the proof is that neither the
+pip, uv and PDM settings nor the index tables in `pyproject.toml` name another index. Both are saved today
+only with `--remediation-facts`, so the run reads both and saves one answer per project with the snapshot
+(section 6). For a requirements file this can be stricter than the candidates are: it then says "unknown".
+Index lines in a requirements file are read from its saved copy.
 
 **Which line.** A line matches when its numbers are the first numbers of the version. The longest match
 wins, so `3.2.1` belongs to `3.2` and not to `3`, and `2.10` never matches `2.1`. A prerelease is
@@ -140,8 +143,8 @@ neighbouring line.
 
 | File | Change |
 |---|---|
-| `raw/run.json` | Optional `support_dates`: `assessed_at`, `sha256`, the whole snapshot inline, as `runtime_schedules` does, and `public_defaults`: the directories of the Python projects whose settings lead only to the public index |
-| `findings.json` | Optional `projects[].support`: `as_of`, `snapshot` (its ID), `retrieved`, `stale` and `packages[]`, or `reason` (`no_lockfile`) without rows |
+| `raw/run.json` | Optional `support_dates`: `assessed_at`, `sha256`, the whole snapshot inline, as `runtime_schedules` does, and `public_defaults`: the directories of the Python projects whose settings and `pyproject.toml` lead only to the public index |
+| `findings.json` | Optional `projects[].support`: `as_of`, `snapshot` (its ID), `retrieved`, `stale` and `packages[]`, or `reason` (`no_lockfile`, `lockfile_not_readable`) without rows |
 | `dependencies.jsonl` | A `dependency` record gets `support` with `installed` and `target`; each alternative gets its own `support` |
 
 - **`packages[]`** has one row for each direct dependency and installed version: `name`, `version`,
@@ -149,7 +152,8 @@ neighbouring line.
   dependency without a readable release (`not_a_release`, `not_pinned`), which the existing inventories
   leave out. Where the saved files do not say which packages are direct, as in a plain requirements file
   or `Pipfile.lock`, every installed package is listed and marked `directness_unknown`. A project
-  without a readable lockfile or requirements file has the `reason` instead of rows.
+  without a readable lockfile or requirements file has the `reason` instead of rows: `no_lockfile` when there
+  is none, `lockfile_not_readable` when its format is not supported, such as a pnpm lockfile before 9.0.
 - **`proposed[]`** lists the versions Audit proposes for that package, each with its `support` and a
   `role`: `fix` (the record's own fix), `recommended` or `alternative` (from `remediation.json`). A
   `fix` is listed under the package that it names, which for npm can be the direct parent of the
@@ -229,14 +233,15 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   support objects, though `generated_at` is new. A changed saved snapshot is refused. An older bundle
   gets no support fields, and `audit enrich` without `raw/` removes them. Without `--remediation-facts`,
   `Django==5.2` in a requirements file has its date in the run and in the replay, and is
-  `source_not_public` when the pip settings name another index (`TestSupportReplay`).
+  `source_not_public` when the pip settings name another index. So is `django` in a `pdm.lock` without file
+  addresses when `pyproject.toml` names a private `[[tool.pdm.source]]` (`TestSupportReplay`).
 - [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
 - [ ] A8: `newest` skips a release that is too new, deprecated, yanked or a prerelease, and names 16.x
   beside a 15.x target. At 2026-12-23T12:00Z it names 8.0.0, published on 2026-12-21, beside `mongodb` 2.2
   with the default release age of one day, and a 7.x with one of seven days. It names a release whose line is not listed yet, is absent when the target is on the newest line,
   and gives each `newest_reason`. An npm release without a publish time gives `list_incomplete`. For Python and PHP it has no `published` (`TestSupportNewest`).
 - [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot, the
-  day of the status, a row with unknown directness, a newest release that ends before the target and one
+  day of the status, a project with `lockfile_not_readable`, a row with unknown directness, a newest release that ends before the target and one
   whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`).
 
 **Out of scope:** changing a recommendation because of a date, transitive dependencies, a request for

@@ -119,9 +119,8 @@ func partlyAudited(p model.Project) bool {
 func (b bundle) installedPackages(i int, scope string) (installed []publisher.Installed, complete bool) {
 	p := b.Manifest.Projects[i].Project
 	complete = true
-	// Requirements files belong together: a file that others include is an input of its own, and the
-	// index or git line can be in the other file. A name that one input does not prove is not public.
-	unproven := map[string]bool{}
+	// A requirements file that others include is an input of its own, so the git line can be in another.
+	elsewhere := map[string]bool{}
 	for _, in := range b.inventoryInputs(i, scope) {
 		packages, missing, err := sbom.Inventory(in, scope)
 		if err != nil || in.Data == nil {
@@ -141,12 +140,9 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		own, covered := b.coversLock(i, in, rows, known.public, scope == "dev" && allProd)
 		complete = complete && covered
 		for _, name := range known.elsewhere {
-			unproven[name] = true
+			elsewhere[name] = true
 		}
 		for _, row := range rows {
-			if p.Tool.Name == run.PipAudit && !known.public[row.Name+"@"+row.Version] {
-				unproven[row.Name] = true
-			}
 			if scope == "prod" && row.Scope == "dev" && !allProd || scope == "dev" && row.Scope != "dev" {
 				continue
 			}
@@ -163,7 +159,7 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		}
 	}
 	for n := range installed {
-		installed[n].Public = installed[n].Public && !unproven[installed[n].Name]
+		installed[n].Public = installed[n].Public && !elsewhere[installed[n].Name]
 	}
 	return installed, complete
 }
@@ -176,9 +172,8 @@ type provenance struct {
 	// unlisted are Python packages that the inventory can leave out: pins with extras, and
 	// packages whose marker excludes them or needs an unknown interpreter.
 	unlisted []model.LockedPackage
-	// elsewhere names the packages that a requirements line installs from git, a URL or a path, or,
-	// without an exact version, from an index that is not proven public. pip accepts a pin beside such
-	// a line, and uses the line.
+	// elsewhere names the packages that a requirements line installs from git, a URL or a path. pip
+	// accepts a pin beside such a line, and uses the line.
 	elsewhere []string
 }
 
@@ -217,9 +212,10 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		defaults := declarations.PublicDefaults
 		if pr.Project.Tool.Name == run.PipAudit {
 			at := slices.IndexFunc(pr.Python, func(e pythonRun) bool { return e.Source == in.Source && e.Scope == in.Scope })
-			defaults = defaults && b.pinsPublic(pr.Python[at])
+			// One file can name the index for another, as with pip-compile or an include.
+			defaults = defaults && !slices.ContainsFunc(pr.Python, func(e pythonRun) bool { return !b.pinsPublic(e) })
 			for _, line := range pr.Python[at].NotAudited {
-				if !defaults || slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
+				if slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
 					out.elsewhere = append(out.elsewhere, model.PythonPackage(line.Package))
 				}
 			}

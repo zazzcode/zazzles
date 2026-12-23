@@ -97,6 +97,8 @@ type ProjectionGraph struct {
 	// without an exact version, such as git sources, which have no Version here, and the pins of
 	// a requirements file with a space before the version ("django == 5.2").
 	Unlisted []FlatEntry
+	// Unread is set for a Pipfile.lock with a pin whose version cannot be read, such as "===1.4".
+	Unread bool
 	// Projects names the project of each pyproject.toml whose declarations the graph has.
 	Projects map[string]string
 }
@@ -304,6 +306,7 @@ func (g *graphReader) readPipenv(data []byte) {
 			}
 			public := registry && count == 1 && sourcePublic
 			if pinned {
+				g.Unread = g.Unread || !model.IsPythonVersion(version)
 				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, entry.Extras, public)
 			} else if g.projection && model.PythonPackage(name) != "" {
 				g.Unlisted = append(g.Unlisted, FlatEntry{Name: model.PythonPackage(name), Marker: entry.Markers, Group: group.name, Source: !registry})

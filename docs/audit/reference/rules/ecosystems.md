@@ -130,9 +130,11 @@ and the pinned version. This is information and changes no recommended version.
   package comes from the public PyPI. An option for another index, an include that was not read or a
   line continued with a backslash prevents that. The release is then `unknown`.
 - **Conditions:** a requirement such as `importlib-metadata>=3.6.0; python_version < "3.10"` is decided
-  on the Python version the project declares, not on the one that ran the audit. When it is not declared
-  exactly or as one line, or a condition needs the platform, the pin is listed as unknown. The extras a
-  pin requests count.
+  on the project's Python, not on the one that ran the audit. It comes from a version file such as
+  `.python-version`, or else from the lockfile. Audit does not use a Dockerfile or a range such as
+  `>=3.10` for this. The report names the Python version it used: check that it is the one you run. The
+  pin is listed as unknown when the version file and the lockfile differ, when neither names one
+  version or line, or when a condition needs the platform. The extras a pin requests count.
 - **Unknown is not free:** a failed or missing answer, or one that cannot be read, is `unknown`. PyPI
   gives the same empty answer for a release without requirements and for one whose files do not state
   them, so that is `unknown` too.

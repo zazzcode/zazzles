@@ -112,6 +112,9 @@ func TestRequiresMoves(t *testing.T) {
 			t.Errorf("%s does not name the pin to move", name)
 		}
 	}
+	if text := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(text, "(`requirements.txt`, Python `3.9.18`)") {
+		t.Error("digest.md does not name the Python that decided the conditions")
+	}
 	// The saved answers give the same list without a request.
 	again := filepath.Join(t.TempDir(), "again")
 	p.asked = nil
@@ -205,6 +208,8 @@ func TestTargetNeeds(t *testing.T) {
 			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `extra == 'x'`}}},
 		{"condition written the other way", "a[X_y]==1\nb==1", `b>=2; 'x.Y' == extra`, on, false, "known",
 			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `'x.Y' == extra`}}},
+		{"extra that may bundle another", "a[all]==1\nb==1\nc==1", `a[x]; sys_platform != 'win32' and extra == 'all'|b>=2; extra == 'x'|c>=2; extra == 'y'`, on, false, "partial",
+			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `extra == 'x'`, Reason: model.MoveConditionUnknown}}},
 		{"unread lines", "a==1", `b>=2`, on, true, "partial", nil},
 	} {
 		in := pinnedInput{name: "requirements.txt", environment: tc.environment, pins: pins(tc.pins), incomplete: tc.incomplete}
@@ -294,6 +299,12 @@ func TestRequiresMovesUncertain(t *testing.T) {
 		{"constraint without the condition", map[string]string{".python-version": "3.12.1\n", "constraints.txt": "blinker==1.4\n",
 			"requirements.txt": "-c constraints.txt\nflask==1.0\nblinker==1.4; python_version < '3.8'\n"}, `["blinker>=1.9"]`, 1, "known",
 			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Pinned: "1.4", Constraint: "constraints.txt"}}},
+		{"no exact version", map[string]string{"requirements.txt": "\ufeff-r more.txt\nflask==1.0\n", "more.txt": "blinker==1.4.*\n"}, `["blinker>=1.9"]`, 1, "partial",
+			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Reason: model.MoveNoExactVersion}}},
+		{"no exact version in constraints", map[string]string{"requirements.txt": "flask==1.0\n-c constraints.txt\n", "constraints.txt": "blinker==1.4,!=1.5\n"}, `["blinker>=1.9"]`, 1, "partial",
+			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Constraint: "constraints.txt", Reason: model.MoveNoExactVersion}}},
+		{"option after the version", map[string]string{"requirements.txt": "flask==1.0\nblinker==1.4 --config-settings x=y\n"}, `["blinker>=1.9"]`, 1, "partial",
+			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Reason: model.MoveNoExactVersion}}},
 		{"equal files", map[string]string{"requirements.txt": "flask==1.0\nblinker==1.4\n", "requirements-dev.txt": "blinker==1.4\nflask==1.0\n"}, `["blinker>=1.9"]`, 2, "known",
 			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Pinned: "1.4"}}},
 	} {
@@ -302,6 +313,18 @@ func TestRequiresMovesUncertain(t *testing.T) {
 		got := bundleFindings(t, out).Projects[0].RequiresMoves
 		if len(got) != 1 || len(got[0].Inputs) != tc.inputs || got[0].Status != tc.status || !reflect.DeepEqual(got[0].Moves, tc.moves) || len(p.asked) != 1 {
 			t.Errorf("%s: %+v, requests %v", tc.name, got, p.asked)
+		}
+	}
+}
+
+// A version in Pipfile.lock that Audit cannot read leaves the list open.
+func TestRequiresMovesPipfileUnread(t *testing.T) {
+	b := bundle{Raw: map[string][]byte{}, Manifest: manifest{Projects: []projectRun{{Project: model.Project{Dir: ".", Ecosystem: "python"},
+		Python: []pythonRun{{Source: "Pipfile.lock", Snapshot: &model.Input{Path: "lock"}}}}}}}
+	for version, want := range map[string]bool{"==1.4": false, "===1.4": true, "==1.4.*": true, "== 1.4": true} {
+		b.Raw["lock"] = fmt.Appendf(nil, `{"_meta":{"pipfile-spec":6},"default":{"blinker":{"version":%q}},"develop":{}}`, version)
+		if in := b.pinnedInputs(0); len(in) != 1 || in[0].incomplete != want {
+			t.Errorf("%s: %+v", version, in)
 		}
 	}
 }

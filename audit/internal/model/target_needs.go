@@ -114,7 +114,11 @@ func NeedsTexts(projects []Project, code func(string) string) []NeedsText {
 			if len(n.Extras) > 0 {
 				name += "[" + strings.Join(n.Extras, ",") + "]"
 			}
-			label := code(name) + " " + code(n.Version) + " → " + code(n.Target) + " (" + code(strings.Join(n.Inputs, ", ")) + ")"
+			label := code(name) + " " + code(n.Version) + " → " + code(n.Target) + " (" + code(strings.Join(n.Inputs, ", "))
+			if n.Python != "" {
+				label += ", Python " + code(n.Python)
+			}
+			label += ")"
 			switch {
 			case n.Status == NeedsUnknown:
 				t.Unknown = append(t.Unknown, label+": unknown, "+needsReasonText(n.Reason)+".")

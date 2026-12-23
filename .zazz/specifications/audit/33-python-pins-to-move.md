@@ -21,7 +21,8 @@ blinker 1.9 or later, and Audit did not say so. The agent learned it from a fail
   them, because the evaluator would otherwise use them. They are read after the evaluation.
 - **Requirements files and `Pipfile.lock` only.** The tools of the other lockfiles resolve all versions
   together.
-- **The project's Python decides conditions**, not the interpreter that ran the audit. The platform is
+- **The project's Python decides conditions**, not the interpreter that ran the audit. It is the runtime
+  baseline: the version file, or else the lockfile, and unknown when they differ. The reports name it. The platform is
   not known, except where a lockfile states it.
 - **Unknown stays unknown.** PyPI's `null` can mean "requires nothing" or "not stated".
 - **Constraints files count**, because pip obeys them.
@@ -45,5 +46,5 @@ blinker 1.9 or later, and Audit did not say so. The agent learned it from a fail
 | AC6 | A replay gives the same list without a request, `audit compare` accepts the bundle, and `enrich` without the flag drops the list | `TestRequiresMoves` |
 | AC7 | `remediation.json` is the same whatever the release requires | `TestRequiresMoves` |
 | AC8 | Pins of includes and constraints files count; a line without an exact version is unknown, and a line that cannot be read for certain makes the list `partial` | `TestRequiresMovesFiles`, `TestRequiresMovesUncertain`, `TestTargetNeeds` |
-| AC9 | `Pipfile.lock` is compared, the other lockfiles are not, conflicting Python declarations leave the Python unknown, and a bundle of an earlier build gets no list | `TestRequiresMovesPipfile`, `TestRequiresMovesPythonConflict`, `TestRequiresMovesOlderBundle` |
+| AC9 | `Pipfile.lock` is compared, the other lockfiles are not, a version file and a lockfile with different Python versions leave the Python unknown, and a bundle of an earlier build gets no list | `TestRequiresMovesPipfile`, `TestRequiresMovesPipfileUnread`, `TestRequiresMovesPythonConflict`, `TestRequiresMovesOlderBundle` |
 | AC10 | Text of a bundle is never markup in the reports | `TestNeedsAreEscaped` |

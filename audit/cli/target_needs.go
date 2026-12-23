@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"reflect"
 	"regexp"
 	"slices"
@@ -149,7 +150,11 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 		read := func(name string, data []byte) python.ProjectionGraph {
 			return python.CopyGraphForProjection(name, data, nil, nil, false, nil, entry.Scope)
 		}
-		graph := read(entry.Source, b.Raw[entry.Snapshot.Path])
+		snapshot := b.Raw[entry.Snapshot.Path]
+		if entry.Source != "Pipfile.lock" {
+			snapshot = plainPins(snapshot)
+		}
+		graph := read(entry.Source, snapshot)
 		in.environment = graph.Environment
 		// The baseline weighs the lockfile's own Python against the project's other declarations.
 		delete(in.environment, "python_version")
@@ -161,19 +166,36 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 			model.BindPythonVersion(in.environment, version)
 		}
 		in.add(graph, "")
+		in.incomplete = in.incomplete || graph.Unread
+		constraints := map[string]bool{}
 		if entry.Source != "Pipfile.lock" {
-			in.addUnread(b.Raw[entry.Snapshot.Path], "")
+			in.addUnread(snapshot, "")
+			sources := map[string][]byte{}
+			for _, source := range entry.Sources {
+				sources[source.Source] = bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf"))
+			}
+			installed := run.InstalledRequirements(entry.Source, sources)
 			// A pin of a constraints file is not in the snapshot, and pip obeys it.
 			for _, source := range entry.Sources {
-				data := plainPins(b.Raw[source.Raw.Path])
+				if installed[source.Source] {
+					continue
+				}
+				constraints[source.Source] = true
+				data := plainPins(sources[source.Source])
 				in.add(read(source.Source, data), source.Source)
 				in.addUnread(data, source.Source)
 			}
 		}
 		for _, l := range entry.NotAudited {
 			name := model.PythonPackage(l.Package)
-			if name != "" {
-				in.pins = append(in.pins, inputPin{name: name})
+			line := inputPin{name: name}
+			if constraints[l.File] {
+				line.constraint = l.File
+			}
+			if name != "" && !slices.ContainsFunc(in.pins, func(p inputPin) bool {
+				return p.name == name && p.version == "" && p.constraint == line.constraint
+			}) {
+				in.pins = append(in.pins, line)
 			}
 			// The name of a line with a code host can be the repository's, not the package's.
 			in.incomplete = in.incomplete || name == "" || l.Host != "" || l.Kind == model.LineInclude
@@ -245,23 +267,33 @@ func (in pinnedInput) needs(pin inputPin, target string, answer freshness.Target
 		r, _ := model.ParsePythonRequirement(text)
 		requirements = append(requirements, r)
 	}
-	// An extra can bundle others by naming its own package: all = ["app[redis]"].
-	extras := slices.Clone(pin.extras)
-	for n := -1; n != len(extras); {
-		n = len(extras)
-		for _, r := range requirements {
-			if on, _ := model.PythonRequirementActive(r.Marker, in.environment, extras); r.Name != pin.name || !on {
-				continue
-			}
-			for _, extra := range r.ExtraNames {
-				if !slices.Contains(extras, extra) {
-					extras = append(extras, extra)
+	// An extra can bundle others by naming its own package: all = ["app[redis]"]. possible also
+	// has the extras of a bundle whose condition is not decided.
+	bundled := func(undecided bool) []string {
+		extras := slices.Clone(pin.extras)
+		for n := -1; n != len(extras); {
+			n = len(extras)
+			for _, r := range requirements {
+				on, known := model.PythonRequirementActive(r.Marker, in.environment, extras)
+				if r.Name != pin.name || !on && (known || !undecided) {
+					continue
+				}
+				for _, extra := range r.ExtraNames {
+					if !slices.Contains(extras, extra) {
+						extras = append(extras, extra)
+					}
 				}
 			}
 		}
+		return extras
 	}
+	extras, possible := bundled(false), bundled(true)
 	for _, r := range requirements {
 		active, known := model.PythonRequirementActive(r.Marker, in.environment, extras)
+		if known && !active {
+			on, decided := model.PythonRequirementActive(r.Marker, in.environment, possible)
+			known = decided && !on
+		}
 		if r.Name == pin.name || known && !active {
 			continue
 		}

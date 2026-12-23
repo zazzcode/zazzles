@@ -288,6 +288,25 @@ func RequirementSources(project *os.Root, roots []string) []string {
 	return slices.Sorted(maps.Keys(sources))
 }
 
+// InstalledRequirements names the files of an input whose requirements pip installs: the input
+// and its -r includes. The other files are constraints. sources holds each file's bytes.
+func InstalledRequirements(name string, sources map[string][]byte) map[string]bool {
+	installed := map[string]bool{name: true}
+	for queue := []string{name}; len(queue) > 0; queue = queue[1:] {
+		for _, line := range ConfigLines(sources[queue[0]]) {
+			match := includeOption.FindStringSubmatch(uncomment(line))
+			if match == nil || match[1] == "-c" || match[1] == "--constraint" {
+				continue
+			}
+			if child, _, ok := includePath(path.Dir(queue[0]), match[2]); ok && !installed[child] {
+				installed[child] = true
+				queue = append(queue, child)
+			}
+		}
+	}
+	return installed
+}
+
 func readRequirements(root *os.Root, name string) requirementGraph {
 	g := requirementGraph{root: root, input: &PythonInput{Name: name}, seen: map[string]bool{},
 		active: map[string]bool{}, included: map[string]bool{}, constraints: map[string]bool{}}

@@ -79,7 +79,7 @@ For a specific decision, choose the question below.
 | <a id="locked-audits"></a>[Locked audits](reference/rules/ecosystems.md#locked-audits) | Audits resolved `composer.lock` versions from a private snapshot, with Composer scripts and plugins disabled. |
 | <a id="production-and-development-scope"></a>[Production and development scope](reference/rules/ecosystems.md#production-and-development-scope) | Labels `packages` as production and `packages-dev` as development, cross-checking both passes. |
 | <a id="vulnerability-scope-and-upgrades"></a>[Vulnerability scope and upgrades](reference/rules/ecosystems.md#vulnerability-scope-and-upgrades) | Reports advisories for direct and transitive Composer packages by project directory and scope. |
-| <a id="abandoned-packages"></a>[Abandoned packages](reference/rules/ecosystems.md#abandoned-packages) | Shows publisher abandonment status and replacement separately from advisory counts and the CI gate. |
+| <a id="abandoned-packages"></a>[Abandoned packages](reference/rules/ecosystems.md#abandoned-packages) | Shows publisher abandonment status, from `composer.lock` and with remediation facts from Packagist, and the replacement, separately from advisory counts and the CI gate. |
 | <a id="composer-severity"></a>[Composer severity](reference/rules/ecosystems.md#composer-severity) | Keeps the Composer-supplied severity or uses `unknown`. |
 | <a id="composer-fix-targets"></a>[Composer fix targets](reference/rules/ecosystems.md#composer-fix-targets) | Records each Composer advisory as unresolved unless a precise OSV fixed event supplies a target. |
 | <a id="yarn"></a>[Yarn](reference/rules/ecosystems.md#yarn) | How audit handles Yarn projects; see the linked rules. |

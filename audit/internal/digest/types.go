@@ -93,6 +93,8 @@ type Usage struct {
 	Guards     []string           `json:"guards,omitempty"`
 	// Mentions holds up to three path:line locations of name mentions, with guard mention_only.
 	Mentions []string `json:"mentions,omitempty"`
+	// installScriptUnknown gives a not-found record the note install_script_unknown.
+	installScriptUnknown bool
 }
 
 // Surface is where a dependency was referenced in one category of files.

@@ -49,7 +49,7 @@ To credit an upstream project in exported HTML, add
 | [Validate](../query.md#validate) | Legacy validation tolerates additional properties. Check each file’s result and notices. |
 | [Read saved records](../query.md#older-run-folders) | Missing records can be rebuilt in memory. Without the saved graph, paths and copy IDs can be less precise. |
 | [Explain a release](../query.md#release-name-version) | An evaluator mismatch exits 3. Migrate the bundle first. |
-| Replay | A different candidate evaluator requires `--reevaluate`. Keep the original and compare provenance. |
+| Replay | A different candidate evaluator requires `--reevaluate`. Keep the original and compare provenance. If Audit says that another build made the bundle, run the audit again. For a comparison, make both audits, before and after, with the same build. |
 | Render recommendations | Retain the [raw evidence](../reference/candidate-data.md#replay-and-registry-provenance) for validation. |
 | [Compare](../reference/compare.md#output) | Inspect binding and legacy downgrades before claiming clearance. |
 

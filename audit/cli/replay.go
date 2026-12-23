@@ -20,6 +20,11 @@ const (
 	enrichmentEvidencePath = "raw/enrichment.json"
 )
 
+// otherBuildHelp says what helps when saved results cannot be derived again: a changed file, or a
+// bundle that another build of Audit made and that this one reads differently.
+const otherBuildHelp = ". A file of the bundle was changed, or another Audit build made it. Run the audit again with this build. " +
+	"For a comparison, make both audits, before and after, with the same build"
+
 // recordAdvisories records the digest of the exact findings.json bytes when they carry
 // enrichment or freshness that a replay cannot recompute.
 func (b *bundle) recordAdvisories(f model.Findings, encoded []byte) {
@@ -60,6 +65,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	base.Platform = nil
 	base.Runtimes = nil
 	stripCopyCounts(&base)
+	stripPublisherStatus(f, &base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
 		base.Projects[i].Maintenance = nil
@@ -73,7 +79,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	migrateLimits := !bytes.Equal(want, got)
 	if migrateLimits {
 		if !b.reevaluate || !b.matchesLegacyNPMLimits(got) {
-			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
+			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence" + otherBuildHelp)
 		}
 	}
 	final, err := report.ReadFindings(data)

@@ -257,6 +257,8 @@ would block every version; the report says so.
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
   An advisory that only the audit tool reports, without a named fix, stays there until enrichment,
   because a later source can name a higher one.
+  An advisory whose whole line is `undecided` is not in it; it stands in
+  `publisher_advisories.undecided[]` only.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
   `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
   `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`. `audit enrich` on a

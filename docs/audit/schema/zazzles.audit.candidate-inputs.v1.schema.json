@@ -65,6 +65,13 @@
           "projection_time"
         ]
       }
+    },
+    "target_requirements": {
+      "description": "What PyPI states that each recommended Python release requires, by name@version. It is read after the recommendations are made and none uses it. Absent when no such release was considered, as in bundles of older builds.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/TargetRequirements"
+      }
     }
   },
   "required": [
@@ -72,6 +79,39 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "TargetRequirements": {
+      "description": "TargetRequirements is what PyPI states that one recommended release requires, or the reason it is unknown.",
+      "type": "object",
+      "properties": {
+        "fetched": {
+          "description": "When the answer was fetched.",
+          "type": "string"
+        },
+        "requirements": {
+          "description": "The requirements as PyPI states them, sorted.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "description": "Why the requirements are unknown.",
+          "type": "string",
+          "enum": [
+            "target_limit",
+            "target_time",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "CandidateAdvisory": {
       "description": "CandidateAdvisory is one published advisory for a package, reduced to the affected entries of that package.",
       "type": "object",

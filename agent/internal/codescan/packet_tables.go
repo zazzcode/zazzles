@@ -23,6 +23,11 @@ type contextTables struct {
 	// HoldTriggers holds each distinct trigger of the items' holds once, in
 	// order of first use; a hold names its triggers by position.
 	HoldTriggers []HoldTrigger
+	// The registered functions (packet_registrations.go), null for a report without any.
+	Registrations        []packetRegistration
+	Objects              []packetObject
+	RegistrationContext  []packetRegistered
+	RegistrationsOmitted *int
 }
 
 // packetHoldV2 is a hold of a packet v2 item: packet v1's hold, with each
@@ -50,9 +55,11 @@ type packetMemberV2 struct {
 
 type packetEntryV2 struct {
 	descriptorEntry
-	Registration    *int          `json:"registration"`
-	Access          *packetAccess `json:"access"`
-	RegistrationIDs reserved      `json:"registration_ids"`
+	Registration *int          `json:"registration"`
+	Access       *packetAccess `json:"access"`
+	// RegistrationIDs is null for an entry that is only context, and for a report
+	// without registered functions.
+	RegistrationIDs []string `json:"registration_ids"`
 	// PrefixUnread says that the path can lack a prefix, at the call that hands the
 	// route's router to code that was not read. Left out when the report has no such fact.
 	PrefixUnread *packetPrefixUnread `json:"prefix_unread,omitempty"`
@@ -121,9 +128,10 @@ type packetReach struct {
 }
 
 type packetCardV2 struct {
-	ID         string   `json:"id"`
-	FunctionID *string  `json:"function_id"`
-	PlaceIDs   []string `json:"place_ids"`
+	ID           string       `json:"id"`
+	FunctionID   *string      `json:"function_id"`
+	RegisteredIn registeredIn `json:"registered_in,omitempty"`
+	PlaceIDs     []string     `json:"place_ids"`
 	packetReach
 	EntrySources    map[string][]string `json:"entry_sources"`
 	CountSources    []string            `json:"count_sources"`

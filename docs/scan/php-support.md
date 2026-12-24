@@ -46,8 +46,8 @@ A call can hold more than one function. The handler is then, in this order:
 3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
 
 A value that the scan does not read as a function does not count. A function that is not the handler has no route of its own. A command, SQL or a
-file path in it is found [under the function](#functions-without-a-route). HTML that it returns, and a request to an address from outside with
-`file_get_contents($url)`, are not found, because they need a route.
+file path in it is found [under the function](#functions-without-a-route). HTML that it returns as text is not found, because
+that needs a route, and `file_get_contents($_GET['u'])` gives only the file path ([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 
@@ -130,7 +130,7 @@ What is found under the function instead of the route, and what is not found:
 ### Registered functions
 
 The saved file lists each line that hands a function of the project to other code, such as `$app->add([Auth::class, 'check'])`. What is saved
-in PHP, and what it does not say: [middleware and shared code, PHP](how-it-works/middleware-and-shared-code.md#php).
+in PHP, and what it does not say: [middleware by language, PHP](how-it-works/middleware-by-language.md#php).
 
 ## What is checked
 
@@ -222,7 +222,7 @@ Each limit is explained on the page that describes the mechanism:
 - Helpers, includes, file size and functions without a route have fixed bounds ([limits by
   language](how-it-works/bounds-and-gaps.md#limits-by-language)).
 - Scan time grows with optional conditions ([code that takes long](how-it-works/bounds-and-gaps.md#slow-code)).
-- Middleware is not linked to the routes that it runs for ([middleware](how-it-works/middleware-and-shared-code.md#limits-and-nuances)).
+- Middleware is not linked to the routes that it runs for ([why](how-it-works/middleware-routes.md)).
 - Settings written in code are mostly not read ([settings](how-it-works/settings-and-configuration.md#limits-and-nuances)).
 
 References: [mysqli](https://www.php.net/manual/en/book.mysqli.php) ·

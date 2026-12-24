@@ -239,6 +239,14 @@ Never mark ready, enable auto-merge, merge or close a PR.
   ask for an attack test that is impossible or not allowed. Check that the PR
   names each open [required follow-up](behavior.md#required-follow-up) and the
   [differences between the versions](behavior.md#compare-the-old-and-the-new-version).
+- Check every command, update step and undo step in the PR, and each command of the
+  project that uses an upgraded package, for the
+  [four points](behavior.md#commands-that-you-give-the-team). You need not run them.
+  You may try one when in doubt, [safely](behavior.md#run-the-application-safely).
+- For each critical or high advisory that the PR counts as fixed, check whether the
+  new version only adds a warning or documentation. If so, and the application
+  still does the unsafe thing, it is not fixed: the PR needs a
+  [required follow-up](behavior.md#required-follow-up).
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 

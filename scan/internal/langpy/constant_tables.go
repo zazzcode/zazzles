@@ -170,6 +170,8 @@ func pyTableRead(m *pythonModule, id *sitter.Node, definition bool) bool {
 		return false
 	}
 	switch p.Kind() {
+	case "assignment":
+		return declaresOnly(p) // TABLE: dict[str, str]
 	case "subscript":
 		return pySameNode(p.ChildByFieldName("value"), e) && !pyStoreTarget(p)
 	case "attribute":
@@ -197,7 +199,7 @@ func pyStoreTarget(n *sitter.Node) bool {
 		case "pattern_list", "tuple_pattern", "list_pattern", "tuple", "list", "parenthesized_expression", "list_splat_pattern", "list_splat", "expression_list":
 			continue
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
-			return pySameNode(p.ChildByFieldName("left"), c)
+			return pySameNode(p.ChildByFieldName("left"), c) && !declaresOnly(p)
 		case "delete_statement", "as_pattern_target":
 			return true
 		}

@@ -114,6 +114,8 @@ against locked versions locally. When package freshness is enabled, Audit looks 
 With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
 repository names, for some packages with the public package name, go to `api.github.com`
 ([details](reference/rules/advisories.md#publishers-own-advisories)).
+With `--remediation-facts`, Audit also asks PyPI once for each recommended release of a public Python
+pin, with the package name and that version ([details](reference/rules/ecosystems.md#pins-that-have-to-move)).
 A manually approved Node lockfile operation can also resolve dependencies using the configured
 registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](reference/rules/evidence.md#what-audit-never-does)
 

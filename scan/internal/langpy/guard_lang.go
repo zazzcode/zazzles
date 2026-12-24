@@ -27,6 +27,9 @@ func (f *pythonFlow) guardLang() parse.GuardLang {
 		},
 		Writes: func(n *sitter.Node) []*sitter.Node {
 			var field string
+			if declaresOnly(n) {
+				return nil
+			}
 			switch n.Kind() {
 			case "assignment", "augmented_assignment", "for_statement":
 				field = "left"

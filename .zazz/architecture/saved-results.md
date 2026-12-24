@@ -228,7 +228,8 @@ can compute it again.
   entry to a card.** One view groups the rows by definition for the steps that read them: `analysis.BuildRegistrationView`
   (`registration_view.go`) in the scanner and `buildRegistrationContext`
   (`agent/internal/codescan/registration_context.go`) in the Agent, written apart and held equal by
-  `scan/cli/testdata/registrations/view.json`. Its entries are facts about lines and objects. The one use of a row by the
+  `scan/cli/testdata/registrations/view.json`, to which the page is held too. Packet v2 writes the Agent's view
+  (`agent/internal/codescan/packet_registrations.go`). Its entries are facts about lines and objects. The one use of a row by the
   cards is the block: a callback that a row ties to entries is a function of its own.
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,

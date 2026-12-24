@@ -15,7 +15,7 @@ without needing the name of the framework or the database driver, and what it st
 | **Values** | A value is followed from the request through assignments, texts, conditions and helpers to the call | The record names each step with its line | Depth and number of calls have limits ([following values](following-values.md)) |
 | **Dangerous operations** | SQL is recognized by its text in any call. Others are recognized by the language, a known library or a [name that says what the call does](following-values.md#operations-known-by-their-name) | A new SQL driver needs no change | Many operations are known only by their library, so another library can give no record |
 | **Checks and protection** | The scanner records the check, where it stands and which value it covers. The model says what it stops | A home-made check can count. A function called `sanitize` proves nothing by its name | A check in code that was not read never counts |
-| **Hand-overs** | A line that hands a function to other code is saved, with the object and the entries beside it | Found by the form of the code, with no list of frameworks | It does not say that the function runs for these entries ([middleware](middleware-and-shared-code.md)) |
+| **Hand-overs** | A line that hands a function to other code is saved, with the object and the entries beside it | Found by the form of the code, with no list of frameworks | It does not say that the function runs for these entries ([the routes of a middleware](middleware-routes.md)) |
 | **Bounds and gaps** | Work stops at fixed limits, and what was not read gets a gap | A limit is visible in the report | Some forms leave nothing in the report; the topic pages name the known ones ([bounds and gaps](bounds-and-gaps.md)) |
 
 <a id="the-general-rule-first"></a>
@@ -107,7 +107,7 @@ each brings its data in its own form. It should not need to know the library tha
 The code of the last three rows is in [other entries](other-entries.md#graphql). An entry of the kind `function` has the gap `function_origin_unread`. The dangerous call inside is recorded in each case. What is missing is the
 name in the schema and which argument is data from outside, so each parameter counts as such ([other entries](other-entries.md)). One rule for
 each kind and every library is planned ([issue 339](https://github.com/zazzcode/zazzles/issues/339)). How middleware of each kind is found is in
-[middleware and shared code](middleware-and-shared-code.md#one-example-for-each-kind-of-entry).
+[middleware by language](middleware-by-language.md#one-example-for-each-kind-of-entry).
 
 ## The price of the general rule
 

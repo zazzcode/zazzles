@@ -1,5 +1,7 @@
 # Facts on the page, not promises
 
+[Middleware and shared code](README.md) · Before: [The weak line](the-weak-line.md) · Next: [Say what was read](say-what-was-read.md)
+
 **Finding (2026-12-23).** A true record can become a false sentence. Three sentences on the new page were false for ordinary code,
 though the saved data behind them was right. The repair was mostly to delete.
 

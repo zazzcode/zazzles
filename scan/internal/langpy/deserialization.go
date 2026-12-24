@@ -164,7 +164,7 @@ func pythonDeserializerReassigned(m *pythonModule, root string) bool {
 	reassigned := false
 	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 		left := pyField(n, "left")
-		if left == nil || n.Kind() != "assignment" && n.Kind() != "augmented_assignment" {
+		if left == nil || n.Kind() != "assignment" && n.Kind() != "augmented_assignment" || declaresOnly(n) {
 			return
 		}
 		name := pyText(m, left)
@@ -392,7 +392,7 @@ func pySigningInitializer(m *pythonModule, ref *sitter.Node) *sitter.Node {
 				continue
 			}
 			assign := stmt.NamedChild(0)
-			if assign.Kind() == "assignment" && pyText(m, pyField(assign, "left")) == name {
+			if assign.Kind() == "assignment" && !declaresOnly(assign) && pyText(m, pyField(assign, "left")) == name {
 				return pyField(assign, "right")
 			}
 		}

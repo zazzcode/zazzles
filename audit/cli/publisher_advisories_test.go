@@ -30,6 +30,8 @@ type publishers struct {
 	// osv is OSV's answer for an advisory ID, 404 when nil; down makes GitHub fail.
 	osv  func(id string) (int, []byte)
 	down bool
+	// refused makes GitHub refuse the token.
+	refused bool
 	// releases are the published versions of a package, for a run that evaluates targets.
 	releases map[string][]string
 }
@@ -80,6 +82,10 @@ func (p *publishers) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	switch req.URL.Host {
 	case "api.github.com":
+		if p.refused {
+			// An answer can repeat what was sent; it must not reach any file.
+			return reply(401, req.Header.Get("Authorization"))
+		}
 		if p.down {
 			return reply(400, "")
 		}
@@ -255,10 +261,28 @@ func TestPublisherPrivacy(t *testing.T) {
 		t.Errorf("%v, %d packages", err, len(saved.Packages))
 	}
 
-	if strings.Contains(got.stdout+got.stderr, token) {
+	// GitHub refuses the token: the message, the digest, the summary and the report say so, and none
+	// of them holds it.
+	refusing := &publishers{refused: true}
+	_, refusedOut, refused := checkPublishers(t, refusing.env(), "yarn/v1-sources", "--osv-yarn", "all.json")
+	const plain = "GitHub refused the token in ZAZZLES_AUDIT_GITHUB_TOKEN (HTTP 401), so "
+	const todo = "not checked. Renew the token or unset the variable, then run Audit again."
+	if !strings.Contains(refused.stderr, plain) || !strings.Contains(refused.stderr, todo) {
+		t.Errorf("notice: %s", refused.stderr)
+	}
+	for _, name := range []string{"report.html", digestName, "summary.md"} {
+		text := string(get(t, filepath.Join(refusedOut, name)))
+		for _, want := range []string{"GitHub refused the token", "Renew the token or unset the variable", "This check stopped early."} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s: no %q", name, want)
+			}
+		}
+	}
+
+	if strings.Contains(got.stdout+got.stderr+refused.stdout+refused.stderr, token) {
 		t.Error("the output holds the token")
 	}
-	for _, dir := range []string{out, cache} {
+	for _, dir := range []string{out, refusedOut, cache} {
 		files := 0
 		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {

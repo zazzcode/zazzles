@@ -83,7 +83,7 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 			body, _ := json.Marshal(known[n])
 			// The token may have been written with escapes in the answer.
 			if c.holdsToken(body) {
-				found[i].problem = problem{Failed, "unrecognized response"}
+				found[i].problem = problem{Failed, UnrecognizedResponse}
 				continue
 			}
 			found[i].origin = known[n]
@@ -118,7 +118,7 @@ func (c *client) knownOrigins(ctx context.Context, ecosystem string, names []str
 	next := api + "/advisories?per_page=100&ecosystem=" + feedName(ecosystem) + "&affects=" + url.QueryEscape(strings.Join(asked, ","))
 	for page := 0; next != ""; page++ {
 		if page == maxPages {
-			return nil, &problem{Failed, "too many pages"}
+			return nil, &problem{Failed, TooManyPages}
 		}
 		got, failed := c.get(ctx, next, cachedir.Publisher)
 		if failed != nil {
@@ -137,7 +137,7 @@ func (c *client) knownOrigins(ctx context.Context, ecosystem string, names []str
 			} `json:"vulnerabilities"`
 		}
 		if json.Unmarshal(got.body, &advisories) != nil || advisories == nil {
-			return nil, &problem{Failed, "unrecognized response"}
+			return nil, &problem{Failed, UnrecognizedResponse}
 		}
 		for _, a := range advisories {
 			if a.Withdrawn != "" {
@@ -161,7 +161,7 @@ func (c *client) knownOrigins(ctx context.Context, ecosystem string, names []str
 		}
 		var linked bool
 		if next, linked = nextPage(got.header); !linked {
-			return nil, &problem{Failed, "unrecognized response"}
+			return nil, &problem{Failed, UnrecognizedResponse}
 		}
 	}
 	for i := range out {

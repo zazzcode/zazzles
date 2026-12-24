@@ -35,6 +35,19 @@ const (
 // TokenVar names the environment variable with the optional GitHub token.
 const TokenVar = "ZAZZLES_AUDIT_GITHUB_TOKEN"
 
+// TokenRefused is the cause, with the reason no_access, of a request that carried the token and got
+// HTTP 401, and of each GitHub request that is then not sent. Without a token, HTTP 401 has the
+// cause "HTTP 401".
+const TokenRefused = "HTTP 401, token refused"
+
+// Causes, with the reason failed, that every run repeats. The PyPI lookup writes
+// UnrecognizedResponse too.
+const (
+	TooManyPages         = "too many pages"
+	UnexpectedRedirect   = "unexpected redirect"
+	UnrecognizedResponse = "unrecognized response"
+)
+
 // Options configures one check. A nil transport uses the network.
 type Options struct {
 	Version  string
@@ -58,6 +71,8 @@ type client struct {
 	deadline         time.Time
 	// A host that reports a used-up limit is not asked again.
 	githubLimited, registryLimited atomic.Bool
+	// GitHub that refused the token is not asked again: it can block a user who goes on.
+	tokenRefused atomic.Bool
 }
 
 func newClient(o Options) *client {
@@ -121,6 +136,8 @@ func (c *client) get(ctx context.Context, address, source string) (answer, *prob
 		switch {
 		case limited.Load():
 			return answer{}, &problem{reason: RateLimited}
+		case source == cachedir.Publisher && c.tokenRefused.Load():
+			return answer{}, &problem{NoAccess, TokenRefused}
 		case ctx.Err() != nil:
 			return answer{}, &problem{Failed, "canceled"}
 		case left <= 0:
@@ -129,6 +146,9 @@ func (c *client) get(ctx context.Context, address, source string) (answer, *prob
 		got, again, failed := c.send(ctx, host, address, source, min(window, left))
 		if failed != nil && failed.reason == RateLimited {
 			limited.Store(true)
+		}
+		if failed != nil && failed.cause == TokenRefused {
+			c.tokenRefused.Store(true)
 		}
 		if !again || attempt == attempts-1 {
 			return got, failed
@@ -167,7 +187,7 @@ func (c *client) send(ctx context.Context, host *http.Client, address, source st
 			return answer{}, transient(err), &problem{Failed, "request failed"}
 		}
 		if len(got.body) > maxBody || c.holdsToken(got.body) {
-			return answer{}, false, &problem{Failed, "unrecognized response"}
+			return answer{}, false, &problem{Failed, UnrecognizedResponse}
 		}
 		return got, false, nil
 	case got.status == http.StatusNotFound, got.status >= 300 && got.status < 400:
@@ -175,6 +195,8 @@ func (c *client) send(ctx context.Context, host *http.Client, address, source st
 	case got.status == http.StatusTooManyRequests, got.status == http.StatusForbidden &&
 		(res.Header.Get("X-RateLimit-Remaining") == "0" || res.Header.Get("Retry-After") != ""):
 		return answer{}, false, &problem{reason: RateLimited}
+	case got.status == http.StatusUnauthorized && req.Header.Get("Authorization") != "":
+		return answer{}, false, &problem{NoAccess, TokenRefused}
 	case got.status == http.StatusUnauthorized, got.status == http.StatusForbidden, got.status == http.StatusUnavailableForLegalReasons:
 		return answer{}, false, &problem{NoAccess, fmt.Sprintf("HTTP %d", got.status)}
 	}
@@ -233,7 +255,7 @@ func (c *client) npmAddress(ctx context.Context, name string) (string, *problem)
 			Repository json.RawMessage `json:"repository"`
 		}
 		if json.Unmarshal(got.body, &document) != nil || document.Name != name {
-			return "", &problem{Failed, "unrecognized response"}
+			return "", &problem{Failed, UnrecognizedResponse}
 		}
 		var raw string
 		if json.Unmarshal(document.Repository, &raw) != nil {
@@ -288,7 +310,7 @@ func (c *client) repository(ctx context.Context, name string) Repository {
 		entry.Body, _ = json.Marshal(advisories)
 		// The token may have been written with escapes in the answer.
 		if c.holdsToken(entry.Body) {
-			return Repository{Name: name, State: Failed, Cause: "unrecognized response"}
+			return Repository{Name: name, State: Failed, Cause: UnrecognizedResponse}
 		}
 	}
 	c.Store.Put(rel, entry)
@@ -323,7 +345,7 @@ func (c *client) advisories(ctx context.Context, name string) ([]Advisory, *prob
 	redirects := 0
 	for page := 0; next != ""; {
 		if page == maxPages {
-			return nil, &problem{Failed, "too many pages"}
+			return nil, &problem{Failed, TooManyPages}
 		}
 		got, failed := c.get(ctx, next, cachedir.Publisher)
 		switch {
@@ -334,7 +356,7 @@ func (c *client) advisories(ctx context.Context, name string) ([]Advisory, *prob
 		case got.status != http.StatusOK:
 			target, ok := onAPI(got.header.Get("Location"))
 			if redirects++; !ok || redirects > maxRedirects {
-				return nil, &problem{Failed, "unexpected redirect"}
+				return nil, &problem{Failed, UnexpectedRedirect}
 			}
 			next = target
 			continue
@@ -342,7 +364,7 @@ func (c *client) advisories(ctx context.Context, name string) ([]Advisory, *prob
 		page++
 		advisories, ok := readPage(got.body, name)
 		if !ok {
-			return nil, &problem{Failed, "unrecognized response"}
+			return nil, &problem{Failed, UnrecognizedResponse}
 		}
 		for _, a := range advisories {
 			if !seen[a.ID] {
@@ -352,7 +374,7 @@ func (c *client) advisories(ctx context.Context, name string) ([]Advisory, *prob
 		}
 		var linked bool
 		if next, linked = nextPage(got.header); !linked {
-			return nil, &problem{Failed, "unrecognized response"}
+			return nil, &problem{Failed, UnrecognizedResponse}
 		}
 	}
 	return all, nil

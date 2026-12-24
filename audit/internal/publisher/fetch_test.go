@@ -170,7 +170,7 @@ func TestPublisherStates(t *testing.T) {
 		}, Failed, Failed, "unexpected redirect", 3, 0},
 		{"missing", func(*http.Request) *http.Response { return reply(404, "") }, Failed, RepositoryNotFound, "", 1, 0},
 		{"no access", func(*http.Request) *http.Response { return reply(403, "") }, Failed, NoAccess, "HTTP 403", 1, 0},
-		{"bad token", func(*http.Request) *http.Response { return reply(401, "") }, Failed, NoAccess, "HTTP 401", 1, 0},
+		{"401 without a token", func(*http.Request) *http.Response { return reply(401, "") }, Failed, NoAccess, "HTTP 401", 1, 0},
 		{"limit used up", func(*http.Request) *http.Response { return reply(403, "", "X-RateLimit-Remaining", "0") },
 			RateLimited, RateLimited, "", 1, 0},
 		{"retry later", func(*http.Request) *http.Response { return reply(403, "", "Retry-After", "60") },

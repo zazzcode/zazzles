@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"sync"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -97,6 +99,9 @@ func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 		text += fmt.Sprintf(", %d advisory matches undecided", n)
 	}
 	text += "."
+	if refused := depdigest.PublisherTokenRefused(c); refused != "" {
+		text += " " + strings.ReplaceAll(refused, "`", "")
+	}
 	if c.State == publisher.RateLimited {
 		text += " A later run continues from the shared cache."
 		if !keyed {

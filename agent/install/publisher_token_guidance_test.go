@@ -41,13 +41,13 @@ func TestInstallPublisherToken(t *testing.T) {
 // install guide, and the pages that lead to it.
 func TestGuideSetsUpPublisherToken(t *testing.T) {
 	read := func(name string) string {
-		text, err := os.ReadFile(filepath.Join("..", "..", "docs", filepath.FromSlash(name)))
+		text, err := os.ReadFile(filepath.FromSlash(name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return string(text)
 	}
-	guide := read("agent/installing.md")
+	guide := read("../../docs/agent/installing.md")
 	assertPhrases(t, "installing.md", guide,
 		"60 requests an hour without a token", "[5,000 with one", "sends the token only to `api.github.com` and never prints or saves it",
 		"does not read `gh_token` or `github_token`",
@@ -59,7 +59,7 @@ func TestGuideSetsUpPublisherToken(t *testing.T) {
 	assertOrder(t, "installing.md", flat(guide), "1. **create the token.**", "2. **save it outside the project",
 		"3. **check it from inside the agent's own shell.**", "4. **renew it**", "5. **remove it.**")
 	const link = "installing.md#optional-a-github-token-for-publisher-advisories"
-	for _, page := range []string{"audit/advisory-sources.md", "audit/reference/rules/advisories.md", "agent/running-a-remediation.md"} {
+	for _, page := range []string{"../../docs/audit/advisory-sources.md", "../../docs/audit/reference/rules/advisories.md", "../../docs/agent/running-a-remediation.md"} {
 		assertPhrases(t, page, read(page), link)
 	}
 }

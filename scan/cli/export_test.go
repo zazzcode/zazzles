@@ -13,7 +13,7 @@ import (
 
 func TestExportSavedMatrix(t *testing.T) {
 	t.Run("v4", func(t *testing.T) {
-		current, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+		current, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +57,7 @@ func TestExportSavedMatrix(t *testing.T) {
 }
 
 func TestSavedReportReferences(t *testing.T) {
-	baseline, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	baseline, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,11 +137,11 @@ func checkSavedExportsWithLabel(t *testing.T, input []byte, valid bool, label st
 }
 
 func TestSavedReportControlMutations(t *testing.T) {
-	threat, err := os.ReadFile("../../docs/samples/ThreatByte/findings.json")
+	threat, err := os.ReadFile("../testdata/saved-reports/ThreatByte/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	python, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	python, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,11 +223,11 @@ func TestSavedExportUnreadConfiguration(t *testing.T) {
 }
 
 func TestSavedRegeneratedProtection(t *testing.T) {
-	threat, err := os.ReadFile("../../docs/samples/ThreatByte/findings.json")
+	threat, err := os.ReadFile("../testdata/saved-reports/ThreatByte/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	juice, err := os.ReadFile("../../docs/samples/juice-shop/findings.json")
+	juice, err := os.ReadFile("../testdata/saved-reports/juice-shop/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +311,7 @@ func TestExportWritesBuffered(t *testing.T) {
 		}
 	}
 	check(t, "saved report", func(out, stderr *writeCounter) int {
-		return runExport("../../docs/samples/python-insecure-app/findings.json", true, out, stderr)
+		return runExport("../testdata/saved-reports/python-insecure-app/findings.json", true, out, stderr)
 	})
 	_, _, bundle := buildCoverageTestRun(t, "../internal/langjs/testdata/javascript/path-traversal")
 	check(t, "run pair", func(out, stderr *writeCounter) int {

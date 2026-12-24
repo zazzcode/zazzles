@@ -1561,7 +1561,7 @@ func must(data []byte, err error) []byte {
 // keeps its own statuses and its own saved words; the same report with two of
 // its confirmed records saved as exposures shows six results.
 func TestExposureExport(t *testing.T) {
-	older := must(os.ReadFile("../../docs/samples/juice-shop/findings.json"))
+	older := must(os.ReadFile("../testdata/saved-reports/juice-shop/findings.json"))
 	var doc map[string]any
 	if err := json.Unmarshal(older, &doc); err != nil {
 		t.Fatal(err)
@@ -1581,7 +1581,7 @@ func TestExposureExport(t *testing.T) {
 	for name, tc := range map[string]struct {
 		path    string
 		exposed int
-	}{"published sample": {"../../docs/samples/juice-shop/findings.json", 0}, "six results": {path, 2}} {
+	}{"published sample": {"../testdata/saved-reports/juice-shop/findings.json", 0}, "six results": {path, 2}} {
 		var saved struct {
 			Findings []struct {
 				RecordType string `json:"record_type"`

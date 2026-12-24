@@ -10,7 +10,7 @@ import (
 )
 
 func TestProjectedReciprocalLinks(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "docs", "samples", "vuln-symfony")
+	dir := filepath.Join("..", "..", "..", "scan", "testdata", "saved-reports", "vuln-symfony")
 	c, err := loadCapture(dir, new(budget))
 	if err != nil {
 		t.Fatal(err)

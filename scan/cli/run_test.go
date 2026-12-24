@@ -119,7 +119,7 @@ func TestRunManifestBytes(t *testing.T) {
 
 func TestValidateRun(t *testing.T) {
 	t.Setenv("SCAN_FINDINGS_DIR", "")
-	saved, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	saved, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

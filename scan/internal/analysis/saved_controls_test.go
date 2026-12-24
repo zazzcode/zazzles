@@ -81,7 +81,7 @@ func TestSavedControlCoordinateCeiling(t *testing.T) {
 }
 
 func TestSavedDischargeGapReferences(t *testing.T) {
-	raw, err := os.ReadFile("../../../docs/samples/python-insecure-app/findings.json")
+	raw, err := os.ReadFile("../../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestSavedGapLocationPlaceholders(t *testing.T) {
 
 func savedControlVector(t *testing.T, section string, value any) map[string]any {
 	t.Helper()
-	data, err := os.ReadFile("../../../docs/samples/python-insecure-app/findings.json")
+	data, err := os.ReadFile("../../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestSavedAllInterpreterPathControls(t *testing.T) {
 
 func savedDVWA(t *testing.T) *analysis.AnalysisReport {
 	t.Helper()
-	file, err := os.Open("../../../docs/samples/dvwa/findings.json.gz")
+	file, err := os.Open("../../testdata/saved-reports/dvwa/findings.json.gz")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -337,7 +337,7 @@ func TestSavedRequiredRoleCeiling(t *testing.T) {
 }
 
 func TestSavedRepeatedRequiredRoles(t *testing.T) {
-	data, err := os.ReadFile("../../../docs/samples/vuln-nextjs/findings.json")
+	data, err := os.ReadFile("../../testdata/saved-reports/vuln-nextjs/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

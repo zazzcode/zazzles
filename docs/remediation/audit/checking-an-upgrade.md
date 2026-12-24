@@ -32,6 +32,32 @@ same for existing users.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
 
+## Check each command that it gives you
+
+**What the agent does.** It checks every command, update step and undo step that it gives you. It does
+the same for each command in your README, Dockerfile, scripts or CI that uses an upgraded package:
+
+1. It leaves out a command that you do not need. Otherwise it chooses the one that changes the least.
+2. It reads in full what the new version changed about the command.
+3. If the command can delete or change data, it warns you first and gives a backup step and a preview step.
+4. It writes "not tried" if it did not run the command.
+
+The reviewer of the draft checks the same four points.
+
+**Why.** A command that was right for the old version can do more with the new one. Your team may run it
+on real data.
+
+**Example.** Your project updates its database schema with one command. With the new version, the command
+also deletes tables that the application does not know.
+
+**In the pull request.** A warning stands before a command that can delete or change data. A command that
+was not run is marked "not tried".
+
+**Can you change it?** No. The agent does not have to run these commands, and it sets up no extra
+environment for them.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#commands-that-you-give-the-team)
+
 ## Start the application
 
 **What the agent does.** This applies when an upgrade touches the framework, or a tool that builds or
@@ -109,11 +135,14 @@ A runtime without support stays open, even when all package findings are gone.
 **What the agent does.** It reads what each critical or high advisory is about. Sometimes the weakness is
 in how your application uses the package. An upgrade does not change that. The agent checks your setting.
 If it is still unsafe, the advisory does not count as fixed. The draft gets a "Required follow-up".
+The same holds when the new version only adds a warning or documentation, and your application still does
+the unsafe thing. The reviewer of the draft checks this too.
 
 **Why.** Audit compares versions. It cannot see an unsafe setting, so its result can look clean too early.
 
 **Example.** An advisory warns about short signing keys. The package is upgraded, but your application
-still uses a key of eight characters.
+still uses a key of eight characters. In another case, the new release only adds a warning to the
+documentation of a function, and your application still passes user input to it.
 
 **In the pull request.** The text says "Required follow-up, not fixed here" and names the advisory and the
 reason. It describes the problem, the risk, the change in the code, what needs access to servers

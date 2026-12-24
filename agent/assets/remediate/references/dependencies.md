@@ -133,6 +133,9 @@ versions.
    [required follow-ups](behavior.md#required-follow-up), verified IDs, regressions,
    residuals, unknowns, unresolved runtime work, recommendation gaps and pending
    decisions.
+   Before you count a critical or high advisory as fixed,
+   [read what it is about](strategy.md#choose-a-dependency-upgrade): a new version
+   that only adds a warning can leave the weakness in place.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.
 

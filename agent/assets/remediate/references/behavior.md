@@ -121,6 +121,26 @@ changed behavior.
 4. **Report** each difference in the PR. Write "the differences we found", never
    "the only difference".
 
+## Commands that you give the team
+
+Follow these four points for each command, update step and undo step that you give
+the team. Follow them also for each command that the project already documents or
+runs, in its README, Dockerfile, scripts or CI, and that uses an upgraded package.
+
+1. **Leave it out** if it is not needed. If it is, choose the one that changes the
+   least.
+2. **Read** in full what the new version changed about that command, not only the
+   headings.
+3. **Warn** clearly, before the command, if it can delete or change data. Give a
+   backup step and a preview step too.
+4. **Write "not tried"** if you did not run the command.
+
+For example, a schema command of the project can, with the new version, also delete
+tables that the application does not know. The PR warns about that first.
+
+These points ask you to run no command and to set up no extra environment. The
+tests that other steps ask for stay as they are.
+
 ## Signed dependency evidence
 
 Keep the failing regression separate from the [signed records](records.md).
@@ -199,7 +219,8 @@ the links of the drafts in the order to merge them, and what was not tested.
 
 - **Decision**. Without a spec, put the rationale in the PR body. Explain
   the cause, chosen change, applicable standard, why a local fix suffices,
-  risks and rollback. With a design in the repository, link the spec at its
+  risks and rollback, with the [commands](#commands-that-you-give-the-team) for
+  them. With a design in the repository, link the spec at its
   independently reviewed revision (a [private one](migration.md#propose-the-design-in-the-target-repository)
   is described, not linked) and identify the acceptance criteria this draft covers.
 - **Alternatives**. Propose the best solution in one draft when it clearly

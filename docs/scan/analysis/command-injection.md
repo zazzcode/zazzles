@@ -53,7 +53,7 @@ evidence validation checks those answers against the source facts before classif
   are supplied as evidence so the model can judge the guard.
 - Guard adequacy is the model's call. For each recognised guard on a guarded path (`is_numeric`,
   `ctype_digit`, integer casts, anchored and unanchored regular expressions, allow-list membership,
-  JavaScript `includes` with a literal)
+  checks that read only a part of a text)
   the request carries a short source-backed contract of the values the guard accepts, with its edge
   cases (for example PHP 8 `is_numeric` accepts trailing whitespace; PCRE `$` matches before a final
   newline). The guard-bypass question asks whether a value passes every guard and still adds command
@@ -63,6 +63,16 @@ evidence validation checks those answers against the source facts before classif
   `guard_semantics_unknown`, or a guard that has no contract, it stays Review
   (`command_guard_semantics_unknown`). A protected answer beside an identified bypass is also
   inconsistent. A raw path's witness is unaffected.
+- A check that reads only a part of a text says nothing about the rest. `line.startsWith('git ')` also
+  accepts `git status; rm -rf /`. The contract `part_of_text` tells the model this, in the same words for
+  every language. It covers the beginning (`startsWith`, `startswith`, `str_starts_with`), the end
+  (`endsWith`, `endswith`, `str_ends_with`), a contained part (`includes` or `indexOf` with a literal,
+  Python `'x' in text`, `str_contains`, `strpos`) and a piece cut out of the text (`slice`, `substring`,
+  `[:4]`, `split(' ')[0]`, `substr`). The path stays guarded, so a vulnerable answer is Confirmed only
+  when the model also names a bypass. Other protections on the path, whether the scanner records them or
+  not, are for the model to weigh. In PHP the scanner records no guard for these checks, so the path is
+  raw and a vulnerable answer needs no bypass. A literal that `includes` searches for is not an
+  allow-list of the value.
 - A capture group of a literal regular expression is an exactly stated transform. When the operand
   is `s.match(re)[n]` or `re.exec(s)[n]` (JavaScript), `$m[n]` after `preg_match(re, $s, $m)` (PHP)
   or `m.group(n)` after `re.match`/`fullmatch`/`search` (Python), the dependency records a
@@ -77,26 +87,6 @@ evidence validation checks those answers against the source facts before classif
   guarded; `explicit_alphabet` and `unknown` captures stay guarded, and the guard contract states the
   classification so the model judges adequacy against the listed alphabet. Executable and argument
   facets, and the path and SQL families, do not apply the rule yet.
-- A check that reads only a part of a text says nothing about the rest. `line.startsWith('git ')` also
-  accepts `git status; rm -rf /`. So a shell path is raw, as it is without the check, when **every**
-  control on it consists only of such tests of its value, beside presence and runtime-type tests. The
-  value that is tested must be the one that the path carries.
-
-  | Test | JavaScript, TypeScript | Python | PHP |
-  |---|---|---|---|
-  | Beginning | `startsWith` | `startswith` | Never recorded as a guard |
-  | End | `endsWith` | `endswith` | Never recorded as a guard |
-  | Contains, when the code needs it to be true | `includes` | `x in text` | Never recorded as a guard |
-
-  - Any other control on the path keeps it guarded: a full list, a pattern, a length test, a validator
-    that the scanner does not know.
-  - Rejecting a text because it contains something is a deny-list and stays guarded, because several of
-    them can cover the shell's characters.
-  - Other ways to read a part, such as `indexOf`, `slice`, `[:3]`, `find` and `split(...)[0]`, are not
-    read as such a test. A vulnerable answer beside them stays Review.
-  - The scanner records no control for a helper that throws, a `switch` that rejects other values, a
-    replacement that removes characters, or `list.index(value)` in a `try`. Beside a part test these
-    paths are raw, and the model has to see the protection in the source.
 - A bypass must name the chain it bypasses. With two or more guarded paths the model cites one
   (`bypass-citation-v2`) and the scanner verifies the citation like any other chain. When the record
   has exactly one guarded path and that chain has no scanner gap, every verified citation would be

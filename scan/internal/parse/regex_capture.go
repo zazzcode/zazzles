@@ -25,8 +25,12 @@ const (
 func ApplyCaptureRule(u *analysis.CandidateUse, c *analysis.Completeness, paths []analysis.CommandPath, shell func(analysis.CommandPath) bool) {
 	changed := false
 	defer func() {
-		if changed {
-			refreshOperandPathSummary(u, c, paths)
+		if changed && c != nil {
+			for i, f := range c.ModelFacts {
+				if strings.HasPrefix(f, operandPathFacts) {
+					c.ModelFacts[i] = operandPathSummary(u, paths)
+				}
+			}
 		}
 	}()
 	for i := range paths {

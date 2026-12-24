@@ -7,6 +7,55 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
+// A check that reads only a part of a text is told apart from a check of the
+// whole value, in every language and also inside one condition.
+func TestPartOfTextContract(t *testing.T) {
+	for _, tt := range []struct{ text, guards string }{
+		{"line.startsWith('git ')", "part_of_text"},
+		{"line.endsWith(suffix)", "part_of_text"},
+		{"line.startswith(('git ', 'svn '))", "part_of_text"},
+		{"str_starts_with($line, 'git ')", "part_of_text"},
+		{"line.includes('git')", "part_of_text"},
+		{"line.includes(`git`)", "part_of_text"},
+		{"line.includes(';') || line.includes(\"|\")", "part_of_text"},
+		{"line.indexOf('git') === 0", "part_of_text"},
+		{"'git' in line", "part_of_text"},
+		{"';' not in line", "part_of_text"},
+		{"str_contains($line, 'git')", "part_of_text"},
+		{"strpos($line, 'git') === 0", "part_of_text"},
+		{"line.slice(0, 3) === 'git'", "part_of_text"},
+		{"line[:3] == 'git'", "part_of_text"},
+		{"line.split(' ')[0] === 'git'", "part_of_text"},
+		{"explode(' ', $line)[0] === 'git'", "part_of_text"},
+		{"['git', 'svn'].includes(line.split(' ')[0])", "allow_list part_of_text"},
+		{"line.startsWith('git ') && JOBS.includes(line)", "allow_list part_of_text"},
+		{"line.includes('git') && JOBS.includes(line)", "allow_list part_of_text"},
+		{"line.startsWith('git ') && /^[a-z ]+$/.test(line)", "anchored_regex part_of_text"},
+		{"JOBS.includes(line)", "allow_list"},
+		{"JOBS.includes('git ' + line)", "allow_list"},
+		{"JOBS.includes(`git ${line}`)", "allow_list"},
+		{"line in ('git status', 'git fetch')", "allow_list"},
+		{"line in JOBS", ""},
+		{"JOBS.find((job) => job === line)", ""},
+		{"line === 'git status'", ""},
+	} {
+		use := analysis.CandidateUse{Kind: "command_execution_candidate", Context: []analysis.Evidence{{Kind: "branch_precondition", Text: tt.text}}}
+		var guards []string
+		for _, c := range GuardContracts(use) {
+			guards = append(guards, c.Guard)
+		}
+		if got := strings.Join(guards, " "); got != tt.guards {
+			t.Errorf("%s: contracts %q, want %q", tt.text, got, tt.guards)
+		}
+	}
+	for symbol, text := range map[string]string{"line.startsWith": "line.startsWith('git ')", "line.includes": "line.includes('git')"} {
+		use := analysis.CandidateUse{Kind: "command_execution_candidate", Context: []analysis.Evidence{{Kind: "branch_precondition", Text: text}}}
+		if got := GuardContractMember(use, symbol); got != "part_of_text" {
+			t.Errorf("%s is described by %q", symbol, got)
+		}
+	}
+}
+
 func TestCommandGuardContract(t *testing.T) {
 	guarded := func(text string) analysis.CandidateUse {
 		return analysis.CandidateUse{Kind: "command_execution_candidate",
@@ -23,10 +72,6 @@ func TestCommandGuardContract(t *testing.T) {
 		{"item.match(imgRegex)", "regex_match", "contains a match"},
 		{"in_array($cmd, $allowed)", "allow_list", "strict=true"},
 		{"ALLOWED.includes(tool)", "allow_list", "SameValueZero"},
-		{"line.includes('git')", "contains_literal", "says nothing about the other characters"},
-		{"if (line.includes(\";\")) return;", "contains_literal", "accepts every text without it"},
-		{"line.includes(`;`)", "contains_literal", "anywhere in a text"},
-		{"ALLOWED.includes(\n  tool)", "allow_list", "SameValueZero"},
 		{"intval($count) > 0", "integer_cast", "digits"},
 	} {
 		contracts := GuardContracts(guarded(tt.text))
@@ -37,16 +82,6 @@ func TestCommandGuardContract(t *testing.T) {
 		if !strings.Contains(text, tt.guard+" at a.php:4") {
 			t.Fatalf("%s: rendered contract %q", tt.text, text)
 		}
-	}
-	// A test for a literal is no allow-list of the value; both may stand in one condition.
-	if c := GuardContracts(guarded("line.includes('git')")); len(c) != 1 {
-		t.Fatalf("want the literal's contract only: %+v", c)
-	}
-	if c := GuardContracts(guarded("line.includes('git') && ALLOWED.includes(line)")); len(c) != 2 {
-		t.Fatalf("want both contracts: %+v", c)
-	}
-	if got := GuardContractMember(guarded("line.includes('git')"), "line.includes"); got != "contains_literal" {
-		t.Fatalf("member described by %q", got)
 	}
 	if c := GuardContracts(guarded("valid_octets($octet)")); len(c) != 0 {
 		t.Fatalf("an unrecognised control has no contract: %+v", c)

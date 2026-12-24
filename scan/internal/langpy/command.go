@@ -563,11 +563,9 @@ func (f *pythonFlow) completePythonOperandClaim(u *analysis.CandidateUse, call *
 		return parse.GapTouchesDependency(g, d) || pythonGapTouches(g, d)
 	})
 	if u.Command != nil {
-		shell := func(p analysis.CommandPath) bool {
+		parse.ApplyCaptureRule(u, c, paths, func(p analysis.CommandPath) bool {
 			return p.Operand == analysis.CommandSlotShell || u.Command.JoinedShellText
-		}
-		parse.ApplyCaptureRule(u, c, paths, shell)
-		parse.ApplyPartTestRule(u, c, paths, shell, f.controlNode, pyPartTest)
+		})
 	}
 	u.Completeness = c
 	u.Gaps = parse.DedupeGaps(append(append([]analysis.Gap{}, u.Gaps...), blockers...))

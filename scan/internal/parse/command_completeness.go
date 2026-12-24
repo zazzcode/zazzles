@@ -182,18 +182,6 @@ func operandPathSummary(u *analysis.CandidateUse, paths []analysis.CommandPath) 
 	return operandPathFacts + strings.Join(summary, "; ") + "."
 }
 
-// refreshOperandPathSummary rewrites c's path summary after a rule changed a path.
-func refreshOperandPathSummary(u *analysis.CandidateUse, c *analysis.Completeness, paths []analysis.CommandPath) {
-	if c == nil {
-		return
-	}
-	for i, f := range c.ModelFacts {
-		if strings.HasPrefix(f, operandPathFacts) {
-			c.ModelFacts[i] = operandPathSummary(u, paths)
-		}
-	}
-}
-
 // DedupeGaps drops repeated gaps (same kind, detail and location), keeping first-seen order.
 func DedupeGaps(in []analysis.Gap) []analysis.Gap {
 	seen := map[string]bool{}

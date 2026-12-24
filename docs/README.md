@@ -1,6 +1,6 @@
 # Zazzles documentation
 
-[Project introduction](../README.md) · [Nine sample apps and project homes](samples/README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/)
+[Project introduction](../README.md) · [Nine sample apps and project homes](samples/README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/samples.html)
 
 Start with a dependency audit of your repository, use its saved evidence to
 plan and verify runtime and package fixes, then review Code Scan findings.
@@ -19,7 +19,7 @@ The tools also work independently.
 | Area | Guide | Availability |
 | --- | --- | --- |
 | Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python and Composer |
-| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm, pnpm and Yarn projects |
+| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects ([limits](remediation/README.md#when-these-rules-do-not-apply-in-full)) |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |
 
@@ -49,7 +49,7 @@ The tools also work independently.
 - [Install Remediation Skills](agent/installing.md) for your local coding agent.
 - [Check runtime support](agent/running-a-remediation.md#check-runtime-support-before-selecting-packages)
   before selecting package changes. Follow the [remediation walkthrough](agent/running-a-remediation.md)
-  for trials, comparison, verification and draft review.
+  for trials, comparison, verification, agent review and owner approval.
 - [From audit to fixed dependencies](dependency-remediation-flow.md) explains Audit, the
   controller and the coding agent's responsibilities. [Workflow coverage](agent/how-it-works.md)
   explains evidence, qualification and recovery.
@@ -84,8 +84,8 @@ The tools also work independently.
   It has GitHub Actions and cron examples.
 - [Dependency Audit CI and exit codes](audit/README.md#ci-and-exit-codes) covers severity gates
   and artifacts. [Code Scan CI/CD reports](scan/ci.md) covers source report artifacts.
-- [Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs) describes verification,
-  independent review and owner approval on the latest head.
+- [From a fix to the owner's approval](agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) describes the fix, its
+  tests, the review by another agent, the fixes and the next review, until the owner approves.
 
 <a id="shared-project-guides"></a>
 
@@ -97,7 +97,7 @@ The tools also work independently.
   decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
   it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
 - [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL against
-  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-22. To run the others
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-24. To run the others
   yourself: [Semgrep CE](../.zazz/evaluation/semgrep-ce-cheat-sheet.md),
   [Bearer](../.zazz/evaluation/bearer-cheat-sheet.md), [OpenGrep](../.zazz/evaluation/opengrep-cheat-sheet.md).
 

@@ -222,7 +222,7 @@ For a refactor, follow the [target review process](../../agent/assets/remediate/
 Pin the independently reviewed design in the target index. Routine changes
 can describe the change in the plan. Prepare and test authorized branch
 proposals before owner approval unless stricter instructions apply. Follow
-the [draft workflow](running-a-remediation.md#work-in-draft-prs) for review,
+the [workflow to the owner's approval](running-a-remediation.md#from-a-fix-to-the-owners-approval) for review,
 fixes and owner decisions. A PR decision cannot replace a signed action.
 
 Every plan pins its selected trial, allowed paths, and behavior contract. A

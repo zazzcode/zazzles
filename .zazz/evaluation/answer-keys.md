@@ -10,6 +10,8 @@ out of scanned source and model requests ([reference policy](../../docs/samples/
 | OSS OopsSec Store | `2d530ef` | 13 | [Guide](oss-oopssec-store-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
 | DVWA | `a1978a2` | 11 | [Guide](dvwa-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
 | VulnerableSymfony | `086f81f` | 30 | [Guide](vuln-symfony-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
+| vuln-nextjs | `aeae20a` | 77 | [Key in the application](https://github.com/zazzcode/vuln-nextjs/blob/aeae20a12b7fd100f96c43a4cdd86e374bec613c/tests/expected-scanner-findings.json), one file for each row and no line; 109 safe controls. Until 2026-12-24 `f5d47de`, with 13 rows and 16 safe controls |
+| ThreatByte | `ede28f2` | 5 | [Cases](../../docs/samples/ThreatByte/cases.json), written for Code Scan; the rows `bound` and `encoded` are safe |
 | capital | `70c0bfd` | 21 | [Guide](capital-detection-guide.md), [key](capital-key.json) |
 | vulnapp-python | `700c477` | 55 | [Guide](vulnapp-python-detection-guide.md), [key](vulnapp-python-key.json) |
 | vuln-django-play-plus | `70ea299` | 201 | [Key in the application](https://github.com/zazzcode/vuln-django-play-plus/blob/70ea2995ae4769b014f699d011e0c97520bc84ca/tests/expected-scanner-findings.json) |
@@ -44,9 +46,9 @@ cases, one for each test file. We did not change or review it.
 
 ## What the keys leave out
 
-- **OopsSec, DVWA and VulnerableSymfony** hold only kinds of weakness that Code Scan checks. The OopsSec
+- **OopsSec, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte** hold only kinds of weakness that Code Scan checks. The OopsSec
   guide names what it leaves out, and DVWA's key covers the low security level.
-- **Wider keys exist for four of them.** The [application scans of 2026-12-15](application-scans-20261215.md#how-the-keys-were-made)
-  froze keys with 49 known weaknesses for OopsSec, 82 for DVWA, 35 for VulnerableSymfony and 76 for Juice Shop. They are in
+- **Wider keys exist for six of them.** The [application scans of 2026-12-15](application-scans-20261215.md#how-the-keys-were-made)
+  froze keys with 49 known weaknesses for OopsSec, 82 for DVWA, 35 for VulnerableSymfony, 76 for Juice Shop, 18 for vuln-nextjs and 21 for ThreatByte (that record counts 19 and 22, because its check added one row to each). They are in
   `<DEV_ROOT>/zazzcode/zazzles/_test-findings/app-scans-20261215/keys/`. That record does not publish their rows, because
-  repair tests use some of these applications. The scanners were not scored against them.
+  repair tests use some of these applications. The other scanners were not scored against them, except by hand on [ThreatByte](code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key).

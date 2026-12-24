@@ -24,7 +24,7 @@ func Select(use analysis.CandidateUse) (*analysis.ComponentSelection, error) {
 // anyLanguage reports a contract that belongs to no language, driver or package, so the
 // checks of the language do not apply.
 func anyLanguage(id string) bool {
-	return id == SQLTextContract || id == PackageHTTPClientContract || id == NamedRedirectContract || id == NamedHTMLContract
+	return id == SQLTextContract || id == PackageHTTPClientContract || id == NamedRedirectContract || id == NamedHTMLContract || id == PageCallContract
 }
 
 func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelection, error) {

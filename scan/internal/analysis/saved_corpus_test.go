@@ -40,7 +40,7 @@ func TestSavedReportCorpus(t *testing.T) {
 	var originals, strict savedCorpusCounts
 	for _, sample := range samples {
 		t.Run(sample.name, func(t *testing.T) {
-			path := filepath.Join("..", "..", "..", "docs", "samples", sample.name, "findings.json")
+			path := filepath.Join("..", "..", "testdata", "saved-reports", sample.name, "findings.json")
 			raw, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)

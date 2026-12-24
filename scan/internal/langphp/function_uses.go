@@ -134,11 +134,22 @@ type phpFunctionUses struct {
 	dangerous []phpDangerNode
 }
 
-// phpDangerNode is a dangerous operation; byWords says that only its words make it one.
+// phpDangerNode is a dangerous operation, with the order in which its function is read.
 type phpDangerNode struct {
 	phpModuleNode
-	byWords bool
+	order phpDangerOrder
 }
+
+// phpDangerOrder is the order in which functionRoots reads the functions. The number of functions
+// is limited, so a less certain sign must not take the place of a more certain one. Many functions
+// can name a page, and each names it as a key, a route or a log can too: they come last.
+type phpDangerOrder int
+
+const (
+	phpDangerByName phpDangerOrder = iota
+	phpDangerByWords
+	phpDangerByPage
+)
 
 // phpModuleNode is a node of a module.
 type phpModuleNode struct {
@@ -202,7 +213,13 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 				}
 			}
 			if dangerous, byWords := s.phpDangerousNode(m, n, kind); dangerous {
-				u.dangerous = append(u.dangerous, phpDangerNode{phpModuleNode{m, n}, byWords})
+				order := phpDangerByName
+				if byWords {
+					order = phpDangerByWords
+				}
+				u.dangerous = append(u.dangerous, phpDangerNode{phpModuleNode{m, n}, order})
+			} else if s.phpNamesPage(m, n, kind) {
+				u.dangerous = append(u.dangerous, phpDangerNode{phpModuleNode{m, n}, phpDangerByPage})
 			}
 			switch kind {
 			case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":

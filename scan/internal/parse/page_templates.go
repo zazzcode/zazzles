@@ -2,6 +2,7 @@ package parse
 
 import (
 	"io/fs"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -24,6 +25,9 @@ type PageTemplates struct {
 	found  map[[2]string][]string // the files of a folder and a name
 	pages  map[pageKey]pageFound  // the answers of Page
 	plain  map[string]bool        // the answers of plainHTML
+	called map[pageKey][]string   // the answers of calledFiles
+	stems  map[string][]string    // the files by their last name, with each number of extensions
+	markup map[string]pageLook    // the answers of isPage
 	// declares has the folders that declare the packages of an application.
 	declares map[string]bool
 }
@@ -34,7 +38,6 @@ func NewPageTemplates(texts *TextSources, inputs *analysis.InputRecorder) *PageT
 }
 
 const (
-	maxPageFiles       = 50000
 	maxPageTemplate    = 256 << 10 // a larger file is no page that a person wrote
 	maxWholeTemplate   = 12 << 10  // a longer template is shown around the names that it uses
 	maxIncludedParts   = 4
@@ -42,14 +45,24 @@ const (
 	templateNameWindow = 4   // lines shown before and after a use of a name
 )
 
-// list reads the names of the files once. A program is no template.
+// list has the names of the files. A program is no template. The walk of the scan has recorded every
+// name already, and what it recorded is what the run record can prove. Without a walk the folders are
+// read here, and the record says that their inventory is missing.
 func (p *PageTemplates) list() []string {
 	if p.listed {
 		return p.files
 	}
 	p.listed, p.declares = true, map[string]bool{}
+	if p.inputs != nil {
+		if recorded := p.inputs.WalkPaths(); len(recorded) > 0 {
+			for _, rel := range slices.Sorted(maps.Keys(recorded)) { // read already, so no limit
+				p.addFile(rel, recorded[rel] == "file")
+			}
+			return p.files
+		}
+	}
 	p.inputs.Limit("directory_inventory_unrecorded")
-	root, seen := p.texts.Root(), 0
+	root := p.texts.Root()
 	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
@@ -60,26 +73,26 @@ func (p *PageTemplates) list() []string {
 			}
 			return nil
 		}
-		if seen++; seen > maxPageFiles {
-			return fs.ErrInvalid
-		}
 		rel, err := filepath.Rel(root, file)
 		if err != nil {
 			return err
 		}
-		rel = filepath.ToSlash(rel)
-		if slices.Contains(packageFiles, d.Name()) {
-			p.declares[path.Dir(rel)] = true
-		}
-		if language, code := lang.Detect(file); d.Type().IsRegular() && (!code || language == lang.PHP || pageProgram(rel)) && !notPages[strings.ToLower(filepath.Ext(file))] {
-			p.files = append(p.files, rel)
-		}
+		p.addFile(filepath.ToSlash(rel), d.Type().IsRegular())
 		return nil
 	})
 	if err != nil {
 		p.files = nil // an incomplete list could name one of two templates as the only one
 	}
 	return p.files
+}
+
+func (p *PageTemplates) addFile(rel string, regular bool) {
+	if slices.Contains(packageFiles, path.Base(rel)) {
+		p.declares[path.Dir(rel)] = true
+	}
+	if language, code := lang.Detect(rel); regular && (!code || language == lang.PHP || pageProgram(rel)) && !notPages[strings.ToLower(path.Ext(rel))] {
+		p.files = append(p.files, rel)
+	}
 }
 
 // notPages are the extensions of files that no engine renders as a page.
@@ -161,8 +174,18 @@ func (p *PageTemplates) exact(folder, name string) (out []string) {
 }
 
 func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, string, bool) {
-	if len(files) > maxPageCandidates {
+	file := p.single(files)
+	if file == "" {
 		return analysis.Evidence{}, "", false
+	}
+	e, ok := p.texts.ReadBounded(file, maxPageTemplate)
+	return e, PageFolder(file, name), ok
+}
+
+// single returns the one file that counts, or "".
+func (p *PageTemplates) single(files []string) string {
+	if len(files) > maxPageCandidates {
+		return ""
 	}
 	if len(files) > 1 {
 		// Only HTML can be plain, so no other file is read here, and two that count are enough.
@@ -182,10 +205,9 @@ func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, st
 		files = counted
 	}
 	if len(files) != 1 || pageProgram(files[0]) {
-		return analysis.Evidence{}, "", false
+		return ""
 	}
-	e, ok := p.texts.ReadBounded(files[0], maxPageTemplate)
-	return e, PageFolder(files[0], name), ok
+	return files[0]
 }
 
 // plainHTML reports a file without a sign of an engine. It is read once and not kept.
@@ -259,10 +281,8 @@ var includedName = regexp.MustCompile(`\b(?:include(?:_once|If|When)?|extends?|i
 // PageFolder is the folder in which name names this file: the folder of the pages.
 func PageFolder(file, name string) string {
 	name = strings.TrimPrefix(path.Clean("/"+name), "/")
-	for _, f := range []string{file, strings.TrimSuffix(file, path.Ext(file))} {
-		if named(f, name) {
-			return path.Clean("./" + strings.TrimSuffix(strings.TrimSuffix(f, name), "/"))
-		}
+	if f := pageStem(file, name); f != "" {
+		return path.Clean("./" + strings.TrimSuffix(strings.TrimSuffix(f, name), "/"))
 	}
 	return path.Dir(file)
 }
@@ -299,6 +319,13 @@ func (p *PageTemplates) part(in PageSearch, folder, beside, name string) (analys
 	if len(files) == 0 {
 		in.Root = ""
 		e, _, ok := p.Page(in, name)
+		if !ok && !strings.Contains(name, "/") {
+			// layouts.main is layouts/main.blade.php: folders by dots, and two extensions.
+			var found CalledPage
+			if found, ok = p.Called(in, []string{name}); ok {
+				e = found.Page
+			}
+		}
 		return e, ok
 	}
 	e, _, ok := p.only(files, name)

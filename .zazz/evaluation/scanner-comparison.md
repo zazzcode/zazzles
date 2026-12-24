@@ -18,6 +18,7 @@ the second table. A result outside the key that a source review could not show t
 **Newer runs.** Semgrep CE, OpenGrep, Bearer and CodeQL ran on seven applications on 2026-12-22, with OopsSec, capital,
 vulnapp-python and vuln-django-play-plus among them: [results](scanner-runs-20261222.md). Those runs were tuned with more rules, so their counts differ from
 the tables below. Code Scan ran on six of the seven on 2026-12-23: [results](code-scan-runs-20261223.md).
+On 2026-12-24 Code Scan ran on capital, and Semgrep CE, OpenGrep and Bearer on vuln-nextjs and ThreatByte: [results](code-scan-sample-runs-20261224.md#three-applications-in-the-scanner-comparison).
 
 These are development reference applications. The numbers describe these four applications and
 these scanner versions. They are not a general accuracy claim.

@@ -12,7 +12,7 @@ SARIF. Earlier examples describe their original captures. The checkpoint uses th
 
 Suppose you open `/about.php` in the [DVWA PHP sample](../../../docs/samples/dvwa/README.md).
 The report points to `dvwaHtmlEcho()`, a helper that renders pages. Is the problem
-specific to the About page? The [saved scan](../../../docs/samples/dvwa/findings.json.gz)
+specific to the About page? The [saved scan](../../../scan/testdata/saved-reports/dvwa/findings.json.gz)
 contains **83 records from 25 routes** at the same line in `dvwa/includes/dvwaPage.inc.php:388`.
 Only one of those records belongs to `/about.php`.
 
@@ -26,7 +26,7 @@ and can check each route separately.
 In [OWASP Juice Shop](../../../docs/samples/juice-shop/README.md), **42 routes call
 the same `notify()` function**, directly or through other code. Code Scan flags two
 potential vulnerabilities in that shared function. Both carry the status **Review**.
-The [published scan](../../../docs/samples/juice-shop/findings.json) leaves two questions open.
+The [saved scan](../../../scan/testdata/saved-reports/juice-shop/findings.json) leaves two questions open.
 
 - At `lib/webhook.ts:18`, is the destination of the outbound request appropriate?
 - At `lib/webhook.ts:40`, could logging the webhook URL expose a credential?

@@ -165,7 +165,7 @@ Only routes that a key lists as safe were checked for this.
   other sites. The other scanners got "real" at the same lines.
 - **Not everything was blind.** For vuln-django-play-plus, a search of one reader printed lines of the answer key. The lead read that reader's two "false" places there again.
   The lead had seen part of that key before the judged runs. No rule of the scanner was changed from it.
-- **The full reports are not in the repository.** Every confirmed place and every known row is in the data file.
+- **The full reports are [published samples](../../docs/samples/README.md) since 2026-12-24.** Every confirmed place and every known row is in the data file.
 
 | Agent | Role | Model |
 |---|---|---|

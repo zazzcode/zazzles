@@ -62,7 +62,7 @@ func TestScanInspectCorpus(t *testing.T) {
 	uses, reps, members := 0, 0, 0
 	for _, name := range []string{"ThreatByte", "juice-shop", "nodejs-goof", "oss-oopssec-store", "python-insecure-app", "vuln-nextjs", "vuln-symfony", "vulnerable-flask-app", "vulnerable-typescript-app"} {
 		t.Run(name, func(t *testing.T) {
-			dir := filepath.Join("..", "..", "docs", "samples", name)
+			dir := filepath.Join("..", "..", "scan", "testdata", "saved-reports", name)
 			raw, _ := savedScanObject(t, dir, "findings.json")
 			if name == "oss-oopssec-store" {
 				check(writeScanPair(t, raw, nil), 1)

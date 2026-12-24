@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-23",
+  "target_revision": "70ea2995ae4769b014f699d011e0c97520bc84ca",
+  "upstream": "https://github.com/zazzcode/vuln-django-play-plus",
+  "source_run": "run-1380229142",
+  "source_json_sha256": "689f5a21bda97b79e1e185b966399089df1aa19efcc56badd4494db21510ea93",
+  "published_json_sha256": "a929cce553bbe260d7c0505c9257da187ce574b5df90d0a2b66c53d14e37e888",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "provider_requests": 115,
+  "completed_assessments": 115,
+  "input_tokens": 591186,
+  "entries": 341,
+  "published_records": 207,
+  "outcomes": {
+    "confirmed_vulnerability": 61,
+    "needs_evidence": 53,
+    "poor_practice": 1
+  },
+  "report_statuses": {
+    "confirmed_data_exposure": 2,
+    "confirmed_vulnerability": 59,
+    "needs_evidence": 46,
+    "needs_review": 92,
+    "poor_practice": 8
+  },
+  "shared_code": {
+    "places": 10,
+    "cards": 9,
+    "problems_on_cards": 10,
+    "problems_to_check_in_report": 192
+  },
+  "not_run": 92,
+  "failed": 0,
+  "answer_key": {
+    "expected": 201,
+    "found": 44,
+    "false_positive_places": 2,
+    "counting_rule": "Only a Confirmed record counts, at most three lines from the row",
+    "rows": "../../../.zazz/evaluation/code-scan-found-20261223.json"
+  },
+  "runtime_confirmation": "none; static source judgments only",
+  "results": "../../../.zazz/evaluation/code-scan-runs-20261223.md"
+}

@@ -37,7 +37,7 @@ func TestSavedPasswordHashIsNeverProtected(t *testing.T) {
 // earlier version could write it: the answer not_password, shown as Protected.
 func protectedPasswordSample(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("../../../docs/samples/vuln-symfony/findings.json")
+	raw, err := os.ReadFile("../../../scan/testdata/saved-reports/vuln-symfony/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

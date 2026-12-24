@@ -3,7 +3,8 @@
 [Code Scan documentation](README.md) · [Detection capabilities](detection-capabilities.md) · [Sample reports](../samples/README.md) · [Full results](../../.zazz/evaluation/scanner-comparison.md)
 
 Known vulnerabilities that each static scanner detects in applications that are vulnerable on purpose, with its false positives in
-parentheses. Runs of 2026-12-22, and of 2026-12-23 for Code Scan.
+parentheses. The other scanners ran on 2026-12-22, and Code Scan on 2026-12-23. The runs on vuln-nextjs and ThreatByte, and the one of Code Scan on capital, are of
+2026-12-24.
 
 <a id="runs-of-2026-12-22"></a>
 
@@ -11,35 +12,52 @@ parentheses. Runs of 2026-12-22, and of 2026-12-23 for Code Scan.
 
 **Key:** `Detected vulnerabilities` (`False positives`). For example, `21 (5)` is 21 detected and 5 false positives.
 
-| Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
+| Application | Known | Zazzles Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 44 (5) | 18 (34) | 20 (33) | 11 (21) | 10 (34) | 12 (14) |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | Not run | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store), [short key](#short-keys) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
+| [DVWA](https://github.com/digininja/DVWA), [short key](#short-keys) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [short key](#short-keys) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
+| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab, [short key](#short-keys) | 77 | 68 (3) | 12 (9) | 12 (9) | 11 (6) | 11 (0) | 6 (2) |
+| [capital](https://github.com/Checkmarx/capital) | 21 | 0 (2) | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
+| [ThreatByte](https://github.com/anotherik/ThreatByte), [short key](#short-keys) | 5 | 5 (0) | 3 (15) | 3 (16) | 1 (3) | 1 (4) | 3 (3) |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | 44 (2) | 61 (31) | 66 (36) | 39 (41) | 42 (29) | 48 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython-2026-12-22), generated test cases | 452 | Not run | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
 The scanners are tuned for a balance: more free rules and stronger settings, without test files and without the rules that are mostly wrong on these
 applications ([how they were chosen](#how-the-rules-were-balanced)). CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
 default setup with its extended set of queries, which finds more than the set that GitHub turns on first. Code Scan
-ran once on six of the applications, with the decision model Google Gemini `gemini-decision-1`. It calls a paid model, and the others are free and run offline.
+ran once on nine of the applications, with the decision model Google Gemini `gemini-decision-1`. It calls a paid model, and the others are free and run offline.
 
 **Detected** counts known vulnerabilities, and **false positives** counts places in the code, so the two numbers do not add up to a scanner's
 results. For BenchmarkPython both count test cases.
 
 ### What the Code Scan results show
 
-- **It is strong on the JavaScript and PHP applications:** 97 of 129 detected. It was developed on all four, so expect less on your own code.
-- **It is weak on Python:** 62 of 256, where the other scanners detect 58 to 87. The fairest test of the six is vulnapp-python, 18 of 55, because it was used least to develop Code Scan.
-- **It has few false positives:** 17 places in the six applications. The other scanners have between 60 and 114, and CodeQL's do not include the two PHP applications.
-- **Most of what it misses, 161 of 226, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
-  hashing and mass assignment. In no language does it look for secrets in the code.
-- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model, and 451 of those 619 are about input validation or outgoing requests.
+- **JavaScript and PHP:** 165 of 206 detected. Four of these five keys are [short](#short-keys): 121 of 131 there, and 44 of 75 on Juice Shop. Code Scan was developed on all five, and on
+  ThreatByte.
+- **Python support is still being tuned:** 62 of 277 in capital, vulnapp-python and vuln-django-play-plus. The other scanners detect 59 to 91. ThreatByte is left out because of its [short key](#short-keys).
+  Capital was, as far as our records show, not used in development. 20 of its 21 are of a kind that has no Python check yet.
+- **Few false positives:** 22 in the nine applications. Semgrep CE has 128, OpenGrep 138 and Bearer 130. CodeQL has 77 out of the box and 67 tuned, in seven applications.
+- **vuln-nextjs, our lab:** 68 of 77. Most of its rows are MongoDB queries, and Code Scan detects 55 of those 57. Its MongoDB support was built with these cases, so this row is not a neutral test. Of the 9 missed, 7
+  are cookie settings.
+- **Where more checks are needed:** 181 of the 256 missed are of a kind that has no check in that language yet. For Python these are, for example, access control, settings, password
+  hashing and mass assignment. Secrets in the code have no check in any language.
+- **Only confirmed findings are counted.** The reports also hold 1,165 records in Review, which Code Scan did not decide. 974 of them were not sent to the model, and 693 of those 974 are about input validation or outgoing requests.
 
-[Every row, miss and false positive of Code Scan](../../.zazz/evaluation/code-scan-runs-20261223.md) · [Its earlier runs](#earlier-runs-with-code-scan)
+Every row, miss and false positive of Code Scan: [six applications](../../.zazz/evaluation/code-scan-runs-20261223.md), [vuln-nextjs](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#vuln-nextjs-at-its-current-version), [capital and
+ThreatByte](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#three-applications-in-the-scanner-comparison) · [Its earlier runs](#earlier-runs-with-code-scan)
+
+<a id="short-keys"></a>
+
+### Short answer keys favor Code Scan
+
+The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte hold only kinds of weakness that Code Scan checks. Other kinds are not in **Known**, so its share is higher there than with a wider key. The keys of
+Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
+
+**ThreatByte shows how much this matters.** All the other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
+2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3 ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)). CodeQL was not matched with this key.
 
 ### How the rules were balanced
 
@@ -49,9 +67,11 @@ With every free rule switched on, the scanners detected a little more and report
    Semgrep CE and for OpenGrep, and 162 for Bearer, mostly passwords of seeded accounts that tests repeat.
 2. **A rule is switched off when it is mostly wrong:** false at three places or more, and at more than twice as many places as it is real.
 
-CodeQL out of the box is left as GitHub sets it up.
+CodeQL out of the box is left as GitHub sets it up. The rules were chosen on the seven applications of 2026-12-22, and the same set was then used on vuln-nextjs and
+ThreatByte. So those two rows show the setup on applications that it was not tuned on. On vuln-nextjs this
+costs tuned CodeQL 5 of 11 detections: `js/path-injection`, `js/request-forgery`, `js/remote-property-injection` and `js/incomplete-sanitization` are off, and they find those five there.
 
-| Seven applications together | All rules | Balanced | Rules switched off |
+| The seven applications of 2026-12-22 | All rules | Balanced | Rules switched off |
 |---|---:|---:|---:|
 | Semgrep CE | 128 (797) | 121 (104) | 32 |
 | OpenGrep | 137 (800) | 131 (113) | 32 |
@@ -69,25 +89,37 @@ CodeQL out of the box is left as GitHub sets it up.
 ### How false positives were confirmed
 
 A result that is not in the answer key is not automatically wrong. So every place that a scanner reported in the first seven applications
-with all rules on, 2,977 in all, was looked up in the source before it was counted. The places that Code Scan confirmed were decided by the same rules:
+with all rules on, 2,977 in all, was looked up in the source before it was counted. The places that Code Scan confirmed, and those that the scanners reported in vuln-nextjs and
+ThreatByte with the balanced rules, were decided by the same rules:
 
 1. **The place is in the answer key.** A known vulnerability counts as detected. A result that claims a weakness in code that the key lists as
    safe is a false positive.
 2. **The place is not in the key.** A reviewer read the code and followed the value to where it comes from. It is a false positive only when the
    source shows that the reported weakness cannot occur there. Each verdict has a reason and the line that proves it.
-3. **The scanner is right and the key is not complete.** Then it is a real weakness, and not a false positive. There are 420 such places, and
+3. **The scanner is right and the key is not complete.** Then it is a real weakness, and not a false positive. In the first seven applications there are 420 such places, and
    half of them are in Juice Shop. They are not added to **Known** or **Detected**.
 4. **The statement is true, but no attack follows from it,** for example a missing version pin. That is not a false positive either.
    The table below shows how many there are.
 
 A place counts once for each scanner, and only when everything that the scanner says about it is false.
 
-[Every place with its verdict, reason and proof](../../.zazz/evaluation/false-positive-review-20261222.json) ·
+**vuln-nextjs is counted a little differently,** because its key names a route file and no line. A known vulnerability counts as detected when the scanner reports it in that file and the reader called
+the report real. Code Scan often reports the database query in a shared file, once for each route that reaches it. Such a record counts for its route, and it is a false positive when the route is safe. That gives it 14 of its 68 and 1 of its 3.
+CodeQL out of the box gets 1 of its 11 in the same way, from the routes that its result names.
+
+**Two places that the key calls safe count as real,** because the reader found an attack: `pages/api/workshop/people/finder.js:6`, which Code Scan reports, and `pages/secure/ssrf.js:26`, which Bearer and CodeQL out of the box report. As false
+positives, they would make it 4 for Code Scan and 1 for CodeQL. Bearer would stay at 6, because its other report at that line is true. [Script](../../.zazz/evaluation/score-vuln-nextjs.py)
+
+**ThreatByte, tuned CodeQL: 3 (3) is generous.** It reports two known XSS cases at the line that renders the template, and not in the template. They count. And at seven more places a false report stands beside one of an audit rule that names no weakness
+and is true, so these places do not count as false. Without both it has 1 (10).
+
+Every place with its verdict, reason and proof: [seven applications](../../.zazz/evaluation/false-positive-review-20261222.json),
+[vuln-nextjs](../../.zazz/evaluation/vuln-nextjs-places-20261224.json), [ThreatByte](../../.zazz/evaluation/added-scanner-places-20261224.json) ·
 [How the review was checked](../../.zazz/evaluation/scanner-runs-20261222.md#false-positive-review)
 
 ### Why the results were false
 
-Number of false positives in the seven applications with the balanced rules, by the reason that the source gave:
+Number of false positives in the seven applications of 2026-12-22 with the balanced rules, by the reason that the source gave:
 
 | Reason | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---:|---:|---:|---:|
@@ -120,7 +152,7 @@ Number of false positives in the seven applications with the balanced rules, by 
 - **The false positives were reviewed by AI agents, not by independent people.** They read the source and did not run the applications.
   Another reader would decide some places differently: a second reading of 208 places changed the count in 10 of 355 cases.
 - **Code Scan ran once on each application.** Its model can answer differently in another run.
-- **Four of the keys were written to evaluate Code Scan.** The keys of capital and vulnapp-python were written from the source
+- **Six of the keys were written to evaluate Code Scan:** those of Juice Shop, OopsSec Store, DVWA, VulnerableSymfony and ThreatByte, and the one that vuln-nextjs, our lab, carries. The keys of capital and vulnapp-python were written from the source
   and public write-ups, by an agent that was given no scanner's result. [Answer keys](../../.zazz/evaluation/answer-keys.md)
 
 [Counts, lost files and decisions](../../.zazz/evaluation/scanner-runs-20261222.md)
@@ -138,7 +170,7 @@ both the test and the answers. This section adds the rates and the score that OW
 | Semgrep CE | 197 (110) | 53% | 36% | 17 |
 | OpenGrep | 197 (111) | 53% | 37% | 17 |
 | CodeQL, out of the box | 114 (156) | 32% | 21% | 11 |
-| Code Scan | Not run | | | |
+| Zazzles Code Scan | Not run | | | |
 
 **Detection rate** is the share of real cases that a scanner detected, and **false positive rate** the share of safe cases that it reported.
 **Score** is the first minus the second: 100 is perfect, and a scanner that reports at random gets about 0. It is calculated

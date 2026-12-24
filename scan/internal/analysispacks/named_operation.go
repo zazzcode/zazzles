@@ -57,6 +57,13 @@ var namedOperations = map[string]namedOperation{
 		isText:         "The value becomes the body of a response that the browser renders as HTML: the framework sends text as HTML, or the source sets an HTML content type.",
 		notText:        "The value does not reach the browser as HTML: it is sent as JSON, as plain text or with another content type, it is written to a file or a log, or it is not sent in a response.",
 	},
+	PageCallContract: {
+		basis:    "The scanner took this code for the rendering of a page because it names exactly one page or template file of the project, whose source render_output shows, and request values are handed to it; the code that it calls was not read as a renderer.",
+		question: "Does this code produce the response from that file, with the request values as data of the page?",
+		is:       "renders_page",
+		isText:   "The call, or the function, decorator or attribute that holds the name, loads that file as a page or template and produces the response from it, and the request values that are handed over, set before or returned are data that the page can write.",
+		notText:  "The code does not render that file with these values: the name is a route, the address of a redirect or a link, a key, a field, a message or another file, the file is only read, linked or sent as it is, or the values go elsewhere.",
+	},
 	PHPNamedFileContract: {
 		basis:    "The scanner took this call for a use of a file from its name and from the name of its object; the code of that package was not read.",
 		question: "Does this call read, write, open, delete or send to the client a file in the file system whose path is the operand that the request value reaches?",

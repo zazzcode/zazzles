@@ -1,0 +1,21 @@
+{"results": [
+{"rule": "javascript_express_path_traversal", "severity": "high", "path": "pages/api/secure/file-read.js", "line": 15, "end_line": 15, "cwe": ["CWE-73"]},
+{"rule": "javascript_lang_sql_injection", "severity": "critical", "path": "pages/api/sql/unsafe/login.js", "line": 11, "end_line": 11, "cwe": ["CWE-89"]},
+{"rule": "javascript_lang_sql_injection", "severity": "critical", "path": "pages/api/sql/unsafe/notes.js", "line": 15, "end_line": 15, "cwe": ["CWE-89"]},
+{"rule": "javascript_lang_sql_injection", "severity": "critical", "path": "pages/api/sql/unsafe/products.js", "line": 11, "end_line": 11, "cwe": ["CWE-89"]},
+{"rule": "javascript_lang_format_string_using_user_input", "severity": "high", "path": "pages/api/vulnerable-exec.js", "line": 17, "end_line": 17, "cwe": ["CWE-134"]},
+{"rule": "javascript_lang_dynamic_os_command", "severity": "critical", "path": "pages/api/vulnerable-exec.js", "line": 21, "end_line": 41, "cwe": ["CWE-78"]},
+{"rule": "javascript_lang_os_command_injection", "severity": "critical", "path": "pages/api/vulnerable-exec.js", "line": 21, "end_line": 41, "cwe": ["CWE-78"]},
+{"rule": "javascript_lang_format_string_using_user_input", "severity": "high", "path": "pages/api/vulnerable-file-read.js", "line": 17, "end_line": 17, "cwe": ["CWE-134"]},
+{"rule": "javascript_lang_eval_user_input", "severity": "critical", "path": "pages/api/vulnerable-submit.js", "line": 15, "end_line": 20, "cwe": ["CWE-95"]},
+{"rule": "javascript_lang_http_insecure", "severity": "critical", "path": "pages/secure/ssrf.js", "line": 26, "end_line": 26, "cwe": ["CWE-319"]},
+{"rule": "javascript_lang_http_url_using_user_input", "severity": "high", "path": "pages/secure/ssrf.js", "line": 26, "end_line": 26, "cwe": ["CWE-918"]},
+{"rule": "javascript_lang_hardcoded_secret", "severity": "critical", "path": "pages/sql/[operation].js", "line": 5, "end_line": 5, "cwe": ["CWE-798"]},
+{"rule": "javascript_lang_http_url_using_user_input", "severity": "high", "path": "pages/vulnerable/ssrf.js", "line": 22, "end_line": 22, "cwe": ["CWE-918"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/safe/script-context.js", "line": 17, "end_line": 17, "cwe": ["CWE-79"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/sanitized/reflected.js", "line": 16, "end_line": 16, "cwe": ["CWE-79"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/unsafe/comments.js", "line": 29, "end_line": 29, "cwe": ["CWE-79"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/unsafe/reflected.js", "line": 15, "end_line": 15, "cwe": ["CWE-79"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/unsafe/script-context.js", "line": 16, "end_line": 16, "cwe": ["CWE-79"]},
+{"rule": "javascript_react_dangerously_set_inner_html", "severity": "high", "path": "pages/xss/unsafe/stored.js", "line": 35, "end_line": 35, "cwe": ["CWE-79"]}
+]}

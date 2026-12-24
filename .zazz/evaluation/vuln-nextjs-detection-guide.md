@@ -74,7 +74,8 @@ the [reference policy](../../docs/samples/reference-policy.md).
 
 ## MongoDB module (lab revision `aeae20a`)
 
-The lab's MongoDB module is newer than the published sample pin `f5d47de` and is not in the published report. Its key is
+The lab's MongoDB module is in the published report since 2026-12-24, when the sample moved from `f5d47de` to `aeae20a`: 55 of 57 are detected there
+([record](code-scan-sample-runs-20261224.md#vuln-nextjs-at-its-current-version)). The runs below are older. The key is
 `lib/catalog.json`: 57 vulnerable routes (`MONGO-001` to `MONGO-057`) and 71 safe controls under `pages/api/mongo/` and
 `pages/api/workshop/`, all on the native `mongodb` driver. Scan it from `git archive aeae20a`.
 
@@ -92,4 +93,4 @@ The lab's MongoDB module is newer than the published sample pin `f5d47de` and is
 - Controls Confirmed (false positives): `mongo/articles/topic`, `workshop/desk/load`, `workshop/stats/export`, and
   `workshop/people/finder`, whose label is disputable (`findOne(req.query)` still accepts a top-level `$where` key).
 - The lab was read while this support was built. These are development results, not held-out ones.
-- Every per-run number: [results 19](detection-generalization-results/19.md). The published sample report was not regenerated.
+- Every per-run number: [results 19](detection-generalization-results/19.md). The published sample report was not regenerated for them.

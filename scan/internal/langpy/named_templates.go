@@ -1,8 +1,10 @@
 package langpy
 
 import (
+	"maps"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -112,16 +114,17 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 
 // renderNamed reads the template that the call names, with the values the call hands over
 // (handedOver). It reports whether the call names one; when it does not, or when a value
-// cannot be read into the template's names, the call keeps its data on its way.
-func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
+// cannot be read into the template's names, the call keeps its data on its way. The last result
+// are the values that no output which was read names.
+func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHanded) {
 	files, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
-		return false, pythonValue{}
+		return false, pythonValue{}, nil
 	}
 	locals, rest, mapped, ok := f.handedOver(n)
 	if !ok || len(locals) == 0 {
 		// get_template('a.html') hands no values over: the call that renders comes later.
-		return false, pythonValue{}
+		return false, pythonValue{}, nil
 	}
 	f.settledQuiet = true
 	f.templateUsed = map[string]bool{}
@@ -143,8 +146,20 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 			rest = pyCombine(rest, v)
 		}
 	}
+	unread := f.unreadLocals(locals, mapped)
 	f.templateUsed = nil
-	return true, rest
+	return true, rest, unread
+}
+
+// unreadLocals are the values that a template gets and that no output which was read writes. mapped
+// are names of whole dictionaries, whose fields have names of their own.
+func (f *pythonFlow) unreadLocals(locals map[string]pythonValue, mapped map[string]bool) (unread []pageHanded) {
+	for _, k := range slices.Sorted(maps.Keys(locals)) {
+		if !f.templateUsed[k] && !mapped[k] {
+			unread = append(unread, pageHanded{Name: k, Value: locals[k]})
+		}
+	}
+	return unread
 }
 
 // handedOver is what a call that names a template gives the template: each keyword under

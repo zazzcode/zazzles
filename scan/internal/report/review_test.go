@@ -108,7 +108,7 @@ func TestReviewSampleCounts(t *testing.T) {
 		{"vuln-nextjs", map[string]int{"contextual-records": 54, "displayed-groups": 54, "report-gaps": 0, "uses-with-gaps": 44, "practice-observations": 5}},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
-			data, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "samples", sample.name, "findings.json"))
+			data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "saved-reports", sample.name, "findings.json"))
 			if err != nil {
 				t.Fatal(err)
 			}

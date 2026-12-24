@@ -53,8 +53,15 @@ func (f *flow) pageSource(name, root string, call, locals *sitter.Node) (out []a
 	if !ok {
 		return nil, false
 	}
-	of := pageScope{dir, parse.TestFile(f.module.file)}
-	names, settings := f.localNames(locals), s.pageSettings(of)
+	out, cut = s.pageEvidence(in, folder, page, f.localNames(locals))
+	return append(out, f.module.evidence("render_binding", call)), cut
+}
+
+// pageEvidence is a page with its parts and its layout, the helpers that it uses and the settings,
+// and whether a limit cut one of the last two. names are those of the values that it gets.
+func (s *moduleSet) pageEvidence(in parse.PageSearch, folder string, page analysis.Evidence, names []string) (out []analysis.Evidence, cut bool) {
+	of := pageScope{in.Top, parse.TestFile(in.From)}
+	settings := s.pageSettings(of)
 	out = s.pages.Source(in, folder, page, names)
 	// The settings can name a layout that writes values of the page too. It counts in the folder
 	// of this page: another application has a layout of its own.
@@ -66,8 +73,7 @@ func (f *flow) pageSource(name, root string, call, locals *sitter.Node) (out []a
 		}
 	}
 	helpers, more := s.pageHelpers(of, out, names)
-	out = append(append(out, helpers...), settings.shown...)
-	return append(out, f.module.evidence("render_binding", call)), more || settings.cut
+	return append(append(out, helpers...), settings.shown...), more || settings.cut
 }
 
 // pageScope is a package. What a test sets up says nothing about the application, except when

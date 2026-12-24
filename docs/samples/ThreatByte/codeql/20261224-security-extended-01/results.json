@@ -1,0 +1,11 @@
+{"results": [
+{"rule": "py/weak-sensitive-data-hashing", "severity": "7.5", "path": "db/create_dummy_data.py", "line": 8, "end_line": 8, "cwe": ["CWE-327", "CWE-328", "CWE-916"]},
+{"rule": "py/flask-debug", "severity": "7.5", "path": "run.py", "line": 10, "end_line": 10, "cwe": ["CWE-215", "CWE-489"]},
+{"rule": "py/sql-injection", "severity": "8.8", "path": "server/routes.py", "line": 138, "end_line": 138, "cwe": ["CWE-89"]},
+{"rule": "py/url-redirection", "severity": "6.1", "path": "server/routes.py", "line": 256, "end_line": 256, "cwe": ["CWE-601"]},
+{"rule": "py/url-redirection", "severity": "6.1", "path": "server/routes.py", "line": 260, "end_line": 260, "cwe": ["CWE-601"]},
+{"rule": "py/path-injection", "severity": "7.5", "path": "server/routes.py", "line": 264, "end_line": 264, "cwe": ["CWE-22", "CWE-23", "CWE-36", "CWE-73", "CWE-99"]},
+{"rule": "py/path-injection", "severity": "7.5", "path": "server/routes.py", "line": 363, "end_line": 363, "cwe": ["CWE-22", "CWE-23", "CWE-36", "CWE-73", "CWE-99"]},
+{"rule": "py/path-injection", "severity": "7.5", "path": "server/routes.py", "line": 364, "end_line": 364, "cwe": ["CWE-22", "CWE-23", "CWE-36", "CWE-73", "CWE-99"]},
+{"rule": "py/weak-sensitive-data-hashing", "severity": "7.5", "path": "server/routes.py", "line": 403, "end_line": 403, "cwe": ["CWE-327", "CWE-328", "CWE-916"]}
+]}

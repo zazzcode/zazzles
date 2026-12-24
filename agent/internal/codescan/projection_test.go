@@ -10,7 +10,7 @@ func TestProjectionUsesTypedOperationKind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	standalone, err := loadCapture("../../../docs/samples/vulnerable-typescript-app", new(budget))
+	standalone, err := loadCapture("../../../scan/testdata/saved-reports/vulnerable-typescript-app", new(budget))
 	if err != nil {
 		t.Fatal(err)
 	}

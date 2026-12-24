@@ -1,0 +1,10 @@
+{"results": [
+{"rule": "python_lang_weak_hash_md5", "severity": "medium", "path": "db/create_dummy_data.py", "line": 8, "end_line": 8, "cwe": ["CWE-328"]},
+{"rule": "python_django_debug_mode_enabled", "severity": "medium", "path": "server/config.py", "line": 5, "end_line": 5, "cwe": ["CWE-200"]},
+{"rule": "python_lang_sql_injection", "severity": "critical", "path": "server/routes.py", "line": 138, "end_line": 138, "cwe": ["CWE-89"]},
+{"rule": "python_lang_path_traversal", "severity": "high", "path": "server/routes.py", "line": 342, "end_line": 342, "cwe": ["CWE-22"]},
+{"rule": "python_lang_path_traversal", "severity": "high", "path": "server/routes.py", "line": 363, "end_line": 363, "cwe": ["CWE-22"]},
+{"rule": "python_lang_path_traversal", "severity": "high", "path": "server/routes.py", "line": 364, "end_line": 364, "cwe": ["CWE-22"]},
+{"rule": "python_lang_path_using_user_input", "severity": "high", "path": "server/routes.py", "line": 364, "end_line": 364, "cwe": ["CWE-73"]},
+{"rule": "python_lang_weak_hash_md5", "severity": "medium", "path": "server/routes.py", "line": 403, "end_line": 403, "cwe": ["CWE-328"]}
+]}

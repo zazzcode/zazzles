@@ -36,7 +36,7 @@
       "id": "command-injection",
       "label": "Command Injection",
       "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
-      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
       "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
       "coverage": "bounded Node child_process and Python os/subprocess analysis"
     },
@@ -44,7 +44,7 @@
       "id": "path-traversal",
       "label": "Path Traversal",
       "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
-      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
       "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
       "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
     },
@@ -68,7 +68,7 @@
       "id": "server-side-request-forgery",
       "label": "Server-Side Request Forgery",
       "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
-      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
       "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
       "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
     },
@@ -111,10 +111,58 @@
       "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
       "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
       "coverage": "bounded analysis"
+    },
+    {
+      "id": "template-injection",
+      "label": "Server-Side Template Injection",
+      "description": "Request text is compiled as template source by a server-side template engine.",
+      "interpretation": "Template source and render variables are separate operands; only source compiled by a verified engine is this claim. A shared construction also has its XSS record.",
+      "remediation": "Keep the template constant and pass request values as render variables.",
+      "coverage": "bounded template-engine source analysis"
     }
   ],
   "presentation_version": 7,
   "findings": [
+    {
+      "type_ids": [
+        "template-injection"
+      ],
+      "id": "finding:candidate:v1:c2456877fd3a38b3866c83f20b21579c3c87cdcb70ef81ac5743eff64bf66347",
+      "use_id": "candidate:v1:c2456877fd3a38b3866c83f20b21579c3c87cdcb70ef81ac5743eff64bf66347",
+      "entry_id": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
+      "invocation_context_id": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Template injection supported by source analysis",
+      "summary": "Request-derived data reaches a verified template source operand. Review the independent paths and enforcing restrictions. Execution context: template_engine. A complete raw operand path and consistent family assessment support the static claim.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Keep request text out of template source",
+        "actions": [
+          "Change the observed operation at app/main.py:41: Template(content)",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Compile a constant template and pass request values as render variables.",
+          "Do not rely on a sandboxed environment alone; keep the template source constant."
+        ],
+        "example_status": "no verified source-derived replacement available"
+      },
+      "strategy": {
+        "primary": "remove-dynamic-code",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "code_control": "whole_program"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "linked_use_ids": [
+        "candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc"
+      ]
+    },
     {
       "type_ids": [
         "reflected-xss"
@@ -139,7 +187,20 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
-      "assessment_state": "completed"
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "linked_use_ids": [
+        "candidate:v1:c2456877fd3a38b3866c83f20b21579c3c87cdcb70ef81ac5743eff64bf66347"
+      ]
     },
     {
       "type_ids": [
@@ -166,6 +227,14 @@
           "Resolve validation_evidence_missing at app/main.py:19: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -272,6 +341,20 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:b163ec155b4a612cb978a40cb5b29f6f93b385330d462d718d5ad5bc653ba476",
+      "name": "try_hack_me",
+      "span": {
+        "file": "app/main.py",
+        "start_line": 19,
+        "end_line": 41,
+        "start_byte": 385,
+        "end_byte": 1328
+      },
+      "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
@@ -347,6 +430,1021 @@
     }
   ],
   "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "fastapi",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.get(\"/\", response_class=HTMLResponse)",
+          "span": {
+            "file": "app/main.py",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 342,
+            "end_byte": 384
+          },
+          "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "name: str = config.SUPER_SECRET_NAME",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 19,
+                "start_byte": 407,
+                "end_byte": 443
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            "transfers": [
+              {
+                "kind": "value_reference",
+                "text": "name",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 37,
+                  "end_line": 37,
+                  "start_byte": 1052,
+                  "end_byte": 1056
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "expression",
+                "text": "name or config.SUPER_SECRET_NAME",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 37,
+                  "end_line": 37,
+                  "start_byte": 1052,
+                  "end_byte": 1084
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "assignment",
+                "text": "name = name or config.SUPER_SECRET_NAME",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 37,
+                  "end_line": 37,
+                  "start_byte": 1045,
+                  "end_byte": 1084
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "value_reference",
+                "text": "name",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1113,
+                  "end_byte": 1117
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "string_interpolation",
+                "text": "{name}",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1112,
+                  "end_byte": 1118
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "string_interpolation",
+                "text": "f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1099,
+                  "end_byte": 1169
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "assignment",
+                "text": "content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1089,
+                  "end_byte": 1169
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "value_reference",
+                "text": "content",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 41,
+                  "end_line": 41,
+                  "start_byte": 1311,
+                  "end_byte": 1318
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              }
+            ]
+          },
+          {
+            "dependency": 1,
+            "origin": "external_response",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "external_response_source",
+              "text": "public_ip_response.text",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1017,
+                "end_byte": 1040
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            "transfers": [
+              {
+                "kind": "assignment",
+                "text": "public_ip = public_ip_response.text",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 36,
+                  "end_line": 36,
+                  "start_byte": 1005,
+                  "end_byte": 1040
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "value_reference",
+                "text": "public_ip",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1146,
+                  "end_byte": 1155
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "string_interpolation",
+                "text": "{public_ip}",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1145,
+                  "end_byte": 1156
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "string_interpolation",
+                "text": "f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1099,
+                  "end_byte": 1169
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "assignment",
+                "text": "content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1089,
+                  "end_byte": 1169
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              },
+              {
+                "kind": "value_reference",
+                "text": "content",
+                "span": {
+                  "file": "app/main.py",
+                  "start_line": 41,
+                  "end_line": 41,
+                  "start_byte": 1311,
+                  "end_byte": 1318
+                },
+                "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "model_text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n       \n                                                                  \n\n         \n                                                                              \n\n            \n                                                                   \n       \n    try:\n                                                            \n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n                                                                              \n                                         \n    return Template(content).render()",
+            "kind": "ssrf_invoked_callable",
+            "text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n    \"\"\"\n    Root endpoint that greets the user and provides a random text.\n\n    Args:\n        name (str, optional): Name of the user. Defaults to SUPER_SECRET_NAME.\n\n    Returns:\n        str: HTML content with a greeting and a public ip response.\n    \"\"\"\n    try:\n        # Get the public IP address from an external service\n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n    # https://fastapi.tiangolo.com/advanced/custom-response/#return-a-response\n    # FIXME: return HTMLResponse(content)\n    return Template(content).render()",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 19,
+              "end_line": 41,
+              "start_byte": 385,
+              "end_byte": 1328
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.get(\"/\", response_class=HTMLResponse)",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 18,
+              "end_line": 18,
+              "start_byte": 343,
+              "end_byte": 384
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "FastAPI(\n    title=\"Try Hack Me\",\n    description=\"A sample project that will be hacked soon.\",\n    version=\"0.0.1337\",\n    debug=config.DEBUG,\n)",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 10,
+              "end_line": 15,
+              "start_byte": 194,
+              "end_byte": 339
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "Template",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 41,
+              "end_line": 41,
+              "start_byte": 1302,
+              "end_byte": 1310
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "python_value_unresolved",
+            "detail": "Value definition is not resolved: config",
+            "at": {
+              "file": "app/main.py",
+              "start_line": 37,
+              "end_line": 37,
+              "start_byte": 1060,
+              "end_byte": 1066
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.code",
+          "version": "1",
+          "digest": "ab2533572f1c66070585006babb4af64d32620282ffcd3ce5a42bacdbf7794f4"
+        },
+        "components": [
+          {
+            "id": "api.python-template-source-v1",
+            "version": "1",
+            "digest": "b61f8b09f1becd4c0992de17c4d8f66a92d7278dee8d6b8ad804d886144b438b"
+          },
+          {
+            "id": "claim.code",
+            "version": "1",
+            "digest": "727e458d9b89b15d4159ccff65dd0a9a7b5d7040fcc1e3866b34580255f6f53d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.code",
+            "version": "1",
+            "digest": "e304f6cf02ebb87b574b7acbe243602121e3bf0cf9ba1585f7693d2b970ddc5b"
+          },
+          {
+            "id": "flow.code",
+            "version": "1",
+            "digest": "8783b6c711b9bc92c03173858adc90cf87e9b494bc8b39d246aa0c1bc8609a9a"
+          },
+          {
+            "id": "language.code.python",
+            "version": "1",
+            "digest": "b9498cf2e2b34de029cf53aa44f75cc651725bdcfd6ef4e599f4c0361741b07b"
+          },
+          {
+            "id": "pack.code",
+            "version": "1",
+            "digest": "ab2533572f1c66070585006babb4af64d32620282ffcd3ce5a42bacdbf7794f4"
+          },
+          {
+            "id": "source.python-input-code-v1",
+            "version": "1",
+            "digest": "705ff2e7dc1cd4db8938d9555466801024b036f29665d3d2af11a0e3c92ff4c1"
+          }
+        ],
+        "digest": "5ef94cdc63dc51912ae0da5d474541d8156908ae0aa57ec4eca0b036d2822989",
+        "required": [
+          "code_operand",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "code": {
+        "operation": "jinja2.Template",
+        "contract_id": "python-template-source-v1",
+        "shape": "whole_program",
+        "execution_context": "template_engine",
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "code",
+            "protection": "raw"
+          },
+          {
+            "dependency": 1,
+            "operand": "code",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "python-template-source-v1",
+        "library": "python-template-source-v1",
+        "semantics": "jinja2.Template(source), Environment.from_string(source), Flask render_template_string(source) and Mako Template(text) compile argument 0 as template source: expressions and statements in it run on the server with the template's globals. Values passed as render variables are data, not template source. A sandboxed environment is a recorded control, never protection by itself.",
+        "reference": "https://cwe.mitre.org/data/definitions/1336.html"
+      },
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (name: str = config.SUPER_SECRET_NAME) -> code: raw; dependency 1 (public_ip_response.text) -> code: raw."
+        ],
+        "claim_kind": "code",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "code_operand",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "code_operand": [
+            {
+              "kind": "template_injection_candidate",
+              "text": "Template(content)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1302,
+                "end_byte": 1319
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "Template(content)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1302,
+                "end_byte": 1319
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "model_text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n       \n                                                                  \n\n         \n                                                                              \n\n            \n                                                                   \n       \n    try:\n                                                            \n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n                                                                              \n                                         \n    return Template(content).render()",
+              "kind": "invoked_callable",
+              "text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n    \"\"\"\n    Root endpoint that greets the user and provides a random text.\n\n    Args:\n        name (str, optional): Name of the user. Defaults to SUPER_SECRET_NAME.\n\n    Returns:\n        str: HTML content with a greeting and a public ip response.\n    \"\"\"\n    try:\n        # Get the public IP address from an external service\n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n    # https://fastapi.tiangolo.com/advanced/custom-response/#return-a-response\n    # FIXME: return HTMLResponse(content)\n    return Template(content).render()",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 41,
+                "start_byte": 385,
+                "end_byte": 1328
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.get(\"/\", response_class=HTMLResponse)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 18,
+                "end_line": 18,
+                "start_byte": 343,
+                "end_byte": 384
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "FastAPI(\n    title=\"Try Hack Me\",\n    description=\"A sample project that will be hacked soon.\",\n    version=\"0.0.1337\",\n    debug=config.DEBUG,\n)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 10,
+                "end_line": 15,
+                "start_byte": 194,
+                "end_byte": 339
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "destination_operand": [
+            {
+              "kind": "template_injection_candidate",
+              "text": "Template(content)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1302,
+                "end_byte": 1319
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/\", response_class=HTMLResponse)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 18,
+                "end_line": 18,
+                "start_byte": 342,
+                "end_byte": 384
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/\", response_class=HTMLResponse)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 18,
+                "end_line": 18,
+                "start_byte": 342,
+                "end_byte": 384
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "name: str = config.SUPER_SECRET_NAME",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 19,
+                "start_byte": 407,
+                "end_byte": 443
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "external_response_source",
+              "text": "public_ip_response.text",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1017,
+                "end_byte": 1040
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "name: str = config.SUPER_SECRET_NAME",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 19,
+                "start_byte": 407,
+                "end_byte": 443
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "model_text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n       \n                                                                  \n\n         \n                                                                              \n\n            \n                                                                   \n       \n    try:\n                                                            \n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n                                                                              \n                                         \n    return Template(content).render()",
+              "kind": "ssrf_invoked_callable",
+              "text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n    \"\"\"\n    Root endpoint that greets the user and provides a random text.\n\n    Args:\n        name (str, optional): Name of the user. Defaults to SUPER_SECRET_NAME.\n\n    Returns:\n        str: HTML content with a greeting and a public ip response.\n    \"\"\"\n    try:\n        # Get the public IP address from an external service\n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n    # https://fastapi.tiangolo.com/advanced/custom-response/#return-a-response\n    # FIXME: return HTMLResponse(content)\n    return Template(content).render()",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 41,
+                "start_byte": 385,
+                "end_byte": 1328
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "model_text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n       \n                                                                  \n\n         \n                                                                              \n\n            \n                                                                   \n       \n    try:\n                                                            \n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n                                                                              \n                                         \n    return Template(content).render()",
+              "kind": "invoked_callable",
+              "text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n    \"\"\"\n    Root endpoint that greets the user and provides a random text.\n\n    Args:\n        name (str, optional): Name of the user. Defaults to SUPER_SECRET_NAME.\n\n    Returns:\n        str: HTML content with a greeting and a public ip response.\n    \"\"\"\n    try:\n        # Get the public IP address from an external service\n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n    # https://fastapi.tiangolo.com/advanced/custom-response/#return-a-response\n    # FIXME: return HTMLResponse(content)\n    return Template(content).render()",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 19,
+                "end_line": 41,
+                "start_byte": 385,
+                "end_byte": 1328
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "receiver_binding": [
+            {
+              "kind": "receiver_binding",
+              "text": "FastAPI(\n    title=\"Try Hack Me\",\n    description=\"A sample project that will be hacked soon.\",\n    version=\"0.0.1337\",\n    debug=config.DEBUG,\n)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 10,
+                "end_line": 15,
+                "start_byte": 194,
+                "end_byte": 339
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get(\"/\", response_class=HTMLResponse)",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 18,
+                "end_line": 18,
+                "start_byte": 343,
+                "end_byte": 384
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "Template",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1302,
+                "end_byte": 1310
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ],
+          "transformation": null
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "python_value_unresolved",
+            "detail": "Value definition is not resolved: config",
+            "at": {
+              "file": "app/main.py",
+              "start_line": 37,
+              "end_line": 37,
+              "start_byte": 1060,
+              "end_byte": 1066
+            }
+          }
+        ],
+        "scope": "code operand claim"
+      },
+      "id": "candidate:v1:c2456877fd3a38b3866c83f20b21579c3c87cdcb70ef81ac5743eff64bf66347",
+      "entry_id": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
+      "invocation_context_id": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
+      "function_id": "fn:v1:b163ec155b4a612cb978a40cb5b29f6f93b385330d462d718d5ad5bc653ba476",
+      "kind": "template_injection_candidate",
+      "sink": {
+        "kind": "template_injection_candidate",
+        "text": "Template(content)",
+        "span": {
+          "file": "app/main.py",
+          "start_line": 41,
+          "end_line": 41,
+          "start_byte": 1302,
+          "end_byte": 1319
+        },
+        "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "code",
+          "source": {
+            "kind": "input_source",
+            "text": "name: str = config.SUPER_SECRET_NAME",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 19,
+              "end_line": 19,
+              "start_byte": 407,
+              "end_byte": 443
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          },
+          "transfers": [
+            {
+              "kind": "value_reference",
+              "text": "name",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1052,
+                "end_byte": 1056
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "expression",
+              "text": "name or config.SUPER_SECRET_NAME",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1052,
+                "end_byte": 1084
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "assignment",
+              "text": "name = name or config.SUPER_SECRET_NAME",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1045,
+                "end_byte": 1084
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "value_reference",
+              "text": "name",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1113,
+                "end_byte": 1117
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "string_interpolation",
+              "text": "{name}",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1112,
+                "end_byte": 1118
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "string_interpolation",
+              "text": "f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1099,
+                "end_byte": 1169
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "assignment",
+              "text": "content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1089,
+                "end_byte": 1169
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "value_reference",
+              "text": "content",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1311,
+                "end_byte": 1318
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ]
+        },
+        {
+          "sink_slot": "code",
+          "source": {
+            "kind": "external_response_source",
+            "text": "public_ip_response.text",
+            "span": {
+              "file": "app/main.py",
+              "start_line": 36,
+              "end_line": 36,
+              "start_byte": 1017,
+              "end_byte": 1040
+            },
+            "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+          },
+          "transfers": [
+            {
+              "kind": "assignment",
+              "text": "public_ip = public_ip_response.text",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1005,
+                "end_byte": 1040
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "value_reference",
+              "text": "public_ip",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1146,
+                "end_byte": 1155
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "string_interpolation",
+              "text": "{public_ip}",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1145,
+                "end_byte": 1156
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "string_interpolation",
+              "text": "f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1099,
+                "end_byte": 1169
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "assignment",
+              "text": "content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1089,
+                "end_byte": 1169
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            },
+            {
+              "kind": "value_reference",
+              "text": "content",
+              "span": {
+                "file": "app/main.py",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1311,
+                "end_byte": 1318
+              },
+              "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "model_text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n       \n                                                                  \n\n         \n                                                                              \n\n            \n                                                                   \n       \n    try:\n                                                            \n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n                                                                              \n                                         \n    return Template(content).render()",
+          "kind": "ssrf_invoked_callable",
+          "text": "async def try_hack_me(name: str = config.SUPER_SECRET_NAME):\n    \"\"\"\n    Root endpoint that greets the user and provides a random text.\n\n    Args:\n        name (str, optional): Name of the user. Defaults to SUPER_SECRET_NAME.\n\n    Returns:\n        str: HTML content with a greeting and a public ip response.\n    \"\"\"\n    try:\n        # Get the public IP address from an external service\n        public_ip_response = requests.get(config.PUBLIC_IP_SERVICE_URL)\n        public_ip_response.raise_for_status()\n    except (requests.HTTPError, requests.exceptions.InvalidSchema):\n        public_ip = \"Unknown\"\n    else:\n        public_ip = public_ip_response.text\n    name = name or config.SUPER_SECRET_NAME\n    content = f\"<h1>Hello, {name}!</h1><h2>Public IP: <code>{public_ip}</code></h2>\"\n    # https://fastapi.tiangolo.com/advanced/custom-response/#return-a-response\n    # FIXME: return HTMLResponse(content)\n    return Template(content).render()",
+          "span": {
+            "file": "app/main.py",
+            "start_line": 19,
+            "end_line": 41,
+            "start_byte": 385,
+            "end_byte": 1328
+          },
+          "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get(\"/\", response_class=HTMLResponse)",
+          "span": {
+            "file": "app/main.py",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 343,
+            "end_byte": 384
+          },
+          "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "FastAPI(\n    title=\"Try Hack Me\",\n    description=\"A sample project that will be hacked soon.\",\n    version=\"0.0.1337\",\n    debug=config.DEBUG,\n)",
+          "span": {
+            "file": "app/main.py",
+            "start_line": 10,
+            "end_line": 15,
+            "start_byte": 194,
+            "end_byte": 339
+          },
+          "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "Template",
+          "span": {
+            "file": "app/main.py",
+            "start_line": 41,
+            "end_line": 41,
+            "start_byte": 1302,
+            "end_byte": 1310
+          },
+          "sha256": "2c276fac071346e10eee895beb21de3ad49ac9652f4f4723cef4de6c3378f890"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "python_value_unresolved",
+          "detail": "Value definition is not resolved: config",
+          "at": {
+            "file": "app/main.py",
+            "start_line": 37,
+            "end_line": 37,
+            "start_byte": 1060,
+            "end_byte": 1066
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "bbca39f4720dcefe72e0ec83bf30829b5a52723a0dc76ef4dcb4026581f7daee",
+        "answer_details": {
+          "code_control": {
+            "choice": "whole_program",
+            "confidence": 0.5385013375704913,
+            "probabilities": [
+              {
+                "value": "data_only",
+                "probability": 0.045305187501934574
+              },
+              {
+                "value": "inside_string_literal",
+                "probability": 0.2708958561341174
+              },
+              {
+                "value": "none",
+                "probability": 0.023765934596367277
+              },
+              {
+                "value": "unknown",
+                "probability": 0.12153168419708936
+              },
+              {
+                "value": "whole_program",
+                "probability": 0.5385013375704913
+              }
+            ]
+          },
+          "code_restriction": {
+            "choice": "none",
+            "confidence": 0.8666662626251422,
+            "probabilities": [
+              {
+                "value": "allowlist_grammar",
+                "probability": 0.0022008697768677882
+              },
+              {
+                "value": "blacklist_only",
+                "probability": 0.007357272911828092
+              },
+              {
+                "value": "none",
+                "probability": 0.8666662626251422
+              },
+              {
+                "value": "sandbox_library",
+                "probability": 0.014747173345952247
+              },
+              {
+                "value": "type_conversion",
+                "probability": 0.006718988939908627
+              },
+              {
+                "value": "unknown",
+                "probability": 0.10230943240030103
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "incomplete",
+            "confidence": 0.8463572420604254,
+            "probabilities": [
+              {
+                "value": "complete",
+                "probability": 0.00995079968334984
+              },
+              {
+                "value": "incomplete",
+                "probability": 0.8463572420604254
+              },
+              {
+                "value": "unknown",
+                "probability": 0.1436919582562247
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "code_control": "whole_program",
+          "code_restriction": "none",
+          "protection_coverage": "incomplete"
+        },
+        "usage": {
+          "input_tokens": 3379,
+          "output_tokens": 0,
+          "total_tokens": 3379
+        },
+        "status": "completed",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "question_version": "code-components-v2",
+        "protection": "insufficient",
+        "protection_answer": "does_not_protect",
+        "reason": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction."
+      }
+    },
     {
       "input_facts": {
         "version": 1,
@@ -691,56 +1789,56 @@
         "pack": {
           "id": "pack.xss",
           "version": "1",
-          "digest": "c7edf17d8cbea6d0a3d5488b3f1a70e07cebe8416cf64b4dfe8df8a6cc0dafae"
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
         },
         "components": [
           {
             "id": "claim.xss",
             "version": "1",
-            "digest": "3ef4a062ab89af3090f44a139110e550a0b6ed31b648c84796ae84a3d5d3d019"
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
           },
           {
             "id": "context.xss",
             "version": "1",
-            "digest": "21903558a8540e2dfa04fc605fd77eaaedf55fb30b27382296d220b35dcbdeb7"
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
           },
           {
             "id": "evidence.xss",
             "version": "1",
-            "digest": "20b707528c2aa6638f8fd5a5d904a51c88ef0aab2a2c553852490511be343e3c"
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
           },
           {
             "id": "flow.xss",
             "version": "1",
-            "digest": "0c92263963f50102e952b8430b1bd6f7e907bbf61121d1aca442353bafa5504b"
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
           },
           {
             "id": "language.xss.python",
             "version": "3",
-            "digest": "98175ed84eac66de0648e985a37e732065ed78a4145b7bde3fcf8007f4c53a91"
+            "digest": "3e370e94616f3149eea4e6cb2484a18f3a0f62ef595e8b865a06038e2960cce8"
           },
           {
             "id": "pack.xss",
             "version": "1",
-            "digest": "c7edf17d8cbea6d0a3d5488b3f1a70e07cebe8416cf64b4dfe8df8a6cc0dafae"
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
           },
           {
             "id": "protection.xss",
             "version": "1",
-            "digest": "4881262a0337842ff3d2fb9edf2c318e9ac1fce0318a6a65e3c2cda3bbf0f27f"
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
           },
           {
             "id": "render.python-html-output-v1",
             "version": "1",
-            "digest": "7b3bb5f53280a5457cd7b617dc7f8693e0c7627b69c0a603fd33aa55fabb1cdf"
+            "digest": "3c2b598a538b3ece6f3978d3b8974e8a2616c157a21e62c4412458ef63374212"
           },
           {
             "id": "source.python-input-v1",
             "version": "1",
-            "digest": "95c7270906480ea9b853f4c7bafef9e79fa3908deb5c6fed455c24f900d7b147"
+            "digest": "518481be3399906c83169dfc54058bf70c2e609c5b05f2558f12070b130a4962"
           }
         ],
-        "digest": "66d6db9ff99444f7f01c2fe6c77eb58f504e672a23ee7d629a0febbd0044df18",
+        "digest": "385b512c269a38b5e1a8fb41ef894ce51fccc1945140ee4712d7ad1e25a7e1e7",
         "required": [
           "dispatch_binding",
           "entry_registration",
@@ -912,6 +2010,7 @@
       "id": "candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc",
       "entry_id": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
       "invocation_context_id": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
+      "function_id": "fn:v1:b163ec155b4a612cb978a40cb5b29f6f93b385330d462d718d5ad5bc653ba476",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_return",
@@ -1240,135 +2339,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "37e64953c071ca7d8c8f13fd975a28d60c6c8b7d83834a0940b1e3bee8fdf707",
+        "request_digest": "cf17d5ac372f60d449b5da8a714a5e5325e405c7e2ef992dcce1de24492b01fc",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "not_present",
-            "confidence": 0.84,
+            "confidence": 0.8588443891556897,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.01
+                "probability": 0.007519784868883664
               },
               {
                 "value": "inadequate",
-                "probability": 0.11
+                "probability": 0.03954261016132032
               },
               {
                 "value": "not_present",
-                "probability": 0.88
+                "probability": 0.8588443891556897
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.09409321581410636
               }
             ]
           },
           "output_context": {
             "choice": "html_text",
-            "confidence": 0.96,
+            "confidence": 0.8591263727194312,
             "probabilities": [
               {
-                "value": "html_text",
-                "probability": 0.96
+                "value": "active_attribute",
+                "probability": 0.002247639228261543
               },
               {
                 "value": "html_attribute",
-                "probability": 0.01
-              },
-              {
-                "value": "url",
-                "probability": 0.01
-              },
-              {
-                "value": "script",
-                "probability": 0
-              },
-              {
-                "value": "style",
-                "probability": 0
-              },
-              {
-                "value": "unquoted_attribute",
-                "probability": 0
-              },
-              {
-                "value": "active_attribute",
-                "probability": 0
+                "probability": 0.004623349874774186
               },
               {
                 "value": "html_tag",
-                "probability": 0
+                "probability": 0.005673405052576102
+              },
+              {
+                "value": "html_text",
+                "probability": 0.8591263727194312
+              },
+              {
+                "value": "script",
+                "probability": 0.0008771329839399324
+              },
+              {
+                "value": "style",
+                "probability": 0.0009064722158827031
               },
               {
                 "value": "template_code",
-                "probability": 0
+                "probability": 0.07702066102511587
               },
               {
                 "value": "unknown",
-                "probability": 0.02
+                "probability": 0.04706086663349473
+              },
+              {
+                "value": "unquoted_attribute",
+                "probability": 0.0016594909710681517
+              },
+              {
+                "value": "url",
+                "probability": 0.0008046092954554259
               }
             ]
           },
           "sanitizer_effectiveness": {
             "choice": "absent",
-            "confidence": 0.97,
+            "confidence": 0.8914827792932885,
             "probabilities": [
               {
+                "value": "absent",
+                "probability": 0.8914827792932885
+              },
+              {
                 "value": "effective",
-                "probability": 0.01
+                "probability": 0.005868144176076764
               },
               {
                 "value": "ineffective",
-                "probability": 0
-              },
-              {
-                "value": "absent",
-                "probability": 0.98
+                "probability": 0.027715932961141103
               },
               {
                 "value": "unknown",
-                "probability": 0.01
+                "probability": 0.07493314356949368
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "no",
-            "confidence": 0.99,
+            "confidence": 0.9588187528392488,
             "probabilities": [
               {
-                "value": "yes",
-                "probability": 0
-              },
-              {
                 "value": "no",
-                "probability": 0.99
+                "probability": 0.9588187528392488
               },
               {
                 "value": "unknown",
-                "probability": 0.01
+                "probability": 0.03852342029136574
+              },
+              {
+                "value": "yes",
+                "probability": 0.00265782686938546
               }
             ]
           },
           "xss_exposure": {
             "choice": "vulnerable",
-            "confidence": 0.99,
+            "confidence": 0.8960235780644137,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.99
+                "value": "not_applicable",
+                "probability": 0.0018208495534691334
               },
               {
                 "value": "protected",
-                "probability": 0
+                "probability": 0.007115458830772963
               },
               {
                 "value": "unknown",
-                "probability": 0.01
+                "probability": 0.09504011355134431
               },
               {
-                "value": "not_applicable",
-                "probability": 0
+                "value": "vulnerable",
+                "probability": 0.8960235780644137
               }
             ]
           }
@@ -1382,14 +2481,16 @@
           "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 4520,
-          "output_tokens": 0
+          "input_tokens": 3878,
+          "output_tokens": 0,
+          "total_tokens": 3878
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
-        "question_version": "xss-components-v3",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation.",
         "follow_up": {
           "kind": "value_definition",
@@ -1542,6 +2643,7 @@
       "id": "candidate:v1:5251ed700e640423945bddf2d3658ef90d0146dc09dfb72a86033722c2f4af84",
       "entry_id": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
       "invocation_context_id": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
+      "function_id": "fn:v1:b163ec155b4a612cb978a40cb5b29f6f93b385330d462d718d5ad5bc653ba476",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -1672,6 +2774,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     }
@@ -1741,15 +2844,14 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "Python supports static Flask/Blueprint, RESTX Resource and FastAPI routes plus bounded source-derived Flask/FastAPI generation; runtime registry mutation, unsupported decorators and response overrides remain gaps",
     "Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
     "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
     "1 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
-    "Judged 1 distinct candidate signatures across 1 total entry contexts (0 derived across equivalent entry contexts).",
-    "Decision-model limits (one scan; discovery and assessment share state): RPM 4500, estimated input TPM 1800000; up to 4 assessment requests in flight. Attempts 1; reported input tokens 4520; unknown-usage attempts 0. "
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {
@@ -1759,5 +2861,103 @@
         "python"
       ]
     }
-  ]
+  ],
+  "shared_code": {
+    "version": 5,
+    "places": [],
+    "cards": [],
+    "included_pages": [],
+    "registrations": [],
+    "objects": [],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
 }

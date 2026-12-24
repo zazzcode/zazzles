@@ -4,7 +4,41 @@
 
 [Samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [JSON](findings.json) · [SARIF](findings.sarif)
 
-## Current report (2026-11-27, Google Gemini)
+## Current report (2026-12-24, Google Gemini)
+
+A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) at `ede28f2` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 66 | 6 | 0 | 3 | 44 | 13 | 0 |
+
+- **Answer key:** all 5 keyed positives are Vulnerable. No keyed control is a finding. This [key is short](../../scan/scanner-comparison.md#short-keys): it holds only kinds of weakness that Code Scan checks.
+- **Outside the key:** the path traversal at `server/routes.py:264`, where the file name of the client is joined without a check. We read the source: it is real. The previous report had it too.
+- **Changed:** two more records, both open redirect in Review, at `server/routes.py:256` and `:260`.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Usage:** 62 requests, 299,022 input tokens, no failures. 4 records were not sent to the model.
+
+## Results of other scanners (2026-12-24)
+
+| Scanner | Known found | False positives | Results | Distinct places | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Semgrep CE | 3 | 15 | 38 | 31 | [Results](semgrep/20261224-balanced-rules-01/results.json) · [Provenance](semgrep/20261224-balanced-rules-01/metadata.json) |
+| OpenGrep | 3 | 16 | 49 | 40 | [Results](opengrep/20261224-balanced-rules-01/results.json) · [Provenance](opengrep/20261224-balanced-rules-01/metadata.json) |
+| Bearer | 1 | 3 | 8 | 7 | [Results](bearer/20261224-balanced-rules-01/results.json) · [Provenance](bearer/20261224-balanced-rules-01/metadata.json) |
+| CodeQL, out of the box | 1 | 4 | 9 | 9 | [Results](codeql/20261224-security-extended-01/results.json) · [Provenance](codeql/20261224-security-extended-01/metadata.json) |
+| CodeQL, tuned | 3 | 3 | 68 | 43 | [Results](codeql/20261224-tuned-01/results.json) · [Provenance](codeql/20261224-tuned-01/metadata.json) |
+
+They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
+[setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
+[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json).
+CodeQL ran on GitHub in our [public copy](https://github.com/zazzcode/ThreatByte).
+
+- **Semgrep CE and OpenGrep** find the SQL injection and two of the three XSS cases. They miss the third and the outgoing request to an address of the client. Most of their false positives are database queries that pass their values apart from the text.
+- **CodeQL** finds the SQL injection. Tuned, it also finds two of the three XSS cases. It reports them where the template is rendered and not in the template, and they count.
+- **Older results** of 2026-11-01, with few rules and never scored, stay as `semgrep/baseline.json` and `bearer/baseline.json`.
+
+## Previous report (2026-11-27, Google Gemini)
 
 A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) at `ede28f2` with scanner
 `docs-cleanup` at `d1099f8` (detection generalization 22, which does not touch Python) and Google Gemini
@@ -19,10 +53,7 @@ confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127
   `<id>.png`, served as an image; it is left undecided. Both were read in this session.
 - **Usage:** 60 completed assessments, 290,573 input tokens, zero failures.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/ThreatByte/findings.json).
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

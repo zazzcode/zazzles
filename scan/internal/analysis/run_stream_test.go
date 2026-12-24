@@ -68,7 +68,7 @@ func TestSavedTextMatchesByteChecks(t *testing.T) {
 // accept exactly what CheckSavedVersion and CheckRunJSON(data, true) accept,
 // and the stream decode gives the report DecodeRunFindings gives.
 func TestRunFindingsStreamMatchesBytes(t *testing.T) {
-	sample, err := os.ReadFile("../../../docs/samples/python-insecure-app/findings.json")
+	sample, err := os.ReadFile("../../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

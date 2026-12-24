@@ -10,7 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-const currentSample = "../../../docs/samples/python-insecure-app/findings.json"
+const currentSample = "../../testdata/saved-reports/python-insecure-app/findings.json"
 
 // withMarks returns the current sample with its version marks changed. A nil
 // value removes the mark.

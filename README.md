@@ -1,8 +1,8 @@
 # Zazzles
 
-Zazzles is a modular, open-source toolkit for improving application security and code quality.
-It detects vulnerabilities in third-party dependencies and application code, flags risky coding
-practices, and gives your coding agent a framework for automating fixes.
+Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes.
+It finds known vulnerabilities in the packages you use, and weaknesses, security code smells and
+poor practices in the code you wrote. It's free and open source.
 
 ## Why use Zazzles with a coding agent?
 
@@ -10,7 +10,8 @@ Asking a coding agent to fix a repository leaves it to choose what to inspect an
 check its own work. A second pass can reach a different conclusion or skip a caller.
 If five routes share a database query, a passing test for one route leaves four to verify.
 
-Zazzles uses deterministic Go code to inventory dependencies and trace supported callers.
+Zazzles uses traditional, deterministic algorithms to inventory dependencies and trace
+supported callers.
 [Code Scan](#code-scan) records findings, protections and coverage gaps in a common report
 across supported languages. When judgment is needed, a [decision model](docs/scan/decision-models.md)
 can assess a focused question, such as whether an existing check protects a particular caller.
@@ -21,7 +22,7 @@ reviewers can distinguish a change in the code from a different assessment or a 
 coverage. A missing finding alone cannot prove that a repair worked.
 
 Your coding agent can [look up just the relevant evidence](docs/agent/code-scan-evidence.md)
-and spend its context on the repair, tests and draft pull request. This avoids sending the
+and spend its context on the repair, its tests and the review. This avoids sending the
 whole repository back to a high-end model for every verification pass. The complete
 records stay available for [independent verification](docs/agent/code-scan-evidence.md)
 against a fresh scan and behavior tests. You decide what to merge.
@@ -30,12 +31,19 @@ against a fresh scan and behavior tests. You decide what to merge.
 
 ## How the modules fit together
 
-1. Run [Dependency Audit](#dependency-audit) on your repository and save the complete evidence bundle.
-2. Install the [Remediation Framework](#remediation-framework) in your application repository so your coding agent can verify runtime and dependency fixes.
-3. Run [Code Scan](#code-scan) and review the saved findings with the owner to prioritize issues.
-4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat Audit and Code Scan in your own CI or scheduler and keep the reports private.
+A list of problems is only the start. Zazzles takes you from the list to fixes that are tested,
+reviewed and ready for your approval:
 
-Dependency Audit and Code Scan also run independently.
+- **Know which packages put you at risk.** [Dependency Audit](#dependency-audit) shows the known
+  vulnerabilities in the packages you use, how each one got into your project and what you can upgrade to.
+- **Find the weak spots in your own code.** [Code Scan](#code-scan) shows where a request can reach a
+  dangerous operation, what already protects it and what is still open, with the source beside it.
+- **Get them fixed.** The [Remediation Framework](#remediation-framework) guides your own coding agent
+  through both lists: it repairs, tests and has every change reviewed. You decide what to merge.
+- **Catch what is new.** [Run both again](#recurring-security-maintenance) in your CI or on a schedule,
+  because your code changes, and new vulnerabilities are published for packages that you already use.
+
+Start where you need it most: Dependency Audit and Code Scan also run on their own.
 
 <a id="what-makes-zazzles-different"></a>
 
@@ -126,7 +134,7 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/samples.html).
 [Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
 [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
@@ -154,21 +162,25 @@ Check runtime support before selecting package updates. Verify any required
 runtime move first and keep dependent package actions behind it. Trial changes
 in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
-exact revision. The quick-start bundle above supports planning. Signed
-promotion for locked npm and pnpm requires qualified evidence for both scopes,
-a comparison context and a pinned frozen advisory source. A Yarn project is
-qualified with them; its recommendations are available when its committed
-files show Yarn 1 or Yarn 4 and an ordinary install layout, and held otherwise.
-Python and Composer evidence can inform planning and requires separate
-qualification.
+exact revision. The quick-start bundle above supports planning.
+
+The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects.
+[Limits](docs/remediation/README.md#when-these-rules-do-not-apply-in-full)
+
+The framework also has steps that sign each result. They do not work with an
+ordinary Audit run yet, so the agent reports its result as unsigned.
+[Signed steps today](docs/agent/running-a-remediation.md#signed-steps-and-a-real-capture)
+
 [Runtime prerequisites](docs/agent/running-a-remediation.md#check-runtime-support-before-selecting-packages) ·
 [Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
-An authorized agent can prepare, test and publish draft PRs. Independent review,
-the workflow's signed checks and the owner's approval apply to the exact changes.
+An authorized agent fixes a finding, adds the tests that are missing and opens a
+pull request. Another agent reviews it, problems are fixed, and the new version is
+reviewed again. Once the review passes, the pull request waits for the owner, who
+approves it and decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
-[Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
+[From a fix to the owner's approval](docs/agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 
 ## Code Scan
@@ -201,9 +213,9 @@ result, and a question that stays open becomes Review, never a safe result.
 ### Quick start
 
 [Build `scan`](docs/scan/getting-started.md), put it on your PATH and
-[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini;
-with an OpenAI key write `--judge openai` and set `JUDGE_DECISION_MODEL=gpt-6-luna`. If you also
-update dependencies, do that first and scan the updated revision.
+[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini,
+which we recommend; with an OpenAI key write `--judge openai` and set
+`JUDGE_DECISION_MODEL=gpt-6-luna`. If you also update dependencies, do that first and scan the updated revision.
 
 ```bash
 TARGET=/path/to/application
@@ -245,7 +257,7 @@ source into a tracker that more people can read. A coding agent can read
 [one entry or finding](docs/agent/code-scan-evidence.md) of a saved report instead of the whole report.
 [Interpreting results](docs/scan/interpreting-results.md) ·
 [Compare two runs](docs/agent/code-scan-evidence.md#compare-two-saved-runs) ·
-[Hosted samples](https://zazzcode.github.io/zazzles/) ·
+[Hosted samples](https://zazzcode.github.io/zazzles/samples.html) ·
 [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
 
 ### How Code Scan differs from traditional SAST
@@ -282,11 +294,22 @@ frameworks. [Technical approach](docs/technical-approach.md)
 
 ### Scanner comparison
 
-On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found 99 of 129
-known vulnerabilities, Semgrep CE 40 and Bearer 33. The runs are of 2026-11-24 to 2026-12-03, and
-later changes to Code Scan are not in these numbers. The applications were also used to develop Code
-Scan, so the numbers do not show how it does on other code. Runs of 2026-12-22 add OpenGrep, CodeQL and
-more applications.
+On five JavaScript and PHP applications that are vulnerable on purpose, one of them our own, Code Scan with Google Gemini
+`gemini-decision-1`, the model we recommend, detected most of the known vulnerabilities with the fewest
+false positives:
+
+| Scanner | Detected, of 206 known | False positives |
+|---|---:|---:|
+| **Zazzles Code Scan** | **165** | **18** |
+| OpenGrep | 52 | 78 |
+| Semgrep CE | 47 | 75 |
+| Bearer | 45 | 74 |
+
+CodeQL is not in this table because it cannot read PHP; the full comparison has its results. Python support
+is still being tuned: on three Python applications Code Scan detected 62 of 277, and the other scanners 59
+to 91. The runs are of 2026-12-22 to 2026-12-24. Code Scan ran once on each application, and its model can
+answer differently in another run. Code Scan was developed on the five applications, and most of their answer keys hold only kinds of weakness that it checks. So the numbers do not
+show how it does on other code.
 [Results, misses, false positives and limits](docs/scan/scanner-comparison.md) ·
 [Scan speed](docs/scan/running-scans.md#scan-speed)
 
@@ -295,11 +318,11 @@ more applications.
 Run Dependency Audit and Code Scan in your own CI or scheduler. Audit can gate pull
 requests; a full judged scan runs on a schedule your team chooses. Keep the reports
 where only people who may read the source can see them. Zazzles has no built-in
-scheduler, and a person starts remediation and merges every draft. To see what
+scheduler. A person starts remediation and decides which reviewed pull requests to merge. To see what
 changed since the last run, compare two kept Audit folders with
 `audit compare --before <previous run>/audit --after <this run>/audit`.
 [Run in CI or on a schedule](docs/automation.md) · [Compare two saved audits](docs/audit/query.md#compare-two-saved-audits) ·
-[Work in draft PRs](docs/agent/running-a-remediation.md#work-in-draft-prs)
+[From a fix to the owner's approval](docs/agent/running-a-remediation.md#from-a-fix-to-the-owners-approval)
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>
@@ -310,13 +333,12 @@ changed since the last run, compare two kept Audit folders with
 ## Editions
 
 **Zazzles** is free and open source. This repository includes Dependency Audit,
-the Remediation Framework and Code Scan. You can use all three without a Pro license.
+the Remediation Framework and Code Scan. You can use all three.
+Finding and fixing your vulnerabilities is always open source and free.
 [Decision model providers](docs/scan/decision-models.md#rate-and-spending-configuration) may charge for usage.
 
-**Zazzles Pro** is the separate paid, licensed edition for enterprise teams.
-Planned capabilities include support for additional language ecosystems and
-skills to migrate or replatform unmaintained Java or PHP applications and
-websites to Go, JavaScript, TypeScript, or a combination of those languages.
+**Zazzles Platform** is the planned paid product for enterprises. It is for analyzing, tracking and
+visualizing reports and remediation across the whole organization.
 
 <a id="documentation"></a>
 <a id="contributing"></a>

@@ -216,7 +216,16 @@ func TestUnreadPageNeedsARequestValueAndAPage(t *testing.T) {
 	source.Dependencies = append(source.Dependencies, analysis.Dependency{Source: analysis.Evidence{Kind: "unresolved_source"}})
 	media.XSS.ContentType, none.XSS.ContentType = "unknown", ""
 	cut.Gaps = append(cut.Gaps, analysis.Gap{Kind: analysis.PageSetupCut})
-	for name, u := range map[string]analysis.CandidateUse{"source": source, "unknown content type": media, "no content type": none, "cut setup": cut} {
+	records := map[string]analysis.CandidateUse{"source": source, "unknown content type": media, "no content type": none, "cut setup": cut}
+	for _, code := range []string{"a.js", "a.py", "a.php", "A.java", "a.go"} { // a page call that gets a value from an earlier line
+		earlier := pageCallRecord(code, "v/p.x")
+		if _, held := resolutionGate(earlier); held {
+			t.Fatalf("%s: a page call is held back", code)
+		}
+		earlier.Gaps = append(slices.Clone(earlier.Gaps), analysis.PageValueGap(earlier.Sink.Span))
+		records["set earlier, "+code] = earlier
+	}
+	for name, u := range records {
 		if _, held := resolutionGate(u); !held {
 			t.Errorf("%s: sent", name)
 		}

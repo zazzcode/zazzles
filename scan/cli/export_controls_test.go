@@ -131,7 +131,7 @@ func TestSavedProtectionConsistency(t *testing.T) {
 		},
 	} {
 		t.Run(sample, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join("../../docs/samples", sample, "findings.json"))
+			raw, err := os.ReadFile(filepath.Join("../testdata/saved-reports", sample, "findings.json"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -158,7 +158,7 @@ func TestSavedProtectionConsistency(t *testing.T) {
 }
 
 func TestSavedRedirectProtectionModelFacts(t *testing.T) {
-	raw, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	raw, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

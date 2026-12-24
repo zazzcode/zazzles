@@ -4283,7 +4283,7 @@
             "id": "command-injection",
             "label": "Command Injection",
             "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
-            "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+            "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
             "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
             "coverage": "bounded Node child_process and Python os/subprocess analysis"
           },
@@ -4291,7 +4291,7 @@
             "id": "path-traversal",
             "label": "Path Traversal",
             "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
-            "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+            "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
             "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
             "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
           },
@@ -4315,7 +4315,7 @@
             "id": "server-side-request-forgery",
             "label": "Server-Side Request Forgery",
             "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
-            "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+            "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
             "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
             "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
           },
@@ -4451,7 +4451,7 @@
         "scan.identityPolicy": "snapshot-local use IDs; edit-stable baseline identity is not implemented",
         "scan.limitations": [
           "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-          "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+          "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
           "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
           "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
           "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
@@ -4467,7 +4467,13 @@
           "counts": {
             "cards": 2,
             "included_pages": 0
-          }
+          },
+          "places": {
+            "operation": 2,
+            "value_step": 6,
+            "wrapper": 0
+          },
+          "version": 5
         }
       },
       "results": [
@@ -4753,6 +4759,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -4838,6 +4845,14 @@
                 ],
                 "example_status": "no repair proposed for a protected claim"
               },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
+              },
               "assessment_state": "completed"
             },
             "scan.home": "route",
@@ -4890,6 +4905,14 @@
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
             "scan.sourceKind": "client",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:c80e05be5bce57968b669f1bd1839e0dd0b2d11cd4f33d473313da9cdd387069"
           },
           "relatedLocations": [
@@ -5541,11 +5564,12 @@
               "model": "gemini-decision-1",
               "question_version": "deserialization-components-v1",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
-            "scan.cardId": "card:v1:b50f81954132169be8200ced3a627bb2226d9dbab258835f95cac8fb7dc08534",
+            "scan.cardId": "card:v1:ca78e72fcf5c60da770b414775ed0e430eaac0674b14e7d2fb302851f407c62b",
             "scan.coverageGaps": [
               {
                 "kind": "php_call_unresolved",
@@ -5649,6 +5673,16 @@
                   "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "parse-plain-data",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "deserialization_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "grouped_use_ids": [
@@ -6076,6 +6110,16 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Verified deserializer and independent data operand paths.",
+            "scan.strategy": {
+              "primary": "parse-plain-data",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "deserialization_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
           },
           "relatedLocations": [
@@ -6393,6 +6437,24 @@
                   "startLine": 221
                 }
               }
+            },
+            {
+              "id": 21,
+              "message": {
+                "text": "Shared code: operation, reached by 12 entries, vulnerable=11 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Services/UserPref.php"
+                },
+                "region": {
+                  "endLine": 36,
+                  "startLine": 36
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:f96cd7717aa01d52f4aa11186fc1758e43d2b2483a971626147bc021b926d45b"
+              }
             }
           ],
           "ruleId": "scan/unsafe-deserialization",
@@ -6510,6 +6572,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -6603,6 +6666,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -6820,6 +6891,14 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:530ad039bf7fd7a55e5360ac834b3108d1fd43111b7f78d813a905faca28c894"
           },
           "relatedLocations": [
@@ -7867,6 +7946,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -7960,6 +8040,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -8621,6 +8709,14 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:4cf2ad74f3d0cd82be998e2f52e3a4e8d59e2d9d530afdf4e733e6f2277bf5ad"
           },
           "relatedLocations": [
@@ -8803,6 +8899,24 @@
                   "startLine": 43
                 }
               }
+            },
+            {
+              "id": 12,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
+              }
             }
           ],
           "ruleId": "scan/xss-output-protection",
@@ -8920,6 +9034,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -9013,6 +9128,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -9242,6 +9365,14 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:a063da85bb1a2cde432847d03d79b277592cd99dcf8334661543a68d4eb1d6ba"
           },
           "relatedLocations": [
@@ -10598,6 +10729,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -10691,6 +10823,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -11545,6 +11685,14 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:095ab57316009a4a54ec858b4f8ed35612923c4d0edd67103e4c80ccfd5b3294"
           },
           "relatedLocations": [
@@ -12089,6 +12237,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -12198,6 +12347,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -12458,6 +12617,16 @@
             "scan.route": "POST /user/role/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:ac74141ffba296e2af063d05b7f6254503e0cd832776273cf48b332be4959e8e"
           },
           "relatedLocations": [
@@ -12549,6 +12718,24 @@
                   "endLine": 32,
                   "startLine": 32
                 }
+              }
+            },
+            {
+              "id": 6,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 215,
+                  "startLine": 210
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:7f287ddbd60f024272c899597d906bedd130e1ceab1f7da5ff24b4539d444896"
               }
             }
           ],
@@ -12743,6 +12930,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -12848,6 +13036,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -13079,6 +13275,14 @@
             "scan.route": "/admin/delete/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:2cfa8f4a44059c406187d2e91e8a3e5514867c4958ed02f0dad056962b18154e"
           },
           "relatedLocations": [
@@ -13559,6 +13763,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -13720,6 +13925,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -14057,6 +14270,14 @@
             "scan.route": "/admin/create",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:d459dd8279b8cb13c3c5b7efead93472de34292c3b8de07378e999594365f006"
           },
           "relatedLocations": [
@@ -14239,6 +14460,24 @@
                   "startLine": 101
                 }
               }
+            },
+            {
+              "id": 12,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 215,
+                  "startLine": 210
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:7f287ddbd60f024272c899597d906bedd130e1ceab1f7da5ff24b4539d444896"
+              }
             }
           ],
           "ruleId": "scan/missing-authorization",
@@ -14333,6 +14572,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -14496,6 +14736,16 @@
                   "Rehash existing fast digests when each user next signs in."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -14817,6 +15067,16 @@
             "scan.route": "/admin/create",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:dc456b00c96bf0364212234ac06d6f867995ad7f797b91d4204a5a0b29b7721f"
           },
           "relatedLocations": [
@@ -15502,6 +15762,7 @@
               "model": "gemini-decision-1",
               "question_version": "command-components-v5",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified shell_exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
               "resolutions": [
                 {
@@ -15587,7 +15848,7 @@
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
-            "scan.cardId": "card:v1:d74767403d5174e74f24c9a22f0b21b06494e4f7036bdfef76db8e6645c40060",
+            "scan.cardId": "card:v1:3b5a2b527377ccf8112c8034c8c22419589f3b3dc42e8194d0980fdb353745f9",
             "scan.coverageGaps": [],
             "scan.dispatchBinding": {
               "id": "dispatch:v1:269c23cbc3bebad65688b70bf15e33347d839cb82ffdf90e6b414ea284eaece3",
@@ -15676,6 +15937,16 @@
                   "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "constrain-the-process-call",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "shell_syntax_protection": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "grouped_into": "finding:candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c",
@@ -16239,6 +16510,16 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell.",
+            "scan.strategy": {
+              "primary": "constrain-the-process-call",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "shell_syntax_protection": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:0d8ef0d95ef7f617d23f344ad1866825ec2be31951c964d77b6b8253b0b82881"
           },
           "relatedLocations": [
@@ -16480,6 +16761,42 @@
                   "endLine": 20,
                   "startLine": 20
                 }
+              }
+            },
+            {
+              "id": 16,
+              "message": {
+                "text": "Shared code: operation, reached by 2 entries, vulnerable=4 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Services/Analytics.php"
+                },
+                "region": {
+                  "endLine": 32,
+                  "startLine": 32
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:2a7d2bb89de6b2eb574eccd847aef0eaf1e625b1d0dc93dc384622cf7594dda1"
+              }
+            },
+            {
+              "id": 17,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=4 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Services/Analytics.php"
+                },
+                "region": {
+                  "endLine": 41,
+                  "startLine": 38
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:92843d006b9b9e50637a1d9577b705ad08045f2689c0739b5ca533bb9dc29344"
               }
             }
           ],
@@ -16737,75 +17054,75 @@
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
-              "request_digest": "f0c181711df6596083e53f11dded1a939e975d6207270e37a5826d7896d5a5eb",
+              "request_digest": "e43d39507755da18b12a37cbcfad5355ae90c46c2d842fb55230af35f9da3a9a",
               "answer_details": {
                 "destination_control": {
                   "choice": "full_url",
-                  "confidence": 0.9567292183586452,
+                  "confidence": 0.9384693389380384,
                   "probabilities": [
                     {
                       "value": "full_url",
-                      "probability": 0.9567292183586452
+                      "probability": 0.9384693389380384
                     },
                     {
                       "value": "host",
-                      "probability": 0.02379061990431165
+                      "probability": 0.031064813569583637
                     },
                     {
                       "value": "none",
-                      "probability": 0.0015987711537811815
+                      "probability": 0.0038675949572814033
                     },
                     {
                       "value": "path_or_query",
-                      "probability": 0.004385780883246434
+                      "probability": 0.0063462888326585925
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.013495609700015605
+                      "probability": 0.020251963702438116
                     }
                   ]
                 },
                 "destination_restriction": {
                   "choice": "none",
-                  "confidence": 0.8712344773299528,
+                  "confidence": 0.9355013526099137,
                   "probabilities": [
                     {
                       "value": "host_allowlist",
-                      "probability": 0.005486287172161472
+                      "probability": 0.0030283154818823935
                     },
                     {
                       "value": "none",
-                      "probability": 0.8712344773299528
+                      "probability": 0.9355013526099137
                     },
                     {
                       "value": "prefix_only",
-                      "probability": 0.006963284285358533
+                      "probability": 0.014991427897524872
                     },
                     {
                       "value": "scheme_and_host_check",
-                      "probability": 0.08347836971259633
+                      "probability": 0.028125660948438245
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.03283758149993091
+                      "probability": 0.018353243062240884
                     }
                   ]
                 },
                 "protection_coverage": {
                   "choice": "incomplete",
-                  "confidence": 0.5764022497832445,
+                  "confidence": 0.694479669756135,
                   "probabilities": [
                     {
                       "value": "complete",
-                      "probability": 0.3258403365462723
+                      "probability": 0.2328963506411022
                     },
                     {
                       "value": "incomplete",
-                      "probability": 0.5764022497832445
+                      "probability": 0.694479669756135
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.09775741367048327
+                      "probability": 0.0726239796027628
                     }
                   ]
                 }
@@ -16817,20 +17134,21 @@
                 "protection_coverage": "incomplete"
               },
               "usage": {
-                "input_tokens": 4389,
+                "input_tokens": 4440,
                 "output_tokens": 0,
-                "total_tokens": 4389
+                "total_tokens": 4440
               },
               "status": "completed",
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "ssrf-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified curl binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
-            "scan.cardId": "card:v1:d74767403d5174e74f24c9a22f0b21b06494e4f7036bdfef76db8e6645c40060",
+            "scan.cardId": "card:v1:3b5a2b527377ccf8112c8034c8c22419589f3b3dc42e8194d0980fdb353745f9",
             "scan.coverageGaps": [],
             "scan.dispatchBinding": {
               "id": "dispatch:v1:269c23cbc3bebad65688b70bf15e33347d839cb82ffdf90e6b414ea284eaece3",
@@ -16919,6 +17237,16 @@
                   "Disable redirect following, or re-check each redirect target against the same allow-list, and decide whether internal address ranges must be blocked after DNS resolution."
                 ],
                 "example_status": "not_generated; permitted destinations and tests are application-specific"
+              },
+              "strategy": {
+                "primary": "restrict-destination",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "destination_control": "full_url"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "related_findings": [
@@ -17330,6 +17658,16 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "server-side request forgery claim over the supplied entry invocation, verified outbound client contract, the destination operand and guard/transfer context; request data sent as body or headers is not destination control",
+            "scan.strategy": {
+              "primary": "restrict-destination",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "destination_control": "full_url"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:a2a87b8de0c58fb073a2675a81a60ae966001662bd4d855b2bed28f803fa6fdd"
           },
           "relatedLocations": [
@@ -17571,6 +17909,42 @@
                   "endLine": 20,
                   "startLine": 20
                 }
+              }
+            },
+            {
+              "id": 16,
+              "message": {
+                "text": "Shared code: operation, reached by 2 entries, vulnerable=4 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Services/Analytics.php"
+                },
+                "region": {
+                  "endLine": 32,
+                  "startLine": 32
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:2a7d2bb89de6b2eb574eccd847aef0eaf1e625b1d0dc93dc384622cf7594dda1"
+              }
+            },
+            {
+              "id": 17,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=4 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Services/Analytics.php"
+                },
+                "region": {
+                  "endLine": 41,
+                  "startLine": 38
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:92843d006b9b9e50637a1d9577b705ad08045f2689c0739b5ca533bb9dc29344"
               }
             }
           ],
@@ -18467,6 +18841,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -18557,6 +18932,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -19369,6 +19752,14 @@
             "scan.route": "/",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:61156369537fbdd3fd41d9effe5a9e3dbff59117ee665094489c3763ee5439fb"
           },
           "relatedLocations": [
@@ -19731,6 +20122,24 @@
                   "startLine": 21
                 }
               }
+            },
+            {
+              "id": 24,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
+              }
             }
           ],
           "ruleId": "scan/xss-output-protection",
@@ -19856,6 +20265,7 @@
               "model": "gemini-decision-1",
               "question_version": "sql-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
             },
             "scan.assessmentState": "completed",
@@ -19967,6 +20377,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -20405,6 +20823,14 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:d7adc5585a850e9aa9b6b9ab3081d982590a14dd056ccb5d7429af52a65115ff"
           },
           "relatedLocations": [
@@ -21632,6 +22058,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -21722,6 +22149,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -22558,6 +22993,14 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:d1cfd633422d8f60336d7d5abf1271f2d1a35466ea43c8de90fe670408fd470b"
           },
           "relatedLocations": [
@@ -22949,6 +23392,24 @@
                   "endLine": 13,
                   "startLine": 13
                 }
+              }
+            },
+            {
+              "id": 26,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
               }
             }
           ],
@@ -23631,6 +24092,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -23721,6 +24183,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -24496,6 +24966,14 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:d43866816420caccb1cce75cc12b7c924abc09bc8fd35551a5de8a22f44fedc8"
           },
           "relatedLocations": [
@@ -24962,6 +25440,24 @@
                   "endLine": 33,
                   "startLine": 33
                 }
+              }
+            },
+            {
+              "id": 31,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 5 entries, vulnerable=3 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 160,
+                  "startLine": 157
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59"
               }
             }
           ],
@@ -25858,6 +26354,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -25948,6 +26445,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -26844,6 +27349,14 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:6f78b98ac5ebc78fd0ac353cae5070a4eb87bdcbe0975258066895c5e64c381b"
           },
           "relatedLocations": [
@@ -27310,6 +27823,24 @@
                   "endLine": 35,
                   "startLine": 35
                 }
+              }
+            },
+            {
+              "id": 31,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
               }
             }
           ],
@@ -27959,7 +28490,7 @@
                 }
               ],
               "message": {
-                "text": "Resolve the specific claim blockers"
+                "text": "Keep request text out of template source"
               },
               "physicalLocation": {
                 "artifactLocation": {
@@ -28074,6 +28605,7 @@
               "model": "gemini-decision-1",
               "question_version": "code-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction."
             },
             "scan.assessmentState": "completed",
@@ -28158,12 +28690,24 @@
               "use_protection": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction.",
               "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
               "recommendations": {
-                "title": "Resolve the specific claim blockers",
+                "title": "Keep request text out of template source",
                 "actions": [
-                  "Investigate the operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode). Its current Review status does not establish a code defect.",
-                  "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                  "Change the observed operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode)",
+                  "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+                  "Compile a constant template and pass request values as render variables.",
+                  "Do not rely on a sandboxed environment alone; keep the template source constant."
                 ],
-                "example_status": "no patch proposed while the claim is inconclusive"
+                "example_status": ""
+              },
+              "strategy": {
+                "primary": "remove-dynamic-code",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "code_control": "whole_program"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -29017,12 +29561,14 @@
             ],
             "scan.ownerEntryId": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
             "scan.recommendations": {
-              "title": "Resolve the specific claim blockers",
+              "title": "Keep request text out of template source",
               "actions": [
-                "Investigate the operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode). Its current Review status does not establish a code defect.",
-                "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                "Change the observed operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode)",
+                "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+                "Compile a constant template and pass request values as render variables.",
+                "Do not rely on a sandboxed environment alone; keep the template source constant."
               ],
-              "example_status": "no patch proposed while the claim is inconclusive"
+              "example_status": ""
             },
             "scan.requiredEvidence": [
               "input_source",
@@ -29037,6 +29583,16 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "PHP interpreter-string operand claim; the operand is source text, not a file destination.",
+            "scan.strategy": {
+              "primary": "remove-dynamic-code",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "code_control": "whole_program"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:9c1365bab881eab614dc664ea0d4664caa55c1528e6efeb00282a5a399052658"
           },
           "relatedLocations": [
@@ -29533,6 +30089,24 @@
                   "endLine": 22,
                   "startLine": 22
                 }
+              }
+            },
+            {
+              "id": 33,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=1"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 172,
+                  "startLine": 169
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:f402ef045757b9d001fa809133d8736f1dd2f75d2021fd9073c09f1b3ce33ee9"
               }
             }
           ],
@@ -30448,6 +31022,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "uncertain",
+              "protection_answer": "not_judged",
               "reason": "The XSS claim has missing or unresolved source-backed evidence."
             },
             "scan.assessmentState": "completed",
@@ -30539,6 +31114,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "practice_rule",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -31495,6 +32080,16 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "practice_rule",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:b50fcd424c53aab92e36d47129aee5a7d6701dbab1deefcbe4f86dc49d509c78"
           },
           "relatedLocations": [
@@ -31977,6 +32572,24 @@
                   "startLine": 37
                 }
               }
+            },
+            {
+              "id": 32,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=1"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 172,
+                  "startLine": 169
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:f402ef045757b9d001fa809133d8736f1dd2f75d2021fd9073c09f1b3ce33ee9"
+              }
             }
           ],
           "ruleId": "scan/xss-output-protection",
@@ -32364,6 +32977,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -32455,6 +33069,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -33091,6 +33715,16 @@
             "scan.route": "/post/{post}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:e31d0d73b73ef07ff52c85b6e8d4f90f47520ee2e256d36fd6fb26cb7e454b28"
           },
           "relatedLocations": [
@@ -33728,6 +34362,7 @@
               "model": "gemini-decision-1",
               "question_version": "sql-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -33856,6 +34491,18 @@
                   "Add regression cases for normal input, rejected malformed input and query-structure preservation; resolve inconclusive guard and binding evidence before applying a fix."
                 ],
                 "example_status": "not_generated; driver-specific adaptation and tests required"
+              },
+              "strategy": {
+                "primary": "bind-values",
+                "also": [
+                  "map-names-to-a-list"
+                ],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "injection_protection": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -34218,6 +34865,18 @@
             "scan.route": "GET /search",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles.",
+            "scan.strategy": {
+              "primary": "bind-values",
+              "also": [
+                "map-names-to-a-list"
+              ],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "injection_protection": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:23c466ad7d68e85c8ff96cac3c107dd88c6f1451635205515b27d737aec3d877"
           },
           "relatedLocations": [
@@ -34692,6 +35351,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -34784,6 +35444,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -35095,6 +35765,16 @@
             "scan.route": "GET /search",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:e1007f818e79dc587a449b0db3d314ac443aef91cff6ca35b1e19200671a1f73"
           },
           "relatedLocations": [
@@ -35553,6 +36233,7 @@
               "model": "gemini-decision-1",
               "question_version": "path-components-v3",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified file_get_contents binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -35646,6 +36327,16 @@
                   "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "contain-file-paths",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "path_traversal": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -35852,6 +36543,16 @@
             "scan.route": "GET /legal/content",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim.",
+            "scan.strategy": {
+              "primary": "contain-file-paths",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "path_traversal": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:9397ecdf52b0e9a71ac4fb1aa3e618c08463956b21f14300fa67203937db3e3e"
           },
           "relatedLocations": [
@@ -36261,6 +36962,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -36353,6 +37055,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -36556,6 +37268,16 @@
             "scan.route": "GET /legal/content",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:fe91f8efb0ebadc2c8d371c97e981c36b9c7814ff2f6a8005157becb9da6ee1d"
           },
           "relatedLocations": [
@@ -38914,6 +39636,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -39030,6 +39753,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -40412,6 +41145,16 @@
             "scan.route": "/local/users",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:524bc265b7cb30de2de4f7321d53ad225af1627109fc275f59caf52bc896cb53"
           },
           "relatedLocations": [
@@ -40651,6 +41394,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Enumerated census fields are returned without an adequate guard, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -40756,6 +41500,18 @@
                   "Authorize the operation on the selected record. An address check is a property of the connection."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [
+                  "keep-secrets-out-of-output"
+                ],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -40955,6 +41711,18 @@
             "scan.route": "/local/users",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [
+                "keep-secrets-out-of-output"
+              ],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:686ea692ae96e825b6efd993991525cfec9c9d72e9b361b92b07006f7b27b0bc"
           },
           "relatedLocations": [
@@ -41255,6 +42023,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -41360,6 +42129,16 @@
                   "Authorize the operation on the selected record. An address check is a property of the connection."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "related_findings": [
@@ -41550,6 +42329,16 @@
             "scan.route": "/local/promote/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:eac529539a5df7fb9e59ca361404be5e7f76678306cb8075ffa3c5c5d60721be"
           },
           "relatedLocations": [
@@ -42732,6 +43521,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -42848,6 +43638,16 @@
                   "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
                 ],
                 "example_status": "source-derived candidate; review intended output semantics and test before applying"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "xss_exposure": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -43529,6 +44329,16 @@
             "scan.route": "/local/posts",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "xss_exposure": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:537dd5b8e587710e5effc63f1f3233862147ad4a681ab16e2f45e67f748e1c65"
           },
           "relatedLocations": [
@@ -43776,6 +44586,7 @@
               "model": "gemini-decision-1",
               "question_version": "sql-components-v4",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
             },
             "scan.assessmentState": "completed",
@@ -43916,6 +44727,18 @@
                   "Add regression cases for normal input, rejected malformed input and query-structure preservation; resolve inconclusive guard and binding evidence before applying a fix."
                 ],
                 "example_status": "not_generated; driver-specific adaptation and tests required"
+              },
+              "strategy": {
+                "primary": "bind-values",
+                "also": [
+                  "map-names-to-a-list"
+                ],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "injection_protection": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -44489,6 +45312,18 @@
             "scan.route": "POST /login",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles.",
+            "scan.strategy": {
+              "primary": "bind-values",
+              "also": [
+                "map-names-to-a-list"
+              ],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "injection_protection": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:bcc80d32d137f041b65843a018fc673330435b4ebb6b18fe8662f0e8556398f2"
           },
           "relatedLocations": [
@@ -44916,6 +45751,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "An entry with no login answers differently when an account exists for the request value."
             },
             "scan.assessmentState": "completed",
@@ -45055,6 +45891,16 @@
                   "Tell the account owner by mail instead of telling the caller."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "hide-account-existence",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "existence_disclosure": "discloses"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -45302,6 +46148,16 @@
             "scan.route": "POST /register",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One account lookup by a request value, the branch on its result and the responses on each side.",
+            "scan.strategy": {
+              "primary": "hide-account-existence",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "existence_disclosure": "discloses"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:a42afd529064aac1c1979157a9c63d655b6c1c559b869593f704e847f638c620"
           },
           "relatedLocations": [
@@ -45604,6 +46460,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "An entry with no login answers differently when an account exists for the request value."
             },
             "scan.assessmentState": "completed",
@@ -45743,6 +46600,16 @@
                   "Tell the account owner by mail instead of telling the caller."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "hide-account-existence",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "existence_disclosure": "discloses"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -45990,6 +46857,16 @@
             "scan.route": "POST /register",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One account lookup by a request value, the branch on its result and the responses on each side.",
+            "scan.strategy": {
+              "primary": "hide-account-existence",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "existence_disclosure": "discloses"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:754f8d361a442e01216cd8763de5fbebeec7882f3fa570dd86564341e27d60d4"
           },
           "relatedLocations": [
@@ -46191,6 +47068,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -46330,6 +47208,16 @@
                   "Rehash existing fast digests when each user next signs in."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -46643,6 +47531,16 @@
             "scan.route": "POST /register",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:15cba96d216f351e5e7489f3506bf3fee24ec9c5feadbd2e509a744ff736dcab"
           },
           "relatedLocations": [
@@ -47125,6 +48023,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "An entry with no login answers differently when an account exists for the request value."
             },
             "scan.assessmentState": "completed",
@@ -47243,6 +48142,16 @@
                   "Tell the account owner by mail instead of telling the caller."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "hide-account-existence",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "existence_disclosure": "discloses"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -47513,6 +48422,16 @@
             "scan.route": "/reset",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One account lookup by a request value, the branch on its result and the responses on each side.",
+            "scan.strategy": {
+              "primary": "hide-account-existence",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "existence_disclosure": "discloses"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:550b36db051115b922abf2943bd5a89d9856078ea421f5177720f72067eaff9c"
           },
           "relatedLocations": [
@@ -47948,6 +48867,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A recovery secret reaches recipients the request chooses beyond what a check covered, or the secret is guessable."
             },
             "scan.assessmentState": "completed",
@@ -48066,6 +48986,16 @@
                   "Generate the secret with random_bytes and accept a scalar identifier, not an array."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "protect-account-recovery",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "recipient_control": "request_controlled"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -48420,6 +49350,16 @@
             "scan.route": "/reset",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One generated secret delivered by mail, its recipient's origin and the checks that covered it.",
+            "scan.strategy": {
+              "primary": "protect-account-recovery",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "recipient_control": "request_controlled"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:523294e579605672d12031ae4066a6201eddc3a18fe214d256b2d101e8771230"
           },
           "relatedLocations": [
@@ -48900,6 +49840,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -49018,6 +49959,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -49396,6 +50347,16 @@
             "scan.route": "/reset",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:d6424a83a19f50a3d216370ecc84e623202a916b65496333416dbd3e82d46ba3"
           },
           "relatedLocations": [
@@ -50000,6 +50961,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -50114,6 +51076,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -50531,6 +51501,14 @@
             "scan.route": "/reset/{email}/{token}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:9bab8d2ef28915e4ce4181f833d65cea67c517741ee7bd0392763d2178ffe1fd"
           },
           "relatedLocations": [
@@ -50698,6 +51676,24 @@
                   "startLine": 78
                 }
               }
+            },
+            {
+              "id": 11,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 134,
+                  "startLine": 129
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:103262c5e65891d734cda73184c1ea2491032db58df2a2909d456398b4705add"
+              }
             }
           ],
           "ruleId": "scan/missing-authorization",
@@ -50792,6 +51788,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -50908,6 +51905,16 @@
                   "Rehash existing fast digests when each user next signs in."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -51180,6 +52187,16 @@
             "scan.route": "/reset/{email}/{token}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:d83e802174fc6d7f9c19ed675de4fcaf6a164cf4f957164d92844033779314ba"
           },
           "relatedLocations": [
@@ -51560,6 +52577,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -51674,6 +52692,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -52004,6 +53030,14 @@
             "scan.route": "/reset/{email}/{token}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:2d1b95dde0ee7e2844a56d4cfcc89e4bf7fb0d1d4fd08b7bb7b93095921de02b"
           },
           "relatedLocations": [
@@ -53096,6 +54130,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "uncertain",
+              "protection_answer": "not_judged",
               "reason": "Protection is not established on every relevant path in the stated output context."
             },
             "scan.assessmentState": "completed",
@@ -53189,6 +54224,14 @@
                   "Reconcile the semantic assessment with this exact source claim: Protection is not established on every relevant path in the stated output context. Answers: context=html_text; encoding=adequate; sanitizer=unknown; all paths protected=unknown; exposure=protected. Static context=html_text, protection=encoded. Do not infer a code repair from contradictory answers."
                 ],
                 "example_status": "no patch proposed while the claim is inconclusive"
+              },
+              "strategy": {
+                "primary": "encode-for-the-output",
+                "also": [],
+                "established": false,
+                "basis": "kind",
+                "matched": {},
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -53820,6 +54863,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": "encode-for-the-output",
+              "also": [],
+              "established": false,
+              "basis": "kind",
+              "matched": {},
+              "reason": null
+            },
             "scan.useId": "candidate:v1:c01ff4d896f0a7bf5968bf85da1e77f3bb937ab4457b74c124a416f445acbd7d"
           },
           "relatedLocations": [
@@ -53971,6 +55022,24 @@
                   "endLine": 8,
                   "startLine": 8
                 }
+              }
+            },
+            {
+              "id": 10,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
               }
             }
           ],
@@ -54867,6 +55936,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -54960,6 +56030,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -55591,6 +56669,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:63f2c1d3f6ca410c4a56962a27296f96b4c4f31579e940970746a80ce8f29b93"
           },
           "relatedLocations": [
@@ -55742,6 +56828,24 @@
                   "endLine": 11,
                   "startLine": 11
                 }
+              }
+            },
+            {
+              "id": 10,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 4 entries, vulnerable=0 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 148,
+                  "startLine": 145
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb"
               }
             }
           ],
@@ -56404,6 +57508,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -56497,6 +57602,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -56995,6 +58108,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:7a841d49e0c25c9a16fc81e33c04a7a37d52d0a88ccd6b3da08d1232bdd9c940"
           },
           "relatedLocations": [
@@ -57823,6 +58944,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -57916,6 +59038,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -58426,6 +59556,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:aa0ccaf0a06c97aa9d58b61e16c8a4f07853dc8d3674c8ef06599a24889d412b"
           },
           "relatedLocations": [
@@ -59797,6 +60935,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -59890,6 +61029,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -60738,6 +61885,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:a95f78c52fae9aa3da320e186a6d6f1fe984f43a74d56f5346f1286bbe8245fc"
           },
           "relatedLocations": [
@@ -61596,6 +62751,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -61689,6 +62845,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -62223,6 +63387,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:85e877514cb49909b4afe3004f2481576920979f0104f5e891f8c2c636f6046c"
           },
           "relatedLocations": [
@@ -62434,6 +63606,24 @@
                   "endLine": 28,
                   "startLine": 28
                 }
+              }
+            },
+            {
+              "id": 14,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=1"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 172,
+                  "startLine": 169
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:f402ef045757b9d001fa809133d8736f1dd2f75d2021fd9073c09f1b3ce33ee9"
               }
             }
           ],
@@ -63116,6 +64306,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -63209,6 +64400,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -63791,6 +64990,14 @@
             "scan.route": "/user",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:e2fc646c1513c0fb814199640a9015c700f60084cd72417425ff4f43b78ba99e"
           },
           "relatedLocations": [
@@ -64032,6 +65239,24 @@
                   "endLine": 64,
                   "startLine": 64
                 }
+              }
+            },
+            {
+              "id": 16,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 5 entries, vulnerable=3 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 160,
+                  "startLine": 157
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59"
               }
             }
           ],
@@ -64420,6 +65645,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -64529,6 +65755,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -64825,6 +66061,16 @@
             "scan.route": "POST /user/password/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:d179c91d9ef1f89f4d93efb9b75ab86c8934f08ef8e8b65890ed3ca9bc1df0fd"
           },
           "relatedLocations": [
@@ -64932,6 +66178,24 @@
                   "startLine": 41
                 }
               }
+            },
+            {
+              "id": 7,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 2 entries, vulnerable=1 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 134,
+                  "startLine": 129
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:103262c5e65891d734cda73184c1ea2491032db58df2a2909d456398b4705add"
+              }
             }
           ],
           "ruleId": "scan/missing-authorization",
@@ -65026,6 +66290,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -65135,6 +66400,16 @@
                   "Rehash existing fast digests when each user next signs in."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -65298,6 +66573,16 @@
             "scan.route": "POST /user/password/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:ec7dec94d0784a80bb4135a5df042b6c06d002aefc53040c0bcf1a3823cf567d"
           },
           "relatedLocations": [
@@ -65792,6 +67077,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -65901,6 +67187,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -66197,6 +67493,16 @@
             "scan.route": "POST /user/email/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:4bf2659201773565461e177e127bbeaa392f016c7450238d713a4c220d1a39cf"
           },
           "relatedLocations": [
@@ -66999,6 +68305,7 @@
               "model": "gemini-decision-1",
               "question_version": "path-components-v3",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified unlink binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -67119,6 +68426,16 @@
                   "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "contain-file-paths",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "path_traversal": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -67681,6 +68998,16 @@
             "scan.route": "POST /user/avatar/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim.",
+            "scan.strategy": {
+              "primary": "contain-file-paths",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "path_traversal": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:3c7ebfeb714c505265d3a772a4edf29dce8597116266acf5a60f70859ca5b4dc"
           },
           "relatedLocations": [
@@ -67862,6 +69189,24 @@
                   "endLine": 82,
                   "startLine": 82
                 }
+              }
+            },
+            {
+              "id": 12,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 5 entries, vulnerable=3 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 160,
+                  "startLine": 157
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59"
               }
             }
           ],
@@ -68056,6 +69401,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -68174,6 +69520,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -68417,6 +69771,14 @@
             "scan.route": "POST /user/avatar/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:1081fc15a516306bb5e204e8ee295449896d05d50eda4c98231140443062f557"
           },
           "relatedLocations": [
@@ -68843,6 +70205,7 @@
               "model": "gemini-decision-1",
               "question_version": "path-components-v3",
               "protection": "uncertain",
+              "protection_answer": "not_judged",
               "reason": "Path answers contradict the source-backed facts; raw answers are retained and no status is claimed from them.",
               "resolutions": [
                 {
@@ -68987,6 +70350,14 @@
                   "Reconcile the semantic assessment with this exact source claim: Path answers contradict the source-backed facts; raw answers are retained and no status is claimed from them."
                 ],
                 "example_status": "no patch proposed while the claim is inconclusive"
+              },
+              "strategy": {
+                "primary": "contain-file-paths",
+                "also": [],
+                "established": false,
+                "basis": "kind",
+                "matched": {},
+                "reason": null
               },
               "assessment_state": "completed",
               "blocking_evidence": [
@@ -69326,6 +70697,14 @@
             "scan.route": "POST /user/avatar/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim.",
+            "scan.strategy": {
+              "primary": "contain-file-paths",
+              "also": [],
+              "established": false,
+              "basis": "kind",
+              "matched": {},
+              "reason": null
+            },
             "scan.useId": "candidate:v1:0a8437f470666e5c9a7f9dae1ba36b207d5fd8a59d202cb6cc3e90d63b3fc5db"
           },
           "relatedLocations": [
@@ -69776,7 +71155,7 @@
                 }
               ],
               "message": {
-                "text": "Resolve the specific claim blockers"
+                "text": "Restrict what an upload can become"
               },
               "physicalLocation": {
                 "artifactLocation": {
@@ -69887,6 +71266,7 @@
               "model": "gemini-decision-1",
               "question_version": "upload-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The stored file keeps a client-chosen extension, no server-side type control precedes the UploadedFile::move write, and the destination is under the document root, so an uploaded executable file can be requested (CWE-434). This is a static judgment, not runtime exploitation."
             },
             "scan.assessmentState": "completed",
@@ -69999,12 +71379,24 @@
               "use_protection": "Upload assessment: type restriction none, exposure served_executable, coverage incomplete. Scanner policy: The stored file keeps a client-chosen extension, no server-side type control precedes the UploadedFile::move write, and the destination is under the document root, so an uploaded executable file can be requested (CWE-434). This is a static judgment, not runtime exploitation.",
               "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
               "recommendations": {
-                "title": "Resolve the specific claim blockers",
+                "title": "Restrict what an upload can become",
                 "actions": [
-                  "Investigate the operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName). Its current Review status does not establish a code defect.",
-                  "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                  "Change the observed operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName)",
+                  "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+                  "Generate the stored file name and choose its extension on the server from an allow-list or the verified content type.",
+                  "Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root."
                 ],
-                "example_status": "no patch proposed while the claim is inconclusive"
+                "example_status": ""
+              },
+              "strategy": {
+                "primary": "restrict-stored-files",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "execution_exposure": "served_executable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -70382,12 +71774,14 @@
             ],
             "scan.ownerEntryId": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
             "scan.recommendations": {
-              "title": "Resolve the specific claim blockers",
+              "title": "Restrict what an upload can become",
               "actions": [
-                "Investigate the operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName). Its current Review status does not establish a code defect.",
-                "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                "Change the observed operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName)",
+                "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+                "Generate the stored file name and choose its extension on the server from an allow-list or the verified content type.",
+                "Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root."
               ],
-              "example_status": "no patch proposed while the claim is inconclusive"
+              "example_status": ""
             },
             "scan.requiredEvidence": [
               "input_source",
@@ -70402,6 +71796,16 @@
             "scan.route": "POST /user/avatar/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "unrestricted-upload claim over one verified upload write: stored-name origin, server-side type controls dominating the write and the destination; path containment is a separate claim",
+            "scan.strategy": {
+              "primary": "restrict-stored-files",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "execution_exposure": "served_executable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:be7d4a061ff14cb4f64d85a6b35bbadb0fb373c837ea9807bb500b362a903208"
           },
           "relatedLocations": [
@@ -70986,6 +72390,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -71104,6 +72509,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -71464,6 +72877,14 @@
             "scan.route": "POST /user/avatar/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:fe0214c789154c52faa54fe1634303372e1cd3bebea1447e11b4eb8175217b52"
           },
           "relatedLocations": [
@@ -71827,75 +73248,75 @@
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
-              "request_digest": "832d1131dac0a6889360255735a0eb0e25405d37694c122d880a3bd7a1324130",
+              "request_digest": "d131feb46f6f7308f01f8c6fe9b99d22283836cf1ada9e2b605835deaf3bc2c5",
               "answer_details": {
                 "destination_control": {
                   "choice": "full_url",
-                  "confidence": 0.9563168803092046,
+                  "confidence": 0.9363374788739082,
                   "probabilities": [
                     {
                       "value": "full_url",
-                      "probability": 0.9563168803092046
+                      "probability": 0.9363374788739082
                     },
                     {
                       "value": "host",
-                      "probability": 0.012787626240835983
+                      "probability": 0.025819865774663758
                     },
                     {
                       "value": "none",
-                      "probability": 0.001359953042262772
+                      "probability": 0.0021062544123254686
                     },
                     {
                       "value": "path_or_query",
-                      "probability": 0.002589933958153975
+                      "probability": 0.002492043657366079
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.026945606449542536
+                      "probability": 0.03324435728173663
                     }
                   ]
                 },
                 "destination_restriction": {
                   "choice": "none",
-                  "confidence": 0.9902926116103269,
+                  "confidence": 0.9802885846665378,
                   "probabilities": [
                     {
                       "value": "host_allowlist",
-                      "probability": 0.0017401414841808629
+                      "probability": 0.002887176330424791
                     },
                     {
                       "value": "none",
-                      "probability": 0.9902926116103269
+                      "probability": 0.9802885846665378
                     },
                     {
                       "value": "prefix_only",
-                      "probability": 0.001071967832537084
+                      "probability": 0.0038171473321516225
                     },
                     {
                       "value": "scheme_and_host_check",
-                      "probability": 0.0019459093951677629
+                      "probability": 0.0072774212865350475
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.004949369677787563
+                      "probability": 0.005729670384350655
                     }
                   ]
                 },
                 "protection_coverage": {
                   "choice": "incomplete",
-                  "confidence": 0.9527409479777569,
+                  "confidence": 0.9401922557820263,
                   "probabilities": [
                     {
                       "value": "complete",
-                      "probability": 0.014748025263526567
+                      "probability": 0.03827365726845118
                     },
                     {
                       "value": "incomplete",
-                      "probability": 0.9527409479777569
+                      "probability": 0.9401922557820263
                     },
                     {
                       "value": "unknown",
-                      "probability": 0.03251102675871669
+                      "probability": 0.02153408694952255
                     }
                   ]
                 }
@@ -71907,15 +73328,16 @@
                 "protection_coverage": "incomplete"
               },
               "usage": {
-                "input_tokens": 4394,
+                "input_tokens": 4445,
                 "output_tokens": 0,
-                "total_tokens": 4394
+                "total_tokens": 4445
               },
               "status": "completed",
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "ssrf-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified file_get_contents binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -72025,6 +73447,16 @@
                   "Disable redirect following, or re-check each redirect target against the same allow-list, and decide whether internal address ranges must be blocked after DNS resolution."
                 ],
                 "example_status": "not_generated; permitted destinations and tests are application-specific"
+              },
+              "strategy": {
+                "primary": "restrict-destination",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "destination_control": "full_url"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -72364,6 +73796,16 @@
             "scan.route": "POST /user/avatar/url/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "server-side request forgery claim over the supplied entry invocation, verified outbound client contract, the destination operand and guard/transfer context; request data sent as body or headers is not destination control",
+            "scan.strategy": {
+              "primary": "restrict-destination",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "destination_control": "full_url"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:efce70af27e837be446c84f2e532153350e7d0d3769030126f25e4d241e169f2"
           },
           "relatedLocations": [
@@ -72842,6 +74284,7 @@
               "model": "gemini-decision-1",
               "question_version": "path-components-v3",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified file_get_contents binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -72951,6 +74394,16 @@
                   "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "contain-file-paths",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "path_traversal": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -73285,6 +74738,16 @@
             "scan.route": "POST /user/avatar/url/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim.",
+            "scan.strategy": {
+              "primary": "contain-file-paths",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "path_traversal": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:8d4bcc7b2b2ed24836be7ea75a6c1a63356b5f015a4352497ac9fc515b47c00e"
           },
           "relatedLocations": [
@@ -73675,6 +75138,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
             },
             "scan.assessmentState": "completed",
@@ -73782,6 +75246,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -74039,6 +75511,14 @@
             "scan.route": "POST /user/avatar/url/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:fa15a582c825117192958675621e362e1e9348a55ce02ee1bf115744a7a13870"
           },
           "relatedLocations": [
@@ -74931,6 +76411,7 @@
               "model": "gemini-decision-1",
               "question_version": "path-components-v3",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified unlink binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -75051,6 +76532,16 @@
                   "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "contain-file-paths",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "path_traversal": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -75571,6 +77062,16 @@
             "scan.route": "GET /user/avatar/delete/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim.",
+            "scan.strategy": {
+              "primary": "contain-file-paths",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "path_traversal": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:ab8a1422ebe41d81d23791cb03ec899d34d2cba05446d673b4543e285b7fe820"
           },
           "relatedLocations": [
@@ -75722,6 +77223,24 @@
                   "endLine": 159,
                   "startLine": 159
                 }
+              }
+            },
+            {
+              "id": 10,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 5 entries, vulnerable=3 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 160,
+                  "startLine": 157
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59"
               }
             }
           ],
@@ -75916,6 +77435,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -76036,6 +77556,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed",
               "linked_use_ids": [
@@ -76239,6 +77769,16 @@
             "scan.route": "GET /user/avatar/delete/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:c3146ad7a0d8ff1150a479151a421baf33e019efb6c28fd359edca64c0007347"
           },
           "relatedLocations": [
@@ -76554,6 +78094,7 @@
               "model": "gemini-decision-1",
               "question_version": "authorization-components-v9",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
             },
             "scan.assessmentState": "completed",
@@ -76674,6 +78215,16 @@
                   "Require the same access on every entry that writes the field."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "limit-records-to-the-caller",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "access_adequacy": "inadequate"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -76895,6 +78446,16 @@
             "scan.route": "GET /user/avatar/delete/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One protected operation, its subject and the guards that dominate it.",
+            "scan.strategy": {
+              "primary": "limit-records-to-the-caller",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "access_adequacy": "inadequate"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:bc64b2e258d2dcb40c4b93fe42ec3cdb0135bde2fc92cae37a15b8b83b62ca7f"
           },
           "relatedLocations": [
@@ -78064,6 +79625,7 @@
               "model": "gemini-decision-1",
               "question_version": "command-components-v5",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified shell_exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
             },
             "scan.assessmentState": "completed",
@@ -78160,6 +79722,16 @@
                   "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
                 ],
                 "example_status": "no automatic patch; no verified fix is exported"
+              },
+              "strategy": {
+                "primary": "constrain-the-process-call",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "shell_syntax_protection": "vulnerable"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -78819,6 +80391,16 @@
             "scan.route": "GET /user/avatar/resize/{user}",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell.",
+            "scan.strategy": {
+              "primary": "constrain-the-process-call",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "shell_syntax_protection": "vulnerable"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:4839a5c5cda40194e203825e47def4edae9f99d0a8d8f2bc12cf0f97c97fa868"
           },
           "relatedLocations": [
@@ -78940,6 +80522,24 @@
                   "endLine": 195,
                   "startLine": 195
                 }
+              }
+            },
+            {
+              "id": 8,
+              "message": {
+                "text": "Shared code: function the input passes through, reached by 5 entries, vulnerable=3 exposed=0 poor-practice=0"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Entity/User.php"
+                },
+                "region": {
+                  "endLine": 160,
+                  "startLine": 157
+                }
+              },
+              "properties": {
+                "scan.sharedPlaceId": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59"
               }
             }
           ],
@@ -79602,6 +81202,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -79696,6 +81297,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -80182,6 +81791,14 @@
             "scan.route": "GET /user/edit/",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:000692f2d0307255dcd5ce71f0e48aa265500cbf635df305ca368f1c5f7ead9b"
           },
           "relatedLocations": [
@@ -80995,6 +82612,7 @@
               "model": "gemini-decision-1",
               "question_version": "xss-components-v4",
               "protection": "sufficient",
+              "protection_answer": "protects",
               "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
             },
             "scan.assessmentState": "completed",
@@ -81089,6 +82707,14 @@
                   "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
                 ],
                 "example_status": "no repair proposed for a protected claim"
+              },
+              "strategy": {
+                "primary": null,
+                "also": [],
+                "established": false,
+                "basis": null,
+                "matched": {},
+                "reason": "no_repair_for_status"
               },
               "assessment_state": "completed"
             },
@@ -81587,6 +83213,14 @@
             "scan.route": "GET /user/edit/",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink.",
+            "scan.strategy": {
+              "primary": null,
+              "also": [],
+              "established": false,
+              "basis": null,
+              "matched": {},
+              "reason": "no_repair_for_status"
+            },
             "scan.useId": "candidate:v1:607cf6915c1404bd14e2cef4d8ce1efa66ec04068c80fddfbc80b0e39b8a39a1"
           },
           "relatedLocations": [
@@ -82007,6 +83641,7 @@
               "model": "gemini-decision-1",
               "question_version": "mass-assignment-components-v1",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "The request chooses property names on an object with a field it should not choose, and no adequate key restriction applies."
             },
             "scan.assessmentState": "completed",
@@ -82128,6 +83763,16 @@
                   "If a generic copy is required, intersect the request keys with a literal allow-list that excludes privilege, credential and identity fields; property_exists restricts nothing."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "copy-named-fields",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "key_control": "request_chosen"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -82328,6 +83973,16 @@
             "scan.route": "POST /user/edit/",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Request-chosen property names on the target object; written values and authorization are separate claims.",
+            "scan.strategy": {
+              "primary": "copy-named-fields",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "key_control": "request_chosen"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:3e061c9fdf2497eaf2d336c80aed37ac99811db30f452792e4b18c4ae1684f2d"
           },
           "relatedLocations": [
@@ -82422,7 +84077,7 @@
             }
           ],
           "message": {
-            "text": "/public/info.php: Information exposure supported by source analysis [confirmed_vulnerability]. A caller of the entry reaches phpinfo, which discloses configuration (CWE-200). Exposure assessment: output internal_state, reach reachable. Scanner policy: A diagnostic operation that discloses internal state is reachable from the recorded entry."
+            "text": "/public/info.php: Information exposure supported by source analysis [confirmed_data_exposure]. A caller of the entry reaches phpinfo, which discloses configuration (CWE-200). Exposure assessment: output internal_state, reach reachable. Scanner policy: A diagnostic operation that discloses internal state is reachable from the recorded entry."
           },
           "partialFingerprints": {
             "zazzlesProblem/v1": "e46d835cacb808ce9f6dea92ee3d2685e6ac0679a6b21b94b27915468c9f0759"
@@ -82484,6 +84139,7 @@
               "model": "gemini-decision-1",
               "question_version": "exposure-components-v1",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A diagnostic operation that discloses internal state is reachable from the recorded entry."
             },
             "scan.assessmentState": "completed",
@@ -82532,7 +84188,7 @@
               "entry_id": "entry:v1:25afd84912ebd3b26130956952fc1c166f650e0260ffb252ecf3fb74a86b5cb9",
               "invocation_context_id": "invocation:v1:a1d04249aa5672a04329e50bf571176f945fe213748ce7f6ca6c2dcd2ebc402d",
               "record_type": "finding",
-              "status": "confirmed_vulnerability",
+              "status": "confirmed_data_exposure",
               "title": "Information exposure supported by source analysis",
               "summary": "A caller of the entry reaches phpinfo, which discloses configuration (CWE-200).",
               "input_validation": "Not established from the supplied evidence.",
@@ -82547,6 +84203,16 @@
                   "Where a diagnostic page is required, restrict it to an authenticated administrator and disable it outside development."
                 ],
                 "example_status": ""
+              },
+              "strategy": {
+                "primary": "keep-secrets-out-of-output",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "exposure_output": "internal_state"
+                },
+                "reason": null
               },
               "assessment_state": "completed"
             },
@@ -82625,7 +84291,7 @@
                 "entryId": "entry:v1:25afd84912ebd3b26130956952fc1c166f650e0260ffb252ecf3fb74a86b5cb9",
                 "useId": "candidate:v1:c9857243f70fcb6187f99f4b72e34a58956a2b4f563c89b1b72ff5dfc129029a",
                 "findingId": "finding:candidate:v1:c9857243f70fcb6187f99f4b72e34a58956a2b4f563c89b1b72ff5dfc129029a",
-                "status": "confirmed_vulnerability",
+                "status": "confirmed_data_exposure",
                 "ruleId": "scan/information-exposure"
               }
             ],
@@ -82651,6 +84317,16 @@
             "scan.route": "/public/info.php",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "Verified diagnostic operation, its entry and its dominating conditions; no request source.",
+            "scan.strategy": {
+              "primary": "keep-secrets-out-of-output",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "exposure_output": "internal_state"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:c9857243f70fcb6187f99f4b72e34a58956a2b4f563c89b1b72ff5dfc129029a"
           },
           "relatedLocations": [
@@ -82762,6 +84438,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -82856,6 +84533,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "route",
@@ -82931,6 +84618,16 @@
             "scan.route": "POST /login",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:4cc7b4ab5375bc70218bb56f02188a83456056ecf37010514633cdf531f1e335"
           },
           "relatedLocations": [
@@ -83057,6 +84754,7 @@
               "model": "gemini-decision-1",
               "question_version": "account-components-v2",
               "protection": "insufficient",
+              "protection_answer": "does_not_protect",
               "reason": "A password is stored as one fast digest."
             },
             "scan.assessmentState": "completed",
@@ -83151,6 +84849,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "store-passwords-with-a-slow-hash",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "hash_strength": "fast_digest"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "route",
@@ -83226,6 +84934,16 @@
             "scan.route": "POST /login",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One fast digest and the evidence that its input is a password.",
+            "scan.strategy": {
+              "primary": "store-passwords-with-a-slow-hash",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "hash_strength": "fast_digest"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:5fedea4fb7bd24daa8e06fc9715e69b8f80a6aa920629fef18ee87f67450871b"
           },
           "relatedLocations": [
@@ -83293,7 +85011,7 @@
             "text": "/admin: Insecure configuration supported by source analysis [confirmed_vulnerability]. Setting csrf_disabled is recorded with the application facts it joins (CWE-352). Configuration assessment: effect in_effect, weakness weakens, mitigation none"
           },
           "partialFingerprints": {
-            "zazzlesProblem/v1": "652f18f01c5f552218b85cc940a19f4b8f7eed7ede4fdf8b7d06cc457b9dc781"
+            "zazzlesProblem/v1": "cf9e3217144df5a155f73a6b9d3ac57c697d00c230718682133f03025e893e54"
           },
           "properties": {
             "assessmentState": "completed",
@@ -83374,7 +85092,8 @@
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "configuration-components-v7",
-              "protection": "vulnerable"
+              "protection": "vulnerable",
+              "protection_answer": "does_not_protect"
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
@@ -83470,6 +85189,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "secure-the-setting",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "weakness": "weakens"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "settings",
@@ -83527,6 +85256,16 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect.",
+            "scan.strategy": {
+              "primary": "secure-the-setting",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "weakness": "weakens"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:3422e6689e7e0fbfc9a4f010be811a5b7b637c4c0d1fdc7c161d01bcdfcdc8e2"
           },
           "relatedLocations": [
@@ -83594,7 +85333,7 @@
             "text": "/admin: Insecure configuration supported by source analysis [confirmed_vulnerability]. Setting session_cookie_script_readable is recorded with the application facts it joins (CWE-1004). Configuration assessment: effect in_effect, weakness weakens, mitigation none"
           },
           "partialFingerprints": {
-            "zazzlesProblem/v1": "58aecf1971eb50ea8923e660f9512eccc0f80594745ad600def2299a6aafeb62"
+            "zazzlesProblem/v1": "b60dd8bc0786b5987b8d90bda12f0e36c83498e69e0336606dc6417cf99cc08e"
           },
           "properties": {
             "assessmentState": "completed",
@@ -83675,7 +85414,8 @@
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "configuration-components-v7",
-              "protection": "vulnerable"
+              "protection": "vulnerable",
+              "protection_answer": "does_not_protect"
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
@@ -83770,6 +85510,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "secure-the-setting",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "weakness": "weakens"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "settings",
@@ -83826,6 +85576,16 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect.",
+            "scan.strategy": {
+              "primary": "secure-the-setting",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "weakness": "weakens"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:2dffeb3aaf2a4760576ad6d6997b1d5c3a92984cbdee8e4fd6cf28bf43839c0d"
           },
           "relatedLocations": [
@@ -83893,7 +85653,7 @@
             "text": "/admin: Insecure configuration supported by source analysis [confirmed_vulnerability]. Setting directory_listing is recorded with the application facts it joins (CWE-548). Configuration assessment: effect in_effect, weakness weakens, mitigation none"
           },
           "partialFingerprints": {
-            "zazzlesProblem/v1": "4fe64fa525f61d6b1f3f24fb1de194aff66ea57daeb1ab52a6edc7c41b12337a"
+            "zazzlesProblem/v1": "d55fbb2b22204b83e23a17b0cd7b5669486acb76948631e7bbfcc4e550a27805"
           },
           "properties": {
             "assessmentState": "completed",
@@ -83974,7 +85734,8 @@
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "configuration-components-v7",
-              "protection": "vulnerable"
+              "protection": "vulnerable",
+              "protection_answer": "does_not_protect"
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
@@ -84070,6 +85831,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "secure-the-setting",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "weakness": "weakens"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "settings",
@@ -84127,6 +85898,16 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect.",
+            "scan.strategy": {
+              "primary": "secure-the-setting",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "weakness": "weakens"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:384073bdfd6d4b685f4cb7ace6499b6f172c58dd9174704a135ab10f4b630ba1"
           },
           "relatedLocations": [
@@ -84194,7 +85975,7 @@
             "text": "/admin: Insecure configuration supported by source analysis [confirmed_vulnerability]. Setting scheduled_privileged_writable is recorded with the application facts it joins (CWE-732). Configuration assessment: effect in_effect, weakness weakens, mitigation none"
           },
           "partialFingerprints": {
-            "zazzlesProblem/v1": "c23334cb9b2556163c977ad225f25dbd616f675fd232bf5229bdd47d56a9a85a"
+            "zazzlesProblem/v1": "2badb5b0743d43e74f8c705f10dcde58dd6547d8146ea836f77a2ae14c69c789"
           },
           "properties": {
             "assessmentState": "completed",
@@ -84275,7 +86056,8 @@
               "provider": "gemini",
               "model": "gemini-decision-1",
               "question_version": "configuration-components-v7",
-              "protection": "vulnerable"
+              "protection": "vulnerable",
+              "protection_answer": "does_not_protect"
             },
             "scan.assessmentState": "completed",
             "scan.blockingGaps": [],
@@ -84370,6 +86152,16 @@
                 ],
                 "example_status": ""
               },
+              "strategy": {
+                "primary": "secure-the-setting",
+                "also": [],
+                "established": true,
+                "basis": "answer",
+                "matched": {
+                  "weakness": "weakens"
+                },
+                "reason": null
+              },
               "assessment_state": "completed"
             },
             "scan.home": "settings",
@@ -84426,6 +86218,16 @@
             "scan.route": "/admin",
             "scan.runtimeConfirmation": "not_run",
             "scan.scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect.",
+            "scan.strategy": {
+              "primary": "secure-the-setting",
+              "also": [],
+              "established": true,
+              "basis": "answer",
+              "matched": {
+                "weakness": "weakens"
+              },
+              "reason": null
+            },
             "scan.useId": "candidate:v1:2633cfbc3e707af7e381cd61359be85acf18293bd0f0e00a57d10f0bf56065cc"
           },
           "relatedLocations": [
@@ -84583,8 +86385,8 @@
             },
             {
               "help": {
-                "markdown": "Resolve the specific claim blockers\n\n- Investigate the operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode). Its current Review status does not establish a code defect.\n- Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection.\n",
-                "text": "Resolve the specific claim blockers. Investigate the operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode). Its current Review status does not establish a code defect. Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                "markdown": "Keep request text out of template source\n\n- Change the observed operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode)\n- Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.\n- Compile a constant template and pass request values as render variables.\n- Do not rely on a sandboxed environment alone; keep the template source constant.\n",
+                "text": "Keep request text out of template source. Change the observed operation at src/Twig/TemplateFromStringExtension.php:22: $environment-\u003ecreateTemplate($templateCode) Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change. Compile a constant template and pass request values as render variables. Do not rely on a sandboxed environment alone; keep the template source constant."
               },
               "id": "scan/template-injection",
               "properties": {
@@ -84594,7 +86396,7 @@
                 ]
               },
               "shortDescription": {
-                "text": "Resolve the specific claim blockers"
+                "text": "Keep request text out of template source"
               }
             },
             {
@@ -84663,8 +86465,8 @@
             },
             {
               "help": {
-                "markdown": "Resolve the specific claim blockers\n\n- Investigate the operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName). Its current Review status does not establish a code defect.\n- Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection.\n",
-                "text": "Resolve the specific claim blockers. Investigate the operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName). Its current Review status does not establish a code defect. Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+                "markdown": "Restrict what an upload can become\n\n- Change the observed operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName)\n- Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.\n- Generate the stored file name and choose its extension on the server from an allow-list or the verified content type.\n- Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root.\n",
+                "text": "Restrict what an upload can become. Change the observed operation at src/Controller/UserController.php:99: $avatar-\u003emove($this-\u003egetParameter('avatars_directory'), $avatarName) Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change. Generate the stored file name and choose its extension on the server from an allow-list or the verified content type. Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root."
               },
               "id": "scan/unrestricted-upload",
               "properties": {
@@ -84674,7 +86476,7 @@
                 ]
               },
               "shortDescription": {
-                "text": "Resolve the specific claim blockers"
+                "text": "Restrict what an upload can become"
               }
             },
             {

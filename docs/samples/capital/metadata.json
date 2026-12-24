@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-24",
+  "target_revision": "70c0bfd93d83b266f8e85fb7b21509718b657ac0",
+  "upstream": "https://github.com/Checkmarx/capital",
+  "upstream_license": "AGPL-3.0 (UPSTREAM-LICENSE.txt)",
+  "source_run": "run-849002465",
+  "source_json_sha256": "ab1b7230a1a6bfa08a6ffecca7220aaa7c401f65387d3cb07684e8fd7a6f5f82",
+  "published_json_sha256": "87bd0dfe9121550d0f4c1e8349430bf8e9214e5ddf6832f12ae9cd230155bd89",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "provider_requests": 21,
+  "completed_assessments": 21,
+  "input_tokens": 87772,
+  "entries": 41,
+  "published_records": 94,
+  "outcomes": {
+    "confirmed_vulnerability": 2,
+    "needs_evidence": 5,
+    "not_applicable": 1,
+    "protected_for_claim": 13
+  },
+  "report_statuses": {
+    "confirmed_vulnerability": 2,
+    "needs_evidence": 1,
+    "needs_review": 73,
+    "poor_practice": 5,
+    "protected_for_claim": 13
+  },
+  "shared_code": {
+    "places": 1,
+    "cards": 1,
+    "problems_on_cards": 1,
+    "problems_to_check_in_report": 78
+  },
+  "not_run": 73,
+  "failed": 0,
+  "answer_key": {
+    "expected": 21,
+    "found": 0,
+    "false_positive_places": 2,
+    "counting_rule": "Only a Confirmed record counts, at most three lines from the row",
+    "rows": "../../../.zazz/evaluation/code-scan-found-20261224.json"
+  },
+  "runtime_confirmation": "none; static source judgments only",
+  "results": "../../../.zazz/evaluation/code-scan-sample-runs-20261224.md"
+}

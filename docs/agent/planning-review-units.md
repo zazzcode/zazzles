@@ -1,7 +1,7 @@
 # Plan review units
 
-The remediation agent plans each substantive change as a set of small draft PRs
-before it writes code. Each draft installs and passes its checks on its own and
+The remediation agent plans each substantive change as a set of small pull requests
+before it writes code. Each one opens as a draft, installs and passes its checks on its own and
 is sized for one independent review agent in one pass. A huge draft that mixes
 runtime pins, lockfiles, caller behavior and documentation overloads that review
 across every area at once, so the agent avoids producing one. Size checks during the work keep the

@@ -71,6 +71,6 @@ From the review of pass 4. The Java layout was run as a small project. The remar
 - **Let the other render calls show the folder.** A folder is a template folder when the page names of the application's other
   render calls exist in it: `views/` has `index`, `users/index` and `posts/show`, while `src/` has only `index`. This uses evidence
   of the project instead of the place of one file, needs no folder names, and could win back common names. The reviewer of pass 4
-  proposed it for the change that collects [page calls](noticing-page-calls.md).
+  proposed it for the change that collects [page calls](../page-calls/noticing-page-calls.md).
 - **Count a file as a candidate by a sign of an engine**, or because it lies in the tied folder, instead of by a list of extensions
   that are no pages. Proposed in pass 4 from reading only.

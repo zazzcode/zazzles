@@ -1,17 +1,20 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-12-23",
   "target_revision": "086f81f941501bd1170b249e01107ba99beb2962",
   "upstream": "https://github.com/Secureaks/VulnerableSymfony",
   "upstream_license": "CC BY-NC-SA 4.0 (UPSTREAM-LICENSE.txt)",
   "detection_guide": "../../../.zazz/evaluation/vuln-symfony-detection-guide.md",
-  "source_run": "run-200762536",
-  "source_json_sha256": "7d14b802c4524c25d7418efbc1b1bbcabd5a552e6b6fbfeb217593ba7f4e8041",
-  "scanner_revision": "stage 81d4731 (through PR #56)",
-  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+  "source_run": "run-2622967396",
+  "source_json_sha256": "863966c642d551eac3cda3eb4a21fcacb7a02692ee052fcc1df9ed0ba0994462",
+  "published_json_sha256": "fece3dc346546b985402950f00814fa67ad61450de789d25298cfc553ba5cb0e",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
   "provider": "gemini",
   "model": "gemini-decision-1",
+  "provider_requests": 84,
   "completed_assessments": 84,
-  "input_tokens": 355480,
+  "input_tokens": 355633,
   "entries": 34,
   "published_records": 84,
   "outcomes": {
@@ -20,42 +23,88 @@
     "protected_for_claim": 25
   },
   "report_statuses": {
-    "confirmed_vulnerability": 55,
+    "confirmed_data_exposure": 1,
+    "confirmed_vulnerability": 54,
     "needs_evidence": 3,
     "poor_practice": 1,
     "protected_for_claim": 25
+  },
+  "shared_code": {
+    "places": 2,
+    "cards": 2,
+    "problems_on_cards": 3,
+    "problems_to_check_in_report": 45
   },
   "not_run": 0,
   "failed": 0,
   "answer_key": {
     "expected": 30,
-    "found": 30,
-    "found_as_practice": 1,
-    "review": 0,
-    "control_false_positives": 0
+    "found": 29,
+    "false_positive_places": 1,
+    "counting_rule": "Only a Confirmed record counts, at most three lines from the row",
+    "rows": "../../../.zazz/evaluation/code-scan-found-20261223.json"
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnerablesymfony",
+  "results": "../../../.zazz/evaluation/code-scan-runs-20261223.md",
   "previous": {
-    "date": "2026-11-23",
-    "scanner_revision": "8d97b93 (symfony-more-analyzers-4, PR #46)",
-    "source_run": "run-1810616125",
-    "provider": "openai",
-    "model": "gpt-6-luna",
-    "provider_requests": 84,
-    "input_tokens": 335720,
+    "date": "2026-11-27",
+    "target_revision": "086f81f941501bd1170b249e01107ba99beb2962",
+    "upstream": "https://github.com/Secureaks/VulnerableSymfony",
+    "upstream_license": "CC BY-NC-SA 4.0 (UPSTREAM-LICENSE.txt)",
+    "detection_guide": "../../../.zazz/evaluation/vuln-symfony-detection-guide.md",
+    "source_run": "run-200762536",
+    "source_json_sha256": "7d14b802c4524c25d7418efbc1b1bbcabd5a552e6b6fbfeb217593ba7f4e8041",
+    "scanner_revision": "stage 81d4731 (through PR #56)",
+    "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+    "provider": "gemini",
+    "model": "gemini-decision-1",
+    "completed_assessments": 84,
+    "input_tokens": 355480,
+    "entries": 34,
     "published_records": 84,
     "outcomes": {
       "confirmed_vulnerability": 55,
-      "protected_for_claim": 22,
-      "needs_evidence": 7
+      "needs_evidence": 4,
+      "protected_for_claim": 25
     },
+    "report_statuses": {
+      "confirmed_vulnerability": 55,
+      "needs_evidence": 3,
+      "poor_practice": 1,
+      "protected_for_claim": 25
+    },
+    "not_run": 0,
+    "failed": 0,
     "answer_key": {
       "expected": 30,
       "found": 30,
+      "found_as_practice": 1,
       "review": 0,
       "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnerablesymfony",
+    "previous": {
+      "date": "2026-11-23",
+      "scanner_revision": "8d97b93 (symfony-more-analyzers-4, PR #46)",
+      "source_run": "run-1810616125",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "provider_requests": 84,
+      "input_tokens": 335720,
+      "published_records": 84,
+      "outcomes": {
+        "confirmed_vulnerability": 55,
+        "protected_for_claim": 22,
+        "needs_evidence": 7
+      },
+      "answer_key": {
+        "expected": 30,
+        "found": 30,
+        "review": 0,
+        "control_false_positives": 0
+      }
     }
   }
 }

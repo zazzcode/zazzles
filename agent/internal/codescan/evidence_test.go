@@ -36,7 +36,7 @@ func TestIntakeSavedEvidenceAndDispatch(t *testing.T) {
 			})
 		}
 	}
-	symfony := filepath.Join("..", "..", "..", "docs", "samples", "vuln-symfony")
+	symfony := filepath.Join("..", "..", "..", "scan", "testdata", "saved-reports", "vuln-symfony")
 	t.Run("incompatible_linked_payload", func(t *testing.T) {
 		dir := t.TempDir()
 		raw, err := os.ReadFile(filepath.Join(symfony, "findings.json"))

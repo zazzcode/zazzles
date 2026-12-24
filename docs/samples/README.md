@@ -1,10 +1,11 @@
 # Sample reports
 
-[Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
+[Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/samples.html) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
-Zazzles runs Dependency Audit on eight applications. Code Scan runs on six of them and on DVWA, which
-has [no Audit sample](dependency-audit/README.md#dvwa-is-a-code-scan-sample-only). Code Scan
-reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet.
+This page has eleven applications with a full row, and six more with a Code Scan report only. Dependency Audit runs on eight
+of the eleven. Code Scan runs on five of those eight, and on DVWA, vulnapp-python and
+vuln-django-play-plus. DVWA has [no Audit sample](dependency-audit/README.md#dvwa-is-a-code-scan-sample-only).
+Damn-Vulnerable-GraphQL-Application has no Code Scan report.
 vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only. Start with
 juice-shop to follow changes across two projects. Use capital to compare a
 recommendation with an unresolved assessment. Select an app’s name to open its home repository.
@@ -17,15 +18,32 @@ an HTML view and the separate CycloneDX JSON. Both include packages without repo
 | [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/inventory.html) · [JSON](dependency-audit/vuln-nextjs/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) · [Notes](vuln-nextjs/README.md) | [JSON](vuln-nextjs/findings.json) · [SARIF](vuln-nextjs/findings.sarif) |
 | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](dependency-audit/vuln-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](dependency-audit/ThreatByte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
-| [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
+| [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/capital/findings.html) · [Notes](capital/README.md) | [JSON](capital/findings.json) · [SARIF](capital/findings.sarif) |
 | [DVWA](https://github.com/digininja/DVWA) | — | — | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | — | — | [Report](https://zazzcode.github.io/zazzles/vulnapp-python/findings.html) · [Notes](vulnapp-python/README.md) | [JSON](vulnapp-python/findings.json) · [SARIF](vulnapp-python/findings.sarif) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | — | — | [Report](https://zazzcode.github.io/zazzles/vuln-django-play-plus/findings.html) · [Notes](vuln-django-play-plus/README.md) | [JSON](vuln-django-play-plus/findings.json.gz) · [SARIF](vuln-django-play-plus/findings.sarif.gz) |
 | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | — | — |
 | [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](dependency-audit/vuln-yarn-berry/sbom.cdx.json) | — | — |
 | [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](dependency-audit/vuln-yarn-classic/sbom.cdx.json) | — | — |
 
+Six more applications have a Code Scan report only:
+
+| Application | Framework | Scanned | Code Scan | Scan data |
+| --- | --- | --- | --- | --- |
+| [nodejs-goof](nodejs-goof/README.md) | Express | 2026-12-24 | [Report](https://zazzcode.github.io/zazzles/nodejs-goof/findings.html) | [JSON](nodejs-goof/findings.json) · [SARIF](nodejs-goof/findings.sarif) |
+| [vulnerable-typescript-app](vulnerable-typescript-app/README.md) | Express | 2026-12-24 | [Report](https://zazzcode.github.io/zazzles/vulnerable-typescript-app/findings.html) | [JSON](vulnerable-typescript-app/findings.json) · [SARIF](vulnerable-typescript-app/findings.sarif) |
+| [oss-oopssec-store](oss-oopssec-store/README.md) | Next.js App Router | 2026-12-23 | [Report](https://zazzcode.github.io/zazzles/oss-oopssec-store/findings.html) | [JSON](oss-oopssec-store/findings.json) · [SARIF](oss-oopssec-store/findings.sarif) |
+| [vulnerable-flask-app](vulnerable-flask-app/README.md) | Flask | 2026-12-24 | [Report](https://zazzcode.github.io/zazzles/vulnerable-flask-app/findings.html) | [JSON](vulnerable-flask-app/findings.json) · [SARIF](vulnerable-flask-app/findings.sarif) |
+| [python-insecure-app](python-insecure-app/README.md) | FastAPI | 2026-12-24 | [Report](https://zazzcode.github.io/zazzles/python-insecure-app/findings.html) | [JSON](python-insecure-app/findings.json) · [SARIF](python-insecure-app/findings.sarif) |
+| [vulnpy](vulnpy/README.md) | Python frameworks | 2026-11-27 | [Report](https://zazzcode.github.io/zazzles/vulnpy/findings.html) | [JSON](vulnpy/findings.json.gz) · [SARIF](vulnpy/findings.sarif.gz) |
+
+All Code Scan reports are from the scanner on `stage` at `676776b3d`, except VulnPy. Its last scan needed 656 requests to the
+paid model, so its older report of 2026-11-27 stays.
+[Runs of 2026-12-23](../../.zazz/evaluation/code-scan-runs-20261223.md) · [Runs of 2026-12-24](../../.zazz/evaluation/code-scan-sample-runs-20261224.md)
+
 GitHub shows the HTML source. Use the hosted previews or open a downloaded HTML file
-locally. Pages publishes this directory after changes merge into `stage`. DVWA’s Code
-Scan JSON and SARIF are gzip compressed.
+locally. Pages publishes this directory after changes merge into `stage`. The Code Scan JSON
+and SARIF of DVWA, vuln-django-play-plus and VulnPy are gzip compressed.
 
 **Why these Code Scan reports are in a repository.** Do not store your own scan results in a
 repository: a report lists known vulnerabilities that are not fixed yet, with the exact file and
@@ -52,6 +70,13 @@ every result, with all rules on. The comparison leaves out [test files and the n
 
 The numbers are result counts, not scores: one weakness can have several results, and a result can be wrong.
 
+On 2026-12-24 the scanners ran on two more applications, with the balanced rules of the comparison only. The copies of tuned CodeQL hold every rule. So these counts are not comparable with those above.
+
+| Application | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
+| --- | --- | --- | --- | --- | --- |
+| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [31](vuln-nextjs/semgrep/20261224-balanced-rules-02/results.json) | [32](vuln-nextjs/opengrep/20261224-balanced-rules-02/results.json) | [24](vuln-nextjs/bearer/20261224-balanced-rules-02/results.json) | [16](vuln-nextjs/codeql/20261224-security-extended-01/results.json) | [49](vuln-nextjs/codeql/20261224-tuned-01/results.json) |
+| [ThreatByte](ThreatByte/README.md#results-of-other-scanners-2026-12-24) | [38](ThreatByte/semgrep/20261224-balanced-rules-01/results.json) | [49](ThreatByte/opengrep/20261224-balanced-rules-01/results.json) | [8](ThreatByte/bearer/20261224-balanced-rules-01/results.json) | [9](ThreatByte/codeql/20261224-security-extended-01/results.json) | [68](ThreatByte/codeql/20261224-tuned-01/results.json) |
+
 ## Verify a sample finding
 
 Open the [Juice Shop report](https://zazzcode.github.io/zazzles/juice-shop/findings.html).
@@ -73,6 +98,8 @@ SBOMs. Add `--check` to compare without writing.
 For Code Scan, build Scan and use `python3 docs/samples/refresh.py --scan ./bin/scan`.
 Add `--sample ThreatByte` to update one app. This reads saved JSON and writes HTML and
 SARIF, including scoped reports. Keep the original judgments, dates and source attribution.
-The November 27 and December 3, 2026 Scan examples have individual coverage notes.
+The notes of each sample give its date, revision, counts and earlier reports.
+`refresh.py` leaves VulnPy out, because its page would grow from 39 MB to 63 MB.
+Tests do not read these reports. They read the earlier ones in [`scan/testdata/saved-reports/`](../../scan/testdata/saved-reports).
 Source excerpts belong to their upstream projects. VulnerableSymfony excerpts are licensed
 under [CC BY-NC-SA 4.0](vuln-symfony/README.md#licence-of-the-source-excerpts).

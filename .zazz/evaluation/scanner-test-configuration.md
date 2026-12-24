@@ -163,6 +163,33 @@ out audit queries and test folders.
 
 **CodeQL cannot analyze PHP**, so DVWA and VulnerableSymfony have no result.
 
+## Runs of 2026-12-24 on vuln-nextjs and ThreatByte
+
+Semgrep CE, OpenGrep and Bearer got two more applications, vuln-nextjs at `f5d47de` and ThreatByte at `ede28f2`. The setup is the balanced one of 2026-12-23, not chosen again for these two. Only this one setup ran, so there is no
+result with all rules on.
+
+| Scanner | Version | Rules |
+|---|---|---|
+| Semgrep CE | 1.183.0 | The [wide rule set](#the-wide-rule-set) without the 37 rules (32 names) that are switched off: 1,555 rules. SHA-256 of the file `e7b5257e…` |
+| OpenGrep | 2.2.0 | 1,555 rules of the same set, without its own 32 names. `taint_interfile` is on for its 190 taint rules. SHA-256 `1d7eec7f…` |
+| Bearer | Source build `a7a87529` | The [official rules and our additions](#bearer), without the 11 that are switched off |
+
+**Do the rules fit the applications?** vuln-nextjs is JavaScript (Next.js, React) and ThreatByte is Python (Flask) with HTML and JavaScript. The rule file for Semgrep CE has 413 rules for Python, 334 for JavaScript and 210 for
+TypeScript. By name, 72 are about Express, 43 about Flask and 9 about React. Bearer has our additions for the input of Flask and Next.js.
+
+- **The options** are those of the sections above, with four jobs. The same folders were left out, and test files too: folders named `test`, `tests`, `__tests__`, `cypress`, `e2e` or `testing`, and the files `*.spec.*`, `*.test.*`,
+  `test_*.py`, `*_test.py` and `conftest.py`.
+- **Which rules are off:** [the list](balanced-rules-20261223.json). The full hashes, options and dates are in the `metadata.json` beside each [saved result](../../docs/samples/README.md#results-of-other-scanners).
+- **Nothing was lost:** no error record from Semgrep CE or OpenGrep, and no failed file from Bearer.
+- **Discarded:** a first Bearer run, because it got a wrong list of rules to skip. No result of it was used.
+- **Two rule names were added to the [matcher](match-scanner-results.py):** `template-unescaped-with-safe` is cross-site scripting, and `B608` is SQL injection. No earlier number changes.
+- **CodeQL on ThreatByte** ran on GitHub in our public copy, branch `codeql-comparison` ([run](https://github.com/zazzcode/ThreatByte/actions/runs/51642095830)), with the two setups of [CodeQL](#codeql). None of the 14 switched-off rules
+  reported anything there.
+
+**vuln-nextjs again, at `aeae20a`.** The same day all three ran on the current version of the lab, with the same rule files, options and versions. CodeQL ran there too, on GitHub in the lab's own repository, branch `codeql-comparison-main`
+([run](https://github.com/zazzcode/vuln-nextjs/actions/runs/51639768587)), with the two setups of [CodeQL](#codeql). For the tuned count the 14 rules of [the list](balanced-rules-20261223.json) are left out afterwards. The saved results
+hold them all. OpenGrep has four records there which say that its search between files stopped at a depth of three, one for each of four rules. Semgrep CE has none.
+
 ## Files and rules that were lost
 
 | Scanner | Lost |

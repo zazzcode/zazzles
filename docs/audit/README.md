@@ -19,12 +19,13 @@ Audit does not check these two groups of dependencies for known security problem
   and `package.json` scripts declare. It does not scan them. It adds operating system findings for
   an image only when you supply a Trivy report for it with [`--image-report`](image-os-evidence.md),
   and only for Debian and Alpine. It does not check a Dockerfile or Compose file for risky settings.
-  (Code Scan reads [a few Dockerfile settings](../scan/detection-capabilities/insecure-configuration.md).)
+  (Code Scan reads [a few Dockerfile settings](../scan/detection-capabilities/insecure-configuration.md),
+  but only when the scan includes PHP files. It does not check Compose settings.)
 
 So "No known advisories found" says nothing about the actions, or about an image for which you
 supplied no report. Until Audit supports these checks, use another tool, for example Dependabot for
 actions and Trivy for images.
-[Dependabot sends no alert](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts) ↗
+[Dependabot sends no alert ↗](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
 for an action that a workflow pins to a commit SHA.
 
 ## Explore sample reports

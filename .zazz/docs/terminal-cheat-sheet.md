@@ -2,7 +2,8 @@
 
 > **Do not change the format or layout of this file.** People copy commands from it. Every command has its own
 > `bash` block with a copy button, and a short line above says what it does. Never move commands into tables. The command
-> that updates `stage` stays first. If Worktrunk (`wt`) has a command for something, leave the `git worktree` one out. To add a command, add a block in the same style at the end of the matching section.
+> that updates `stage` stays first. If Worktrunk (`wt`) has a command for something, leave the
+> `git worktree` one out. To add a command, add a block in the same style at the end of the matching section.
 
 ## Update your local stage
 
@@ -41,11 +42,13 @@ Check your installed `wt <command> --help` before using version-dependent flags.
 
 ## Inspect and reuse first
 
-From the container:
+List the worktrees, from the container:
 
 ```bash
 wt -C .bare list
 ```
+
+Show the Worktrunk configuration:
 
 ```bash
 wt -C .bare config show

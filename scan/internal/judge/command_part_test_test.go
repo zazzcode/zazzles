@@ -363,6 +363,14 @@ def a():
 		{"a check around an inner function", "a.js", "if (!KNOWN.has(req.query.line)) return; run(() => { const line = req.query.line;" + jsEnd + " });", false},
 		{"a call when the value exists", "a.js", "const line = req.query.line; if (line) { must(line); }" + jsEnd, false},
 		{"a call beside the command", "a.js", "const line = req.query.line; if (line.startsWith('git ')) { must(line); exec(line); return; }", false},
+		{"a lookup that looks like a test", "a.js", "const line = req.query.line; if (!KNOWN.get(line)) return res.end();" + jsEnd, false},
+		{"a lookup compared with undefined", "a.js", "const line = req.query.line; if (KNOWN.get(line) === undefined) return res.end();" + jsEnd, false},
+		{"a function named like the value", "a.js", "const line = req.query.line; if (!isline(line)) return res.end();" + jsEnd, false},
+		{"compared with a text", "a.js", "const line = req.query.line; if (line !== 'git status') return res.end();" + jsEnd, false},
+		{"compared with another name", "a.js", "const line = req.query.line; if (line !== KNOWN) return res.end();" + jsEnd, false},
+		{"compared with null", "a.js", "const line = req.query.line; if (line === null || line === undefined) return res.end();" + jsEnd, true},
+		{"the method of the request", "a.js", "const line = req.query.line; if (req.method !== 'POST') return res.end();" + jsEnd, true},
+		{"an own function named trim", "a.js", "const line = trim(req.query.line);" + jsEnd + " function trim(x) { return x.replace(/[^a-z ]/g, ''); }", false},
 		{"a method of the query", "a.js", "must(req.query.toString()); const line = req.query.line;" + jsEnd, false},
 		{"a field of an object in the body", "a.js", "const line = req.body.job.line;" + jsEnd, true},
 		{"every value of the query", "a.js", "if (!plain(Object.values(req.query))) return res.end(); const line = req.query.line;" + jsEnd, false},
@@ -386,6 +394,10 @@ def a():
 		{"a form object", "a.py", "form = JobForm()\nif not form.validate_on_submit():\n    abort(400)\nc = request.form['c']" + pyEnd, false},
 		{"an object that reads the request", "a.py", "checker.validate()\nc = request.form['c']" + pyEnd, false},
 		{"one of several checks", "a.py", "CHECKS[0].validate()\nc = request.form['c']" + pyEnd, false},
+		{"a lookup that looks like a test", "a.py", "c = request.args['c']\nif not KNOWN.get(c):\n    abort(400)" + pyEnd, false},
+		{"a lookup compared with None", "a.py", "c = request.args['c']\nif KNOWN.get(c) is None:\n    abort(400)" + pyEnd, false},
+		{"switches of the reading", "a.py", "data = request.get_json(silent=True)\nc = data['c']" + pyEnd, true},
+		{"the method of the request", "a.py", "if request.method == 'GET':\n    return render('form')\nc = request.form['c']" + pyEnd, true},
 		{"a converter", "a.py", "c = request.args.get('c', type=job_name)" + pyEnd, false},
 		{"None in its own statement", "a.py", "c = request.args.get('c')\nif c is None:\n    abort(400)" + pyEnd, true},
 		{"an answer after a presence test", "a.py", "c = request.args.get('c')\nif not c:\n    return render('empty')" + pyEnd, true},
@@ -423,6 +435,8 @@ def a():
 		"c: str":                       true,
 		"c":                            true,
 		"c: str = 'df -h', n: int = 1": true,
+		"c: str | None = None":         true,
+		"c: Optional[str] = None":      true,
 		"c: int":                       false,
 		"c: Job":                       false,
 		"c: Literal['df -h', 'df -i']": false,
@@ -434,6 +448,17 @@ def a():
 		source := strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():", "@api.get('/a')\ndef a("+signature+"):", 1)
 		partTestTrace(t, "a.py", strings.Replace(source, "BODY", "if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), want)
 	}
+	for route, want := range map[string]bool{
+		"@api.get('/a', status_code=200)":                              true,
+		"@api.get('/a', dependencies=[Depends(known_job)])":            false,
+		"@api.get('/a', dependencies=CHECKS)":                          false,
+		"@api.get(PATH)":                                               false,
+		"api = FastAPI(title='jobs')\n@api.get('/a')":                  true,
+		"api = FastAPI(dependencies=[Depends(known)])\n@api.get('/a')": false,
+	} {
+		source := strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():", route+"\ndef a(c: str):", 1)
+		partTestTrace(t, "a.py", strings.Replace(source, "BODY", "if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), want)
+	}
 	for path, want := range map[string]bool{"/a/:line": true, "/a/:line(status|fetch)": false} {
 		source := strings.Replace(js, "BODY", "const line = req.params.line;"+jsEnd, 1)
 		partTestTrace(t, "a.js", strings.Replace(source, "'/a'", "'"+path+"'", 1), want)
@@ -442,7 +467,12 @@ def a():
 
 func partTestTrace(t *testing.T, file, source string, want bool) {
 	t.Helper()
-	r, err := pipeline.Analyze(writeFixture(t, map[string]string{file: source}), "")
+	partTestFiles(t, map[string]string{file: source}, want)
+}
+
+func partTestFiles(t *testing.T, files map[string]string, want bool) {
+	t.Helper()
+	r, err := pipeline.Analyze(writeFixture(t, files), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,6 +486,28 @@ func partTestTrace(t *testing.T, file, source string, want bool) {
 	}
 	if got != want {
 		t.Errorf("contract %v, want %v; first path %+v", got, want, uses[0].Command.Paths[0])
+	}
+}
+
+// The route, the handler and a middleware can stand in different files.
+func TestCommandPartTestFiles(t *testing.T) {
+	const run = "const { exec } = require('child_process');\nexports.run = (req, res) => { const line = req.query.line; if (!line.startsWith('git ')) return res.end(); exec(line); };\n"
+	const next = "import { exec } from 'child_process';\n"
+	for name, tt := range map[string]struct {
+		files map[string]string
+		want  bool
+	}{
+		"handler in its own file": {map[string]string{"app.js": "const app = require('express')();\nconst jobs = require('./jobs');\napp.get('/run', jobs.run);\n", "jobs.js": run}, true},
+		"middleware in its own file": {map[string]string{"app.js": "const app = require('express')();\nconst jobs = require('./jobs');\nconst { known } = require('./known');\napp.get('/run', known, jobs.run);\n", "jobs.js": run,
+			"known.js": "exports.known = (req, res, next) => { if (!KNOWN.has(req.query.line)) return res.end(); next(); };\n"}, false},
+		"function without a route": {map[string]string{"jobs.js": run}, false},
+		"path in a constant":       {map[string]string{"app.js": "const app = require('express')();\nconst jobs = require('./jobs');\napp.get(jobs.PATH, jobs.run);\n", "jobs.js": run}, false},
+		"Django": {map[string]string{"urls.py": "from django.urls import path\nfrom . import views\nurlpatterns = [path('run/', views.run)]\n",
+			"views.py": "import subprocess\ndef run(request):\n    c = request.GET.get('c', '')\n    if not c.startswith('df '):\n        return None\n    subprocess.run(c, shell=True)\n"}, true},
+		"route file":         {map[string]string{"package.json": `{"dependencies":{"next":"14.2.3"}}`, "app/api/run/route.ts": next + "export async function POST(request: Request) { const { line } = await request.json(); if (!line.startsWith('git ')) return new Response('no'); exec(line); return new Response('ok'); }\n"}, true},
+		"wrapped route file": {map[string]string{"package.json": `{"dependencies":{"next":"14.2.3"}}`, "app/api/run/route.ts": next + "export const POST = known(async (request: Request) => { const { line } = await request.json(); if (!line.startsWith('git ')) return new Response('no'); exec(line); return new Response('ok'); });\n"}, false},
+	} {
+		t.Run(name, func(t *testing.T) { partTestFiles(t, tt.files, tt.want) })
 	}
 }
 

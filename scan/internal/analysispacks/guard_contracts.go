@@ -3,6 +3,7 @@ package analysispacks
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -161,11 +162,13 @@ func guardsCommandPath(use analysis.CandidateUse, span analysis.Span) (onPath, p
 	if use.Command == nil {
 		return false, false
 	}
+	// The scanner says itself when it did not read what runs before a function.
+	unread := slices.ContainsFunc(use.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.FunctionOriginGap })
 	for _, p := range use.Command.Paths {
 		if p.Protection != "guarded" {
 			continue
 		}
-		on, only := false, p.OnlyChecked
+		on, only := false, p.OnlyChecked && !unread
 		for _, c := range p.Controls {
 			if c < 0 || c >= len(use.Context) {
 				continue

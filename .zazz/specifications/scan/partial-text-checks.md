@@ -66,12 +66,14 @@ fact that the scanner can read, so the scanner decides it now.
   - **Shell text.** A shell reads the value. Without a shell such a check can be all that is needed: a name without `/` stays in its folder, and a
     value without a leading `-` is no option.
   - **Only such checks.** Every control of the path is one.
-  - **Unchanged.** The value passes only names, fields with a literal key, `+`, templates, defaults (`||`, `??`, `or`), `trim`, `strip`, `String`,
-    `str`, and a local helper with one call. Any other call, lookup, position or conversion ends the walk.
-  - **Nothing else reads it.** Allowed are a test that it exists or has a type, code in a branch that such a test or the check itself turns away, and
-    one other field of the request. The request or the body read as a whole is not allowed.
-  - **Nothing at the entry can check it.** No declared type except a text, no call in the signature, no converter, no pattern in the route.
-  - **No other code of the record** names the field or uses the request for more than one other field, for example a middleware.
+  - **Unchanged.** The value passes only names, fields with a literal key, `+`, templates, defaults (`||`, `??`, `or`), the methods `trim` and
+    `strip`, the functions `String` and `str`, and a local helper with one call. Any other call, lookup, position or conversion ends the walk.
+  - **Nothing else reads it.** Allowed are a test that it exists or is a text, which holds no call and no lookup, code in a branch that such a test or
+    the check itself turns away, one other field of the request (`req.body.count`), and the method of the request. Any other use of the
+    request is not allowed, `req.user` included.
+  - **Nothing at the entry can check it.** The value has no declared type except a text, the signature has no call, the reading has no converter,
+    and the route is plain: a path without a pattern, literals, and middleware by name. The scanner must have read how the function is called.
+  - **No other code of the record** names the field or uses the request for more than one other field or its method, for example a middleware.
   - **Ambient requests.** In Flask any call can read the request without getting it. There every call before the command must be known.
 - **D-5** On such a path a search for a literal, `line.includes('git')`, is no allow-list, whether or not the new contract is given.
   `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one. A Python search in a text whose name contains `allow` or `valid`
@@ -83,11 +85,12 @@ fact that the scanner can read, so the scanner decides it now.
   - **The check:** a test beside anything else in one condition (`typeof line === 'string' && line.startsWith('git ')`), a piece cut out of the text
     (`slice`, `split(' ')[0]`, `[:4]`), a value that is changed first (`line.trim().startsWith(...)`), `indexOf`, a loop
     (`any(line.startswith(p) for p in ...)`), and a rejected quote.
-  - **The value:** one that is also logged, a name with two definitions, a default while destructuring (`{ line = '' }`), and a helper in another
-    file or with several calls.
-  - **The entry:** a path parameter in Flask and FastAPI, a FastAPI body class, a typed request object, a dependency in the signature, and any
-    unknown call in a Flask function, such as a logger.
-  - **The route:** a middleware that logs the address or asks the request a question (`req.isAuthenticated()`).
+  - **The value:** one that is also logged, a name with two definitions, a default while destructuring (`{ line = '' }`), a test for the key before
+    it is read (`'c' not in data`) together with another condition, and a helper in another file or with several calls.
+  - **The entry:** a path parameter in Flask and FastAPI, a FastAPI body class, a typed request object, a dependency, a handler whose work stands in
+    a callback, and any unknown call in a Flask function, such as `print` or a logger.
+  - **The route:** any use of another member of the request, in the handler or in a middleware that the record shows. The ordinary case is
+    `if (!req.user) return res.sendStatus(401)`. This is the largest loss, because many protected Express routes have it.
   - **The command:** a check before a program that starts without a shell, `line.startsWith('/opt/tools/')` before `execFile(line)`.
 
   A search for a named constant (`line.includes(WORD)`) still gets the contract of an allow-list. A better text for that contract would change the
@@ -97,10 +100,15 @@ fact that the scanner can read, so the scanner decides it now.
 
 ## 5. Risk
 
-The model can still name a bypass where the code is safe. That needs a protection that the scanner neither reads nor shows: a `before_request`
-function, `app.param`, a check outside the application, or a here-document whose end marker is rejected. A command **without** any check has the
-same risk today, and there one wrong answer is enough. Here it takes two in one reply, vulnerable and `bypass_identified`. A decorator or a wrapper
-that the scanner cannot read leaves an open gap, and the command stays in Review.
+The model can still name a bypass where the code is safe. That needs a protection that the scanner neither reads nor shows:
+
+- code that runs first but is not in the record: `before_request` in Flask; in Express `app.param`, `app.all('*', ...)` and a middleware on the mount
+  of a router (`app.use('/api', known, api)`); or a flag that such code sets (`if (!res.locals.known) return`);
+- a check outside the application;
+- a here-document whose end marker is rejected.
+
+A command **without** any check has the same risk today, and there one wrong answer is enough. Here it takes two in one reply, vulnerable and
+`bypass_identified`. A decorator, a wrapper or a middleware that the scanner cannot read leaves an open gap, and the command stays in Review.
 
 The four risky kinds of the earlier version cannot be confirmed any more, because their records have no contract: a helper that throws, a second check
 in its own statement or in an `else if`, a check that is the complete protection, and a tested text that is computed from the value.
@@ -114,7 +122,7 @@ The cost is recall. The rule keeps weak code in Review when anything about it is
 - [x] Safe programs, those of all reviews and of the first paid check among them, do not get the contract. Without another contract, no answer can
       confirm them (`TestCommandPartTestBesideProtection`). A real list beside the check keeps its own contract and the earlier rule.
 - [x] The walk tells the forms apart: values that arrive unchanged, and values that are changed or read by other code
-      (`TestCommandPartTestValueTrace`, `TestCommandPartTestInHelper`).
+      (`TestCommandPartTestValueTrace`, `TestCommandPartTestInHelper`, `TestCommandPartTestFiles`).
 - [x] A full check without a contract does not get one from a test of something else, from the same condition or from the body of the guard
       (`TestCommandPartTestOpensNoOtherControl`).
 - [x] Without a shell there is no contract, and no answer can confirm (`TestCommandPartTestWithoutShellText`).

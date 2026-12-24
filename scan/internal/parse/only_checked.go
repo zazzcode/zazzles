@@ -104,8 +104,10 @@ func (t *valueTrace) hold(name string, in valueScope, keys []string, origin bool
 
 var joiningOperators = regexp.MustCompile(`^(?:\+|\|\||\?\?|or)$`)
 
-// sameText are the calls that keep every character a shell reads.
-var sameText = regexp.MustCompile(`^(?:String|str|trim|strip)$`)
+// textCall and textMethod keep every character a shell reads. A project's own
+// function can have the name of the method.
+var textCall = regexp.MustCompile(`^(?:String|str)$`)
+var textMethod = regexp.MustCompile(`^(?:trim|strip)(?:\(\))?$`)
 
 // arrives reports an expression that hands the value on unchanged, alone or
 // joined with other text. keys are the fields still to be read from n; origin
@@ -139,9 +141,9 @@ func (t *valueTrace) arrives(n *sitter.Node, in valueScope, keys []string, origi
 	case "call_expression", "call":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
 		if fn != nil && args != nil && fn.Kind() == "identifier" {
-			return sameText.MatchString(t.text(fn)) && args.NamedChildCount() == 1 && t.arrives(args.NamedChild(0), in, keys, origin)
+			return textCall.MatchString(t.text(fn)) && args.NamedChildCount() == 1 && t.arrives(args.NamedChild(0), in, keys, origin)
 		}
-		if base, method := t.field(fn); args != nil && args.NamedChildCount() == 0 && sameText.MatchString(method) {
+		if base, method := t.field(fn); args != nil && args.NamedChildCount() == 0 && textMethod.MatchString(method) {
 			return t.arrives(base, in, keys, origin)
 		}
 	}
@@ -187,7 +189,12 @@ func (t *valueTrace) field(n *sitter.Node) (base *sitter.Node, key string) {
 		if base == nil || args == nil {
 			return nil, ""
 		}
-		if args.NamedChildCount() == 0 {
+		switches := true
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			value := args.NamedChild(i).ChildByFieldName("value")
+			switches = switches && args.NamedChild(i).Kind() == "keyword_argument" && (value.Kind() == "true" || value.Kind() == "false")
+		}
+		if switches {
 			return base, method + "()"
 		}
 		for i := uint(0); i < args.NamedChildCount(); i++ {
@@ -276,7 +283,7 @@ func (t *valueTrace) parameter(name string, in valueScope, keys []string) bool {
 	}
 	if int(p.StartByte()) == t.source.StartByte && int(p.EndByte()) == t.source.EndByte {
 		t.hold(name, in, keys, true)
-		return len(keys) == 0 && textParameter.MatchString(t.text(p))
+		return t.text(p) == name || len(keys) == 0 && textParameter.MatchString(t.text(p))
 	}
 	if in.node.StartByte() != t.scan.Scope.StartByte() || len(t.scan.sites) != 1 {
 		return false
@@ -308,8 +315,8 @@ func parameterName(p *sitter.Node) *sitter.Node {
 
 // textParameter is a parameter that is declared as a text or not at all,
 // plainParameter one whose declaration can check only itself.
-var textParameter = regexp.MustCompile(`^\w+(?:\s*:\s*(?:str|string))?(?:\s*=\s*(?:'[^']*'|"[^"]*"|None))?$`)
-var plainParameter = regexp.MustCompile(`^\w+(?:\s*:\s*(?:str|int|float|bool|string))?(?:\s*=\s*(?:'[^']*'|"[^"]*"|\d+|None|True|False))?$`)
+var textParameter = regexp.MustCompile(`^\w+(?:\s*:\s*(?:str(?:\s*\|\s*None)?|Optional\[str\]|string))?(?:\s*=\s*(?:'[^']*'|"[^"]*"|None))?$`)
+var plainParameter = regexp.MustCompile(`^\w+(?:\s*:\s*(?:int|float|bool))?(?:\s*=\s*(?:\d+|None|True|False))?$`)
 
 // entersPlainly reports that nothing outside the function's own statements can
 // check the value where it enters. A declared type, a default that is a call
@@ -327,7 +334,7 @@ func (t *valueTrace) entersPlainly() bool {
 			call = call || n.Kind() == "call" || n.Kind() == "call_expression"
 		})
 		declared := strings.HasPrefix(p.Kind(), "typed_") || p.Kind() == "default_parameter"
-		if call || declared && !plainParameter.MatchString(t.text(p)) {
+		if call || declared && !textParameter.MatchString(t.text(p)) && !plainParameter.MatchString(t.text(p)) {
 			return false
 		}
 	}
@@ -349,7 +356,7 @@ func (t *valueTrace) entersPlainly() bool {
 func (t *valueTrace) knownCall(call, function *sitter.Node) bool {
 	fn := call.ChildByFieldName("function")
 	if fn != nil && fn.Kind() == "identifier" {
-		return sameText.MatchString(t.text(fn))
+		return textCall.MatchString(t.text(fn))
 	}
 	base, key := t.field(call)
 	for base != nil && base.Kind() != "identifier" {
@@ -358,7 +365,7 @@ func (t *valueTrace) knownCall(call, function *sitter.Node) bool {
 			continue
 		}
 		// str(value).strip(): the inner call is judged on its own.
-		return sameText.MatchString(strings.TrimSuffix(key, "()"))
+		return textMethod.MatchString(key)
 	}
 	return base != nil && slices.ContainsFunc(t.scopes(function), func(h heldValue) bool { return h.name == t.text(base) })
 }
@@ -381,13 +388,9 @@ func (t *valueTrace) passed(in valueScope) []*sitter.Node {
 		return done
 	}
 	passed := slices.Clone(t.controls)
-	names := []string{}
-	for name := range t.names {
-		names = append(names, name)
-	}
 	for _, n := range t.function(in.node).ifs {
 		condition, then := n.ChildByFieldName("condition"), n.ChildByFieldName("consequence")
-		if condition == nil || then == nil || !nodeInAny(condition, t.controls) && !PresenceOnlyCondition(t.text(condition), names) {
+		if condition == nil || then == nil || !nodeInAny(condition, t.controls) && !t.existence(condition) {
 			continue
 		}
 		passed = append(passed, condition)
@@ -397,6 +400,55 @@ func (t *valueTrace) passed(in valueScope) []*sitter.Node {
 	}
 	t.turned[in] = passed
 	return passed
+}
+
+// existence reports a condition that asks only whether a value is there or is a
+// text, or which method a request has. Any call, lookup or other comparison can
+// be the protection.
+func (t *valueTrace) existence(n *sitter.Node) bool {
+	kind := n.Kind()
+	switch kind {
+	case "parenthesized_expression", "not_operator", "unary_expression", "boolean_operator", "binary_expression", "comparison_operator":
+	default:
+		return t.traced(n)
+	}
+	each := func(test func(*sitter.Node) bool) (all, any bool) {
+		all = n.NamedChildCount() > 0
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			ok := test(n.NamedChild(i))
+			all, any = all && ok, any || ok
+		}
+		return all, any
+	}
+	operator := n.ChildByFieldName("operator")
+	if kind == "comparison_operator" || kind == "binary_expression" && !strings.Contains("&&||", t.text(operator)) {
+		all, _ := each(func(c *sitter.Node) bool {
+			return t.traced(c) || nothing(c) || c.Kind() == "string" || c.Kind() == "unary_expression" && t.existence(c)
+		})
+		_, plain := each(func(c *sitter.Node) bool {
+			_, key := t.field(c)
+			return nothing(c) || key == "method" || c.Kind() == "unary_expression"
+		})
+		return all && plain
+	}
+	all, _ := each(t.existence)
+	return all
+}
+
+func nothing(n *sitter.Node) bool {
+	return n.Kind() == "none" || n.Kind() == "null" || n.Kind() == "undefined"
+}
+
+// traced reports a name of the trace, itself or with literal keys.
+func (t *valueTrace) traced(n *sitter.Node) bool {
+	for n != nil && n.Kind() != "identifier" {
+		base, key := t.field(n)
+		if strings.HasSuffix(key, "()") {
+			return false
+		}
+		n = base
+	}
+	return n != nil && (t.names[t.text(n)] || t.origin != nil && t.text(n) == t.origin.name)
 }
 
 func nodeInAny(n *sitter.Node, list []*sitter.Node) bool {
@@ -440,8 +492,13 @@ func (t *valueTrace) otherField(n *sitter.Node, h heldValue, parent map[uintptr]
 		}
 		depth, last, n = depth+1, key, access
 	}
-	return (depth > 1 || depth == 1 && !h.origin) && !slices.Contains(h.keys, last) && !strings.HasSuffix(last, "()")
+	return (depth > 1 || depth == 1 && (!h.origin || last == "method")) && !slices.Contains(h.keys, last) && !strings.HasSuffix(last, "()")
 }
+
+// plainCall is a route or an application that is created with literals, and with
+// middleware by name. A call, a dependency or a path in a constant can check.
+var plainCall = regexp.MustCompile(`^[\w.$]+\((?:\s*(?:'',?|[\w.$]+,?|\w+\s*=\s*(?:''|\d+|True|False|\[(?:'',?\s*)*\]),?))*\s*\);?$`)
+var literalText = regexp.MustCompile("'[^']*'|\"[^\"]*\"|`[^`$]*`")
 
 // plainPath is a segment of a route path without a pattern of its own.
 var plainPath = regexp.MustCompile("/:?[\\w.-]*(['\"`/])")
@@ -463,6 +520,13 @@ func (t *valueTrace) readElsewhere(context []analysis.Evidence) bool {
 	word := regexp.MustCompile(`\b(?:` + strings.Join(fields, "|") + `)\b`)
 	for _, e := range context {
 		text, separate := t.outside(e)
+		if e.Kind == "receiver_binding" || strings.HasSuffix(e.Kind, "registration") && e.Kind != "middleware_registration" {
+			call := literalText.ReplaceAllString(text, "''")
+			// A route that is a file, not a call, has nothing outside the handler.
+			if strings.Contains(call, "(") && (!plainCall.MatchString(call) || e.Kind != "receiver_binding" && !strings.Contains(call, "(''")) {
+				return true
+			}
+		}
 		text = plainPath.ReplaceAllString(plainPath.ReplaceAllString(text, "$1"), "$1")
 		if word.MatchString(text) {
 			return true
@@ -480,7 +544,7 @@ func (t *valueTrace) readElsewhere(context []analysis.Evidence) bool {
 	return false
 }
 
-var twoFields = regexp.MustCompile(`^(?:\??\.\w+|\[['"][\w-]+['"]\]){2}`)
+var twoFields = regexp.MustCompile(`^(?:\.method\b|(?:\??\.\w+|\[['"][\w-]+['"]\]){2})`)
 
 // outside returns the part of recorded code that stands outside the functions
 // of the trace, and whether that is all of it.

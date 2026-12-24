@@ -227,6 +227,9 @@ func stepText(step facts.RecommendationStep) string {
 				text += ", still affected"
 			}
 		}
+		if len(step.UndatedDependencies) > 0 {
+			text += "; publish time unknown: " + strings.Join(step.UndatedDependencies, ", ")
+		}
 		return text + ")"
 	case "manifest-edit":
 		return "edit the declaration so " + at + " admits " + step.Target + " (" + blockers + ")"

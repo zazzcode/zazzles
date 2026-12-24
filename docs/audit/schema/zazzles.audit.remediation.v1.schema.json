@@ -1904,6 +1904,13 @@
             "unknown"
           ]
         },
+        "undated_dependencies": {
+          "description": "New packages a refresh step installs, as \"name version\", or \"name\" when the releases could not be read, whose publish time is unknown.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "current": {
           "description": "The installed release the step changes; for a parent-upgrade, the parent's release once the plan is applied.",
           "type": "string"

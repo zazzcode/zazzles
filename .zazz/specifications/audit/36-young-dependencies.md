@@ -15,10 +15,11 @@ younger than the limit was still recommended. With the same limit, the package m
   in a projected tree every new package below them. An affected child that the new range excludes counts as
   new. When a projection finds one after the search chose the release, the next release of that line is
   projected and the search starts again without it, in at most 8 rounds for one controller.
-- **Not held.** A locked copy that fits is kept and has no age. npm and pnpm leave out an optional
+- **Not held.** A locked copy that fits is kept and has no age. A root override's range decides what fits; one
+  that Audit could not verify holds nothing. npm and pnpm leave out an optional
   dependency they cannot install, so an optional one holds nothing. Yarn's behaviour was not checked. A
   bundled package comes with its release. A peer is not installed by its dependent.
-- **Unknown publish time.** Also when the package's releases could not be read. Not treated as too young. The plan action names the package in
+- **Unknown publish time.** Also when the package's releases could not be read, or its range is a tag. Not treated as too young. The plan action or refresh step names the package in
   `undated_dependencies`; the report, `digest.md` and the dependency record (`dependency_undated`) say it.
 
 The check can read the releases of a package the run did not read before. It takes only their age from there:
@@ -45,8 +46,8 @@ or in that order.
 | AC | Case | Proof |
 |---|---|---|
 | 1 | Every fitting version too young, directly, below a new package and for an affected child; an older version fits; an older target is taken, also in a long line | `TestDependencyTooNew`, `TestDependencyTooNewAffectedChild`, `TestDependencyTooNewLongLine`, `TestDependencyTooNewPrerelease` |
-| 2 | An unknown publish time holds nothing and is named | `TestDependencyTooNew`, `TestDependencyAgeUnread`, `TestDigestUndatedDependencies` |
-| 3 | An optional or bundled dependency holds nothing, and hides no required one; a locked copy that fits is kept, whatever the order | `TestDependencyTooNewLockedCopy`, `TestDependencyTooNewOptional`, `TestDependencyTooNewBesideOptional`, `TestDependencyTooNewBundled` |
+| 2 | An unknown publish time holds nothing and is named | `TestDependencyTooNew`, `TestDependencyAgeUnread`, `TestDependencyAgeRefreshStep`, `TestDigestUndatedDependencies` |
+| 3 | An optional or bundled dependency holds nothing, and hides no required one; a locked copy that fits is kept, whatever the order | `TestDependencyTooNewLockedCopy`, `TestDependencyTooNewOverride`, `TestDependencyTooNewOptional`, `TestDependencyTooNewBesideOptional`, `TestDependencyTooNewBundled` |
 | 4 | The next step is blocked and names the package and time | `TestDependencyTooNewStep`, `TestDependencyTooNewRefreshStep`, `TestStepTextDependencyTooNew` |
 | 5 | An update inside the ranges, also the release it resolves to, and a joint set follow the same rule, also in the combined plan | `TestDependencyTooNewRetarget`, `TestDependencyTooNewChild`, `TestDependencyTooNewResolvesTo`, `TestDependencyTooNewJoint` |
 | 6 | Results without a too young or undated new package do not change | `TestDependencyAgeChangesNoOtherResult`; the existing tests and goldens, unchanged |

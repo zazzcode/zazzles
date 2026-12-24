@@ -147,13 +147,14 @@ func (r *projector) resolve(item projectionItem) (string, string) {
 		}
 		return "", ""
 	}
-	return r.resolveFresh(name, selector, item.optional)
+	return r.resolveFresh(item, name, selector)
 }
 
 // resolveFresh resolves a dependency no locked copy serves to the release the package manager
 // would install, and adds that release's dependencies to the work list.
-func (r *projector) resolveFresh(name, selector string, optional bool) (string, string) {
-	s, p := r.s, r.p
+func (r *projector) resolveFresh(item projectionItem, name, selector string) (string, string) {
+	s, p, optional := r.s, r.p, item.optional
+	declared := Edge{Name: item.dep.name, Kind: "prod", Range: item.dep.selector}
 	node, reason := s.projectionNode(name)
 	if reason != "" {
 		return reason, name
@@ -177,7 +178,7 @@ func (r *projector) resolveFresh(name, selector string, optional bool) (string, 
 	}
 	picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
 	if reason == projectionIncomplete && s.policy.NPM {
-		if held, young, _ := s.fittingAge(node, snapshot, selector); young && optional {
+		if held, young, _ := s.freshAge(declared); young && optional {
 			return "", "" // The package manager leaves it out.
 		} else if young {
 			s.holdYoung(s.root.To, p.Target, held)
@@ -208,10 +209,8 @@ func (r *projector) resolveFresh(name, selector string, optional bool) (string, 
 		return projectionLimit, name
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
-	if s.policy.NPM {
-		if eligibility, _ := s.releaseAge(node, picked, rel); eligibility == unknown && !s.lockedAt(name, picked) {
-			p.Undated = append(p.Undated, name+" "+picked)
-		}
+	if _, _, undated := s.freshAge(declared); undated != "" {
+		p.Undated = append(p.Undated, undated)
 	}
 	deps, known := releaseDependencies(rel)
 	if !known {

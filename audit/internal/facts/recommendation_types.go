@@ -74,6 +74,8 @@ type RecommendationStep struct {
 	// against every captured advisory for the package.
 	ResolvesTo     string `json:"resolves_to,omitempty"`
 	ResolvesStatus string `json:"resolves_status,omitempty"`
+	// UndatedDependencies is set on a refresh step as on a RecommendationAction.
+	UndatedDependencies []string `json:"undated_dependencies,omitempty"`
 	// Current is the installed release the step changes; for a parent-upgrade, the parent's
 	// release once the plan is applied. ChangeSize compares it with Target, and
 	// RefactorRequired is set when the change crosses a major (or a 0.x minor).

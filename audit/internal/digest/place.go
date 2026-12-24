@@ -487,6 +487,7 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	if a.Current != "" {
 		r.from[a.Current] = true
 	}
+	r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 	target := a.Target
 	if a.ResolvesTo != "" && (a.Action == "range-refresh" || a.Action == "child-refresh") {
 		target = b.higherOf(target, a.ResolvesTo)

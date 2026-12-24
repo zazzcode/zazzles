@@ -54,40 +54,34 @@ func (s *candidateSearch) ageSnapshot(node Node) ReleaseSnapshot {
 // fittingAge judges the releases of a package that a selector admits. young is set when there are
 // some and the package's release-age policy holds each of them; held is then the one that is old
 // enough first. undated names the highest one that is not too young when its publish time is
-// unknown. A prerelease counts only as a release the package manager could still take.
+// unknown, or the package when the selector cannot be read.
 func (s *coordinatedSearch) fittingAge(node Node, snapshot ReleaseSnapshot, selector string) (held youngDependency, young bool, undated string) {
 	var earliest time.Time
-	other := false
 	for _, version := range slices.Backward(s.versions(snapshot)) {
 		match, known := s.match(version, selector)
 		if !known {
-			return youngDependency{}, false, ""
+			return youngDependency{}, false, node.Name
 		}
 		if !match {
 			continue
 		}
-		release := snapshot.Releases[version]
-		eligibility := "eligible"
-		if !s.lockedAt(node.Name, version) {
-			eligibility, _ = s.releaseAge(node, version, release)
+		if s.lockedAt(node.Name, version) {
+			return youngDependency{}, false, ""
 		}
-		stable := s.policy.Stable(version)
-		switch {
-		case eligibility != "ineligible" && stable:
-			if eligibility == unknown {
-				undated = node.Name + " " + version
-			}
-			return youngDependency{}, false, undated
-		case eligibility != "ineligible":
-			other = true
-		case stable:
+		release := snapshot.Releases[version]
+		switch eligibility, _ := s.releaseAge(node, version, release); eligibility {
+		case "ineligible":
 			published, _ := time.Parse(time.RFC3339Nano, release.Published)
 			if held.name == "" || !published.After(earliest) {
 				held, earliest = youngDependency{node.Name, version, release.Published}, published
 			}
+		case unknown:
+			return youngDependency{}, false, node.Name + " " + version
+		default:
+			return youngDependency{}, false, ""
 		}
 	}
-	return held, held.name != "" && !other, ""
+	return held, held.name != "", ""
 }
 
 // freshAge judges the age of one dependency of a release the plan installs.
@@ -96,7 +90,9 @@ func (s *coordinatedSearch) freshAge(edge Edge) (held youngDependency, young boo
 		return held, false, ""
 	}
 	name, selector := s.constraint(edge.Name, edge.Range)
-	if name == "" || opaqueSelector(selector) {
+	// Rule: a root override replaces the range, so it decides which release is installed.
+	selector, verified := s.overridden(edge.Name, name, selector)
+	if !verified || name == "" || opaqueSelector(selector) {
 		return held, false, ""
 	}
 	if _, kept, known := s.lockedResolution(name, []string{selector}); kept || !known {
@@ -124,8 +120,8 @@ func (s *coordinatedSearch) freshAge(edge Edge) (held youngDependency, young boo
 // and reports true when one of them is too young, and otherwise lists those of unknown age.
 func (s *coordinatedSearch) dependencyAge(location, version string, release Release) (bool, []string) {
 	deps, known := releaseDependencies(release)
-	if !known {
-		return false, nil
+	if !known || s.graph.nodes[location].Version == version {
+		return false, nil // The installed release has no age.
 	}
 	var undated []string
 	for _, dep := range deps {

@@ -252,3 +252,85 @@ func TestExplainDependencyTooNew(t *testing.T) {
 		t.Fatalf("explained %+v, trial %+v", explained, trial)
 	}
 }
+
+// When the combined plan moves a refresh to another release, a too young new package holds that
+// release too, and the names of unknown age are those of the release it moves to.
+func TestDependencyTooNewRetarget(t *testing.T) {
+	const locked = "1.0.0 || 1.1.0 || 1.2.0"
+	policy := projectionPolicy()
+	match := policy.Match
+	policy.Match = func(version, selector string) (bool, bool) {
+		if selector == locked {
+			return version == "1.0.0" || version == "1.1.0" || version == "1.2.0", true
+		}
+		return match(version, selector)
+	}
+	for name, c := range map[string]struct {
+		admits, beta, published, target string
+		undated                         []string
+	}{
+		"old enough":           {locked, ">=1.2.0", oldDay, "1.3.0", nil},
+		"too young":            {locked, ">=1.2.0", youngDay, "1.2.0", nil},
+		"unknown":              {"^1.0.0", ">=1.2.0", "", "1.3.0", []string{"deep 1.0.0"}},
+		"unknown, left behind": {"^1.0.0", "1.2.0", "", "1.2.0", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := residualFixture{alpha: map[string]string{"chip": ">=1.1.0", "echo": "^1.0.0", "extra": "1.0.0"}, kilo: true, echo: "1.0.0",
+				beta:  map[string]map[string]string{"1.2.0": {"chip": ">=1.1.0", "dent": ">=1.1.0", "echo": c.beta}},
+				echoR: map[string]map[string]string{"1.1.0": {}, "1.2.0": {}, "1.3.0": {"deep": "1.0.0"}}}
+			graph, project, evidence := f.build()
+			for i, edge := range graph.Edges {
+				if edge.From == "beta" && edge.To == "echo" {
+					graph.Edges[i].Range = c.admits
+				}
+			}
+			for _, name := range []string{"extra", "deep"} {
+				evidence.packages[name] = available(map[string]Release{"1.0.0": release(nil)})
+			}
+			source := newProjectionEvidence(evidence.packages)
+			withAges(graph, source, map[string]string{"deep 1.0.0": c.published})
+			_, _, plan := planOf(t, graph, project, source, policy)
+			found := false
+			for _, action := range plan.Actions {
+				if action.Package == "echo" {
+					found = true
+					if action.Target != c.target || !slices.Equal(action.UndatedDependencies, c.undated) {
+						t.Fatalf("echo %+v", action)
+					}
+				} else if len(action.UndatedDependencies) != 0 {
+					t.Fatalf("%s names what it does not install: %+v", action.Package, action)
+				}
+			}
+			if !found {
+				t.Fatalf("no action for echo: %+v", plan.Actions)
+			}
+		})
+	}
+}
+
+// A step that refreshes the lockfile is blocked by a too young new package of its release, or
+// names another release that clears the copy.
+func TestDependencyTooNewRefreshStep(t *testing.T) {
+	for _, second := range []bool{false, true} {
+		graph, project, evidence := loadProjection(t, "drops-child")
+		project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
+			Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<1.1.0"}}})
+		delete(evidence.packages["runner"].Releases, "2.0.0")
+		setRelease(evidence, "oldhttp", "1.0.1", deps("tinyutil", "^2.0.0"))
+		action, target := "upgrade-blocked", "1.0.1"
+		if second {
+			release := deps("helper", "^1.0.0")
+			release.Bundled = []string{"helper"}
+			setRelease(evidence, "oldhttp", "1.0.2", release)
+			setRelease(evidence, "oldhttp", "1.0.3", deps("tinyutil", "^2.0.0"))
+			action, target = "refresh", "1.0.2"
+		}
+		withAges(graph, evidence, map[string]string{"tinyutil 2.0.0": youngDay, "tinyutil 2.1.0": youngDay})
+		rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
+		entry, _ := copyEntry(rec.Remaining, "node_modules/oldhttp")
+		if len(entry.NextSteps) != 1 || entry.NextSteps[0].Action != action || entry.NextSteps[0].Target != target ||
+			second && entry.NextSteps[0].ResolvesTo != target {
+			t.Fatalf("second %v: %+v", second, entry)
+		}
+	}
+}

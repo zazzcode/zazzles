@@ -90,7 +90,8 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		// The held release is now ineligible, like one that is itself too young.
 		return s.planFor(changed)
 	}
-	result.Actions[0].UndatedDependencies = undated
+	slices.Sort(undated)
+	result.Actions[0].UndatedDependencies = slices.Compact(undated)
 	for _, location := range slices.Sorted(maps.Keys(changed)) {
 		if location == s.root.To {
 			continue

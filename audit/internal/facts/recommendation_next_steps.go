@@ -176,6 +176,16 @@ func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, cl
 		}
 	}
 	if len(manifest) == 0 && len(parents) == 0 {
+		release := s.snapshot(node).Releases[target]
+		if young, _ := s.dependencyAge(node.Location, target, release); young {
+			// The target needs a too young package: name the next best release, or what blocks this one.
+			rest := slices.DeleteFunc(slices.Clone(clearing), func(version string) bool { return version == target })
+			if len(rest) > 0 {
+				return s.clearingSteps(node, copy, rest, local)
+			}
+			return []RecommendationStep{{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: target,
+				Reason: s.blockedReason(node, target, release, dependencyTooNew)}}
+		}
 		// Rule: a refresh names the release the manager picks (highest stable release every selector admits) and its status.
 		step := RecommendationStep{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}
 		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, selectors)

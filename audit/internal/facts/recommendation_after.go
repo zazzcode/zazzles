@@ -185,13 +185,10 @@ func (s *coordinatedSearch) annotateChanges(r *Recommendation) {
 	// The plan keeps only actions with a target, so the controller's action also lists every
 	// unmet peer its plan brings in.
 	if len(r.Actions) > 0 {
-		var peers, undated []string
+		var peers []string
 		for _, action := range r.Actions {
 			peers = append(peers, action.UnmetPeers...)
-			undated = append(undated, action.UndatedDependencies...)
 		}
-		slices.Sort(undated)
-		r.Actions[0].UndatedDependencies = slices.Compact(undated)
 		slices.Sort(peers)
 		r.Actions[0].UnmetPeers = slices.Compact(peers)
 	}

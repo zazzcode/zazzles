@@ -36,7 +36,9 @@ or in that order.
 - An update inside the ranges shows the highest release that is not held. The package manager picks for itself,
   and can stop with an error at a held one.
 - npm reuses a locked copy only from where it can reach it. Audit counts any locked copy that fits.
-- A next step for a copy outside the plan is held only when the search already found its release held.
+- A next step that edits a declaration, upgrades a parent or sets an override is held only when the search
+  already found its release held. A step that refreshes the lockfile is checked itself.
+- The extra reads count toward the run's 2,000 lookups. A run close to that limit can reach it earlier.
 
 ## Acceptance
 
@@ -45,6 +47,6 @@ or in that order.
 | 1 | Every fitting version too young, directly, below a new package and for an affected child; an older version fits; an older target is taken, also in a long line | `TestDependencyTooNew`, `TestDependencyTooNewAffectedChild`, `TestDependencyTooNewLongLine`, `TestDependencyTooNewPrerelease` |
 | 2 | An unknown publish time holds nothing and is named | `TestDependencyTooNew`, `TestDependencyAgeUnread`, `TestDigestUndatedDependencies` |
 | 3 | An optional or bundled dependency holds nothing, and hides no required one; a locked copy that fits is kept, whatever the order | `TestDependencyTooNewLockedCopy`, `TestDependencyTooNewOptional`, `TestDependencyTooNewBesideOptional`, `TestDependencyTooNewBundled` |
-| 4 | The next step is blocked and names the package and time | `TestDependencyTooNewStep`, `TestStepTextDependencyTooNew` |
-| 5 | An update inside the ranges, also the release it resolves to, and a joint set follow the same rule | `TestDependencyTooNewChild`, `TestDependencyTooNewResolvesTo`, `TestDependencyTooNewJoint` |
+| 4 | The next step is blocked and names the package and time | `TestDependencyTooNewStep`, `TestDependencyTooNewRefreshStep`, `TestStepTextDependencyTooNew` |
+| 5 | An update inside the ranges, also the release it resolves to, and a joint set follow the same rule, also in the combined plan | `TestDependencyTooNewRetarget`, `TestDependencyTooNewChild`, `TestDependencyTooNewResolvesTo`, `TestDependencyTooNewJoint` |
 | 6 | Results without a too young or undated new package do not change | `TestDependencyAgeChangesNoOtherResult`; the existing tests and goldens, unchanged |

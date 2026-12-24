@@ -202,6 +202,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 110 | [Replace a package that has no safe version](agent/replace-library.md) | Own code for the used part first, then another package, otherwise not fixed | 2026-12-23 | In progress |
 | 111 | [Organize the installed skill and standards](agent/skill-index.md) | One index of all cards, step 0 first, a stronger model when stuck, shorter standards, new preferences | 2026-12-23 | In progress |
 | 113 | [Starter files on an update of the installation](agent/starter-file-updates.md) | The installer renews a starter file that nobody changed and names each file it keeps; the install guide keeps private files out of container images; the message of a full review log says what an unattended agent does | 2026-12-23 | In review |
+| 122 | [Check the whole run before the final message](agent/closing-check.md) | A list of five points in the installed skill, kept with its proofs in the work record, so that reviews, the final audit and the final state are not lost in a long run | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

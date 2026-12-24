@@ -149,3 +149,22 @@ cannot be switched off. If your pull requests are public, your preferences can l
 weaknesses in your own code to their number and kind.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#start-with-the-overview)
+
+## Check the whole run before the last message
+
+**What the agent does.** Before its final message, it checks five things. Each pull request has a passed
+review of its latest version, or says "Not reviewed by another agent". Each review is saved word for word.
+A final audit of the last version is saved. No published branch was replaced. The last pull request shows
+the final state of the whole run. It does what is missing without asking.
+
+**Why.** A run can be long and can continue in a new session. A step near the end is then easily lost.
+
+**Example.** The agent changes a draft after its review. The check finds that the latest version has no
+review, and the agent asks for one.
+
+**In the pull request.** If the agent cannot do one of the five things, the draft says so. The list and the
+proof for each point, such as the reviewed commit, are in the agent's private records of the run.
+
+**Can you change it?** You can ask for more checks in your project's instructions.
+
+[Instructions for the agent](../../../agent/assets/remediate/SKILL.md#before-your-final-message)

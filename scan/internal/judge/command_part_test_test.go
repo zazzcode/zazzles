@@ -79,19 +79,14 @@ func TestCommandPartTestNeedsNamedBypass(t *testing.T) {
 		{"js", "deny-list", `if (task.includes(';')) { return res.sendStatus(400); } exec(task);`},
 		{"js", "must not begin", `if (task.startsWith('-')) { return res.sendStatus(400); } exec(task);`},
 		{"js", "else branch", `if (task.startsWith('-')) { res.sendStatus(400); } else { exec(task); }`},
-		{"js", "first word", `if (task.split(' ')[0] === 'git') { exec(task); }`},
-		{"js", "first characters", `if (task.slice(0, 4) === 'git ') { exec(task); }`},
-		{"js", "beside a type test", `if (typeof task === 'string' && task.startsWith('git ')) { exec(task); }`},
-		{"js", "trimmed", `if (task.trim().startsWith('git ')) { exec(task); }`},
-		{"ts", "begins, with a cast", `if ((task as string).startsWith('git ')) { exec(task); }`},
+		{"js", "two characters", `if (task.includes(';') || task.includes('|')) { return res.sendStatus(400); } exec(task);`},
+		{"ts", "begins", `if (task.startsWith('git ')) { exec(task); }`},
 		{"py", "begins", "if task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "begins, rejecting", "if not task.startswith('git '):\n    abort(400)\nsubprocess.run(task, shell=True)"},
 		{"py", "ends", "if task.endswith('.log'):\n    subprocess.run(task, shell=True)"},
 		{"py", "contains", "if 'git' in task:\n    subprocess.run(task, shell=True)"},
 		{"py", "deny-list", "if ';' in task:\n    abort(400)\nsubprocess.run(task, shell=True)"},
 		{"py", "begins or ends", "if task.startswith('git ') or task.endswith('.log'):\n    subprocess.run(task, shell=True)"},
-		{"py", "first word", "if task.split()[0] == 'git':\n    subprocess.run(task, shell=True)"},
-		{"py", "first characters", "if task[:4] == 'git ':\n    subprocess.run(task, shell=True)"},
 	} {
 		t.Run(tt.language+" "+tt.name, func(t *testing.T) {
 			use := partTestUse(t, tt.language, tt.body)
@@ -177,13 +172,22 @@ func TestCommandPartTestWithoutShell(t *testing.T) {
 	}
 }
 
-// A check of something other than the value describes no guard of the value, so
-// it does not open the way to Confirmed for a control without a contract.
-func TestCommandPartTestOfSomethingElse(t *testing.T) {
+// The contract does not open the way to Confirmed for a control that has none:
+// not by a check of something else, not in the same condition and not by code
+// in the body of the guard.
+func TestCommandPartTestOpensNoOtherControl(t *testing.T) {
+	const known = "const known = new Set(TASKS); "
 	for _, tt := range []struct{ language, body string }{
-		{"js", `const known = new Set(TASKS); if (!req.path.startsWith('/jobs')) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
-		{"js", `const known = new Set(TASKS); if (!('task' in req.query)) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
+		{"js", known + `if (!req.path.startsWith('/jobs')) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
+		{"js", known + `if (!('task' in req.query)) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
+		{"js", known + `if (req.path.startsWith('/jobs') && known.has(task)) { exec(task); }`},
+		{"js", known + `if (task.startsWith('git ') && known.has(task)) { exec(task); }`},
+		{"js", known + `if (!known.has(task)) { console.log('no ' + task.slice(0, 20), task.startsWith('git ')); return res.end(); } exec(task);`},
+		{"ts", known + "if (!known.has(task)) { throw new Error(`no ${task.slice(0, 20)}`); } exec(task);"},
 		{"py", "if not request.path.startswith('/jobs'):\n    return 'no'\nif task not in TASKS:\n    return 'no'\nsubprocess.run(task, shell=True)"},
+		{"py", "if task.startswith('git ') and task in TASKS:\n    subprocess.run(task, shell=True)"},
+		{"py", "if task not in TASKS:\n    print('no ' + task[:20], 'git' in task)\n    abort(400)\nsubprocess.run(task, shell=True)"},
+		{"py", "if task in TASKS[:2]:\n    subprocess.run(task, shell=True)"},
 	} {
 		use := partTestUse(t, tt.language, tt.body)
 		if c := analysispacks.GuardContracts(use); len(c) != 0 {

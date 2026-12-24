@@ -21,18 +21,26 @@ type GuardContract struct {
 	Reference string `json:"reference,omitempty"`
 }
 
-// partOfTextGuard names the contract of a check that reads only a part.
+// partOfTextGuard names the contract of a condition that only reads parts of
+// a text.
 const partOfTextGuard = "part_of_text"
 
-// literalSearch is a search for one complete literal: x.includes('git'). On a
-// text it reads a part, and on a list it asks for one fixed member, so it is
-// never an allow-list of the value.
-var literalSearch = regexp.MustCompile(`\.(?:includes|indexOf|lastIndexOf|find|rfind|index)\s*\(\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + "`[^`$]*`" + `)\s*[,)]`)
-
-// partOfText are the checks that read only a part of a text: its beginning, its
-// end, whether something occurs in it, or a piece cut out of it.
-var partOfText = regexp.MustCompile(`(?i:\.(?:startsWith|endsWith)\s*\()|\b(?:str_starts_with|str_ends_with|str_contains|strpos|stripos|strrpos|strncmp|strncasecmp|substr)\s*\(` +
-	`|\.(?:slice|substring|charAt)\s*\(|\.split\s*\([^)]*\)\s*\[|\bexplode\s*\([^)]*\)\s*\[|\[\s*-?\d*\s*:\s*-?\d*\s*\]|['"]\s+(?:not\s+)?in\s+[A-Za-z_]|` + literalSearch.String())
+// partOfText matches a guard whose whole condition consists of checks of a
+// text's beginning, its end or a contained literal, joined by and/or. It is
+// anchored on purpose: a condition with anything else in it, or a check in the
+// body of the guard, gets no contract here, so its adequacy stays unknown.
+var partOfText = func() *regexp.Regexp {
+	const (
+		literal  = `(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + "`[^`$\\\\]*`" + `)`
+		value    = `[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[\s*` + literal + `\s*\])*`
+		literals = `(?:` + literal + `|\(\s*` + literal + `(?:\s*,\s*` + literal + `)*\s*,?\s*\))`
+		check    = `(?:` + value + `\??\.(?:startsWith|endsWith|startswith|endswith|includes)\s*\(\s*` + literals + `\s*\)|` + literal + `\s+(?:not\s+)?in\s+` + value + `)`
+		part     = `(?:!|not\b|\(|\s)*` + check + `(?:\s*\))*`
+		// The guard is the condition alone, or a statement that starts with it.
+		end = `\s*(?:$|:\s|\)\s*(?:\{|return\b|throw\b))`
+	)
+	return regexp.MustCompile(`^\s*(?:if\b)?` + part + `(?:\s*(?:&&|\|\||\band\b|\bor\b)` + part + `)*` + end)
+}()
 
 // guardSemantics are the recognised guards and what each accepts. Semantics
 // follow the language references (PHP manual is_numeric/ctype_digit/in_array/
@@ -55,7 +63,7 @@ var guardSemantics = []struct {
 	{"allow_list", regexp.MustCompile(`\bin_array\s*\(|\.includes\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
 		"Allow-list membership accepts only values equal to a listed member. PHP in_array without strict=true compares loosely (since PHP 8.0 a numeric string compares numerically, so '1.0' equals 1); Python 'in' on a literal tuple/list/set and JavaScript Array.prototype.includes compare exactly (includes uses SameValueZero). The accepted set is the listed literals under that comparison."},
 	{partOfTextGuard, partOfText,
-		"This check looks at a part of something: the beginning of a text (startsWith, startswith, str_starts_with), its end (endsWith, endswith, str_ends_with), whether something occurs in it (includes, indexOf, find, Python 'x' in text, str_contains, strpos), or a piece cut out of it (slice, substring, substr, [:n], split(...)[0]). When that text is the value itself, the check says nothing about its other characters, including shell syntax, unless the compared part is computed from the whole value: a check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. When it is something else, such as a list (TASKS[:2]), a mapping ('x' in request.args) or another text (signature.slice(7)), read what the value itself is compared with: a value that must equal a member of a piece of a list is checked as a whole. An allow_list contract on the same guard is about a whole value compared with the members of a list, not about a piece of the value or a list that is only looped over. Every other guard on the path still applies."},
+		"This check reads only a part of a text: its beginning (startsWith, startswith), its end (endsWith, endswith) or whether it contains something (includes, Python 'x' in text). It says nothing about the other characters of that text, including shell syntax. A check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. On a list or a mapping it asks only whether that one entry is there. Every other check on the path still applies, also one that has no contract here."},
 }
 
 const phpFilterReference = "https://www.php.net/manual/en/filter.constants.validation.php"
@@ -117,7 +125,8 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 				continue
 			}
 			if g.name == "allow_list" && onPath {
-				text = literalSearch.ReplaceAllString(text, "")
+				// A search for a literal is no allow-list of the value.
+				text = partOfText.ReplaceAllString(text, "")
 			}
 			if !g.pattern.MatchString(text) {
 				continue
@@ -197,9 +206,7 @@ func CaptureAccepts(x analysis.ValueTransform) string {
 
 // GuardContractMember returns the recognised guard on the record whose
 // contract describes symbol's final member (for example "item.match" under
-// regex_match), or "" when no contract on the record describes it. The checks
-// of a part of a text do not count: find, index and slice are also ordinary
-// names of a project's own methods, whose bodies are still worth reading.
+// regex_match), or "" when no contract on the record describes it.
 func GuardContractMember(use analysis.CandidateUse, symbol string) string {
 	member := symbol[strings.LastIndex(symbol, ".")+1:]
 	if member == "" {
@@ -210,9 +217,6 @@ func GuardContractMember(use analysis.CandidateUse, symbol string) string {
 		call = "." + call
 	}
 	for _, c := range GuardContracts(use) {
-		if c.Guard == partOfTextGuard {
-			continue
-		}
 		if member == "filter_var" && phpFilterAccepts[c.Guard] != "" {
 			return c.Guard
 		}

@@ -8,7 +8,7 @@
 
 `if (line.startsWith('git ')) exec(line)` also runs `git status; rm -rf /`. The scanner records the test as a guard, and no guard contract
 describes it. The request then tells the model to answer `guard_semantics_unknown`, and a vulnerable answer always ends in Review, even when
-the model names the bypass. The same holds for `endsWith`, for a piece cut out of the text, and in Python for `startswith` and `'git' in line`.
+the model names the bypass. The same holds for `endsWith`, and in Python for `startswith`, `endswith` and `'git' in line`.
 
 In JavaScript, `line.includes('git')` got the contract of an allow-list, "accepts only values equal to a listed member". That is wrong, and
 it argues that the code is safe.
@@ -17,77 +17,75 @@ PHP records no guard for such a test. There a vulnerable answer is Confirmed alr
 
 ## 2. The five questions of the [design principles](../../standards/design-principles.md#before-you-build-five-questions)
 
-1. **Pattern.** A test reads only a part of a text: its beginning, its end, whether something occurs in it, or a piece cut out of it. The
-   whole text reaches a shell.
-2. **Rule.** The model is told that such a test says nothing about the other characters. Three different cases: begins with (JavaScript),
-   contains (`in`, Python), a deny-list of one character (both).
-3. **Languages.** One contract with one text for JavaScript, TypeScript, Python and PHP. No Language Adapter is needed, because the table reads
-   the text of a recorded guard.
+1. **Pattern.** A condition reads only a part of a text: its beginning, its end, or whether it contains something. The whole text reaches a
+   shell.
+2. **Rule.** When the whole condition consists of such tests, the model is told that they say nothing about the other characters. Three
+   different cases: begins with (JavaScript), contains (`in`, Python), a deny-list of several characters (both).
+3. **Languages.** One row with one text for JavaScript, TypeScript and Python. PHP has the result without it. No Language Adapter is needed,
+   because the table reads the text of a recorded guard.
 4. **Simplest version.** One row in the table of guard contracts. Without the contained part, the wrong statement about `includes` would stay.
-5. **How it fails.** A form that the row does not know gets no contract and stays in Review, where a person sees it. Safe code becomes
-   Confirmed only when the model gives two wrong answers, vulnerable and `bypass_identified`. This is the bar for every other guard.
+5. **How it fails.** A condition that the row does not read completely gets no contract and stays in Review, where a person sees it. Safe code
+   becomes Confirmed only when the model gives two wrong answers in one reply, vulnerable and `bypass_identified`. This is the bar for every
+   other guard.
 
 ## 3. The ways compared
 
 | Way | For | Against |
 |---|---|---|
-| **1. One more contract in the table** | One row and no new code that reads syntax. The model must still name a bypass | Where a path has such a test and also a check without a contract, such as `JOBS.has(line)` or Python `line in JOBS`, the record now has a contract, so a wrong bypass answer can count there ([risk](#5-risk)) |
-| 2. Accept a bypass that the model names, without a contract | No list of forms | Changes the question and the rule for every record. Accepting overruled answers in general found 9 more known weaknesses and raised false positives [from 17 to 36](../../learnings/detection-generalization/overruled-answers.md) |
+| **1. A contract for a condition that is read completely** | One row. A form that is not known keeps its result | Weak conditions with anything else in them stay in Review |
+| 2. A contract for every guard whose text contains such a test | Covers more forms, such as `line.slice(0, 4) === 'git '` | Built second and taken out, see below |
 | 3. Judge the path as if the test were not there | The scanner does this for a pattern whose capture lets every character through | Built first and taken out, see below |
+| 4. Accept a bypass that the model names, without a contract | No list of forms | Changes the rule for every record. Accepting overruled answers in general found 9 more known weaknesses and raised false positives [from 17 to 36](../../learnings/detection-generalization/overruled-answers.md) |
 
-**Why way 3 was taken out.** It made the path `raw` when every recorded guard was such a test. A review of about 100 small programs found safe
-code that lost its protection by this:
+**Why way 3 was taken out.** It made the path `raw`, so one wrong answer could confirm. A review found safe code that lost its protection by
+this: a full list in the `else` or `elif` of the test, a compared part that is computed from the value, and protections that the scanner does
+not record, such as `const known = JOBS.includes(line); if (!known) return`, a lookup table or a helper that throws.
 
-- a full list in the `else` or `elif` of the test, which the recorded guard holds but the rule did not read;
-- a compared part that is computed from the value, such as a signature;
-- a helper whose parameter has the name of another variable;
-- protections that the scanner does not record, such as `const known = JOBS.includes(line); if (!known) return`, a default value, a lookup
-  table, a helper that throws or a `switch`.
-
-One wrong answer would then confirm safe code. Each form needed its own repair, which is the list that never ends of
-[principle 4](../../standards/design-principles.md#4-nothing-fragile).
+**Why way 2 was taken out.** Two reviews found guards in which the text matched something else: a piece of a list (`line in JOBS[:2]`), a test of
+the request path beside the real check, and an error message inside the guard (`console.log('no ' + line.slice(0, 20))`). The contract was
+then false, and it could open the way to Confirmed for a full check that has no contract. Each repair left another form, so the approach was
+changed ([principle 4](../../standards/design-principles.md#4-nothing-fragile)): accept only what is read completely.
 
 ## 4. Decisions
 
 - **D-1** The contract `part_of_text` in `scan/internal/analysispacks/guard_contracts.go` states what such a test reads and that it says nothing
-  about the rest of the value. The row reads text and cannot tell a text from a list, so the contract also says what holds for a list
-  (`line in JOBS[:2]`), a mapping (`'x' in request.args`) or another text. It never says whether the guard is enough.
+  about the rest. It never says whether the guard is enough.
 - **D-2** The path stays `guarded`. The policy does not change: Confirmed needs a vulnerable answer, `bypass_identified`, and a path that the
   bypass is bound to.
-- **D-3** The contract is given only for a control of a guarded command path. A test of something else, such as `req.path.startsWith('/jobs')`,
-  must not open the way to Confirmed for another control that has no contract.
-- **D-4** On such a control, a search for one complete literal, such as `x.includes('git')`, is no allow-list. `JOBS.includes('git ' + line)` and
-  a template with a value stay one.
-- **D-5** The contract does not answer a request for the body of a helper. `find`, `index` and `slice` are ordinary names of a project's own
-  methods, and their bodies are worth reading.
+- **D-3** The row matches the condition from its start to its end. It accepts `startsWith`, `endsWith`, `includes`, `startswith` and `endswith`
+  with complete literals, and Python `'x' in name`, negated or joined by and/or. The tested value is a name, a member or a literal key.
+- **D-4** The contract is given only for a control of a guarded command path. `if (!req.path.startsWith('/jobs')) return` must not open the way to
+  Confirmed for another control.
+- **D-5** On such a control, a search for a literal is no allow-list. `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one.
 - **Not changed:** the questions, their protocol, the policy, the saved format and the other analyzers. Only a request about a command whose
-  guarded path has such a test changes.
-- **Left as it is:** some weak tests still get only the contract of an allow-list: a search for a named constant (`line.includes(WORD)`), a loop
-  over characters (`any(c in line for c in [';', '|'])`, `[';'].some((c) => line.includes(c))`) and a search in a fixed text. A better text for
-  that contract would change the requests of other commands, so it needs its own measurement. These forms get no contract and stay in Review:
-  `line[0] == 'g'`, `line.partition(' ')[0]`, bounds that are not digits, and `WORD in line`, which looks the same as `line in JOBS`.
+  guarded path has such a condition changes.
+- **Left as it is:** these weak conditions keep the result that they had, and most of them stay in Review: a test beside anything else in one
+  condition (`typeof line === 'string' && line.startsWith('git ')`), a piece cut out of the text (`slice`, `split(' ')[0]`, `[:4]`), a value that
+  is changed first (`line.trim().startsWith(...)`), a TypeScript cast, `indexOf`, and a loop (`any(line.startswith(p) for p in ...)`). A search for
+  a named constant (`line.includes(WORD)`) still gets the contract of an allow-list. A better text for that contract would change the requests of
+  other commands, so it needs its own measurement.
 
 ## 5. Risk
 
 The model can name a bypass where another protection stops it. That is most likely in two cases:
 
 - The scanner does not show the protection as a guard, for example a helper that throws.
-- The path has another check without a contract. `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)` always ended in Review.
-  Now two wrong answers, vulnerable and a named bypass, can confirm it.
+- The path has another check without a contract, in its own statement. `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)`
+  always ended in Review. Now two wrong answers in one reply can confirm it. This is so today beside every other guard with a contract.
 
-The contract therefore ends with "Every other guard on the path still applies", and the safe programs of the paid check are of these kinds.
-
-A guard that ends the request is recorded with its whole statement. The row can therefore match code inside that statement, as every other row
-of the table can.
+The contract therefore ends with "Every other check on the path still applies, also one that has no contract here", and the safe programs of the
+paid check are of these kinds.
 
 ## 6. Acceptance
 
 - [x] Weak programs in JavaScript, TypeScript and Python, with names that occur in no sample application: Confirmed with a named bypass, and Review
       with every other bypass answer (`TestCommandPartTestNeedsNamedBypass`). PHP keeps its result (`TestCommandPartTestPHP`).
-- [x] Safe programs, those of the review among them, are not Confirmed without a named bypass (`TestCommandPartTestBesideProtection`).
-- [x] The row tells the forms apart in 30 conditions (`TestPartOfTextContract`). It is given only for a control of a guarded command path
-      (`TestPartOfTextOnlyOnGuardedPath`, `TestCommandPartTestOfSomethingElse`) and answers no request for a helper
-      (`TestPartOfTextAnswersNoFollowUp`). Each part of the change was removed once, 23 changes in all, and a test failed each time.
+- [x] Safe programs, those of the first review among them, are not raw and not Confirmed without a named bypass
+      (`TestCommandPartTestBesideProtection`).
+- [x] A full check without a contract does not get one from a test of something else, from the same condition or from the body of the guard
+      (`TestCommandPartTestOpensNoOtherControl`).
+- [x] The row tells the forms apart in 49 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
+      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 34 changes in all, and a test failed each time.
 - [x] Free scans of 23 sample applications before and after: [results](#7-results).
 - [ ] The paid check: no safe program is Confirmed, and at least five of the six weak ones are.
 
@@ -95,12 +93,15 @@ of the table can.
 
 | | JavaScript | Python |
 |---|---|---|
-| Weak | begins with; contains; first word in a list, `['git', 'svn'].includes(line.split(' ')[0])` | begins with; contains; `any(line.startswith(p) for p in (...))` |
-| Safe | begins with, after `JOBS.has(line)`; named result of a full list; lookup table | a piece of a list, `line in JOBS[:2]`; full list in `elif`; helper that raises |
+| Weak | begins with; ends with; rejects one character | begins with; contains; rejects one character |
+| Safe | begins with, after `JOBS.has(line)`; named result of a full list; lookup table | begins with, after `line in JOBS`; full list in `elif`; helper that raises |
 
-PHP is not in the check, because its requests for such code do not change. If a safe program is Confirmed, the change does not ship in this
-form. If fewer than five weak programs are Confirmed, it does not do its work. One attempt for each program is a small sample: it can show that
-the change is wrong, but not how often the model is right.
+- **Before.** With the scanner of `stage`, five of the six weak programs cannot be Confirmed, whatever the model answers. The exception is
+  JavaScript "rejects one character", which had the wrong contract of an allow-list. No request with the old text is needed for the others.
+- **PHP** is not in the check, because its requests do not change. Records without such a condition send the same request as before, so there is no
+  neutral control.
+- If a safe program is Confirmed, the change does not ship in this form. If fewer than five weak programs are Confirmed, it does not do its work.
+- One attempt for each program is a small sample. It can show that the change is wrong, but not how often the model is right.
 
 ## 7. Results
 

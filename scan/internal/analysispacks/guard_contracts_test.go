@@ -22,40 +22,63 @@ func guardNames(use analysis.CandidateUse) string {
 	return strings.Join(guards, " ")
 }
 
-// A check that reads only a part of a text is told apart from a check of the
-// whole value, in every language and also inside one condition.
+// The contract is given for a condition that consists only of such checks. Any
+// other condition keeps the contracts that it had without this row.
 func TestPartOfTextContract(t *testing.T) {
 	for _, tt := range []struct{ text, guards string }{
 		{"line.startsWith('git ')", "part_of_text"},
-		{"line.endsWith(suffix)", "part_of_text"},
+		{"(!line.endsWith('.log'))", "part_of_text"},
+		{"req.body?.line?.startsWith(\"git \")", "part_of_text"},
+		{"body['line'].includes(`git`)", "part_of_text"},
+		{`line.includes('\'')`, "part_of_text"},
+		{`line.includes("\"")`, "part_of_text"},
+		{"(line.includes(';') || line.includes('|'))", "part_of_text"},
+		{"line.startsWith('git ') && !line.includes(';')", "part_of_text"},
+		{"if (!line.startsWith('git ')) { return res.end(); }", "part_of_text"},
+		{"if (!line.startsWith('git ')) return res.end();", "part_of_text"},
+		{"if (line.includes(';')) throw new Error('no')", "part_of_text"},
+		{"line.startswith('git ')", "part_of_text"},
 		{"line.startswith(('git ', 'svn '))", "part_of_text"},
-		{"str_starts_with($line, 'git ')", "part_of_text"},
-		{"line.includes('git')", "part_of_text"},
-		{"line.includes(`git`)", "part_of_text"},
-		{"line.includes(';') || line.includes(\"|\")", "part_of_text"},
-		{"line.indexOf('git') === 0", "part_of_text"},
+		{"not line.endswith('.log')", "part_of_text"},
 		{"'git' in line", "part_of_text"},
-		{"';' not in line", "part_of_text"},
-		{"str_contains($line, 'git')", "part_of_text"},
-		{"strpos($line, 'git') === 0", "part_of_text"},
-		{"line.slice(0, 3) === 'git'", "part_of_text"},
-		{"line[:3] == 'git'", "part_of_text"},
-		{"line.split(' ')[0] === 'git'", "part_of_text"},
-		{"explode(' ', $line)[0] === 'git'", "part_of_text"},
-		{"['git', 'svn'].includes(line.split(' ')[0])", "allow_list part_of_text"},
-		{"line.startsWith('git ') && JOBS.includes(line)", "allow_list part_of_text"},
-		{"line.includes('git') && JOBS.includes(line)", "allow_list part_of_text"},
-		{"line.startsWith('git ') && /^[a-z ]+$/.test(line)", "anchored_regex part_of_text"},
+		{"';' not in line and '|' not in line", "part_of_text"},
+		{"line.startswith('git ') or line.endswith('.log')", "part_of_text"},
+		{"if ';' in line:\n    abort(400)", "part_of_text"},
+		{"if not line.startswith('git '):\n    abort(400)", "part_of_text"},
+
+		// Another check in the same condition.
+		{"line.startsWith('git ') && known.has(line)", ""},
+		{"known.has(line) && line.startsWith('git ')", ""},
+		{"req.path.startsWith('/jobs') && known.has(line)", ""},
+		{"line.startswith('git ') and line in JOBS", ""},
+		{"if (line.startswith('git ')) and line in JOBS:\n    pass", ""},
+		{"line.startsWith('git ') && JOBS.includes(line)", "allow_list"},
+		{"line.includes('git') && /^[a-z ]+$/.test(line)", "anchored_regex allow_list"},
+		// A check in the body or in another branch of a guard.
+		{"if (!known.has(line)) { console.log(line.startsWith('git ')); return res.end(); }", ""},
+		{"if (!known.has(line)) { console.log('no ' + line.slice(0, 20)); return res.end(); }", ""},
+		{"if line not in JOBS:\n    print('git' in line)\n    abort(400)", ""},
+		{"if (line.startsWith('-')) { return res.end(); } else if (!JOBS.includes(line)) { return res.end(); }", "allow_list part_of_text"},
+		{"if (line.includes('-')) { return res.end(); } else if (!JOBS.includes(line)) { return res.end(); }", "allow_list part_of_text"},
+		// Forms that are not read, or that can check the whole value.
+		{"line.endsWith(suffix)", ""},
+		{"line.startsWith(sign(line))", ""},
+		{"line.startsWith(`${line}`)", ""},
+		{"line.startsWith('git ' + line)", ""},
+		{"line.startsWith('git ') === ok", ""},
+		{"check(line.startsWith('git '))", ""},
+		{"line.trim().startsWith('git ')", ""},
+		{"line.slice(0, 3) === 'git'", ""},
+		{"line[:3] == 'git'", ""},
+		{"line.split(' ')[0] === 'git'", ""},
+		{"'git' in names(line)", ""},
+		{"line in JOBS[:2]", ""},
+		{"line in JOBS", ""},
+		{"line === ' in progress'", ""},
 		{"JOBS.includes(line)", "allow_list"},
 		{"JOBS.includes('git ' + line)", "allow_list"},
 		{"JOBS.includes(`git ${line}`)", "allow_list"},
 		{"line in ('git status', 'git fetch')", "allow_list"},
-		{`line.includes('\'')`, "part_of_text"},
-		{"line in JOBS[:2]", "part_of_text"},
-		{"any(line.startswith(p) for p in ('git ', 'svn '))", "allow_list part_of_text"},
-		{"line in JOBS", ""},
-		{"JOBS.find((job) => job === line)", ""},
-		{"line === 'git status'", ""},
 	} {
 		if got := guardNames(guardedBy(tt.text)); got != tt.guards {
 			t.Errorf("%s: contracts %q, want %q", tt.text, got, tt.guards)
@@ -85,11 +108,11 @@ func TestPartOfTextOnlyOnGuardedPath(t *testing.T) {
 	}
 }
 
-// A project's own method can have the name of such a check, so its body is
-// still requested.
+// A project's own method can have the name of such a check, so the contract
+// answers no request for a body.
 func TestPartOfTextAnswersNoFollowUp(t *testing.T) {
-	use := guardedBy("line.startsWith('git ') && line.slice(0, 3) === 'git'")
-	for _, symbol := range []string{"store.find", "policy.index", "repo.slice", "rules.startsWith", "substr"} {
+	use := guardedBy("line.startsWith('git ') && line.includes('status')")
+	for _, symbol := range []string{"rules.startsWith", "store.includes", "names.endsWith"} {
 		if got := GuardContractMember(use, symbol); got != "" {
 			t.Errorf("%s is described by %q", symbol, got)
 		}

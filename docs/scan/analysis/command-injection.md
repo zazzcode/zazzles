@@ -53,7 +53,7 @@ evidence validation checks those answers against the source facts before classif
   are supplied as evidence so the model can judge the guard.
 - Guard adequacy is the model's call. For each recognised guard on a guarded path (`is_numeric`,
   `ctype_digit`, integer casts, anchored and unanchored regular expressions, allow-list membership,
-  checks that read only a part of a text)
+  checks of only a part of a text)
   the request carries a short source-backed contract of the values the guard accepts, with its edge
   cases (for example PHP 8 `is_numeric` accepts trailing whitespace; PCRE `$` matches before a final
   newline). The guard-bypass question asks whether a value passes every guard and still adds command
@@ -63,17 +63,14 @@ evidence validation checks those answers against the source facts before classif
   `guard_semantics_unknown`, or a guard that has no contract, it stays Review
   (`command_guard_semantics_unknown`). A protected answer beside an identified bypass is also
   inconsistent. A raw path's witness is unaffected.
-- A check that reads only a part of a text says nothing about the rest. `line.startsWith('git ')` also
-  accepts `git status; rm -rf /`. The contract `part_of_text` tells the model this, in the same words for
-  every language. It covers the beginning (`startsWith`, `startswith`, `str_starts_with`), the end
-  (`endsWith`, `endswith`, `str_ends_with`), a contained part (`includes` or `indexOf` with a literal,
-  Python `'x' in text`, `str_contains`, `strpos`) and a piece cut out of the text (`slice`, `substring`,
-  `[:4]`, `split(' ')[0]`, `substr`). The path stays guarded, so a vulnerable answer is Confirmed only
-  when the model also names a bypass. Other protections on the path, whether the scanner records them or
-  not, are for the model to weigh. Only a check on the guarded path itself gets this contract, so a test
-  of the request path beside it does not count. In PHP the scanner records no guard for these checks, so
-  the path is raw and a vulnerable answer needs no bypass. A literal that `includes` searches for on a
-  guarded path is not an allow-list of the value.
+- A check of the beginning, the end or a contained part of a text says nothing about the rest.
+  `line.startsWith('git ')` also accepts `git status; rm -rf /`. The contract `part_of_text` tells the model
+  this for JavaScript, TypeScript and Python. It is given only when the whole condition on the guarded path
+  consists of `startsWith`, `endsWith`, `includes`, `startswith` or `endswith` with literals, or Python
+  `'x' in text`, negated or joined by and/or. The path stays guarded, so a vulnerable answer is Confirmed
+  only when the model also names a bypass. A condition with anything else in it, such as a second check or
+  `line.slice(0, 4) === 'git '`, gets no such contract. PHP records no guard for these checks, so the path is raw
+  and a vulnerable answer needs no bypass.
 - A capture group of a literal regular expression is an exactly stated transform. When the operand
   is `s.match(re)[n]` or `re.exec(s)[n]` (JavaScript), `$m[n]` after `preg_match(re, $s, $m)` (PHP)
   or `m.group(n)` after `re.match`/`fullmatch`/`search` (Python), the dependency records a

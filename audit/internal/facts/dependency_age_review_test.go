@@ -176,3 +176,79 @@ func TestDependencyAgeUnread(t *testing.T) {
 		t.Fatalf("undated %q", got)
 	}
 }
+
+// An update inside the ranges does not name a release whose new dependency is too young, and lists
+// the packages of unknown age of the release it names.
+func TestDependencyTooNewResolvesTo(t *testing.T) {
+	for name, c := range map[string]struct {
+		published, resolves string
+		undated             []string
+	}{
+		"old enough": {oldDay, "1.2.0", nil}, "too young": {youngDay, "1.1.0", nil}, "unknown": {"", "1.2.0", []string{"deep 1.0.0"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			graph, project, evidence := loadProjection(t, "drops-child")
+			project.Libraries = []model.Library{{Name: "runner", Version: "1.0.0", Scope: "prod",
+				Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<1.1.0"}}}}
+			setRelease(evidence, "runner", "1.1.0", deps())
+			setRelease(evidence, "runner", "1.2.0", deps("deep", "^1.0.0"))
+			setRelease(evidence, "deep", "1.0.0", deps())
+			withAges(graph, evidence, map[string]string{"deep 1.0.0": c.published})
+			action := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc).Actions[0]
+			if action.Target != "1.1.0" || action.ResolvesTo != c.resolves || !slices.Equal(action.UndatedDependencies, c.undated) {
+				t.Fatalf("%+v", action)
+			}
+		})
+	}
+}
+
+// A locked copy that fits is kept whatever its age, and in whichever order the copies are listed.
+func TestDependencyTooNewLockedCopy(t *testing.T) {
+	for _, versions := range [][2]string{{"1.2.0", "0.5.0"}, {"0.5.0", "1.2.0"}} {
+		for _, published := range []string{youngDay, ""} {
+			graph, project, evidence := loadProjection(t, "drops-child")
+			project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
+				Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<2.0.0"}}})
+			for i, version := range versions {
+				parent := "node_modules/" + []string{"a-parent", "b-parent"}[i]
+				graph.Nodes[parent] = Node{Location: parent, Name: parent[len("node_modules/"):], Version: "1.0.0", Public: true}
+				nested := parent + "/node_modules/newhttp"
+				graph.Nodes[nested] = Node{Location: nested, Name: "newhttp", Version: version, Public: true}
+				graph.Edges = append(graph.Edges, Edge{Manifest: "package.json", To: parent, Name: graph.Nodes[parent].Name, Range: "^1.0.0", Kind: "prod"},
+					Edge{From: parent, To: nested, Name: "newhttp", Range: version, Kind: "prod"})
+			}
+			withAges(graph, evidence, map[string]string{"newhttp 1.0.0": published, "newhttp 1.2.0": published})
+			rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
+			wantTarget(t, rec, "2.0.0", "")
+			if len(rec.Actions[0].UndatedDependencies) != 0 {
+				t.Fatalf("a locked copy is named as new: %q", rec.Actions[0].UndatedDependencies)
+			}
+		}
+	}
+}
+
+// Many low releases of a line can be held as well; a good one above them is still found.
+func TestDependencyTooNewLowReleases(t *testing.T) {
+	rec := ageCase(t, true, projectionPolicy(), map[string]string{"deep 1.0.0": youngDay}, func(e *projectionEvidence) {
+		for i := range 20 {
+			setRelease(e, "runner", fmt.Sprintf("2.%d.0", i), deps("middle", "^1.0.0"))
+		}
+		setRelease(e, "runner", "2.50.0", deps("tinyutil", "^2.0.0"))
+		setRelease(e, "middle", "1.0.0", deps("deep", "^1.0.0"))
+		setRelease(e, "deep", "1.0.0", deps())
+	})
+	wantTarget(t, rec, "2.50.0", "2.0.0")
+}
+
+// Explaining a release that names a too young package agrees with its trial.
+func TestExplainDependencyTooNew(t *testing.T) {
+	graph, project, evidence := loadProjection(t, "drops-child")
+	withAges(graph, evidence, map[string]string{"newhttp 1.0.0": youngDay, "newhttp 1.2.0": youngDay})
+	policy := projectionPolicy()
+	trial, _ := trialFor(recommendationFor(t, evaluateProjection(graph, project, evidence, policy), runnerLoc), "2.0.0")
+	explained, ok := ExplainControllerTrial(graph, project, Assess(graph, project, "all", nil, policy.Match), "all", evidence, policy,
+		runnerLoc, "2.0.0", trial.Projected)
+	if !ok || explained.Status != trial.Status || explained.Eligibility != trial.Eligibility || trial.Eligibility != "ineligible" {
+		t.Fatalf("explained %+v, trial %+v", explained, trial)
+	}
+}

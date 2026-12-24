@@ -209,7 +209,7 @@ func (r *projector) resolveFresh(name, selector string, optional bool) (string, 
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
 	if s.policy.NPM {
-		if eligibility, _ := s.releaseAge(node, picked, rel); eligibility == unknown {
+		if eligibility, _ := s.releaseAge(node, picked, rel); eligibility == unknown && !s.lockedAt(name, picked) {
 			p.Undated = append(p.Undated, name+" "+picked)
 		}
 	}
@@ -496,7 +496,7 @@ func (s *coordinatedSearch) projectionVersion(node Node, snapshot ReleaseSnapsho
 		}
 		release := snapshot.Releases[version]
 		if s.policy.NPM {
-			if version != node.Version {
+			if !s.lockedAt(node.Name, version) {
 				if eligibility, _ := s.releaseAge(node, version, release); eligibility == "ineligible" {
 					continue
 				}

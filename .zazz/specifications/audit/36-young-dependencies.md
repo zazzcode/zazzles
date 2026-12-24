@@ -30,9 +30,12 @@ or in that order.
 ## Not covered
 
 - Composer and Python have no minimum release age in Audit.
-- A target without a projection, for example one that is neither the newest of its line nor the minimum. For it only the
-  packages it names itself are checked.
+- A target without a projection, such as one whose trial left no question open. Only the packages it names
+  itself are checked.
 - A joint set makes no lookups. A new package that the run did not read before is named there, not checked.
+- An update inside the ranges shows the highest release that is not held. The package manager picks for itself,
+  and can stop with an error at a held one.
+- npm reuses a locked copy only from where it can reach it. Audit counts any locked copy that fits.
 - A next step for a copy outside the plan is held only when the search already found its release held.
 
 ## Acceptance
@@ -41,7 +44,7 @@ or in that order.
 |---|---|---|
 | 1 | Every fitting version too young, directly, below a new package and for an affected child; an older version fits; an older target is taken, also in a long line | `TestDependencyTooNew`, `TestDependencyTooNewAffectedChild`, `TestDependencyTooNewLongLine`, `TestDependencyTooNewPrerelease` |
 | 2 | An unknown publish time holds nothing and is named | `TestDependencyTooNew`, `TestDependencyAgeUnread`, `TestDigestUndatedDependencies` |
-| 3 | An optional or bundled dependency holds nothing, and hides no required one | `TestDependencyTooNewOptional`, `TestDependencyTooNewBesideOptional`, `TestDependencyTooNewBundled` |
+| 3 | An optional or bundled dependency holds nothing, and hides no required one; a locked copy that fits is kept, whatever the order | `TestDependencyTooNewLockedCopy`, `TestDependencyTooNewOptional`, `TestDependencyTooNewBesideOptional`, `TestDependencyTooNewBundled` |
 | 4 | The next step is blocked and names the package and time | `TestDependencyTooNewStep`, `TestStepTextDependencyTooNew` |
-| 5 | An update inside the ranges and a joint set follow the same rule | `TestDependencyTooNewChild`, `TestDependencyTooNewJoint` |
+| 5 | An update inside the ranges, also the release it resolves to, and a joint set follow the same rule | `TestDependencyTooNewChild`, `TestDependencyTooNewResolvesTo`, `TestDependencyTooNewJoint` |
 | 6 | Results without a too young or undated new package do not change | `TestDependencyAgeChangesNoOtherResult`; the existing tests and goldens, unchanged |

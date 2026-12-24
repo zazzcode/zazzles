@@ -105,7 +105,7 @@ func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCo
 	held := recommendationTrial(target, result).Held
 	if result.Status != candidateFound && (slices.Contains(held, "changed_dependency_route") || slices.Contains(held, "child_routes_unverified")) {
 		search.resolve, search.budget = true, recommendationBudget
-		if again := search.tryController(target, release); again.Status == candidateFound {
+		if again := search.tryController(target, release); again.Status == candidateFound || again.Reason == dependencyTooNew {
 			result = again
 		}
 	}

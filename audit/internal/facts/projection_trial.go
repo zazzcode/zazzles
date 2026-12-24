@@ -241,8 +241,22 @@ func (s *coordinatedSearch) projectionCandidates(item Recommendation) []projecti
 		add(line.version, line.distance, false)
 	}
 	for _, alternative := range item.Alternatives {
-		if alternative.Kind == "minimum" && s.projectionEligible(node, snapshot, alternative.Target) {
-			add(alternative.Target, s.lineDistance(node, snapshot, alternative.Target), true)
+		if alternative.Kind != "minimum" {
+			continue
+		}
+		target := alternative.Target
+		if _, held := s.young[s.root.To+"\x00"+target]; held {
+			// The next eligible release above a held minimum may be the minimum instead.
+			target = ""
+			for _, version := range s.versions(snapshot) {
+				if s.policy.Stable(version) && s.policy.Compare(alternative.Target, version) < 0 && s.projectionEligible(node, snapshot, version) {
+					target = version
+					break
+				}
+			}
+		}
+		if target != "" && s.projectionEligible(node, snapshot, target) {
+			add(target, s.lineDistance(node, snapshot, target), true)
 		}
 	}
 	return out

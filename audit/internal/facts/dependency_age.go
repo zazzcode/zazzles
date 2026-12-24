@@ -68,7 +68,7 @@ func (s *coordinatedSearch) fittingAge(node Node, snapshot ReleaseSnapshot, sele
 		}
 		release := snapshot.Releases[version]
 		eligibility := "eligible"
-		if version != node.Version {
+		if !s.lockedAt(node.Name, version) {
 			eligibility, _ = s.releaseAge(node, version, release)
 		}
 		stable := s.policy.Stable(version)
@@ -144,14 +144,12 @@ func (s *coordinatedSearch) dependencyAge(location, version string, release Rele
 	return false, undated
 }
 
-// childUndated lists the dependencies of unknown age of a refreshed child release, for a search
-// that resolves dependencies afresh.
-func (s *coordinatedSearch) childUndated(location, version string, release Release) []string {
-	if !s.resolve || terminalRelease(release) {
-		return nil
-	}
-	_, undated := s.dependencyAge(location, version, release)
-	return undated
+// lockedAt reports whether a public copy of the package is locked at a version, which is then not
+// installed anew.
+func (s *candidateSearch) lockedAt(name, version string) bool {
+	return slices.ContainsFunc(s.graph.byName[name], func(location string) bool {
+		return s.graph.nodes[location].Public && s.graph.nodes[location].Version == version
+	})
 }
 
 // markProjectedHolds marks the trials of releases that a projection found held as projected, as

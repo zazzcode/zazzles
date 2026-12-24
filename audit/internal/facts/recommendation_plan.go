@@ -139,7 +139,6 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 			if entry.Target != "" && copy.Location == s.root.To && rootChoice.version == "" {
 				result.Actions[0].Target = entry.Target
 				s.noteResolves(&result.Actions[0], node)
-				result.Actions[0].UndatedDependencies = append(result.Actions[0].UndatedDependencies, s.childUndated(s.root.To, entry.Target, release)...)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, releaseChoice{entry.Target, release}))
 			}
 			if entry.Target != "" && copy.Location != s.root.To && entry.Reason != replacedByTarget {
@@ -149,7 +148,6 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 				}
 				s.noteResolves(&refresh, child)
 				refresh.UnmetPeers = s.unmetPeers(child.Name, entry.Target, release, changed)
-				refresh.UndatedDependencies = s.childUndated(copy.Location, entry.Target, release)
 				result.Actions = append(result.Actions, refresh)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(child, releaseChoice{entry.Target, release}))
 				result.ConditionalCopies++
@@ -546,6 +544,11 @@ func (s *coordinatedSearch) noteResolves(action *RecommendationAction, node Node
 		return
 	}
 	action.ResolvesTo, action.ResolvesStatus = s.resolvesTo(node, action.Selectors)
+	installed := cmp.Or(action.ResolvesTo, action.Target)
+	if installed != node.Version {
+		_, undated := s.dependencyAge(node.Location, installed, s.snapshot(node).Releases[installed])
+		action.UndatedDependencies = append(action.UndatedDependencies, undated...)
+	}
 }
 
 // resolvedTreeVisits bounds the releases one removal check walks through.

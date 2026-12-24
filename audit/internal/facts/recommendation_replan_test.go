@@ -207,7 +207,7 @@ func TestFlexRequireEligibility(t *testing.T) {
 		t.Fatal("flex require bound a copy outside it")
 	}
 	edge := Edge{From: "parent", To: "symfony/cache", Name: "symfony/cache", Range: ">=1.0.0"}
-	if version, _ := s.resolvesTo(bound, []Edge{edge}); version != "1.5.0" {
+	if version, _ := (&coordinatedSearch{candidateSearch: s}).resolvesTo(bound, []Edge{edge}); version != "1.5.0" {
 		t.Fatalf("composer resolves_to = %q, want 1.5.0", version)
 	}
 }

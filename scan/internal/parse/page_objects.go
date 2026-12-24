@@ -72,6 +72,7 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			pages[i] = u.Context[at].Span.File
 		}
 	}
+	back := slices.DeleteFunc(slices.Clone(report.Uses), func(u analysis.CandidateUse) bool { return !held(&u) })
 	for i := range report.Uses {
 		call := &report.Uses[i]
 		if call.Sink.Kind != analysis.TemplateRender || call.XSS == nil {
@@ -83,13 +84,14 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			if i == j || gone[j] || out.Kind != "xss_candidate" || out.XSS == nil || out.EntryID != call.EntryID || out.InvocationContextID != call.InvocationContextID {
 				continue
 			}
-			later := out.Sink.Kind == analysis.TemplateRender && pages[j] == pages[i]
+			// A second record of this call, for the values that are held back, is no later call.
+			later := out.Sink.Kind == analysis.TemplateRender && pages[j] == pages[i] && out.Sink.Span != call.Sink.Span
 			if !later && (pages[j] != "" || out.XSS.ContentType == "unknown") {
 				continue
 			}
 			// The call can be the whole output. Where the reader took the result for the arguments, as
 			// for a static call of PHP, the output says nothing of the page, and both records stay.
-			whole := out.Sink.Span == call.Sink.Span && (later || out.XSS.Protection == "unknown")
+			whole := out.Sink.Span == call.Sink.Span && out.XSS.Protection == "unknown"
 			through := ValueOrigins{}
 			for _, d := range out.Dependencies {
 				if whole || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
@@ -99,12 +101,19 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			if !slices.ContainsFunc(call.Dependencies, through.Has) {
 				continue
 			}
+			// The output has every value of the call. With the page, the model would be asked about a value that
+			// another record of the call holds back too, so the two are not joined.
+			if !held(call) && slices.ContainsFunc(back, func(u analysis.CandidateUse) bool {
+				return u.Sink.Span == call.Sink.Span && slices.ContainsFunc(u.Dependencies, through.Has)
+			}) {
+				continue
+			}
 			for origin := range through {
 				written[origin] = true
 			}
 			// An output that escapes what the call gives needs no page, and a page about which nothing
 			// is asked would only take away what the output can answer without it.
-			if !later && out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, analysis.NothingToAsk) {
+			if !later && out.XSS.Protection == "unknown" && !held(call) {
 				showPage(out, call)
 			}
 		}
@@ -125,6 +134,9 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 	}
 	report.Uses = kept
 }
+
+// held reports a record about which nothing is asked.
+func held(u *analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
 
 // showPage adds the page of a call to the record of an output, and the code that names the page: a
 // decorator or the like, or else the call. Of a render that the reader knows, nobody has to ask

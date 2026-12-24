@@ -92,17 +92,28 @@ As a control, the third form *without* an earlier value was judged in all three 
 
 ## What the code does now
 
-`parse.PageSets.Before` marks each value from an earlier call as unsettled. For a map that the call hands over, `parse.PageMaps` reads what every mention of the variable does to it, in the order of the lines, and says which keys are certain
-to have the value that the analyzer followed. `Settle` marks all others. `ByCertainty` then makes two records of one call when it has both kinds, so that one uncertain value does not hold back a certain one.
+`parse.PageSets.Before` marks each value from an earlier call as unsettled. For what the call itself hands over, `parse.PageMaps` counts mentions: `Settle` marks every value of a map that the code names more than twice, and `Last` marks
+all values of a call when something can follow on the object of the page. `ByCertainty` then makes two records of one call when it has both kinds, so that one uncertain value does not hold back a certain one.
 
 A record with an unsettled value has the gap `page_value_unresolved`, and `analysis.NothingToAsk` keeps it from the model: no answer could change its status, so a request would cost money for nothing.
 
-The reader of a language supplies a `MapCode`, which says what a mention means in its syntax: a read, a write of one fixed key, or anything else. The rule is number 14 of the [contract](../../specifications/scan/page-calls.md).
+The reader of a language supplies a `MapCode` of about 100 lines, which says what a variable, a function and a map look like, and nothing about what a line does. The rule is number 14 of the
+[contract](../../specifications/scan/page-calls.md).
+
+### Before you add a case
+
+Two earlier versions read what each line does, and both failed in review for the same reason: a form that nobody had thought of. If too many real findings are held, this is the order to try:
+
+1. Measure on applications which form costs findings. Our guess is the map that is filled line by line.
+2. Add it as something that can be *counted* for every language, for example "each key is written once, and nothing else names the map".
+3. Add it to the lists of `TestEveryChange` in each reader first, so that it is tested together with every way to replace a value.
+
+A list of harmless functions, methods or operators is the version that failed.
 
 ### What the rule holds although it is weak
 
-- A map that is handed to another function first, because that function can change it. This is the price of the rule, and the reason why an unknown form is not reported wrongly.
-- `data = { ...data, title }`: the value arrives, but the analyzer no longer knows under which name.
+- A map that is filled line by line, copied, logged, or handed to another function first. The rule does not look at what the line does, so a harmless one counts too.
+- A map that a helper returns, `show('list', context(q))`.
 - `{ ...req.query, n: 'all' }` with a template that uses `n`: which of the names the request has is not known.
 
 An application whose render calls all look like this gives Review findings and no Confirmed ones. The remaining forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544), the values of earlier calls in
@@ -117,6 +128,7 @@ An application whose render calls all look like this gives Review findings and n
 | The second open set on the build after the split | 24 |
 | Safe programs with a replaced value that the first version of the split still asked about | 6 |
 | The 127 programs with maps, two runs for Python and PHP | 145 |
+| Safe programs of review 8, to see whether a wrong question becomes a wrong result | 14 |
 
 Three runs of the final wording gave the same status for 248 records. Repeating a run therefore told us that a design is stable, and nothing about its accuracy. New programs told us more than more runs.
 

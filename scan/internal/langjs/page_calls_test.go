@@ -368,22 +368,22 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('q', a); v.put({ q: 'all', n: b }); return v.show('list')":            true,
 		"const p = pages.open('list'); return p.put('q', a)":                         false,
 		"const p = pages.open('list'); p.put('q', a); return p.put('q', 'all')":      true,
-		"const d = {}; d.q = a; return v.show('list', d)":                            false,
+		"const d = {}; d.q = a; return v.show('list', d)":                            true,
 		"const d = {}; d.q = a; d.q = 'all'; return v.show('list', d)":               true,
 		"const d = { q: a }; d['q'] = 'all'; return v.show('list', d)":               true,
 		"const d = { q: a }; delete d.q; return v.show('list', d)":                   true,
 		"return pages.open('list').put('q', a).put('q', 'all')":                      true,
 		"return pages.open('list').put('q', a).put({ q: 'all' })":                    true,
-		"return pages.open('list').put('q', a).put('n', 'all')":                      false,
+		"return pages.open('list').put('q', a).put('n', 'all')":                      true,
 		"return pages.open('list').put('q', 'all').put('q', a)":                      false,
 		"const d = { q: a }; return v.show('list', { ...d, q: 'all' })":              true,
 		"const d = { q: a }; const e = { ...d, q: 'all' }; return v.show('list', e)": true,
 		"return v.show('list', { ...res.req.query, n: 'all' })":                      true,
-		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":          false,
+		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":          true,
 		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":      true,
-		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":               false,
-		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":              false,
-		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":            false,
+		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":               true,
+		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":              true,
+		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":            true,
 		"return pages.show('list', { q: a })":                                        false,
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>",
@@ -407,13 +407,29 @@ function build(q) { return { q }; }
 const arrow = (q) => ({ q });
 function late(q) { const d = { q }; d.q = 'x'; return d; }
 function two(q) { if (!q) return {}; return { q }; }
+function other() { const s = 'x'; return s; }
 app.get('/s', (req, res) => { const q = req.query.q; `
 	for asked, bodies := range map[bool][]string{
 		true: {
+			`const {s}=req.query; pages.show(res,'list',{q:s});`,
+			`const b=req.body; pages.show(res,'user',{user:b});`,
+			`pages.show(res,'user',{user:req.body});`,
 			`let t='a'; pages.note(t); t+=q; pages.show(res,'list',{q:t});`,
-			`const e=req.query; pages.show(res,'list',{...pages.more(), ...e});`,
 			`const v=pages.open('list').put('q',q); pages.note(res); return v;`,
 			`const v=pages.open('list').put('q',q); pages.finish(v);`,
+			`const d={q}; pages.show(res,'list',d);`,
+			`const base={title:'x'}; pages.show(res,'list',{...base,q});`,
+			`const t=q.trim(); log(t); pages.show(res,'list',{q:t});`,
+			`let t=req.query.q; if(!t) t='all'; pages.show(res,'list',{q:t});`,
+			`const u={q}; pages.show(res,'user',{user:u});`,
+			`const v=pages.open('list').put('q',q); return v.html();`,
+			`return pages.open('list').put('q',q).render();`,
+			`db.find(1,(err,row)=>{ const d={q,row}; pages.show(res,'list',d); });`,
+			`const d={q:req.query.q||'all'}; pages.show(res,'list',d);`,
+		},
+		false: {
+			// The value arrives here, and the rule does not see it: a finding in Review.
+			`const e=req.query; pages.show(res,'list',{...pages.more(), ...e});`,
 			`const d={q}; if (!q) return pages.note(d); db.find(() => pages.show(res,'list',d));`,
 			`const d={q}; db.find(() => pages.show(res,'list',d)); d.title='x';`,
 			`const d={q}; if (q) { const d={q:'x'}; d.q='y'; pages.note(d); } pages.show(res,'list',d);`,
@@ -426,7 +442,6 @@ app.get('/s', (req, res) => { const q = req.query.q; `
 			`let d={}; pages.note(d); d={q}; pages.show(res,'list',d);`,
 			`pages.show(res,'list',build(q));`,
 			`const d=arrow(q); pages.show(res,'list',d);`,
-			`const d={q}; pages.show(res,'list',d);`,
 			`const d={}; d.q=q; pages.show(res,'list',d);`,
 			`const d={q:'x'}; if(q) d.q=q; pages.show(res,'list',d);`,
 			`const d={q}; d.title='x'; console.log(d); pages.show(res,'list',d);`,
@@ -434,23 +449,20 @@ app.get('/s', (req, res) => { const q = req.query.q; `
 			`const d={q}; pages.show(res,'list',{...d,title:'x'});`,
 			`const d={q}; const e={title:'x',...d}; pages.show(res,'list',e);`,
 			`const d={q}; pages.show(res,'list',Object.assign({},d,{title:'x'}));`,
-			`const base={title:'x'}; pages.show(res,'list',{...base,q});`,
 			`let d={}; d={q}; pages.show(res,'list',d);`,
 			`const d={q}; if(q.length>5){ return pages.show(res,'empty',d); } pages.show(res,'list',d);`,
-			`const t=q.trim(); log(t); pages.show(res,'list',{q:t});`,
-			`let t=req.query.q; if(!t) t='all'; pages.show(res,'list',{q:t});`,
-			`const u={q}; pages.show(res,'user',{user:u});`,
 			`const u={}; u.q=q; pages.show(res,'user',{user:u});`,
 			`{ const d={q:'x'}; pages.show(res,'empty',d); } { const d={q}; pages.show(res,'list',d); }`,
-			`const v=pages.open('list').put('q',q); return v.html();`,
-			`return pages.open('list').put('q',q).render();`,
 			`pages.show(res,'list',req.query);`,
 			`pages.show(res,'list',{...req.query});`,
-			`db.find(1,(err,row)=>{ const d={q,row}; pages.show(res,'list',d); });`,
 			`const d={q}; db.find(1,(err,row)=>{ d.row=row; pages.show(res,'list',d); });`,
-			`const d={q:req.query.q||'all'}; pages.show(res,'list',d);`,
-		},
-		false: {
+			// Another line replaces the value, or can.
+			`pages.show(res,'list',{q, 'q':'x'});`,
+			`pages.show(res,'list',pages.merge(req.body,{q:'x'}));`,
+			`pages.show(res,'list',pages.merge(req.body,pages.defaults));`,
+			`const b=req.body; b.q='x'; pages.show(res,'user',{user:b});`,
+			`req.body.q='x'; pages.show(res,'user',{user:req.body});`,
+			`const v=pages.open('list',{q}); return v.put('q','x');`,
 			`let t=q; db.each(() => { t='x'; }); pages.show(res,'list',{q:t});`,
 			`const d=req.query; pages.fill(d); pages.show(res,'list',{...d});`,
 			`pages.show(res,'list',{...req.query, [res.k]:'x'});`,
@@ -520,5 +532,67 @@ func TestHeldNextToAsked(t *testing.T) {
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
 	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
+	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
+	_, uses = pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{{ rows }}}</p>",
+		"app.js": "const pages = require('made-up');\nexports.run = function (res, a) { const rows = { n: a }; pages.fill(rows); return pages.show('list', { q: a, rows }); };"})
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) {
+		t.Errorf("one source: %d records: %+v", len(uses), uses)
+	}
+
+}
+
+// TestEveryChange puts each way to replace a value together with each way to hand it over. No pair may be asked about.
+func TestEveryChange(t *testing.T) {
+	changes := []string{"d.q='x'", "d['q']='x'", "d[k]='x'", "delete d.q", "d={q:'x'}", "d={...d,q:'x'}", "Object.assign(d,{q:'x'})", "clean(d)", "pages.clean(d)", "const e=d; e.q='x'", "[d.q]=['x']", "({a:d.q}={a:'x'})", "for (const n in d) d[n]='x'", "[1].forEach(()=>{ d.q='x'; })", "fix(); function fix(){ d.q='x'; }", "d.q&&=''", "d.clear()"}
+	maps := []string{"{q}", "{q,name}", "{...pages.more(),q,name}"}
+	hands := []string{"d", "{...d}", "{...d,n:1}", "{q:d.q,name}", "Object.assign({},d)"}
+	outs := []string{"pages.show(res,'list',%s)", "res.send(pages.show('list',%s))", "const html=await pages.show('list',%s); res.send(html)", "return pages.open('list').fill(%s)", "const v=pages.open('list'); return v.fill(%s)", "db.find(()=>pages.show(res,'list',%s))"}
+	var code []string
+	add := func(line string) { code = append(code, line) }
+	for _, m := range maps {
+		for _, hand := range hands {
+			for o, out := range outs {
+				if o > 0 && hand != hands[0] {
+					continue // each change with each hand-over, and with each output
+				}
+				show := fmt.Sprintf(out, hand)
+				for _, change := range changes {
+					add("let d=" + m + "; " + change + "; " + show + ";")
+				}
+				add("let d=" + m + "; for (const i of [1,2]) { " + show + "; d.q='x'; }")
+				if hand == "d" { // the control: the same code without a change is asked about
+					add("let d=" + m + "; " + show + "; // weak")
+				}
+			}
+		}
+	}
+	for _, change := range []string{"v.put('q','x')", "v.put({q:'x'})", "v.clear()", "v.vars={}", "v.q='x'", "const w=v; w.put('q','x')", "clean(v)"} {
+		add("const v=pages.open('list',{q,name}); " + change + "; return v.html();")
+		add("const v=pages.open('list').fill({q,name}); " + change + "; return v.html();")
+	}
+	add("return pages.open('list',{q,name}).put('q','x').html();")
+	add("return pages.open('list').fill({q,name}).put('q','x').html();")
+	for _, change := range []string{"req.query.q='x'", "delete req.query.q", "req.query=clean(req.query)", "const b=req.query; b.q='x'", "for (const n in req.query) req.query[n]='x'"} {
+		add(change + "; pages.show(res,'list',req.query);")
+		add(change + "; pages.show(res,'list',{...req.query,n:1});")
+	}
+	app := "const express=require('express'); const pages=require('made-up'); const db=require('./db'); const app=express();\n"
+	for i, line := range code {
+		start := "const q=req.query.q; const name=req.query.name; const k='q'; "
+		if strings.Contains(line, "req.query") {
+			start = ""
+		}
+		app += fmt.Sprintf("app.get('/%d', async (req,res) => { %s%s\n});\n", i, start, line)
+	}
+	asked := map[int]bool{}
+	for _, u := range pageUses(t, map[string]string{"package.json": "{}", "v/list.mst": "<p>{{{ q }}} {{ name }}</p>", "app.js": app}) {
+		if u.Kind == "xss_candidate" && shown(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !strings.HasSuffix(d.Source.Text, ".name") }) {
+			asked[(u.Sink.Span.StartLine-2)/2] = true
+		}
+	}
+	for i, line := range code {
+		if want := strings.HasSuffix(line, "// weak"); asked[i] != want {
+			t.Errorf("%s: asked %v, want %v", line, asked[i], want)
+		}
 	}
 }

@@ -32,16 +32,11 @@ import (
 //   - ask ScopeValues for what made an object. Keep in PageSets what each call on it can set, by
 //     SetBy, also for a call that names a page. Do not decide which value a page gets: libraries
 //     differ;
-//   - give a call that shows a page the values of Before too, and what it hands over in a map or an
-//     array that was filled line by line those of Elements;
-//   - write a MapCode (page_maps.go): what each mention of a variable does to the map in it. Name only
-//     the mentions that surely read, or that set one fixed key, and return TouchOther for all others: a
-//     mention that is not known then holds the finding back, and a wrong one reports a safe page. In Java,
-//     data.put("q", q) on a map of the standard library sets one key, and so does data["q"] = q in Go;
-//     a map that is handed to another function is TouchOther;
-//   - pass what a call hands over through Settle with the names of PageMaps.Sure, or of PageMaps.Value for
-//     a value by itself. A value that a call sets on an object also needs PageMaps.Kept: a later call on the
-//     object can replace it;
+//   - give a call that shows a page the values of Before too, and those of Elements for a map or an array
+//     that was filled line by line, so that such a finding is in Review and not lost;
+//   - write a MapCode (page_maps.go): what a variable, a function and a map look like in the language, and
+//     nothing about what a line does. Pass what a call hands over through Settle, and hold all of it when Last
+//     says that something can follow. Both count mentions, so they need no list of functions or methods;
 //   - split the values with ByCertainty. Those that are not certain get a record of their own with the gap
 //     analysis.PageValueGap: it stays in Review, and nothing is asked about it. Use OperationKey where
 //     the records of a function are compared, or the held record hides the asked one;
@@ -345,7 +340,7 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
 // is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
 // part of the request: no page can name it. Page is the file that the call handed the value to, when it
-// names one itself. Unsettled says that an earlier line set it, and that the page may have another one by now:
+// names one itself. Unsettled says that the page may have another value by now (page_maps.go):
 // a record with such a value has the gap analysis.PageValueGap. Beside are the names that the code writes
 // next to a value without a name, as n in { ...req.query, n }: that value is not certain either when the page
 // uses one of them. V is the value of the reader.
@@ -498,7 +493,7 @@ func (s *PageSets[V]) Before(object string, since, at uint, page string) (out []
 }
 
 // Elements returns the values that were written into a map or an array before this place, as data['q'] = q
-// does, for the call that hands it over. Settle says which of them are certain to arrive.
+// does, for the call that hands it over. Settle holds them back: the code mentions the map more than twice.
 func (s *PageSets[V]) Elements(object string, since, at uint) (out []PageValue[V]) {
 	if s.sets[object] == nil {
 		return nil

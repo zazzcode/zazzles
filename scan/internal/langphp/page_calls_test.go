@@ -352,11 +352,11 @@ func TestValueSetEarlier(t *testing.T) {
 		"$v->put('other', $a); $v->show('list.tpl', ['q' => $a]);":                    false,
 		"$v->put('q', $a); $v->show('list.tpl');":                                     true,
 		"$v->put('q', $a); $v->put(['q' => 'all', 'n' => $b]); $v->show('list.tpl');": true,
-		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                       false,
-		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":      false,
+		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                       true,
+		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":      true,
 		"$p = Made\\view('list'); $p->put('q', $a); $p->put('q', 'all'); return $p;":  true,
-		"$d['q'] = $a; $v->show('list.tpl', $d);":                                     false,
-		"$d['q'] = 'all'; $d['q'] = $a; $v->show('list.tpl', $d);":                    false,
+		"$d['q'] = $a; $v->show('list.tpl', $d);":                                     true,
+		"$d['q'] = 'all'; $d['q'] = $a; $v->show('list.tpl', $d);":                    true,
 		"$d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":                    true,
 		"$d = []; $d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":           true,
 		"$d = ['q' => $a]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                true,
@@ -364,12 +364,12 @@ func TestValueSetEarlier(t *testing.T) {
 		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                             true,
 		"return Made\\view('list')->put('q', $a)->put('q', 'all');":                   true,
 		"return Made\\view('list')->put('q', $a)->put(['q' => 'all']);":               true,
-		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                   false,
+		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                   true,
 		"return Made\\view('list')->put('q', 'all')->put('q', $a);":                   false,
 		"$d = ['q' => $a]; $v->show('list.tpl', [...$d, 'q' => 'all']);":              true,
-		"$d = ['q' => 'x', 'n' => $b]; $d['q'] = 'all'; $v->show('list.tpl', $d);":    false,
-		"$d = ['q' => $a]; $d['other'] = 'all'; $v->show('list.tpl', $d);":            false,
-		"$d['q'] = 'all'; $d = ['q' => $a]; $v->show('list.tpl', $d);":                false,
+		"$d = ['q' => 'x', 'n' => $b]; $d['q'] = 'all'; $v->show('list.tpl', $d);":    true,
+		"$d = ['q' => $a]; $d['other'] = 'all'; $v->show('list.tpl', $d);":            true,
+		"$d['q'] = 'all'; $d = ['q' => $a]; $v->show('list.tpl', $d);":                true,
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>",
 			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
@@ -390,23 +390,30 @@ func TestCertainValues(t *testing.T) {
 	const functions = "<?php function build($q) { return ['q' => $q]; }\nfunction late($q) { $d = ['q' => $q]; $d['q'] = 'x'; return $d; }\n"
 	for asked, bodies := range map[bool][]string{
 		true: {
+			`$user=['q'=>$q]; echo Made\show('user.tpl',compact('user'));`,
+			`echo Made\show('user.tpl',['user'=>$_POST]);`,
+			`$d=['q'=>$q]; echo Made\show('list.tpl',$d);`,
+			`echo Made\show('list.tpl',compact('q'));`,
+			`$t=trim($q); track($t); echo Made\show('list.tpl',['q'=>$t]);`,
+			`$u=['q'=>$q]; echo Made\show('user.tpl',['user'=>$u]);`,
+		},
+		false: {
+			// The value arrives here, and the rule does not see it: a finding in Review.
 			`$d=['q'=>$q]; function put(&$d) { $d['n']='x'; } echo Made\show('list.tpl',$d);`,
 			`$d=['q'=>$q]; function other() { $d=['q'=>'x']; $d['q']='y'; } echo Made\show('list.tpl',$d);`,
 			`echo Made\show('list.tpl',build($q));`,
-			`$d=['q'=>$q]; echo Made\show('list.tpl',$d);`,
 			`$d=[]; $d['q']=$q; echo Made\show('list.tpl',$d);`,
 			`$d['q']=$q; $d['title']='x'; echo Made\show('list.tpl',$d);`,
 			`$d=['q'=>$q]; echo Made\show('list.tpl',array_merge($d,['title'=>'x']));`,
 			`$d=['q'=>$q]; $d['title']=count($d); echo Made\show('list.tpl',[...$d,'n'=>1]);`,
-			`echo Made\show('list.tpl',compact('q'));`,
 			`$d['q']='<b>'; $d['q'].=$q; echo Made\show('list.tpl',$d);`,
-			`$t=trim($q); track($t); echo Made\show('list.tpl',['q'=>$t]);`,
 			`$rows=[]; $rows[]=$q; echo Made\show('list.tpl',['q'=>$rows]);`,
-			`$u=['q'=>$q]; echo Made\show('user.tpl',['user'=>$u]);`,
 			`$v=Made\view('list.tpl'); $v->with('q',$q); echo $v;`,
 			`$v=Made\view('list.tpl')->with('q',$q)->with('n',1); echo $v;`,
-		},
-		false: {
+			// Another line replaces the value, or can.
+			`$user=['q'=>$q]; clean($user); echo Made\show('user.tpl',compact('user'));`,
+			`echo Made\show('list.tpl',array_merge($_POST,['q'=>'x']));`,
+			`echo Made\show('list.tpl',['q'=>'x']+$_POST);`,
 			`$t=$q; function reset_() { global $t; $t='x'; } array_map('reset_', [1]); echo Made\show('list.tpl',['q'=>$t]);`,
 			`$d=['q'=>$q]; function reset_() { global $d; $d['q']='x'; } array_map('reset_', [1]); echo Made\show('list.tpl',$d);`,
 			`$d=['q'=>$q]; function reset_() { global $d; $d=['q'=>'x']; } array_map('reset_', [1]); echo Made\show('list.tpl',$d);`,
@@ -452,5 +459,60 @@ func TestHeldNextToAsked(t *testing.T) {
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
 	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
+	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
+	_, uses = pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$rows}</p>",
+		"s.php": "<?php\nfunction run($a) { $rows = ['n' => $a]; fill($rows); Made\\show('list.tpl', ['q' => $a, 'rows' => $rows]); }\n"})
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) {
+		t.Errorf("one source: %d records: %+v", len(uses), uses)
+	}
+
+}
+
+// TestEveryChange puts each way to replace a value together with each way to hand it over. No pair may be asked about.
+func TestEveryChange(t *testing.T) {
+	changes := []string{"$d['q']='x'", "$d[$k]='x'", "unset($d['q'])", "$d=['q'=>'x']", "$d=[...$d,'q'=>'x']", "$d=array_merge($d,['q'=>'x'])", "$d+=['q'=>'x']", "$e=&$d; $e['q']='x'", "[$d['q']]=['x']", "clean($d)", "Made\\clean($d)", "array_pop($d)", "foreach ($d as &$n) { $n='x'; }", "$f=function() use (&$d) { $d['q']='x'; }; $f()", "extract(['d'=>[]]); unset($d['q'])"}
+	maps := []string{"['q'=>$q]", "['q'=>$q,'name'=>$name]", "compact('q','name')", "[...Made\\more(),'q'=>$q,'name'=>$name]"}
+	hands := []string{"$d", "[...$d]", "array_merge($d,['n'=>1])", "$d+['n'=>1]", "['q'=>$d['q'],'name'=>$name]"}
+	outs := []string{"echo Made\\show('list.tpl',%s)", "Made\\show('list.tpl',%s)", "$html=Made\\show('list.tpl',%s); echo $html", "echo Made\\open('list.tpl')->fill(%s)", "$v=Made\\open('list.tpl'); echo $v->fill(%s)"}
+	files := map[string]string{"composer.json": "{}", "v/list.tpl": "<p>{$q} {$name}</p>"}
+	code := map[string]string{}
+	add := func(line string) {
+		name := fmt.Sprintf("s%d.php", len(code))
+		code[name] = line
+		files[name] = "<?php $q=$_GET['q']; $name=$_GET['name']; $k='q'; " + line
+	}
+	for _, m := range maps {
+		for _, hand := range hands {
+			for o, out := range outs {
+				if o > 0 && hand != hands[0] {
+					continue // each change with each hand-over, and with each output
+				}
+				show := fmt.Sprintf(out, hand)
+				for _, change := range changes {
+					add("$d=" + m + "; " + change + "; " + show + ";")
+				}
+				add("$d=" + m + "; foreach ([1,2] as $i) { " + show + "; $d['q']='x'; }")
+				if hand == "$d" && !strings.HasPrefix(m, "compact") { // the control: the same code without a change is asked about
+					add("$d=" + m + "; " + show + "; // weak")
+				}
+			}
+		}
+	}
+	for _, change := range []string{"$v->with('q','x')", "$v->with(['q'=>'x'])", "$v->reset()", "$v->data=[]", "$w=$v; $w->with('q','x')", "clean($v)"} {
+		add("$v=Made\\open('list.tpl',['q'=>$q,'name'=>$name]); " + change + "; echo $v;")
+		add("$v=Made\\open('list.tpl')->with(['q'=>$q,'name'=>$name]); " + change + "; echo $v;")
+	}
+	add("echo Made\\open('list.tpl',['q'=>$q,'name'=>$name])->with('q','x');")
+	add("unset($_GET['q']); echo Made\\show('list.tpl',$_GET);")
+	asked := map[string]bool{}
+	for _, u := range phpAnalyze(t, phpFixture(t, files), "").Uses {
+		if slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }) && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !strings.Contains(d.Source.Text, "'name'") }) {
+			asked[u.Sink.Span.File] = true
+		}
+	}
+	for name, line := range code {
+		if want := strings.HasSuffix(line, "// weak"); asked[name] != want {
+			t.Errorf("%s: asked %v, want %v", line, asked[name], want)
+		}
 	}
 }

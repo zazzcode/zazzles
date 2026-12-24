@@ -320,19 +320,19 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":  true,
 		"p = made_up.load('list')\n    return p.put('q', a)":                         false,
 		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":  true,
-		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       false,
-		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":   false,
+		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       true,
+		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":   true,
 		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
 		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":             true,
 		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                 true,
 		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   true,
 		"return made_up.load('list').put('q', a).put('q', 'all')":                    true,
 		"return made_up.load('list').put(q=a).put(q='all')":                          true,
-		"return made_up.load('list').put('q', a).put('n', 'all')":                    false,
+		"return made_up.load('list').put('q', a).put('n', 'all')":                    true,
 		"return made_up.load('list').put('q', 'all').put('q', a)":                    false,
-		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":   false,
-		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":         false,
-		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)": false,
+		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
+		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":         true,
+		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)": true,
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
 			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
@@ -353,13 +353,8 @@ func TestCertainValues(t *testing.T) {
 	const before = "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\ndef build(q):\n    return {'q': q}\ndef late(q):\n    d = {'q': q}\n    d['q'] = 'x'\n    return d\ndef reset():\n    global kept\n    kept = {'q': 'x'}\ndef shared(q):\n    global kept\n    kept = {'q': q}\n    reset()\n    return pages.show('list.pt', kept)\ndef either(q):\n    if not q:\n        return {'q': q}\n    return {'q': 'x'}\n@app.route('/s')\ndef s():\n    q = request.args.get('q'); "
 	for asked, bodies := range map[bool][]string{
 		true: {
-			`return pages.show('list.pt',build(q))`,
+			`user={'q':q}; return pages.show('user.pt',user=user)`,
 			`d={'q':q}; return pages.show('list.pt',d)`,
-			`d={}; d['q']=q; return pages.show('list.pt',d)`,
-			`d={'q':'x'}; d['q']=q; return pages.show('list.pt',d)`,
-			`d={'q':q}; d['title']='x'; return pages.show('list.pt',**d)`,
-			`d={'q':q}; print(d); return pages.show('list.pt',d)`,
-			`d={'q':q}; return pages.show('list.pt',dict(d,title='x'))`,
 			`t=q.strip(); log(t); return pages.show('list.pt',q=t)`,
 			`u={'q':q}; return pages.show('user.pt',user=u)`,
 			`v=pages.open('list.pt').put('q',q); return v.html()`,
@@ -367,6 +362,14 @@ func TestCertainValues(t *testing.T) {
 			`t=q or 'all'; return pages.show('list.pt',q=t)`,
 		},
 		false: {
+			// The value arrives here, and the rule does not see it: a finding in Review.
+			`return pages.show('list.pt',build(q))`,
+			`d={}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':'x'}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':q}; d['title']='x'; return pages.show('list.pt',**d)`,
+			`d={'q':q}; print(d); return pages.show('list.pt',d)`,
+			`d={'q':q}; return pages.show('list.pt',dict(d,title='x'))`,
+			// Another line replaces the value, or can.
 			`return shared(q)`,
 			`return pages.show('list.pt',either(q))`,
 			`return pages.show('list.pt',late(q))`,
@@ -410,5 +413,59 @@ func TestHeldNextToAsked(t *testing.T) {
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
 	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
+	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
+	_, uses = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${rows}</p>",
+		"app.py": "import made_up\n\ndef run(a):\n    d = {'n': a}\n    made_up.fill(d)\n    return made_up.show('list', q=a, rows=d)\n"})
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) {
+		t.Errorf("one source: %d records: %+v", len(uses), uses)
+	}
+
+}
+
+// TestEveryChange puts each way to replace a value together with each way to hand it over. No pair may be asked about.
+func TestEveryChange(t *testing.T) {
+	changes := []string{"d['q']='x'", "d[k]='x'", "del d['q']", "d.update(q='x')", "d.pop('q')", "d.clear()", "d |= {'q':'x'}", "e=d; e['q']='x'", "d['q'],n='x',1", "clean(d)", "pages.clean(d)", "[d.pop(n) for n in list(d)]", "f=lambda: d.clear(); f()", "d={**d,'q':'x'}", "d=dict(d,q='x')"}
+	maps := []string{"{'q':q}", "{'q':q,'name':name}", "dict(q=q,name=name)", "{**pages.more(),'q':q}"}
+	hands := []string{"d", "**d", "{**d}", "dict(d)", "{'q':d['q'],'name':name}", "q=d['q'],name=name"}
+	outs := []string{"return pages.show('list.pt',%s)", "html=pages.show('list.pt',%s); return html", "return pages.open('list.pt').fill(%s)", "v=pages.open('list.pt'); return v.fill(%s)"}
+	const start = "    q=request.args.get('q'); name=request.form.get('name'); k='q'; "
+	var code []string
+	add := func(line string) { code = append(code, line) }
+	for _, m := range maps {
+		for _, hand := range hands {
+			for o, out := range outs {
+				if o > 0 && hand != hands[0] {
+					continue // each change with each hand-over, and with each output
+				}
+				show := fmt.Sprintf(out, hand)
+				for _, change := range changes {
+					add("d=" + m + "; " + change + "; " + show)
+				}
+				if hand == "d" && !strings.HasPrefix(m, "dict") { // the control: the same code without a change is asked about
+					add("d=" + m + "; " + show + " # weak")
+				}
+			}
+		}
+	}
+	for _, change := range []string{"v.put('q','x')", "v.put(q='x')", "v.clear()", "v.vars={}", "w=v; w.put('q','x')", "clean(v)"} {
+		add("v=pages.open('list.pt',q=q,name=name); " + change + "; return v.html()")
+		add("v=pages.open('list.pt').fill(q=q,name=name); " + change + "; return v.html()")
+	}
+	add("return pages.open('list.pt',q=q,name=name).put('q','x').html()")
+	add("return pages.open('list.pt').fill(q=q,name=name).put(name='x').html()")
+	app := "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\n"
+	for i, line := range code {
+		app += fmt.Sprintf("@app.route('/%d')\ndef f%d():\n%s%s\n", i, i, start, line)
+	}
+	asked := map[int]bool{}
+	for _, u := range pageProject(t, map[string]string{"v/list.pt": "<p>${q} ${name}</p>", "app.py": app}) {
+		if shownText(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == "request.args" }) {
+			asked[(u.Sink.Span.StartLine-6)/3] = true
+		}
+	}
+	for i, line := range code {
+		if want := strings.HasSuffix(line, "# weak"); asked[i] != want {
+			t.Errorf("%s: asked %v, want %v", line, asked[i], want)
+		}
 	}
 }

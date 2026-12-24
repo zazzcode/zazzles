@@ -59,13 +59,13 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	for i, a := range nodes {
 		if _, ok := pyLiteral(f.module, a); !ok && a.Kind() != "keyword_argument" && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue("", a, values[i])...)
-			given = append(given, f.settle(a, []pageHanded{{Value: values[i]}}, values[i], true))
+			given = append(given, f.settle(a, []pageHanded{{Value: values[i]}}, true))
 		}
 	}
 	for i, a := range kwNodes {
 		if _, ok := pyLiteral(f.module, a); !ok && a != nil && a.Parent() != nil {
 			handed = append(handed, f.handedValue(pyText(f.module, a.Parent().ChildByFieldName("name")), a, kwValues[i])...)
-			given = append(given, f.settle(a, []pageHanded{{Value: kwValues[i]}}, kwValues[i], true))
+			given = append(given, f.settle(a, []pageHanded{{Value: kwValues[i]}}, true))
 		}
 	}
 	p := pagePlace{at: n}
@@ -88,18 +88,21 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	if !f.reachesResponse(n, fn, nodes, kwNodes) {
 		return
 	}
+	var shown *sitter.Node // the object of a page that this call is on
 	if object != nil {
 		if made := f.madeBy(object); made != nil {
 			if of, found := f.calledPage(f.pageTexts(made.ChildByFieldName("arguments"))); found && (!ok || of.Writes(texts[0])) {
 				p.named, page, ok, handed = made, of, true, set
-				for i, h := range handed {
-					handed[i].Unsettled = h.Unsettled || !f.set.pageMaps.Kept(f.mapCode(), made, n, h.Name)
-				}
+				shown = object
 			}
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
+		last := f.set.pageMaps.Last(f.mapCode(), shown, n)
+		for i := range handed {
+			handed[i].Unsettled = handed[i].Unsettled || !last
+		}
+		f.recordPage(p, page, append(handed, f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
 	}
 }
 
@@ -564,24 +567,20 @@ func (f *pythonFlow) handedValue(name string, a *sitter.Node, v pythonValue) []p
 			parts = append(parts, h)
 		}
 	}
-	whole = f.settle(a, whole, v, true)
+	whole = f.settle(a, whole, true)
 	for i := range whole {
 		whole[i].Name = name
 	}
-	return append(f.settle(a, parts, v, false), whole...)
+	return append(f.settle(a, parts, false), whole...)
 }
 
 // settle asks what the code around the call says about the values: see parse/page_maps.go. one says that the
 // argument is one value under one name, and no dictionary of them.
-func (f *pythonFlow) settle(a *sitter.Node, handed []pageHanded, all pythonValue, one bool) []pageHanded {
+func (f *pythonFlow) settle(a *sitter.Node, handed []pageHanded, one bool) []pageHanded {
 	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) {
 		return handed
 	}
-	sure := f.set.pageMaps.Sure
-	if one {
-		sure = f.set.pageMaps.Value
-	}
-	return parse.Settle(sure(f.mapCode(), a), handed, pyPageDeps(all), pyPageDeps, pyWithDeps, func(v pythonValue) bool { return one || slices.ContainsFunc(v.deps, pyWholeInput) })
+	return parse.Settle(&f.set.pageMaps, f.mapCode(), a, handed, one, func(v pythonValue) bool { return slices.ContainsFunc(v.deps, pyWholeInput) })
 }
 
 func pyPageDeps(v pythonValue) (out []analysis.Dependency) {
@@ -598,8 +597,8 @@ func pyWithDeps(v pythonValue, keep func(analysis.Dependency) bool) pythonValue 
 
 func (f *pythonFlow) valuesOf(name string, a *sitter.Node, v pythonValue) []pageHanded {
 	var out []pageHanded
-	if a.Kind() == "identifier" {
-		out = f.set.pageSets.Elements(f.objectKey(a), parse.LastBefore(f.given(a), a.StartByte()), a.StartByte()) // data['q'] = q
+	if d := pyInner(a); d.Kind() == "identifier" {
+		out = f.set.pageSets.Elements(f.objectKey(d), parse.LastBefore(f.given(d), d.StartByte()), d.StartByte()) // data['q'] = q
 		if len(out) > 0 && len(v.fields) == 0 && len(v.deps) == 0 {
 			return out
 		}

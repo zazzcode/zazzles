@@ -115,7 +115,7 @@ source of the page. A decorator or an attribute of the handler, or an earlier ca
 unsafe output is established, and never Protected ([specification](../specifications/scan/page-calls.md)). When the result of the call reaches an output that has its own record, `settlePageCalls` (`parse/page_objects.go`, from
 `parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract. `not_this_operation` leaves its result as it is, or gives Review when the code sets no content type; an unsure answer gives Review.
 
-A record whose value is not certain to reach the page (`page_value_unresolved`, decided in `parse/page_maps.go`) or whose page has more settings than a request shows (`page_setup_cut`) is not asked: `analysis.NothingToAsk` keeps it in Review, because no answer about the output
+A record whose value is not certain to reach the page (`page_value_unresolved`, decided in `parse/page_maps.go` by counting the mentions of the map) or whose page has more settings than a request shows (`page_setup_cut`) is not asked: `analysis.NothingToAsk` keeps it in Review, because no answer about the output
 would say that the value arrives, or that nothing else decides it. A call that hands over certain and uncertain values gets one record for each kind (`parse.ByCertainty`).
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the

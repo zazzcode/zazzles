@@ -1,8 +1,8 @@
 # Zazzles
 
-Zazzles is a modular, open-source toolkit for improving application security and code quality.
-It detects vulnerabilities in third-party dependencies and application code, flags risky coding
-practices, and gives your coding agent a framework for automating fixes.
+Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes.
+It finds known vulnerabilities in the packages you use, and weaknesses and risky practices in the
+code you wrote. It's free and open source.
 
 ## Why use Zazzles with a coding agent?
 

@@ -4,7 +4,7 @@
 
 This file owns agent startup and context-loading policy.
 
-At session start, agents MUST read this file, then open the
+At session start, agents MUST read this file and the [design principles](.zazz/standards/design-principles.md), then open the
 [agent orientation introduction and contents](.zazz/docs/zazzles-agent-orientation.md#contents).
 Agents MUST use that table of contents to select and read the sections relevant to the current task.
 Reading every orientation section is not required. Agents MUST load additional sections when the task

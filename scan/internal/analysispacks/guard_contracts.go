@@ -21,15 +21,18 @@ type GuardContract struct {
 	Reference string `json:"reference,omitempty"`
 }
 
+// partOfTextGuard names the contract of a check that reads only a part.
+const partOfTextGuard = "part_of_text"
+
 // literalSearch is a search for one complete literal: x.includes('git'). On a
 // text it reads a part, and on a list it asks for one fixed member, so it is
 // never an allow-list of the value.
-var literalSearch = regexp.MustCompile(`\.(?:includes|indexOf|lastIndexOf|find|rfind|index)\s*\(\s*(?:'[^']*'|"[^"]*"|` + "`[^`$]*`" + `)\s*[,)]`)
+var literalSearch = regexp.MustCompile(`\.(?:includes|indexOf|lastIndexOf|find|rfind|index)\s*\(\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + "`[^`$]*`" + `)\s*[,)]`)
 
 // partOfText are the checks that read only a part of a text: its beginning, its
 // end, whether something occurs in it, or a piece cut out of it.
 var partOfText = regexp.MustCompile(`(?i:\.(?:startsWith|endsWith)\s*\()|\b(?:str_starts_with|str_ends_with|str_contains|strpos|stripos|strrpos|strncmp|strncasecmp|substr)\s*\(` +
-	`|\.(?:slice|substring|charAt)\s*\(|\.split\s*\([^)]*\)\s*\[|\bexplode\s*\([^)]*\)\s*\[|\[\s*-?\d*\s*:\s*-?\d*\s*\]|['"]\s+(?:not\s+)?in\s+[A-Za-z_]|\.(?:includes|indexOf|lastIndexOf|find|rfind|index)\s*\($|` + literalSearch.String())
+	`|\.(?:slice|substring|charAt)\s*\(|\.split\s*\([^)]*\)\s*\[|\bexplode\s*\([^)]*\)\s*\[|\[\s*-?\d*\s*:\s*-?\d*\s*\]|['"]\s+(?:not\s+)?in\s+[A-Za-z_]|` + literalSearch.String())
 
 // guardSemantics are the recognised guards and what each accepts. Semantics
 // follow the language references (PHP manual is_numeric/ctype_digit/in_array/
@@ -51,8 +54,8 @@ var guardSemantics = []struct {
 		"A regular-expression match that is not anchored at both ends accepts every string that contains a match of the pattern somewhere (Python re.match anchors only at the start); characters before or after the matched part, including shell syntax, are not checked. A capture group taken from the match holds only what the group's own sub-pattern allows."},
 	{"allow_list", regexp.MustCompile(`\bin_array\s*\(|\.includes\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
 		"Allow-list membership accepts only values equal to a listed member. PHP in_array without strict=true compares loosely (since PHP 8.0 a numeric string compares numerically, so '1.0' equals 1); Python 'in' on a literal tuple/list/set and JavaScript Array.prototype.includes compare exactly (includes uses SameValueZero). The accepted set is the listed literals under that comparison."},
-	{"part_of_text", partOfText,
-		"This check reads only a part of a text: its beginning (startsWith, startswith, str_starts_with), its end (endsWith, endswith, str_ends_with), whether something occurs in it (includes, indexOf, find, Python 'x' in text, str_contains, strpos), or a piece cut out of it (slice, substring, substr, [:n], split(...)[0]). It says nothing about the other characters of that text, including shell syntax, unless the compared part is itself computed from the whole text. A check that requires the part accepts every text around it; a check that rejects the part accepts every text without it. When the value is the part that is searched for, it only has to occur in the other text. On a list, a search for a literal asks only whether that literal is a member. Every other guard on the path still applies."},
+	{partOfTextGuard, partOfText,
+		"This check looks at a part of something: the beginning of a text (startsWith, startswith, str_starts_with), its end (endsWith, endswith, str_ends_with), whether something occurs in it (includes, indexOf, find, Python 'x' in text, str_contains, strpos), or a piece cut out of it (slice, substring, substr, [:n], split(...)[0]). When that text is the value itself, the check says nothing about its other characters, including shell syntax, unless the compared part is computed from the whole value: a check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. When it is something else, such as a list (TASKS[:2]), a mapping ('x' in request.args) or another text (signature.slice(7)), read what the value itself is compared with: a value that must equal a member of a piece of a list is checked as a whole. An allow_list contract on the same guard is about a whole value compared with the members of a list, not about a piece of the value or a list that is only looped over. Every other guard on the path still applies."},
 }
 
 const phpFilterReference = "https://www.php.net/manual/en/filter.constants.validation.php"
@@ -107,9 +110,13 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 				seen[filter+"|"+at] = true
 			}
 		}
+		onPath := guardsCommandPath(use, e.Span)
 		for _, g := range guardSemantics {
 			text := e.Text
-			if g.name == "allow_list" {
+			if g.name == partOfTextGuard && !onPath {
+				continue
+			}
+			if g.name == "allow_list" && onPath {
 				text = literalSearch.ReplaceAllString(text, "")
 			}
 			if !g.pattern.MatchString(text) {
@@ -124,6 +131,27 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 		}
 	}
 	return append(out, captureContracts(use)...)
+}
+
+// guardsCommandPath reports whether the code at span is a control of a guarded
+// command path, or a part of one: a condition is recorded on its own and again
+// inside its whole statement. Only there does a check of a part of a text
+// check the value that the command receives.
+func guardsCommandPath(use analysis.CandidateUse, span analysis.Span) bool {
+	if use.Command == nil {
+		return false
+	}
+	for _, p := range use.Command.Paths {
+		for _, c := range p.Controls {
+			if p.Protection != "guarded" || c < 0 || c >= len(use.Context) {
+				continue
+			}
+			if at := use.Context[c].Span; at.File == span.File && at.StartByte <= span.StartByte && span.EndByte <= at.EndByte {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // captureContracts states, for each guarded command path that reads a
@@ -169,7 +197,9 @@ func CaptureAccepts(x analysis.ValueTransform) string {
 
 // GuardContractMember returns the recognised guard on the record whose
 // contract describes symbol's final member (for example "item.match" under
-// regex_match), or "" when no contract on the record describes it.
+// regex_match), or "" when no contract on the record describes it. The checks
+// of a part of a text do not count: find, index and slice are also ordinary
+// names of a project's own methods, whose bodies are still worth reading.
 func GuardContractMember(use analysis.CandidateUse, symbol string) string {
 	member := symbol[strings.LastIndex(symbol, ".")+1:]
 	if member == "" {
@@ -180,6 +210,9 @@ func GuardContractMember(use analysis.CandidateUse, symbol string) string {
 		call = "." + call
 	}
 	for _, c := range GuardContracts(use) {
+		if c.Guard == partOfTextGuard {
+			continue
+		}
 		if member == "filter_var" && phpFilterAccepts[c.Guard] != "" {
 			return c.Guard
 		}

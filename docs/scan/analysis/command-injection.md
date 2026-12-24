@@ -70,9 +70,10 @@ evidence validation checks those answers against the source facts before classif
   Python `'x' in text`, `str_contains`, `strpos`) and a piece cut out of the text (`slice`, `substring`,
   `[:4]`, `split(' ')[0]`, `substr`). The path stays guarded, so a vulnerable answer is Confirmed only
   when the model also names a bypass. Other protections on the path, whether the scanner records them or
-  not, are for the model to weigh. In PHP the scanner records no guard for these checks, so the path is
-  raw and a vulnerable answer needs no bypass. A literal that `includes` searches for is not an
-  allow-list of the value.
+  not, are for the model to weigh. Only a check on the guarded path itself gets this contract, so a test
+  of the request path beside it does not count. In PHP the scanner records no guard for these checks, so
+  the path is raw and a vulnerable answer needs no bypass. A literal that `includes` searches for on a
+  guarded path is not an allow-list of the value.
 - A capture group of a literal regular expression is an exactly stated transform. When the operand
   is `s.match(re)[n]` or `re.exec(s)[n]` (JavaScript), `$m[n]` after `preg_match(re, $s, $m)` (PHP)
   or `m.group(n)` after `re.match`/`fullmatch`/`search` (Python), the dependency records a

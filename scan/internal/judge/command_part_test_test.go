@@ -176,3 +176,21 @@ func TestCommandPartTestWithoutShell(t *testing.T) {
 		}
 	}
 }
+
+// A check of something other than the value describes no guard of the value, so
+// it does not open the way to Confirmed for a control without a contract.
+func TestCommandPartTestOfSomethingElse(t *testing.T) {
+	for _, tt := range []struct{ language, body string }{
+		{"js", `const known = new Set(TASKS); if (!req.path.startsWith('/jobs')) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
+		{"js", `const known = new Set(TASKS); if (!('task' in req.query)) return res.end(); if (!known.has(task)) return res.end(); exec(task);`},
+		{"py", "if not request.path.startswith('/jobs'):\n    return 'no'\nif task not in TASKS:\n    return 'no'\nsubprocess.run(task, shell=True)"},
+	} {
+		use := partTestUse(t, tt.language, tt.body)
+		if c := analysispacks.GuardContracts(use); len(c) != 0 {
+			t.Errorf("%s: contracts %+v", tt.body, c)
+		}
+		if got := partTestStatus(use, "bypass_identified"); got != "needs_evidence" {
+			t.Errorf("%s: status %q", tt.body, got)
+		}
+	}
+}

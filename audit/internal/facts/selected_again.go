@@ -219,14 +219,13 @@ func (c *againCheck) placed(item againItem) string {
 	return at
 }
 
-// overridden is the selector a root override puts in place of a dependency's own, by the name it is
-// declared with, and false when an
+// overridden is the selector a root override puts in place of the item's own, and false when an
 // override of the package could not be verified.
-func (s *candidateSearch) overridden(declared, name, selector string) (string, bool) {
-	for _, location := range s.graph.byName[name] {
-		node := s.graph.nodes[location]
+func (c *againCheck) overridden(item againItem, name, selector string) (string, bool) {
+	for _, location := range c.graph.byName[name] {
+		node := c.graph.nodes[location]
 		switch {
-		case node.Override == nil || node.OverridesByEdgeName && node.Override.Selector != declared:
+		case node.Override == nil || node.OverridesByEdgeName && node.Override.Selector != item.name:
 		case !node.Override.Verified:
 			return "", false
 		default:
@@ -327,7 +326,7 @@ func (c *againCheck) brings(from string, release Release, copy string) bool {
 // package or brings one.
 func (c *againCheck) always(item againItem, copy string) bool {
 	name, selector := c.constraint(item.name, item.selector)
-	selector, verified := c.overridden(item.name, name, selector)
+	selector, verified := c.overridden(item, name, selector)
 	if c.tries++; c.tries > againVisits || !verified || name == "" || opaqueSelector(selector) {
 		return false
 	}
@@ -408,7 +407,7 @@ func (c *againCheck) resolve(item againItem) []againItem {
 		return nil
 	}
 	c.seen[key] = true
-	selector, verified := c.overridden(item.name, name, selector)
+	selector, verified := c.overridden(item, name, selector)
 	if !verified {
 		c.unknown(name, "override_unverified")
 		return nil

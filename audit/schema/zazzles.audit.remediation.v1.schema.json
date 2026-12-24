@@ -2101,6 +2101,10 @@
         "source": {
           "description": "The source of this release age record.",
           "type": "string"
+        },
+        "new_packages_unchecked": {
+          "description": "True when the age of new packages was not checked, because the project sets overrides or they could not be read.",
+          "type": "boolean"
         }
       },
       "required": [

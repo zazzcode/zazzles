@@ -86,7 +86,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		})
 		if age := entry.ReleaseAge; age != nil && age.Minutes > 0 {
 			source := &overview.Sources[len(overview.Sources)-1]
-			source.ReleaseAgeMinutes, source.ReleaseAgeSource = age.Minutes, age.Source
+			source.ReleaseAgeMinutes, source.ReleaseAgeSource, source.NewUnchecked = age.Minutes, age.Source, age.NewUnchecked
 		}
 	}
 	if entry.EdgeGaps != nil {

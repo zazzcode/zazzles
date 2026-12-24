@@ -335,45 +335,65 @@ func TestDependencyTooNewRefreshStep(t *testing.T) {
 	}
 }
 
-// A root override decides which release is installed, so a range it replaces holds nothing. The
-// override pins the locked helper 1.2.0; runner 2.0.0 declares helper ^2.0.0, itself or one
-// package down.
-func TestDependencyTooNewOverride(t *testing.T) {
-	for _, deep := range []bool{false, true} {
-		for _, published := range []string{youngDay, ""} {
-			for _, override := range []*Override{nil, {Selector: "helper", Range: "1.2.0", Verified: true}, {Selector: "helper", Range: "1.2.0"}} {
-				graph, project, evidence := loadProjection(t, "drops-child")
-				project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
-					Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<2.0.0"}}})
-				setRelease(evidence, "helper", "2.0.0", deps())
-				setRelease(evidence, "runner", "2.0.0", deps("helper", "^2.0.0"))
-				if deep {
-					setRelease(evidence, "newhttp", "1.2.0", deps("helper", "^2.0.0"))
-					setRelease(evidence, "runner", "2.0.0", deps("newhttp", "^1.0.0", "helper", "^1.1.0"))
-				}
-				found := false
-				for location, node := range graph.Nodes {
-					if node.Name == "helper" {
-						node.Version, node.Override, found = "1.2.0", override, true
-						graph.Nodes[location] = node
-					}
-				}
-				if !found {
-					t.Fatal("no locked helper")
-				}
-				withAges(graph, evidence, map[string]string{"helper 2.0.0": published, "newhttp 1.0.0": youngDay})
-				rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
-				trial, _ := trialFor(rec, "2.0.0")
-				held := slices.Contains(trial.Held, dependencyTooNew)
-				if want := override == nil && published != ""; held != want {
-					t.Fatalf("deep %v published %q override %+v: held %v, trial %+v", deep, published, override, held, trial)
-				}
-				for _, action := range rec.Actions {
-					if override != nil && slices.Contains(action.UndatedDependencies, "helper 2.0.0") {
-						t.Fatalf("deep %v override %+v names what it does not install: %+v", deep, override, action)
-					}
+// A project with root overrides is not checked: a too young or undated new package holds nothing
+// and is not named, for the target, a package below it or a refreshed child.
+func TestDependencyAgeNewUnchecked(t *testing.T) {
+	for _, published := range []string{youngDay, ""} {
+		for _, deep := range []bool{false, true} {
+			graph, project, evidence := loadProjection(t, "drops-child")
+			project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
+				Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<2.0.0"}}})
+			setRelease(evidence, "tinyutil", "2.0.0", deps())
+			setRelease(evidence, "runner", "2.0.0", deps("tinyutil", "^2.0.0"))
+			if deep {
+				setRelease(evidence, "newhttp", "1.2.0", deps("tinyutil", "^2.0.0"))
+				setRelease(evidence, "runner", "2.0.0", deps("newhttp", "^1.0.0"))
+			}
+			withAges(graph, evidence, map[string]string{"tinyutil 2.0.0": published, "tinyutil 2.1.0": published})
+			for location, node := range graph.Nodes {
+				age := *node.ReleaseAge
+				age.NewUnchecked = true
+				node.ReleaseAge = &age
+				graph.Nodes[location] = node
+			}
+			rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
+			trial, _ := trialFor(rec, "2.0.0")
+			if slices.Contains(trial.Held, dependencyTooNew) {
+				t.Fatalf("deep %v published %q: %+v", deep, published, trial)
+			}
+			for _, action := range rec.Actions {
+				if len(action.UndatedDependencies) != 0 {
+					t.Fatalf("deep %v names %q", deep, action.UndatedDependencies)
 				}
 			}
+		}
+	}
+}
+
+// A new package of unknown age below a target that the plain search chose is named, also when its
+// projection stops at that package.
+func TestDependencyAgeUndatedBelow(t *testing.T) {
+	policy := projectionPolicy()
+	policy.Valid = func(string) bool { return true }
+	policy.Stable = func(version string) bool { return version != "1.0.0-rc.1" }
+	match := policy.Match
+	policy.Match = func(version, selector string) (bool, bool) {
+		if selector == "1.0.0-rc.1" {
+			return version == selector, true
+		}
+		return match(version, selector)
+	}
+	for selector, want := range map[string]string{"^1.0.0": "deep 1.0.0", "1.0.0-rc.1": "deep 1.0.0-rc.1", "^1.0.1": "deep"} {
+		rec := ageCase(t, true, policy, map[string]string{"deep 1.0.0": "", "deep 1.0.0-rc.1": ""}, func(e *projectionEvidence) {
+			setRelease(e, "runner", "2.0.0", deps("newhttp", "^1.0.0", "helper", "^1.0.0"))
+			setRelease(e, "newhttp", "1.2.0", deps("deep", selector))
+			if want != "deep" { // Without releases it could not be read.
+				e.packages["deep"] = available(map[string]Release{"1.0.0": release(nil), "1.0.0-rc.1": release(nil)})
+			}
+		})
+		wantTarget(t, rec, "2.0.0", "")
+		if got := rec.Actions[0].UndatedDependencies; !slices.Equal(got, []string{want}) {
+			t.Fatalf("%s: undated %q, want %q", selector, got, want)
 		}
 	}
 }
@@ -440,6 +460,7 @@ func TestDependencyAgeRefreshStep(t *testing.T) {
 		setRelease(evidence, "runner", "1.1.0", deps("oldhttp", ">=1.0.0", "helper", "^1.0.0"))
 		setRelease(evidence, "oldhttp", "1.0.1", deps("tinyutil", "^2.0.0"))
 		if published != "" {
+			setRelease(evidence, "oldhttp", "1.0.2", deps("tinyutil", "^2.0.0"))
 			setRelease(evidence, "oldhttp", "2.0.0", deps("newhttp", "^1.0.0"))
 		}
 		withAges(graph, evidence, map[string]string{"tinyutil 2.0.0": published, "tinyutil 2.1.0": published,
@@ -467,5 +488,30 @@ func TestDependencyAgeInstalledRelease(t *testing.T) {
 		if young, _ := s.dependencyAge(runnerLoc, version, needs); young != held {
 			t.Fatalf("%s: young %v", version, young)
 		}
+	}
+}
+
+// A refresh step names the undated new package of the release the package manager picks, not
+// only of its target.
+func TestDependencyAgeRefreshResolvesTo(t *testing.T) {
+	graph, project, evidence := loadProjection(t, "drops-child")
+	for i, edge := range graph.Edges {
+		if edge.To == "node_modules/oldhttp" {
+			graph.Edges[i].Range = ">=1.0.0"
+		}
+	}
+	project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
+		Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<1.1.0"}}})
+	delete(evidence.packages["runner"].Releases, "2.0.0")
+	setRelease(evidence, "runner", "1.1.0", deps("oldhttp", ">=1.0.0", "helper", "^1.0.0"))
+	setRelease(evidence, "oldhttp", "1.0.1", deps("helper", "^9.0.0"))
+	setRelease(evidence, "helper", "9.0.0", deps())
+	setRelease(evidence, "oldhttp", "2.0.0", deps("newhttp", "^1.0.0"))
+	withAges(graph, evidence, map[string]string{"newhttp 1.2.0": "", "newhttp 1.0.0": ""})
+	rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
+	entry, _ := copyEntry(rec.Remaining, "node_modules/oldhttp")
+	if len(entry.NextSteps) != 1 || entry.NextSteps[0].Target != "1.0.1" || entry.NextSteps[0].ResolvesTo != "2.0.0" ||
+		!slices.Equal(entry.NextSteps[0].UndatedDependencies, []string{"newhttp 1.2.0"}) {
+		t.Fatalf("%+v", entry)
 	}
 }

@@ -268,11 +268,17 @@ The same limit applies to the packages an upgrade brings in. When a release need
 and every version that fits is too new, npm, pnpm and Yarn refuse the install under this limit. Audit then treats
 the release as if it were too new itself: it takes an older release, or marks the step
 `upgrade-blocked` with `dependency_too_new`, the package and its publish time. A package that fits
-and is already locked is kept, whatever its age. Under a root override, the override's range decides
-what fits. An optional package never holds a release: npm
+and is already locked is kept, whatever its age. An optional package never holds a release: npm
 and pnpm leave out one they cannot install. Audit checks the packages a release names, and
 in a [projected tree](#projected-trees) also the packages below them. A [joint upgrade](planning.md#joint-rows) is checked with
 what the run has already read, and a package it has not read is named as below.
+
+New packages are not checked in a project that sets any root override: npm or pnpm `overrides`, or Yarn
+`resolutions`. An override can decide which release is installed, and Audit does not follow every form
+of it. The recommendations then ignore the age of new packages. The run conditions of the report,
+`summary.md` and `digest.md` say it in one line, and `candidates[].release_age` has
+`new_packages_unchecked`. After the upgrade, look up when each new package in the lockfile was
+published. The same applies when the overrides could not be read. [Issue 620](https://github.com/zazzcode/zazzles/issues/620) tracks the exact check.
 
 If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
 package: in `digest.md` beside the upgrade, in the report's note on the action, and in

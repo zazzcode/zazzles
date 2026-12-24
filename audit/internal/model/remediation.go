@@ -74,6 +74,8 @@ type CandidateProjectSources struct {
 	// none, and ReleaseAgeSource the code of what set it, such as "zazzles-floor".
 	ReleaseAgeMinutes int
 	ReleaseAgeSource  string
+	// NewUnchecked is set when the age of new packages was not checked because of overrides.
+	NewUnchecked bool
 }
 
 type CandidateRecommendationSummary struct {

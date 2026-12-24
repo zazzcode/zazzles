@@ -84,22 +84,25 @@ func (s *coordinatedSearch) fittingAge(node Node, snapshot ReleaseSnapshot, sele
 	return held, held.name != "", ""
 }
 
+// checksNew reports whether the age of new packages is checked in the node's project. Rule: a
+// project with any root override is not checked, because the override can decide which release is
+// installed; the run conditions say so.
+func checksNew(node Node) bool { return node.ReleaseAge != nil && !node.ReleaseAge.NewUnchecked }
+
 // freshAge judges the age of one dependency of a release the plan installs.
 func (s *coordinatedSearch) freshAge(edge Edge) (held youngDependency, young bool, undated string) {
 	if s.policy == nil || !s.policy.NPM || edge.Kind == "peer" {
 		return held, false, ""
 	}
 	name, selector := s.constraint(edge.Name, edge.Range)
-	// Rule: a root override replaces the range, so it decides which release is installed.
-	selector, verified := s.overridden(edge.Name, name, selector)
-	if !verified || name == "" || opaqueSelector(selector) {
+	if name == "" || opaqueSelector(selector) {
 		return held, false, ""
 	}
 	if _, kept, known := s.lockedResolution(name, []string{selector}); kept || !known {
 		return held, false, ""
 	}
 	node, reason := s.projectionNode(name)
-	if reason != "" || node.ReleaseAge == nil {
+	if reason != "" || !checksNew(node) {
 		return held, false, ""
 	}
 	snapshot := s.ageSnapshot(node)

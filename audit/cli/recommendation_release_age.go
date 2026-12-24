@@ -334,8 +334,20 @@ func (b bundle) attachReleaseAge(index int, project model.Project, candidates *f
 		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
 	}
 	if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
-		candidates.ReleaseAge = &facts.ReleaseAgeRecord{Minutes: age.Minutes, Source: age.Source}
+		candidates.ReleaseAge = &facts.ReleaseAgeRecord{Minutes: age.Minutes, Source: age.Source, NewUnchecked: b.setsOverrides(index, project)}
 	}
+}
+
+// setsOverrides reports whether a Node project sets a root override of any form (npm or pnpm
+// overrides, Yarn resolutions), or may set one because its declarations could not be read.
+func (b bundle) setsOverrides(index int, project model.Project) bool {
+	var declarations copyDeclarations
+	if ref := b.Manifest.Projects[index].CopyDeclarations; ref != nil {
+		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
+	}
+	overrides, incomplete := b.nodeOverrides(index, project, declarations)
+	return len(overrides)+len(declarations.UncapturedOverrides)+len(declarations.Reasons) > 0 || incomplete ||
+		project.Ecosystem == model.EcosystemPNPM && !declarations.PNPMOverridesChecked
 }
 
 // releaseAgePolicy is the normalized policy record of a Node project, written from the

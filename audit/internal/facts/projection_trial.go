@@ -194,7 +194,7 @@ func (s *coordinatedSearch) projectReleases(item Recommendation) Recommendation 
 	s.budget = recommendationBudget
 	// Rule: when a release's projected tree needs a too young package, the next release of its line
 	// is projected instead. The visit allowance bounds this.
-	for held := -1; held != len(s.young); candidates = s.projectionCandidates(item) {
+	for held := -1; checksNew(s.graph.nodes[s.root.To]) && held != len(s.young); candidates = s.projectionCandidates(item) {
 		held = len(s.young)
 		for _, candidate := range candidates {
 			s.project(candidate.version, candidate.release)
@@ -403,6 +403,14 @@ func (s *coordinatedSearch) selectProjection(item Recommendation, results []proj
 		}
 		selected.Projection = best.result.projection.companion()
 		selectedDistance, selectedCovered = best.distance, len(best.result.Covered)
+	}
+	if best == nil && len(selected.Actions) > 0 {
+		// The projection of a target the plain search chose names what lies deeper in its tree.
+		if p := s.projectionMemo[s.root.To+"\x00"+selected.Actions[0].Target]; p != nil && len(p.Undated) > 0 {
+			undated := slices.Sorted(slices.Values(append(slices.Clone(selected.Actions[0].UndatedDependencies), p.Undated...)))
+			selected.Actions = slices.Clone(selected.Actions)
+			selected.Actions[0].UndatedDependencies = slices.Compact(undated)
+		}
 	}
 	selected.Alternatives = s.projectedAlternatives(selected, results, best, selectedDistance, selectedCovered)
 	// Rule: an alternative for a release whose trial is projected states that trial's figures,

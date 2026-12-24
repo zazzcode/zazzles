@@ -93,6 +93,7 @@ func (s *coordinatedSearch) resolveProjection(version string, release Release) *
 // the source with the packages outside the lock.
 func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct, optional bool) {
 	s := r.s
+	checked := checksNew(s.graph.nodes[s.root.To])
 	var names []Node
 	for _, dep := range deps {
 		if slices.Contains(rel.Bundled, dep.name) {
@@ -102,7 +103,7 @@ func (r *projector) enqueue(dependent string, rel Release, deps []releaseDepende
 			r.peers = append(r.peers, projectionPeer{dependent, dep.name, dep.selector, slices.Contains(rel.OptionalPeers, dep.name)})
 			continue
 		}
-		r.queue = append(r.queue, projectionItem{dependent, dep, direct, optional || dep.kind == "optional"})
+		r.queue = append(r.queue, projectionItem{dependent, dep, direct, checked && (optional || dep.kind == "optional")})
 		if name, _ := s.constraint(dep.name, dep.selector); name != "" && !s.publicLocked(name) {
 			if node, reason := s.projectionNode(name); reason == "" {
 				names = append(names, node)
@@ -155,6 +156,11 @@ func (r *projector) resolve(item projectionItem) (string, string) {
 func (r *projector) resolveFresh(item projectionItem, name, selector string) (string, string) {
 	s, p, optional := r.s, r.p, item.optional
 	declared := Edge{Name: item.dep.name, Kind: "prod", Range: item.dep.selector}
+	noteUndated := func() {
+		if _, _, undated := s.freshAge(declared); undated != "" {
+			p.Undated = append(p.Undated, undated)
+		}
+	}
 	node, reason := s.projectionNode(name)
 	if reason != "" {
 		return reason, name
@@ -170,6 +176,7 @@ func (r *projector) resolveFresh(item projectionItem, name, selector string) (st
 	case snapshot.Reason == "registry_ineligible":
 		return projectionOpaque, name
 	case !snapshot.Complete || snapshot.Reason == ProjectionLookups:
+		noteUndated()
 		return projectionIncomplete, name
 	}
 	wanted := []string{selector}
@@ -186,6 +193,7 @@ func (r *projector) resolveFresh(item projectionItem, name, selector string) (st
 		}
 	}
 	if reason != "" {
+		noteUndated()
 		return reason, name
 	}
 	if r.single {
@@ -209,9 +217,7 @@ func (r *projector) resolveFresh(item projectionItem, name, selector string) (st
 		return projectionLimit, name
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
-	if _, _, undated := s.freshAge(declared); undated != "" {
-		p.Undated = append(p.Undated, undated)
-	}
+	noteUndated()
 	deps, known := releaseDependencies(rel)
 	if !known {
 		return projectionIncomplete, name
@@ -495,7 +501,7 @@ func (s *coordinatedSearch) projectionVersion(node Node, snapshot ReleaseSnapsho
 		}
 		release := snapshot.Releases[version]
 		if s.policy.NPM {
-			if !s.lockedAt(node.Name, version) {
+			if version != node.Version && !(checksNew(node) && s.lockedAt(node.Name, version)) {
 				if eligibility, _ := s.releaseAge(node, version, release); eligibility == "ineligible" {
 					continue
 				}

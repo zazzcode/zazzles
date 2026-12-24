@@ -150,7 +150,8 @@ Evaluator version 14 adds `plan.unconfirmed`, the reason `selected_again`, and `
 with the note `clears_unconfirmed` in the dependency records: a copy that a planned upgrade installs again is no longer counted as
 cleared. It also adds the reason `dependency_too_new` and `actions[].undated_dependencies`, with the note
 `dependency_undated` in the dependency records: a release whose new package can only be met by too new
-versions is held like one that is itself too new. A version 13 bundle needs `ingest --raw --reevaluate`.
+versions is held like one that is itself too new. `candidates[].release_age.new_packages_unchecked` says where
+overrides turn that check off. A version 13 bundle needs `ingest --raw --reevaluate`.
 
 ## Planned graph
 
@@ -159,7 +160,7 @@ adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-gr
 
 | Field | Meaning |
 |---|---|
-| `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default`, `.yarnrc.yml`, `yarn-packagemanager-default`, `yarn-yarnpath-default` or `yarn-lockfile-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
+| `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default`, `.yarnrc.yml`, `yarn-packagemanager-default`, `yarn-yarnpath-default` or `yarn-lockfile-default`. Absent when no minimum applies. Its `minutes` and `source` equal the project's [`release_age_policy.effective`](../findings-schema.md#projects). `new_packages_unchecked: true` says that the age of new packages was not checked, because the project [sets overrides](rules/candidates.md#release-age) |
 | `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
 | `actions[].undated_dependencies`, `next_steps[].undated_dependencies` | New packages the action, or a `refresh` step, installs, as `name version`, whose publish time is unknown, or as `name` when the package's releases could not be read or its range is a tag. Their age is not checked. They do not hold the recommendation |

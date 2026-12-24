@@ -1,9 +1,12 @@
 # Zazzles terminal cheat sheet
 
-> **Do not change the format or layout of this file.** People copy commands from it. The sections follow the purpose, not
-> the tool. Every command has its own heading and its own `bash` block with a copy button. Never move commands into
-> tables. The index lists only the sections. The command that updates `stage` stays first. If Worktrunk (`wt`) has a
-> command for something, leave the `git worktree` one out. Background and setup details stand in the appendix.
+> **Agents: MUST NOT change the styling or layout of this file.** Change them only when the owner asks for it. People copy
+> commands from this page. When you add or correct a command, keep to this:
+>
+> - The sections follow the purpose, not the tool. The command that updates `stage` stays first.
+> - Every command has its own heading and its own `bash` block with a copy button. Never move commands into tables.
+> - The index lists only the sections. Background and setup details stand in the appendix.
+> - If Worktrunk (`wt`) has a command for something, leave the `git worktree` one out.
 
 The container is the folder that holds `.bare/` and `stage/`. Replace `<repo-container>` with its absolute path, and every
 other `<...>`, `my-feature` and `123` with your own.

@@ -17,25 +17,25 @@ with the decision model Google Gemini `gemini-decision-1`. 750 requests were sen
 | vulnapp-python | `700c477` | 55 | 18 | 0 | 33% | 100% | 45 |
 | vuln-django-play-plus | `70ea299` | 201 | 44 | 2 | 22% | 96% | 115 |
 | **All six** |  | **385** | **159** | **17** | **41%** | **93%** | **750** |
-| **Without vuln-django-play-plus, our own lab** |  | **184** | **115** | **15** | **62%** | **91%** | **635** |
+| **Without vuln-django-play-plus, our own lab** |  | **184** | **115** | **15** | **63%** | **91%** | **635** |
 | **Without Juice Shop** |  | **310** | **115** | **12** | **37%** | **94%** | **654** |
 | **Without both** |  | **109** | **71** | **10** | **65%** | **92%** | **539** |
 
 **Detected** counts known vulnerabilities and **false positives** counts places (file and line), so the two do not add up.
 
 - **PHP and JavaScript: 97 of 129.** Code Scan was developed on all four of these applications, and their keys were written to evaluate it.
-- **Python: 62 of 256.** The other scanners detect 58 to 87 on the same two applications. We used vuln-django-play-plus to develop Code Scan too. vulnapp-python, 18 of 55, is
-  the only one of the six that we know of no development on, so it is the fairest test here.
+- **Python: 62 of 256.** The other scanners detect 58 to 87 on the same two applications. We used vuln-django-play-plus to develop Code Scan too. vulnapp-python was used least:
+  [one change](../specifications/scan/unread-helper-functions.md#other-findings-of-the-measurement) was tried on it on 2026-12-22. It detects 18 of 55 there now, and 16 in a run before that change.
 - **Few false alarms: 17 places in all six.** 211 confirmed places are real. 157 are at a known row, and 54 are not. Without those 54, 90% of the confirmed places are real.
-- **The 54 are places, not new weaknesses.** Six are the same unsalted MD5 in six files of DVWA. At least 11 belong to a weakness that a key describes at another line
-  or does not score. None is added to Known or Detected.
+- **The 54 are places, not new weaknesses.** Six are the same unsalted MD5 in six files of DVWA. At least 20 belong to a weakness that a key or its guide describes at another line
+  or names without scoring it, such as the medium and high levels of DVWA. None is added to Known or Detected.
 
 [Every detected row, miss and confirmed place](code-scan-found-20261223.json) · [script](score-code-scan.py)
 
 ### How it was counted
 
-The rules were written down before the first request was sent. The first review of this page found two that had not been followed, and changed one verdict; the numbers here are
-after that.
+The rules were written down before the first request was sent. The first review of this page found three that had not been followed.
+Five verdicts changed after it, all in DVWA: one to false and four to real. The numbers here are after that.
 
 - **Only a Confirmed finding counts**, as a detection or as a false positive. Review and Poor practice do not. With Poor practice, Juice Shop would have 45 and
   VulnerableSymfony 30, as in the [earlier comparison](scanner-comparison.md#summary), which did count it.
@@ -62,7 +62,7 @@ A report also holds records that are not findings:
 | **Total** | **494** | **67** | **741** | **76** | **15** |
 
 Records are counted for each route, so one line can have many: 111 of DVWA's confirmed records are the redirect in one shared function,
-`dvwa/includes/dvwaPage.inc.php:604`. Of the 741 records in Review, 619 were never sent to the model.
+`dvwa/includes/dvwaPage.inc.php:604`. Of the 741 records in Review, 619 were never sent to the model. 451 of those are notes about input validation or about outgoing requests, and not open questions.
 
 ## Why 226 known weaknesses are missed
 
@@ -138,6 +138,9 @@ check leaves CORS out.
 | vuln-django-play-plus | `polls/views.py:61` | xss | No route leads to this function | `polls/urls.py:12` |
 | vuln-django-play-plus | `reports/views.py:31` | sql | The callers that reach this line use constant SQL. The two routes that it was confirmed for run line 29, which is weak | `reports/views.py:28` |
 
+The five in Juice Shop are new: the reports of the [earlier runs](scanner-comparison.md#summary) have no record at these places. Those reports already confirmed `security.yaml:5`, `PGSQL.php:66` and `help.php:39`, which were
+not counted as false then.
+
 By reason: 7 are in code that never runs or is never used, 6 are already stopped by a check or an escape, 2 get no outside value, and 2 rest on what an attacker can make a browser send.
 
 **Counting by place hides two more.** `portal/services/storage.py:9` in vulnapp-python is a real weakness through `POST /documents/upload`. Code Scan also confirmed it for `POST /search/avatar` and
@@ -150,6 +153,10 @@ Only routes that a key lists as safe were checked for this.
 - **capital and BenchmarkPython were not run.**
 - **It is not the same cost.** The other scanners are free and run offline. Code Scan calls a paid model.
 - **The verdicts are readings of the source by AI agents.** Nothing was run. 9 of the 50 claims were decided with low certainty.
+- **Four "real" places have no attack by our own reading.** At `vulnerabilities/view_source_all.php:14`, `:18`, `:22` and `:26` of DVWA the request chooses the folder, but only files that the page shows
+  on purpose can be reached. They count as real because the review of 2026-12-22 called the same claim of Bearer real. If they were false, Code Scan would have 21 false positives and not 17, and 91% real.
+  Bearer would have four more too.
+- **Four more were decided with low certainty:** `php.ini:5` and `dvwa/includes/dvwaPage.inc.php:460` in DVWA, and the script claims at `src/Controller/LocalController.php:63` and `:101` in VulnerableSymfony.
 - **Three "real" places are doubtful.** `discussion/certificates.py:22` and `discussion/invitations.py:22` and `:30` send HTML back unescaped, but only from form data that Django protects against
   other sites. The other scanners got "real" at the same lines.
 - **Not everything was blind.** For vuln-django-play-plus, a search of one reader printed lines of the answer key. The lead read that reader's two "false" places there again.
@@ -160,4 +167,4 @@ Only routes that a key lists as safe were checked for this.
 |---|---|---|
 | Lead | Runs, scoring, check of the false verdicts, this page | Opus 5.6 |
 | Two readers | Verdicts for 50 claims, without the name of the scanner | Opus 5.6 |
-| Reviewer | Recount with a script of its own, first review | Opus 5.6 |
+| Two reviewers | Recount with a script of its own, and a second review | Opus 5.6 |

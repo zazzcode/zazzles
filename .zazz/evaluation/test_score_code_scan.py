@@ -42,6 +42,19 @@ class Match(unittest.TestCase):
         self.assertFalse(scorer.fits(users, record('mass-assignment', 529, entry='POST /api/Feedbacks')))
 
 
+class Nearest(unittest.TestCase):
+    def test_three_lines_count_and_four_do_not(self):
+        self.assertEqual(scorer.nearest([row('sql', 13)], record('sql', 10)), [0])
+        self.assertEqual(scorer.nearest([row('sql', 14)], record('sql', 10)), [])
+
+    def test_a_nearer_safe_row_takes_the_record(self):
+        twin = dict(row('sql', 11), known=False)
+        self.assertEqual(scorer.nearest([row('sql', 13), twin], record('sql', 10)), [1])
+
+    def test_rows_at_the_same_distance_share_it(self):
+        self.assertEqual(scorer.nearest([row('sql', 9), row('sql', 11)], record('sql', 10)), [0, 1])
+
+
 class Cause(unittest.TestCase):
     def test_the_records_decide_before_the_list_of_checks(self):
         sql = row('sql', 5, 'CWE-89')
@@ -55,6 +68,10 @@ class Cause(unittest.TestCase):
     def test_the_language_decides_whether_there_is_a_check(self):
         self.assertTrue(scorer.has_check('dvwa', row('authorization', 5)))
         self.assertFalse(scorer.has_check('juice-shop', row('recovery', 5)))
+
+    def test_cors_has_no_check(self):
+        self.assertTrue(scorer.has_check('juice-shop', row('configuration', 5)))
+        self.assertFalse(scorer.has_check('juice-shop', row('configuration', 5, name='JS-X-CONF-05')))
 
 
 class Judge(unittest.TestCase):
@@ -75,7 +92,7 @@ class Judge(unittest.TestCase):
 class Input(unittest.TestCase):
     def test_spans_leave_out_the_context(self):
         at = lambda n: {'file': 'a.py', 'start_line': n, 'end_line': n}
-        use = {'sink': {'span': at(1)}, 'dependencies': [{'span': at(2)}], 'context': [{'span': at(3)}]}
+        use = {'sink': {'span': at(1)}, 'dependencies': [{'span': at(2)}], 'context': [{'span': at(3)}], 'middleware': [{'span': at(4)}], 'assessment': {'at': at(5)}}
         self.assertEqual([x[1] for x in scorer.spans(use)], [1, 2])
 
     def test_records_read_the_status_and_whether_it_was_sent(self):
@@ -87,6 +104,10 @@ class Input(unittest.TestCase):
                 json.dump(report, f)
             r, = scorer.records(path)
         self.assertEqual((r['class'], r['status'], r['entry'], r['line'], r['end'], r['sent']), ('sql', 'review', 'GET /a', 4, 6, True))
+
+    def test_the_stored_guestbook_has_the_line_where_it_is_printed(self):
+        at, = [r['at'] for r in scorer.key('dvwa', '') if r['id'] == 'XSSS-001']
+        self.assertEqual([line for _, line in at], [388])
 
     def test_the_keys_have_the_published_sizes(self):
         sizes = {'juice-shop': 75, 'oss-oopssec-store': 13, 'dvwa': 11, 'vuln-symfony': 30, 'vulnapp-python': 55}

@@ -33,11 +33,11 @@ results. For BenchmarkPython both count test cases.
 ### What the Code Scan results show
 
 - **It is strong on the JavaScript and PHP applications:** 97 of 129 detected. It was developed on all four, so expect less on your own code.
-- **It is weak on Python:** 62 of 256, where the other scanners detect 58 to 87. The fairest of the six is vulnapp-python, because we know of no development of Code Scan on it: 18 of 55.
+- **It is weak on Python:** 62 of 256, where the other scanners detect 58 to 87. The fairest test of the six is vulnapp-python, 18 of 55, because it was used least to develop Code Scan.
 - **It has few false positives:** 17 places in the six applications. The other scanners have between 60 and 114, and CodeQL's do not include the two PHP applications.
 - **Most of what it misses, 161 of 226, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
   hashing and mass assignment. In no language does it look for secrets in the code.
-- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model.
+- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model, 451 of them notes about input validation or outgoing requests.
 
 [Every row, miss and false positive of Code Scan](../../.zazz/evaluation/code-scan-runs-20261223.md) · [Its earlier runs](#earlier-runs-with-code-scan)
 
@@ -215,6 +215,8 @@ False positives that a review of the source confirmed, counted by place in the c
 | DVWA | 4 | 9 | 17 | 31 |
 | VulnerableSymfony | 0 | 0 | 23 | 2 |
 | **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
+
+Not every place was read then. By the review of 2026-12-23, Code Scan with Gemini has at least 6 on DVWA and at least 1 on VulnerableSymfony in these runs.
 
 ## How to read the earlier runs
 

@@ -149,8 +149,19 @@ def cause(app, row, own, path):
     return 'check, but no record' if has_check(app, row) else 'no check for the kind'
 
 
+def nearest(rows, r):
+    """The rows that a record belongs to: the nearest within three lines, a safe one included."""
+    near = [(distance(w, r), i) for i, w in enumerate(rows) if fits(w, r)]
+    near = [(d, i) for d, i in near if d is not None and d <= 3]
+    return [i for d, i in near if d == min(near)[0]]
+
+
 def judge(detects, safe, saved, read):
-    """The verdict of a confirmed place, its basis, and the reading that gave it."""
+    """The verdict of a confirmed place, its basis, and the reading that gave it.
+
+    A place at a safe row is false even when another kind of claim there is real. No place
+    of the runs of 2026-12-23 is affected; such a place needs a decision by hand.
+    """
     if detects:
         return 'real', 'key', {'reason': 'In the answer key.', 'proof': ''}
     if safe:
@@ -179,9 +190,7 @@ def main():
         rows, recs = key(app, sources), list(records(sorted(glob.glob(f'{runs}/{app}/**/findings.json', recursive=True))[-1]))
         hit, places = collections.defaultdict(list), collections.defaultdict(lambda: {'records': 0, 'classes': set(), 'detects': set(), 'safe': set()})
         for r in recs:
-            near = [(distance(w, r), i) for i, w in enumerate(rows) if fits(w, r)]
-            near = [(d, i) for d, i in near if d is not None and d <= 3]
-            own = [i for d, i in near if d == min(near)[0]]
+            own = nearest(rows, r)
             for i in own:
                 hit[i].append(r)
             if r['status'] == 'confirmed':

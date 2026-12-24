@@ -475,7 +475,7 @@ func (f *pythonFlow) sqlClassAttr(m *pythonModule, cls *sitter.Node, attr string
 			continue
 		}
 		a := s.NamedChild(0)
-		if l := a.ChildByFieldName("left"); l != nil && l.Kind() == "identifier" && pyText(m, l) == attr {
+		if l := a.ChildByFieldName("left"); l != nil && l.Kind() == "identifier" && pyText(m, l) == attr && !declaresOnly(a) {
 			r := a.ChildByFieldName("right")
 			if r == nil {
 				return nil, false, false

@@ -43,6 +43,9 @@ type BindingForms struct {
 	// Inner reports whether a name at this field, in a function, is a name of that
 	// function for sure, such as a parameter. It says nothing about the file.
 	Inner func(parent, field string) bool
+	// Declares reports a statement that names something without giving it a value, such as
+	// name: str in Python. Its name is no occurrence. A language without one leaves it nil.
+	Declares func(n *sitter.Node) bool
 }
 
 // NewBindings walks a file once.
@@ -65,7 +68,7 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 			if !through {
 				field = cursor.FieldName()
 			}
-			if forms.Names(kind, holder) && !forms.Reads(holder, field) {
+			if forms.Names(kind, holder) && !forms.Reads(holder, field) && (forms.Declares == nil || !forms.Declares(parent)) {
 				scope.At, scope.Parent, scope.Field, scope.inner = n.StartByte(), parent, field, inFunction && forms.Inner(holder, field)
 				name := n.Utf8Text(src)
 				b.names[name] = append(b.names[name], scope)

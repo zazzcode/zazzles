@@ -79,7 +79,7 @@ For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
 runtime. Repeat both audit scopes, package resolution and behavior checks
 on the new baseline and compare the final head to the original.
-For a runtime-only change, follow the [draft workflow](#work-in-draft-prs)
+For a runtime-only change, follow the [workflow to the owner's approval](#from-a-fix-to-the-owners-approval)
 without inventing a package finding or starting an empty signed objective.
 Keep runtime evidence separate from advisory counts and signed decisions.
 
@@ -391,16 +391,29 @@ head=$(jq -er '.Head' "$work/initial.json")
 "$tool" status "$run" "$head"
 ```
 
-## Work in draft PRs
+<a id="work-in-draft-prs"></a>
 
-An unattended run can implement and test a proposed fix within the authorized
-scope. A branch or draft remains a proposal until the owner approves it and
-it is merged. Record approval and merge separately.
+## From a fix to the owner's approval
+
+An unattended run can take a fix from the first edit to a pull request that waits
+for the owner, within the authorized scope:
+
+- **Fix and test.** The agent fixes the finding, adds the tests that are missing and opens a pull request.
+- **Review and fix.** Another agent reviews it. Problems are fixed, and the new version is
+  reviewed again by an agent that did not make those fixes, until a review passes. After four
+  rounds that still find problems, the agent stops and lists them in the pull request.
+- **Approve.** The owner reads the result, marks the pull request ready and decides what to merge.
+
+The pull request opens as a draft and stays one until the owner marks it ready.
+It remains a proposal until the owner approves it and it is merged. Record
+approval and merge separately.
+
+The steps in detail:
 
 1. Check the target rules and permissions for changes, registry access and
    publication. For refactors, write a specification, obtain independent
    design review and pin the reviewed revision in the target index. Revisit
-   review when it changes. The draft PR is the owner review gate. Continue
+   review when it changes. The owner reviews the pull request. Continue
    through implementation and publication within the grant unless an
    explicit target rule requires earlier approval.
    Before writing code, [plan the review units](planning-review-units.md):

@@ -16,7 +16,7 @@ model requests.
 | [Remediation Framework](../../docs/agent/README.md) (`agent/`) | Gives the user's coding agent a skill and the `remediate` tool | Signed workflow for qualified locked npm and pnpm projects. For Code Scan findings, repair guides, commands that inspect, compare and verify saved runs, and a review log |
 
 Each tool keeps its own findings. The [boundaries](../architecture/README.md#products-and-their-boundaries) are in the architecture, the
-paid edition in the [editions overview](../../README.md#editions).
+planned paid product in the [editions overview](../../README.md#editions).
 
 <a id="detection-generalization-direction"></a>
 

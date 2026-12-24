@@ -43,3 +43,14 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .card p:last-child{margin:0}
 pre{max-width:100%;overflow-x:auto;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:.9rem;line-height:1.5}
 @media (max-width:800px){.cards{grid-template-columns:1fr}}
+.flow{display:block;width:100%;height:auto;margin:18px 0 22px;font:600 16px system-ui,sans-serif;text-anchor:middle;fill:var(--fg)}
+.flow rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.flow .you rect{stroke:var(--link);stroke-width:2.5}
+.flow .loop{fill:none;stroke:var(--link);stroke-dasharray:3 5}
+.flow .who,.flow .label{font-size:13px;font-weight:400;fill:var(--muted)}
+.flow .go{fill:none;stroke:var(--link);stroke-width:2.5;stroke-dasharray:7 5;animation:flow 1.2s linear infinite}
+.flow marker path{fill:var(--link)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion:reduce){.flow .go{animation:none;stroke-dasharray:none}}
+.flow:hover .go{animation-play-state:paused}
+@media (max-width:900px){.flow{display:none}}

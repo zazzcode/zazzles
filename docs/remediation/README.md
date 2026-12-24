@@ -3,8 +3,9 @@
 [Zazzles documentation](../README.md) · [Install and run it](../agent/README.md) · [Audit rules](../audit/rules.md)
 
 The remediation agent is your own coding agent, working with the `remediate` skill that Zazzles
-installs in your project. It fixes what Zazzles found and proposes each fix as a draft pull request.
-You decide what is merged.
+installs in your project. It fixes what Zazzles found, adds the tests that are missing and opens a
+pull request. Another agent reviews it. Problems are fixed, and the new version is reviewed again. Once
+the review passes, the pull request waits for your approval. You decide what is merged.
 
 These pages explain its rules: what it does, why, what you see in a pull request and what you can
 change. To install or run it, or to look up commands and file formats, open the
@@ -26,8 +27,14 @@ apply to both.
 2. It makes your tests work and then fixes runtimes and packages. This comes before your own code,
    because an upgrade can change the code that a finding is in.
 3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
-4. It proves each change, proposes it as a draft and has the draft reviewed by another agent.
-5. It says in the pull requests what is fixed, what is still open and why.
+4. It proves each change with tests and opens a pull request for it, first marked as a draft.
+5. Another agent reviews it. Problems are fixed, and the new version is reviewed again
+   ([how the review loop works](shared/pull-requests.md#have-every-change-reviewed)).
+6. Once the review passes, the pull request waits for you. It says what is fixed, what is still open and why.
+   You approve and merge it.
+
+The last review can still find problems after four rounds, or no other agent may be available. The pull request
+then says so.
 
 You can also ask for only one kind of work. For your own code, say clearly that packages and runtimes are
 not part of it. Without that, the agent does both.
@@ -143,14 +150,13 @@ preference or standard can hide a finding or switch off the proof.
 
 ## When these rules do not apply in full
 
-- **Packages.** The rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Work on other pnpm
-  versions and on Python and PHP packages needs supervision: the agent plans, tests and proposes changes
-  as usual, but Zazzles cannot sign the result. Package work for other Yarn projects, such as Yarn 2
-  and 3, and for any other package manager is on hold, and the agent reports that. Read the
-  [coverage limits](../agent/how-it-works.md#coverage-limits).
+- **Packages.** The rules cover npm, pnpm 11 and 12, most Yarn 1 and Yarn 4 projects, Python and PHP. Package work
+  for other Yarn projects, such as Yarn 2 and 3, and for any other package manager is on hold, and the
+  agent reports that. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work
   with an ordinary Audit run yet, so the agent reports its result
-  [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture).
+  [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture). These steps are
+  made for npm, pnpm 11 and Yarn, and do not cover Python and PHP.
 
 The exact instructions that the agent reads are in the
 [installed skill](../../agent/assets/remediate/SKILL.md).

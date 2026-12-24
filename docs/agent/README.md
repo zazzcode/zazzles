@@ -36,11 +36,11 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning
   package updates.
 - [Run a remediation](running-a-remediation.md) from saved captures through
-  local verification and draft publication preflight.
-- [Work in draft PRs](running-a-remediation.md#work-in-draft-prs) during
-  unattended runs. Only the owner marks a proposal ready after independent
-  agent review, fixes and a satisfactory final review.
-- [Plan review units](planning-review-units.md) so each draft PR stays small,
+  local verification, agent review and owner approval.
+- [From a fix to the owner's approval](running-a-remediation.md#from-a-fix-to-the-owners-approval): fix, test,
+  review by another agent, fix what it found and review again, for at most four rounds. When a
+  review passes, the owner marks the pull request ready and decides what to merge.
+- [Plan review units](planning-review-units.md) so each pull request stays small,
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.

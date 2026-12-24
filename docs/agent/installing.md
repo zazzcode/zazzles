@@ -130,9 +130,9 @@ when missing. The [authoring guide](../../agent/install/specs/README.md)
 explains when to open a refactor specification. The
 [index](../../agent/install/specs/specs-index.md) tracks the purpose, finding
 references, reviewed revision, implementation drafts and owner decisions.
-Follow the [draft workflow](running-a-remediation.md#work-in-draft-prs).
+Follow the [workflow to the owner's approval](running-a-remediation.md#from-a-fix-to-the-owners-approval).
 Reconcile older starter text with current instructions. For authorized
-work, the draft PR is the owner review gate. A preserved template does
+work, the owner reviews the pull request. A preserved template does
 not create a new approval requirement. Respect explicit target rules.
 Commit these files with the target repository. Keep run artifacts private.
 

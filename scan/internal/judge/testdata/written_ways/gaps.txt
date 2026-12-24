@@ -1,57 +1,23 @@
 # What TestWrittenWays (written_ways_test.go) finds missing today. The goal is an empty list.
-javascript weak code/alias: no record
 javascript weak code/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak code/list_append: no record
-javascript weak code/loop: no record
-javascript weak code/object_runs: no record
-javascript weak code/tuple: no record
-javascript weak command/alias: no record
 javascript weak command/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak command/list_append: no record
-javascript weak command/loop: no record
-javascript weak command/object_runs: no record
-javascript weak command/star_args: no record
-javascript weak command/tuple: no record
 javascript weak html/declared_first: no request, blocker_unresolvable render_protection_unresolved
 javascript weak html/format: no request, blocker_unresolvable render_protection_unresolved
 javascript weak html/helper_builds: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/helper_calls: no record
-javascript weak html/inner_function: no record
 javascript weak html/join: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/list_append: no record
-javascript weak html/loop: no record
 javascript weak html/object_field: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/object_runs: no record
 javascript weak html/percent: no request, blocker_unresolvable render_protection_unresolved
 javascript weak html/set_none_first: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/tuple: no record
-javascript weak path/alias: no record
 javascript weak path/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak path/list_append: no record
-javascript weak path/loop: no record
-javascript weak path/object_runs: no record
 javascript weak path/star_args: no request, blocker_unresolvable path_spread_unresolved
-javascript weak path/tuple: no record
-javascript weak redirect/inner_function: no record
-javascript weak redirect/list_append: no record
-javascript weak redirect/loop: no record
-javascript weak redirect/object_runs: no record
-javascript weak redirect/tuple: no record
 javascript weak sql/helper_calls: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
 javascript weak sql/inner_function: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
 javascript weak sql/list_append: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
 javascript weak sql/loop: no request, blocker_unresolvable control_flow_unresolved, sink_binding_unverified, unsupported_callback, unsupported_control_flow
 javascript weak sql/object_field: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/object_runs: no record
 javascript weak sql/percent: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
 javascript weak sql/tuple: no request, blocker_unresolvable sink_binding_unverified, unsupported_binding, unsupported_callback
-javascript weak ssrf/alias: no record
-javascript weak ssrf/import_from: no record
 javascript weak ssrf/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak ssrf/list_append: no record
-javascript weak ssrf/loop: no record
-javascript weak ssrf/object_runs: no record
-javascript weak ssrf/tuple: no record
 php middleware code/named: the line that hands it over is not listed
 php middleware code/on_route: the line that hands it over is not listed
 php middleware command/named: the line that hands it over is not listed
@@ -66,19 +32,7 @@ php middleware sql/named: the line that hands it over is not listed
 php middleware sql/on_route: the line that hands it over is not listed
 php middleware ssrf/named: the line that hands it over is not listed
 php middleware ssrf/on_route: the line that hands it over is not listed
-php weak code/tuple: no record
-php weak command/alias: no record
-php weak command/tuple: no record
-php weak html/tuple: no record
-php weak path/alias: no record
-php weak path/tuple: no record
-php weak redirect/alias: no record
-php weak redirect/helper_calls: no record
-php weak redirect/percent: no record
-php weak redirect/star_args: no record
-php weak redirect/tuple: no record
 php weak sql/tuple: no request, blocker_unresolvable php_value_unresolved, query_structure_unresolved
-php weak ssrf/tuple: no record
 python middleware code/list_append: the line that hands it over is not listed
 python middleware command/list_append: the line that hands it over is not listed
 python middleware html/app_before: no record
@@ -92,26 +46,3 @@ python middleware path/list_append: the line that hands it over is not listed
 python middleware redirect/list_append: the line that hands it over is not listed
 python middleware sql/list_append: the line that hands it over is not listed
 python middleware ssrf/list_append: the line that hands it over is not listed
-python weak code/alias: no record
-python weak code/dict_set: no record
-python weak code/list_append: no record
-python weak code/walrus: no record
-python weak command/alias: no record
-python weak command/dict_set: no record
-python weak command/star_args: no record
-python weak command/walrus: no record
-python weak html/dict_set: no record
-python weak html/object_runs: the request lacks the code
-python weak html/walrus: no record
-python weak path/alias: no record
-python weak path/dict_set: no record
-python weak path/star_args: no record
-python weak path/walrus: no record
-python weak redirect/alias: no record
-python weak redirect/dict_set: no record
-python weak redirect/walrus: no record
-python weak sql/dict_set: no record
-python weak sql/walrus: no record
-python weak ssrf/alias: no record
-python weak ssrf/dict_set: no record
-python weak ssrf/walrus: no record

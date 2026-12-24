@@ -152,7 +152,7 @@ func linkIndependentClaims(r *analysis.AnalysisReport) {
 	}
 	groups := map[site][]int{}
 	for i, u := range r.Uses {
-		if i >= len(r.Findings) || r.Findings[i].GroupedInto != "" || u.Sink.Span.File == "" {
+		if u.OpenCall() || i >= len(r.Findings) || r.Findings[i].GroupedInto != "" || u.Sink.Span.File == "" {
 			continue
 		}
 		k := site{u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte, u.InvocationContextID}
@@ -165,7 +165,7 @@ func linkIndependentClaims(r *analysis.AnalysisReport) {
 			continue
 		}
 		for j, x := range r.Uses {
-			if x.Kind != "xss_candidate" || j >= len(r.Findings) || x.InvocationContextID != u.InvocationContextID || x.Sink.Span.File != u.Sink.Span.File {
+			if x.OpenCall() || x.Kind != "xss_candidate" || j >= len(r.Findings) || x.InvocationContextID != u.InvocationContextID || x.Sink.Span.File != u.Sink.Span.File {
 				continue
 			}
 			a, b := u.Sink.Span, x.Sink.Span

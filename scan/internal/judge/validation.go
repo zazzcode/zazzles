@@ -91,6 +91,9 @@ func applyValidationPolicy(u analysis.CandidateUse, a *analysis.Assessment) {
 	}
 }
 func protocolVersion(u analysis.CandidateUse) string {
+	if u.OpenCall() {
+		return analysis.OpenCallProtocol
+	}
 	switch u.Kind {
 	case analysis.ExposureKind:
 		return analysispacks.ExposureProtocolFor(u)

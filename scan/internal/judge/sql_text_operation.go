@@ -194,7 +194,10 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("could not encode evidence")
 	}
-	questions := sqlTextQuestions()
+	return c.choicePayload(evidence, sqlTextQuestions())
+}
+
+func (c *Client) choicePayload(evidence []byte, questions []question) ([]byte, error) {
 	if c.provider == "openai" {
 		qs := []map[string]any{}
 		for _, q := range questions {

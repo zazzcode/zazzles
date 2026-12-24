@@ -503,6 +503,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: r.ID, Version: r.Version, Languages: r.Languages})
 	}
 	s.assemblePythonInputs(out)
+	parse.FindOpenCalls(out, s.openSource)
 	if err := parse.FinalizeEntries(out); err != nil {
 		return nil, err
 	}

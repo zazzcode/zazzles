@@ -1,0 +1,457 @@
+package parse
+
+import (
+	"maps"
+	"slices"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// OpenSource binds the language's input and operation readers to a parsed file.
+// Operation returns the candidate family and the index of its sensitive operand.
+type OpenSource struct {
+	Root      *sitter.Node
+	Source    []byte
+	Evidence  func(string, *sitter.Node) analysis.Evidence
+	Input     func(*sitter.Node) bool
+	Operation func(call, target *sitter.Node) (string, int)
+	Indirect  func(call, target *sitter.Node) bool
+}
+
+type callSiteKey struct {
+	entry, kind string
+	at          int
+}
+
+// FindOpenCalls checks the variable operands of calls against the records of
+// this invocation. A possible input is a reason to ask, never a verified path.
+// All trees belong to the language runner and are still open here.
+func FindOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource) {
+	bindings := map[string]string{}
+	defs := map[string]analysis.Evidence{}
+	entries := map[string]analysis.EntryPoint{}
+	for _, b := range r.DispatchBindings {
+		bindings[b.ID] = b.CallableID
+	}
+	for _, d := range r.Callables {
+		defs[d.ID] = d.Definition
+	}
+	for _, e := range r.Entries {
+		entries[e.ID] = e
+	}
+	seen := map[callSiteKey][]int{}
+	for i, u := range r.Uses {
+		k := callSiteKey{u.EntryID, u.Kind, u.Sink.Span.StartByte}
+		seen[k] = append(seen[k], i)
+		if u.Kind == "outbound_http_candidate" && slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "request_path_in_internal_url" }) {
+			k.kind = "ssrf_candidate"
+			seen[k] = append(seen[k], i)
+		}
+	}
+	files := map[string]*openFile{}
+	for _, ctx := range r.InvocationContexts {
+		entry := entries[ctx.EntryID]
+		if entry.Kind != "http" {
+			continue
+		}
+		def := defs[bindings[ctx.DispatchBindingID]]
+		file := def.Span.File
+		if file == "" {
+			continue
+		}
+		f := files[file]
+		if f == nil {
+			src := source(file)
+			if src.Root == nil || src.Root.HasError() {
+				continue
+			}
+			f = &openFile{OpenSource: src, defs: map[string]*sitter.Node{}, seen: seen, report: r}
+			files[file] = f
+			f.index()
+		}
+		body := f.Root.NamedDescendantForByteRange(uint(def.Span.StartByte), uint(def.Span.EndByte))
+		if body == nil {
+			continue
+		}
+		if isDefinition(body) {
+			body = body.ChildByFieldName("body")
+		}
+		if body == nil {
+			continue
+		}
+		b := &openBlock{openFile: f, ctx: ctx, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
+		for _, input := range ctx.Inputs {
+			if input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
+				b.vars[input.Parameter] = possibleValue{external: true}
+			}
+		}
+		if p := body.Parent(); p != nil && isDefinition(p) {
+			body = p.ChildByFieldName("body")
+			b.addCode(p)
+		} else {
+			b.addCode(body)
+		}
+		b.eval(body, 0)
+		if b.remaining <= 0 {
+			r.Gaps = append(r.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Additional operation search stopped at its syntax or call limit", At: def.Span})
+		}
+	}
+}
+
+type openFile struct {
+	OpenSource
+	report  *analysis.AnalysisReport
+	defs    map[string]*sitter.Node
+	seen    map[callSiteKey][]int
+	imports []*sitter.Node
+}
+
+func (f *openFile) text(n *sitter.Node) string {
+	if n == nil {
+		return ""
+	}
+	return n.Utf8Text(f.Source)
+}
+
+func isDefinition(n *sitter.Node) bool {
+	switch n.Kind() {
+	case "function_definition", "function_declaration", "method_definition", "method_declaration", "function_expression", "arrow_function", "lambda", "anonymous_function", "class_definition", "class_declaration":
+		return true
+	}
+	return false
+}
+
+func (f *openFile) index() {
+	for i := uint(0); i < f.Root.NamedChildCount(); i++ {
+		n := f.Root.NamedChild(i)
+		switch n.Kind() {
+		case "import_statement", "import_from_statement", "future_import_statement", "namespace_use_declaration":
+			f.imports = append(f.imports, n)
+		case "lexical_declaration", "variable_declaration":
+			if strings.Contains(f.text(n), "require(") {
+				f.imports = append(f.imports, n)
+			}
+		case "decorated_definition":
+			continue // a decorator can replace the function
+		}
+		if n != nil && isDefinition(n) {
+			key := f.text(n.ChildByFieldName("name"))
+			if _, dup := f.defs[key]; dup {
+				f.defs[key] = nil
+			} else {
+				f.defs[key] = n
+			}
+		}
+	}
+}
+
+// Values retain a possible input and a reference to the expression bound to
+// a callable. No operation or protection facts are inferred from this walk.
+type possibleValue struct {
+	external, indirect bool
+	target, instance   *sitter.Node
+}
+
+type openBlock struct {
+	*openFile
+	ctx              analysis.InvocationContext
+	vars             map[string]possibleValue
+	code             []*sitter.Node
+	remaining, calls int
+	returned         bool
+	refs             map[string]string
+}
+
+func (b *openBlock) addCode(n *sitter.Node) {
+	for _, other := range b.code {
+		if other.StartByte() <= n.StartByte() && other.EndByte() >= n.EndByte() {
+			return
+		}
+	}
+	b.code = append(b.code, n)
+}
+
+func (b *openBlock) bind(lhs *sitter.Node, v possibleValue, depth int) {
+	if lhs == nil || depth > 128 {
+		return
+	}
+	switch lhs.Kind() {
+	case "assignment_pattern", "object_assignment_pattern":
+		// A default has a second possible origin. Do not assign a value to
+		// the initializer. Only project a container supplied in the source.
+		if v.target != nil && (v.target.Kind() == "object" || v.target.Kind() == "array") {
+			b.bind(lhs.ChildByFieldName("left"), v, depth+1)
+		}
+	case "pair_pattern":
+		b.bind(lhs.ChildByFieldName("value"), v, depth+1)
+	case "identifier", "variable_name", "shorthand_property_identifier_pattern", "member_expression", "attribute", "member_access_expression", "subscript", "subscript_expression":
+		name := b.text(lhs)
+		b.vars[name] = v
+		if ref := b.refs[name]; ref != "" {
+			v.indirect = true
+			b.vars[ref] = v
+		}
+		// A write through an index can change a later read through a
+		// different index. Keep exact field writes for independent reads.
+		if v.external && (lhs.Kind() == "subscript" || lhs.Kind() == "subscript_expression") {
+			b.vars[b.text(lhs.NamedChild(0))] = v
+		}
+	default:
+		for i := uint(0); i < lhs.NamedChildCount(); i++ {
+			b.bind(lhs.NamedChild(i), v, depth+1)
+		}
+	}
+}
+
+func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
+	if n == nil || b.remaining <= 0 {
+		return possibleValue{}
+	}
+	b.remaining--
+	if depth > 128 {
+		b.remaining = 0
+		return possibleValue{}
+	}
+	if n.Kind() == "decorated_definition" {
+		return possibleValue{}
+	}
+	if isDefinition(n) {
+		if name := n.ChildByFieldName("name"); name != nil {
+			b.vars[b.text(name)] = possibleValue{target: n}
+		}
+		return possibleValue{target: n}
+	}
+	if b.Input != nil && b.Input(n) {
+		return possibleValue{external: true}
+	}
+	switch n.Kind() {
+	case "identifier", "variable_name", "this", "shorthand_property_identifier", "attribute", "member_expression", "member_access_expression", "subscript", "subscript_expression":
+		if v, ok := b.vars[b.text(n)]; ok {
+			return v
+		}
+	case "variable_declarator", "assignment", "assignment_expression", "named_expression", "reference_assignment_expression", "for_in_statement", "for_statement":
+		left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
+		if right == nil {
+			left, right = n.ChildByFieldName("name"), n.ChildByFieldName("value")
+		}
+		if left != nil && right != nil {
+			v := b.eval(right, depth+1)
+			// Ordinary local bindings are covered by the primary reader.
+			// A projection, an embedded binding or an iteration has another
+			// transfer between the expression and its later use.
+			if left.Kind() != "identifier" && left.Kind() != "variable_name" || n.Parent() != nil && n.Parent().Kind() != "expression_statement" && n.Parent().Kind() != "lexical_declaration" && n.Parent().Kind() != "variable_declaration" {
+				v.indirect = true
+			}
+			b.bind(left, v, depth)
+			if n.Kind() == "reference_assignment_expression" {
+				l, r := b.text(left), b.text(right)
+				b.refs[l], b.refs[r] = r, l
+			}
+			if body := n.ChildByFieldName("body"); body != nil {
+				b.eval(body, depth+1)
+			}
+			return v
+		}
+	case "argument":
+		if n.NamedChildCount() == 1 {
+			return b.eval(n.NamedChild(0), depth+1)
+		}
+	case "call", "call_expression", "new_expression", "function_call_expression", "member_call_expression", "scoped_call_expression":
+		return b.call(n, depth+1)
+	}
+	v := possibleValue{target: n}
+	for i := uint(0); i < n.NamedChildCount() && b.remaining > 0; i++ {
+		child := n.NamedChild(i)
+		part := b.eval(child, depth+1)
+		// A lookup key is not the content read out of a container.
+		if i > 0 && (n.Kind() == "subscript_expression" || n.Kind() == "subscript") {
+			continue
+		}
+		v.external = v.external || part.external
+		v.indirect = v.indirect || part.indirect
+	}
+	switch n.Kind() {
+	case "spread_element", "list_splat", "variadic_unpacking":
+		v.indirect = true
+	}
+	if n.Kind() == "return_statement" {
+		b.returned = b.returned || v.external
+	}
+	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
+		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (v.indirect || len(b.code) > 1) && b.calls == 0 {
+			b.record(n, kind)
+		}
+	}
+	return v
+}
+
+func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
+	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+	if fn == nil {
+		fn = n.ChildByFieldName("constructor")
+	}
+	if fn == nil {
+		fn = n.ChildByFieldName("name")
+	}
+	if fn == nil || args == nil {
+		return possibleValue{}
+	}
+	target := fn
+	if v, ok := b.vars[b.text(fn)]; ok && v.target != nil {
+		target = v.target
+	}
+	var values []possibleValue
+	result := possibleValue{target: n}
+	for i := uint(0); i < args.NamedChildCount() && b.remaining > 0; i++ {
+		arg := args.NamedChild(i)
+		if arg.Kind() == "comment" {
+			continue
+		}
+		v := b.eval(arg, depth+1)
+		values = append(values, v)
+		result.external = result.external || v.external
+		result.indirect = result.indirect || v.indirect
+	}
+	recv := fn.ChildByFieldName("object")
+	if recv == nil {
+		recv = n.ChildByFieldName("object")
+	}
+	receiver := b.eval(recv, depth+1)
+	callee := b.defs[b.text(target)]
+	if isDefinition(target) {
+		callee = target
+	}
+	if callee != nil && (callee.Kind() == "class_declaration" || callee.Kind() == "class_definition") {
+		b.addCode(callee)
+		result.instance = callee
+		result.indirect = true
+		return result
+	}
+	if receiver.instance != nil {
+		body := receiver.instance.ChildByFieldName("body")
+		prop := b.text(fn.ChildByFieldName("property"))
+		if prop == "" {
+			prop = b.text(fn.ChildByFieldName("attribute"))
+		}
+		for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
+			method := body.NamedChild(i)
+			if isDefinition(method) && b.text(method.ChildByFieldName("name")) == prop {
+				callee = method
+				break
+			}
+		}
+	}
+	if callee != nil && callee.ChildByFieldName("body") != nil {
+		// The outer call may itself be the recorded operation.
+		if len(b.seen[callSiteKey{b.ctx.EntryID, "sql_query_candidate", int(n.StartByte())}]) > 0 {
+			return possibleValue{}
+		}
+		result.external = b.invoke(callee, receiver, values, depth)
+	} else if kind, slot := b.Operation(n, target); kind != "" {
+		// Revisit a transfer the ordinary expression reader cannot
+		// account for, or a callable reached through a different binding.
+		if slot >= 0 && slot < len(values) && values[slot].external && (values[slot].indirect || !SameNode(target, fn) || receiver.indirect || b.Indirect != nil && b.Indirect(n, target)) {
+			b.record(n, kind)
+		}
+		// The effect of an operation is separate from its result. In
+		// particular a database read does not return its query text.
+		return possibleValue{}
+	}
+	// A call can write into its receiver or a container passed alongside
+	// another argument. The primary trace need not understand that mutation.
+	if result.external {
+		if recv != nil && receiver.target != nil && receiver.target.Kind() != "identifier" && (recv.Kind() == "identifier" || recv.Kind() == "variable_name") {
+			b.vars[b.text(recv)] = possibleValue{external: true, indirect: true}
+		}
+		for i, v := range values {
+			if !v.external && v.target != nil && (v.target.Kind() == "array_creation_expression" || v.target.Kind() == "list" || v.target.Kind() == "array") {
+				b.bind(args.NamedChild(uint(i)), possibleValue{external: true, indirect: true}, depth)
+			}
+		}
+	}
+	result.external = result.external || receiver.external
+	result.indirect = result.indirect || receiver.indirect
+	return result
+}
+
+func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibleValue, depth int) bool {
+	if b.calls >= 4 {
+		return true
+	}
+	if recv.instance != nil {
+		b.code = append(b.code, fn)
+	} else {
+		b.addCode(fn)
+	}
+	outer, refs, ret := b.vars, b.refs, b.returned
+	b.refs = map[string]string{}
+	b.returned = false
+	b.vars = maps.Clone(outer)
+	b.vars["this"] = recv
+	if recv.instance != nil {
+		b.vars["self"] = recv
+	}
+	params := fn.ChildByFieldName("parameters")
+	for i := uint(0); params != nil && i < params.NamedChildCount() && int(i) < len(values); i++ {
+		val := values[i]
+		val.indirect = true
+		b.bind(params.NamedChild(i), val, depth)
+	}
+	b.calls++
+	body := fn.ChildByFieldName("body")
+	v := b.eval(body, depth+1)
+	if fn.Kind() == "arrow_function" && body.Kind() != "statement_block" {
+		b.returned = v.external
+	}
+	b.calls--
+	result := b.returned
+	b.vars, b.refs, b.returned = outer, refs, ret
+	return result
+}
+
+func (b *openBlock) record(n *sitter.Node, kind string) {
+	sink := b.Evidence("possible_operation", n)
+	key := callSiteKey{b.ctx.EntryID, kind, sink.Span.StartByte}
+	// Some readers record the operand of a statement as the sink.
+	if n.Kind() == "return_statement" || n.Kind() == "echo_statement" {
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			operand := key
+			operand.at = int(n.NamedChild(i).StartByte())
+			if len(b.seen[operand]) > 0 {
+				key = operand
+				break
+			}
+		}
+	}
+	if len(b.seen[key]) != 0 {
+		for _, i := range b.seen[key] {
+			u := &b.report.Uses[i]
+			if kind == "xss_candidate" && n.Kind() == "return_statement" {
+				for _, c := range b.code {
+					if c.Kind() == "class_definition" && c.ChildByFieldName("body") != nil && slices.ContainsFunc(b.code, func(fn *sitter.Node) bool {
+						return fn.Kind() == "function_definition" && fn.StartByte() >= c.StartByte() && fn.EndByte() <= c.EndByte()
+					}) {
+						u.Context = append(slices.Clip(u.Context), b.Evidence("referenced_definition", c))
+					}
+				}
+			}
+		}
+		return
+	}
+	if n.Kind() == "return_statement" && len(b.code) > 1 {
+		return
+	}
+	gap := analysis.Gap{Kind: analysis.OpenCall, Detail: "An input may affect this operation. The binding and value transfer require review.", At: sink.Span}
+	u := analysis.CandidateUse{EntryID: b.ctx.EntryID, InvocationContextID: b.ctx.ID, Kind: kind, Sink: sink,
+		ID:   SnapshotID("candidate", sink, b.ctx.ID, analysis.OpenCall+":"+kind),
+		Gaps: []analysis.Gap{gap}, Dependencies: []analysis.Dependency{},
+		Completeness: &analysis.Completeness{ClaimKind: analysis.OpenCall, Blockers: []analysis.Gap{gap}},
+		Assessment:   analysis.Assessment{Status: "not_run"}}
+	for _, c := range slices.Concat(b.imports, b.code) {
+		u.Context = append(u.Context, b.Evidence("operation_source", c))
+	}
+	b.seen[key] = []int{len(b.report.Uses)}
+	b.report.Uses = append(b.report.Uses, u)
+}

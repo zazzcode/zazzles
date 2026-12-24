@@ -6,6 +6,9 @@ import (
 )
 
 func questionsFor(use analysis.CandidateUse) []question {
+	if use.OpenCall() {
+		return openQuestions(use)
+	}
 	if analysis.ConfiguredLog(use) {
 		items := componentQuestions(analysispacks.ConfiguredLoggingQuestions())
 		for i := range items {

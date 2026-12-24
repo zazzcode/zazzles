@@ -27,7 +27,7 @@ func enrichFindings(r *analysis.AnalysisReport) {
 	r.FindingTypes = append([]analysis.FindingType(nil), findingTypes...)
 	for _, t := range interpreterFindingTypes {
 		for _, u := range r.Uses {
-			if u.Code != nil && u.Kind != "template_injection_candidate" && t.ID == "code-injection" || u.Kind == "template_injection_candidate" && t.ID == "template-injection" || u.Redirect != nil && t.ID == "open-redirect" || u.Upload != nil && t.ID == "unrestricted-upload" || u.Deserialization != nil && t.ID == "unsafe-deserialization" {
+			if u.Kind == "code_execution_candidate" && t.ID == "code-injection" || u.Kind == "template_injection_candidate" && t.ID == "template-injection" || u.Kind == "open_redirect_candidate" && t.ID == "open-redirect" || u.Upload != nil && t.ID == "unrestricted-upload" || u.Deserialization != nil && t.ID == "unsafe-deserialization" {
 				r.FindingTypes = append(r.FindingTypes, t)
 				break
 			}
@@ -349,6 +349,16 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	// The last step that sets the status. The folds, counts and exports read it
 	// later.
 	classifyExposure(u, &f)
+	if u.OpenCall() {
+		f.Title = "Possible request-controlled operation"
+		f.Summary = "The scanner found a possible input path. Review the operation and its surrounding code."
+		f.Protection = a.Reason
+		if a.Status == "completed" && a.QuestionVersion == analysis.OpenCallProtocol && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
+			f.RecordType, f.Status = "finding", "confirmed_vulnerability"
+			f.Title = "Unsafe request input at " + displayLabel(strings.TrimSuffix(u.Kind, "_candidate"))
+			f.Summary = a.Reason
+		}
+	}
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)

@@ -487,6 +487,7 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 	s.finishAuthorization(out)
 	s.finishAccount(out)
 	s.finishConfiguration(out)
+	parse.FindOpenCalls(out, s.openSource)
 	if err := parse.FinalizeEntries(out); err != nil {
 		return nil, err
 	}

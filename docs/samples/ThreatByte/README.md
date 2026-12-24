@@ -31,7 +31,7 @@ A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) a
 
 They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
 [setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
-[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json). 
+[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json).
 CodeQL ran on GitHub in our [public copy](https://github.com/zazzcode/ThreatByte).
 
 - **Semgrep CE and OpenGrep** find the SQL injection and two of the three XSS cases. They miss the third and the outgoing request to an address of the client. Most of their false positives are database queries that pass their values apart from the text.

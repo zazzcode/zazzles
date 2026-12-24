@@ -8,7 +8,9 @@ The [contract](../specifications/scan/language-modules.md) and [eight pairs](../
 
 Two separate implementation sessions using GPT-6.2 Sol each froze 32 programs before measurement, A with 84 relationship rows and B with 80. The authors shared the protocol and prior research. Each ran their own set before exchange. Both authors then ran the same exchanged test files with shuffled tests, one with GOMAXPROCS set to 1 and the other to 4. Their 81 sorted observations were byte-identical, including the 17 follow-ups, with no unresolved author disagreement. The programs are now seen. The [initial freeze](https://github.com/zazzcode/zazzles/tree/090d37a9a3cde066d63c4a052128629839a8753c/scan/cli/testdata/language-modules) used `shasum -a 256 scan/cli/testdata/language-modules/[AB]-*.txt | shasum -a 256` from the root. The initial digest was `3fd7afe2d0ec03e54cdb63f28b485e8a8e993d321ed0b6b17727fc2d0d1482d1`.
 
-**Correction after review.** The original eight Python A cases concatenated an integer directly with text. That branch would fail before the operation. We kept the original bytes and results at the linked revision, converted the value with `str(value)` in all nine helper definitions and froze the files again. The same digest command now gives `ef46534fed7256a556a15ce471e23b4cfe277eced5259ce93f9a12c467c623ad`. Source expectations stayed fixed. An independent check of the PHP records also showed that the comparator had mistaken a later array projection for a request field in both B3 programs and the variant. The corrected reader requires a projection to enclose the request source. Both fields were recorded. These corrections leave the program and discrepancy counts unchanged.
+**Correction after review.** The original eight Python A cases concatenated an integer directly with text. That branch would fail before the operation. We kept the original bytes and results at the linked revision, converted the value with `str(value)` in all nine helper definitions and froze the files again. The same digest command now gives `ef46534fed7256a556a15ce471e23b4cfe277eced5259ce93f9a12c467c623ad`. Source expectations stayed fixed. An independent check of the PHP records also showed that the comparator had mistaken a later array projection for a request field in both B3 programs and the variant. The corrected reader requires a projection to enclose the request source. Both fields were recorded. These corrections left the 42 matches and initial 37 discrepancies unchanged.
+
+**Additional relationship check.** Pass 4 exposed a missed duplicate in the PHP runtime case. The revised comparison reads the project calls and handover evidence of every recorded function entry. It compares distinct direct source sites per definition against the full list, including multiplicity, independently from use counts. Imports have their own role. A missing function entry has no readable list. PHP A2a and A2b had three empty lists where the source had calls. PHP A4b repeated the same handover. This adds four differences to the original panel, taking the count to 41, with the same 42 exact programs. The A2a PHP variant also had an empty call list. No program or source expectation changed in this step.
 
 The first comparator reported 202 differences in A and 254 in B. These totals include harness errors. The corrected comparison uses PHP file entry paths, both call and parameter evidence vocabularies, named Python parameters and the actual structural rule for string-built SQL. It distinguishes a path without a conversion from one with it. A handler body as a whole supplies no control. A conversion in the evidence shows its source location only. For example, JavaScript may still describe the transfer as unknown. A Python type check does not prove a framework ran a range check. Raw assessments stay unjudged. String-built SQL is Poor practice even for numeric inputs. These tests cannot establish real-world precision.
 
@@ -30,22 +32,22 @@ Each cell shows **a / b**. A tick means the member matched. A letter identifies 
 | A1 caller | ✓ / C | ✓ / C | ✓ / M | ✓ / M |
 | A2 definition | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | D / D |
 | A3 handover | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / H |
-| A4 runtime choice | ✓ / U | ✓ / U | ✓ / U | ✓ / U |
+| A4 runtime choice | ✓ / U | ✓ / U | ✓ / U | ✓ / U + duplicate |
 | B1 outside control | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | B2 second operation | E / ✓ | E / ✓ | ✓ / ✓ | E / ✓ |
 | B3 returned member | V / V | V / V | V / V | V / V |
 | B4 partial control | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | Exact programs | 11/16 | 11/16 | 12/16 | 8/16 |
-| Differences | 8 | 8 | 6 | 15 |
+| Differences | 8 | 8 | 6 | 19 |
 | Missing direct calls without local limit | 0 | 0 | 1 | 5 |
 | Missing runtime-choice diagnostic | 1 | 1 | 1 | 1 |
 
 The 48 core programs had 30 matches. The 16 extension programs had 12. Of 144 expected direct call–operation relationships six were absent without a diagnostic at the call. The four runtime choices are separate. A function entry does not establish that a dynamic call reached that function. The comparison checks source lines within these fixtures and exact operation byte ranges for card membership. It does not resolve multiple operations sharing a line.
 
 - **C** means the first call took both the second input and the second conversion. **M** means only the first call remained. No second caller should appear on a card.
-- **D** means both PHP aliases lost the direct call. A function entry appeared at each definition instead, one in a and two in b. Equal names alone do not show that the card reader merged them.
+- **D** means both PHP aliases lost the direct call. A function entry appeared at each definition instead, one in a and two in b. Each of these function entries listed zero project calls. Equal names alone do not show that the card reader merged them.
 - **H** means PHP did not record the function entry for the callback. Both direct callers remained. JS and TS recorded the app registration. Python recorded the handover without a saved registration row. The control evidence and the identity of the object owning a route are separate.
-- **U** means no local dispatch diagnostic for the third entry. The first two calls remained. **E** means a second operation appeared for the caller passing false.
+- **U** means no local dispatch diagnostic for the third entry. The first two calls remained. In PHP the string key and its callable value produced two identical handovers at the same site. **E** means a second operation appeared for the caller passing false.
 - **V** means both input fields reached the recorded operation for each caller, even after reversing the selection. Both members have two discrepancies each.
 
 ### Independent variants

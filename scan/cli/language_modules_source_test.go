@@ -158,47 +158,44 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 	return moduleDifferences(want, got)
 }
 
-// A3 compares direct calls and handovers as independent collections.
-// Include the supporting package import in its own role. Neither the
-// number of SQL uses nor a handover proves a call in project code.
+// ProjectCalls is a function-entry view. Compare it once per recorded
+// definition, independent of how many uses and operations each call created.
+// A missing function entry is scored separately and has no readable list.
 func moduleRelationships(c moduleCase, r *analysis.AnalysisReport) (want, got []moduleFact) {
-	if !strings.HasPrefix(c.name, "A3") {
-		return nil, nil
-	}
+	direct := map[string]map[string]bool{}
+	handed := map[string][]string{}
 	for _, row := range c.rows {
-		if row.relation != "handover" {
-			continue
-		}
 		owner := row.name + "@" + row.definition
-		// No call list can be read without the function entry. The source
-		// comparison reports that missing prerequisite separately.
-		if !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
-			return e.Function != nil && moduleCaller(e) == row.entry
-		}) {
-			continue
-		}
-		for _, call := range c.rows {
-			if call.relation == "reach" && call.definition == row.definition {
-				want = append(want, moduleFact{"2.project " + owner, "function_call " + call.call})
+		if row.relation == "reach" {
+			if direct[owner] == nil {
+				direct[owner] = map[string]bool{}
 			}
+			direct[owner][row.call] = true
 		}
-		kind := "function_reference"
-		file, _, _ := strings.Cut(row.call, ":")
-		switch file {
-		case "app.js", "app.ts":
-			want = append(want, moduleFact{"2.handover " + owner, "package_import " + file + ":1"})
-		case "app.py":
-			want = append(want, moduleFact{"2.handover " + owner, "package_import " + file + ":2"})
-		default:
-			kind = "function_handed_over"
+		if row.relation == "handover" {
+			kind := "function_reference"
+			if strings.Contains(row.call, ".php:") {
+				kind = "function_handed_over"
+			}
+			handed[owner] = append(handed[owner], kind+" "+row.call)
 		}
-		want = append(want, moduleFact{"2.handover " + owner, kind + " " + row.call})
 	}
+	// These supporting imports and runtime choices are not direct
+	// invocations. One array key and one callable give one handover.
+	for _, site := range moduleSupportSites[c.name+" "+c.rows[0].definition] {
+		owner := c.rows[0].name + "@" + c.rows[0].definition
+		handed[owner] = append(handed[owner], site)
+	}
+	observed := map[string]bool{}
 	for _, e := range r.Entries {
 		if e.Function == nil {
 			continue
 		}
 		owner := e.Function.Name + "@" + moduleAt(e.Location.Span)
+		if observed[owner] {
+			got = append(got, moduleFact{"1.duplicate function", owner})
+		}
+		observed[owner] = true
 		for _, x := range e.Function.ProjectCalls {
 			got = append(got, moduleFact{"2.project " + owner, x.Kind + " " + moduleAt(x.Span)})
 		}
@@ -209,7 +206,31 @@ func moduleRelationships(c moduleCase, r *analysis.AnalysisReport) (want, got []
 			got = append(got, moduleFact{"2.handover " + owner, x.Kind + " " + moduleAt(x.Span)})
 		}
 	}
+	for owner := range observed {
+		for call := range direct[owner] {
+			want = append(want, moduleFact{"2.project " + owner, "function_call " + call})
+		}
+		for _, site := range handed[owner] {
+			want = append(want, moduleFact{"2.handover " + owner, site})
+		}
+	}
 	return want, got
+}
+
+// Source locations outside the invocation rows of the frozen archives.
+// In A4b the function becomes a value before the unresolved third call.
+var moduleSupportSites = map[string][]string{
+	"A3b store.js:3":      {"package_import app.js:1"},
+	"A3b store.ts:3":      {"package_import app.ts:1"},
+	"A3b store.py:4":      {"package_import app.py:2"},
+	"A4b store.js:3":      {"function_reference app.js:4"},
+	"A4b store.ts:3":      {"function_reference app.ts:4"},
+	"A4b store.py:4":      {"function_reference app.py:4"},
+	"A4b store.php:3":     {"function_handed_over three.php:3"},
+	"A4b-js store.js:3":   {"function_reference app.js:13"},
+	"A4b-ts store.ts:3":   {"function_reference app.ts:13"},
+	"A4b-py store.py:3":   {"function_reference app.py:14"},
+	"A4b-php store.php:3": {"function_handed_over three.php:3"},
 }
 
 func moduleCall(u analysis.CandidateUse, loc string) bool {

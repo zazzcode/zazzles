@@ -120,3 +120,33 @@ func TestLanguageModuleRelationships(t *testing.T) {
 	}
 	t.Fatal("missing function entry")
 }
+
+func TestLanguageModuleRuntimeHandover(t *testing.T) {
+	names := moduleCaseNames("A")
+	c := readModuleCases(t, "A-php", names)[slices.Index(names, "A4b")]
+	r := scanModule(t, c, false)
+	for _, e := range r.Entries {
+		if e.Function == nil {
+			continue
+		}
+		f := e.Function
+		if len(f.HandedOver) == 0 || len(f.ProjectCalls) == 0 {
+			t.Fatal("missing function evidence")
+		}
+		// Construct a single handover, then remove a call or repeat the
+		// handover. Neither mutation needs to alter a single operation.
+		f.HandedOver = f.HandedOver[:1]
+		first := moduleSource(c, r)
+		f.HandedOver = append(f.HandedOver, f.HandedOver[0])
+		if slices.Equal(first, moduleSource(c, r)) {
+			t.Error("duplicate runtime handover invisible")
+		}
+		f.HandedOver = f.HandedOver[:1]
+		f.ProjectCalls = f.ProjectCalls[:len(f.ProjectCalls)-1]
+		if slices.Equal(first, moduleSource(c, r)) {
+			t.Error("missing direct call invisible")
+		}
+		return
+	}
+	t.Fatal("missing function entry")
+}

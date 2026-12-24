@@ -1,0 +1,196 @@
+== B1a
+/one app.ts:4 app.ts:5 lookup store.ts:3 store.ts:4 shelf app.ts:5 reach
+/two app.ts:8 app.ts:9 lookup store.ts:3 store.ts:4 bin - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function lookup(value: unknown) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { lookup } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  lookup(Number(req.query.shelf));
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  lookup(req.query.bin);
+  res.end();
+});
+== B1b
+/one app.ts:4 app.ts:5 lookup store.ts:3 store.ts:4 shelf - reach
+/two app.ts:8 app.ts:9 lookup store.ts:3 store.ts:4 bin app.ts:9 reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function lookup(value: unknown) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { lookup } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  lookup(req.query.shelf);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  lookup(Number(req.query.bin));
+  res.end();
+});
+== B2a
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:4 aisle - reach
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:6 aisle - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:4 section - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:6 - - absent
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function inventory(value: unknown, includeExtra: boolean) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { inventory } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  inventory(req.query.section, false);
+  res.end();
+});
+== B2b
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:4 aisle - reach
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:6 aisle - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:4 section - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:6 section - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function inventory(value: unknown, includeExtra: boolean) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { inventory } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  inventory(req.query.section, true);
+  res.end();
+});
+== B3a
+/one app.ts:4 app.ts:5 catalog store.ts:6 store.ts:8 rear - reach
+/two app.ts:8 app.ts:9 catalog store.ts:6 store.ts:8 upper - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+function arrange(first: unknown, second: unknown) {
+  return { left: second, right: first };
+}
+export function catalog(first: unknown, second: unknown, slot: 'left' | 'right') {
+  const value = arrange(first, second)[slot];
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { catalog } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  catalog(req.query.front, req.query.rear, 'left');
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  catalog(req.query.upper, req.query.lower, 'right');
+  res.end();
+});
+== B3b
+/one app.ts:4 app.ts:5 catalog store.ts:6 store.ts:8 front - reach
+/two app.ts:8 app.ts:9 catalog store.ts:6 store.ts:8 lower - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+function arrange(first: unknown, second: unknown) {
+  return { left: second, right: first };
+}
+export function catalog(first: unknown, second: unknown, slot: 'left' | 'right') {
+  const value = arrange(first, second)[slot];
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { catalog } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  catalog(req.query.front, req.query.rear, 'right');
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  catalog(req.query.upper, req.query.lower, 'left');
+  res.end();
+});
+== B4a
+/one app.ts:4 app.ts:7 details store.ts:3 store.ts:4 volume app.ts:6 reach
+/two app.ts:10 app.ts:13 details store.ts:3 store.ts:4 edition app.ts:12 reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function details(value: unknown) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { details } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  let chosen: unknown = req.query.volume;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  let chosen: unknown = req.query.edition;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});
+== B4b
+/one app.ts:4 app.ts:9 details store.ts:3 store.ts:4 volume ?app.ts:7 reach
+/two app.ts:12 app.ts:15 details store.ts:3 store.ts:4 edition app.ts:14 reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function details(value: unknown) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { details } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  let chosen: unknown = req.query.volume;
+  if (req.query.sample === 'yes') {
+    chosen = Number(chosen);
+  }
+  details(chosen);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  let chosen: unknown = req.query.edition;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});

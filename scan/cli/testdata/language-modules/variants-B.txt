@@ -1,0 +1,171 @@
+== B2a-js
+/one app.js:4 app.js:5 lookup store.js:3 store.js:4 bin - reach
+/one app.js:4 app.js:5 lookup store.js:3 store.js:6 bin - reach
+/two app.js:8 app.js:9 lookup store.js:3 store.js:4 rack - reach
+/two app.js:8 app.js:9 lookup store.js:3 store.js:6 - - absent
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function lookup(key, scope) {
+  db.query('SELECT id FROM items WHERE id = ' + key);
+  if (scope === 'summary') return;
+  db.query('SELECT id FROM stock WHERE id = ' + key);
+}
+module.exports = { lookup };
+-- app.js --
+const express = require('express');
+const { lookup } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  lookup(req.query.bin, 'detail');
+  res.end();
+});
+app.get('/two', (req, res) => {
+  lookup(req.query.rack, 'summary');
+  res.end();
+});
+== B2a-ts
+/one app.ts:4 app.ts:5 lookup store.ts:3 store.ts:4 bin - reach
+/one app.ts:4 app.ts:5 lookup store.ts:3 store.ts:6 bin - reach
+/two app.ts:8 app.ts:9 lookup store.ts:3 store.ts:4 rack - reach
+/two app.ts:8 app.ts:9 lookup store.ts:3 store.ts:6 - - absent
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function lookup(key: unknown, scope: 'summary' | 'detail') {
+  db.query('SELECT id FROM items WHERE id = ' + key);
+  if (scope === 'summary') return;
+  db.query('SELECT id FROM stock WHERE id = ' + key);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { lookup } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  lookup(req.query.bin, 'detail');
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  lookup(req.query.rack, 'summary');
+  res.end();
+});
+== B2a-php
+one.php one.php:1 one.php:3 lookup store.php:2 store.php:4 bin - reach
+one.php one.php:1 one.php:3 lookup store.php:2 store.php:6 bin - reach
+two.php two.php:1 two.php:3 lookup store.php:2 store.php:4 rack - reach
+two.php two.php:1 two.php:3 lookup store.php:2 store.php:6 - - absent
+-- store.php --
+<?php
+function lookup($key, $scope) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $key);
+    if ($scope === 'summary') return;
+    $db->query('SELECT id FROM stock WHERE id = ' . $key);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+lookup($_GET['bin'], 'detail');
+-- two.php --
+<?php
+require_once 'store.php';
+lookup($_GET['rack'], 'summary');
+== B3a-js
+/one app.js:4 app.js:5 lookup store.js:6 store.js:9 east - reach
+/two app.js:8 app.js:9 lookup store.js:6 store.js:9 north - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function orderPair(first, second) {
+  return [second, first];
+}
+function lookup(first, second, index) {
+  const pair = orderPair(first, second);
+  const key = pair[index];
+  db.query('SELECT id FROM items WHERE id = ' + key);
+}
+module.exports = { lookup };
+-- app.js --
+const express = require('express');
+const { lookup } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  lookup(req.query.west, req.query.east, 0);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  lookup(req.query.north, req.query.south, 1);
+  res.end();
+});
+== B3a-ts
+/one app.ts:4 app.ts:5 lookup store.ts:6 store.ts:9 east - reach
+/two app.ts:8 app.ts:9 lookup store.ts:6 store.ts:9 north - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+function orderPair(first: unknown, second: unknown): [unknown, unknown] {
+  return [second, first];
+}
+export function lookup(first: unknown, second: unknown, index: 0 | 1) {
+  const pair = orderPair(first, second);
+  const key = pair[index];
+  db.query('SELECT id FROM items WHERE id = ' + key);
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { lookup } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  lookup(req.query.west, req.query.east, 0);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  lookup(req.query.north, req.query.south, 1);
+  res.end();
+});
+== B3a-py
+/one app.py:4 app.py:6 lookup store.py:5 store.py:8 east - reach
+/two app.py:8 app.py:10 lookup store.py:5 store.py:8 north - reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def order_pair(first, second):
+    return (second, first)
+def lookup(first, second, index):
+    pair = order_pair(first, second)
+    key = pair[index]
+    db.execute('SELECT id FROM items WHERE id = ' + str(key))
+-- app.py --
+from flask import Flask, request
+from store import lookup
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    lookup(request.args.get('west'), request.args.get('east'), 0)
+    return 'ok'
+@app.get('/two')
+def two():
+    lookup(request.args.get('north'), request.args.get('south'), 1)
+    return 'ok'
+== B3a-php
+one.php one.php:1 one.php:3 lookup store.php:5 store.php:9 east - reach
+two.php two.php:1 two.php:3 lookup store.php:5 store.php:9 north - reach
+-- store.php --
+<?php
+function orderPair($first, $second) {
+    return [$second, $first];
+}
+function lookup($first, $second, $index) {
+    $db = new PDO('sqlite:items.db');
+    $pair = orderPair($first, $second);
+    $key = $pair[$index];
+    $db->query('SELECT id FROM items WHERE id = ' . $key);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+lookup($_GET['west'], $_GET['east'], 0);
+-- two.php --
+<?php
+require_once 'store.php';
+lookup($_GET['north'], $_GET['south'], 1);

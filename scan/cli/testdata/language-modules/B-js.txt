@@ -1,0 +1,204 @@
+== B1a
+/one app.js:4 app.js:5 lookup store.js:3 store.js:4 shelf app.js:5 reach
+/two app.js:8 app.js:9 lookup store.js:3 store.js:4 bin - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function lookup(value) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { lookup };
+-- app.js --
+const express = require('express');
+const { lookup } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  lookup(Number(req.query.shelf));
+  res.end();
+});
+app.get('/two', (req, res) => {
+  lookup(req.query.bin);
+  res.end();
+});
+== B1b
+/one app.js:4 app.js:5 lookup store.js:3 store.js:4 shelf - reach
+/two app.js:8 app.js:9 lookup store.js:3 store.js:4 bin app.js:9 reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function lookup(value) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { lookup };
+-- app.js --
+const express = require('express');
+const { lookup } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  lookup(req.query.shelf);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  lookup(Number(req.query.bin));
+  res.end();
+});
+== B2a
+/one app.js:4 app.js:5 inventory store.js:3 store.js:4 aisle - reach
+/one app.js:4 app.js:5 inventory store.js:3 store.js:6 aisle - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:4 section - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:6 - - absent
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function inventory(value, includeExtra) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+module.exports = { inventory };
+-- app.js --
+const express = require('express');
+const { inventory } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  inventory(req.query.section, false);
+  res.end();
+});
+== B2b
+/one app.js:4 app.js:5 inventory store.js:3 store.js:4 aisle - reach
+/one app.js:4 app.js:5 inventory store.js:3 store.js:6 aisle - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:4 section - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:6 section - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function inventory(value, includeExtra) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+module.exports = { inventory };
+-- app.js --
+const express = require('express');
+const { inventory } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  inventory(req.query.section, true);
+  res.end();
+});
+== B3a
+/one app.js:4 app.js:5 catalog store.js:6 store.js:8 rear - reach
+/two app.js:8 app.js:9 catalog store.js:6 store.js:8 upper - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function arrange(first, second) {
+  return { left: second, right: first };
+}
+function catalog(first, second, slot) {
+  const value = arrange(first, second)[slot];
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { catalog };
+-- app.js --
+const express = require('express');
+const { catalog } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  catalog(req.query.front, req.query.rear, 'left');
+  res.end();
+});
+app.get('/two', (req, res) => {
+  catalog(req.query.upper, req.query.lower, 'right');
+  res.end();
+});
+== B3b
+/one app.js:4 app.js:5 catalog store.js:6 store.js:8 front - reach
+/two app.js:8 app.js:9 catalog store.js:6 store.js:8 lower - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function arrange(first, second) {
+  return { left: second, right: first };
+}
+function catalog(first, second, slot) {
+  const value = arrange(first, second)[slot];
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { catalog };
+-- app.js --
+const express = require('express');
+const { catalog } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  catalog(req.query.front, req.query.rear, 'right');
+  res.end();
+});
+app.get('/two', (req, res) => {
+  catalog(req.query.upper, req.query.lower, 'left');
+  res.end();
+});
+== B4a
+/one app.js:4 app.js:7 details store.js:3 store.js:4 volume app.js:6 reach
+/two app.js:10 app.js:13 details store.js:3 store.js:4 edition app.js:12 reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function details(value) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { details };
+-- app.js --
+const express = require('express');
+const { details } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  let chosen = req.query.volume;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  let chosen = req.query.edition;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});
+== B4b
+/one app.js:4 app.js:9 details store.js:3 store.js:4 volume ?app.js:7 reach
+/two app.js:12 app.js:15 details store.js:3 store.js:4 edition app.js:14 reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function details(value) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+}
+module.exports = { details };
+-- app.js --
+const express = require('express');
+const { details } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  let chosen = req.query.volume;
+  if (req.query.sample === 'yes') {
+    chosen = Number(chosen);
+  }
+  details(chosen);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  let chosen = req.query.edition;
+  chosen = Number(chosen);
+  details(chosen);
+  res.end();
+});

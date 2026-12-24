@@ -1,0 +1,59 @@
+# Compare language capabilities offline
+
+## Capability
+
+A maintainer can reproduce a caller-specific regression, locate the first missing fact and check the saved result independently. The [proposal](../../proposals/language-modules/README.md) defines Language Module, runner and Language Adapter. An existing language package owns its capabilities.
+
+## Required reading
+
+Read the [evaluation protocol](../../proposals/language-modules/evaluation.md), [shared code contract](../report-shared-code-middleware/README.md), [performance contract](../report-shared-code-middleware/00-performance.md), [testing standard](../../standards/testing.md), [design principles](../../standards/design-principles.md) and the standards matched by the [index](../../standards/index.yaml). The [previous experiments](../../learnings/detection-generalization/README.md) motivate measuring missing evidence before changing syntax readers. The [shared code study](../../learnings/report-shared-code-middleware/README.md) motivates scoring what was saved separately.
+
+## Invariants and decisions
+
+- The scanner MUST only read inert synthetic inputs. Use existing output files, temporary directories and local recording transports. An offline response proves nothing about model quality.
+- Keep two independently authored sets of 32. Freeze source and expected relationships together before scanning. Run each set privately first, then verify digests and exchange. Preserve corrections and variant results separately.
+- Keep all 64 programs in the denominator. A missing observation MUST survive comparison. A known gap can explain a failure but MUST NOT replace source truth. A change that transfers protection or loses existing evidence blocks acceptance.
+- A route, function entry, handover and listed row are separate observations. A control on one path alone cannot establish protection. Use source spans across builds and compare native IDs on identical input.
+- Use one text archive per author and language to keep paired sources and their expectations together. A location names a file and one-based line. Resolve to source ranges before comparison. The manifest describes the operation inside a definition, named input, applicable control, entry, call and reach state. A runtime choice requires a local diagnostic if unresolved.
+
+## Scope and review shape
+
+| Draft | Paths and estimated files | Dependency and limit |
+| --- | --- | --- |
+| Offline baseline | This contract, evaluation results, tests in `scan/cli`, eight archives and supporting data in `scan/cli/testdata/language-modules`, tests in `scan/internal/pipeline`, `scan/internal/judge` and `agent/internal/codescan` (about 20 files) | Proposal. Test code and documentation only |
+| Module contract | Language and parsing packages, architecture and analyzer guidance (under 30 files) | Green baseline. Preserve observable behavior and existing package boundaries |
+| Python example | One measured capability and its regressions (under 15 files) | Green module checks. Bound the change by positive and negative evidence |
+
+No new public flags, runtime descriptors, persistent events, saved fields, paid calls, golden updates or detection changes in the first draft. Do not add a language or change the decision protocol. Record the precise files and gates of later changes here before starting each.
+
+## Acceptance and test strategy
+
+1. **Comparator.** Start with a failing test that swaps two callers' controls and results at fixed totals. Require both locations. Also reject missing, unexpected and duplicate observations, changed request bytes, unequal inputs and unknown treated as absent. Reordering equivalent observations MUST pass.
+2. **Source.** Run the four pairs per author in each of JS, TS, Python and PHP through the CLI. Compare caller, definition, handover, operation, invocation, input and controls. Identify unsupported cases and missing diagnostics. Report all differences, first difference, core and extension separately.
+3. **Readers.** Independently group recorded operations. Verify membership, counts, outcomes, saved and computed cards, repeated scans with reordered input, and the existing report and repair reader checks. Exercise bundle validation and coverage rules.
+4. **Isolation.** Observe selected and called runners, configuration-only routes and embedded code. Record offline request bodies and distinguish measured calls from preview. Measure fresh processes separately. Keep these probes outside the panel.
+5. **Evidence.** Run the unchanged architecture, shared code and written ways suites uncached. Report per-language totals, disagreements, limitations, independent follow-ups and missing capabilities alongside observed gaps. The panel cannot estimate coverage of absent checks.
+6. **Delivery.** Format changed Go files, run scoped tests and vet, check links, size and whitespace, resolve review findings and check CI. Leave stacked drafts for human review.
+
+## Agent implementation rules
+
+Read the current contract and local run log first. Work only in the assigned checkout and owned files. Keep the product revision fixed through measurement. Run the smallest relevant failing test before widening checks. After three failures of one test or two formatting failures, recheck the premise and record the cause. Stop the affected step on a scope conflict or an unavailable required input. Continue independent work. Record commands, failed attempts, revisions, decisions, counts and outstanding risks in the ignored local run log under `.zazz/ephemeral/`.
+
+**Implementation prompt.** Implement the assigned numbered criterion in the files of the current draft. Follow the [execution discipline](../../docs/agent-execution-discipline.md). Return exact evidence, limitations and a list of changed files. Preserve other authors' work and never refresh expected scanner output.
+
+## Definition of done
+
+- [x] Comparator faults detected, independent runs reconciled, limitations published.
+- [x] Reader, isolation and existing baselines checked without a live provider.
+- [ ] Review findings resolved and verification attached to each draft.
+
+## Open questions
+
+Which failures repeat in new forms, and which belong to a language reader? Use the first reproducible loss to choose a bounded example. Defer any decision about paid evaluation.
+
+## Implementation and review log
+
+| Date | Change | Reason |
+| --- | --- | --- |
+| 2026-12-24 | Initial test contract | Owner approved 64 scenarios and staged implementation. The updated parent includes page calls. |
+| 2026-12-24 | [Offline results](../../evaluation/language-modules-offline.md) | Both sessions reproduced 42 exact programs and the same 37 differences. Separate follow-ups repeated 15 of 17 losses. |

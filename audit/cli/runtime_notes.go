@@ -100,12 +100,23 @@ func tooNewNote(entry *facts.ProjectCandidates, age *facts.ReleaseAgeRecord) str
 	var rows []string
 	for _, c := range remaining {
 		for _, step := range c.NextSteps {
-			published, ok := strings.CutPrefix(step.Reason, "release_too_new:")
-			if !ok || step.Action != "upgrade-blocked" {
+			if step.Action != "upgrade-blocked" {
 				continue
 			}
-			row := quoted(step.Package+" "+step.Target) + " was published " + quoted(published)
-			if end := installableAt(published, age.MinutesFor(step.Package, step.Target)); end != "" {
+			// The release that has to wait: the fix itself, or a new package that it needs.
+			name, version, row := step.Package, step.Target, quoted(step.Package+" "+step.Target)
+			published, ok := strings.CutPrefix(step.Reason, "release_too_new:")
+			if !ok {
+				dependency, needs := strings.CutPrefix(step.Reason, "dependency_too_new:")
+				fields := strings.Fields(dependency)
+				if !needs || len(fields) != 3 {
+					continue
+				}
+				name, version, published = fields[0], fields[1], fields[2]
+				row += " needs " + quoted(name+" "+version) + ", which"
+			}
+			row += " was published " + quoted(published)
+			if end := installableAt(published, age.MinutesFor(name, version)); end != "" {
 				row += " and can be installed from " + quoted(end)
 			}
 			rows = append(rows, row)
@@ -114,7 +125,7 @@ func tooNewNote(entry *facts.ProjectCandidates, age *facts.ReleaseAgeRecord) str
 	if len(rows) == 0 {
 		return ""
 	}
-	return "each of these releases clears advisories that stay open, but is younger than the minimum release age. " + noted(rows) + "."
+	return "each of these releases clears advisories that stay open, but it, or a new package that it needs, is younger than the minimum release age. " + noted(rows) + "."
 }
 
 // pypiRecord is the saved PyPI record of a package, when a build that reads wheels captured it.

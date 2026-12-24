@@ -33,7 +33,7 @@
 |---|---|---|
 | AC1 | Every npm command that chooses versions carries the limit, `uninstall` and `pkg set` do not | `TestDigestCommands` |
 | AC2 | Real npm 12 takes no release younger than the limit, also not for a new dependency, and keeps a locked one | `TestTemplatesIntegration`, run by hand |
-| AC3 | `digest.md` and the report say when the wait ends, and a replay gives the same | `TestNPMReleaseAgeRawReplay` |
+| AC3 | `digest.md` and the report say when the wait ends, also for a new package that a fix needs, and a replay gives the same | `TestNPMReleaseAgeRawReplay`, `TestTooNewNoteDependency` |
 | AC4 | Tags of native, `abi3`, pure and free-threaded wheels are read correctly | `TestPythonWheels` |
 | AC5 | A planned version without a wheel is named with the first later release that has one; `abi3`, source only and older bundles give no note | `TestPythonWheelNote`, `TestWheelNoteVersions` |
 | AC6 | A locked package above the declared Node or Python is named | `TestAgentIntakeBundlesCurrent`, `TestPythonFloorNote` |
@@ -41,7 +41,8 @@
 
 Not in this contract:
 
-- A target whose new dependencies can only be met by releases that are too young. It needs an evaluator change.
+- Holding a target whose new dependencies can only be met by releases that are too young: that is
+  [contract 36](36-young-dependencies.md). Its blocked steps are in the list "Fixes too new to install" here.
 - Markers read for the measured Python (`--runtime-evidence`), and the comparison of two states with different
   Pythons. Both were built here and taken out again: five review passes each found another false "cleared". The
   comparison needs its own contract. The last state of that work is commit `a8a8b9a79`.

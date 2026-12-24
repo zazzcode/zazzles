@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -126,6 +127,38 @@ func TestTooNewNoteExclusion(t *testing.T) {
 		"`zz-b 1.0.1` was published `2026-12-22T09:00:00Z` and can be installed from `2026-12-23T09:00:00Z`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("note %q lacks %q", got, want)
+		}
+	}
+}
+
+// TestTooNewNoteDependency: a fix that waits for a new package is in the list, with the time from
+// which that package can be installed, in digest.md, the report and a raw replay.
+func TestTooNewNoteDependency(t *testing.T) {
+	entry := &facts.ProjectCandidates{Plan: &facts.ConsolidatedPlan{Remaining: []facts.RecommendationCopy{{NextSteps: []facts.RecommendationStep{
+		{Action: "upgrade-blocked", Package: "zz-a", Target: "2.0.0", Reason: "dependency_too_new:zz-new 1.0.0 2026-12-22T09:00:00Z"},
+		{Action: "upgrade-blocked", Package: "zz-c", Target: "2.0.0", Reason: "peer_incompatible"}}}}}}
+	// The exclusion is of the package that waits, not of the fix.
+	got := tooNewNote(entry, &facts.ReleaseAgeRecord{Minutes: 3 * 1440, FloorMinutes: 1440, Exclude: []string{"zz-new"}})
+	want := "`zz-a 2.0.0` needs `zz-new 1.0.0`, which was published `2026-12-22T09:00:00Z` and can be installed from `2026-12-23T09:00:00Z`."
+	if !strings.HasSuffix(got, " age. "+want) {
+		t.Fatalf("note %q lacks %q", got, want)
+	}
+
+	fakeTools(t)
+	project := ageProject{root: map[string]string{"zz-run": "^1.0.0"}, locked: map[string]map[string]string{"zz-run@1.0.0": nil},
+		affected: [2]string{"zz-run", "<2.0.0"}}
+	out := project.run(t, ageReleases{"zz-run": {"1.0.0": {}, "2.0.0": {deps: map[string]string{"zz-new": "^1.0.0"}}}, "zz-new": {"1.0.0": {age: "young"}}})
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	published := fixedTime.Add(-2 * time.Hour)
+	want = "`zz-run 2.0.0` needs `zz-new 1.0.0`, which was published `" + published.Format(time.RFC3339) + "` and can be installed from `" +
+		published.Add(24*time.Hour).Format(time.RFC3339) + "`"
+	for _, dir := range []string{out, replay} {
+		if text := string(get(t, filepath.Join(dir, "digest.md"))); strings.Count(text, want) != 1 {
+			t.Errorf("digest.md lacks %q:\n%s", want, text)
+		}
+		if !bytes.Contains(get(t, filepath.Join(dir, "report.html")), []byte("Fixes too new to install")) {
+			t.Error("report.html has no list")
 		}
 	}
 }

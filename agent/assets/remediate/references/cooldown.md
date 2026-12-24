@@ -30,7 +30,8 @@ published. None may be younger than the limit.
 ## When the only fix is younger
 
 Audit lists such a fix in `digest.md` under "Fixes too new to install", with the time when
-it can be installed.
+it can be installed. The list also has a fix that needs a new package younger than the limit.
+Then the points below are about that package.
 
 1. If an older release fixes the weakness too, use that one.
 2. Otherwise check the young release before you use it:

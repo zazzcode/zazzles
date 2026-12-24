@@ -42,10 +42,10 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <main>
 <h1>Zazzles sample reports</h1>
 <h2>Nine target applications</h2>
-<p>Zazzles runs Dependency Audit on nine intentionally vulnerable applications and Code Scan on seven of them. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet. vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only.</p>
+<p>Zazzles runs Dependency Audit on eight intentionally vulnerable applications. Code Scan runs on six of them and on DVWA. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet. vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only.</p>
 <h3>Dependency Audit</h3>
 <p>Dependency Audit finds known vulnerabilities in the packages an application installs and proposes a remediation plan: runtime prerequisites, lockfile refreshes, package upgrades and the decisions left open. Each Audit report comes from a live audit of a pinned revision between 2026-12-20 and 2026-12-22, with remediation recommendations. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">sample notes</a> list each revision.</p>
-<p>Start with <a href="dependency-audit/juice-shop/report.html">juice-shop</a> to follow a proposed plan across two projects. Open <a href="dependency-audit/capital/report.html#decisions">capital</a> to see why a fix might need a decision. Findings and Recommendations are the machine-readable files a remediation agent reads. Every app includes a CycloneDX inventory. The <a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> show uv, Poetry, Pipenv, PDM and pylock inputs.</p>
+<p>Start with <a href="dependency-audit/juice-shop/report.html">juice-shop</a> to follow a proposed plan across two projects. Open <a href="dependency-audit/capital/report.html#decisions">capital</a> to see why a fix might need a decision. Findings and Recommendations are the machine-readable files a remediation agent reads. Every app with an Audit report includes a CycloneDX inventory. The <a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> show uv, Poetry, Pipenv, PDM and pylock inputs.</p>
 <h3>Code Scan</h3>
 <p>Code Scan traces untrusted input to sensitive operations and records the controls on each path. A decision model then judges that evidence. These are saved reports on intentionally vulnerable applications. Expand an entry to see the source evidence, the outcome and the remediation.</p>
 <p class="note">Each report is standalone, and viewing one makes no model call. Outcomes are static source judgments, not runtime exploit confirmation. <a href="https://github.com/zazzcode/zazzles">Project on GitHub</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">Detection capabilities</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a report</a></p>
@@ -81,9 +81,9 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div><b>Code Scan</b><small>No published report</small></div>
 </section>
 <section class="app" aria-labelledby="app-DVWA">
-<div><h4 id="app-DVWA"><a href="https://github.com/digininja/DVWA">DVWA</a></h4><small>Composer · API directory only</small></div>
-<div><b>Dependency Audit</b><a href="dependency-audit/DVWA/report.html" aria-label="DVWA Dependency Audit report">Report</a> <a href="dependency-audit/DVWA/findings.json.html" aria-label="DVWA Dependency Audit findings">Findings</a> <a href="dependency-audit/DVWA/remediation.json.html" aria-label="DVWA Dependency Audit recommendations">Recommendations</a></div>
-<div><b>CycloneDX</b><a href="dependency-audit/DVWA/inventory.html" aria-label="DVWA CycloneDX inventory">Inventory</a> <a href="dependency-audit/DVWA/sbom.cdx.json" aria-label="DVWA CycloneDX json">JSON</a><small>6 components</small></div>
+<div><h4 id="app-DVWA"><a href="https://github.com/digininja/DVWA">DVWA</a></h4><small>PHP · Code Scan only</small></div>
+<div><b>Dependency Audit</b><small>No sample: DVWA has very few packages</small></div>
+<div><b>CycloneDX</b><small>No published inventory</small></div>
 <div><b>Code Scan · gzip data</b><a href="dvwa/findings.html" aria-label="DVWA Code Scan report">Report</a> <a href="dvwa/findings.json.gz" aria-label="DVWA Code Scan json">JSON</a> <a href="dvwa/findings.sarif.gz" aria-label="DVWA Code Scan sarif">SARIF</a></div>
 </section>
 <section class="app" aria-labelledby="app-Damn-Vulnerable-GraphQL-Application">

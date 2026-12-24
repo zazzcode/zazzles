@@ -126,8 +126,8 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-[Browse the nine examples](docs/samples/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
-[Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital), [DVWA](https://github.com/digininja/DVWA),
+[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+[Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
 [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
 and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.

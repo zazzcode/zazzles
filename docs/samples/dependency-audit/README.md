@@ -13,7 +13,6 @@ below assume every proposed change succeeds. Actual results require verification
 | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) · [`086f81f`](https://github.com/zazzcode/vuln-symfony/tree/086f81f941501bd1170b249e01107ba99beb2962) | Composer · production and development | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/remediation.json.html) | [131 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](vuln-symfony/sbom.cdx.json) | 23 actions, starting with a PHP upgrade, cover 22 package locations. Seven remain open. |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) · [`ede28f2`](https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569) | Python · pinned requirements | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/remediation.json.html) | [5 components](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](ThreatByte/sbom.cdx.json) | Three package upgrades give 3 of 4 affected packages a fixed release. One needs a decision. |
 | [capital](https://github.com/Checkmarx/capital) · [`70c0bfd`](https://github.com/Checkmarx/capital/tree/70c0bfd93d83b266f8e85fb7b21509718b657ac0) | Python and Yarn · root and frontend | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/capital/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/capital/remediation.json.html) | [1,482 components](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](capital/sbom.cdx.json) | Four Yarn changes cover 90 of 94 affected installations, and two upgrades cover 2 of 3 affected Python packages. Five need a decision. |
-| [DVWA](https://github.com/digininja/DVWA) · [`a1978a2`](https://github.com/digininja/DVWA/tree/a1978a2fed195acd093010af6395f86a281537ca) | Composer · API directory only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/remediation.json.html) | [6 components](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](DVWA/sbom.cdx.json) | A PHP upgrade and one refresh cover the affected package. |
 | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) · [`a961308`](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application/tree/a961308c02d1fb462b192681c336b0739e432da7) | Python · 46 PyPI pins only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html) | [46 components](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | 12 upgrades cover 12 of 13 affected packages. One needs a decision. |
 | [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) · [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f) | Yarn 4 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/remediation.json.html) | [15 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](vuln-yarn-berry/sbom.cdx.json) | The run plans all 7 affected installations in 7 rows, one per planted case. This report covers 6 of them; [see why](#vuln-yarn-berry). |
 | [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) · [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53) | Yarn 1 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation.json.html) | [14 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](vuln-yarn-classic/sbom.cdx.json) | The run plans all 6 affected installations in 6 rows. This report covers 5 of them; [see why](#vuln-yarn-classic). |
@@ -23,9 +22,39 @@ below assume every proposed change succeeds. Actual results require verification
 [ThreatByte](../ThreatByte/README.md) and [vuln-symfony](../vuln-symfony/README.md)
 have both reports at the same revision. The [juice-shop](../juice-shop/README.md) and
 [vuln-nextjs](../vuln-nextjs/README.md) Scan reports use different revisions.
-[DVWA](../dvwa/README.md) Scan and Audit use the same upstream revision; Audit covers the
-API Composer project. capital's Audit covers the Python requirements and the Yarn frontend.
+capital's Audit covers the Python requirements and the Yarn frontend.
 The two Yarn samples have no Code Scan report.
+
+## DVWA is a Code Scan sample only
+
+We do not maintain a Dependency Audit sample for [DVWA](https://github.com/digininja/DVWA).
+Its only package list is a small Composer project for the API, with six locked packages and few
+or no known advisories, so an audit has little to show. DVWA's weaknesses are in its own code.
+See the [DVWA Code Scan sample](../dvwa/README.md).
+
+## Results after remediation
+
+Coding agents remediated four of these applications with the
+[Remediation Framework](../../agent/README.md) in separate test repositories. The table compares
+Audit's first run with a run on the last draft pull request of each, on December 24, 2026 (UTC),
+with all dependency scopes. On that date the pull requests were drafts, and nothing was merged.
+
+| Application | Affected package versions, before | Advisories, before | After | Last draft, with the overview | Still open |
+| --- | ---: | ---: | --- | --- | --- |
+| vuln-nextjs | 11 | 77 | None reported | [#6](https://github.com/zazzcode/vuln-nextjs-test/pull/6) | Nothing known |
+| vuln-symfony | 29 | 127 | None reported | [#8](https://github.com/zazzcode/VulnerableSymfony-test/pull/8) | Two Twig advisories need a change in the application's own code |
+| Damn-Vulnerable-GraphQL-Application | 14 | 60 | None reported; not fully audited | [#11](https://github.com/zazzcode/Damn-Vulnerable-GraphQL-Application-test/pull/11) | A PyJWT advisory about weak keys needs a change in the application's code and a new key; Audit cannot check one Git dependency |
+| vuln-yarn-berry | 7 | 10 | None reported | [#6](https://github.com/zazzcode/vuln-yarn-berry-test/pull/6) | The application needs size limits for incoming data; `page` contains an old copy of path-to-regexp that the API does not load |
+
+Each advisory counts once for each application, as under "Security advisories" in the reports above.
+The drafts count in their own way, so their totals can differ.
+
+The first runs also read some advisories from the packages' own publishers, so their counts can
+differ from the reports above. The runs of December 24 did not ask the publishers, so an advisory
+that only a publisher lists would be missing. The linked drafts say what was checked there.
+
+"None reported" covers the installed package versions. It does not cover weaknesses in the
+application's own code.
 
 ## Read the evidence
 
@@ -114,7 +143,7 @@ skipped 4 directories: the checkout's `.git` and three `node_modules`.
 
 ## Provenance
 
-All nine reports come from fresh live audits on December 22, 2026 (UTC), at the linked
+All eight reports come from fresh live audits on December 22, 2026 (UTC), at the linked
 revisions, by the Audit build
 [`255e5e5`](https://github.com/zazzcode/zazzles/commit/255e5e59c47b371ea035ee3f0017b72e663ac0a5)
 with evaluator version 13. Each audit repeats the previous published capture: the same
@@ -125,7 +154,7 @@ differences between their runs and these reports. The npm and pnpm runs also che
 publication activity in the registry. [What changed](#what-changed-in-the-december-22-recaptures)
 since the previous captures. vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same
-revision. The DVWA audit covers the API Composer project only. capital's run gives Yarn 1
+revision. capital's run gives Yarn 1
 commands for two upgrades and 11 of the 20 packages in the override set. Yarn 1 has no command
 for the refresh. The report here shows no Yarn commands, because the gallery renders it from
 the published JSON, without the lockfile that tells Audit which Yarn version the project uses.
@@ -144,9 +173,9 @@ separately from the linked revisions. Except for the Damn-Vulnerable-GraphQL-App
 match the saved findings, with ThreatByte line endings normalized to LF.
 
 To reproduce the inventories, point `ZAZZLES_SAMPLE_SOURCES` at a directory of local Git
-repositories named after the nine sample folders, which use the repository names. The test reads only the pinned files.
+repositories named after the eight sample folders, which use the repository names. The test reads only the pinned files.
 Run `go test -count=1 ./audit/internal/sbom -run TestSBOMGallery` to compare the resulting
-bytes. Set `ZAZZLES_UPDATE_SBOMS=1` as well to replace the nine JSON files.
+bytes. Set `ZAZZLES_UPDATE_SBOMS=1` as well to replace the eight JSON files.
 Then run `python3 docs/samples/inventory.py` to refresh the inventory pages. These pages
 display package names, versions, scopes and sources from the SBOM alone.
 
@@ -192,7 +221,7 @@ saved input changed; that input records OSV-Scanner's temporary path.
 byte-identical. In the findings, two `node-forge` advisories swap places, and dates and EPSS
 percentiles changed; so did the digests of the saved pip-audit and OSV-Scanner outputs.
 
-**ThreatByte, DVWA and Damn-Vulnerable-GraphQL-Application** (previous runs `1ccfef2`,
+**ThreatByte and Damn-Vulnerable-GraphQL-Application** (previous runs `1ccfef2`,
 December 20): the recommendations are byte-identical. Only dates, EPSS percentiles, the build
-and, for the two Python samples, the digest of the saved pip-audit output changed. The Damn-Vulnerable-GraphQL-Application
+and the digest of the saved pip-audit output changed. The Damn-Vulnerable-GraphQL-Application
 inventory stays the one generated from upstream `a961308`, not the run's SBOM of the projection.

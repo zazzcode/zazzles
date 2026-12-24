@@ -29,6 +29,17 @@ type callSiteKey struct {
 // this invocation. A possible input is a reason to ask, never a verified path.
 // All trees belong to the language runner and are still open here.
 func FindOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource) {
+	findOpenCalls(r, source, false)
+}
+
+// FindOpenReturns considers only the return value of a function handed
+// to other code. Its arguments need not be external. A request read in
+// the body is the input, and whether the return is a response is open.
+func FindOpenReturns(r *analysis.AnalysisReport, source func(string) OpenSource) {
+	findOpenCalls(r, source, true)
+}
+
+func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, returns bool) {
 	bindings := map[string]string{}
 	defs := map[string]analysis.Evidence{}
 	entries := map[string]analysis.EntryPoint{}
@@ -53,7 +64,7 @@ func FindOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource) {
 	files := map[string]*openFile{}
 	for _, ctx := range r.InvocationContexts {
 		entry := entries[ctx.EntryID]
-		if entry.Kind != "http" {
+		if returns && entry.Kind != analysis.FunctionEntryKind || !returns && entry.Kind != "http" {
 			continue
 		}
 		def := defs[bindings[ctx.DispatchBindingID]]
@@ -81,9 +92,9 @@ func FindOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource) {
 		if body == nil {
 			continue
 		}
-		b := &openBlock{openFile: f, ctx: ctx, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
+		b := &openBlock{openFile: f, ctx: ctx, returnsOnly: returns, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
 		for _, input := range ctx.Inputs {
-			if input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
+			if !returns && input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
 				b.vars[input.Parameter] = possibleValue{external: true}
 			}
 		}
@@ -156,12 +167,12 @@ type possibleValue struct {
 
 type openBlock struct {
 	*openFile
-	ctx              analysis.InvocationContext
-	vars             map[string]possibleValue
-	code             []*sitter.Node
-	remaining, calls int
-	returned         bool
-	refs             map[string]string
+	ctx                   analysis.InvocationContext
+	vars                  map[string]possibleValue
+	code                  []*sitter.Node
+	remaining, calls      int
+	returned, returnsOnly bool
+	refs                  map[string]string
 }
 
 func (b *openBlock) addCode(n *sitter.Node) {
@@ -280,7 +291,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		b.returned = b.returned || v.external
 	}
 	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
-		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (v.indirect || len(b.code) > 1) && b.calls == 0 {
+		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (b.returnsOnly || v.indirect || len(b.code) > 1) && b.calls == 0 {
 			b.record(n, kind, true)
 		}
 	}
@@ -413,6 +424,9 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 }
 
 func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
+	if b.returnsOnly && n.Kind() != "return_statement" {
+		return
+	}
 	sink := b.Evidence("possible_operation", n)
 	key := callSiteKey{b.ctx.EntryID, kind, sink.Span.StartByte}
 	// Some readers record the operand of a statement as the sink.
@@ -447,7 +461,7 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
 		}
 		return
 	}
-	if !indirect || n.Kind() == "return_statement" && len(b.code) > 1 {
+	if !indirect || !b.returnsOnly && n.Kind() == "return_statement" && len(b.code) > 1 {
 		return
 	}
 	gap := analysis.Gap{Kind: analysis.OpenCall, Detail: "An input may affect this operation. The binding and value transfer require review.", At: sink.Span}

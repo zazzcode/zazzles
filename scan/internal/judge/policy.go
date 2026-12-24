@@ -19,6 +19,7 @@ func finderRawSQL(text string) bool {
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	if use.OpenCall() {
 		applyOpenPolicy(use, a)
+		applyFunctionOrigin(use, a)
 		return
 	}
 	applyHandlerPolicy(use, a)

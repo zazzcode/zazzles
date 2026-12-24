@@ -566,6 +566,9 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 	}
 	tmp := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
 	s.analyzeEntry(tmp, r)
+	if r.function != nil && len(handed) > 0 {
+		parse.FindOpenReturns(tmp, s.openSource)
+	}
 	for key, w := range s.writes {
 		s.writes[key] = w[:writes[key]]
 	}

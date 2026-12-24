@@ -31,7 +31,11 @@ func (c *Client) openPayload(u analysis.CandidateUse) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.choicePayload(evidence, openQuestions(u))
+	payload, err := c.choicePayload(evidence, openQuestions(u))
+	if err != nil {
+		return nil, err
+	}
+	return c.withOriginQuestion(payload, u)
 }
 
 func applyOpenPolicy(u analysis.CandidateUse, a *analysis.Assessment) {

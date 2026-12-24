@@ -11,9 +11,7 @@ func (s *pythonSet) openSource(file string) parse.OpenSource {
 	if m == nil || m.tree == nil {
 		return parse.OpenSource{}
 	}
-	return parse.OpenSource{Root: m.tree.RootNode(), Source: m.src, Evidence: m.evidence, Input: func(n *sitter.Node) bool {
-		return n.Kind() == "attribute" && pyWholeRequestPart[strings.ToLower(pyText(m, n.ChildByFieldName("attribute")))] != "" && s.qualified(m, pyText(m, n.ChildByFieldName("object"))) == "flask.request"
-	}, Operation: func(call, fn *sitter.Node) (string, int) {
+	return parse.OpenSource{Root: m.tree.RootNode(), Source: m.src, Evidence: m.evidence, Input: func(n *sitter.Node) bool { return s.openInput(m, n) }, Operation: func(call, fn *sitter.Node) (string, int) {
 		if call.Kind() == "return_statement" {
 			return "xss_candidate", 0
 		}
@@ -42,4 +40,8 @@ func (s *pythonSet) openSource(file string) parse.OpenSource {
 		}
 		return "", 0
 	}}
+}
+
+func (s *pythonSet) openInput(m *pythonModule, n *sitter.Node) bool {
+	return n.Kind() == "attribute" && pyWholeRequestPart[strings.ToLower(pyText(m, n.ChildByFieldName("attribute")))] != "" && s.qualified(m, pyText(m, n.ChildByFieldName("object"))) == "flask.request"
 }

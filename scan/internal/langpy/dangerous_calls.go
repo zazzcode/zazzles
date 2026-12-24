@@ -119,6 +119,10 @@ func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis
 				found = s.dangerousName(m, n.ChildByFieldName("function")) || s.sensitiveLogCall(m, n)
 			case "string":
 				found = !docstring(n) && statementWords.MatchString(pyText(m, n))
+			case "attribute":
+				// A handed function can supply a response by returning
+				// request data, without calling an output function.
+				found = s.openInput(m, n)
 			case "aliased_import": // from subprocess import run as r, inside of a function
 				found = s.dangerousName(m, n.ChildByFieldName("name"))
 			case "identifier":

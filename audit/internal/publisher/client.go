@@ -36,7 +36,8 @@ const (
 const TokenVar = "ZAZZLES_AUDIT_GITHUB_TOKEN"
 
 // TokenRefused is the cause, with the reason no_access, of a request that carried the token and got
-// HTTP 401. Without a token, HTTP 401 has the cause "HTTP 401".
+// HTTP 401, and of each GitHub request that is then not sent. Without a token, HTTP 401 has the
+// cause "HTTP 401".
 const TokenRefused = "HTTP 401, token refused"
 
 // Options configures one check. A nil transport uses the network.

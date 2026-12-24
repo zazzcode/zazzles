@@ -440,8 +440,9 @@ also part of the other totals.
 
 A request that carried `ZAZZLES_AUDIT_GITHUB_TOKEN` and got HTTP 401 has the reason `no_access`
 and the cause `HTTP 401, token refused`: GitHub refused the token, so renew it or unset the variable
-and run Audit again. After the first such answer Audit sends no further request to GitHub. Any other
-`no_access` has the HTTP status alone as its cause.
+and run Audit again. After the first such answer Audit sends no further request to GitHub, and what
+it then does not ask has the same reason and cause. Any other `no_access` has the HTTP status alone as
+its cause.
 
 Do not call a project clean while `not_checked` or `undecided` has rows.
 

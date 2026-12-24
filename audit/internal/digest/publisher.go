@@ -82,29 +82,32 @@ func publisherReason(n model.PublisherNotChecked) string {
 
 // PublisherTokenRefused says that GitHub refused the token and what to do, and is empty otherwise.
 func PublisherTokenRefused(c model.PublisherAdvisories) string {
-	type name struct{ ecosystem, name string }
-	packages := map[name]bool{}
+	packages := 0 // A package that GitHub was asked about has one row.
 	for _, n := range c.NotChecked {
 		if publisherReason(n) == tokenRefused {
-			packages[name{model.PackageURLType(n.Ecosystem), n.Package}] = true
+			packages++
 		}
 	}
-	if len(packages) == 0 {
+	if packages == 0 {
 		return ""
 	}
 	were := "were"
-	if len(packages) == 1 {
+	if packages == 1 {
 		were = "was"
 	}
 	return fmt.Sprintf("GitHub refused the token in `%s` (HTTP 401), so %s %s not checked. Renew the token or unset the variable, then run Audit again.",
-		publisher.TokenVar, quantity(len(packages), "public package"), were)
+		publisher.TokenVar, quantity(packages, "public package"), were)
 }
 
+// lastingCauses are the failures that another run repeats: Audit's own limits on an answer.
+var lastingCauses = []string{"too many pages", "unexpected redirect", "unrecognized response"}
+
 // publisherStoppedEarly reports a package that was left open by the limit, by a failed lookup, by a
-// refused token or for want of a saved answer. The other reasons are the same in every run.
+// refused token or for want of a saved answer. The other reasons and causes are the same in every run.
 func publisherStoppedEarly(c model.PublisherAdvisories) bool {
 	return slices.ContainsFunc(c.NotChecked, func(n model.PublisherNotChecked) bool {
-		return n.Package != "" && slices.Contains([]string{publisher.RateLimited, publisher.Offline, publisher.Failed, tokenRefused}, publisherReason(n))
+		return slices.Contains([]string{publisher.RateLimited, publisher.Offline, publisher.Failed, tokenRefused}, publisherReason(n)) &&
+			!slices.Contains(lastingCauses, n.Cause)
 	})
 }
 

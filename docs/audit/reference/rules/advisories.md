@@ -56,13 +56,15 @@ The verdict and the run conditions say how far the check came:
 | Not checked | The flag was not used, or the results are from before the check existed |
 
 **When GitHub refuses the token.** An expired or wrong `ZAZZLES_AUDIT_GITHUB_TOKEN` gets HTTP 401,
-also for a public repository. That is worse than no token, because no package can be looked up. Audit
+also for a public repository. That is worse than no token, because GitHub then answers no request; only
+saved answers count. Audit
 says that GitHub refused the token, at the end of the run and in the digest, the summary and the HTML
 report, and asks GitHub no more. Renew the token or unset the variable, then run Audit again. HTTP 403
 or 451 for one repository is a different case: GitHub gave no access to that repository.
 
 **Comparing counts.** The verdict says "This check stopped early" when a package was left open by the
-rate limit, a failed lookup, a refused token or a missing saved answer. Another run can get further, so
+rate limit, a failed lookup, a refused token or a missing saved answer. A failure that every run
+repeats, such as an answer that Audit cannot read, does not count. Another run can get further, so
 do not compare the counts of this audit with the counts of another audit. Packages that are left open
 for a lasting reason, such as a repository that is not on GitHub, are the same in every run and do not
 bring this sentence.

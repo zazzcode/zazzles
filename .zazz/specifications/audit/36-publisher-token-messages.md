@@ -32,8 +32,9 @@
   as `rate_limited`, `offline`, `failed` or with a refused token can be answered in another run. The
   state `partial` or `failed` can also come only from lasting reasons, such as `not_on_github`, and
   then the sentence would be wrong. `no_access` for one repository, a project that was not audited,
-  a private package and an undecided advisory are lasting too. A few `failed` causes, such as too
-  many pages, can also last; the sentence then only asks for more care than needed.
+  a private package and an undecided advisory are lasting too. So are the `failed` causes `too many
+  pages`, `unexpected redirect` and `unrecognized response`, which come from Audit's own limits on
+  an answer.
 - **Sentence:** "This check stopped early. Do not compare the counts of this audit with the counts of
   another audit." It follows the counts in the verdict.
 - **Replay:** an older bundle with such a package now gets this sentence. `findings.json` does not
@@ -44,9 +45,9 @@
 | ID | Check | Test |
 |---|---|---|
 | AC1 | A refused token has its own cause, GitHub is not asked again, and the saved file holds no token | `TestTokenRefused` |
-| AC2 | HTTP 401 without a token, and HTTP 403, stay "no access" | `TestPublisherStates`, `TestPublisherTokenRefused` |
+| AC2 | HTTP 401 without a token, and HTTP 403, stay "no access" | `TestPublisherStates`, `TestPublisherTokenRefused`, `TestPublisherTokenRefusedCount` |
 | AC3 | The message, the digest, the summary and the report say that the token was refused and what to do, and no output or saved file holds it, also when the answer repeats it | `TestPublisherPrivacy` |
-| AC4 | The sentence follows a check that the limit, a failed lookup, the offline flag or a refused token left open, and no complete check, check without the flag or check left open for lasting reasons | `TestPublisherStateTexts` |
+| AC4 | The sentence follows a check that the limit, a failed lookup, the offline flag or a refused token left open, and no complete check, check without the flag or check left open for lasting reasons | `TestPublisherStateTexts`, `TestPublisherLastingFailure` |
 
 ## Not included
 

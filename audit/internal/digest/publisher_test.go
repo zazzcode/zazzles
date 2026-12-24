@@ -138,3 +138,27 @@ func TestPublisherTokenRefused(t *testing.T) {
 		}
 	}
 }
+
+// The sentence about a refused token counts the packages.
+func TestPublisherTokenRefusedCount(t *testing.T) {
+	row := func(name string) model.PublisherNotChecked {
+		return model.PublisherNotChecked{Ecosystem: "npm", Package: name, Reason: "no_access", Cause: publisher.TokenRefused}
+	}
+	got := PublisherTokenRefused(model.PublisherAdvisories{NotChecked: []model.PublisherNotChecked{row("x"), row("y"),
+		{Ecosystem: "npm", Package: "z", Reason: "no_repository"}}})
+	if !strings.Contains(got, "(HTTP 401), so 2 public packages were not checked.") {
+		t.Error(got)
+	}
+}
+
+// A failure that every run repeats does not stop a check early.
+func TestPublisherLastingFailure(t *testing.T) {
+	for cause, early := range map[string]bool{"too many pages": false, "unexpected redirect": false, "unrecognized response": false,
+		"request failed": true, "time_limit": true, "HTTP 500": true} {
+		text := NewPublisherText(model.Findings{PublisherAdvisories: &model.PublisherAdvisories{State: "failed", Packages: 1,
+			NotChecked: []model.PublisherNotChecked{{Ecosystem: "npm", Package: "x", Reason: "failed", Cause: cause}}}})
+		if strings.Contains(text.Verdict, "stopped early") != early {
+			t.Errorf("%s: %s", cause, text.Verdict)
+		}
+	}
+}

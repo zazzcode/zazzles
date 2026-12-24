@@ -42,11 +42,11 @@ Small projects with made-up packages show the first form in JavaScript, Python a
 ### The five questions
 
 1. **Which pattern?** A page and the values that it gets are named in two places.
-2. **Which rule, and which three cases?** A name is followed when the code gives it exactly once: a made function, a name in a constant, a name inside of another call.
+2. **Which rule, and which three cases?** A name is followed when the code gives it exactly once: a made function, a name in a constant, a name inside of another call. What the calls on the way do is a question to the model.
 3. **Every language?** Yes. The rules are in `parse/page_names.go`, `page_calls.go` and `page_maps.go`. A reader only says what a text, a call and a class look like. In Go,
    `template.Must(template.ParseFiles("list.html"))` followed by `Execute` is the usual form, so the rule is needed there too.
 4. **What is the simplest version?** Step 1 alone. It loses the pages that a class names. A list of compile functions (`compileFile`, `get_template`) would be shorter and would miss the next package.
-5. **How does it fail?** Nothing is connected, and the finding is as before. A wrong page needs a name that exactly one file has, and the model is asked whether the code renders that file.
+5. **How does it fail?** Nothing is connected, and the finding is as before. A wrong page needs a name that exactly one file has, and the model is asked whether the code renders that file. When the name went through a call, it is also asked whether the same name comes out.
 
 ### Not in this contract
 
@@ -57,16 +57,26 @@ itself, as in `html.replace('[[q]]', q)`.
 
 The rules of [page calls](page-calls.md#1-rules) stay. These are added:
 
-1. **The texts of the call come first.** Only when they name no page, a name is followed.
-2. **A variable is followed when the code gives it exactly one value**, in the function that owns it and the functions inside. A parameter has none. With two values nobody can say which page is meant, so none is.
-3. **Another call is followed when it can only turn a name into something else:** a function of the language, such as `path.join` and `open`, or a call that gets nothing but fixed names, such as `viewFile('list.pug')`. Its text needs the extension of a file, and no other text may stand before it: `replace('list', 'mail', page)` makes another name.
+1. **The texts of the call come first.** Only when they name no page, a name is followed, and after that the options of the call count (`{ layout: 'main' }`).
+2. **A variable is followed when the code gives it exactly one value**, in the function that owns it and the functions inside. A parameter has none. With two values nobody can say which page is meant, so none is. `name || 'list.pug'` is one of two names too.
+   A function, a class or an import of the same name is another meaning. So is an argument in PHP, which a function can take by reference. A field of a Python class is no variable.
+3. **Of another call on the way, all fixed texts count**, as if they stood in the page call itself, and exactly one may name a page. `replace('list', 'mail', page)` gives nothing when both are pages. A call that is not of the language and gets any other value is left alone:
    `show('list.html', data)` in the arguments of another call shows a page of its own.
-4. **A function that a variable holds** gets its page from the call that made it. Each call of it makes a new page, so nothing that stands elsewhere can change its values, and the function may be called as often as the code likes. An object keeps what is set on it, so rule 14 of page calls stays for it.
-5. **A page without tags** is a file in which lines start with two different elements of HTML, as in Pug, Haml and Slim. The elements are those of the HTML standard. A line that opens a block belongs to a style sheet.
-6. **Marks of its own.** When a call leaves out the extension, the page needs a place that writes a value. Such a place is also the name of a handed value between marks: `[[q]]`, `%q%`. Quotes and the signs of a text or an address are no marks.
-7. **The model sees the way.** Each place that a name was followed through is in the request with the kind `page_call`.
-8. **A function without a route** is read when it uses what a call with the name of a page made for the whole file, after all others, as in rule 12 of page calls. Only Python needs this: the JavaScript reader reads every function, and a PHP function does
+4. **The model sees the way, and the scanner does not judge it.** What a function does with a name is not decided by a list of harmless functions, because such a list has no end. Each value on the way is in the request with the kind `page_call`, each call that gets the name with the kind `page_name_call`, and each function of the project among them with its code.
+   To show this is not enough. With the helper in the request and no word about it, the model answered "renders this page" for `themed('list.html')`, which picks another page. So these requests, and only these, also say: follow the name through the calls first. When another name comes out, the answer is
+   `unknown` and the record is Review.
+5. **A function that a variable holds** gets its page from the call that made it. Each call of it makes a new page, so nothing that stands elsewhere can change its values, and the function may be called as often as the code likes. An object keeps what is set on it, so rule 14 of page calls stays for it.
+6. **A page without tags** is a file in which one element of HTML stands inside of another: a line that starts with an element, and directly below it one that is further in, as in Pug, Haml and Slim. The elements are those of the HTML standard. Settings, messages and lists have such words too, and not inside of each other.
+7. **Marks of its own.** When a call leaves out the extension, the page needs a place that writes a value. Such a place is also the name of a handed value between marks: `[[q]]`, `<<q>>`, `%q%`, `$q$`, `#q#`, `@q@`. Nothing stands between the mark and the name but a sign, as in `[[+q]]`, and no letter outside.
+8. **A function without a route** is read when it uses the name of a page, or what such a call made for the whole file, after all others, as in rule 12 of page calls. Only Python needs this for what the file made: the JavaScript reader reads every function, and a PHP function does
    not see the variables of its file.
+
+### Known limits of step 1
+
+- PHP code that gives a variable a value without naming it (`extract`, `$$name`), as for [the values](page-calls.md#1-rules).
+- `res.render(page, { q })` of Express with the name in a constant: the reader of known renders records it, without the page. That reader has rules of its own.
+- An indented page with one element, such as `p!= q` alone, or with classes in place of elements (`.row`).
+- A call that makes something else out of a page, such as a schema or a logger, and is then called with a value: the first question to the model tells it.
 
 ## 2. Rules of step 2
 
@@ -108,12 +118,13 @@ All paid requests use `gemini-decision-1`, one scan at a time, and are counted.
 | 3 | The sample applications lose no record, and the requests of the other records keep their bytes (free comparison) |
 | 4 | Step 2: the ways to replace a value (`TestEveryChange`) stay held together with a map that is filled line by line |
 | 5 | Each condition is removed once and a test fails |
+| 6 | The cases of each review are tests |
 
 ## 5. Results
 
 ### Step 1, open test sets
 
-These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests.
+These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests. The run was repeated after the first review with the changed rules, and the numbers are the same.
 
 | Set | Weak places Confirmed | Safe places Confirmed | Before this step |
 | --- | --- | --- | --- |
@@ -122,6 +133,22 @@ These sets were known while the rules were built, so they show that nothing brok
 | Opened sealed set of page calls | 18 of 24 | 0 of 32 | 13 of 24, 0 of 32 |
 
 The opened set is counted here by the two additions above. By its own rules it is 14 of 24, and 11 before. Of the six that are left, three are the Django classes of step 2, two are values that an earlier call set, and one is an answer of the model that was not sure enough.
+
+### Step 1, a name that goes through a function
+
+Small programs in JavaScript, Python and PHP, written for this question, with a package that does not exist. In a weak one the function keeps the page, and in a safe one it gives another page back. A safe program that is Confirmed is a wrong page.
+
+| Programs | Request | Weak Confirmed | Safe Confirmed |
+| --- | --- | --- | --- |
+| First ten | shows the function, asks nothing about it | 4 of 5 | 4 of 5 |
+| First ten | asks what comes out of the call | 5 of 5 | 1 of 5 |
+| Ten more, with other functions (a table, a new ending, a cleaned path, a file that is read) | asks what comes out of the call | 3 of 6 | 0 of 4 |
+
+- The safe program that is still Confirmed names a page that does not exist (`with_name('text-only.pt')`), so it cannot run.
+- The wording was written with the first ten programs known. The other ten were written after it.
+- The three weak ones that are missed are the JavaScript ones. Without a function on the way, 4 of 5 of those outputs are missed too: the model says that the page writes the value raw, and `unknown` for the protection on all paths. That is an older rule of the judge, and not of this contract.
+
+Every other request keeps its words. The numbers of the three sets above are the same with and without the added question.
 
 ### Step 1, sample applications without the model
 

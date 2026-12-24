@@ -37,12 +37,18 @@ func (f *flow) mapCode() parse.MapCode {
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.
 func (f *flow) nameCode() parse.NameCode {
+	module := func(callee *sitter.Node) bool { // the name of a module is no page
+		return callee != nil && (callee.Kind() == "import" || callee.Utf8Text(f.module.src) == "require")
+	}
 	return parse.NameCode{
 		MapCode: f.mapCode(),
-		Text:    func(n *sitter.Node) (string, bool) { text := f.pageText(n); return text, text != "" },
+		Text: func(n *sitter.Node) (string, bool) {
+			text := f.pageText(n)
+			return text, text != "" && !module(calleeOf(n))
+		},
 		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
 			callee := calleeOf(n)
-			if n.Kind() != "call_expression" && n.Kind() != "new_expression" || callee == nil {
+			if n.Kind() != "call_expression" && n.Kind() != "new_expression" || callee == nil || module(callee) {
 				return nil, nil, false, false
 			}
 			if callee.Kind() == "member_expression" {
@@ -90,6 +96,8 @@ func jsMention(n *sitter.Node, src []byte) parse.Mention {
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
 	case kind == "augmented_assignment_expression" && is("left"):
 		out.Gives = true
+	case (kind == "function_declaration" || kind == "class_declaration") && is("name"), strings.HasPrefix(kind, "import_"):
+		out.Rebinds = true
 	case strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "_parameter"), kind == "formal_parameters", aFunction(p) && is("parameter"),
 		kind == "catch_clause", kind == "for_in_statement" && is("left"):
 		out.Gives, out.Declares = true, true

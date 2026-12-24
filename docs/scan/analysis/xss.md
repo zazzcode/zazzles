@@ -55,15 +55,15 @@ view.set('q', req.query.q); view.show('list')
 ```
 
 The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
-(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, a call that only turns the name into a path, a text or an object, or the call that made the function which is called now.
+(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, the texts of another call in the arguments, or the call that made the function which is called now.
 
 ```js
 const show = compile(viewFile('list.pug'))
 res.send(show({ q: req.query.q }))
 ```
 
-It follows a variable only when the code gives it exactly one value, and another call only when that call is of the language or gets nothing but fixed names. The request shows each place on the way. A page is a file with HTML tags, or one whose lines start with HTML elements, as in Pug, Haml and Slim.
-A name without the extension of the file, such as `'list'`, also needs a place in the page that writes a value: a known template tag, or the name of the value between marks, as in `[[q]]` or `%q%`.
+It follows a variable only when the code gives it exactly one value. It does not decide what a function such as `viewFile` does with the name: the request shows each place on the way, with the code of the project functions, and the first question asks whether this code renders the page. When the name goes through a call first, the question also asks whether the same name comes out. If another one does, the record is Review.
+A page is a file with HTML tags, or an indented one with an HTML element inside of another, as in Pug, Haml and Slim. A name without the extension of the file, such as `'list'`, also needs a place in the page that writes a value: a known template tag, or the name of the value between marks, as in `[[q]]` or `%q%`.
 
 A value that is handed over by name counts only when a shown part of the page uses the name. One value by itself, as in `cache.set('list', q)`, does not count, but
 a whole part of the request does (`show('list', req.query)`). In JavaScript and Python, a call whose result is not used counts only when it gets a parameter or a callback of the handler, or is called on something of `this` or `self`.

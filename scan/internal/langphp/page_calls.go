@@ -194,8 +194,11 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	}
 	m := f.module
 	shown := f.set.pageFinder().Source(page.Search, page.Folder, page.Page, parse.ValueNames(handed))
-	for _, n := range page.Through {
+	for _, n := range page.Way.Values {
 		shown = append(shown, m.evidence(parse.PageCallKind, n))
+	}
+	for _, call := range page.Way.Calls { // the code of a project function is in the context since the call was read
+		shown = append(shown, m.evidence(parse.PageNameCallKind, call))
 	}
 	span := parse.Span(m.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, shown, p.known)
@@ -360,7 +363,7 @@ func phpPageTexts(m *phpModule, args *sitter.Node) (out [2][]string) {
 // phpPageText is a fixed text, or the path that code puts together: __DIR__ . '/web/list.tpl'.
 func phpPageText(m *phpModule, n *sitter.Node) string {
 	text, ok := phpStringLiteral(m, n)
-	if !ok && n.Kind() == "binary_expression" {
+	if !ok && n.Kind() == "binary_expression" && phpText(m, phpField(n, "operator")) == "." {
 		if text, ok = phpStringLiteral(m, phpField(n, "right")); ok {
 			text = parse.JoinedPage([]string{text})
 		}
@@ -380,19 +383,20 @@ func (s *phpSet) pageFinder() *parse.PageTemplates {
 func (f *phpFlow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
 	pages := f.set.pageFinder()
 	in := parse.PageSearch{From: f.module.file, Top: pages.Application(f.module.file)}
-	for _, list := range f.pageTexts(args) {
-		if page, ok := pages.Called(in, list, values); ok {
-			return page, true
-		}
+	texts := f.pageTexts(args)
+	if page, ok := pages.Called(in, texts[0], values); ok {
+		return page, true
 	}
 	var nodes []*sitter.Node
 	for _, a := range phpArguments(f.module, args) {
 		nodes = append(nodes, a.value)
 	}
-	texts, through := f.set.pageMaps.Follow(f.nameCode(), nodes)
-	page, ok := pages.Called(in, texts, values)
-	page.Through = through
-	return page, ok
+	followed, way := f.set.pageMaps.Follow(f.nameCode(), nodes)
+	if page, ok := pages.Called(in, followed, values); ok {
+		page.Way = way
+		return page, true
+	}
+	return pages.Called(in, texts[1], values)
 }
 
 // namesPage reports arguments with a text that names a page of the project.

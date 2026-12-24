@@ -55,7 +55,7 @@ func LastBefore(given []*sitter.Node, at uint) (last uint) {
 }
 
 // pageOf are the kinds of evidence that say which page a call names and what sets the page up.
-var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind}
+var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind, PageNameCallKind}
 
 // settlePageCalls gives one value one record when the result of a page call reaches an output that
 // has its own record, as in res.send(show('list', { q })) or body = show(...); return body. The

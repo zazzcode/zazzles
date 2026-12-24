@@ -83,8 +83,10 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 		out.Gives, out.Value = true, phpField(p, "right")
 	case (kind == "augmented_assignment_expression" || kind == "reference_assignment_expression") && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id(),
 		strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
-		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id():
+		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id(), kind == "pair" && p.Parent().Kind() == "foreach_statement":
 		out.Gives = true
+	case kind == "argument", kind == "by_ref", kind == "reference_assignment_expression":
+		out.Rebinds = true // choose($page) can take it by reference
 	}
 	out.Declares = out.Gives
 	return out

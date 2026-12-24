@@ -1,7 +1,6 @@
 package parse
 
 import (
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -16,9 +15,15 @@ import (
 //	page = load(open('web/list.html').read())       then page.fill(q=q)
 //	tmpl := template.Must(template.ParseFiles("list.html"))   then tmpl.Execute(w, data)
 //
-// This file follows a name back to that place, in the same way for every language. It follows a variable only
-// when the code gives it exactly one value: with two, nobody can say which page is meant, and a finding with the
-// wrong page is worse than one without a page.
+// This file follows a name back to that place, in the same way for every language, with two rules:
+//   - a variable is followed only when the code gives it exactly one value. With two, nobody can say which page is
+//     meant, and a finding with the wrong page is worse than one without a page;
+//   - of a call, all fixed texts count, as if they stood in the page call itself. Exactly one may name a page, so
+//     replace('list', 'mail', page) gives nothing.
+//
+// What a function on the way does with the name is not decided here. A list of the harmless ones would have no end.
+// The request shows each place on the way with the code of each function of the project (Way), and the model
+// says whether the code renders the page.
 //
 // What the reader of a new language (Java and Go are planned) has to do: write a NameCode, which is a MapCode
 // with two more functions. Look for the page in the texts of the call first, and with Follow only when these name
@@ -47,7 +52,7 @@ func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 	all, _ := m.variable(c, n)
 	var gives []mention
 	for _, v := range all {
-		if v.Gives {
+		if (v.Gives || v.Rebinds) && v.at.Id() != n.Id() {
 			gives = append(gives, v)
 		}
 	}
@@ -57,58 +62,58 @@ func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 	return gives[0].Value
 }
 
-// Follow returns the texts that arguments get from a variable or from another call, and the values of the
-// variables that it followed. A text out of a call counts only with the extension of a file, and only when no other
-// text stands before it. A call that is not of the language counts only when it gets nothing but texts:
-// show('list.html', data) in the arguments of another call shows a page of its own.
-func (m *PageMaps) Follow(c NameCode, arguments []*sitter.Node) (texts []string, through []*sitter.Node) {
-	var follow func(n *sitter.Node, inCall bool, steps int) []string
-	follow = func(n *sitter.Node, inCall bool, steps int) []string {
+// Way is what leads from a call to the name of its page: the values of the variables, and the other calls.
+type Way struct{ Values, Calls []*sitter.Node }
+
+// Follow returns the texts that arguments get from a variable or from another call, and the way to them. A call
+// that is not of the language counts only when it gets nothing but such texts: show('list.html', data) in the
+// arguments of another call shows a page of its own.
+func (m *PageMaps) Follow(c NameCode, arguments []*sitter.Node) (texts []string, way Way) {
+	add := func(list []*sitter.Node, n *sitter.Node) []*sitter.Node {
+		if slices.ContainsFunc(list, func(o *sitter.Node) bool { return o.Id() == n.Id() }) {
+			return list
+		}
+		return append(list, n)
+	}
+	// follow reports that n is made of fixed texts. It adds them to texts, and else it adds nothing.
+	var follow func(n *sitter.Node, steps int) bool
+	follow = func(n *sitter.Node, steps int) bool {
 		if n = c.Inner(n); n == nil || steps == 0 {
-			return nil
+			return false
 		}
 		if text, ok := c.Text(n); ok {
-			if inCall && path.Ext(text) == "" {
-				return nil
-			}
-			return []string{text}
+			texts = append(texts, text)
+			return true
 		}
 		if given := m.Only(c.MapCode, n); given != nil {
-			out := follow(given, inCall, steps-1)
-			if len(out) > 0 {
-				through = append(through, given)
+			if !follow(given, steps-1) {
+				return false
 			}
-			return out
+			way.Values = add(way.Values, given)
+			return true
 		}
 		on, inside, fixed, ok := c.Call(n)
 		if !ok {
-			return nil
+			return false
 		}
-		// What the call is called on comes first: Path('list.html').read_text('utf8') is the page. A bare text gives
-		// nothing, because 'list.html'.replace('list', 'mail') is another name.
-		var out []string
-		if given := m.Only(c.MapCode, on); given != nil {
-			on = given
-		}
-		if on = c.Inner(on); on != nil {
-			if text, ok := c.Text(on); !ok || strings.Trim(on.Utf8Text(c.Source), "\"'`") != text {
-				out = follow(on, true, steps-1)
-			}
-		}
+		before, wayBefore := len(texts), way
+		follow(on, steps-1)
 		for _, a := range inside {
-			found := follow(a, true, steps-1)
-			_, text := c.Text(c.Inner(a))
-			if len(found) == 0 && (text && len(out) == 0 || !text && !fixed) {
-				return nil // replace('list', 'mail', page) makes another name, and read('list.html', 'utf8') does not
+			if !follow(a, steps-1) && !fixed {
+				texts, way = texts[:before], wayBefore
+				return false
 			}
-			out = append(out, found...)
 		}
-		return out
+		if len(texts) == before {
+			return false
+		}
+		way.Calls = add(way.Calls, n)
+		return true
 	}
 	for _, a := range arguments {
-		texts = append(texts, follow(a, false, maxNameSteps)...)
+		follow(a, maxNameSteps)
 	}
-	return texts, through
+	return texts, way
 }
 
 // MadeWith returns the places that mention the variable which gets the result of this call, also through the
@@ -136,33 +141,30 @@ func (m *PageMaps) MadeWith(c MapCode, call *sitter.Node) (places []*sitter.Node
 	return nil
 }
 
-// markedText is a text in double brackets, and pageMarks are the signs that can stand on both sides of a name.
-// Quotes and the signs of a text or of an address are not among them: name="q", /list/q/ and (q) stand in
-// pages that no value is written to.
-var markedText = regexp.MustCompile(`\[\[[^\[\]\n]*\]\]|<<[^<>\n]*>>`)
+// pageMarks are the signs that can stand on both sides of a name. The signs of a text, a table or an address are not
+// among them: name="q", (q), |q| and /list/q/ stand in pages that no value is written to.
+const pageMarks = "%$#@"
 
-const pageMarks = "%$#@|~^"
-
-// BetweenMarks reports that a page has one of the names between marks, as in [[q]], [[+q]] or %q%. No engine is
+// BetweenMarks reports that a page has one of the names between marks, as in [[q]], [[+q]], <<q>> or %q%. No engine is
 // known that has these marks, but the page has a place for exactly this value.
 func BetweenMarks(page string, names []string) bool {
+	word := func(b byte) bool { return b == '_' || b >= '0' && b <= '9' || b|0x20 >= 'a' && b|0x20 <= 'z' }
 	return slices.ContainsFunc(names, func(name string) bool {
 		if name == "" {
 			return false
 		}
-		if slices.ContainsFunc(markedText.FindAllString(page, -1), func(text string) bool { return hasWord(text, name) }) {
+		name = regexp.QuoteMeta(name)
+		if regexp.MustCompile(`\[\[[^\w\[\]]*` + name + `(?:\W[^\[\]\n]*)?\]\]|<<[^\w<>]*` + name + `(?:\W[^<>\n]*)?>>`).MatchString(page) {
 			return true
 		}
-		for rest := page; ; {
-			before, after, found := strings.Cut(rest, name)
-			if !found {
-				return false
-			}
-			before, after = strings.TrimRight(before, " "), strings.TrimLeft(after, " ")
-			if before != "" && after != "" && before[len(before)-1] == after[0] && strings.IndexByte(pageMarks, after[0]) >= 0 {
+		for _, at := range regexp.MustCompile(`([`+pageMarks+`])`+name+`([`+pageMarks+`])`).FindAllStringIndex(page, -1) {
+			open, end := page[at[0]], page[at[1]-1]
+			before := strings.TrimRight(page[:at[0]], string(open))
+			after := strings.TrimLeft(page[at[1]:], string(end))
+			if open == end && (before == "" || !word(before[len(before)-1])) && (after == "" || !word(after[0])) {
 				return true
 			}
-			rest = after
 		}
+		return false
 	})
 }

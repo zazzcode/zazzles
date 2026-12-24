@@ -323,8 +323,11 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 		return
 	}
 	extra := f.set.pages.Source(page.Search, page.Folder, page.Page, parse.ValueNames(handed))
-	for _, n := range page.Through {
+	for _, n := range page.Way.Values {
 		extra = append(extra, f.module.evidence(parse.PageCallKind, n))
+	}
+	for _, call := range page.Way.Calls {
+		extra = append(append(extra, f.module.evidence(parse.PageNameCallKind, call)), f.projectFunction(call)...)
 	}
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, extra, p.known)
@@ -389,10 +392,8 @@ func (f *pythonFlow) recordValues(p pagePlace, handed []pageHanded, held bool, e
 
 // calleeEvidence shows what a call calls: the function of the project, or the import.
 func (f *pythonFlow) calleeEvidence(call *sitter.Node) []analysis.Evidence {
-	if fn := call.ChildByFieldName("function"); fn != nil {
-		if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil {
-			return []analysis.Evidence{m.evidence("helper_definition", m.funcs[key])}
-		}
+	if out := f.projectFunction(call); len(out) > 0 {
+		return out
 	}
 	for step := 0; call != nil && step < maxPageMakers; step++ {
 		if line := f.module.importOf(call); len(line) > 0 {
@@ -418,6 +419,16 @@ func (f *pythonFlow) calleeEvidence(call *sitter.Node) []analysis.Evidence {
 			return nil
 		}
 		call = given[0]
+	}
+	return nil
+}
+
+// projectFunction shows the function of the project that a call calls.
+func (f *pythonFlow) projectFunction(call *sitter.Node) []analysis.Evidence {
+	if fn := call.ChildByFieldName("function"); fn != nil {
+		if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil {
+			return []analysis.Evidence{m.evidence("helper_definition", m.funcs[key])}
+		}
 	}
 	return nil
 }
@@ -463,7 +474,9 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 	}
 	switch a.Kind() {
 	case "binary_operator":
-		add(a.ChildByFieldName("right"))
+		if op := pyText(m, a.ChildByFieldName("operator")); op == "+" || op == "/" {
+			add(a.ChildByFieldName("right"))
+		}
 	case "call":
 		if name := pyText(m, a.ChildByFieldName("function")); name == "join" || strings.HasSuffix(name, ".join") {
 			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
@@ -478,28 +491,27 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 // gives the text. values are the names of what the call hands over.
 func (f *pythonFlow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
-	for _, list := range f.pageTexts(args) {
-		if page, ok := f.set.pages.Called(in, list, values); ok {
-			return page, true
-		}
+	texts := f.pageTexts(args)
+	if page, ok := f.set.pages.Called(in, texts[0], values); ok {
+		return page, true
 	}
-	nodes := pyNamed(args)
-	for i, a := range nodes {
-		if a.Kind() == "keyword_argument" {
-			nodes[i] = a.ChildByFieldName("value")
-		}
+	followed, way := f.set.pageMaps.Follow(f.nameCode(), pyValues(args))
+	if page, ok := f.set.pages.Called(in, followed, values); ok {
+		page.Way = way
+		return page, true
 	}
-	texts, through := f.set.pageMaps.Follow(f.nameCode(), nodes)
-	page, ok := f.set.pages.Called(in, texts, values)
-	page.Through = through
-	return page, ok
+	return f.set.pages.Called(in, texts[1], values)
 }
 
 // namesPage reports arguments with a text that names a page of the project.
 func (s *pythonSet) namesPage(m *pythonModule, args *sitter.Node) bool {
 	in := parse.PageSearch{From: m.file, Top: s.pageFinder().Application(m.file)}
 	texts := pageTextsOf(m, args)
-	return s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1])
+	if s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1]) {
+		return true
+	}
+	followed, _ := s.pageMaps.Follow((&pythonFlow{set: s, module: m}).nameCode(), pyValues(args))
+	return s.pages.NamesPage(in, followed)
 }
 
 // pageObject is the object that a method is called on, the key of what is set on it, and where its

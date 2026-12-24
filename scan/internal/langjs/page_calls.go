@@ -323,8 +323,14 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 		if p.named != nil {
 			extra = append(extra, f.module.evidence(parse.PageCallKind, p.named))
 		}
-		for _, n := range page.Through {
-			extra = append(extra, f.module.evidence(parse.PageCallKind, n))
+	}
+	for _, n := range page.Way.Values {
+		extra = append(extra, f.module.evidence(parse.PageCallKind, n))
+	}
+	for _, call := range page.Way.Calls {
+		extra = append(extra, f.module.evidence(parse.PageNameCallKind, call))
+		if hm, helper := s.resolveCall(f.module, call); hm != nil && helper != nil {
+			extra = append(extra, hm.evidence("helper_definition", helper))
 		}
 	}
 	before := len(f.uses)
@@ -408,8 +414,10 @@ func (f *flow) pageText(a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_expression":
-		add(a.ChildByFieldName("right"))
+	case "binary_expression": // name || 'list.ejs' is one of two names
+		if op := a.ChildByFieldName("operator"); op != nil && op.Utf8Text(f.module.src) == "+" {
+			add(a.ChildByFieldName("right"))
+		}
 	case "call_expression":
 		if fn := a.ChildByFieldName("function"); fn != nil && f.languageCallee(fn) {
 			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
@@ -424,20 +432,22 @@ func (f *flow) pageText(a *sitter.Node) string {
 // gives the text. values are the names of what the call hands over.
 func (f *flow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
 	pages := f.set.pageFinder()
-	find := func(texts []string, through []*sitter.Node) (parse.CalledPage, bool) {
+	find := func(texts []string, way parse.Way) (parse.CalledPage, bool) {
 		if !pages.CanNamePage(texts) {
 			return parse.CalledPage{}, false // the package of the file is not read for it
 		}
 		page, ok := pages.Called(parse.PageSearch{From: f.module.file, Top: f.set.packageDir(f.module.file)}, texts, values)
-		page.Through = through
+		page.Way = way
 		return page, ok
 	}
-	for _, texts := range f.pageTexts(args) {
-		if page, ok := find(texts, nil); ok {
-			return page, true
-		}
+	texts := f.pageTexts(args)
+	if page, ok := find(texts[0], parse.Way{}); ok {
+		return page, true
 	}
-	return find(f.set.pageMaps.Follow(f.nameCode(), namedChildren(args)))
+	if page, ok := find(f.set.pageMaps.Follow(f.nameCode(), namedChildren(args))); ok {
+		return page, true
+	}
+	return find(texts[1], parse.Way{})
 }
 
 // showsPageIn reports a callback that names a page, as in db.find(id, (err, row) => pages.show(res, 'list', { q })).
@@ -504,10 +514,8 @@ func (f *flow) madeBy(object *sitter.Node) *sitter.Node {
 
 // madeFrom is the call in a value that names a page, or else the first one.
 func (f *flow) madeFrom(object *sitter.Node) *sitter.Node {
-	for object != nil {
+	for object = jsInner(object); object != nil; object = jsInner(object) {
 		switch object.Kind() {
-		case "await_expression", "parenthesized_expression":
-			object = object.NamedChild(0)
 		case "call_expression":
 			fn := object.ChildByFieldName("function")
 			if fn != nil && (fn.Kind() == "import" || fn.Utf8Text(f.module.src) == "require") {

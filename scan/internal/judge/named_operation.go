@@ -58,21 +58,29 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 		return payload, nil
 	}
 	id := namedContract(use)
+	instructions, choices := analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id)
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
 	if id == analysispacks.PageCallContract {
 		// The name of the page can stand in other code than the one that hands the values over. An
 		// output can write the results of several page calls.
-		var at, by []string
+		var at, by, through []string
 		for _, e := range use.Context {
 			if e.Kind == parse.PageCallKind {
 				at, by = append(at, fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine)), append(by, shortText(e, maxNamedCode))
+			}
+			if e.Kind == parse.PageNameCallKind {
+				through = append(through, shortText(e, maxNamedCode))
 			}
 		}
 		if len(by) > 0 {
 			code["page_named_at"], code["page_named_by"] = strings.Join(at, ", "), strings.Join(by, "\n")
 		}
+		if len(through) > 0 { // a function on the way can give the name of another page back
+			code["page_name_goes_through"] = strings.Join(through, "\n")
+			instructions, choices = analysispacks.PageNameQuestion(instructions, choices)
+		}
 	}
-	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id))
+	return c.withQuestion(payload, "named_operation", code, namedQuestion, instructions, choices)
 }
 
 // frameworkUnknown reports a record whose route is known by its form only.

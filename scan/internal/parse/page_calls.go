@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -61,6 +60,10 @@ import (
 // the code that hands the values over: a decorator or an attribute of the handler, or the call
 // that made the object which gets the values.
 const PageCallKind = "page_call"
+
+// PageNameCallKind is the kind of the evidence of a call that gets the name of the page before the page call, as
+// viewFile('list.html') does. It can give another name back, and the model is asked about that.
+const PageNameCallKind = "page_name_call"
 
 // maxValuesOfName bounds the values of one name that a record has.
 const maxValuesOfName = 20
@@ -121,8 +124,9 @@ type CalledPage struct {
 	Search PageSearch
 	Page   analysis.Evidence
 	Folder string // the template folder in which the page has its name
-	// Through are the values of the variables that lead to the name (PageMaps.Follow), which the model has to see.
-	Through []*sitter.Node
+	// Way leads from the call to the name, when that does not stand in the call (PageMaps.Follow). The model has to
+	// see it: the values as PageCallKind, the calls as PageNameCallKind, and the functions of the project that are called.
+	Way Way
 }
 
 // Writes reports a call whose one fixed text is a name that this page uses: with('user', user) on the
@@ -242,21 +246,28 @@ var pageBlock = regexp.MustCompile(`(?is)<style\b.*?</style>|<script\b.*?</scrip
 var pageSign = regexp.MustCompile(`\{[^\s{}][^{}\n]*\}|<\?|<[^<>]*\s[\w-]+:[\w-]+\s*=`)
 
 // elementLine is a line of an indented page, which has no tags: its first word is an element of HTML, as in
-// Pug, Slim and Haml (%p). The words are those of the HTML standard, so no engine is named. A line that opens a
-// block belongs to a style sheet.
-var elementLine = regexp.MustCompile(`(?m)^[ \t]*%?(html|head|body|title|meta|link|base|main|header|footer|nav|section|article|aside|address|h[1-6]|p|div|span|a|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th|form|fieldset|legend|label|input|button|select|option|textarea|img|figure|figcaption|iframe|pre|blockquote|code|strong|em|b|i|small|br|hr|script|style)(?:[.#(=!][^\n]*|[ \t][^\n]*)?$`)
+// Pug, Slim and Haml (%p). The words are those of the HTML standard, so no engine is named.
+var elementLine = regexp.MustCompile(`^%?(?:html|head|body|title|meta|link|base|main|header|footer|nav|section|article|aside|address|h[1-6]|p|div|span|a|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th|form|fieldset|legend|label|input|button|select|option|textarea|img|figure|figcaption|iframe|pre|blockquote|code|strong|em|b|i|small|br|hr|script|style)(?:[.#(=!].*|[ \t].*)?$`)
 
-// elementLines reports an indented page: lines with two different elements, or code.
+// elementLines reports an indented page: an element with another one inside of it, so directly below it and further
+// in. A list of words and a file of settings have such words too, but not one inside of the other. A line that ends
+// with { or a comma belongs to a style sheet.
 func elementLines(text string) bool {
-	first := ""
-	for _, m := range elementLine.FindAllStringSubmatch(text, -1) {
-		if line := strings.TrimSpace(m[0]); strings.HasSuffix(line, "{") || strings.HasSuffix(line, ",") || strings.HasSuffix(line, ";") {
+	above := -1 // how far in the element of the line above is, or -1
+	for _, line := range strings.Split(text, "\n") {
+		word := strings.TrimSpace(line)
+		if word == "" {
 			continue
 		}
-		if first != "" && first != m[1] {
+		in := len(line) - len(strings.TrimLeft(line, " \t"))
+		if !elementLine.MatchString(word) || strings.HasSuffix(word, "{") || strings.HasSuffix(word, ",") {
+			above = -1
+			continue
+		}
+		if above >= 0 && in > above {
 			return true
 		}
-		first = m[1]
+		above = in
 	}
 	return false
 }

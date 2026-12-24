@@ -130,6 +130,7 @@ The page is the file `web/list.mst`:
 
 1. **The scanner finds the call by the page.** `'list'` names exactly one page file of the project, the call hands it a value of the request, and the page uses `q`. No name of a library is needed.
    When the name stands somewhere else, as in `const show = pug.compileFile('list.pug')` before `show({ q })`, the scanner follows it to the one place that gives it.
+   When the name goes through a function on the way, as in `show(res, themed('list'), …)`, the scanner does not guess what comes out. The model gets the code of the function and is asked whether it is still the same page.
 2. **It shows the model the code and the page, and asks two things:** does this code show that page, and what does the page do with the value? A log or a cache can use the name of a page too, so the first question is needed.
 3. **Only a clear answer gives a Confirmed vulnerability:** the code shows the page, and the page writes the value raw or not escaped enough. No answer to these questions makes the finding Protected.
 

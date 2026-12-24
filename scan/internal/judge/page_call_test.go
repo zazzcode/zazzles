@@ -157,6 +157,29 @@ func TestPageCallShowsTheCodeThatNamesThePage(t *testing.T) {
 	}
 }
 
+// TestNameThroughACall: when the name of the page went through a call, the request asks what comes out of it. Every
+// other request keeps its words.
+func TestNameThroughACall(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := pageCallRecord("a.py", "v/p.pt")
+	through := u
+	through.Context = append(slices.Clone(u.Context), analysis.Evidence{Kind: parse.PageNameCallKind, Text: "themed(1)"}, analysis.Evidence{Kind: parse.PageNameCallKind, Text: "found(2)"})
+	for want, u := range map[bool]analysis.CandidateUse{true: through, false: u} {
+		payload, err := c.payload(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{"page_name_goes_through", `themed(1)\\nfound(2)`, "First follow that text through them", "renders another page than render_output shows"} {
+			if strings.Contains(string(payload), text) != want {
+				t.Errorf("%q in the request: %v, want %v", text, !want, want)
+			}
+		}
+	}
+}
+
 // TestOutputOfAPageCall: an output that writes the result of a page call is asked both questions, in
 // every language, also when the code sets no content type. When the call is no render, the output is
 // judged as one without a page, and stays in Review when nothing says that it is HTML.

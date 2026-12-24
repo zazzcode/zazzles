@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // TestPageNamedElsewhere: the call does not name its page, and the one place that does is followed (parse/page_names.go).
@@ -29,7 +30,17 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"another text made of it":    {"const page='list.mst';", "show(res, page.replace('list', 'mail'), { q: req.query.q })", ""},
 		"a parameter of the name":    {"const list=show.make('list.mst');", "const run=(list)=>{ const o = list({ q: req.query.q }); keep(o) }; run(show)", ""},
 		"one of two names":           {"const page=process.env.A?'list.mst':'mail.mst';", "show(res, page, { q: req.query.q })", ""},
-		"a key out of a call":        {"", "show(res, show.key('list'), { q: req.query.q })", ""},
+		"a key out of a call":        {"", "show(res, show.key('list'), { q: req.query.q })", "show(res, show.key('list'), { q: req.query.q }) | web/list.mst |"},
+		"a part that is not read":    {"", "show(res, show.file(show.base(), 'list.mst'), { q: req.query.q })", ""},
+		"another name in a call":     {"", "show(res, show.swap('list.mst', 'mail'), { q: req.query.q })", ""},
+		"a joined name changed":      {"const page=require('path').join('web', 'list.mst');", "show(res, page.replace('list', 'mail'), { q: req.query.q })", ""},
+		"or a fixed name":            {"const page=process.env.A || 'list.mst';", "show(res, page, { q: req.query.q })", ""},
+		"or a fixed name, direct":    {"", "show(res, req.query.p || 'list.mst', { q: req.query.q })", ""},
+		"a function of the name":     {"var list=show.make('list.mst'); function list(d) { return show.raw(d) }", "const o = list({ q: req.query.q }); keep(o)", ""},
+		"or a name of a module":      {"import { page } from './names'; var page='list.mst';", "show(res, page, { q: req.query.q })", ""},
+		"a module on the way":        {"const at=require('./web/mail.mst');", "show(res, at.file('list.mst'), { q: req.query.q })", "show(res, at.file('list.mst'), { q: req.query.q }) | web/list.mst |"},
+		"one place, named two times": {"const page='list.mst';", "show(res, page, show.file(page), { q: req.query.q })", "show(res, page, show.file(page), { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
+		"options after a constant":   {"const page='list.mst';", "show(res, page, { layout: 'mail.mst', q: req.query.q })", "show(res, page, { layout: 'mail.mst', q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
 		"a call with other values":   {"", "show(res, show.log('list.mst', req.ip), { q: req.query.q })", ""},
 		"a module":                   {"const list=require('./web/list.mst');", "const o = list({ q: req.query.q }); keep(o)", ""},
 		"a name the page never has":  {"const list=show.make('list.mst');", "const o = list({ other: req.query.q }); keep(o)", ""},
@@ -47,6 +58,35 @@ func TestPageNamedElsewhere(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestHelperOnTheWayIsShown: what a function does with the name is for the model to say, so its code is in the request.
+func TestHelperOnTheWayIsShown(t *testing.T) {
+	for before, body := range map[string]string{"": "show(res, other('list.mst'), { q: req.query.q })", "const list=show.make(other('list.mst'));": "const o = list({ q: req.query.q }); keep(o)"} {
+		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "names.js": "exports.other=(n)=>n.replace('list','safe');",
+			"app.js": strings.ReplaceAll(strings.Replace(pageApp(body), "\napp.get", "const {other}=require('./names');"+before+"\napp.get", 1), "PACKAGE", "made-up-pages")})
+		if len(uses) != 1 || !strings.Contains(shown(uses[0], "helper_definition"), "n.replace('list','safe')") || !strings.Contains(shown(uses[0], parse.PageNameCallKind), "other('list.mst')") {
+			t.Errorf("%s: %d records without the helper or its call", body, len(uses))
+		}
+	}
+}
+
+// TestNameThroughACallInAnOutput: the output that writes the page has the call too, because it is asked the same question.
+func TestNameThroughACallInAnOutput(t *testing.T) {
+	uses := pageUses(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js": strings.ReplaceAll(pageApp("res.type('html').send(show(show.other('list.mst'), { q: req.query.q }))"), "PACKAGE", "made-up-pages")})
+	if len(uses) != 1 || !strings.Contains(shown(uses[0], parse.PageNameCallKind), "show.other('list.mst')") {
+		t.Errorf("%d records without the call", len(uses))
+	}
+}
+
+// TestDataFileOfTheSameName: messages.properties is no page, so messages.mst stays the only one.
+func TestDataFileOfTheSameName(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "i18n/list.properties": "title=Hello {0}\nlabel=Name {1}\n", "mail/list.txt": "title: Hi {q}\nbody\nfooter {q}\n",
+		"app.js": strings.ReplaceAll(pageApp("show(res, 'list', { q: req.query.q })"), "PACKAGE", "made-up-pages")})
+	if len(got) != 1 || !strings.Contains(got[0], "web/list.mst") {
+		t.Errorf("%q", got)
 	}
 }
 

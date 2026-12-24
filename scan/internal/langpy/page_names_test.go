@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // TestPageNamedElsewhere: the call does not name its page, and the one place that does is followed (parse/page_names.go).
@@ -25,7 +26,19 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"another text made of it":    {"PAGE = 'list.pt'\n", "o = show.page(PAGE.replace('list', 'mail'), q=ARG); keep(o)", ""},
 		"a new value on the way":     {"PAGE = 'list.pt'\nif (PAGE := BASE): pass\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
 		"one of two names":           {"PAGE = 'list.pt' if BASE else 'mail.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
-		"a key out of a call":        {"", "o = show.page(show.key('list'), q=ARG); keep(o)", ""},
+		"a key out of a call":        {"", "o = show.page(show.key('list'), q=ARG); keep(o)", "show.page(show.key('list'), q=ARG) | web/list.pt |"},
+		"another name in a call":     {"", "o = show.page(show.swap('list.pt', 'mail'), q=ARG); keep(o)", ""},
+		"or a fixed name":            {"PAGE = BASE or 'list.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"a text that is filled":      {"", "o = show.page(BASE % 'list.pt', q=ARG); keep(o)", ""},
+		"a field of a class":         {"from names import PAGE\nclass Config:\n    PAGE = 'list.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"beside a field":             {"PAGE = 'list.pt'\nclass Config:\n    PAGE = 'mail.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", "show.page(PAGE, q=ARG) | web/list.pt | app.py 'list.pt'"},
+		"or a name of a module":      {"PAGE = 'list.pt'\nfrom names import PAGE\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"set by a method":            {"PAGE = 'list.pt'\nclass Config:\n    def choose(self):\n        global PAGE\n        PAGE = 'mail.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"or an import as":            {"PAGE = 'list.pt'\nfrom names import OTHER as PAGE\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"or nothing":                 {"PAGE = 'list.pt'\ndel PAGE\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
+		"beside a function":          {"PAGE = 'list.pt'\ndef named(q):\n    return q\n", "o = show.page(PAGE, q=named(ARG)); keep(o)", "show.page(PAGE, q=named(ARG)) | web/list.pt | app.py 'list.pt'"},
+		"or a function":              {"page = show.make('list.pt')\ndef page(q):\n    return show.raw(q)\n", "o = page(q=ARG); keep(o)", ""},
+		"options after a constant":   {"PAGE = 'list.pt'\n", "o = show.page(PAGE, {'layout': 'mail.pt', 'q': ARG}); keep(o)", "show.page(PAGE, {'layout': 'mail.pt', 'q': ARG}) | web/list.pt | app.py 'list.pt'"},
 		"a call with other values":   {"", "o = show.page(show.log('list.pt', BASE), q=ARG); keep(o)", ""},
 		"the text of the call first": {"PAGE = 'mail.pt'\n", "o = show.page('list.pt', PAGE, q=ARG); keep(o)", "show.page('list.pt', PAGE, q=ARG) | web/list.pt |"},
 	} {
@@ -49,6 +62,21 @@ func TestMadePageWithoutARoute(t *testing.T) {
 	got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "job.py": "import made_up\npage = made_up.make('list.pt')\n\ndef run(q):\n    return page(q=q)\n"})
 	if strings.Join(got, "\n") != "page(q=q) | web/list.pt | job.py made_up.make('list.pt')" {
 		t.Errorf("%q", got)
+	}
+	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "job.py": "import made_up\nPAGE = 'list.pt'\n\ndef run(q):\n    return made_up.page(PAGE, q=q)\n"})
+	if strings.Join(got, "\n") != "made_up.page(PAGE, q=q) | web/list.pt | job.py 'list.pt'" {
+		t.Errorf("a constant: %q", got)
+	}
+}
+
+// TestHelperOnTheWayIsShown: what a function does with the name is for the model to say, so its code is in the request.
+func TestHelperOnTheWayIsShown(t *testing.T) {
+	for before, body := range map[string]string{"": "o = show.page(other('list.pt'), q=ARG); keep(o); return ''", "page = show.make(other('list.pt'))\n": "o = page(q=ARG); keep(o); return ''"} {
+		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "names.py": "def other(n):\n    return n.replace('list', 'safe')\n",
+			"app.py": strings.Replace(strings.Replace(pageApp("made_up", body), "import os", "import os\nfrom names import other", 1), "@app", before+"@app", 1)})
+		if len(uses) != 1 || !strings.Contains(shownText(uses[0], "helper_definition"), "n.replace('list', 'safe')") || !strings.Contains(shownText(uses[0], parse.PageNameCallKind), "other('list.pt')") {
+			t.Errorf("%s: %d records without the helper or its call", body, len(uses))
+		}
 	}
 }
 

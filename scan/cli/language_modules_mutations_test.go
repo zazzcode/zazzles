@@ -71,3 +71,52 @@ func TestLanguageModuleSourceMutations(t *testing.T) {
 		})
 	}
 }
+
+func TestLanguageModuleRelationships(t *testing.T) {
+	c := readModuleCases(t, "A-py", moduleCaseNames("A"))[5]
+	r := scanModule(t, c, false)
+	for _, e := range r.Entries {
+		if e.Function == nil {
+			continue
+		}
+		f := e.Function
+		if len(f.ProjectCalls) != 2 || len(f.HandedOver) != 2 {
+			t.Fatal("need two calls, handover and import")
+		}
+		before := moduleSource(c, r)
+		slices.Reverse(f.ProjectCalls)
+		slices.Reverse(f.HandedOver)
+		if !slices.Equal(before, moduleSource(c, r)) {
+			t.Fatal("order changed the result")
+		}
+		site := slices.IndexFunc(f.HandedOver, func(e analysis.Evidence) bool { return moduleAt(e.Span) == "app.py:15" })
+		if site < 0 {
+			t.Fatal("missing bus registration")
+		}
+		original := *f
+		for _, tc := range []struct {
+			name   string
+			change func()
+		}{
+			{"double call", func() { f.ProjectCalls = append(f.ProjectCalls, f.ProjectCalls[0]) }},
+			{"handover counted as call", func() {
+				extra := f.HandedOver[site]
+				extra.Kind = "function_call"
+				f.ProjectCalls = append(f.ProjectCalls, extra)
+			}},
+			{"duplicate handover", func() { f.HandedOver = append(f.HandedOver, f.HandedOver[site]) }},
+			{"extra calls", func() { f.CallsLeftOut++ }},
+			{"wrong evidence kind", func() { f.ProjectCalls[0].Kind = "function_reference" }},
+		} {
+			*f = original
+			f.ProjectCalls = slices.Clone(f.ProjectCalls)
+			f.HandedOver = slices.Clone(f.HandedOver)
+			tc.change()
+			if slices.Equal(before, moduleSource(c, r)) {
+				t.Errorf("%s invisible", tc.name)
+			}
+		}
+		return
+	}
+	t.Fatal("missing function entry")
+}

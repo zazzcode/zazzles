@@ -40,7 +40,7 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		functions[f.ID] = f
 	}
 	status := moduleStatuses(r)
-	var want, got []moduleFact
+	want, got := moduleRelationships(c, r)
 	for _, e := range r.Entries {
 		if e.HTTP != nil && e.HTTP.Method != "" && !slices.ContainsFunc(c.rows, func(row moduleRow) bool { return row.entry == moduleCaller(e) }) {
 			got = append(got, moduleFact{"1.invented route", moduleCaller(e)})
@@ -125,20 +125,6 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		e := callers[0]
 		compare("1.origin", row.origin, moduleAt(e.Location.Span))
 		if row.relation == "handover" {
-			if e.Function == nil {
-				compare("2.kind", "function", e.Kind)
-				continue
-			}
-			var projects []string
-			for _, p := range e.Function.ProjectCalls {
-				projects = append(projects, moduleAt(p.Span))
-			}
-			for _, other := range c.rows {
-				if other.relation == "reach" {
-					compare("2.project "+other.call, "true", fmt.Sprint(slices.Contains(projects, other.call)))
-				}
-			}
-			compare("2.handover", "true", fmt.Sprint(slices.ContainsFunc(e.Function.HandedOver, func(x analysis.Evidence) bool { return moduleAt(x.Span) == row.call })))
 			continue
 		}
 		uses := byRow[row]
@@ -170,6 +156,60 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		}
 	}
 	return moduleDifferences(want, got)
+}
+
+// A3 compares direct calls and handovers as independent collections.
+// Include the supporting package import in its own role. Neither the
+// number of SQL uses nor a handover proves a call in project code.
+func moduleRelationships(c moduleCase, r *analysis.AnalysisReport) (want, got []moduleFact) {
+	if !strings.HasPrefix(c.name, "A3") {
+		return nil, nil
+	}
+	for _, row := range c.rows {
+		if row.relation != "handover" {
+			continue
+		}
+		owner := row.name + "@" + row.definition
+		// No call list can be read without the function entry. The source
+		// comparison reports that missing prerequisite separately.
+		if !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+			return e.Function != nil && moduleCaller(e) == row.entry
+		}) {
+			continue
+		}
+		for _, call := range c.rows {
+			if call.relation == "reach" && call.definition == row.definition {
+				want = append(want, moduleFact{"2.project " + owner, "function_call " + call.call})
+			}
+		}
+		kind := "function_reference"
+		file, _, _ := strings.Cut(row.call, ":")
+		switch file {
+		case "app.js", "app.ts":
+			want = append(want, moduleFact{"2.handover " + owner, "package_import " + file + ":1"})
+		case "app.py":
+			want = append(want, moduleFact{"2.handover " + owner, "package_import " + file + ":2"})
+		default:
+			kind = "function_handed_over"
+		}
+		want = append(want, moduleFact{"2.handover " + owner, kind + " " + row.call})
+	}
+	for _, e := range r.Entries {
+		if e.Function == nil {
+			continue
+		}
+		owner := e.Function.Name + "@" + moduleAt(e.Location.Span)
+		for _, x := range e.Function.ProjectCalls {
+			got = append(got, moduleFact{"2.project " + owner, x.Kind + " " + moduleAt(x.Span)})
+		}
+		if e.Function.CallsLeftOut != 0 {
+			got = append(got, moduleFact{"2.omitted " + owner, fmt.Sprint(e.Function.CallsLeftOut)})
+		}
+		for _, x := range e.Function.HandedOver {
+			got = append(got, moduleFact{"2.handover " + owner, x.Kind + " " + moduleAt(x.Span)})
+		}
+	}
+	return want, got
 }
 
 func moduleCall(u analysis.CandidateUse, loc string) bool {

@@ -474,12 +474,16 @@ func TestEveryChange(t *testing.T) {
 	maps := []string{"['q'=>$q]", "['q'=>$q,'name'=>$name]", "compact('q','name')", "[...Made\\more(),'q'=>$q,'name'=>$name]"}
 	hands := []string{"$d", "[...$d]", "array_merge($d,['n'=>1])", "$d+['n'=>1]", "['q'=>$d['q'],'name'=>$name]"}
 	outs := []string{"echo Made\\show('list.tpl',%s)", "Made\\show('list.tpl',%s)", "$html=Made\\show('list.tpl',%s); echo $html", "echo Made\\open('list.tpl')->fill(%s)", "$v=Made\\open('list.tpl'); echo $v->fill(%s)"}
-	files := map[string]string{"composer.json": "{}", "v/list.tpl": "<p>{$q} {$name}</p>"}
+	files := map[string]string{"composer.json": "{}", "v/list.tpl": "<p>{$q} {$name} {$rows}</p>"}
 	code := map[string]string{}
 	add := func(line string) {
 		name := fmt.Sprintf("s%d.php", len(code))
 		code[name] = line
-		files[name] = "<?php $q=$_GET['q']; $name=$_GET['name']; $k='q'; " + line
+		start := "$q=$_GET['q']; $name=$_GET['name']; $k='q'; "
+		if strings.Contains(line, "$_GET") {
+			start = ""
+		}
+		files[name] = "<?php " + start + line
 	}
 	for _, m := range maps {
 		for _, hand := range hands {
@@ -503,7 +507,18 @@ func TestEveryChange(t *testing.T) {
 		add("$v=Made\\open('list.tpl')->with(['q'=>$q,'name'=>$name]); " + change + "; echo $v;")
 	}
 	add("echo Made\\open('list.tpl',['q'=>$q,'name'=>$name])->with('q','x');")
-	add("unset($_GET['q']); echo Made\\show('list.tpl',$_GET);")
+	add("$o->v=Made\\open('list.tpl',['q'=>$q,'name'=>$name]); $o->v->with('q','x'); echo $o->v;")
+	for _, change := range []string{"unset($_GET['q'])", "$_GET['q']='x'", "$_GET=array_map('strip_tags',$_GET)", "clean($_GET)", "foreach ($_GET as &$n) { $n='x'; }"} {
+		for _, out := range []string{"echo Made\\show('list.tpl',%s);", "$f=function() { echo Made\\show('list.tpl',%s); }; $f();", "$f=fn() => Made\\show('list.tpl',%s); echo $f();", "function page() { echo Made\\show('list.tpl',%s); } page();"} {
+			add(change + "; " + fmt.Sprintf(out, "$_GET"))
+			add(change + "; " + fmt.Sprintf(out, "[...$_GET]"))
+			add(change + "; " + fmt.Sprintf(out, "['rows'=>$_GET]"))
+		}
+	}
+	add("function page() { echo Made\\show('list.tpl',$_GET); } page(); // weak")
+	// Two calls for one output: the certain one does not bring the held value of the other one back.
+	add("echo Made\\open('list.tpl')->with('q',$q)->with('q','x')->with('name',$name);")
+	add("$d=['q'=>$q]; $d['q']='x'; echo Made\\show('list.tpl',$d) . Made\\show('list.tpl',['name'=>$name]);")
 	asked := map[string]bool{}
 	for _, u := range phpAnalyze(t, phpFixture(t, files), "").Uses {
 		if slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }) && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !strings.Contains(d.Source.Text, "'name'") }) {

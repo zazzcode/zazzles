@@ -84,20 +84,27 @@ Stored values (step 3). Finding the template folder from the names in the other 
 13. **The run record stays whole.** The names of the files come from the walk that a scan with a run manifest records, so the search for pages adds no limit to it. Without a manifest the search
     lists the folders itself. Neither has a limit on the number of files.
 
-14. **Only a value that is certain to arrive is asked about.** Between the request value and the page, code can replace it: a later line, a loop, a helper, a callback. Eight review passes each found a form that a
+14. **Only a value that is certain to arrive is asked about.** Between the request value and the page, code can replace it: a later line, a loop, a helper, a callback. Review after review found a form that a
     rule about such lines had missed. So `parse/page_maps.go` does not ask what a line does. It counts mentions, in the same way for every language. A value is certain in these cases:
     - the call writes the map itself: `show('list', { q })`, `{ ...defaults, q }`;
     - the map is in a variable that the code mentions exactly twice: where it gets the map, and where the call hands it over;
-    - the call hands over a whole part of the request, such as `req.query`, and the function mentions that part nowhere else.
+    - the call hands over a whole part of the request, such as `req.query`, and the code mentions that part nowhere else in the function that owns its variable. That is the handler for `req`, also when the call stands in a callback, and the whole file for
+      `$_POST` or a `request` that is imported.
 
-    For a value on the object of a page, `view('list').with('q', q)`, the object may be mentioned nowhere else, and only one call without arguments may follow, such as `render()`. A text in a map, the `q` in `{ q }`, may be
-    mentioned as often as the code likes: no other line can change a text, and the reader follows each new value of its variable. Everything else holds the value: a map that is filled line by line, copied, logged, or made by
+    For a value on the object of a page, `view('list').with('q', q)`, the object may be mentioned nowhere else, and only one call without arguments may follow, such as `render()`. A result that is put in
+    a place that is no variable, `res.locals.page = view('list', { q })`, can be changed from anywhere, so it holds the value. A value in a map, the `q` in `{ q }`, may be mentioned as often as the code likes: a text cannot change, and the
+    reader follows each new value of its variable. Only a variable that gets a map which the code writes, or a whole part of the request, is counted there too. Everything else holds the value: a map that is filled line by line, copied, logged, or made by
     a helper, and a value that an earlier call set (`view.put('q', q); view.show('list')`). A form that nobody thought of is then in Review, not reported wrongly.
     The held value gets a record of its own with the gap `page_value_unresolved` (`analysis.PageValueGap`). Nothing is asked about it, so it is never Confirmed on this question. The certain values of the same call are asked
-    about in their own record (`ByCertainty`). An output that such a call feeds (rule 5) is judged as it was without the page when it has one of the held values.
+    about in their own record (`ByCertainty`). An output (rule 5) that gets a held value through any page call is judged as it was without the page, and there is then no second record with the gap.
     A whole part of the request next to names that the code writes, `{ ...req.query, n: 'all' }`, is held when the page uses one of these names, because the request value may be replaced there.
-    **Known limit:** counting does not see code that changes a variable without naming it: a file that is included in between, `extract` and `$$name` in PHP, `exec` and `locals()` in Python,
-    and a part of the request under another name, `const { body } = req; body.q = 'x'`, before `req.body` is handed over.
+    **Known limit:** these safe forms are still asked about, because no mention shows the change:
+    - code that changes a variable without naming it: a file that is included first, `extract`, `$$name`, `$GLOBALS` and a reference (`&$q`) in PHP, `exec`, `locals()` and `globals()` in Python, `eval`;
+    - a part of the request under another name: `const { body } = req; body.q = 'x'`, `req['body'].q = 'x'`, `clean(req)`, or a call around the part, `show('list', array_filter($_POST))`;
+    - an object or a list under a name when the code does not write it as a map: `const user = req.body.user; user.q = 'x'; show('user', { user })`. The rule takes it for a text;
+    - the result of the call that names the page inside of a larger expression: `const v = ok ? view('list', { q }) : null; v.with('q', 'x')`;
+    - a name that one call hands over twice, `show('list', { q }, { q: 'x' })`, or writes with an escape, `{ q, "\x71": 'x' }`.
+
     What the rule costs is in the results. Weak forms that it holds are in [issue 544](https://github.com/zazzcode/zazzles/issues/544); values that are set earlier are the work of
     [issue 593](https://github.com/zazzcode/zazzles/issues/593). [How we came to this rule](../../learnings/page-calls/README.md).
 
@@ -107,8 +114,8 @@ Stored values (step 3). Finding the template folder from the names in the other 
 2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
 3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
    `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The ID gets the suffix `:page`, because another record can have the same place. The question, the gate and the policy need no change.
-4. Write a `parse.MapCode`: what a variable, a function and a map look like in the language. Say nothing about what a line does, and add no list of functions or methods: the rule is in `PageMaps` and counts mentions. The
-   three readers have about 100 lines for it.
+4. Write a `parse.MapCode`: what a variable, a function and a map look like in the language. Say nothing about what a line does, and add no list of functions or methods: the rule is in `PageMaps` and counts mentions. A
+   call belongs there only when it is how the language writes a map, such as `dict(q=q)` or `Map.of("q", q)`. A mention too many only holds a finding back; one that is missed asks about a safe page. The three readers have about 100 lines for it.
 5. Pass what a call hands over through `Settle`, hold all of it when `Last` says that something can follow, and make the two records of `ByCertainty`. Keep in `parse.PageSets` what each call on an object can set (`SetBy`),
    also a call that names a page, and give the call that shows a page the values of `Before`, and those of `Elements` for a map that was filled line by line.
 6. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`. Mark a value that the call gets by itself with `Alone`. Give each value that goes through a call a transfer with the place of the call: that
@@ -148,7 +155,7 @@ After review pass 1 the first set keeps all of its requests. In the second set t
 | 4 | The sample applications lose no record, and the requests of all other records keep their bytes (free comparison) |
 | 5 | A saved report with the new contract is read by both readers |
 | 6 | Each condition is removed once and a test fails |
-| 7 | Each way to replace a value, together with each way to hand it over and each way to put it out, is held back in each reader: about 1,650 combinations (`TestEveryChange`). Single forms, safe and weak, are in `TestCertainValues`. A held value has its own record next to an asked one (`TestHeldNextToAsked`, `TestByCertainty`, `TestOperationKey`), and leaves an output as it was (`TestValueSetEarlier`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
+| 7 | Each way to replace a value, together with each way to hand it over and each way to put it out, is held back in each reader: about 1,900 combinations (`TestEveryChange`). Single forms, safe and weak, are in `TestCertainValues`. A held value has its own record next to an asked one (`TestHeldNextToAsked`, `TestByCertainty`, `TestOperationKey`), and leaves an output as it was (`TestValueSetEarlier`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
 
 ## 4. Results
 
@@ -177,7 +184,7 @@ written for it, all 54 weak places have a record in Review, and the model is ask
 | --- | --- | --- | --- |
 | Safe programs that the model is asked about | 54 | 0 | 0 |
 | Weak programs that are held or not seen | 14 | 8 | 39 |
-| Lines of `page_maps.go`, the shared one and the three of the readers | no such file | 1,737 | about 600 |
+| Lines of `page_maps.go`, the shared one and the three of the readers | no such file | 1,737 | 620 |
 
 The reviewer of pass 8 wrote more programs, 734 labelled lines with a few of them twice, which the author of the build had not seen when the rule was chosen. The counting rule has not been tuned on them, except for two conditions (a key that is written twice, and a merge with a
 part of the request):
@@ -188,7 +195,10 @@ part of the request):
 | Weak ones that are asked about | 206 of 353 | 55 of 353 |
 
 Of the 33 safe ones, most are no matter of this rule: a render that the reader knew before (`res.render`), or a call such as `htmlspecialchars` that the model sees and judges. Ten change a map without naming its variable (the known limit of rule 14).
-The programs of the reviewer were written to be unusual, so their share of weak ones that is held says little about real code.
+
+The reviewer of pass 9 wrote 287 more against the counting rule itself. They found that a part of the request was counted only in the function around the call, and not in the one that owns it. Of 246 safe ones, 147 were asked about before
+that was changed and 111 after it; of 41 weak ones, 34 and 29. What is left are the forms of the known limit, and programs in which another, unchanged value is asked about, which is right.
+The programs of the reviewers were written to be unusual, so their share of weak ones that is held says little about real code.
 
 **What the rule costs on applications:** both open sets send the same requests as before it, byte for byte, so they were not judged again. In the 33 sample applications 7 findings are held, before 4. Two of the three are new in Review, and the third is a second record beside one that is asked about.
 

@@ -570,12 +570,22 @@ func TestEveryChange(t *testing.T) {
 		add("const v=pages.open('list',{q,name}); " + change + "; return v.html();")
 		add("const v=pages.open('list').fill({q,name}); " + change + "; return v.html();")
 	}
+	add("res.locals.v=pages.open('list',{q,name}); res.locals.v.put('q','x'); return res.locals.v.html();")
+	add("const {v}=pages.open('list',{q,name}); v.put('q','x'); return v.html();")
 	add("return pages.open('list',{q,name}).put('q','x').html();")
 	add("return pages.open('list').fill({q,name}).put('q','x').html();")
 	for _, change := range []string{"req.query.q='x'", "delete req.query.q", "req.query=clean(req.query)", "const b=req.query; b.q='x'", "for (const n in req.query) req.query[n]='x'"} {
-		add(change + "; pages.show(res,'list',req.query);")
-		add(change + "; pages.show(res,'list',{...req.query,n:1});")
+		for _, out := range []string{"pages.show(res,'list',%s)", "db.find(1,()=>{ pages.show(res,'list',%s); })", "db.find(1).then(function (rows) { pages.show(res,'list',%s); })", "(()=>pages.show(res,'list',%s))()"} {
+			add(change + "; " + fmt.Sprintf(out, "req.query") + ";")
+			add(change + "; " + fmt.Sprintf(out, "{...req.query,n:1}") + ";")
+			add(change + "; " + fmt.Sprintf(out, "{rows:req.query}") + ";")
+		}
 	}
+	add("const b=req.query; b.q='x'; db.find(1,()=>{ pages.show(res,'list',b); });")
+	add("db.find(1,()=>{ pages.show(res,'list',req.query); }); // weak")
+	// Two calls for one output: the certain one does not bring the held value of the other one back.
+	add("res.send(pages.open('list',{q}).put('q','x').put('name',name).html());")
+	add("const d={q}; d.q='x'; res.send(pages.show('list',d)+pages.show('list',{name}));")
 	app := "const express=require('express'); const pages=require('made-up'); const db=require('./db'); const app=express();\n"
 	for i, line := range code {
 		start := "const q=req.query.q; const name=req.query.name; const k='q'; "
@@ -585,7 +595,7 @@ func TestEveryChange(t *testing.T) {
 		app += fmt.Sprintf("app.get('/%d', async (req,res) => { %s%s\n});\n", i, start, line)
 	}
 	asked := map[int]bool{}
-	for _, u := range pageUses(t, map[string]string{"package.json": "{}", "v/list.mst": "<p>{{{ q }}} {{ name }}</p>", "app.js": app}) {
+	for _, u := range pageUses(t, map[string]string{"package.json": "{}", "v/list.mst": "<p>{{{ q }}} {{ name }} {{{ rows }}}</p>", "app.js": app}) {
 		if u.Kind == "xss_candidate" && shown(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !strings.HasSuffix(d.Source.Text, ".name") }) {
 			asked[(u.Sink.Span.StartLine-2)/2] = true
 		}

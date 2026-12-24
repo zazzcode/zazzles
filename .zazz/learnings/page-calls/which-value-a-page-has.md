@@ -93,7 +93,8 @@ As a control, the third form *without* an earlier value was judged in all three 
 ## What the code does now
 
 `parse.PageSets.Before` marks each value from an earlier call as unsettled. For what the call itself hands over, `parse.PageMaps` counts mentions: `Settle` marks every value of a map that the code names more than twice, and `Last` marks
-all values of a call when something can follow on the object of the page. `ByCertainty` then makes two records of one call when it has both kinds, so that one uncertain value does not hold back a certain one.
+all values of a call when something can follow on the object of the page. The count goes over the function that owns the variable, with its callbacks: the first version of it counted a part of the request, `req.body`, only in the
+function around the call, and review 9 changed `req.body` before a callback that shows the page. `ByCertainty` then makes two records of one call when it has both kinds, so that one uncertain value does not hold back a certain one.
 
 A record with an unsettled value has the gap `page_value_unresolved`, and `analysis.NothingToAsk` keeps it from the model: no answer could change its status, so a request would cost money for nothing.
 
@@ -114,6 +115,7 @@ A list of harmless functions, methods or operators is the version that failed.
 
 - A map that is filled line by line, copied, logged, or handed to another function first. The rule does not look at what the line does, so a harmless one counts too.
 - A map that a helper returns, `show('list', context(q))`.
+- A whole part of the request that something else in its owner names too. In Python `request` belongs to the file, so `show('list', request.form)` is held when another route of the file uses `request.form`.
 - `{ ...req.query, n: 'all' }` with a template that uses `n`: which of the names the request has is not known.
 
 An application whose render calls all look like this gives Review findings and no Confirmed ones. The remaining forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544), the values of earlier calls in

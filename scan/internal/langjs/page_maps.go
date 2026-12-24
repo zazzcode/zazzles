@@ -55,6 +55,9 @@ func jsMention(n *sitter.Node, src []byte) parse.Mention {
 	switch n.Kind() {
 	case "identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern":
 	default:
+		if p := n.Parent(); p != nil && (p.Kind() == "assignment_expression" || p.Kind() == "variable_declarator") && p.NamedChild(0).Id() == n.Id() {
+			return parse.Mention{Value: p.NamedChild(p.NamedChildCount() - 1)}
+		}
 		return parse.Mention{}
 	}
 	out, p := parse.Mention{Name: n.Utf8Text(src)}, n.Parent()

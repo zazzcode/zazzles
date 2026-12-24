@@ -12,7 +12,7 @@ import (
 //   - the call writes the map itself, as in show('list', { q });
 //   - the map is in a variable that the code mentions exactly twice: where it gets the map, and where the
 //     call hands it over. Nothing else can have touched it;
-//   - the call hands over a whole part of the request, and the function mentions that part nowhere else.
+//   - the call hands over a whole part of the request, and the code mentions that part nowhere else.
 //
 // Everything else stays in Review. That holds back real findings, and it cannot confirm a safe page because of
 // a form that nobody thought of. Before you add a case, read .zazz/learnings/page-calls/which-value-a-page-has.md.
@@ -23,6 +23,7 @@ type Mention struct {
 	// Gives: the variable gets a value here. Value is that value, or nil where it is not written here, as for a
 	// parameter. Declares: the function around this place owns the variable. An assignment does that in Python
 	// and PHP, and not in JavaScript.
+	// A place that is no variable, as in v.page = value, has a Value and no Name.
 	Gives, Declares bool
 	Value           *sitter.Node
 }
@@ -185,26 +186,27 @@ func (m *PageMaps) steady(c MapCode, n *sitter.Node, whole bool) bool {
 	return !slices.ContainsFunc(Children(n), func(child *sitter.Node) bool { return !m.steady(c, child, false) })
 }
 
-// alone reports a part of the request that the function around n mentions only here: after req.query.q = 'x' the
-// page gets another req.query. The code of a part names one variable and writes no map: merge(req.query,
-// { q: 'x' }) and merge(req.query, defaults) can replace a value.
+// alone reports a part of the request that is mentioned only here in the function that owns its variable: after
+// req.query.q = 'x' the page gets another req.query, also in a callback. The code of a part names one variable and
+// writes no map: merge(req.query, { q: 'x' }) and merge(req.query, defaults) can replace a value.
 func (m *PageMaps) alone(c MapCode, n *sitter.Node) bool {
-	names := 0
+	var names []*sitter.Node
 	var look func(*sitter.Node)
 	look = func(at *sitter.Node) {
 		if _, ok := c.Parts(at); ok || c.Mention(at).Name != "" {
-			names++
+			names = append(names, at)
 		}
 		for _, child := range Children(at) {
 			look(child)
 		}
 	}
-	if look(n); names != 1 {
+	if look(n); len(names) != 1 {
 		return false
 	}
 	text, count := n.Utf8Text(c.Source), 0
+	_, owner := m.variable(c, names[0])
 	around := n
-	for around.Parent() != nil && !c.Function(around) {
+	for around.Parent() != nil && (around.StartByte() > owner.start || around.EndByte() < owner.end) {
 		around = around.Parent()
 	}
 	var walk func(*sitter.Node)
@@ -248,7 +250,8 @@ func Settle[V any](m *PageMaps, c MapCode, argument *sitter.Node, handed []PageV
 
 // Last reports that nothing can replace what this call gave its page: view('list').with('q', q). The object that
 // it is called on, and the variable that gets its result, are mentioned nowhere else, and only a call
-// without arguments may follow, as in render(). object is nil for a call on no object of a page.
+// without arguments may follow, as in render(). A result in a place that is no variable can be changed from
+// anywhere. object is nil for a call on no object of a page.
 func (m *PageMaps) Last(c MapCode, object, call *sitter.Node) bool {
 	if object = c.Inner(object); object != nil && c.Mention(object).Name != "" && m.once(c, object) == nil {
 		return false
@@ -271,7 +274,7 @@ func (m *PageMaps) Last(c MapCode, object, call *sitter.Node) bool {
 	if p := result.Parent(); p != nil {
 		for _, child := range Children(p) {
 			if v := c.Mention(child); v.Value != nil && v.Value.Id() == result.Id() {
-				all, _ := m.variable(c, child)
+				all, _ := m.variable(c, child) // none without a name
 				return len(all) == 2 && !slices.ContainsFunc(all, func(v mention) bool { return !ends(v.at) })
 			}
 		}

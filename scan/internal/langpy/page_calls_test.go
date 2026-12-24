@@ -428,7 +428,6 @@ func TestEveryChange(t *testing.T) {
 	maps := []string{"{'q':q}", "{'q':q,'name':name}", "dict(q=q,name=name)", "{**pages.more(),'q':q}"}
 	hands := []string{"d", "**d", "{**d}", "dict(d)", "{'q':d['q'],'name':name}", "q=d['q'],name=name"}
 	outs := []string{"return pages.show('list.pt',%s)", "html=pages.show('list.pt',%s); return html", "return pages.open('list.pt').fill(%s)", "v=pages.open('list.pt'); return v.fill(%s)"}
-	const start = "    q=request.args.get('q'); name=request.form.get('name'); k='q'; "
 	var code []string
 	add := func(line string) { code = append(code, line) }
 	for _, m := range maps {
@@ -451,16 +450,41 @@ func TestEveryChange(t *testing.T) {
 		add("v=pages.open('list.pt',q=q,name=name); " + change + "; return v.html()")
 		add("v=pages.open('list.pt').fill(q=q,name=name); " + change + "; return v.html()")
 	}
+	add("app.v=pages.open('list.pt',q=q,name=name); app.v.put('q','x'); return app.v.html()")
 	add("return pages.open('list.pt',q=q,name=name).put('q','x').html()")
+	for _, change := range []string{"request.args['q']='x'", "del request.args['q']", "request.args.update(q='x')", "clean(request.args)", "b=request.args; b['q']='x'"} {
+		for _, out := range []string{"return pages.show('list.pt',%s)", "f=lambda: pages.show('list.pt',%s); return f()", "return db.find(lambda rows: pages.show('list.pt',%s))"} {
+			add(change + "; " + fmt.Sprintf(out, "request.args"))
+			add(change + "; " + fmt.Sprintf(out, "**request.args"))
+			add(change + "; " + fmt.Sprintf(out, "rows=request.args"))
+		}
+	}
+	add("b=request.args; b['q']='x'; f=lambda: pages.show('list.pt',b); return f()")
+	add("return pages.show('list.pt',request.args) # weak")
+	add("f=lambda: pages.show('list.pt',request.args); return f() # weak")
+	// Two calls for one output: the certain one does not bring the held value of the other one back.
+	add("return pages.open('list.pt').put('q',q).put('q','x').put('name',name).html()")
+	add("d={'q':q}; d['q']='x'; return pages.show('list.pt',d)+pages.show('list.pt',{'name':name})")
 	add("return pages.open('list.pt').fill(q=q,name=name).put(name='x').html()")
-	app := "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\n"
+	const imports = "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\n"
+	files := map[string]string{"v/list.pt": "<p>${q} ${name} ${rows}</p>", "app.py": imports}
 	for i, line := range code {
-		app += fmt.Sprintf("@app.route('/%d')\ndef f%d():\n%s%s\n", i, i, start, line)
+		file, start := "app.py", "q=request.args.get('q'); name=request.form.get('name'); k='q'; "
+		if strings.Contains(line, "request.args") { // the file owns request, so another route in it counts too
+			file, start = fmt.Sprintf("r%d.py", i), ""
+			files[file] = imports
+		}
+		files[file] += fmt.Sprintf("@app.route('/%d')\ndef f%d(): %s%s\n", i, i, start, line)
 	}
 	asked := map[int]bool{}
-	for _, u := range pageProject(t, map[string]string{"v/list.pt": "<p>${q} ${name}</p>", "app.py": app}) {
+	for _, u := range pageProject(t, files) {
 		if shownText(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == "request.args" }) {
-			asked[(u.Sink.Span.StartLine-6)/3] = true
+			var i int
+			line := strings.Split(files[u.Sink.Span.File], "\n")[u.Sink.Span.StartLine-1]
+			if _, err := fmt.Sscanf(line, "def f%d()", &i); err != nil {
+				t.Fatal(err)
+			}
+			asked[i] = true
 		}
 	}
 	for i, line := range code {

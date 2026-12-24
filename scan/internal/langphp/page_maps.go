@@ -44,12 +44,19 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	if name, ok := phpStringLiteral(f.module, n); ok && p != nil && p.Kind() == "argument" && f.isCompact(p.Parent().Parent()) {
 		return parse.Mention{Name: name} // compact('q') is ['q' => $q]
 	}
-	if n.Kind() != "variable_name" || p == nil {
+	if p == nil {
+		return parse.Mention{}
+	}
+	assigned := p.Kind() == "assignment_expression" && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id()
+	if n.Kind() != "variable_name" {
+		if assigned {
+			return parse.Mention{Value: phpField(p, "right")}
+		}
 		return parse.Mention{}
 	}
 	out := parse.Mention{Name: phpVarName(f.module, n)}
 	switch kind := p.Kind(); {
-	case kind == "assignment_expression" && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id():
+	case assigned:
 		out.Gives, out.Value = true, phpField(p, "right")
 	case strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
 		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id():

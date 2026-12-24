@@ -89,22 +89,14 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			if !later && (pages[j] != "" || out.XSS.ContentType == "unknown") {
 				continue
 			}
-			// The call can be the whole output. Where the reader took the result for the arguments, as
-			// for a static call of PHP, the output says nothing of the page, and both records stay.
-			whole := out.Sink.Span == call.Sink.Span && out.XSS.Protection == "unknown"
-			through := ValueOrigins{}
-			for _, d := range out.Dependencies {
-				if whole || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
-					through.Add(d)
-				}
-			}
+			through := throughCall(out, call)
 			if !slices.ContainsFunc(call.Dependencies, through.Has) {
 				continue
 			}
-			// The output has every value of the call. With the page, the model would be asked about a value that
-			// another record of the call holds back too, so the two are not joined.
+			// The output has the values of all its calls. With the page, the model would be asked also about a
+			// value that this call or another one holds back, so the two are not joined.
 			if !held(call) && slices.ContainsFunc(back, func(u analysis.CandidateUse) bool {
-				return u.Sink.Span == call.Sink.Span && slices.ContainsFunc(u.Dependencies, through.Has)
+				return u.EntryID == call.EntryID && u.InvocationContextID == call.InvocationContextID && slices.ContainsFunc(u.Dependencies, throughCall(out, &u).Has)
 			}) {
 				continue
 			}
@@ -133,6 +125,20 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 		}
 	}
 	report.Uses = kept
+}
+
+// throughCall returns the values that an output gets through a page call. The call can be the whole output. Where
+// the reader took the result for the arguments, as for a static call of PHP, the output says nothing of the page,
+// and both records stay.
+func throughCall(out, call *analysis.CandidateUse) ValueOrigins {
+	whole := out.Sink.Span == call.Sink.Span && out.XSS.Protection == "unknown"
+	through := ValueOrigins{}
+	for _, d := range out.Dependencies {
+		if whole || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
+			through.Add(d)
+		}
+	}
+	return through
 }
 
 // held reports a record about which nothing is asked.

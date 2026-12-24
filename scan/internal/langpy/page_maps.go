@@ -53,10 +53,16 @@ func pyInner(n *sitter.Node) *sitter.Node {
 
 func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 	p := n.Parent()
-	if n.Kind() != "identifier" || p == nil {
+	if p == nil {
 		return parse.Mention{}
 	}
 	is := func(field string) bool { c := p.ChildByFieldName(field); return c != nil && c.Id() == n.Id() }
+	if n.Kind() != "identifier" {
+		if p.Kind() == "assignment" && is("left") {
+			return parse.Mention{Value: p.ChildByFieldName("right")}
+		}
+		return parse.Mention{}
+	}
 	kind := p.Kind()
 	if kind == "attribute" && is("attribute") || kind == "keyword_argument" && is("name") {
 		return parse.Mention{} // the name of a member or of a parameter

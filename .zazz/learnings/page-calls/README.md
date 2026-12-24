@@ -149,6 +149,16 @@ We had nine safe programs of that kind judged, and seven were Confirmed. **The l
 The rule that stayed does not know what a line does. A map in a variable has to be mentioned exactly twice in its function: where it is filled, and where the call hands it over. If nothing else names it, nothing else can have
 changed it. A log line, a copy and an overwrite are all the same to this rule: a third mention.
 
+The ninth review could not break that count. It broke the place where we counted. A part of the request that is handed over whole, `req.body`, was counted in the function around the call, and Express code renders in a callback:
+
+```js
+req.body.q = 'fixed'
+db.find(1, () => page(res, 'list', req.body))   // one mention in this function, two in the handler that owns `req`
+```
+
+The fix was to count in the function that owns the variable, which the rule for maps did already. No condition was added. **That is the difference to the lists before it: the counterexample showed a wrong scope and not a missing case.**
+It has a price in Python, where a file owns the imported `request`: `request.form` in one route holds back another route that hands it over whole.
+
 | | List of exceptions | List of harmless lines | Counting mentions |
 | --- | --- | --- | --- |
 | The analyzer has to know | every way to replace a value | every line that keeps it | what a variable looks like |
@@ -164,7 +174,7 @@ over more findings from a rule that every review breaks. What is held is listed 
 In real applications the price was low so far: both open test sets send exactly the same requests as before, and in 33 sample applications 7 findings are held, 4 before. These sets have few maps that are filled line by line, so this
 probably looks better than it is.
 
-Counting has a blind spot of its own, and it can be named: code that changes a variable without mentioning it, such as an included file or `extract` in PHP, `exec` in Python, or a second name for `req.body`. Of the reviewer's 33 safe forms that are still asked
+Counting has a blind spot of its own, and it can be named: code that changes a value without mentioning it under the name that we count. That is an included file or `extract` in PHP, `exec` in Python, a second name for `req.body`, or a nested object that the rule takes for a text. Of the reviewer's 33 safe forms that are still asked
 about, ten are of this kind. Most of the others are no matter of this rule, for example a value that goes through `htmlspecialchars` in sight of the model.
 
 The next design keeps the split of work and records taint per name: each program point states the names under which it carries request data, and an unsafe template is confirmed only when every name that it writes raw resolves to a tainted binding.
@@ -183,12 +193,12 @@ The next design keeps the split of work and records taint per name: each program
 - **Let the analyzer prove and the model interpret, and check that both speak about the same subject.** The contract between them needs the same care as an API: the join was the bug.
 - **Over-approximate in recording, be strict in confirming.** That order made it cheap to cap the feature: the split removed a question and kept every record.
 - **Measure the simple option before recommending it.** Dropping earlier values looked like the safe choice, and it cost one true positive in six.
-- **The separate adversarial review found what our own checks could not.** Each pull request gets one from a model that did not write the code (here Fable, where Opus built). All eight designs passed our tests, the check that removes each condition,
+- **The separate adversarial review found what our own checks could not.** Each pull request gets one from a model that did not write the code (here Fable, where Opus built). All nine designs passed our tests, the check that removes each condition,
   and 33 sample applications. Each time the reviewer broke the design with a program of a few lines, written for that purpose.
 - **Watch the filter as well as the result.** While we split the question off, a new test failed for a while without notice: the script that ran the page tests chose them by an old name pattern. The check that removes one condition at
   a time reported success for the same reason, because a test that always fails "catches" everything. Programs that ran through the real scanner showed it.
-- **Prefer a rule that cannot be incomplete.** We first changed the side on which a list may miss something. That helped only for the code that the list looked at. Counting has no list, and its one blind spot fits in a sentence.
-- **Test combinations, not examples.** Each review found a pair that no test had: this change with that way to hand the map over. The tests now build about 1,650 pairs from short lists. That takes seconds, and it is
+- **Prefer a rule that cannot be incomplete.** We first changed the side on which a list may miss something. That helped only for the code that the list looked at. Counting has no list. It can still count in the wrong place, and that is one thing to check and not an open set.
+- **Test combinations, not examples.** Each review found a pair that no test had: this change with that way to hand the map over. The tests now build about 1,900 pairs from short lists. That takes seconds, and it is
   what the reviewers had been doing by hand.
 - **Ask what a rule costs before you improve it.** In all our applications the careful version asked about two more places than the crude one. We built it first and measured that last.
 - **Remove each condition once, also from a rule that looks finished.** That check found six conditions that nothing needed in the careful version, and about a third of all conditions in the first draft of the counting rule. One of them hid a hole.
@@ -211,6 +221,7 @@ The next design keeps the split of work and records taint per name: each program
 | 15:41 | Review 6 finds the wrong join. The owner chooses to split it off | [Review 6](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8008106652), [issue 593](https://github.com/zazzcode/zazzles/issues/593) |
 | Late afternoon | Review 7 breaks the rule for maps. The owner decides to turn it around | [Review 7](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8010154697) |
 | Evening | Review 8 breaks the list of harmless lines. The owner decides to simplify | [Review 8](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8014041351) |
+| 2026-12-24 | Review 9 finds that a request part is counted in the wrong function. The scope is changed, the rule stays | [Review 9](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8034081785) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

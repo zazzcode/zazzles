@@ -148,7 +148,9 @@ path rewrite. A version 12 bundle needs `ingest --raw --reevaluate`.
 
 Evaluator version 14 adds `plan.unconfirmed`, the reason `selected_again`, and `clears.unconfirmed`
 with the note `clears_unconfirmed` in the dependency records: a copy that a planned upgrade installs again is no longer counted as
-cleared. A version 13 bundle needs `ingest --raw --reevaluate`.
+cleared. It also adds the reason `dependency_too_new` and `actions[].undated_dependencies`, with the note
+`dependency_undated` in the dependency records: a release whose new package can only be met by too new
+versions is held like one that is itself too new. A version 13 bundle needs `ingest --raw --reevaluate`.
 
 ## Planned graph
 
@@ -160,9 +162,11 @@ adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-gr
 | `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default`, `.yarnrc.yml`, `yarn-packagemanager-default`, `yarn-yarnpath-default` or `yarn-lockfile-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
 | `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
+| `actions[].undated_dependencies` | New packages the plan installs, as `name version`, whose publish time is unknown, so their age is not checked. They do not hold the recommendation |
 | `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
 | `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
 | `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
+| `next_steps[].reason: dependency_too_new:<name> <version> <published>` | The lowest clearing release needs this new package, and no version that fits is old enough yet; this one is old enough first |
 | `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
 
 ## Combined plan

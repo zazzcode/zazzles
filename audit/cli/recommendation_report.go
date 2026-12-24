@@ -195,7 +195,7 @@ func actionView(action facts.RecommendationAction) model.CandidateActionSummary 
 	return model.CandidateActionSummary{
 		Action: action.Action, Package: action.Package, Location: action.Location, Current: action.Current,
 		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
-		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers,
+		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers, UndatedDependencies: action.UndatedDependencies,
 	}
 }
 
@@ -243,6 +243,9 @@ func stepText(step facts.RecommendationStep) string {
 	case "upgrade-blocked":
 		if published, ok := strings.CutPrefix(step.Reason, "release_too_new:"); ok {
 			return at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published + ")"
+		}
+		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
+			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
 		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":

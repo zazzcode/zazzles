@@ -15,7 +15,7 @@ For a specific decision, choose the question below.
 | Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP and Yarn](reference/rules/ecosystems.md) |
 | Why do the totals differ? | [Counting](reference/rules/findings.md) · [Evidence](reference/rules/evidence.md) |
 | Why did a job fail? | [Execution](reference/rules/execution.md) · [Advisories](reference/rules/advisories.md) |
-| Why this recommendation? | [Release age](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
+| Why this recommendation? | [Release age, also of new packages](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
 | How do runtime and usage affect a decision? | [Lifecycle](reference/rules/lifecycle.md) · [Runtime constraints](reference/rules/runtime.md) · [Usage and maintenance](reference/rules/maintenance.md) |
 
 ## All rules

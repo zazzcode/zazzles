@@ -76,6 +76,21 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		}
 		return result
 	}
+	var undated []string
+	young := false
+	for _, edge := range resolutions {
+		held, tooNew, name := s.freshAge(edge)
+		if tooNew {
+			young = s.holdYoung(edge.From, changed[edge.From].version, held) || young
+		} else if name != "" {
+			undated = append(undated, name)
+		}
+	}
+	if young {
+		// The held release is now ineligible, like one that is itself too young.
+		return s.planFor(changed)
+	}
+	result.Actions[0].UndatedDependencies = undated
 	for _, location := range slices.Sorted(maps.Keys(changed)) {
 		if location == s.root.To {
 			continue
@@ -124,6 +139,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 			if entry.Target != "" && copy.Location == s.root.To && rootChoice.version == "" {
 				result.Actions[0].Target = entry.Target
 				s.noteResolves(&result.Actions[0], node)
+				result.Actions[0].UndatedDependencies = append(result.Actions[0].UndatedDependencies, s.childUndated(s.root.To, entry.Target, release)...)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, releaseChoice{entry.Target, release}))
 			}
 			if entry.Target != "" && copy.Location != s.root.To && entry.Reason != replacedByTarget {
@@ -133,6 +149,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 				}
 				s.noteResolves(&refresh, child)
 				refresh.UnmetPeers = s.unmetPeers(child.Name, entry.Target, release, changed)
+				refresh.UndatedDependencies = s.childUndated(copy.Location, entry.Target, release)
 				result.Actions = append(result.Actions, refresh)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(child, releaseChoice{entry.Target, release}))
 				result.ConditionalCopies++

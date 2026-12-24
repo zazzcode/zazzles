@@ -240,6 +240,9 @@ type RecommendationAction struct {
 	// UnmetPeers lists peers that a release the action installs requires and an installed copy
 	// does not satisfy, as "dependent version → peer selector (installed version)".
 	UnmetPeers []string `json:"unmet_peers,omitempty"`
+	// UndatedDependencies lists new packages, as "name version", whose age against the minimum
+	// release age is not known because the registry gave no publish time.
+	UndatedDependencies []string `json:"undated_dependencies,omitempty"`
 }
 
 type RecommendationCopy struct {

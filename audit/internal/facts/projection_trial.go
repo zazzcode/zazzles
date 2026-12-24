@@ -39,6 +39,7 @@ func (s *coordinatedSearch) projectedTrial(version string, release Release) Reco
 	}
 	if len(result.Actions) > 0 {
 		result.Actions[0].UnmetPeers = p.UnmetPeers
+		result.Actions[0].UndatedDependencies = p.Undated
 	}
 	if p.Partial {
 		// Rule: a projection whose advisory coverage is partial clears nothing, because

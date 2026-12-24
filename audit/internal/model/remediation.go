@@ -105,6 +105,8 @@ type CandidateActionSummary struct {
 	ChangeSize                 string
 	RefactorRequired           bool
 	UnmetPeers                 []string
+	// UndatedDependencies lists new packages whose publish time is unknown.
+	UndatedDependencies []string
 }
 
 type CandidateLocationSummary struct {

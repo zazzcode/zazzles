@@ -362,6 +362,9 @@ func actionNote(action model.CandidateActionSummary) string {
 	if len(action.UnmetPeers) > 0 {
 		notes = append(notes, "unmet peers: "+strings.Join(action.UnmetPeers, "; "))
 	}
+	if len(action.UndatedDependencies) > 0 {
+		notes = append(notes, "publish time unknown: "+strings.Join(action.UndatedDependencies, "; "))
+	}
 	return strings.Join(notes, "; ")
 }
 

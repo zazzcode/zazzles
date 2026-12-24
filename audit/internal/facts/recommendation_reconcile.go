@@ -353,6 +353,7 @@ func (r *reconciler) apply(copy Copy, entry RecommendationCopy, release Release,
 				Target: entry.Target, Selectors: selected}
 			r.noteResolves(&refresh, child)
 			refresh.UnmetPeers = r.unmetPeers(child.Name, entry.Target, release, r.changed)
+			refresh.UndatedDependencies = r.childUndated(location, entry.Target, release)
 			refresh.ChangeSize = r.changeSize(refresh.Current, refresh.Target)
 			r.appended = append(r.appended, PlanAction{RecommendationAction: refresh, Recommendations: ids})
 		}

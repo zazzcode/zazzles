@@ -15,6 +15,9 @@ type projectionItem struct {
 	dep       releaseDependency
 	// direct marks a dependency the controller release itself declares.
 	direct bool
+	// optional marks a dependency the package manager leaves out when it cannot install it: an
+	// optional one, or one that only an optional one brings in.
+	optional bool
 }
 
 // projectionPeer is a peer a projected release declares, checked once the tree is known.
@@ -68,7 +71,7 @@ func (s *coordinatedSearch) resolveProjection(version string, release Release) *
 	p.Vendored = slices.Clone(release.Bundled)
 	r := &projector{s: s, p: p, expanded: map[string]bool{}, fetched: map[string]bool{},
 		single: s.policy != nil && !s.policy.NPM, chosen: map[string]string{}, selectors: map[string][]string{}}
-	r.enqueue(controller.Name+" "+version, release, deps, true)
+	r.enqueue(controller.Name+" "+version, release, deps, true, false)
 	for i := 0; i < len(r.queue); i++ {
 		if reason, trigger := r.resolve(r.queue[i]); reason != "" {
 			p.Stop, p.Trigger = reason, trigger
@@ -86,7 +89,7 @@ func (s *coordinatedSearch) resolveProjection(version string, release Release) *
 // enqueue adds a release's dependencies to the work list, skipping the ones it bundles (they
 // are vendored content) and keeping its peers for the check once the tree is known, and warms
 // the source with the packages outside the lock.
-func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct bool) {
+func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct, optional bool) {
 	s := r.s
 	var names []Node
 	for _, dep := range deps {
@@ -97,7 +100,7 @@ func (r *projector) enqueue(dependent string, rel Release, deps []releaseDepende
 			r.peers = append(r.peers, projectionPeer{dependent, dep.name, dep.selector, slices.Contains(rel.OptionalPeers, dep.name)})
 			continue
 		}
-		r.queue = append(r.queue, projectionItem{dependent, dep, direct})
+		r.queue = append(r.queue, projectionItem{dependent, dep, direct, optional || dep.kind == "optional"})
 		if name, _ := s.constraint(dep.name, dep.selector); name != "" && !s.publicLocked(name) {
 			if node, reason := s.projectionNode(name); reason == "" {
 				names = append(names, node)
@@ -142,12 +145,12 @@ func (r *projector) resolve(item projectionItem) (string, string) {
 		}
 		return "", ""
 	}
-	return r.resolveFresh(name, selector)
+	return r.resolveFresh(name, selector, item.optional)
 }
 
 // resolveFresh resolves a dependency no locked copy serves to the release the package manager
 // would install, and adds that release's dependencies to the work list.
-func (r *projector) resolveFresh(name, selector string) (string, string) {
+func (r *projector) resolveFresh(name, selector string, optional bool) (string, string) {
 	s, p := r.s, r.p
 	node, reason := s.projectionNode(name)
 	if reason != "" {
@@ -171,6 +174,12 @@ func (r *projector) resolveFresh(name, selector string) (string, string) {
 		wanted = append(s.otherSelectors(name, p.reusedAt), r.selectors[name]...)
 	}
 	picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
+	if reason == projectionIncomplete && s.policy.NPM && !optional {
+		if held, young := s.onlyYoung(node, snapshot, selector); young {
+			s.holdYoung(s.root.To, p.Target, held)
+			return dependencyTooNew, name
+		}
+	}
 	if reason != "" {
 		return reason, name
 	}
@@ -186,11 +195,14 @@ func (r *projector) resolveFresh(name, selector string) (string, string) {
 		return projectionLimit, name
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
+	if undated := s.undated(node, picked, rel); s.policy.NPM && undated != "" {
+		p.Undated = append(p.Undated, undated)
+	}
 	deps, known := releaseDependencies(rel)
 	if !known {
 		return projectionIncomplete, name
 	}
-	r.enqueue(name+" "+picked, rel, deps, false)
+	r.enqueue(name+" "+picked, rel, deps, false, optional)
 	return "", ""
 }
 

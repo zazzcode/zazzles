@@ -262,6 +262,9 @@ func (r *reconciler) memberActions(m jointMember) ([]RecommendationAction, strin
 		}
 		action.ChangeSize = r.changeSize(action.Current, action.Target)
 		action.RefactorRequired = refactorChange(action.ChangeSize, action.Current)
+		if m.projection != nil {
+			action.UndatedDependencies = slices.Clone(m.projection.Undated)
+		}
 		actions = []RecommendationAction{action}
 		for _, edge := range r.resolved {
 			if edge.From == m.location {
@@ -271,6 +274,13 @@ func (r *reconciler) memberActions(m jointMember) ([]RecommendationAction, strin
 	}
 	for _, edge := range r.resolved {
 		if _, moved := m.rec.changed[edge.From]; edge.From == m.location || m.own && moved {
+			_, young, undated := r.freshAge(edge)
+			if young {
+				return nil, noneAvailable, dependencyTooNew
+			}
+			if undated != "" && !m.own {
+				actions[0].UndatedDependencies = append(actions[0].UndatedDependencies, undated)
+			}
 			if status, reason := r.resolvedAdvisories(edge); status != clears {
 				if status == rejected {
 					return nil, noneAvailable, introducesAffected

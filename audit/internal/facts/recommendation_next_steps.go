@@ -418,6 +418,9 @@ func (s *coordinatedSearch) blockedReason(node Node, version string, release Rel
 		}
 		return reason
 	}
+	if reason == dependencyTooNew {
+		return reason + ":" + s.young[node.Location+"\x00"+version].String()
+	}
 	if reason == "flex_require_excludes" {
 		return reason + ":" + node.FlexRequire
 	}

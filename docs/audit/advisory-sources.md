@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md) · [Enrichment rules](reference/rules/advisories.md#advisory-enrichment)
 
-[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [npm metadata](#optional-npm-package-metadata)
+[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [GitHub token](#setup-github-token) · [npm metadata](#optional-npm-package-metadata)
 
 ## Network activity
 
@@ -86,6 +86,14 @@ prints one line with the estimate, `ceil(lookups / 5) * 30` seconds, before it s
 or pass `--sources osv,kev,epss` to skip NVD. NVD entries stay in the shared cache for 168 hours, so
 a later audit that week repeats only the lookups for new CVEs. `cache.sources` in
 `raw/run.json` records `keyed` for NVD.
+
+## Setup: GitHub token
+
+`--publisher-advisories` asks `api.github.com`, which answers 60 requests an hour without a token and
+5,000 with one. The token is optional and needs no permission. Audit reads it only from
+`ZAZZLES_AUDIT_GITHUB_TOKEN`. The install guide has the
+[full setup](../agent/installing.md#optional-a-github-token-for-publisher-advisories): create it, save
+it, check it without printing it, renew it, remove it, and CI.
 
 ## Optional npm package metadata
 

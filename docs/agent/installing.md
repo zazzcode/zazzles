@@ -33,6 +33,9 @@ version in [go.mod](../../go.mod).
 4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. Do not run an audit
    before that. You need nothing else from the Zazzles repository.
 
+Optional, and worth a few minutes: [give Audit a GitHub token](#optional-a-github-token-for-publisher-advisories),
+so that its check with the packages' publishers can finish.
+
 ## About the installer
 
 Use a trusted Zazzles checkout and the Go version declared in its [go.mod](../../go.mod).
@@ -238,6 +241,143 @@ It executes a verified temporary copy outside the target. Retain the launcher's 
 from a trusted installation if you need to verify the launcher independently. The
 installed tools work without the Zazzles checkout. Application runtimes, operator keys
 and service permissions belong to the operator. See the [workflow design](how-it-works.md).
+
+## Optional: a GitHub token for publisher advisories
+
+With `--publisher-advisories`, Audit asks GitHub for the
+[advisories of each package's publisher](../audit/reference/rules/advisories.md#publishers-own-advisories).
+GitHub answers 60 requests an hour without a token and
+[5,000 with one ↗](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+Without a token the check of an application with many packages stops early, and an advisory can be
+missing from the report. Audit works without a token.
+
+**What Audit does with it.** Audit reads the variable `ZAZZLES_AUDIT_GITHUB_TOKEN`. It sends the
+token only to `api.github.com` and never prints or saves it. It does not read `GH_TOKEN` or
+`GITHUB_TOKEN`, and it does not use the login of `gh`.
+
+A person does these steps, not an agent. Never paste the token into a chat with an agent, a file of the project,
+an issue or a command.
+
+1. **Create the token.** On GitHub, open your profile picture, then **Settings**, **Developer
+   settings**, **Personal access tokens**, **Fine-grained tokens**, and **Generate new token**
+   ([GitHub's steps ↗](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)).
+   - Give it a name and an expiry date.
+   - As resource owner, keep your own account.
+   - Under **Repository access**, allow public repositories only. Do not choose all your
+     repositories or selected ones.
+   - Add no permission.
+   - Select **Generate token** and copy the token.
+
+2. **Save it outside the project, and make it available to the agent.** Use the line for your agent.
+   Where a line goes into a file, open the file in an editor and add it there. A command such as
+   `echo` with the token in it stays in your shell history.
+
+   | Where the agent runs | What to do |
+   |---|---|
+   | Claude Code or Codex CLI, started in a terminal | [Export it in your shell](#in-a-terminal) |
+   | Claude Code in the desktop app | [Save it in the app](#claude-code-in-the-desktop-app) |
+   | Codex in the ChatGPT desktop app | [Put it in Codex's configuration](#codex) |
+   | Another agent | [Export it in the shell](#in-a-terminal) that starts the agent, or use the agent's own way to set variables |
+   | CI | [Use the secret store](#ci) |
+
+3. **Check it from inside the agent's own shell.** A variable that is set in your terminal is not
+   always set for the agent. Start a new session and ask the agent to run this command. It prints
+   only `set` or `not set`:
+
+   ```sh
+   printenv ZAZZLES_AUDIT_GITHUB_TOKEN | grep -q . && echo set || echo "not set"
+   ```
+
+   On `not set`, follow the part of step 2 for your agent again, restart it and check again. If it
+   stays `not set`, run Audit yourself in a terminal where the variable is set, with
+   `--publisher-advisories` added to your Audit command. `set` does not show that GitHub accepts the
+   token. The report of the next audit shows that.
+4. **Renew it** before it expires, and when GitHub refuses it: the report says "GitHub refused the
+   token in `ZAZZLES_AUDIT_GITHUB_TOKEN` (HTTP 401)". Create a new token as in step 1, replace the
+   saved value in the same place, restart the agent and your terminal, and check. `set` does not
+   show which token it is. Then delete the old token on GitHub.
+5. **Remove it.** Delete the token on GitHub, then delete the line or the entry that you added, and
+   restart the agent and your terminal. The check then answers `not set`.
+
+Every command that the agent runs can read the variable, the project's own scripts and tests
+included. That is one reason to add no permission: the token then only reads public data, under your
+name and your request limit.
+
+### In a terminal
+
+For one terminal window, with nothing saved on disk: run this line in `bash` or `zsh`, paste the
+token when asked (it is not shown), and start the agent from the same window.
+
+```sh
+printf 'Token: '; read -rs ZAZZLES_AUDIT_GITHUB_TOKEN; export ZAZZLES_AUDIT_GITHUB_TOKEN; echo
+```
+
+For every new terminal: add this line to your shell's profile file, such as `~/.zshrc` or
+`~/.bashrc`, and open a new terminal.
+
+```sh
+export ZAZZLES_AUDIT_GITHUB_TOKEN='paste-the-token-here'
+```
+
+The token is then readable text in a file of your home folder. Do not do this when you publish or
+share that file.
+
+### Claude Code in the desktop app
+
+Claude's [desktop guide ↗](https://code.claude.com/docs/en/desktop#environment-variables-in-local-sessions)
+describes these ways. Use one, then start a new session and check.
+
+- **Local environment editor.** In the environment selector, hover over the entry of your own
+  computer and select the gear icon that appears. Add a line `ZAZZLES_AUDIT_GITHUB_TOKEN=` followed
+  by the token, and save. The app stores it encrypted on your computer. If no gear icon appears when
+  you hover, use one of the ways below.
+- **Saved local environment.** Create or edit a local environment and add the same line under
+  **Environment variables**. Only sessions that you start from that environment get it.
+- **Your user settings.** Add it to the `env` key of `~/.claude/settings.json`, as
+  `{"env": {"ZAZZLES_AUDIT_GITHUB_TOKEN": "..."}}`. Keep the other keys of the file. The token is
+  readable text there, and [every command of Claude Code gets it ↗](https://code.claude.com/docs/en/settings-reference#env).
+  Never use the project's `.claude/settings.json`, which is committed.
+
+On macOS and Linux, the app can also pass on the
+[`export` line of your shell profile ↗](https://code.claude.com/docs/en/desktop#exported-variable-missing-or-wrong-in-commands-claude-runs),
+from version 2.1.304 of Claude Code.
+If the check says `not set` after you added that line, quit and reopen the app. If it still does,
+use one of the ways above. A cloud session runs on another computer and does not get the variables of
+yours.
+
+### Codex
+
+Start Codex CLI from a terminal that [exports the variable](#in-a-terminal). OpenAI's documentation
+does not say whether the ChatGPT desktop app reads your shell profile, so check. If the check says `not set`,
+add the token to your own `~/.codex/config.toml`
+([shell environment policy ↗](https://learn.chatgpt.com/docs/config-file/config-advanced#shell-environment-policy)):
+
+```toml
+[shell_environment_policy]
+set = { ZAZZLES_AUDIT_GITHUB_TOKEN = "paste-the-token-here" }
+```
+
+The token is then readable text in a file of your home folder, and every command that Codex starts
+gets it. Never put it in the project's `.codex/config.toml`. If the file already has this section,
+add only the `set` entry to it, or add the variable to the `set` entry that is there. If it keeps
+only the variables of an include list, add the name to that list. Quit and reopen Codex, then check
+again.
+
+### CI
+
+Save the token as a secret in your CI system's secret store. Give it to the step that runs Audit, and
+to no other step. In GitHub Actions:
+
+```yaml
+env:
+  ZAZZLES_AUDIT_GITHUB_TOKEN: ${{ secrets.ZAZZLES_AUDIT_GITHUB_TOKEN }}
+```
+
+In the step that runs Audit, add the check of step 3 before the Audit command. On `not set`, check
+the name of the secret and that this step gets it. A workflow that has no access to the secret, such
+as one for a
+[pull request from a fork ↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
+runs without the token. Renew and remove the token as above, in the secret store.
 
 ## Update, roll back and remove
 

@@ -412,7 +412,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	h.memberCall, h.memberKey = nil, ""
 	if plan == nil {
-		h.memberCall, h.memberKey = f.literalLookup(call, callable, values)
+		h.memberCall, h.memberKey = f.literalLookup(h, call, callable, values)
 		h.block(fn.ChildByFieldName("body"))
 	} else {
 		h.witnessValues = map[uintptr]pythonValue{}

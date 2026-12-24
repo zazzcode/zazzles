@@ -26,6 +26,7 @@ type pythonImport struct {
 	node         *sitter.Node
 }
 type pythonModule struct {
+	indirectNames         map[string]bool // function and import names used as values (directMemberCalls)
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool

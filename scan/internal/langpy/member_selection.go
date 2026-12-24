@@ -5,12 +5,13 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // literalLookup identifies a single use of a selector bound by this invocation.
 // A first assignment leaves no preceding statement that could change the key.
 // The arguments of the inner call must themselves be plain names.
-func (f *pythonFlow) literalLookup(call *sitter.Node, target *pythonBoundCallable, values []pythonValue) (*sitter.Node, string) {
+func (f *pythonFlow) literalLookup(h *pythonFlow, call *sitter.Node, target *pythonBoundCallable, values []pythonValue) (*sitter.Node, string) {
 	// Avoid reading the body or resolving bindings for a dynamic key.
 	if !slices.ContainsFunc(values, func(v pythonValue) bool { return v.literal != "" && plainConstant(v) }) {
 		return nil, ""
@@ -32,22 +33,27 @@ func (f *pythonFlow) literalLookup(call *sitter.Node, target *pythonBoundCallabl
 	if inner == nil || inner.Kind() != "call" || key == nil || key.Kind() != "identifier" {
 		return nil, ""
 	}
-	if f.late || len(f.gaps) != 0 || len(f.holds) != 0 || len(f.guards) != 0 {
+	if !f.finalEntryCall(call) || !h.singleMemberUse(body, assign) || f.late || len(f.gaps) != 0 || len(f.holds) != 0 || len(f.guards) != 0 {
 		return nil, ""
 	}
 	params := f.directParameters(call, target, len(values))
 	selector := pyText(target.module, key)
+	var literal string
 	for i, p := range params {
-		if pyText(target.module, p) != selector {
-			continue
-		}
 		arg := pyField(call, "arguments").NamedChild(uint(i))
-		literal := memberString(f.module, arg)
-		if literal != "" && plainConstant(values[i]) && values[i].literal == literal {
-			return inner, literal
+		if pyText(target.module, p) == selector {
+			literal = memberString(f.module, arg)
+			if literal == "" || !plainConstant(values[i]) || values[i].literal != literal {
+				return nil, ""
+			}
+		} else if !f.directMemberInput(arg, values[i]) {
+			return nil, ""
 		}
 	}
-	return nil, ""
+	if literal == "" {
+		return nil, ""
+	}
+	return inner, literal
 }
 
 // directParameters checks the same definition used by the flow against the
@@ -81,6 +87,10 @@ func (f *pythonFlow) directParameters(call *sitter.Node, target *pythonBoundCall
 	}
 	d, ok := f.set.boundTo(f.module, name)
 	if !ok || d.module != target.module || !pySameNode(d.node, fn) || !f.set.stableWitnessReference(f.module, pyText(f.module, name)) {
+		return nil
+	}
+	id := pyText(f.module, name)
+	if id != pyText(target.module, pyField(fn, "name")) || !f.module.directMemberCalls(id) || !target.module.directMemberCalls(id) {
 		return nil
 	}
 	return pyNamed(params)
@@ -123,7 +133,7 @@ func (f *pythonFlow) selectedReturn(call *sitter.Node, target *pythonBoundCallab
 		pair := dict.NamedChild(i)
 		key := memberString(f.module, pyField(pair, "key"))
 		v := pyField(pair, "value")
-		if key == "" || v == nil || v.Kind() != "identifier" || !names[pyText(f.module, v)] || !f.rawMember(result.fields[key]) {
+		if key == "" || v == nil || v.Kind() != "identifier" || !names[pyText(f.module, v)] || !f.rawMember(result.fields[key], 2) {
 			return result
 		}
 	}
@@ -133,7 +143,7 @@ func (f *pythonFlow) selectedReturn(call *sitter.Node, target *pythonBoundCallab
 	return result
 }
 
-func (f *pythonFlow) rawMember(v pythonValue) bool {
+func (f *pythonFlow) rawMember(v pythonValue, bindings int) bool {
 	if len(v.deps) != 1 || v.fields != nil || v.built || v.unknown || len(v.gaps) != 0 {
 		return false
 	}
@@ -149,12 +159,14 @@ func (f *pythonFlow) rawMember(v pythonValue) bool {
 	}
 	for _, step := range dep.dep.Transfers {
 		switch step.Kind {
-		case "field_projection", "argument_to_parameter", "value_reference":
+		case "argument_to_parameter":
+			bindings--
+		case "field_projection", "value_reference":
 		default:
 			return false
 		}
 	}
-	return true
+	return bindings == 0
 }
 
 func memberString(m *pythonModule, n *sitter.Node) string {
@@ -169,4 +181,134 @@ func memberString(m *pythonModule, n *sitter.Node) string {
 		return ""
 	}
 	return text[1 : len(text)-1]
+}
+
+// finalEntryCall avoids changing a source still needed by a later statement.
+// A further read of the same input could replace the earlier location in
+// the validation inventory. A simple literal return cannot read an input.
+func (f *pythonFlow) finalEntryCall(call *sitter.Node) bool {
+	if f.depth != 0 || f.route.fn == nil || f.route.function != nil {
+		return false
+	}
+	stmt := call.Parent()
+	if stmt == nil || stmt.Kind() != "expression_statement" || !pySameNode(stmt.Parent(), pyField(f.route.fn, "body")) {
+		return false
+	}
+	next := stmt.NextNamedSibling()
+	if next == nil {
+		return true
+	}
+	if next.Kind() != "return_statement" || next.NextNamedSibling() != nil {
+		return false
+	}
+	return next.NamedChildCount() == 0 || (next.NamedChildCount() == 1 && memberString(f.module, next.NamedChild(0)) != "")
+}
+
+// The whole argument must be the source projection. A container, default
+// argument or another helper could have the same sole reported dependency.
+func (f *pythonFlow) directMemberInput(arg *sitter.Node, value pythonValue) bool {
+	if !f.rawMember(value, 0) {
+		return false
+	}
+	steps := value.deps[0].dep.Transfers
+	if len(steps) == 0 || steps[0].Kind != "field_projection" || steps[0].Span != parse.Span(f.module.file, arg) {
+		return false
+	}
+	switch arg.Kind() {
+	case "call":
+		args := pyField(arg, "arguments")
+		return args != nil && args.NamedChildCount() == 1 && memberString(f.module, args.NamedChild(0)) != ""
+	case "subscript":
+		return arg.ChildCount() == 4 && memberString(f.module, pyField(arg, "subscript")) != ""
+	}
+	return false
+}
+
+// The selector belongs to a single assignment followed by a single use.
+// Intervening calls or guards could attach limits to the other argument.
+func (f *pythonFlow) singleMemberUse(body, assign *sitter.Node) bool {
+	left := pyField(assign, "left")
+	if body.NamedChildCount() != 2 || assign.NamedChildCount() != 2 || left == nil || left.Kind() != "identifier" {
+		return false
+	}
+	stmt := body.NamedChild(1)
+	if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
+		return false
+	}
+	call := stmt.NamedChild(0)
+	if call.Kind() != "call" {
+		return false
+	}
+	args := pyField(call, "arguments")
+	if args == nil || args.NamedChildCount() != 1 {
+		return false
+	}
+	fn := pyField(call, "function")
+	object := pyField(fn, "object")
+	if fn == nil || (fn.Kind() != "identifier" && (fn.Kind() != "attribute" || object == nil || object.Kind() != "identifier")) {
+		return false
+	}
+	// Do not enter another project function with the selected value.
+	if m, name := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[name] != nil {
+		return false
+	}
+	return f.memberOperand(args.NamedChild(0), pyText(f.module, left))
+}
+
+// Accept the local value, optionally converted to text and surrounded by
+// plain literals. This rule is independent of the receiving operation.
+func (f *pythonFlow) memberOperand(n *sitter.Node, name string) bool {
+	for n != nil && n.Kind() == "binary_operator" && pyText(f.module, pyField(n, "operator")) == "+" {
+		left, right := pyField(n, "left"), pyField(n, "right")
+		if memberString(f.module, left) != "" {
+			n = right
+		} else if memberString(f.module, right) != "" {
+			n = left
+		} else {
+			return false
+		}
+	}
+	if n != nil && n.Kind() == "call" && pyText(f.module, pyField(n, "function")) == "str" && f.builtin("str") {
+		args := pyField(n, "arguments")
+		if args == nil || args.NamedChildCount() != 1 {
+			return false
+		}
+		n = args.NamedChild(0)
+	}
+	return n != nil && n.Kind() == "identifier" && pyText(f.module, n) == name
+}
+
+// directMemberCalls accepts only declarations, direct imports and direct
+// calls of the function name. An alias or any use as an object prevents
+// selecting an input even if the name itself is still bound exactly once.
+func (m *pythonModule) directMemberCalls(name string) bool {
+	if m.indirectNames == nil {
+		m.indirectNames = map[string]bool{}
+		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			if n.Kind() != "identifier" {
+				return
+			}
+			id := pyText(m, n)
+			if m.funcs[id] == nil && m.imports[id].node == nil {
+				return
+			}
+			p := n.Parent()
+			switch p.Kind() {
+			case "call":
+				if pySameNode(n, pyField(p, "function")) {
+					return
+				}
+			case "function_definition":
+				if pySameNode(n, pyField(p, "name")) {
+					return
+				}
+			case "dotted_name":
+				if p.NamedChildCount() == 1 && p.Parent().Kind() == "import_from_statement" {
+					return
+				}
+			}
+			m.indirectNames[id] = true
+		})
+	}
+	return !m.indirectNames[name]
 }

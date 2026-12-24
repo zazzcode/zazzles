@@ -230,3 +230,100 @@ func TestPythonSelectionValidation(t *testing.T) {
 		t.Errorf("missing separate validation for %v", want)
 	}
 }
+
+// Keep the aggregate whenever the rest of the call can still affect a
+// sibling input. In particular, a later read replaces the input inventory
+// entry and a call before use can attach a gap to that sibling.
+func TestPythonSelectionScope(t *testing.T) {
+	const original = "    read(request.args.get('x'), request.args.get('y'), 'left')"
+	const projection = "    value = pair(a, b)[key]"
+	for _, tc := range []struct{ name, statement, assignment string }{
+		{"direct", original, projection},
+		{"later read", original + "\n    later = request.args.get('x')", projection},
+		{"later call", original + "\n    print(request.args.get('x'))", projection},
+		{"unresolved check", original, projection + "\n    validate(a)"},
+		{"guard", original, projection + "\n    if not a:\n        return"},
+		{"unpacking", original, "    value, spare = pair(a, b)[key]"},
+		{"annotation", original, "    value: str = pair(a, b)[key]"},
+		{"branch", "    if flag:\n    " + original, projection},
+		{"list", strings.Replace(original, "request.args.get('x')", "[request.args.get('x')]", 1), projection},
+		{"tuple", strings.Replace(original, "request.args.get('x')", "(request.args.get('x'),)", 1), projection},
+		{"default", strings.Replace(original, "get('x')", "get('x', 'other')", 1), projection},
+		{"mutated function", original, projection},
+		{"indirect", "    forward(request.args.get('x'), request.args.get('y'), 'left')", projection},
+		{"escaped helper", original, projection},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := "from store import read\n" + sqlTextHead + tc.statement + "\n    return 'ok'\n"
+			store := strings.Replace(selectionStore, projection, tc.assignment, 1)
+			switch tc.name {
+			case "unresolved check":
+				store = "from vendor import validate\n" + store
+			case "mutated function":
+				store += "\nfrom other import pair as alt\npair.__code__ = alt.__code__\n"
+			case "indirect":
+				app += "\ndef forward(a, b, key):\n    (a := b)\n    read(a, b, 'right')\n"
+			case "escaped helper":
+				store += "\nregister(pair)\n"
+			}
+			got := sqlTextAnalyze(t, pythonFixture(t, map[string]string{"app.py": app, "store.py": store, "other.py": selectionOther}))
+			var sources []int
+			var blocked bool
+			for _, uses := range got {
+				for _, u := range uses {
+					if u.EntryKind != "http" {
+						continue
+					}
+					for _, d := range u.Dependencies {
+						sources = append(sources, d.Source.Span.StartByte)
+					}
+					blocked = blocked || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool {
+						return g.Kind == "input_helper_unresolved" && g.At.File == "store.py" && g.At.StartByte == strings.Index(store, "validate(a)")
+					})
+				}
+			}
+			slices.Sort(sources)
+			want := []int{strings.Index(app, "request.args.get('x'"), strings.Index(app, "request.args.get('y'")}
+			if tc.name == "direct" {
+				want = want[1:]
+			}
+			if !slices.Equal(sources, want) {
+				t.Errorf("source offsets %v, want %v", sources, want)
+			}
+			if tc.name == "unresolved check" && !blocked {
+				t.Error("lost the unresolved input helper gap")
+			}
+		})
+	}
+}
+
+func TestPythonSelectionLaterRead(t *testing.T) {
+	for _, later := range []string{"later = request.args.get('x')", "db.execute('SELECT name FROM items WHERE id = ' + str(request.args.get('x')))"} {
+		app := "from store import read\n" + sqlTextHead + "    read(request.args.get('x'), request.args.get('y'), 'left')\n    " + later + "\n"
+		root := pythonFixture(t, map[string]string{"app.py": app, "store.py": selectionStore})
+		report, err := Analyze(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		locations := map[int]string{}
+		for _, u := range report.Uses {
+			for _, dep := range u.Dependencies {
+				locations[dep.Source.Span.StartByte] = u.Kind
+			}
+			if u.Kind == "input_validation_candidate" && !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool {
+				return g.Kind == "input_validation_unresolved" && g.At.StartByte == strings.LastIndex(app, "request.args.get('x')")
+			}) {
+				t.Errorf("missing later validation gap: %+v", u.Gaps)
+			}
+		}
+		last := "sql_query_candidate"
+		if strings.HasPrefix(later, "later =") {
+			last = "input_validation_candidate"
+		}
+		if len(locations) != 3 || locations[strings.Index(app, "request.args.get('x')")] != "sql_query_candidate" ||
+			locations[strings.Index(app, "request.args.get('y')")] != "sql_query_candidate" ||
+			locations[strings.LastIndex(app, "request.args.get('x')")] != last {
+			t.Errorf("%s: wrong source ownership %v", later, locations)
+		}
+	}
+}

@@ -192,18 +192,21 @@ func (f *pythonFlow) finalEntryCall(call *sitter.Node) bool {
 	if f.depth != 0 || f.route.fn == nil || f.route.function != nil {
 		return false
 	}
-	stmt := call.Parent()
-	if stmt == nil || stmt.Kind() != "expression_statement" || !pySameNode(stmt.Parent(), pyField(f.route.fn, "body")) {
+	// Match the entire final executable statement from the entry body.
+	// A call inside an expression list does not own that statement.
+	body := pyField(f.route.fn, "body")
+	if body == nil || body.NamedChildCount() == 0 {
 		return false
 	}
-	next := stmt.NextNamedSibling()
-	if next == nil {
-		return true
+	end := body.NamedChildCount() - 1
+	stmt := body.NamedChild(end)
+	if stmt.Kind() == "return_statement" {
+		if end == 0 || (stmt.NamedChildCount() != 0 && (stmt.NamedChildCount() != 1 || memberString(f.module, stmt.NamedChild(0)) == "")) {
+			return false
+		}
+		stmt = body.NamedChild(end - 1)
 	}
-	if next.Kind() != "return_statement" || next.NextNamedSibling() != nil {
-		return false
-	}
-	return next.NamedChildCount() == 0 || (next.NamedChildCount() == 1 && memberString(f.module, next.NamedChild(0)) != "")
+	return stmt.Kind() == "expression_statement" && stmt.ChildCount() == 1 && pySameNode(stmt.Child(0), call)
 }
 
 // The whole argument must be the source projection. A container, default
@@ -356,8 +359,15 @@ func (f *pythonFlow) sqlMember(call *sitter.Node, all pythonValue) pythonValue {
 	if !pySameNode(stmt.NextNamedSibling(), call.Parent()) {
 		return all
 	}
+	// A single field can stand for the full list only when every source
+	// contributes the same request value. Keep distinct containers intact.
+	first := all.deps[0]
 	selected := -1
 	for i, d := range all.deps {
+		source := d.dep.Source
+		if d.container != first.container || source.Text != first.dep.Source.Text || source.ModelText != first.dep.Source.ModelText {
+			return all
+		}
 		original := f.inputs[d.container+"."+d.key]
 		if len(original.deps) != 1 || original.deps[0].dep.Source.Span != d.dep.Source.Span {
 			return all
@@ -373,9 +383,9 @@ func (f *pythonFlow) sqlMember(call *sitter.Node, all pythonValue) pythonValue {
 		return all
 	}
 	for _, v := range f.memberInputs {
-		if len(v.deps) == 0 {
+		if len(v.deps) == 0 { // selector
 			continue
-		} // selector
+		}
 		d := v.deps[0]
 		if d.dep.Source.Span != *f.memberSource {
 			f.inputs[d.container+"."+d.key] = v

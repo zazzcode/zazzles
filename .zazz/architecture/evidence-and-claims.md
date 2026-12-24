@@ -124,7 +124,9 @@ recognizes a use can it keep just the selected dependency for that operation. Th
 An early change to the return value lost a logging record in a counterexample.
 
 This requires direct input reads, a literal selector, a fresh dictionary of parameters, a plain assignment and an immediate
-use in a single text operand. The entry can have no further work. A project index rejects indirect uses of either function
+use in a single text operand. The call must occupy the entire final executable statement of the entry.
+All dependencies must supply the same request value from the same input container. Mixing sources
+would remove one from the SQL question. A project index rejects indirect uses of either function
 name or their module. It compares spellings conservatively. Even an unrelated use can prevent selection. An incomplete
 parse, wildcard import or non-ASCII identifier also keeps the broader evidence. The index covers parsed project references.
 It cannot establish the behavior of external code or runtime reflection.

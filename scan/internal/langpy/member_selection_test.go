@@ -121,6 +121,9 @@ func TestPythonSelectionFallback(t *testing.T) {
 		name, old, replacement, call, want string
 	}{
 		{"same field twice", "", "", "request.args.get('x'), request.args.get('x'), 'left'", "x x"},
+		{"mixed form", "", "", "request.args.get('x'), request.form.get('y'), 'left'", both},
+		{"mixed headers", "", "", "request.args.get('x'), request.headers.get('y'), 'left'", both},
+		{"mixed cookies", "", "", "request.args.get('x'), request.cookies.get('y'), 'left'", both},
 		{"dynamic", "", "", "request.args.get('x'), request.args.get('y'), request.args.get('k')", both},
 		{"missing", "", "", "request.args.get('x'), request.args.get('y')", both},
 		{"absent", "", "", "request.args.get('x'), request.args.get('y'), 'other'", both},
@@ -298,8 +301,10 @@ func TestPythonSelectionScope(t *testing.T) {
 }
 
 func TestPythonSelectionLaterRead(t *testing.T) {
-	for _, later := range []string{"later = request.args.get('x')", "db.execute('SELECT name FROM items WHERE id = ' + str(request.args.get('x')))"} {
-		app := "from store import read\n" + sqlTextHead + "    read(request.args.get('x'), request.args.get('y'), 'left')\n    " + later + "\n"
+	const repeat = "request.args.get('x')"
+	const query = "db.execute('SELECT name FROM items WHERE id = ' + str(" + repeat + "))"
+	for _, later := range []string{"\n    later = " + repeat, "\n    " + query, ", " + repeat, ", " + query} {
+		app := "from store import read\n" + sqlTextHead + "    read(request.args.get('x'), request.args.get('y'), 'left')" + later + "\n"
 		root := pythonFixture(t, map[string]string{"app.py": app, "store.py": selectionStore})
 		report, err := Analyze(root, "")
 		if err != nil {
@@ -317,7 +322,7 @@ func TestPythonSelectionLaterRead(t *testing.T) {
 			}
 		}
 		last := "sql_query_candidate"
-		if strings.HasPrefix(later, "later =") {
+		if !strings.HasSuffix(later, query) {
 			last = "input_validation_candidate"
 		}
 		if len(locations) != 3 || locations[strings.Index(app, "request.args.get('x')")] != "sql_query_candidate" ||
@@ -327,6 +332,7 @@ func TestPythonSelectionLaterRead(t *testing.T) {
 		}
 	}
 }
+
 func TestPythonSelectionOtherModules(t *testing.T) {
 	for _, tc := range []struct{ name, change string }{
 		{"qualified", "import store\nstore.pair.__code__ = alt.__code__"},

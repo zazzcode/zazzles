@@ -109,6 +109,10 @@ and [dependency record schema](../schema/zazzles.audit.dependency.v1.schema.json
 `reason` and `check`, the same in words. The record then has the note `clears_unconfirmed`. See
 [copies that come back](rules/planning.md#copies-that-come-back).
 
+`ecosystem_detail.undated_dependencies` lists at most 3 new packages the action installs whose publish time is
+unknown (`undated_dependencies_more` counts the others). The record then has the note `dependency_undated`. See
+[release age](rules/candidates.md#release-age).
+
 `clears.members`, `leaves.members` and `group.members` list the workspace members that
 reach the copies counted by those objects. The lists cover all counted copies, including
 copies omitted from the bounded reference lists. A selected action record can also carry

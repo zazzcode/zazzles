@@ -136,7 +136,8 @@ func stepAction(s facts.RecommendationStep) facts.RecommendationAction {
 	if s.Action == "refresh" && s.ResolvesTo != "" {
 		target = s.ResolvesTo
 	}
-	return facts.RecommendationAction{Action: s.Action, Package: s.Package, Location: s.Location, Current: s.Current, Target: target}
+	return facts.RecommendationAction{Action: s.Action, Package: s.Package, Location: s.Location, Current: s.Current, Target: target,
+		UndatedDependencies: s.UndatedDependencies}
 }
 
 // stepOwnAction promotes a parent or manifest step naming a dependency without an own plan

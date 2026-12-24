@@ -122,6 +122,9 @@ func newHeader(in Input) Header {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
+			if newPackagesUnchecked(in.Candidates, p) {
+				ph.ReleaseAge += " " + model.NewPackagesUnchecked
+			}
 		}
 		if p.Ecosystem == model.EcosystemYarn && i < len(in.Projects) && in.Projects[i].YarnLock {
 			ph.Commands = yarnCommands(in.Projects[i].YarnLine)
@@ -370,6 +373,14 @@ func appliedReleaseAge(candidates []facts.ProjectCandidates, p model.Project) *m
 		}
 	}
 	return nil
+}
+
+// newPackagesUnchecked reports whether the companion records that the age of the project's new
+// packages was not checked.
+func newPackagesUnchecked(candidates []facts.ProjectCandidates, p model.Project) bool {
+	return slices.ContainsFunc(candidates, func(c facts.ProjectCandidates) bool {
+		return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem && c.ReleaseAge != nil && c.ReleaseAge.NewUnchecked
+	})
 }
 
 // digestCode writes a release-age source code as a code span.

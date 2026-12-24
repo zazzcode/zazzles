@@ -647,6 +647,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	if r.Clears != nil && len(r.Clears.Unconfirmed) > 0 {
 		parts = append(parts, doubtText(r.Clears))
 	}
+	if text := undatedText(r); text != "" {
+		parts = append(parts, text)
+	}
 	if commandOnly {
 		return strings.Join(parts, " ")
 	}

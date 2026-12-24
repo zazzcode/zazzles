@@ -960,6 +960,13 @@
             "type": "string"
           }
         },
+        "undated_dependencies": {
+          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time. Only \"name\" when the releases could not be read.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "recommendations": {
           "description": "The recommendations of this plan action.",
           "type": "array",
@@ -1578,6 +1585,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "undated_dependencies": {
+          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time. Only \"name\" when the releases could not be read.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1890,6 +1904,13 @@
             "unknown"
           ]
         },
+        "undated_dependencies": {
+          "description": "New packages a refresh step installs, as \"name version\", or \"name\" when the releases could not be read, whose publish time is unknown.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "current": {
           "description": "The installed release the step changes; for a parent-upgrade, the parent's release once the plan is applied.",
           "type": "string"
@@ -2080,6 +2101,10 @@
         "source": {
           "description": "The source of this release age record.",
           "type": "string"
+        },
+        "new_packages_unchecked": {
+          "description": "True when the age of new packages was not checked, because the project sets overrides or they could not be read.",
+          "type": "boolean"
         }
       },
       "required": [

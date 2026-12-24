@@ -104,6 +104,9 @@ type ProjectCandidates struct {
 type ReleaseAgeRecord struct {
 	Minutes int    `json:"minutes"`
 	Source  string `json:"source"`
+	// NewUnchecked is set when the age of new packages was not checked, because the project sets
+	// overrides or they could not be read.
+	NewUnchecked bool `json:"new_packages_unchecked,omitempty"`
 }
 
 // RuntimeBaseline is the language runtime a project's recommendations are evaluated on. Audit

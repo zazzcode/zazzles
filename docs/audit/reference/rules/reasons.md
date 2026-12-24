@@ -21,7 +21,8 @@ rules behind the plan are in [candidate selection](candidates.md) and [planning]
 ## Reading codes
 
 A code is lower case with underscores. Some codes carry a detail after a colon, such as
-`runtime_unbound:ext-xml`, `release_too_new:<publish time>` or
+`runtime_unbound:ext-xml`, `release_too_new:<publish time>`,
+`dependency_too_new:<package> <version> <publish time>` or
 `parent_selector_excludes:<parent> <selector>`. A `parent-upgrade` step reason starts with
 `admits_` and names the release it admits, or the parent and its installed release.
 `dependencies.jsonl` and `digest.md` drop the detail and keep the code, so the reason fields there match `^[a-z0-9_]+$`; every `admits_<release>`
@@ -209,7 +210,7 @@ remaining copy's reason.
 | `override_unverified` | An override in effect could not be verified, or its range cannot be evaluated against the target. | Read the override; see [overrides](candidates.md#overrides). |
 | `override_removal_requires_resolution` | The target falls outside a verified override's range; the plan adds a `remove-override` action. | Review the override removal and preview the resolution. |
 | `minimum_unknown` | The target clears, but a lower clearing release is not proven absent. | Optional: check lower releases with `audit query release`. |
-| `recommendation_limit` | The controller search spent its 200,000-visit allowance. | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
+| `recommendation_limit` | The controller search spent its 200,000-visit allowance, or started again too often (8 rounds) because of [too new packages](candidates.md#release-age). | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
 | `inconclusive_search` | Release checks ended unknown and no metadata reason was recorded. | As in [route results](#route-result-reasons). |
 | `projected_affected` | The projected tree holds an affected version of the copy's package; `target` is that version. | Read the alternatives or the next steps of that version. |
 | `introduces_affected` | An alternative or joint set installs an affected version afresh. | Prefer the selected target; read `projection.introduces`. |
@@ -230,6 +231,7 @@ A release that would clear can still be held. These codes appear in `eligibility
 | --- | --- | --- |
 | `deprecated` | npm marks the release deprecated; it is never chosen as a new target. | Use the next non-deprecated release or plan a replacement. |
 | `release_too_new` | The release is younger than the minimum release age. A step reason ends with its publish time. | Wait until the age passes, or change the policy; see [release age](candidates.md#release-age). |
+| `dependency_too_new` | The release needs a new package, and every version of it that fits is younger than the minimum release age. A step reason names the package, the version that is old enough first and its publish time. | Wait until the age passes, or take an older release; see [release age](candidates.md#release-age). |
 | `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. |
 | `runtime_incompatible` | The release requires a runtime or PHP extension the project binds to another version, or a disabled platform. | Plan the runtime move first; see [runtime constraints](runtime.md). |
 | `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. |
@@ -304,7 +306,8 @@ A copy inside another package's published archive moves only with its owner. See
 ## Projection stops
 
 A projection resolves a candidate release's dependency tree from registry metadata. When it
-stops, the trial stays unknown and `evaluated[].held` names the stop.
+stops, the trial stays unknown and `evaluated[].held` names the stop. Only
+[`dependency_too_new`](#release-eligibility-reasons) is decided: the release is `ineligible`.
 
 | Code | Meaning | Next step |
 | --- | --- | --- |

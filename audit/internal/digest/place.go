@@ -34,6 +34,8 @@ type row struct {
 	step          bool
 	recs          []string
 	peers         []string
+	// undated holds the new packages the row installs whose publish time is unknown.
+	undated []string
 	// attributed holds the copies whose disposition names this row; clearSet the copies its
 	// own action clears if it were the only action applied.
 	attributed map[string]bool
@@ -228,6 +230,7 @@ func (b *projectBuilder) placePlan() string {
 			r.recs = appendUnique(r.recs, a.Recommendations...)
 		}
 		r.peers = appendUnique(r.peers, a.UnmetPeers...)
+		r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 		if actionRow[a.Location] == nil {
 			actionRow[a.Location] = r
 		}
@@ -484,6 +487,7 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	if a.Current != "" {
 		r.from[a.Current] = true
 	}
+	r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 	target := a.Target
 	if a.ResolvesTo != "" && (a.Action == "range-refresh" || a.Action == "child-refresh") {
 		target = b.higherOf(target, a.ResolvesTo)

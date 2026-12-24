@@ -145,6 +145,8 @@ type Projection struct {
 	Introduces []Introduced
 	// UnmetPeers lists required peers no projected or locked copy satisfies.
 	UnmetPeers []string
+	// Undated lists the packages installed afresh, as "name version", without a publish time.
+	Undated []string
 	// Vendored names the packages the release bundles; they are not expanded.
 	Vendored []string
 	// Partial is set when the advisory capture of a projected package is incomplete.

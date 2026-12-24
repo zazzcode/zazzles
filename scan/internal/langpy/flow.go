@@ -72,6 +72,8 @@ type pythonWrite struct {
 type pythonFlow struct {
 	// Only the matching call in this invocation can use the literal selector.
 	memberCall      *sitter.Node
+	memberSource    *analysis.Span
+	memberInputs    []pythonValue
 	memberKey       string
 	configuredLogs  *parse.ConfiguredLogging
 	selectionActive bool

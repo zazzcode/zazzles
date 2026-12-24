@@ -217,6 +217,9 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	if f.sqlTextRecorded(parse.Span(f.module.file, n)) {
 		return
 	}
+	if !named && total == 1 && len(f.report.Uses) == start && f.memberSource != nil {
+		all = f.sqlMember(n, all)
+	}
 	built := textValue.built || hole
 	hasText := len(textValue.deps) > 0
 	u := f.addUse("sql_query_candidate", n, all)

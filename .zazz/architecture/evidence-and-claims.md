@@ -115,6 +115,26 @@ of branches, loops and recursion beyond the bound, and of state in a module.
 The contract is the [source index specification](../specifications/scan/architecture-phase-1-source-index.md); the times are in
 the [architecture baseline](../evaluation/architecture-baseline.md).
 
+### Python dictionary members in SQL text
+
+A caller can supply two inputs and choose one member of a dictionary returned by a helper.
+Combining the members attributed both inputs to one operation. The [Python reader](../../scan/internal/langpy/member_selection.go)
+keeps that combined value for detection. Only after the [SQL text reader](../../scan/internal/langpy/sql_text.go)
+recognizes a use can it keep just the selected dependency for that operation. The other input stays available for validation.
+An early change to the return value lost a logging record in a counterexample.
+
+This requires direct input reads, a literal selector, a fresh dictionary of parameters, a plain assignment and an immediate
+use in a single text operand. The entry can have no further work. A project index rejects indirect uses of either function
+name or their module. It compares spellings conservatively. Even an unrelated use can prevent selection. An incomplete
+parse, wildcard import or non-ASCII identifier also keeps the broader evidence. The index covers parsed project references.
+It cannot establish the behavior of external code or runtime reflection.
+
+In the [offline comparison](../evaluation/language-modules-offline.md#python-example-after-the-baseline), four SQL paths
+in two Python programs kept just the input that reached the operation. All four remained Poor practice. Four separate
+validation records kept the other inputs in Needs review. The SQL requests stayed byte-identical by caller. The logging
+counterexample retained its record and limit. The other 62 programs kept identical JSON. Other operation families and
+positional selection remain outside this rule.
+
 ### Stored values
 
 A value that is read back from a database, a session or a file has its own origin. When the adapter cannot link a write to the

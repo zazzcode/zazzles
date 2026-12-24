@@ -327,3 +327,56 @@ func TestPythonSelectionLaterRead(t *testing.T) {
 		}
 	}
 }
+func TestPythonSelectionOtherModules(t *testing.T) {
+	for _, tc := range []struct{ name, change string }{
+		{"qualified", "import store\nstore.pair.__code__ = alt.__code__"},
+		{"alias", "from store import pair as routed\nrouted.__code__ = alt.__code__"},
+		{"escape", "from store import pair\nconfigure(pair)"},
+		{"outer", "from store import read\nconfigure(read)"},
+		{"alias through namespace", "import store as catalog\nconfigure(catalog)"},
+		{"unread syntax", "from store import pair\nunknown = "},
+		{"normalized name", "from store import pair\nｐair = alt"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"app.py": "import setup\n" + selectionApp("'left'", "'right'"), "store.py": selectionStore,
+				"other.py": selectionOther, "setup.py": "from other import pair as alt\n" + tc.change + "\n"}
+			uses := sqlTextAnalyze(t, pythonFixture(t, files))[7]
+			want := 2
+			if tc.name == "outer" {
+				want++
+			} // passing read to configure also creates a function entry
+			if len(uses) != want {
+				t.Fatalf("got %d uses, want %d", len(uses), want)
+			}
+			for _, u := range uses {
+				if len(u.Dependencies) != 2 {
+					t.Errorf("%s: lost a possible source", u.ID)
+				}
+			}
+		})
+	}
+}
+
+func TestPythonSelectionOtherOperations(t *testing.T) {
+	store := "import logging\n" + strings.Replace(selectionStore, "db.execute('SELECT id FROM items WHERE id = ' + str(value))", "logging.info(value)", 1)
+	app := "from store import read\n" + sqlTextHead + "    read(request.args.get('password'), request.args.get('y'), 'left')\n"
+	report, err := Analyze(pythonFixture(t, map[string]string{"app.py": app, "store.py": store}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logged, validated int
+	for _, u := range report.Uses {
+		switch u.Kind {
+		case "log_sink_candidate":
+			logged++
+			if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "log_destination_unresolved" }) {
+				t.Errorf("lost log limit %v", u.Gaps)
+			}
+		case "input_validation_candidate":
+			validated++
+		}
+	}
+	if logged != 1 || validated != 2 {
+		t.Errorf("got %d log records and %d validation records", logged, validated)
+	}
+}

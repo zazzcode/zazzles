@@ -1,10 +1,13 @@
 package langpy
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -90,42 +93,41 @@ func (f *pythonFlow) directParameters(call *sitter.Node, target *pythonBoundCall
 		return nil
 	}
 	id := pyText(f.module, name)
-	if id != pyText(target.module, pyField(fn, "name")) || !f.module.directMemberCalls(id) || !target.module.directMemberCalls(id) {
+	if id != pyText(target.module, pyField(fn, "name")) || !f.set.directMemberCalls(target.module, id) {
 		return nil
 	}
 	return pyNamed(params)
 }
 
-// selectedReturn keeps the selected input's existing path. The normal return
-// and subscript readers add their transfers afterwards. A map carried by a
+// selectedSource identifies an existing source without changing the return. A map carried by a
 // merged or assigned value is insufficient evidence of a fresh dictionary.
-func (f *pythonFlow) selectedReturn(call *sitter.Node, target *pythonBoundCallable, values []pythonValue, result pythonValue) pythonValue {
+func (f *pythonFlow) selectedSource(call *sitter.Node, target *pythonBoundCallable, values []pythonValue, result pythonValue) *analysis.Span {
 	if target.module != f.module || result.unknown || len(result.gaps) != 0 || len(result.configuration) != 0 {
-		return result
+		return nil
 	}
 	if len(result.deps) != len(result.fields) || len(result.fields) < 2 {
-		return result
+		return nil
 	}
 	body := pyField(target.fn, "body")
 	if body == nil || body.NamedChildCount() != 1 {
-		return result
+		return nil
 	}
 	ret := body.NamedChild(0)
 	if ret.Kind() != "return_statement" || ret.NamedChildCount() != 1 {
-		return result
+		return nil
 	}
 	dict := ret.NamedChild(0)
 	if dict.Kind() != "dictionary" || int(dict.NamedChildCount()) != len(result.fields) {
-		return result
+		return nil
 	}
 	params := f.directParameters(call, target, len(values))
 	if len(params) == 0 {
-		return result
+		return nil
 	}
 	names := map[string]bool{}
 	for i, p := range params {
 		if pyField(call, "arguments").NamedChild(uint(i)).Kind() != "identifier" {
-			return result
+			return nil
 		}
 		names[pyText(f.module, p)] = true
 	}
@@ -134,13 +136,13 @@ func (f *pythonFlow) selectedReturn(call *sitter.Node, target *pythonBoundCallab
 		key := memberString(f.module, pyField(pair, "key"))
 		v := pyField(pair, "value")
 		if key == "" || v == nil || v.Kind() != "identifier" || !names[pyText(f.module, v)] || !f.rawMember(result.fields[key], 2) {
-			return result
+			return nil
 		}
 	}
 	if member, ok := result.fields[f.memberKey]; ok {
-		return member
+		return &member.deps[0].dep.Source.Span
 	}
-	return result
+	return nil
 }
 
 func (f *pythonFlow) rawMember(v pythonValue, bindings int) bool {
@@ -278,37 +280,107 @@ func (f *pythonFlow) memberOperand(n *sitter.Node, name string) bool {
 	return n != nil && n.Kind() == "identifier" && pyText(f.module, n) == name
 }
 
-// directMemberCalls accepts only declarations, direct imports and direct
-// calls of the function name. An alias or any use as an object prevents
-// selecting an input even if the name itself is still bound exactly once.
-func (m *pythonModule) directMemberCalls(name string) bool {
-	if m.indirectNames == nil {
-		m.indirectNames = map[string]bool{}
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			if n.Kind() != "identifier" {
-				return
-			}
-			id := pyText(m, n)
-			if m.funcs[id] == nil && m.imports[id].node == nil {
-				return
-			}
-			p := n.Parent()
-			switch p.Kind() {
-			case "call":
-				if pySameNode(n, pyField(p, "function")) {
-					return
-				}
-			case "function_definition":
-				if pySameNode(n, pyField(p, "name")) {
-					return
-				}
-			case "dotted_name":
-				if p.NamedChildCount() == 1 && p.Parent().Kind() == "import_from_statement" {
-					return
-				}
-			}
-			m.indirectNames[id] = true
-		})
+// directMemberCalls requires direct references in the entire parsed project.
+// A separate module can take the function as a value or import its namespace.
+// A raw identifier comparison cannot establish identity after normalization.
+func (s *pythonSet) directMemberCalls(m *pythonModule, name string) bool {
+	module := strings.TrimSuffix(filepath.Base(m.file), ".py")
+	if s.directNames == nil {
+		s.directNames = s.directMemberNames()
 	}
-	return !m.indirectNames[name]
+	return module != "__init__" && s.directNames[module] && s.directNames[name]
+}
+
+// Build the index once, and only for a possible selection. A collision
+// with an unrelated use of the same name leaves the broader result.
+func (s *pythonSet) directMemberNames() map[string]bool {
+	names := map[string]bool{}
+	if len(s.gaps) != 0 || len(s.files) != len(s.modules) {
+		return names
+	}
+	for _, m := range s.modules {
+		names[strings.TrimSuffix(filepath.Base(m.file), ".py")] = true
+		for name := range m.funcs {
+			names[name] = true
+		}
+	}
+	for _, m := range s.modules {
+		complete := true
+		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			switch n.Kind() {
+			case "wildcard_import":
+				complete = false
+			case "identifier":
+				id := pyText(m, n)
+				if len(id) != utf8.RuneCountInString(id) {
+					complete = false
+				}
+				if !names[id] {
+					return
+				}
+				p := n.Parent()
+				switch p.Kind() {
+				case "call":
+					if pySameNode(n, pyField(p, "function")) {
+						return
+					}
+				case "function_definition":
+					if pySameNode(n, pyField(p, "name")) {
+						return
+					}
+				case "dotted_name":
+					if p.NamedChildCount() == 1 && p.Parent().Kind() == "import_from_statement" {
+						return
+					}
+				}
+				delete(names, id)
+			}
+		})
+		if !complete {
+			return map[string]bool{}
+		}
+	}
+	return names
+}
+
+// sqlMember runs only after this call qualified for a SQL text record.
+// Keep every input for validation, including the original read of a field
+// whose projection no longer appears on SQL. Never rewrite a shared value.
+func (f *pythonFlow) sqlMember(call *sitter.Node, all pythonValue) pythonValue {
+	if len(all.gaps) != 0 || len(f.gaps) != 0 || len(f.guardGaps(all)) != 0 || len(all.deps) < 2 || len(all.deps)+1 != len(f.memberInputs) {
+		return all
+	}
+	// The call must be the statement immediately after the assignment.
+	lookup := f.memberCall.Parent()
+	stmt := lookup.Parent().Parent()
+	if !pySameNode(stmt.NextNamedSibling(), call.Parent()) {
+		return all
+	}
+	selected := -1
+	for i, d := range all.deps {
+		original := f.inputs[d.container+"."+d.key]
+		if len(original.deps) != 1 || original.deps[0].dep.Source.Span != d.dep.Source.Span {
+			return all
+		}
+		if d.dep.Source.Span == *f.memberSource {
+			if selected >= 0 {
+				return all
+			}
+			selected = i
+		}
+	}
+	if selected < 0 {
+		return all
+	}
+	for _, v := range f.memberInputs {
+		if len(v.deps) == 0 {
+			continue
+		} // selector
+		d := v.deps[0]
+		if d.dep.Source.Span != *f.memberSource {
+			f.inputs[d.container+"."+d.key] = v
+		}
+	}
+	all.deps = all.deps[selected : selected+1 : selected+1]
+	return all
 }

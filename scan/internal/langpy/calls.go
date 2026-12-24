@@ -410,9 +410,12 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[pyText(m, name)] = v
 		pos++
 	}
-	h.memberCall, h.memberKey = nil, ""
+	h.memberCall, h.memberKey, h.memberSource, h.memberInputs = nil, "", nil, nil
 	if plan == nil {
 		h.memberCall, h.memberKey = f.literalLookup(h, call, callable, values)
+		if h.memberCall != nil {
+			h.memberInputs = values
+		}
 		h.block(fn.ChildByFieldName("body"))
 	} else {
 		h.witnessValues = map[uintptr]pythonValue{}
@@ -433,11 +436,12 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	if pythonSummaryShadow != nil {
 		pythonSummaryShadow(f, call, callable, values, h.returns, len(f.report.Uses)-usesBefore)
 	}
-	result := h.returns
+	// Retain the full return for every reader. Only an existing SQL text
+	// operation can use this invocation's selected source.
 	if plan == nil && pySameNode(f.memberCall, call) {
-		result = f.selectedReturn(call, callable, values, result)
+		f.memberSource = f.selectedSource(call, callable, values, h.returns)
 	}
-	return pyTransfer(result, f.module.evidence("helper_return", call))
+	return pyTransfer(h.returns, f.module.evidence("helper_return", call))
 }
 func (f *pythonFlow) outbound(q string) bool {
 	for _, p := range []string{"requests.", "httpx."} {

@@ -26,7 +26,6 @@ type pythonImport struct {
 	node         *sitter.Node
 }
 type pythonModule struct {
-	indirectNames         map[string]bool // function and import names used as values (directMemberCalls)
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool
@@ -54,6 +53,7 @@ type pythonModule struct {
 	clients map[string]bool
 }
 type pythonSet struct {
+	directNames map[string]bool // names confined to direct calls and imports (directMemberCalls)
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
 	// (definitionIn). Nil outside that walk.
 	defsIn        map[defInKey]defInResult

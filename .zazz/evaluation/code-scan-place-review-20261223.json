@@ -1,5 +1,5 @@
 {
- "about": "Places that Code Scan confirmed on 2026-12-23 and that no known row and no earlier verdict decides. Read in the source by two agents (Opus 5.6) that were not told which scanner reported them; the lead checked every false one. real: the weakness can occur there. false: it cannot. practice: the statement is true, but no attack follows from it.",
+ "about": "Places that Code Scan confirmed on 2026-12-23 and that no known row and no earlier verdict decides. Read in the source by two agents (Opus 5.6) that were not told which scanner reported them; the lead checked every false one. real: the weakness can occur there. false: it cannot. practice: the statement is true, but no attack follows from it. Where the review of 2026-12-22 already calls the same kind of claim real at a place, that verdict is counted and not the one here.",
  "claims": [
   {
    "app": "dvwa",
@@ -15,11 +15,11 @@
    "app": "dvwa",
    "place": "dvwa/includes/dvwaPage.inc.php:604",
    "claim": "open redirect: a value from outside chooses where the browser is sent here",
-   "verdict": "practice",
+   "verdict": "false",
    "sure": "low",
    "reason": "All direct callers pass fixed targets. Only dvwaPageReload puts a request value in front, the X-Forwarded-Prefix header, and an attacker cannot make another person's browser send that header on a navigation; otherwise PHP_SELF is the application's own path.",
    "proof": "dvwa/includes/dvwaPage.inc.php:165",
-   "note": "Would matter only behind a proxy or cache that passes on or stores a response to an attacker's header. The callers with the reload are also POST with a CSRF token, except the unsupported PGSQL setting (line 585)."
+   "note": "The reader said practice. Changed to false in the first review of the pull request: the finding claims an attack that cannot happen, as at vulnerabilities/api/help/help.php:39."
   },
   {
    "app": "dvwa",

@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +55,43 @@ class Cause(unittest.TestCase):
     def test_the_language_decides_whether_there_is_a_check(self):
         self.assertTrue(scorer.has_check('dvwa', row('authorization', 5)))
         self.assertFalse(scorer.has_check('juice-shop', row('recovery', 5)))
+
+
+class Judge(unittest.TestCase):
+    def verdict(self, detects=(), safe=(), saved=(), read=()):
+        return scorer.judge(set(detects), set(safe), *[[{'verdict': v, 'reason': '', 'proof': ''} for v in x] for x in (saved, read)])[0]
+
+    def test_the_key_comes_first(self):
+        self.assertEqual(self.verdict(detects=['A-1'], safe=['A-2'], read=['false']), 'real')
+        self.assertEqual(self.verdict(safe=['A-2'], saved=['real'], read=['real']), 'false')
+
+    def test_a_saved_real_counts_before_the_new_reading(self):
+        self.assertEqual(self.verdict(saved=['false', 'real'], read=['practice']), 'real')
+        self.assertEqual(self.verdict(saved=['false'], read=['practice', 'real']), 'real')
+        self.assertEqual(self.verdict(saved=['false', 'practice']), 'practice')
+        self.assertEqual(self.verdict(), 'none')
+
+
+class Input(unittest.TestCase):
+    def test_spans_leave_out_the_context(self):
+        at = lambda n: {'file': 'a.py', 'start_line': n, 'end_line': n}
+        use = {'sink': {'span': at(1)}, 'dependencies': [{'span': at(2)}], 'context': [{'span': at(3)}]}
+        self.assertEqual([x[1] for x in scorer.spans(use)], [1, 2])
+
+    def test_records_read_the_status_and_whether_it_was_sent(self):
+        use = {'id': 'u', 'kind': 'sql_query_candidate', 'sink': {'span': {'file': 'a.py', 'start_line': 4, 'end_line': 6}}, 'assessment': {'status': 'completed'}}
+        report = {'uses': [use], 'entries': [{'id': 'e', 'name': 'GET /a'}], 'findings': [{'use_id': 'u', 'entry_id': 'e', 'status': 'needs_evidence'}]}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'findings.json')
+            with open(path, 'w') as f:
+                json.dump(report, f)
+            r, = scorer.records(path)
+        self.assertEqual((r['class'], r['status'], r['entry'], r['line'], r['end'], r['sent']), ('sql', 'review', 'GET /a', 4, 6, True))
+
+    def test_the_keys_have_the_published_sizes(self):
+        sizes = {'juice-shop': 75, 'oss-oopssec-store': 13, 'dvwa': 11, 'vuln-symfony': 30, 'vulnapp-python': 55}
+        for app, known in sizes.items():
+            self.assertEqual(sum(r['known'] for r in scorer.key(app, '')), known, app)
 
 
 class SavedResult(unittest.TestCase):

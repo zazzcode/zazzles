@@ -15,7 +15,7 @@ parentheses. Runs of 2026-12-22, and of 2026-12-23 for Code Scan.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 44 (5) | 18 (34) | 20 (33) | 11 (21) | 10 (34) | 12 (14) |
 | [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (7) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
 | [capital](https://github.com/Checkmarx/capital) | 21 | Not run | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
@@ -32,12 +32,12 @@ results. For BenchmarkPython both count test cases.
 
 ### What the Code Scan results show
 
-- **It is strong on the JavaScript and PHP applications:** 97 of 129 detected. It was developed on three of these four, so expect less on your own code.
-- **It is weak on Python:** 62 of 256, where the other scanners detect 58 to 87.
-- **It has few false positives:** 16 places in the six applications. The other scanners have between 60 and 114, and CodeQL's do not include the two PHP applications.
-- **Most of what it misses, 160 of 226, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
+- **It is strong on the JavaScript and PHP applications:** 97 of 129 detected. It was developed on all four, so expect less on your own code.
+- **It is weak on Python:** 62 of 256, where the other scanners detect 58 to 87. The fairest of the six is vulnapp-python, because we know of no development of Code Scan on it: 18 of 55.
+- **It has few false positives:** 17 places in the six applications. The other scanners have between 60 and 114, and CodeQL's do not include the two PHP applications.
+- **Most of what it misses, 161 of 226, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
   hashing and mass assignment. In no language does it look for secrets in the code.
-- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide.
+- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model.
 
 [Every row, miss and false positive of Code Scan](../../.zazz/evaluation/code-scan-runs-20261223.md) · [Its earlier runs](#earlier-runs-with-code-scan)
 

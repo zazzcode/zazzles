@@ -15,9 +15,9 @@
   },
   "missed_by_cause": {
    "recorded, not confirmed": 1,
-   "check, but no record": 7,
+   "check, but no record": 6,
    "recorded, never sent": 1,
-   "no check for the kind": 22
+   "no check for the kind": 23
   },
   "detected_rows": [
    {
@@ -373,7 +373,7 @@
      "server.ts:183",
      "server.ts:184"
     ],
-    "cause": "check, but no record",
+    "cause": "no check for the kind",
     "recorded_at": []
    },
    {
@@ -1512,10 +1512,10 @@
  "dvwa": {
   "known": 11,
   "detected": 11,
-  "false_positives": 7,
+  "false_positives": 8,
   "places_confirmed": 56,
-  "places_real": 44,
-  "places_practice": 5,
+  "places_real": 48,
+  "places_practice": 0,
   "records": {
    "confirmed": 277,
    "review": 62,
@@ -1564,7 +1564,7 @@
    {
     "id": "XSSS-001",
     "at": [
-     "dvwa/includes/dvwaPage.inc.php:0"
+     "dvwa/includes/dvwaPage.inc.php:388"
     ]
    },
    {
@@ -1629,12 +1629,10 @@
     ],
     "records": 1,
     "verdict": "real",
-    "basis": "key",
-    "detects": [
-     "XSSS-001"
-    ],
-    "reason": "In the answer key.",
-    "proof": ""
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The body holds the output of a file that view_help.php evaluates, and `id` and `locale` choose that file without a check. locale=a/../../../view_source runs view_source.php, which prints `security` from the query without escaping, so a link can carry script.",
+    "proof": "vulnerabilities/view_help.php:22"
    },
    {
     "place": "dvwa/includes/dvwaPage.inc.php:496",
@@ -1643,12 +1641,10 @@
     ],
     "records": 6,
     "verdict": "real",
-    "basis": "key",
-    "detects": [
-     "XSSS-001"
-    ],
-    "reason": "In the answer key.",
-    "proof": ""
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The page prints the theme cookie into the class attribute of body without escaping.",
+    "proof": "dvwa/includes/dvwaPage.inc.php:512"
    },
    {
     "place": "dvwa/includes/dvwaPage.inc.php:604",
@@ -1656,7 +1652,7 @@
      "redirect"
     ],
     "records": 111,
-    "verdict": "practice",
+    "verdict": "false",
     "basis": "read 2026-12-23",
     "detects": [],
     "reason": "All direct callers pass fixed targets. Only dvwaPageReload puts a request value in front, the X-Forwarded-Prefix header, and an attacker cannot make another person's browser send that header on a navigation; otherwise PHP_SELF is the application's own path.",
@@ -2214,10 +2210,10 @@
     ],
     "records": 1,
     "verdict": "real",
-    "basis": "read 2026-12-23",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` and `security` from the query go unchecked into the path; security=../../../config/config.inc shows config/config.inc.php with the database password.",
-    "proof": "vulnerabilities/view_source.php:63"
+    "reason": "security is unchecked, so ../ shows any .php file, for example config/config.inc.php with the database password.",
+    "proof": "vulnerabilities/view_source.php:13"
    },
    {
     "place": "vulnerabilities/view_source.php:68",
@@ -2226,10 +2222,10 @@
     ],
     "records": 1,
     "verdict": "real",
-    "basis": "read 2026-12-23",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` and `security` from the query go unchecked into the path, so ../ reaches any readable file that ends in .js, also outside the web root.",
-    "proof": "vulnerabilities/view_source.php:68"
+    "reason": "id and security are unchecked, so ../ shows any .js file outside the folder.",
+    "proof": "vulnerabilities/view_source.php:13"
    },
    {
     "place": "vulnerabilities/view_source_all.php:14",
@@ -2237,11 +2233,11 @@
      "path"
     ],
     "records": 1,
-    "verdict": "practice",
-    "basis": "read 2026-12-23",
+    "verdict": "real",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/low.php, so no file with other content can be reached.",
-    "proof": "vulnerabilities/view_source_all.php:14"
+    "reason": "The id parameter goes into the path without a check, so ../ leaves the folder; only the ending /source/low.php is fixed.",
+    "proof": "vulnerabilities/view_source_all.php:12"
    },
    {
     "place": "vulnerabilities/view_source_all.php:18",
@@ -2249,11 +2245,11 @@
      "path"
     ],
     "records": 1,
-    "verdict": "practice",
-    "basis": "read 2026-12-23",
+    "verdict": "real",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/medium.php, so no file with other content can be reached.",
-    "proof": "vulnerabilities/view_source_all.php:18"
+    "reason": "The id parameter goes into the path without a check, so ../ leaves the folder; only the ending /source/medium.php is fixed.",
+    "proof": "vulnerabilities/view_source_all.php:12"
    },
    {
     "place": "vulnerabilities/view_source_all.php:22",
@@ -2261,11 +2257,11 @@
      "path"
     ],
     "records": 1,
-    "verdict": "practice",
-    "basis": "read 2026-12-23",
+    "verdict": "real",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/high.php, so no file with other content can be reached.",
-    "proof": "vulnerabilities/view_source_all.php:22"
+    "reason": "The id parameter goes into the path without a check, so ../ leaves the folder; only the ending /source/high.php is fixed.",
+    "proof": "vulnerabilities/view_source_all.php:12"
    },
    {
     "place": "vulnerabilities/view_source_all.php:26",
@@ -2273,11 +2269,11 @@
      "path"
     ],
     "records": 1,
-    "verdict": "practice",
-    "basis": "read 2026-12-23",
+    "verdict": "real",
+    "basis": "review 2026-12-22",
     "detects": [],
-    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/impossible.php, so no file with other content can be reached.",
-    "proof": "vulnerabilities/view_source_all.php:26"
+    "reason": "The id parameter goes into the path without a check, so ../ leaves the folder; only the ending /source/impossible.php is fixed.",
+    "proof": "vulnerabilities/view_source_all.php:12"
    },
    {
     "place": "vulnerabilities/xss_s/source/high.php:19",

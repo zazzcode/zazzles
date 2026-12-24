@@ -9,8 +9,11 @@ rules are those of comparison-results.md: same file, same class of weakness, and
 within three lines when the row has a line. A record belongs to the nearest row,
 a safe one included. Rows that share one line are told apart by the entry. Only a
 Confirmed record detects a row or can be a false positive. A place that detects no
-row takes its verdict from PLACES (code-scan-place-review-*.json), else from the
-review of the other scanners' places (false-positive-review-*.json).
+row is false when the key lists it as safe. Otherwise a "real" for the same kind in
+the review of the other scanners' places (false-positive-review-*.json) counts, then
+PLACES (code-scan-place-review-*.json), then any other verdict of that review.
+The distance counts from the whole call, not only from its first line. For the runs
+of 2026-12-23 both give the same rows.
 """
 import collections
 import glob
@@ -38,11 +41,19 @@ CLASS_CWE = {'authorization': 862, 'enumeration': 204, 'recovery': 640, 'upload'
 CONFIG_CWES = {489, 614, 942, 1004, 1021, 1188, 311, 319}
 PYTHON = {'vulnapp-python', 'vuln-django-play-plus'}
 PYTHON_CWES = {22, 78, 79, 88, 89, 95, 434, 502, 532, 601, 918, 1336}
+ORDER = ['real', 'practice', 'false']
 # Generated routes of Juice Shop share server.ts:529: the entry tells the rows apart.
 ENTRY = {'JS-MASS-01': 'POST /api/Users', 'JS-AUTHZ-01': 'PUT /api/Products', 'JS-AUTHZ-04': 'PUT /api/Hints',
          'JS-MASS-02': 'POST /api/Feedbacks', 'JS-MASS-03': 'POST /api/Complaints', 'JS-MASS-04': 'POST /api/Recycles',
          'JS-MASS-05': 'POST /api/PrivacyRequests', 'JS-MASS-06': 'POST /api/SecurityAnswers',
          'JS-X-AUTHZ-07': 'DELETE /api/Feedbacks', 'JS-X-AUTHZ-08': 'DELETE /api/BasketItems'}
+
+
+# The key gives no line for the stored guestbook. The shared page prints it here, as counted for OpenGrep.
+LINE = {'XSSS-001': 388}
+# Kinds with a check whose check leaves this form out, by the page of the kind.
+NO_CHECK = {'JS-X-CONF-05'}  # CORS
+LONG = 40  # a longer range is a whole function or file, and says nothing about one of its lines
 
 
 def split(anchor):
@@ -64,7 +75,7 @@ def key(app, sources):
     for r in json.load(open(f'{HERE}/recall-gap-inventory/cases.json'))['cases']:
         if r['app'] == app and r.get('kind') and r['expect'] in matcher.POSITIVE | matcher.SAFE:
             out.append({'id': r['id'], 'known': r['expect'] in matcher.POSITIVE, 'class': matcher.KIND_CLASS.get(r['kind'], '?'),
-                        'at': matcher.anchors(r), 'what': r['kind']})
+                        'at': [(f, LINE.get(r['id'], line)) for f, line in matcher.anchors(r)], 'what': r['kind']})
     if app == 'juice-shop':
         for r in json.load(open(f'{HERE}/juice-shop-comparison-rows.json'))['rows']:
             out.append({'id': r['id'], 'known': True, 'class': r['class'], 'at': [split(a) for a in r['anchors']], 'what': r['what']})
@@ -122,6 +133,8 @@ def distance(row, r):
 
 def has_check(app, row):
     """Code Scan has a check for the kind in the language (docs/scan/detection-capabilities.md)."""
+    if row['id'] in NO_CHECK:
+        return False
     if app in PYTHON:
         return cwe.numbers(row['cwe']).pop() in PYTHON_CWES
     return row['class'] in set(CLASS_CWE) - {'recovery'} | {'configuration', 'code'}
@@ -134,6 +147,21 @@ def cause(app, row, own, path):
     if own or path:
         return 'recorded, not confirmed' if any(r['sent'] for r in own or path) else 'recorded, never sent'
     return 'check, but no record' if has_check(app, row) else 'no check for the kind'
+
+
+def judge(detects, safe, saved, read):
+    """The verdict of a confirmed place, its basis, and the reading that gave it."""
+    if detects:
+        return 'real', 'key', {'reason': 'In the answer key.', 'proof': ''}
+    if safe:
+        return 'false', 'key', {'reason': 'The answer key lists it as safe.', 'proof': ''}
+    before = 'review 2026-12-22'
+    for verdicts, basis, kinds in ((saved, before, ['real']), (read, 'read 2026-12-23', ORDER), (saved, before, ORDER)):
+        for kind in kinds:
+            for v in verdicts:
+                if v['verdict'] == kind:
+                    return kind, basis, v
+    return 'none', '', {'reason': '', 'proof': ''}
 
 
 def main():
@@ -149,7 +177,7 @@ def main():
     result = {}
     for app in APPS:
         rows, recs = key(app, sources), list(records(sorted(glob.glob(f'{runs}/{app}/**/findings.json', recursive=True))[-1]))
-        hit, places = collections.defaultdict(list), collections.defaultdict(lambda: {'records': 0, 'classes': set(), 'detects': set()})
+        hit, places = collections.defaultdict(list), collections.defaultdict(lambda: {'records': 0, 'classes': set(), 'detects': set(), 'safe': set()})
         for r in recs:
             near = [(distance(w, r), i) for i, w in enumerate(rows) if fits(w, r)]
             near = [(d, i) for d, i in near if d is not None and d <= 3]
@@ -161,6 +189,7 @@ def main():
                 p['records'] += 1
                 p['classes'].add(r['class'])
                 p['detects'] |= {rows[i]['id'] for i in own if rows[i]['known']}
+                p['safe'] |= {rows[i]['id'] for i in own if not rows[i]['known']}
         detected, missed = [], []
         for i, w in enumerate(rows):
             if not w['known']:
@@ -169,20 +198,12 @@ def main():
             if any(r['status'] == 'confirmed' for r in hit[i]):
                 detected.append({'id': w['id'], 'at': at})
                 continue
-            path = [r for r in recs if fits(w, r) and any(f == a and line and b <= line <= e and e - b < 40 for f, line in w['at'] for a, b, e in r['path'])]
+            path = [r for r in recs if fits(w, r) and any(f == a and line and b <= line <= e and e - b < LONG for f, line in w['at'] for a, b, e in r['path'])]
             missed.append({'id': w['id'], 'at': at, 'cause': cause(app, w, hit[i], path),
                            'recorded_at': sorted({f"{r['file']}:{r['line']} {r['status']}" for r in hit[i] or path})})
         listed = []
         for p, x in sorted(places.items()):
-            if x['detects']:
-                verdicts, basis = [{'verdict': 'real', 'reason': 'In the answer key.', 'proof': ''}], 'key'
-            elif read[app, p]:
-                verdicts, basis = read[app, p], 'read 2026-12-23'
-            else:
-                verdicts, basis = [v for c in x['classes'] for v in saved[app, p, c]], 'review 2026-12-22'
-            kinds = {v['verdict'] for v in verdicts}
-            verdict = next((k for k in ('real', 'practice', 'false') if k in kinds), 'none')
-            why = next((v for v in verdicts if v['verdict'] == verdict), {'reason': '', 'proof': ''})
+            verdict, basis, why = judge(x['detects'], x['safe'], [v for c in sorted(x['classes']) for v in saved[app, p, c]], read[app, p])
             listed.append({'place': p, 'classes': sorted(x['classes']), 'records': x['records'], 'verdict': verdict, 'basis': basis,
                            'detects': sorted(x['detects']), 'reason': why['reason'], 'proof': why['proof']})
         n = collections.Counter(p['verdict'] for p in listed)

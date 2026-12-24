@@ -12,35 +12,40 @@ with the decision model Google Gemini `gemini-decision-1`. 750 requests were sen
 |---|---|---:|---:|---:|---:|---:|---:|
 | OWASP Juice Shop | `f189f52` | 75 | 44 | 5 | 59% | 88% | 96 |
 | OSS OopsSec Store | `2d530ef` | 13 | 13 | 1 | 100% | 94% | 30 |
-| DVWA | `a1978a2` | 11 | 11 | 7 | 100% | 86% | 380 |
+| DVWA | `a1978a2` | 11 | 11 | 8 | 100% | 86% | 380 |
 | VulnerableSymfony | `086f81f` | 30 | 29 | 1 | 97% | 97% | 84 |
 | vulnapp-python | `700c477` | 55 | 18 | 0 | 33% | 100% | 45 |
 | vuln-django-play-plus | `70ea299` | 201 | 44 | 2 | 22% | 96% | 115 |
-| **All six** |  | **385** | **159** | **16** | **41%** | **93%** | **750** |
-| **Without vuln-django-play-plus, our own lab** |  | **184** | **115** | **14** | **62%** | **92%** | **635** |
-| **Without Juice Shop** |  | **310** | **115** | **11** | **37%** | **94%** | **654** |
+| **All six** |  | **385** | **159** | **17** | **41%** | **93%** | **750** |
+| **Without vuln-django-play-plus, our own lab** |  | **184** | **115** | **15** | **62%** | **91%** | **635** |
+| **Without Juice Shop** |  | **310** | **115** | **12** | **37%** | **94%** | **654** |
+| **Without both** |  | **109** | **71** | **10** | **65%** | **92%** | **539** |
 
-**Detected** counts known vulnerabilities and **false positives** counts places (file and line), so the two do not add up. The share of confirmed places
-that are real leaves out 5 places in DVWA where the statement is true but no attack follows.
+**Detected** counts known vulnerabilities and **false positives** counts places (file and line), so the two do not add up.
 
-- **PHP and JavaScript: 97 of 129.** Code Scan was developed on Juice Shop, DVWA and VulnerableSymfony, and all four keys were written to evaluate it.
-- **Python: 62 of 256.** The other scanners detect 58 to 87 on the same two applications.
-- **Few false alarms: 16 places in all six.** 207 confirmed places are real. 48 of them are real weaknesses that no key lists. They are not added to Known or Detected.
+- **PHP and JavaScript: 97 of 129.** Code Scan was developed on all four of these applications, and their keys were written to evaluate it.
+- **Python: 62 of 256.** The other scanners detect 58 to 87 on the same two applications. We used vuln-django-play-plus to develop Code Scan too. vulnapp-python, 18 of 55, is
+  the only one of the six that we know of no development on, so it is the fairest test here.
+- **Few false alarms: 17 places in all six.** 211 confirmed places are real. 157 are at a known row, and 54 are not. Without those 54, 90% of the confirmed places are real.
+- **The 54 are places, not new weaknesses.** Six are the same unsalted MD5 in six files of DVWA. At least 11 belong to a weakness that a key describes at another line
+  or does not score. None is added to Known or Detected.
 
 [Every detected row, miss and confirmed place](code-scan-found-20261223.json) · [script](score-code-scan.py)
 
 ### How it was counted
 
-The rules were written down before the first request was sent.
+The rules were written down before the first request was sent. The first review of this page found two that had not been followed, and changed one verdict; the numbers here are
+after that.
 
 - **Only a Confirmed finding counts**, as a detection or as a false positive. Review and Poor practice do not. With Poor practice, Juice Shop would have 45 and
   VulnerableSymfony 30, as in the [earlier comparison](scanner-comparison.md#summary), which did count it.
 - **A detection** is in the same file, of the same kind and at most three lines from the row. A finding belongs to the nearest row, a safe one included.
 - **Ten Juice Shop rows share the line `server.ts:529`.** The route tells them apart.
+- **Two rows can share one record.** `CALL-001` main and variant have the same line in the key, so one finding detects both.
 - **DVWA:** `XSSR-001` and `XSSS-001` both count through `dvwa/includes/dvwaPage.inc.php:388`, as they did for OpenGrep.
 - **A confirmed place outside the key** took its verdict from the [review of 2026-12-22](false-positive-review-20261222.json) when that had one for the same
-  kind. The others, and every place where that verdict was not simply "real", were [read in the source](code-scan-place-review-20261223.json) by two agents that were not told
-  which scanner reported them. The lead checked every "false" in the source.
+  kind and calls it real. The others were [read in the source](code-scan-place-review-20261223.json) by two agents that were not told which scanner reported them. The lead
+  read the source behind every "false" too.
 
 ### What else a reader sees
 
@@ -57,24 +62,26 @@ A report also holds records that are not findings:
 | **Total** | **494** | **67** | **741** | **76** | **15** |
 
 Records are counted for each route, so one line can have many: 111 of DVWA's confirmed records are the redirect in one shared function,
-`dvwa/includes/dvwaPage.inc.php:604`.
+`dvwa/includes/dvwaPage.inc.php:604`. Of the 741 records in Review, 619 were never sent to the model.
 
 ## Why 226 known weaknesses are missed
 
 | Cause | OWASP Juice Shop | VulnerableSymfony | vulnapp-python | vuln-django-play-plus | Total |
 |---|---:|---:|---:|---:|---:|
-| No check for that kind of weakness in that language | 22 | 0 | 32 | 106 | **160** |
-| There is a check, but no record was made | 7 | 0 | 3 | 21 | **31** |
+| No check for that kind of weakness in that language | 23 | 0 | 32 | 106 | **161** |
+| There is a check, but no record was made | 6 | 0 | 3 | 21 | **30** |
 | Recorded and sent to the model, not confirmed | 1 | 1 | 2 | 13 | **17** |
 | Recorded, never sent to the model | 1 | 0 | 0 | 5 | **6** |
 | Confirmed, but at the line of the dangerous call | 0 | 0 | 0 | 12 | **12** |
 | **Total** | 31 | 1 | 37 | 157 | **226** |
 
-Whether there is a check follows the table of [detection capabilities](../../docs/scan/detection-capabilities.md).
+Whether there is a check follows the table of [detection capabilities](../../docs/scan/detection-capabilities.md). The CORS row `JS-X-CONF-05` has none, because the configuration
+check leaves CORS out.
 
 - **Most misses are missing checks, mainly for Python.** Code Scan has no Python check for access control, mass assignment, configuration, password hashing or information
   exposure. In no language does it have one for hardcoded secrets, login flaws, token checks, race conditions or business rules.
-- **The model said "vulnerable" for 9 of the 17 that were sent and not confirmed.** Code Scan did not confirm them because its own evidence was incomplete.
+- **The model said "vulnerable" for 9 of the 17 that were sent and not confirmed.** Code Scan did not confirm them because its own evidence was
+  incomplete or did not agree with the answer.
   Eight stand in Review and one is a Poor practice. What accepting such answers would add in false positives was not measured.
 - **On vuln-django-play-plus the framework is the most frequent gap.** Of its 46 records that need more evidence, 38 say that Code Scan does not know the framework
   of the route (`framework_unknown`).
@@ -86,8 +93,8 @@ Whether there is a check follows the table of [detection capabilities](../../doc
 
 **OWASP Juice Shop**
 
-- No check for that kind of weakness in that language: `JS-X-UPLOAD-02`, `JS-X-RESET-01`, `JS-X-SECRET-02`, `JS-X-SECRET-03`, `JS-X-CSRF-01`, `JS-X-XXE-01`, `JS-X-JWT-01`, `JS-X-DOS-01`, `JS-X-CRYPTO-01`, `JS-X-AUTH-01`, `JS-X-AUTH-02`, `JS-X-AUTH-03`, `JS-X-AUTO-01`, `JS-X-AUTO-02`, `JS-X-RACE-01`, `JS-X-LOGIC-01`, `JS-X-LOGIC-02`, `JS-X-LOGIC-03`, `JS-X-LOGIC-04`, `JS-X-VALID-01`, `JS-X-VALID-02`, `JS-SECRET-01`
-- There is a check, but no record was made: `JS-X-AUTHZ-09`, `JS-X-AUTHZ-10`, `JS-X-MASS-07`, `JS-X-EXPO-03`, `JS-X-EXPO-04`, `JS-X-CONF-05`, `JS-X-CONF-06`
+- No check for that kind of weakness in that language: `JS-X-UPLOAD-02`, `JS-X-RESET-01`, `JS-X-SECRET-02`, `JS-X-SECRET-03`, `JS-X-CSRF-01`, `JS-X-XXE-01`, `JS-X-JWT-01`, `JS-X-DOS-01`, `JS-X-CRYPTO-01`, `JS-X-AUTH-01`, `JS-X-AUTH-02`, `JS-X-AUTH-03`, `JS-X-AUTO-01`, `JS-X-AUTO-02`, `JS-X-RACE-01`, `JS-X-CONF-05`, `JS-X-LOGIC-01`, `JS-X-LOGIC-02`, `JS-X-LOGIC-03`, `JS-X-LOGIC-04`, `JS-X-VALID-01`, `JS-X-VALID-02`, `JS-SECRET-01`
+- There is a check, but no record was made: `JS-X-AUTHZ-09`, `JS-X-AUTHZ-10`, `JS-X-MASS-07`, `JS-X-EXPO-03`, `JS-X-EXPO-04`, `JS-X-CONF-06`
 - Recorded and sent to the model, not confirmed: `JS-CODE-02`
 - Recorded, never sent to the model: `JS-X-XSS-09`
 
@@ -120,6 +127,7 @@ Whether there is a check follows the table of [detection capabilities](../../doc
 | OWASP Juice Shop | `lib/utils.ts:117` | path | The file name comes only from the configuration of the operator | `lib/startup/customizeApplication.ts:85` |
 | OSS OopsSec Store | `app/api/vcs/[[...path]]/route.ts:101` | xss | Only paths that exist in the built-in repository are printed | `app/api/vcs/[[...path]]/route.ts:86` |
 | DVWA | `dvwa/includes/DBMS/PGSQL.php:66` | sql | The only include of the file is commented out | `setup.php:26` |
+| DVWA | `dvwa/includes/dvwaPage.inc.php:604` | redirect | Every target is fixed, except for a request header that an attacker cannot put into the browser of another person | `dvwa/includes/dvwaPage.inc.php:165` |
 | DVWA | `login.php:47` | sql | The name is escaped and quoted, and the password is a hash | `login.php:22` |
 | DVWA | `vulnerabilities/api/help/help.php:39` | xss | An attacker cannot choose the server name in the browser of another person. This rests on browsers and the web server, not on a check in the code | `vulnerabilities/api/help/help.php:39` |
 | DVWA | `vulnerabilities/api/src/UserController.php:295` | xss | The answer is JSON and is sent as JSON | `vulnerabilities/api/public/index.php:12` |
@@ -130,7 +138,7 @@ Whether there is a check follows the table of [detection capabilities](../../doc
 | vuln-django-play-plus | `polls/views.py:61` | xss | No route leads to this function | `polls/urls.py:12` |
 | vuln-django-play-plus | `reports/views.py:31` | sql | The callers that reach this line use constant SQL. The two routes that it was confirmed for run line 29, which is weak | `reports/views.py:28` |
 
-By reason: 7 are in code that never runs or is never used, 6 are already stopped by a check or an escape, 2 get no outside value, and 1 rests on how browsers and servers work.
+By reason: 7 are in code that never runs or is never used, 6 are already stopped by a check or an escape, 2 get no outside value, and 2 rest on what an attacker can make a browser send.
 
 **Counting by place hides two more.** `portal/services/storage.py:9` in vulnapp-python is a real weakness through `POST /documents/upload`. Code Scan also confirmed it for `POST /search/avatar` and
 `/search/avatar/v2`, which the key lists as safe because the file name is built from the user's id. The place counts as detected, for Code Scan as for the others.
@@ -142,6 +150,8 @@ Only routes that a key lists as safe were checked for this.
 - **capital and BenchmarkPython were not run.**
 - **It is not the same cost.** The other scanners are free and run offline. Code Scan calls a paid model.
 - **The verdicts are readings of the source by AI agents.** Nothing was run. 9 of the 50 claims were decided with low certainty.
+- **Three "real" places are doubtful.** `discussion/certificates.py:22` and `discussion/invitations.py:22` and `:30` send HTML back unescaped, but only from form data that Django protects against
+  other sites. The other scanners got "real" at the same lines.
 - **Not everything was blind.** For vuln-django-play-plus, a search of one reader printed lines of the answer key. The lead read that reader's two "false" places there again.
   The lead had seen part of that key before the judged runs. No rule of the scanner was changed from it.
 - **The full reports are not in the repository.** Every confirmed place and every known row is in the data file.
@@ -150,3 +160,4 @@ Only routes that a key lists as safe were checked for this.
 |---|---|---|
 | Lead | Runs, scoring, check of the false verdicts, this page | Opus 5.6 |
 | Two readers | Verdicts for 50 claims, without the name of the scanner | Opus 5.6 |
+| Reviewer | Recount with a script of its own, first review | Opus 5.6 |

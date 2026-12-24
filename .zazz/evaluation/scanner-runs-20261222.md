@@ -18,14 +18,14 @@ Counted with the existing [rules](comparison-results.md#counting-rules).
 
 | Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
-| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
-| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
-| [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 44 (5) | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
+| [capital](https://github.com/Checkmarx/capital) | 21 | Not run | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | 44 (2) | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
+| [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | Not run | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
 **False positives** are places (file and line) where the source shows that everything the scanner reported there cannot occur. All 2,977 reported
 places in the first seven applications were reviewed: [how](#false-positive-review). For BenchmarkPython they are the safe cases of OWASP's key.

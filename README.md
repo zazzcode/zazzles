@@ -31,12 +31,19 @@ against a fresh scan and behavior tests. You decide what to merge.
 
 ## How the modules fit together
 
-1. Run [Dependency Audit](#dependency-audit) on your repository and save the complete evidence bundle.
-2. Install the [Remediation Framework](#remediation-framework) in your application repository so your coding agent can verify runtime and dependency fixes.
-3. Run [Code Scan](#code-scan) and review the saved findings with the owner to prioritize issues.
-4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat Audit and Code Scan in your own CI or scheduler and keep the reports private.
+A list of problems is only the start. Zazzles takes you from the list to fixes that are tested,
+reviewed and ready for your approval:
 
-Dependency Audit and Code Scan also run independently.
+- **Know which packages put you at risk.** [Dependency Audit](#dependency-audit) shows the known
+  vulnerabilities in the packages you use, how each one got into your project and what you can upgrade to.
+- **Find the weak spots in your own code.** [Code Scan](#code-scan) shows where a request can reach a
+  dangerous operation, what already protects it and what is still open, with the source beside it.
+- **Get them fixed.** The [Remediation Framework](#remediation-framework) guides your own coding agent
+  through both lists: it repairs, tests and has every change reviewed. You decide what to merge.
+- **Catch what is new.** [Run both again](#recurring-security-maintenance) in your CI or on a schedule,
+  because new vulnerabilities are published for packages that you already use.
+
+Start where you need it most: Dependency Audit and Code Scan also run on their own.
 
 <a id="what-makes-zazzles-different"></a>
 
@@ -205,9 +212,9 @@ result, and a question that stays open becomes Review, never a safe result.
 ### Quick start
 
 [Build `scan`](docs/scan/getting-started.md), put it on your PATH and
-[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini;
-with an OpenAI key write `--judge openai` and set `JUDGE_DECISION_MODEL=gpt-6-luna`. If you also
-update dependencies, do that first and scan the updated revision.
+[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini,
+which we recommend; with an OpenAI key write `--judge openai` and set
+`JUDGE_DECISION_MODEL=gpt-6-luna`. If you also update dependencies, do that first and scan the updated revision.
 
 ```bash
 TARGET=/path/to/application
@@ -286,11 +293,22 @@ frameworks. [Technical approach](docs/technical-approach.md)
 
 ### Scanner comparison
 
-On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found 99 of 129
-known vulnerabilities, Semgrep CE 40 and Bearer 33. The runs are of 2026-11-24 to 2026-12-03, and
-later changes to Code Scan are not in these numbers. The applications were also used to develop Code
-Scan, so the numbers do not show how it does on other code. Runs of 2026-12-22 add OpenGrep, CodeQL and
-more applications.
+On five JavaScript and PHP applications that are vulnerable on purpose, one of them our own, Code Scan with Google Gemini
+`gemini-decision-1`, the model we recommend, detected most of the known vulnerabilities with the fewest
+false positives:
+
+| Scanner | Detected, of 206 known | False positives |
+|---|---:|---:|
+| **Zazzles Code Scan** | **165** | **18** |
+| OpenGrep | 52 | 78 |
+| Semgrep CE | 47 | 75 |
+| Bearer | 45 | 74 |
+
+CodeQL is not in this table because it cannot read PHP; the full comparison has its results. Python support
+is still being tuned: on three Python applications Code Scan detected 62 of 277, and the other scanners 59
+to 91. Each scanner ran once, from 2026-12-22 to 2026-12-24. Code Scan was developed on the five
+applications, and most of their answer keys hold only kinds of weakness that it checks. So the numbers do not
+show how it does on other code.
 [Results, misses, false positives and limits](docs/scan/scanner-comparison.md) ·
 [Scan speed](docs/scan/running-scans.md#scan-speed)
 
@@ -314,13 +332,12 @@ changed since the last run, compare two kept Audit folders with
 ## Editions
 
 **Zazzles** is free and open source. This repository includes Dependency Audit,
-the Remediation Framework and Code Scan. You can use all three without a Pro license.
+the Remediation Framework and Code Scan. You can use all three.
+Finding and fixing your vulnerabilities is always open source and free.
 [Decision model providers](docs/scan/decision-models.md#rate-and-spending-configuration) may charge for usage.
 
-**Zazzles Pro** is the separate paid, licensed edition for enterprise teams.
-Planned capabilities include support for additional language ecosystems and
-skills to migrate or replatform unmaintained Java or PHP applications and
-websites to Go, JavaScript, TypeScript, or a combination of those languages.
+**Zazzles Platform** is the planned paid product for enterprises. It is for analyzing, tracking and
+visualizing reports and remediation across the whole organization.
 
 <a id="documentation"></a>
 <a id="contributing"></a>

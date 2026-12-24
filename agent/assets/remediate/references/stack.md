@@ -132,7 +132,9 @@ When two solutions have meaningful tradeoffs, create sibling branches from
 the same parent commit. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
 exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
-other, combine their results or close the unselected PR.
+other, combine their results or close the unselected PR. Stack no other work on an option
+either: nobody knows yet which one stays. Work that needs one of them waits until one is
+merged; list it under "Not fixed, and why" in the overview.
 
 ## Check the layers against the plan
 

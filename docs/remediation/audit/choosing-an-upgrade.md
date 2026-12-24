@@ -184,20 +184,37 @@ require approval. The proof stays.
 
 **What the agent does.** It takes no release that is younger than 24 hours, or than the longer limit that your
 project sets. This is the cooldown period. It applies to every package that an upgrade brings in. If the only fix
-is younger, the agent checks it and puts it into a draft of its own.
+is younger, the agent checks it and puts it into a draft of its own. What you get depends on the releases:
+
+| Situation | What you get |
+|---|---|
+| Only a release younger than the limit fixes the weakness | One draft with the mark 🚨 |
+| An older release fixes it, and the younger one also closes another CVE | Two drafts: "✅ OPTION A" with the older release, the default, and "🚨 OPTION B" with the younger one |
+| An older release fixes it, and the younger one closes no other CVE | The usual draft with the older release. One line names the younger one |
+| You ask for the younger release for another reason | One draft with the mark 🚨 and your reason |
+
+The other CVE is often new and published together with the younger release. It can also be an older one that no
+release fixed before. In both cases Option A leaves it open and says so.
 
 **Why.** A harmful release is often found within hours. A fix for a weakness that attackers already use can still
-be worth the risk, but that is your decision.
+be worth the risk, but whoever merges decides that.
 
 **Example.** A fix came out three hours ago, and no older release has it. The other upgrades go on without it.
 Its own draft tells you when the 24 hours end.
 
-**In the pull request.** That draft starts with a warning. It names the risk of waiting, what was checked and the
-conditions for a merge. If the release looks suspicious, there is no draft, only the warning. The other drafts list
-the finding as not fixed, with a link.
+**In the pull request.** The title of that draft begins with "🚨 UNDER 24 HOURS OLD" and names the CVE. A red box at
+the top links the advisory. It says when the period ends and why the fix should not wait, for example because
+attackers already use the weakness. The conditions for a merge are the same for a person and for an agent: wait until
+the period ends and test again, or accept the risk and write down why. The box warns; it does not block a merge.
+
+The title of Option B names the CVE that only the younger release closes. Both options say "merge only one": merge
+one and close the other. No other work builds on either of them, so work that needs this package waits for your choice.
+
+If the release looks suspicious, there is no draft, only the warning. The other drafts list the finding as not
+fixed, with a link.
 
 **Can you change it?** Yes. Set a longer limit in your preferences or your package manager. You can merge the draft earlier if you
-accept the risk.
+accept the risk, or ask the agent for a younger release.
 
 [How Audit applies the limit](../../audit/reference/rules/candidates.md#release-age) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/cooldown.md)

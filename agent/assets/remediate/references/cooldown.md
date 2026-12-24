@@ -35,7 +35,8 @@ For that one, look for an older release of the fix and read the advisory of the 
 and test the new package, and make the exception for it. The draft names both. Another new package can hold
 the fix longer, so run Audit again when the time has come.
 
-1. If an older release fixes the weakness too, use that one.
+1. If an older release fixes the weakness too, that one is the default.
+   [The table](#when-an-older-release-fixes-it-too) says when the younger one gets a draft too.
 2. Otherwise check the young release before you use it:
    - The publisher's advisory names this version as the fixed one.
    - Compare it with the version before: what changed, new install scripts, new
@@ -43,7 +44,8 @@ the fix longer, so run Audit again when the time has come.
    - Install and test it in a throwaway container without passwords or keys.
 3. If one of these looks wrong, do not open a draft with this version. List the finding
    as not fixed, with a warning and what you saw.
-4. Otherwise open a separate draft with only this change. Put nothing on top of it. The
+4. Otherwise open a separate draft with only this change: one package, and what must move
+   with it. Put nothing on top of it. The
    exception covers this one version, never the whole limit, and the draft names it. npm
    can only name the package, so give the exact version in the command. If npm has no such
    option, use as `--before` the time when this version was published. That lets in other
@@ -51,13 +53,71 @@ the fix longer, so run Audit again when the time has come.
 5. In the [overview](behavior.md#start-with-the-overview) of the other work, list the
    finding under "Not fixed, and why" with a link to that draft.
 
-Start the text of that draft with this warning:
+### Mark the draft with the young release
 
-> This fix is younger than the cooldown period of 24 hours.
+Begin the title with `🚨 UNDER 24 HOURS OLD:`, then the CVE, the package and the version, such as
+`🚨 UNDER 24 HOURS OLD: CVE-2026-12345, example-lib 2.2.0`. Without a CVE use the GHSA number. If the
+release closes several weaknesses, name the most severe one and "+2 more". Start the text
+with this box, above everything else. GitHub shows it in red:
 
-If the project's limit is longer, write that one in place of 24 hours.
+```markdown
+> [!CAUTION]
+> # 🚨 UNDER 24 HOURS OLD: NAME VERSION 🚨
+> Published: TIME UTC. **The cooldown period ends: TIME UTC.**
+> Advisory: CVE, SEVERITY, URL
+> Why not wait: REASON
+> Merging before that means accepting the risk of a release that nobody has watched for long.
+> No older release fixes this weakness.
+```
 
-Then write: the package, the version, when it was published and when the period ends;
-the advisory, and why waiting is a risk; what you checked; what is not known. End with
-the conditions for a merge: wait until the period ends and run Audit and the tests again,
-or a person accepts the risk now.
+Write one advisory line for each weakness that the release closes, with the full URL of the
+publisher's advisory, or of the CVE record if there is none. Open each URL before you use it.
+
+REASON is one sentence. Write "attackers already use this weakness (zero-day)" only when the
+advisory or the known-exploited list in Audit's report says so, and name that source.
+Otherwise say what the fix closes, or who asked for this version and why.
+
+If the project's limit is longer, write that one in place of 24 hours, also in the title. If the young release
+is a new package that the fix needs, name both in the box. Give times, not "5 hours old":
+the text stays while the hours pass.
+
+Then write: the advisory, and why waiting is a risk; what you checked; what is not known.
+End with the conditions for a merge. They are the same for a person and for an agent.
+Whoever merges does one of these:
+
+- waits until the period ends, and has Audit and the tests run again on this draft first
+- accepts the risk now, and writes the reason in the pull request before the merge
+
+You do not merge it, and you do not accept the risk for the team. If you still work on the
+draft when the period has ended, run Audit and the tests again. When both pass, replace the
+box with that result and take the mark out of the title.
+
+### When an older release fixes it too
+
+| The younger release | What you open |
+|---|---|
+| Also closes a weakness that the older one leaves open, and an advisory says so | Two drafts from the same parent, Option A and Option B. Each has only this package and what must move with it |
+| Closes no other weakness | The usual draft with the older release, with one line that names the younger one and its publish time |
+| Was asked for by the team, for any reason | One draft with the younger release, checked and kept apart as in steps 2 to 4. The last line of its red box names the older release |
+
+For Option A and Option B, follow the rules for [mutually exclusive options](stack.md#compare-mutually-exclusive-options):
+stack nothing on either draft, because nobody knows yet which one stays.
+
+The title of Option B names the weakness that only the younger release closes.
+
+| Draft | Title begins with | Text begins with |
+|---|---|---|
+| Older release, the default | `✅ OPTION A, default (merge only one):` | The box below |
+| Younger release | `🚨 OPTION B, UNDER 24 HOURS OLD (merge only one):` | The red box above, with the last line replaced by: `Merge only one: this or Option A, LINK, which is older than 24 hours. Close the other.` |
+
+```markdown
+> [!TIP]
+> # ✅ OPTION A, the default choice: NAME VERSION is older than 24 hours
+> Fixes: CVE, URL
+> Leaves open: CVE, URL. Option B closes it.
+> Merge only one: this or Option B, LINK, which is younger than 24 hours. Close the other.
+```
+
+Check the younger release as in step 2. If something looks wrong, there is no Option B: open
+only the older one, and write in its text what you saw. Whoever merges one closes the other; you close
+neither. In the overview, list both links under the findings, with "merge only one".

@@ -25,10 +25,15 @@ func TestInstallCooldown(t *testing.T) {
 			"`--before time`", "`minimumreleaseage: 1440`", "`yarn_npm_preapproved_packages=name@version`", "`--min-release-age-exclude=name`", "`policy.cooldown.ignore`", "`--uploaded-prior-to time`",
 			"none may be younger than the limit", "for python and composer, audit applies none", "these settings replace it",
 			"none of them may be younger than the limit", "write that one in place of 24 hours")
-		assertOrder(t, "young fix", flat(card), "if an older release fixes the weakness too, use that one", "names this version as the fixed one",
+		assertOrder(t, "young fix", flat(card), "if an older release fixes the weakness too, that one is the default", "names this version as the fixed one",
 			"new install scripts", "throwaway container without passwords or keys", "do not open a draft with this version",
 			"separate draft with only this change", "put nothing on top of it", "never the whole limit", "\"not fixed, and why\"",
-			"this fix is younger than the cooldown period of 24 hours", "when the period ends", "a person accepts the risk now")
+			"begin the title with `🚨 under 24 hours old:`", "then the cve, the package and the version", "above everything else", "> [!caution]", "the cooldown period ends: time utc", "advisory: cve, severity, url", "why not wait: reason", "only when the advisory or the known-exploited list",
+			"the same for a person and for an agent", "waits until the period ends", "accepts the risk now, and writes the reason",
+			"you do not merge it",
+			"closes a weakness that the older one leaves open", "two drafts from the same parent", "closes no other weakness", "was asked for by the team", "stack nothing on either draft", "`✅ option a, default (merge only one):`",
+			"`🚨 option b, under 24 hours old (merge only one):`", "close the other", "there is no option b", "you close neither")
+		assertPhrases(t, "stack.md", read("stack.md"), "stack no other work on an option either")
 		assertPhrases(t, "SKILL.md", read("../SKILL.md"), "(references/cooldown.md)")
 	})
 }

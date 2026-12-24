@@ -19,8 +19,8 @@ func TestInstallClosingCheck(t *testing.T) {
 			skill := readFixture(t, target, dir+"/SKILL.md")
 			order := section(t, skill, "The order of a run")
 			assertOrder(t, "the order of a run", flat(order),
-				"1. start the work record with the list [before your final message](#before-your-final-message)",
-				"then do step 0",
+				"1. step 0.",
+				"start that record with the list [before your final message](#before-your-final-message)",
 				"9. check the list [before your final message](#before-your-final-message)")
 			list := section(t, skill, "Before your final message")
 			assertPhrases(t, "Before your final message", list,

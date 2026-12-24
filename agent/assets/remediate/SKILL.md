@@ -54,8 +54,8 @@ The lead sees only the file list and that lockfiles did not change.
 
 ## The order of a run
 
-1. Start the work record with the list [before your final message](#before-your-final-message).
-   Then do step 0. Nothing below starts before the work record shows its result.
+1. Step 0. Nothing below starts before the work record shows its result. Start that record with
+   the list [before your final message](#before-your-final-message).
 2. Read the project's rules and choose the objective, as below.
 3. [Run Audit](references/dependencies.md#run-audit) on the commit of step 0 with the
    command there, and keep its output folder.

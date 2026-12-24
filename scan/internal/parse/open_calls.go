@@ -391,9 +391,9 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 
 func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibleValue, depth int) bool {
 	if b.calls >= 4 {
-		// A search limit provides no evidence for an input.
-		b.remaining = 0
-		return false
+		// Treat a deeper call like an opaque transfer. The limit itself
+		// supplies no input, and the caller still has statements to read.
+		return recv.external || slices.ContainsFunc(values, func(v possibleValue) bool { return v.external })
 	}
 	if recv.instance != nil {
 		b.code = append(b.code, fn)

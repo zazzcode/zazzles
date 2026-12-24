@@ -18,6 +18,9 @@ type OpenSource struct {
 	Input     func(*sitter.Node) bool
 	Operation func(call, target *sitter.Node) (string, int)
 	Indirect  func(call, target *sitter.Node) bool
+	// StableFunction checks language-specific dispatch before a local
+	// return can rule out a possible input or supply binding evidence.
+	StableFunction func(call, definition *sitter.Node) bool
 }
 
 type callSiteKey struct {
@@ -164,6 +167,7 @@ func (f *openFile) index() {
 type possibleValue struct {
 	external, indirect bool
 	target, instance   *sitter.Node
+	projection         []analysis.Evidence
 }
 
 type openBlock struct {
@@ -284,6 +288,13 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		if i > 0 && (n.Kind() == "subscript_expression" || n.Kind() == "subscript") {
 			continue
 		}
+		if part.external {
+			if v.external {
+				v.projection = nil
+			} else {
+				v.projection = part.projection
+			}
+		}
 		v.external = v.external || part.external
 		v.indirect = v.indirect || part.indirect
 	}
@@ -296,7 +307,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 	}
 	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
 		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (b.returnsOnly || v.indirect || len(b.code) > 1) && b.calls == 0 {
-			b.record(n, kind, true)
+			b.record(n, kind, true, v.projection)
 		}
 	}
 	return v
@@ -369,7 +380,7 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 		// account for, or a callable reached through a different binding.
 		if slot >= 0 && slot < len(values) && values[slot].external {
 			indirect := values[slot].indirect || !SameNode(target, fn) || receiver.indirect || b.Indirect != nil && b.Indirect(n, target)
-			b.record(n, kind, indirect)
+			b.record(n, kind, indirect, values[slot].projection)
 		}
 		// The effect of an operation is separate from its result. In
 		// particular a database read does not return its query text.
@@ -429,7 +440,7 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	return result
 }
 
-func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
+func (b *openBlock) record(n *sitter.Node, kind string, indirect bool, projection []analysis.Evidence) {
 	if b.returnsOnly && n.Kind() != "return_statement" {
 		return
 	}
@@ -450,7 +461,7 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
 		for _, i := range b.seen[key] {
 			u := &b.report.Uses[i]
 			if u.Completeness != nil && len(u.Completeness.Blockers) > 0 && !u.OpenCall() {
-				code := b.excerpts()
+				code := append(b.excerpts(), projection...)
 				if u.CanAskOperation(code) {
 					u.OperationSource = code
 				}
@@ -476,7 +487,7 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
 		Gaps: []analysis.Gap{gap}, Dependencies: []analysis.Dependency{},
 		Completeness: &analysis.Completeness{ClaimKind: analysis.OpenCall, Blockers: []analysis.Gap{gap}},
 		Assessment:   analysis.Assessment{Status: "not_run"}}
-	code := b.excerpts()
+	code := append(b.excerpts(), projection...)
 	u.Completeness.Evidence = map[string][]analysis.Evidence{analysis.OpenCall: code}
 	b.seen[key] = []int{len(b.report.Uses)}
 	b.report.Uses = append(b.report.Uses, u)

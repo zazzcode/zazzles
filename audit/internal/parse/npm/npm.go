@@ -157,7 +157,7 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]packa
 		}
 		ids = append(ids, "npm-advisory:"+strconv.Itoa(a.Source))
 		ad := model.Advisory{IDs: ids, Source: "npm", Title: model.CleanText(a.Title), URL: model.AdvisoryURL(a.URL),
-			Severity: a.Severity, Affected: a.Range, CWE: a.CWE}
+			Severity: a.Severity, Affected: a.Range, CWE: a.CWE, ToolRanges: []model.ToolRange{{Expression: a.Range}}}
 		if a.CVSS != nil && (a.CVSS.Score > 0 || a.CVSS.Vector != "") {
 			ad.CVSS = &model.CVSS{Score: a.CVSS.Score, Vector: a.CVSS.Vector}
 		}
@@ -206,6 +206,10 @@ func records(v *vulnerability, advisories []packageAdvisory, lock lockfile, path
 		byVersion[version] = append(byVersion[version], node)
 	}
 	var out []model.Library
+	reported := make([]model.Advisory, 0, len(advisories))
+	for _, ad := range advisories {
+		reported = append(reported, ad.Advisory)
+	}
 	direct := false
 	for version, nodes := range byVersion {
 		l := model.Library{Name: model.CleanText(v.Name), Version: version, EvidenceName: v.Name}
@@ -221,6 +225,7 @@ func records(v *vulnerability, advisories []packageAdvisory, lock lockfile, path
 			limits["npm reported an install location outside its advisory ranges"] = true
 			continue
 		}
+		model.JoinToolRanges(l.Advisories, reported)
 		if indeterminate {
 			limits["npm advisory version matching or installed version is incomplete"] = true
 		}

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -69,7 +70,8 @@ func (b *projectBuilder) routeCut() bool {
 // applyRemovals applies ladder rule 1 after the ladder has classified every row without it.
 // A not-found dependency keeps that class as its fallback and becomes remove-unused with no
 // own action. An affected copy every path of which starts at a removed declaration is cleared
-// by a removal; a copy its own upgrade cleared that a kept declaration still reaches is left.
+// by a removal, unless a kept upgrade selects it again; a copy its own upgrade cleared that a
+// kept declaration still reaches is left.
 func (b *projectBuilder) applyRemovals() {
 	removed := map[string]*row{}
 	for _, id := range slices.Sorted(maps.Keys(b.deps)) {
@@ -87,8 +89,9 @@ func (b *projectBuilder) applyRemovals() {
 		return
 	}
 	cut := b.routeCut()
+	again := b.comesBack()
 	for _, c := range b.ordered {
-		clearable := !cut && len(c.subjects) > 0 && !slices.ContainsFunc(c.subjects, func(id string) bool { return removed[id] == nil })
+		clearable := !cut && !again[c.c.Location] && len(c.subjects) > 0 && !slices.ContainsFunc(c.subjects, func(id string) bool { return removed[id] == nil })
 		switch {
 		case clearable:
 			c.removal = true
@@ -108,6 +111,34 @@ func (b *projectBuilder) applyRemovals() {
 	}
 }
 
+// comesBack holds the copies that the upgrade of a dependency that is not removed selects again.
+// Where only removed dependencies' upgrades would, nothing selects the copy: those upgrades are
+// not applied.
+func (b *projectBuilder) comesBack() map[string]bool {
+	back := map[string]bool{}
+	if b.cand == nil || b.cand.Plan == nil {
+		return back
+	}
+	for _, entry := range b.cand.Plan.Reconciled {
+		if entry.Reason == facts.ReasonSelectedAgain {
+			back[entry.Location] = b.applied(entry.Recommendations)
+		}
+	}
+	return back
+}
+
+// applied reports whether one of the recommendations belongs to a dependency that is not removed.
+func (b *projectBuilder) applied(recommendations []string) bool {
+	return slices.ContainsFunc(recommendations, func(id string) bool {
+		r := b.recs[id]
+		if r == nil {
+			return true
+		}
+		s := b.subjectAt(r.Controller.To, []string{id})
+		return s == nil || !b.notFound(s)
+	})
+}
+
 // usageRecord is a dependency record's usage: the status with confidence hint, and the
 // surfaces (where capped at three for the first surface in the Used order and one for each
 // further surface), guards and mentions; not-assessed when the project was not scanned.
@@ -116,7 +147,8 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 	if !ok {
 		return &Usage{Status: usageNotAssessed}
 	}
-	u := &Usage{Status: r.Status, Confidence: usage.Confidence, Guards: slices.Clone(r.Guards), Mentions: slices.Clone(r.Mentions)}
+	u := &Usage{Status: r.Status, Confidence: usage.Confidence, Guards: slices.Clone(r.Guards), Mentions: slices.Clone(r.Mentions),
+		installScriptUnknown: r.InstallScriptUnknown}
 	if r.Status == usage.StatusNotFound && !b.notFound(s) {
 		guard := usage.GuardCategoryUnscanned
 		if !b.usageResult().Complete {
@@ -152,13 +184,16 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 }
 
 // usageNotes are the note codes usage gives a record: usage_inconclusive, and
-// referenced_by_tooling_only for a reference found only in ci or scripts.
+// referenced_by_tooling_only for a reference found only in ci or scripts, and
+// install_script_unknown for a removal that could drop an unrecorded install script.
 func usageNotes(u *Usage) []string {
 	switch {
 	case u == nil:
 		return nil
 	case u.Status == usage.StatusInconclusive:
 		return []string{NoteUsageInconclusive}
+	case u.Status == usage.StatusNotFound && u.installScriptUnknown:
+		return []string{NoteInstallScriptUnknown}
 	case u.Status == usage.StatusReferenced:
 		for name := range u.Surfaces {
 			if name != usage.SurfaceCI && name != usage.SurfaceScripts {
@@ -192,7 +227,7 @@ func (b *projectBuilder) fallbackAction(r *row) *Action {
 		cc := b.commandContext()
 		action.Target, action.Change, action.ManifestEdit = f.own.target, f.own.change, true
 		action.Commands, action.CommandReason = b.installCommands(cc, s, f.own)
-		action.Edits = f.own.allEdits()
+		action.Edits, action.EditsMore = capList(f.own.allEdits(), capEdits)
 		if len(f.own.recommendations) > 0 {
 			action.Recommendation = f.own.recommendations[0]
 		}

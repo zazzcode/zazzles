@@ -30,6 +30,31 @@
         "$ref": "#/$defs/CandidatePackage"
       }
     },
+    "publisher_status": {
+      "description": "What Packagist said about each locked public Composer package, by package name.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "abandoned": {
+            "description": "Whether Packagist marks the package as abandoned. False with a reason means unknown.",
+            "type": "boolean"
+          },
+          "replacement": {
+            "description": "The package the publisher names instead.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the status is unknown.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "abandoned"
+        ],
+        "additionalProperties": false
+      }
+    },
     "projection_stops": {
       "description": "Each package a projection could not look up because the run-wide projection allowance was spent (projection_lookups) or its wall time had passed (projection_time), by npm package name or ecosystem/registry/name key; replay stops at the same package.",
       "type": "object",
@@ -40,6 +65,13 @@
           "projection_time"
         ]
       }
+    },
+    "target_requirements": {
+      "description": "What PyPI states that each recommended Python release requires, by name@version. It is read after the recommendations are made and none uses it. Absent when no such release was considered, as in bundles of older builds.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/TargetRequirements"
+      }
     }
   },
   "required": [
@@ -47,6 +79,39 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "TargetRequirements": {
+      "description": "TargetRequirements is what PyPI states that one recommended release requires, or the reason it is unknown.",
+      "type": "object",
+      "properties": {
+        "fetched": {
+          "description": "When the answer was fetched.",
+          "type": "string"
+        },
+        "requirements": {
+          "description": "The requirements as PyPI states them, sorted.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "description": "Why the requirements are unknown.",
+          "type": "string",
+          "enum": [
+            "target_limit",
+            "target_time",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "CandidateAdvisory": {
       "description": "CandidateAdvisory is one published advisory for a package, reduced to the affected entries of that package.",
       "type": "object",
@@ -188,6 +253,10 @@
           "description": "The advisory reason of this candidate package.",
           "type": "string"
         },
+        "wheels_read": {
+          "description": "`wheels_read` marks a PyPI record read by a build that captures the wheel tags of its releases.",
+          "type": "boolean"
+        },
         "publish_times_read": {
           "description": "`publish_times_read` marks a record read by a build that captures release publish times.",
           "type": "boolean"
@@ -217,6 +286,13 @@
         "artifact": {
           "description": "The artifact of this candidate release.",
           "type": "string"
+        },
+        "wheels": {
+          "description": "Python and ABI tags of a PyPI release's wheels, such as `cp311-cp311` or `cp39-abi3`. Only `py3-none` when one wheel serves every Python 3. Absent when the release has no wheel.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "ineligible": {
           "description": "The ineligible of this candidate release.",

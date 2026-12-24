@@ -68,6 +68,25 @@ dependency audit does not assess source-code reachability. The usage scan is a h
 whether project files reference a declared dependency, at three levels (`referenced`,
 `not-found`, `inconclusive`); it does not show that vulnerable code is or is not reached.
 
+**A clean result names what Audit could not check.** After "No known advisories found." the reports
+add the most important of these reasons for the clean projects, and how many more there are:
+
+1. With `--scope dev`: Audit does not know the scope of some packages, such as all packages of a
+   `uv.lock`. It counts them as production packages, so their advisories are not in the result.
+2. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
+3. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
+4. `yarn.lock` holds packages from a source that Audit does not read.
+5. `package.json` declares packages that Audit does not find in `yarn.lock`.
+6. Requirements files were skipped because a lockfile is present.
+7. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If
+   otherwise only development packages need the same package, Audit counts it as a development
+   package, so its advisories are not in the result.
+
+Example, for a `requirements.txt` that lists only `flask`: "No known advisories found. Not checked:
+the packages that the listed ones bring in, if the requirements files do not list them." Audit does
+not know whether the file is complete, so a complete file gets the same sentence. Limits that are not
+about coverage, such as an untested tool version, stay in the list of limits only.
+
 **What we recommend.** Read coverage and limits before treating an empty report as evidence about the project.
 
 **Why.** The advisory result covers the dependencies and tool data available to that run.
@@ -135,6 +154,10 @@ folders, and `--parent` adds a third. It decides no outcome of its own and appli
 - **Never remediated without evidence.** A one-sided project, an unknown unit or a key no row
   decided is `unverified`, never `remediated`. A clear on a pair that is not bound carries
   `binding_not_bound`. Aliases such as CVE IDs are used to find entries, never to join them.
+- **Versions follow the ecosystem.** PHP packages are compared by Composer's rules. For the range
+  `>=1.0.0,<1.2.0|>=2.0.0,<2.3.0`, an upgrade from 1.1.0 to 1.2.0 is cleared and one to 2.1.0 is not.
+  An upgrade to a PHP version with a suffix, such as `-beta1` or `-p3`, stays undecided, because Audit
+  compares only plain releases. The row then says `predicate_unsupported`.
 - **Strength.** `strength` is the weakest clear of an entry, from strongest to weakest:
   `frozen_source` (a frozen feed, or a removal on a frozen pair), `two_sided_predicate`,
   `removal` (on a live feed) and `live_feed_range` (the baseline's range alone). One entry's
@@ -147,12 +170,20 @@ folders, and `--parent` adds a third. It decides no outcome of its own and appli
 - **No sums across comparisons.** A chain's `parent_step`, `immediate` and `full_stack` are
   three separate comparator runs. No field adds counts across them, across siblings or across
   units of different kinds.
+- **A new runtime first, then new packages.** For Python and PHP, one comparison from the old
+  runtime to the final state cannot tell what made an advisory disappear, so it stays undecided. Capture
+  the state in the middle too. Give all three runs a `--comparison-context` with the same `lineage`
+  and `baseline_revision`. Example: `acme/lib` 1.1.0 on PHP 8.1, the same lock on PHP 8.4, then
+  1.2.0 on PHP 8.4. With the middle folder as `--parent`, the whole stack reads `cleared`, and its basis
+  names `runtime_steps`. If a package, an advisory, a scope or the audit tool also changed in the first
+  step, the row stays undecided and says which.
 
 [Comparison evidence fields](../records.md#comparison-evidence)
 
 **What we recommend.** Read the clearance claim and the tracking strength before reporting a CVE as remediated, and
 replay both states on one frozen feed when the strength is `live_feed_range`. Compare two
-candidates from one parent as two invocations.
+candidates from one parent as two invocations. Run Audit right after a runtime upgrade, before any
+package changes.
 
 **Why.** Grouping rows the comparator already decided keeps one source of truth for each outcome, and a
 weakest-clear strength shows how far each result can be trusted. A step-by-step sum would credit

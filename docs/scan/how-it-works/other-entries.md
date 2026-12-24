@@ -1,7 +1,6 @@
 # Other entries: GraphQL, gRPC, jobs, tools and functions that nobody calls
 
-[How Code Scan works](../how-it-works.md) · [Entries: routes and frameworks](entries.md) · Next: [Middleware and shared
-code](middleware-and-shared-code.md)
+[How Code Scan works](../how-it-works.md) · [Entries: routes and frameworks](entries.md) · Next: [Shared code](shared-code.md)
 
 Not all data comes in through a web route. This page shows how the scanner finds a dangerous call in a resolver, a message handler, a job or
 a tool for an AI model, and what it misses there. Every example under "How it works" is scanned by a test of the project.
@@ -154,20 +153,29 @@ What a model sends to a tool can come from a web page or a document that the mod
 ## Limits and nuances
 
 - **Never Protected.** What runs before the function, and who calls it, was not read (`function_origin_unread`).
-- <a id="review-in-javascript-functions"></a>**Known limit of this build, in JavaScript and TypeScript only:** these records under a `function`
-  entry stay in Review, also when the model answers that the call is unsafe and that data from outside reaches it: a command, a file path, a
-  request to another server (SSRF), executed code, unsafe deserialization, a raw query of Sequelize and a query of Mongoose. They lack evidence
-  that the rules need for a finding, such as the control flow (`control_flow`). SQL that is recognized by its text alone, such as a query of
-  `mysql2` or `pg`, is not affected, and Python and PHP are not affected. Routes are not affected. GraphQL and gRPC entries with a schema are not
-  affected either, unless the server has options that are not read: with `plugins` of Apollo Server these records of a resolver stay in Review
-  too, and with `interceptors` of a gRPC server the call has its record under the `function` entry of the method.
 - **No kind for messages, jobs and command lines.** They are `function` entries, without the name of the queue or the job.
 - **GraphQL and gRPC with another library** are `function` entries too, so each parameter counts as data from outside.
 - **Options of the server.** Plugins of Apollo Server leave the gap `graphql_config_unresolved` on its entries, and interceptors of a gRPC
   server the gap `grpc_interceptor_unresolved` ([GraphQL](../analysis/node-inputs.md#bounded-apollo-graphql-analysis),
-  [gRPC](../analysis/node-inputs.md#bounded-nodejs-unary-grpc-analysis)).
+  [gRPC](../analysis/node-inputs.md#bounded-nodejs-unary-grpc-analysis)). With plugins, a command, a file path, a request to another server or
+  executed code in a resolver stays in Review, also after an unsafe answer.
 
 ### JavaScript and TypeScript
+
+**Found, but an unsafe answer does not make it a Confirmed vulnerability** under a `function` entry:
+
+- a raw query of Sequelize, a query of Mongoose, a template built from a value and a write that can change a prototype;
+- a dangerous call in a function with a statement whose order the scanner does not follow, such as `switch` and most loops, or whose whole
+  body is an expression other than a call: `async (job) => await exec(job.cmd)`;
+- a dangerous call in a callback or in a function inside another one: `hosts.forEach((host) => exec('ping ' + host))`. What the code around it
+  checks was not read;
+- a value that the constructor of a class sets, that is changed under a condition (`if (!ok(job.cmd)) job.cmd = 'ls'`), that is written by
+  a key (`job[key] = clean(job[key])`), or whose method gets a callback (`job.list.forEach(check)`);
+- a value that reaches the call as the result of a method whose code was not read: `exec('ls ' + job.list.join(' '))`. The scanner has no list
+  of harmless methods; only `trim`, `slice`, `substring`, `substr`, `replace` and
+  `Number(...)` are followed, and in a file path or in deserialized data the operations of Node.js for that, such as `path.join` and `Buffer.from`;
+- a value that reaches the call as the result of a function that comes with it (`const { load } = job; exec(load('x'))`), of `new`, also
+  `fetch(new URL(job.url))`, of `yield`, of `String(...)` or of a copy through JSON.
 
 **Not found:**
 

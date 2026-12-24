@@ -78,8 +78,8 @@ missed is not, no question may make the model guess, and no framework name in Go
   the three findings of pass 6 were about it. A review that covers only the fixes is worth its time for this reason.
 - **Run every suite before the push.** The suite of the second reader was not run before the first push of PR 512. Two of its pinned
   tests failed in CI.
-- **Which model reviews.** The [PR process](../../standards/pr-process.md#review-passes-run-in-series) asks for Fable in every independent
-  pass (owner, 2026-12-17). Both passes of PR 509 and passes 1 to 3 of PR 512 ran on Opus 5.6, the model that wrote the code, because
+- **Which model reviews.** The [PR process](../../standards/pr-process.md#review-passes-run-in-series) asked for Fable in every independent
+  pass at that time (owner, 2026-12-17). Both passes of PR 509 and passes 1 to 3 of PR 512 ran on Opus 5.6, the model that wrote the code, because
   another rule of the owner allows Fable only on request. Passes 4 and 5 ran on Fable. Pass 3 on Opus asked for a change of
   approach, and it proposed the rule that was kept. Pass 4 on Fable named the remaining guess. This is one case and no comparison of the models.
 - **Scope.** The lead named two causes of the long step 1 to the owner: text patterns in shared code that had to be rebuilt, and

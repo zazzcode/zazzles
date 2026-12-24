@@ -1,6 +1,6 @@
 # Following values
 
-[How Code Scan works](../how-it-works.md) · [Middleware and shared code](middleware-and-shared-code.md) · Next: [Decision
+[How Code Scan works](../how-it-works.md) · [Middleware by language](middleware-by-language.md) · Next: [Decision
 model](decision-model.md)
 
 The scan [starts at the dangerous call](../how-it-works.md#start-at-the-dangerous-call) and goes back only to collect the code that the model
@@ -75,7 +75,6 @@ page keeps its result whoever calls it ([saved fields](../findings-schema.md#a-f
 ## Limits and nuances
 
 - **How far:** the numbers for each language are in [bounds and gaps](bounds-and-gaps.md#limits-by-language).
-- **The table of answers above has an exception in JavaScript and TypeScript** ([known limit](other-entries.md#review-in-javascript-functions)).
 - **Words for a call are a list for now.** Asking the model what an unread call does is planned
   ([issue 329](https://github.com/zazzcode/zazzles/issues/329)).
 

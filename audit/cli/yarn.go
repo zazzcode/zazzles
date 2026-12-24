@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,7 +29,7 @@ const (
 	yarnPass            = run.OSVScanner + "-all.json"
 	// yarnConfigLimit names an osv-scanner.toml beside yarn.lock; the cross-check failure
 	// reason says it may be the cause when it is present.
-	yarnConfigLimit    = "osv-scanner.toml beside yarn.lock can suppress advisories"
+	yarnConfigLimit    = "osv-scanner.toml beside yarn.lock" + model.LimitSuppressed
 	yarnConfigExcludes = "; osv-scanner.toml may exclude them"
 	// yarnProtocolLimit: Berry's lookup name@npm:range is not tried when defaultProtocol changes (D-8).
 	yarnProtocolLimit = ".yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved"
@@ -317,7 +318,7 @@ func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 		return nil, limits, errors.New("yarn declarations do not match the project's workspaces")
 	}
 	if drift := yarnDrift(lock, declarations); len(drift) > 0 {
-		limits = append(limits, fmt.Sprintf("%d package.json declarations are not in yarn.lock", len(drift)))
+		limits = append(limits, strconv.Itoa(len(drift))+model.LimitNotLocked)
 	}
 	if declarations.DefaultProtocolChanged && lock.Format == yarnlock.Berry && !b.hasProjectLimit(p, yarnProtocolUnknownLimit) {
 		limits = append(limits, yarnProtocolLimit)

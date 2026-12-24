@@ -46,7 +46,9 @@ Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
 Node.js, Python and PHP runtime lifecycle evidence from repository declarations
 and supplied observations. Check project coverage and unresolved evidence before
-acting on the totals. [Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
+acting on the totals. Audit does not check GitHub Actions or scan container images
+([known limitations](docs/audit/README.md#known-limitations)).
+[Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
 
 ### Run Dependency Audit
 
@@ -124,8 +126,8 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-[Browse the nine examples](docs/samples/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
-[Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital), [DVWA](https://github.com/digininja/DVWA),
+[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+[Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
 [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
 and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.
@@ -137,9 +139,10 @@ and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and s
 
 Run the installer from a trusted Zazzles checkout against an authorized
 application checkout. It installs the `remediate` skill and target-local Go tools
-on macOS or Linux. Open the installed `.zazzles/SETUP.md` guide, select the `remediate`
-skill in your coding agent, and give it the full Audit baseline path.
-[Installer and supported platforms](docs/agent/installing.md)
+on macOS or Linux. Commit the installed files, then let your coding agent open the
+installed `.zazzles/SETUP.md` and follow it. It begins with the project's text, runs the
+Audit and remediates from its result.
+[Install step by step](docs/agent/installing.md#start-here)
 
 ```bash
 installer=/path/to/trusted/zazzles/agent/install/install.sh
@@ -164,6 +167,7 @@ qualification.
 
 An authorized agent can prepare, test and publish draft PRs. Independent review,
 the workflow's signed checks and the owner's approval apply to the exact changes.
+[What the agent does, and why](docs/remediation/README.md) ·
 [Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 

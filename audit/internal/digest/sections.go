@@ -8,13 +8,17 @@ import "strings"
 // keep each record's own ID.
 type Sections struct {
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
-	Projects                                           []ProjectSection
+	// Publisher is the section on the publishers' own advisories, empty without the check.
+	Publisher string
+	// PublisherCollapsed is set when that section keeps its counts only.
+	PublisherCollapsed bool
+	Projects           []ProjectSection
 	// Items are the run conditions as structured values.
 	Items []Condition
 	// Left are the Left open lines shown, in order.
 	Left []SectionLine
-	// LeftTotal counts every Left open line, shown or not.
-	LeftTotal int
+	// Outcomes are the paragraphs that open Left open.
+	Outcomes []Outcome
 	// NotShown are digest.md's Not shown lines: the overflow rules it applied.
 	NotShown []string
 	// DigestHidden counts the rows and Left open lines digest.md's own overflow rules hid.
@@ -144,10 +148,14 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	for _, l := range shown {
 		out.Left = append(out.Left, SectionLine{ID: l.id, Dir: l.dir, Cells: leftCells(l)})
 	}
-	out.LeftTotal = len(all)
 	b.Reset()
-	writeLeftTable(&b, shown, len(all))
+	out.Outcomes = outcomes(h, s.views)
+	writeLeftTable(&b, shown, len(all), out.Outcomes)
 	out.LeftOpen = b.String()
+	b.Reset()
+	out.PublisherCollapsed = h.Publisher.Asked && (c.publisher || cut.Level >= CollapseDevelopment)
+	h.Publisher.write(&b, out.PublisherCollapsed)
+	out.Publisher = b.String()
 	out.NotShown = s.applied
 	out.OverCap = len(s.data) > DigestLimit
 	return out

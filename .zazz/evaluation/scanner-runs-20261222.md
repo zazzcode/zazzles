@@ -5,7 +5,10 @@
 [Contract](../specifications/scan/scanner-comparison-six-samples.md)
 
 Semgrep CE, OpenGrep, Bearer and CodeQL on seven sample applications. Semgrep CE, OpenGrep and Bearer are tuned. CodeQL is
-shown out of the box and tuned. Code Scan's numbers will be added later.
+shown out of the box and tuned. Code Scan's results are on [their own page](code-scan-runs-20261223.md).
+
+**This page records the runs with all rules on.** Since 2026-12-23 the published table uses [balanced rules](#balanced-rules), which report far fewer
+false positives.
 
 ## Known vulnerabilities found
 
@@ -15,14 +18,14 @@ Counted with the existing [rules](comparison-results.md#counting-rules).
 
 | Application | Known | Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
-| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
-| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
-| [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 44 (5) | 21 (375) | 22 (378) | 15 (486) | 10 (34) | 13 (80) |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
+| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
+| [capital](https://github.com/Checkmarx/capital) | 21 | Not run | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
+| [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
+| [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | 44 (2) | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
+| [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | Not run | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
 **False positives** are places (file and line) where the source shows that everything the scanner reported there cannot occur. All 2,977 reported
 places in the first seven applications were reviewed: [how](#false-positive-review). For BenchmarkPython they are the safe cases of OWASP's key.
@@ -122,6 +125,29 @@ The owner asked on 2026-12-22 for the false positives of every application, each
   example snippets, and about 18 of those files were opened; the rest follow from the code that shows them as text.
 
 These counts replace the earlier ones for capital, vulnapp-python and vuln-django-play-plus, which counted only results on code that the keys list as safe.
+
+## Balanced rules
+
+The owner asked on 2026-12-23 for a balance between detections and false positives, and preferred fewer false positives at the cost of a few detections.
+[choose-balanced-rules.py](choose-balanced-rules.py) leaves out test files, and switches a rule off when it is
+false at 3 places or more and at more than twice as many places as it is real.
+
+| Application | Known | Semgrep CE | OpenGrep | Bearer | CodeQL, tuned |
+|---|---:|---:|---:|---:|---:|
+| Juice Shop | 75 | 18 (34) | 20 (33) | 11 (21) | 12 (14) |
+| OopsSec Store | 13 | 3 (12) | 4 (15) | 10 (2) | 2 (7) |
+| DVWA | 11 | 6 (14) | 8 (15) | 6 (43) | No PHP |
+| VulnerableSymfony | 30 | 8 (6) | 8 (6) | 7 (2) | No PHP |
+| capital | 21 | 4 (2) | 4 (3) | 1 (7) | 2 (2) |
+| vulnapp-python | 55 | 21 (5) | 21 (5) | 19 (5) | 28 (8) |
+| vuln-django-play-plus | 201 | 61 (31) | 66 (36) | 39 (41) | 48 (31) |
+| BenchmarkPython | 452 | 197 (110) | 197 (111) | 206 (31) | 256 (184) |
+
+- **CodeQL out of the box is not balanced**, because it shows GitHub's own setup. The same steps would give 73 (23) instead of 74 (73).
+- **[Every rule switched off, every detection lost](balanced-rules-20261223.json)** and the counts with one application left out of the choice are in one file.
+- **Checked with new scans.** The counts come from filtering the saved results. On 2026-12-23 Semgrep CE, OpenGrep and Bearer ran again on all seven applications
+  with the final rules and without test files, and gave exactly the same rules, files and lines. CodeQL was not run again.
+- **Setups that were compared, and how firm this is:** [learnings](../learnings/competitor-scanners/rule-tuning.md).
 
 ## Result counts
 

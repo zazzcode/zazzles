@@ -18,6 +18,8 @@ var (
 	specsReadme []byte
 	//go:embed specs/specs-index.md
 	specsIndex []byte
+	//go:embed runs/README.md
+	runsReadme []byte
 	//go:embed settings.yaml
 	settings []byte
 	//go:embed standards/index.yaml
@@ -36,7 +38,24 @@ var (
 	documentQueries []byte
 	//go:embed standards/text-output.md
 	textOutput []byte
+	//go:embed standards/writing-tests.md
+	writingTests []byte
+	//go:embed standards/writing-tests-javascript.md
+	writingTestsJavaScript []byte
+	//go:embed standards/writing-tests-python.md
+	writingTestsPython []byte
+	//go:embed standards/writing-tests-php.md
+	writingTestsPHP []byte
 )
+
+//go:embed starters.sha256
+var starterTexts string
+
+// published reports whether body was the text of this starter file on the integration branch at
+// some time. starters.sha256 lists every such text, the current one included.
+func (s starter) published(digest string) bool {
+	return strings.Contains(starterTexts, digest+"  "+strings.TrimPrefix(s.path, ".zazzles/")+"\n")
+}
 
 type starter struct {
 	path string
@@ -46,6 +65,7 @@ type starter struct {
 var starters = []starter{
 	{specsDir + "/README.md", specsReadme},
 	{specsDir + "/specs-index.md", specsIndex},
+	{runsDir + "/README.md", runsReadme},
 	{".zazzles/settings.yaml", settings},
 	{sensitivefields.File, sensitivefields.FoundationFile()},
 	{".zazzles/standards/index.yaml", standards},
@@ -56,13 +76,25 @@ var starters = []starter{
 	{".zazzles/standards/query-binding.md", queryBinding},
 	{".zazzles/standards/document-queries.md", documentQueries},
 	{".zazzles/standards/text-output.md", textOutput},
+	{".zazzles/standards/writing-tests.md", writingTests},
+	{".zazzles/standards/writing-tests-javascript.md", writingTestsJavaScript},
+	{".zazzles/standards/writing-tests-python.md", writingTestsPython},
+	{".zazzles/standards/writing-tests-php.md", writingTestsPHP},
 }
 
 type starterPlan struct {
 	dirs  []string
 	files []starter
+	// updates replace an earlier starter text that nobody changed; kept says which files stay and why.
+	updates []starterUpdate
+	kept    []string
 	// notes say what happens with the old list of sensitive fields.
 	notes []string
+}
+
+type starterUpdate struct {
+	starter
+	before *fingerprint
 }
 
 func (t target) planStarters() (starterPlan, error) {
@@ -85,6 +117,17 @@ func (t target) planStarters() (starterPlan, error) {
 			return starterPlan{}, err
 		case !info.Mode().IsRegular():
 			return starterPlan{}, fmt.Errorf("%s is not a regular file", template.path)
+		default:
+			found, err := t.fingerprint(template.path)
+			switch {
+			case err != nil:
+				plan.kept = append(plan.kept, fmt.Sprintf("%s: it cannot be compared: %v", template.path, err))
+			case found.Digest == digest(template.body):
+			case template.published(found.Digest):
+				plan.updates = append(plan.updates, starterUpdate{template, found})
+			default:
+				plan.kept = append(plan.kept, template.path+": it is neither the current starter text nor an earlier one that the installer knows")
+			}
 		}
 	}
 	return plan, nil
@@ -110,6 +153,17 @@ func (p starterPlan) seed(t target) error {
 			return err
 		}
 	}
+	// The report comes after all writes, so an error names what was already renewed.
+	var renewed []string
+	for _, u := range p.updates {
+		if err := t.replace(u.path, u.before, u.body, u.before.Mode); err != nil {
+			if len(renewed) != 0 {
+				err = fmt.Errorf("%w; already updated: %s", err, strings.Join(renewed, ", "))
+			}
+			return err
+		}
+		renewed = append(renewed, u.path)
+	}
 	return nil
 }
 
@@ -128,6 +182,13 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 		case strings.HasPrefix(template.path, ".zazzles/standards/"):
 			newStandard = true
 		}
+	}
+	for _, u := range p.updates {
+		fmt.Fprintf(out, "%supdate %s: it was an earlier starter text that nobody changed\n", prefix, u.path)
+		newIndex = newIndex || u.path == ".zazzles/standards/index.yaml"
+	}
+	for _, line := range p.kept {
+		fmt.Fprintf(out, "keep %s\n", line)
 	}
 	for _, note := range p.notes {
 		fmt.Fprintln(out, note)

@@ -69,6 +69,9 @@ type recordEvidence struct {
 type advisoryEvidence struct {
 	ids    map[string]bool
 	ranges map[string]bool
+	// published are ranges of the package's publisher. They add affected versions and never
+	// contradict the audit tool.
+	published map[string]bool
 }
 
 type packageEvidence struct {
@@ -290,13 +293,17 @@ func indexFindings(graph Graph, libraries []model.Library) (map[string]*packageE
 				record.advisory[id] = true
 				evidence, seen := pkg.advisory[id]
 				if !seen {
-					evidence = advisoryEvidence{ids: make(map[string]bool), ranges: make(map[string]bool)}
+					evidence = advisoryEvidence{ids: make(map[string]bool), ranges: make(map[string]bool), published: make(map[string]bool)}
 					pkg.advisory[id] = evidence
 				}
 				for _, original := range advisory.IDs {
 					evidence.ids[original] = true
 				}
-				evidence.ranges[strings.TrimSpace(advisory.Affected)] = true
+				ranges := evidence.ranges
+				if advisory.Source == model.SourcePublisher {
+					ranges = evidence.published
+				}
+				ranges[strings.TrimSpace(advisory.Affected)] = true
 			}
 		}
 	}
@@ -349,16 +356,12 @@ func assessCopy(location string, node Node, requested string, scopes scopeSet, p
 		return copy
 	}
 	var covered []string
-	uncertain := false
+	uncertain := node.AdvisoryUndecided
 	for id, advisory := range evidence.advisory {
 		positive := slices.ContainsFunc(exact, func(s string) bool { return advisory.ids[s] })
 		excluded, unresolved := false, false
 		for constraint := range advisory.ranges {
-			if constraint == "" || match == nil {
-				unresolved = true
-				continue
-			}
-			affects, supported := match(node.Version, constraint)
+			affects, supported := matchKnown(match, node.Version, constraint)
 			if !supported {
 				unresolved = true
 			} else if affects {
@@ -370,6 +373,10 @@ func assessCopy(location string, node Node, requested string, scopes scopeSet, p
 		if positive && excluded {
 			copy.Reason = "advisory_conflict"
 			return copy
+		}
+		for constraint := range advisory.published {
+			affects, supported := matchKnown(match, node.Version, constraint)
+			positive, unresolved = positive || affects && supported, unresolved || !supported
 		}
 		if positive {
 			covered = append(covered, id)
@@ -406,6 +413,13 @@ func assessCopy(location string, node Node, requested string, scopes scopeSet, p
 	}
 	copy.Status = "affected"
 	return copy
+}
+
+func matchKnown(match rangeMatcher, version, constraint string) (matches, supported bool) {
+	if constraint == "" || match == nil {
+		return false, false
+	}
+	return match(version, constraint)
 }
 
 func describeEdges(incoming []Edge, version string, match rangeMatcher) []Edge {

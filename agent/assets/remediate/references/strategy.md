@@ -1,12 +1,13 @@
 # Choose a dependency upgrade
 
-[Check the runtime first](runtimes.md). Preserve the original baseline.
-If the runtime is end of life, use the Audit target by default and the fallback
-only for a recorded reason. Verify the selected line before comparing package
-strategies that depend on it. Trial `independent`
-actions on the original base. Capture any required compatibility changes
-with that transition and use the same new base for both trials of
-dependent strategies.
+[Check the runtime first](runtimes.md) and make the [tests work](tests.md) before
+the first change. Preserve the original baseline. If the runtime is end of life,
+use the Audit target by default and the fallback only for a recorded reason.
+Verify the selected line before comparing package strategies that depend on it.
+Trial `independent` actions on the original base, or on the last of the
+[tests and removals drafts](stack.md#choose-review-units) when there is one.
+Capture any required compatibility changes with that transition and use
+the same new base for both trials of dependent strategies.
 
 Read the [recommendation evidence](recommendations.md) for the pinned planning
 base. Compare Audit recommendations with native and targeted trials. Trace
@@ -41,7 +42,7 @@ Test removal of obsolete overrides separately before retaining a refresh.
 Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 
 If the component appears abandoned or no viable release clears the finding,
-compare [library substitution and removal](substitution.md) on the same base.
+[replace the used part or the library](substitution.md#choose-the-replacement).
 
 When a row crosses a major version, [choose the version](#choose-the-major-version-before-you-build-the-stack)
 before you build the stack.
@@ -50,6 +51,31 @@ draft PRs from the same parent when publication is authorized. Recommend one
 option and explain the tradeoff. Leave both in draft through fixes and
 independent re-review. Only the owner marks a choice ready once satisfied
 and review passes. Preserve signed approval rules for the selected trial.
+
+Read what each critical or high advisory is about, and any security warning
+that the new version prints. If the weakness is in how the application uses the
+package, such as a short key or a disabled check, upgrading does not remove it.
+Check the application's own setting. Sometimes the new version only adds a
+warning or documentation, for example a note not to pass user input to a function. Then
+check whether the application still does the unsafe thing. In both cases, if it
+is still unsafe, do not call the advisory fixed. Report it as a
+[required follow-up](behavior.md#required-follow-up).
+
+## Read the support dates
+
+A newer Audit shows until when a version line gets security fixes. Read "Support ends
+within twelve months or is unknown" in `digest.md` first. The rest is in `projects[].support`
+of `findings.json`: `as_of`, `stale`, and for each package `support` with `status`, `until`
+and `source`, the versions in `proposed[]`, and `newest`. For npm, pnpm and Yarn,
+`dependencies.jsonl` has `support.installed`, `support.target` and `alternatives[].support`.
+
+- `unknown`, or no entry, never means supported. Then, and when the dates are `stale`, look
+  at the publisher's policy.
+- A date alone never changes the target. An end within twelve months is a reason to compare,
+  as below.
+- If the line of the target that you choose ends within twelve months, say so in the PR's
+  [overview](behavior.md#start-with-the-overview), with the newest line.
+- An older Audit has none of this. Then record the date from the publisher.
 
 ## Choose the major version before you build the stack
 
@@ -61,13 +87,14 @@ uses the package.
 
 Record for each candidate:
 
-- **Support:** when its security fixes end, with the source. Take it from Audit
-  where it is recorded, otherwise from the publisher's policy. Write "unknown"
-  if there is none.
+- **Support:** when its security fixes end, with the source, as
+  [the support dates](#read-the-support-dates) say. Write "unknown" if there is none.
 - **Findings:** what it clears, what it leaves, and which overrides it still needs.
+  Include its [publisher's advisories](publisher-advisories.md).
 - **Impact:** the breaking changes of every major version crossed, matched
   against the callers in this repository; runtime and peer changes; other
-  packages that must move.
+  packages that must move. Use the list from
+  [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
 
 Then try the higher version in a separate checkout: change the version,
 install, build and run the tests. Stop when it is clear that it needs more
@@ -75,13 +102,13 @@ rework, and record what you found.
 
 - **Similar rework:** take the higher version.
 - **More rework:** take the lower one, while it still gets security fixes.
-  Record its end date and the rework found as a follow-up, in the PR and first
-  in the report.
+  Record its end date and the rework found in the PR's
+  [overview](behavior.md#start-with-the-overview).
 - **More rework, and the support date is unknown:** take the lower one too.
-  Say in the PR and first in the report that its support is unknown, and record
-  the rework found as a follow-up.
-- **Support of the lower one has ended:** do not settle on it. Give the owner
-  the size of the move to the higher one.
+  Say in the overview that its support is unknown, and record the rework found
+  there.
+- **Support of the lower one has ended:** do not settle on it. List the
+  finding as not fixed, with the size of the move to the higher one.
 
 ## Check the test runner before comparing upgrades
 
@@ -102,8 +129,9 @@ an ignored file with the actual installed tool.
 - **Symfony**. Apply the [Flex and application checks](ecosystems/symfony.md)
   alongside Composer. Keep recipe and caller changes reviewable.
 
-Python and PHP trials remain supervised and held for qualification. The
-following verified inventory comparison applies to npm and pnpm.
+Python and PHP work is done as usual, but its result
+[cannot be signed](ecosystems/supervised-trials.md). The following verified
+inventory comparison applies to npm and pnpm.
 
 ## Measure a native fix first
 
@@ -115,8 +143,9 @@ targeted trial so both comparisons start from the same versions.
 
 - Use the native fix in the [manager's card](ecosystems/index.md). Where the
   card gives none, skip this trial and record that.
-- Avoid force and the overrides a native fix adds by itself; Audit's override
-  set is the planned route. Preserve exit status, output, changed
+- Avoid force and the overrides that a native fix adds by itself. Use Audit's
+  override set only for what is left after
+  [upgrading or removing the parent](dependencies.md#prove-an-override). Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 

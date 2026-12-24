@@ -113,3 +113,32 @@ func emptyCollection(raw json.RawMessage) bool {
 	return json.Unmarshal(raw, &array) == nil && array != nil && len(array) == 0 ||
 		json.Unmarshal(raw, &object) == nil && object != nil && len(object) == 0
 }
+
+// SourceAddresses returns the repository addresses each locked package states, by canonical name:
+// source.url, then support.source.
+func SourceAddresses(lock []byte) map[string][]string {
+	type entry struct {
+		Name    string
+		Source  struct{ URL string }
+		Support struct{ Source string }
+	}
+	var input struct {
+		Prod []json.RawMessage `json:"packages"`
+		Dev  []json.RawMessage `json:"packages-dev"`
+	}
+	out := map[string][]string{}
+	if json.Unmarshal(lock, &input) != nil {
+		return out
+	}
+	for _, raw := range append(input.Prod, input.Dev...) {
+		var e entry
+		// An unexpected type leaves its field empty and the others read.
+		_ = json.Unmarshal(raw, &e)
+		for _, address := range []string{e.Source.URL, e.Support.Source} {
+			if name := canonicalName(e.Name); name != "" && address != "" {
+				out[name] = append(out[name], address)
+			}
+		}
+	}
+	return out
+}

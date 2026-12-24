@@ -118,6 +118,10 @@
       "description": "The runtime schedule snapshot the runtime baselines and the runtime lifecycle were evaluated on, held inline; written when a baseline was evaluated or a project was recognized. Replay reads it, never the schedule built into the binary.",
       "$ref": "#/$defs/RuntimeSchedules"
     },
+    "support_dates": {
+      "description": "The support date snapshot of libraries and frameworks, held inline. Replay reads it, never the one built into the binary. Absent in a bundle of an earlier build, which has no support fields.",
+      "$ref": "#/$defs/SupportDates"
+    },
     "runtime_lifecycle": {
       "description": "The runtime declarations of every recognized project, held inline, as zazzles.audit.runtime-lifecycle.v1.schema.json describes them; absent without a recognized project.",
       "type": "object"
@@ -132,6 +136,10 @@
     },
     "platform_evidence": {
       "description": "Path and digest of the saved platform evidence.",
+      "$ref": "#/$defs/File"
+    },
+    "publisher_advisories": {
+      "description": "Path and digest of raw/publisher-advisories.json, the packages and publisher advisories audit run --publisher-advisories saves; absent without the option.",
       "$ref": "#/$defs/File"
     },
     "comparison_context": {
@@ -195,6 +203,38 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "SupportDates": {
+      "description": "An inline support date snapshot, its identity and the time it was read for.",
+      "type": "object",
+      "properties": {
+        "assessed_at": {
+          "description": "Time for which every support status is computed (RFC 3339, UTC); a replay keeps it.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the snapshot as compact JSON without HTML escaping.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snapshot": {
+          "description": "The snapshot, as zazzles.audit.support-dates.v1.schema.json describes it.",
+          "type": "object"
+        },
+        "public_defaults": {
+          "description": "Directories of the Python projects whose pip, uv and PDM settings and pyproject.toml lead only to the public index.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "assessed_at",
+        "sha256",
+        "snapshot"
+      ],
+      "additionalProperties": false
+    },
     "RuntimeSchedules": {
       "description": "An inline runtime schedule snapshot and its identity.",
       "type": "object",
@@ -222,6 +262,15 @@
         "replacement": {
           "description": "The replacement of this abandoned.",
           "type": "string"
+        },
+        "packagist": {
+          "description": "Current status on Packagist. unknown: there is no answer, for example after a failed request or in an offline run. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
+          "type": "string",
+          "enum": ["abandoned", "not_abandoned", "unknown"]
+        },
+        "not_in_lock": {
+          "description": "Set when only Packagist marks the package as abandoned, not composer.lock.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -649,6 +698,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "above_last_affected": {
+          "description": "Advisories without a fixed release whose range ends below the target.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LastAffected"
+          }
         }
       },
       "required": [
@@ -970,6 +1026,10 @@
           "items": {
             "$ref": "#/$defs/OSVRange"
           }
+        },
+        "record": {
+          "description": "The alias whose own OSV record holds this entry; absent for the detail's record.",
+          "type": "string"
         }
       },
       "required": [
@@ -1027,6 +1087,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Reference"
+          }
+        },
+        "alias_records": {
+          "description": "Aliases whose own OSV records were looked up, because the detail's record names no fixed release for the installed version.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },
@@ -1345,6 +1412,13 @@
         "output": {
           "description": "The output of this python input.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -1556,7 +1630,9 @@
             "epss",
             "kev",
             "registry",
-            "schedules"
+            "schedules",
+            "publisher",
+            "repository"
           ]
         },
         "requests": {
@@ -2076,6 +2152,13 @@
         "diagnostics": {
           "description": "The diagnostics of this python run.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2305,6 +2388,72 @@
       "required": [
         "manifest",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "LastAffected": {
+      "description": "An advisory with the last version its captured OSV range affects.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The advisory ID.",
+          "type": "string"
+        },
+        "last_affected": {
+          "description": "The last affected version below the target.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "last_affected"
+      ],
+      "additionalProperties": false
+    },
+    "UnauditedLine": {
+      "description": "UnauditedLine is one line of a requirements file that Audit did not check.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Project-relative requirements file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line's number in that file; its first line when it continues.",
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Why the line cannot be checked.",
+          "type": "string",
+          "enum": [
+            "vcs",
+            "url",
+            "path",
+            "unpinned",
+            "constraint",
+            "include",
+            "unsupported"
+          ]
+        },
+        "package": {
+          "description": "The declared package name or, without one, the name of its repository on a public code host.",
+          "type": "string"
+        },
+        "host": {
+          "description": "The public code host the package is installed from.",
+          "type": "string",
+          "enum": [
+            "bitbucket.org",
+            "codeberg.org",
+            "github.com",
+            "gitlab.com"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "kind"
       ],
       "additionalProperties": false
     }

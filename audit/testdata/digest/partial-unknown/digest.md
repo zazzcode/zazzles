@@ -11,6 +11,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 Planned: 3 cleared by 2 rows. Left: 2 in 2 lines. Code change likely: 1 row.
 Decision set: rows 3, 4. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Unknown | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | prod | 1 | 1 | 0 | 0 | 0 | 2 |
@@ -22,10 +24,15 @@ Decision set: rows 3, 4. Open their records; every other row is complete here.
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Copies: partial (route_limit). Copies of unknown status: 1. Release age: not captured. Runtime: `node` not bound by the project; targets assume `24.x`.
 - Advisory sources: none selected.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
 - Other units, not used below: 0 affected package versions; 5 advisories; 0 advisory ID sets; 0 occurrences.
+
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
 
 ## Actions in order: `.` (npm, `package.json`)
 

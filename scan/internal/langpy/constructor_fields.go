@@ -48,7 +48,7 @@ func (s *pythonSet) constructorFields(o *pythonOwner, built map[string][]constru
 	for _, class := range o.classes {
 		pyWalk(pyBody(class.node), func(n *sitter.Node) {
 			left := n.ChildByFieldName("left")
-			if (n.Kind() == "assignment" || n.Kind() == "augmented_assignment") && left != nil && left.Kind() == "attribute" && pyText(class.module, left.ChildByFieldName("object")) == "self" {
+			if (n.Kind() == "assignment" || n.Kind() == "augmented_assignment") && !declaresOnly(n) && left != nil && left.Kind() == "attribute" && pyText(class.module, left.ChildByFieldName("object")) == "self" {
 				name := pyText(class.module, left.ChildByFieldName("attribute"))
 				assigned[name] = append(assigned[name], n)
 			}

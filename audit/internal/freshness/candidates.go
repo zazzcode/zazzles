@@ -31,6 +31,11 @@ type CandidateSnapshot struct {
 	// projection allowance was spent ("projection_lookups") or its wall time had passed
 	// ("projection_time"), keyed by npm package name or registry key, so replay stops there too.
 	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
+	// PublisherStatus holds what Packagist said about each locked public Composer package.
+	PublisherStatus map[string]PublisherStatus `json:"publisher_status,omitempty"`
+	// TargetRequirements holds what recommended PyPI releases require, by TargetKey. It is nil when
+	// no recommended release was considered, as in bundles of older builds.
+	TargetRequirements map[string]TargetRequirements `json:"target_requirements,omitzero"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -54,6 +59,8 @@ type CandidatePackage struct {
 	// PublishTimesRead marks a record read by a build that captures release publish times. A
 	// cached record without it predates the release-age rule and is fetched again.
 	PublishTimesRead bool `json:"publish_times_read,omitempty"`
+	// WheelsRead marks a PyPI record read by a build that captures wheel tags.
+	WheelsRead bool `json:"wheels_read,omitempty"`
 	// Repository is the package's source repository, validated and normalized
 	// (model.RepositoryURL): the packument's repository for npm, project_urls for PyPI and
 	// source.url for Packagist. Empty when absent or not a plain https URL.
@@ -62,8 +69,11 @@ type CandidatePackage struct {
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
 type CandidateRelease struct {
-	Requirements         *[]string         `json:"requirements,omitempty"`
-	Artifact             string            `json:"artifact,omitempty"`
+	Requirements *[]string `json:"requirements,omitempty"`
+	Artifact     string    `json:"artifact,omitempty"`
+	// Wheels lists the Python and ABI tags of a PyPI release's wheels, such as cp311-cp311 or
+	// cp39-abi3. It is py3-none alone when one wheel serves every Python 3, and empty without a wheel.
+	Wheels               []string          `json:"wheels,omitempty"`
 	Ineligible           string            `json:"ineligible,omitempty"`
 	EligibilityUnknown   string            `json:"eligibility_unknown,omitempty"`
 	DependencyReason     string            `json:"dependency_reason,omitempty"`
@@ -118,6 +128,12 @@ type CandidateClient struct {
 	// clock measures capture, the time spent inside registry and advisory fetches.
 	clock   func() time.Time
 	capture time.Duration
+	// publisher holds the abandonment of each Packagist document the evaluation read, so
+	// ReadPublisherStatus does not request it again.
+	publisher map[string]PublisherStatus
+	// targets and targetTime are what ReadTargetRequirements used of its two limits.
+	targets    int
+	targetTime time.Duration
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -215,14 +231,22 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 // per-object limit and the step's remaining metadata budget. It is charged on the stored size,
 // whether fetched or read from the cache, as a bounded read of the response would have been.
 func (c *CandidateClient) document(ctx context.Context, address string) (registryResult, string) {
+	if c.limits.metadata < 1 {
+		return registryResult{}, "metadata_limit"
+	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
+	return c.charge(c.registry.get(ctx, address))
+}
+
+// charge takes one read document from the metadata budget and gives the reason when it cannot
+// be used.
+func (c *CandidateClient) charge(result registryResult) (registryResult, string) {
 	remaining := &c.limits.metadata
 	limit := min(responseLimit, *remaining)
 	if limit < 1 {
 		return registryResult{}, "metadata_limit"
 	}
-	start := c.clock()
-	defer func() { c.capture += c.clock().Sub(start) }()
-	result := c.registry.get(ctx, address)
 	switch {
 	case result.offline:
 		return registryResult{}, offlineMiss
@@ -342,6 +366,18 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 	for key, reason := range snapshot.ProjectionStops {
 		ecosystem, _ := splitRegistryKey(key)
 		if !model.IsNPMPackageName(key) && ecosystem == "" || reason != ProjectionLookupsStop && reason != ProjectionTimeStop {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for name, status := range snapshot.PublisherStatus {
+		if !model.IsComposerPackage(name) || status.Reason != "" && (status.Abandoned || status.Replacement != "") ||
+			!status.Abandoned && status.Replacement != "" || status.Replacement != model.CleanText(status.Replacement) ||
+			!slices.Contains(publisherStatusReasons, status.Reason) {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for key, target := range snapshot.TargetRequirements {
+		if !validTargetRequirements(key, target) {
 			return CandidateSnapshot{}, invalid
 		}
 	}

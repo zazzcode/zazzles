@@ -80,7 +80,7 @@ answer gives Review.
   ([the comparison](../decision-models.md#credentials-and-local-environment)).
 - **A wrong Protected that is still open:** a check of a file ending that a null byte gets around
   ([issue 274](https://github.com/zazzcode/zazzles/issues/274)).
-- **DVWA:** four confirmed false positives with Gemini and nine with `gpt-6-luna` ([scanner comparison](../scanner-comparison.md#vulnerabilities-detected-false-positives)).
+- **DVWA:** four confirmed false positives with Gemini and nine with `gpt-6-luna` ([scanner comparison](../scanner-comparison.md#earlier-runs-with-code-scan)).
 
 ## Read more
 

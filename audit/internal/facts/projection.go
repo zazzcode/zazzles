@@ -15,6 +15,9 @@ type projectionItem struct {
 	dep       releaseDependency
 	// direct marks a dependency the controller release itself declares.
 	direct bool
+	// optional marks a dependency the package manager leaves out when it cannot install it: an
+	// optional one, or one that only an optional one brings in.
+	optional bool
 }
 
 // projectionPeer is a peer a projected release declares, checked once the tree is known.
@@ -40,10 +43,12 @@ func (s *coordinatedSearch) project(version string, release Release) *Projection
 
 // projector is the state of one projection while its work list is resolved.
 type projector struct {
-	s        *coordinatedSearch
-	p        *Projection
-	queue    []projectionItem
-	peers    []projectionPeer
+	s     *coordinatedSearch
+	p     *Projection
+	queue []projectionItem
+	peers []projectionPeer
+	// expanded holds each package version whose dependencies are listed: true when the release
+	// needs it, false when only an optional dependency brings it in.
 	expanded map[string]bool
 	fetched  map[string]bool
 	// Single-version ecosystems keep one version per name and every selector on it.
@@ -68,7 +73,7 @@ func (s *coordinatedSearch) resolveProjection(version string, release Release) *
 	p.Vendored = slices.Clone(release.Bundled)
 	r := &projector{s: s, p: p, expanded: map[string]bool{}, fetched: map[string]bool{},
 		single: s.policy != nil && !s.policy.NPM, chosen: map[string]string{}, selectors: map[string][]string{}}
-	r.enqueue(controller.Name+" "+version, release, deps, true)
+	r.enqueue(controller.Name+" "+version, release, deps, true, false)
 	for i := 0; i < len(r.queue); i++ {
 		if reason, trigger := r.resolve(r.queue[i]); reason != "" {
 			p.Stop, p.Trigger = reason, trigger
@@ -86,8 +91,9 @@ func (s *coordinatedSearch) resolveProjection(version string, release Release) *
 // enqueue adds a release's dependencies to the work list, skipping the ones it bundles (they
 // are vendored content) and keeping its peers for the check once the tree is known, and warms
 // the source with the packages outside the lock.
-func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct bool) {
+func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct, optional bool) {
 	s := r.s
+	checked := checksNew(s.graph.nodes[s.root.To])
 	var names []Node
 	for _, dep := range deps {
 		if slices.Contains(rel.Bundled, dep.name) {
@@ -97,7 +103,7 @@ func (r *projector) enqueue(dependent string, rel Release, deps []releaseDepende
 			r.peers = append(r.peers, projectionPeer{dependent, dep.name, dep.selector, slices.Contains(rel.OptionalPeers, dep.name)})
 			continue
 		}
-		r.queue = append(r.queue, projectionItem{dependent, dep, direct})
+		r.queue = append(r.queue, projectionItem{dependent, dep, direct, checked && (optional || dep.kind == "optional")})
 		if name, _ := s.constraint(dep.name, dep.selector); name != "" && !s.publicLocked(name) {
 			if node, reason := s.projectionNode(name); reason == "" {
 				names = append(names, node)
@@ -142,13 +148,19 @@ func (r *projector) resolve(item projectionItem) (string, string) {
 		}
 		return "", ""
 	}
-	return r.resolveFresh(name, selector)
+	return r.resolveFresh(item, name, selector)
 }
 
 // resolveFresh resolves a dependency no locked copy serves to the release the package manager
 // would install, and adds that release's dependencies to the work list.
-func (r *projector) resolveFresh(name, selector string) (string, string) {
-	s, p := r.s, r.p
+func (r *projector) resolveFresh(item projectionItem, name, selector string) (string, string) {
+	s, p, optional := r.s, r.p, item.optional
+	declared := Edge{Name: item.dep.name, Kind: "prod", Range: item.dep.selector}
+	noteUndated := func() {
+		if _, _, undated := s.freshAge(declared); undated != "" {
+			p.Undated = append(p.Undated, undated)
+		}
+	}
 	node, reason := s.projectionNode(name)
 	if reason != "" {
 		return reason, name
@@ -160,10 +172,12 @@ func (r *projector) resolveFresh(name, selector string) (string, string) {
 	snapshot := s.projectionSnapshot(node)
 	switch {
 	case snapshot.Reason == ProjectionTime:
+		noteUndated()
 		return projectionLimit, name
 	case snapshot.Reason == "registry_ineligible":
 		return projectionOpaque, name
 	case !snapshot.Complete || snapshot.Reason == ProjectionLookups:
+		noteUndated()
 		return projectionIncomplete, name
 	}
 	wanted := []string{selector}
@@ -171,26 +185,45 @@ func (r *projector) resolveFresh(name, selector string) (string, string) {
 		wanted = append(s.otherSelectors(name, p.reusedAt), r.selectors[name]...)
 	}
 	picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
+	if reason == projectionIncomplete && s.policy.NPM {
+		if held, young, _ := s.freshAge(declared); young && optional {
+			return "", "" // The package manager leaves it out.
+		} else if young {
+			s.holdYoung(s.root.To, p.Target, held)
+			return dependencyTooNew, name
+		}
+	}
 	if reason != "" {
+		noteUndated()
 		return reason, name
 	}
 	if r.single {
 		r.chosen[name] = picked
 	}
-	if r.expanded[name+"@"+picked] {
+	key := name + "@" + picked
+	if required, seen := r.expanded[key]; seen {
+		if required || optional {
+			return "", ""
+		}
+		// Reached first as optional only: its own dependencies are required after all.
+		r.expanded[key] = true
+		if deps, known := releaseDependencies(rel); known {
+			r.enqueue(name+" "+picked, rel, deps, false, false)
+		}
 		return "", ""
 	}
-	r.expanded[name+"@"+picked] = true
+	r.expanded[key] = !optional
 	p.Expanded++
 	if p.Expanded > projectionVersions {
 		return projectionLimit, name
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
+	noteUndated()
 	deps, known := releaseDependencies(rel)
 	if !known {
 		return projectionIncomplete, name
 	}
-	r.enqueue(name+" "+picked, rel, deps, false)
+	r.enqueue(name+" "+picked, rel, deps, false, optional)
 	return "", ""
 }
 
@@ -469,7 +502,7 @@ func (s *coordinatedSearch) projectionVersion(node Node, snapshot ReleaseSnapsho
 		}
 		release := snapshot.Releases[version]
 		if s.policy.NPM {
-			if version != node.Version {
+			if version != node.Version && !(checksNew(node) && s.lockedAt(node.Name, version)) {
 				if eligibility, _ := s.releaseAge(node, version, release); eligibility == "ineligible" {
 					continue
 				}

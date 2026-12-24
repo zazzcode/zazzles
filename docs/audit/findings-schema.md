@@ -58,6 +58,7 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
 | `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
 | `runtime_schedules.snapshot` in `raw/run.json` | [`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json) |
+| `support_dates.snapshot` in `raw/run.json` | [`zazzles.audit.support-dates.v1.schema.json`](schema/zazzles.audit.support-dates.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
 | `audit compare` summary and detail records | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
@@ -299,6 +300,56 @@ in the target.
 | `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
 | `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
+### Pins that have to move
+
+`projects[].requires_moves` lists, for each recommended release of a pin in a Python requirements file
+or `Pipfile.lock`, the other pins that exclude what the release requires. It needs
+`--remediation-facts`. When it is absent, it was not collected. That does not mean that no pin has to
+move. [How Audit compares the pins](reference/rules/ecosystems.md#pins-that-have-to-move)
+
+| Field | Meaning |
+|---|---|
+| `inputs` | The files that pin the package this way |
+| `package`, `version`, `extras`, `target` | The pin with its requested extras, and the recommended release: the record's own fix or the plan's target |
+| `python` | The project's Python version or line on which conditions were decided. Absent when it is unknown |
+| `status` | `known`: every requirement was compared. `partial`: some could not be. `unknown`: the requirements of the release are not known. Only `known` without `moves` says that no listed pin has to move |
+| `reason` | Why the requirements are unknown: `not_public`, `target_limit`, `target_time`, `requirements_not_stated`, `requirements_unreadable`, `release_identity_unverified` or a `metadata_` reason. With `partial`, `input_incomplete`: the file has a line whose package, version or condition Audit cannot read for certain |
+| `moves` | One row for each requirement that a pin excludes: `package`, `range`, `pinned`, and `constraint` when a constraints file holds the pin. `marker` is the condition PyPI states |
+| `moves[].reason` | Why it is unknown whether the pin has to move: `condition_unknown`, `pin_condition_unknown`, `no_exact_version` or `not_comparable`. Absent when it has to |
+
+### Support dates
+
+`projects[].support` says until when each direct dependency's version line gets security fixes that
+are free for everyone, and the same for the versions Audit proposes. It is information: it changes no
+target, order, count or exit code. The dates come from a snapshot built into Audit, so the run sends no
+request for them. Replay uses the snapshot and the time saved in the
+[run manifest](reference/manifest.md#layout-and-saved-inputs). When `support` is absent, the bundle did
+not record it. That does not mean that the versions are supported.
+
+| Field | Meaning |
+|---|---|
+| `as_of` | Day for which every status was computed, in UTC |
+| `snapshot`, `retrieved`, `stale` | The snapshot's identifier, the oldest day on which one of its sources was read, and `true` when it was more than 90 days old |
+| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
+| `packages` | One row for each direct dependency and installed version: `name` (the real one, also for an npm alias), `version`, `scope` and `support`. A declared dependency without an installed version has no `version` |
+| `directness_unknown` | `true` when the input does not say which packages are direct, such as a requirements file, or when a Python lockfile's `pyproject.toml` was not saved, which needs `--remediation-facts`. Every installed package is then listed |
+| `proposed` | Versions Audit proposes for this package: `version`, `role` (`fix` from the record, `recommended` and `alternative` from `remediation.json`) and `support`. An npm fix that updates a direct parent is listed under the parent; with several installed versions of it, under those below the fix |
+| `newest` | The newest release that is stable, not deprecated, yanked or without files, and old enough, when it is on another line than the target: `version`, `published`, `support` and `affected` (whether a known advisory covers it; absent when that was not checked). Its line can end before the target's. For Python and PHP `published` is absent, because Audit checks no release age there |
+| `newest_reason` | Why there is no `newest`: `not_captured` (the run did not read the package's releases, which needs `--remediation-facts` and a finding), `list_incomplete` or `no_eligible_release`. Without both fields, the target is on the newest line |
+
+A `support` object has these fields:
+
+| Field | Meaning |
+|---|---|
+| `status` | `supported`: a stated end more than twelve months away. `ending`: a stated end within twelve months. `ended`: the last day has passed, or the source says so without a date. `unknown`: everything else |
+| `reason` | Why the status is `unknown`: `no_policy` (no source names the package), `line_not_listed`, `no_end_date` (listed as supported, without an end), `prerelease`, `not_a_release` (git, URL, path or workspace), `source_not_public` or `not_pinned` |
+| `line` | The release line, such as `15` or `5.4` |
+| `until` | The last day (`YYYY-MM-DD`) or month (`YYYY-MM`) with security fixes, as the source states it. The runtime schedules record the first day without support instead |
+| `source`, `checked` | The page that states the date, and the day it was read. A publisher's own date replaces the one of [endoflife.date](https://endoflife.date) |
+
+Paid support is not counted. A package gets a date only when a source names it, so `react-dom` is
+`unknown` although `react` has a policy.
+
 ### Python inputs
 
 The `python` ecosystem uses tool name `pip-audit` or `osv-scanner`. The `scope_rule` field
@@ -310,8 +361,12 @@ interpreter executable does not identify it. External ingest records historical 
 without assuming the current interpreter ran the saved audit.
 
 Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`
-for a lockfile), and `status` (`audited`, `unpinned`, or `failed`). Incomplete inputs carry a
-`reason`. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
+for a lockfile), and `status` (`audited`, `partial`, `unpinned`, or `failed`). Incomplete inputs carry a
+`reason`. `partial` means that Audit checked the exact pins and left out the lines in `not_audited`.
+Each of these has a `file`, a `line`, a `kind` (`vcs`, `url`, `path`, `unpinned`, `constraint`, `include` or
+`unsupported`) and, when known, the `package` and a public code `host`. These fields never copy a URL or path. The original file
+stays complete under `raw/`, so review raw evidence before sharing it.
+An `unpinned` or `failed` input can list lines too. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
 saved JSON when available. Both references use evidence `path`, `sha256`, and `scope`.
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.
@@ -346,8 +401,10 @@ version. `paths` holds up to five distinct paths ordered by length, chain and me
 the cap.
 
 PHP records may carry an `abandoned` object. Its optional `replacement` names the publisher's
-reported replacement. An empty object records abandonment without a replacement. An omitted
-field carries no abandonment evidence. Abandonment-only entries have an empty `advisories`
+reported replacement. `packagist` is the current status there: `abandoned`, `not_abandoned`, or
+`unknown` when there is no answer, for example after a failed request or in an offline run. Without
+the field, Packagist was not asked. If the status is `unknown` or absent, the mark comes from
+`composer.lock`. `not_in_lock` is true when only Packagist marks the package. An omitted `abandoned` field carries no abandonment evidence. Abandonment-only entries have an empty `advisories`
 array and contribute to the package-version count. They contribute no advisories, rank, fix,
 or threshold hits.
 
@@ -365,10 +422,46 @@ HTTP and HTTPS URLs without credentials.
 
 A record's `fix` gives `available`, the affected `package` to update when named, and the exact
 version `target` when known. The proposed package may be a parent. `change` is `patch`, `minor`,
-`major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
-of advisories without an exact tool target for the record. The Composer reader preserves
+`major`, `unknown` or `none`. Fix `source` is `tool`, or `publisher` when an advisory of the
+package's publisher set the target or left no release. `unresolved` lists the first identifiers
+of advisories without an exact tool target for the record, and of publishers' advisories that the
+target does not clear, for a parent upgrade also those of the parent. A publisher's advisory that
+settles no version at all is only in `publisher_advisories.undecided`. The Composer reader preserves
 `affectedVersions` as affected-version evidence and leaves each advisory unresolved for
 enrichment.
+
+### Publisher advisories
+
+With `--publisher-advisories`, Audit also reads the advisories that each installed public package's
+own GitHub repository publishes. An advisory that the audit tool does not report for the installed
+version is added to the record with `source` `publisher`. Its `publisher` object gives the
+`repository`, `published_at` and the `entries` with the range and fix as written. `affected` and
+`patched` or `fix_versions` hold what Audit read from them. When the audit tool reports the same
+advisory for another version or project, `ids` is the tool's list, which can lack the GHSA ID; `url`
+always ends with it.
+
+`publisher_only` is true when OSV does not have the advisory's GHSA ID and false when it has. It is
+absent when OSV was not asked or did not answer. `totals.publisher_only` counts the advisories that
+OSV does not have, by band, and `totals.publisher_not_compared` those without a comparison. Both are
+also part of the other totals.
+
+| `publisher_advisories` | Meaning |
+| --- | --- |
+| absent | The publishers were not checked |
+| `state` | `done` only when every installed package was checked and every advisory decided; else `partial`, `rate_limited`, `failed`, `offline`, or `nothing_to_ask` when no installed package is proven public |
+| `from`, `to` | Times of the oldest and newest answer |
+| `packages`, `packages_checked` | Installed packages from a public registry, and those whose repositories all answered, without the ones that are `published_elsewhere` |
+| `repositories`, `repositories_answered` | Repositories to ask, and those that answered |
+| `not_checked[]` | Packages and projects that were not checked, with `reason` and, after a failure, `cause` |
+| `undecided[]` | Advisories whose text does not settle whether they affect an installed version. They are not findings. `every_version` marks a text that settles no version at all |
+
+A request that carried `ZAZZLES_AUDIT_GITHUB_TOKEN` and got HTTP 401 has the reason `no_access`
+and the cause `HTTP 401, token refused`: GitHub refused the token, so renew it or unset the variable
+and run Audit again. After the first such answer Audit sends no further request to GitHub, and what
+it then does not ask has the same reason and cause. Any other `no_access` has the HTTP status alone as
+its cause.
+
+Do not call a project clean while `not_checked` or `undecided` has rows.
 
 ### Enrichment and ordering
 
@@ -400,10 +493,11 @@ enriched findings, including failed or skipped lookups.
 | `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`, and `cached` for a lookup an offline run answered from the shared cache. The optional `reasons` map names a failed source or source and public identifier. |
 | `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
 | `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
+| `fix.above_last_affected` | Advisories without a fixed release that the target settles, because it is above the last version their OSV ranges affect: `id` and that version as `last_affected`. They are no longer in `fix.unresolved`. |
 
 | Source fields | Meaning |
 | --- | --- |
-| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. |
+| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. When the record names no fixed release for the installed version, Audit also reads the records of the aliases: `alias_records` lists them, and an entry from one names it in `record`. |
 | NVD `cve`, `url`, `analysis_status`, `published`, `last_modified`, `fixed_release` | The matched CVE, its canonical detail link, status and dates. An explicit release can carry `version` and `source_field`. |
 | `mechanism`, `affected_symbols` | Source description `text` and `source_field`, and explicitly named functions with `name`, `source_field`, and optional NVD `provider`. |
 | `cvss`, `cwe`, `references` | Score entries have `version`, `base_score` when available, `severity`, `vector`, and `source`. Reference entries contain `url` and optional `type` or `tags`. |

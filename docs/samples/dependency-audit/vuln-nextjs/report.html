@@ -15,6 +15,7 @@
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
+<p>The plan covers all 10 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm. The packages&#39; own publishers were not asked.</p>
 <a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Assumes every proposed step succeeds. Changes are unverified.
 
 <div class="metrics">
@@ -23,16 +24,17 @@
 <a class="warn" href="#decisions">Remaining after proposed changes<b>0</b><small>Still affected if all steps succeed</small></a>
 <a href="#refactors" data-filter-plan="refactor">Refactor likely<b>3</b></a>
 <a href="#advisories">Security advisories<b>71</b><small>Distinct advisory IDs</small></a></div>
+<p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span><b>4</b><b>4</b><b>0</b><b>0</b><b>0</b><b>8</b><span>Development</span><b>1</b><b>1</b><b>0</b><b>0</b><b>0</b><b>2</b><span>All scopes</span><b>5</b><b>5</b><b>0</b><b>0</b><b>0</b><b>10</b></div>
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>10 affected copies in 1 project: 8 production, 2 development.</p><p>Planned: 10 cleared by 5 rows. Left: 0 in 0 lines. Code change likely: 2 rows.</p><p>Decision set: rows 5, 6, 7, 8. Open their records; every other row is complete here.</p>
+<p>10 affected copies in 1 project: 8 production, 2 development.</p><p>Planned: 10 cleared by 5 rows. Left: 0 in 0 lines. Code change likely: 2 rows.</p><p>Decision set: rows 5, 6, 7, 8. Open their records; every other row is complete here.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>4</td><td>4</td><td>0</td><td>0</td><td>8</td></tr><tr><td>dev</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td></tr></tbody></table></div>
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>335a717c</code>.</dd><dt>Project root (pnpm)</dt><dd>tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>10 affected package versions; 71 advisories; 79 advisory ID sets; 107 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>335a717c</code>.</dd><dt>Project root (pnpm)</dt><dd>tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>10 affected package versions; 71 advisories; 79 advisory ID sets; 107 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (pnpm): Release age: declared 1440 minutes (<code>pnpm-11-default</code>); effective 1440 minutes (<code>pnpm-11-default</code>).</li></ul>
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (3 <code>supported</code> of 3 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:12:34.277235Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 8 rows</summary>
@@ -114,7 +116,8 @@
 
 </section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>Nothing is left open.</p></section></details>
+<p>The plan covers all 10 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm. The packages&#39; own publishers were not asked.</p>
+</section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -1825,6 +1828,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </tbody></table></div>
 
 </section>
+<section class="scope" id="support" data-section="support"><h2>Support dates</h2>
+<p>Support dates were not recorded in this bundle. That does not mean that the versions are supported.</p></section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 <h3>zazzles-vuln-lab <small>. · pnpm</small></h3>
 <section class="dependency-group">
@@ -2042,6 +2047,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li></ul>
+<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 <details><summary>Assessment details</summary>
 <p>. (pnpm) · Candidate coverage partial · candidate evidence incomplete, alternate route, becomes another installed copy once the plan is applied, minimum unknown, range excludes, search limit reached, release limit, requires resolution</p>
 <ul><li>candidate evidence incomplete · 8</li></ul>
@@ -2051,7 +2057,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>79 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 8 critical · 36 high · 32 moderate · 3 low · 0 info · 0 unknown</li>
 <li>By tool severity · 8 critical · 31 high · 33 moderate · 7 low · 0 info · 0 unknown</li>
@@ -2072,7 +2078,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 <details id="plan-9f130e6dd1"><summary>Consolidated plan · . (pnpm)</summary><p>8 actions serving 5 recommendations · 7 covered · 3 remaining</p>

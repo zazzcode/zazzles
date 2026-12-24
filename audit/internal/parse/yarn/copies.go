@@ -34,6 +34,9 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 		n := g.nodes[key]
 		node := facts.Node{Location: key, Name: n.name, Version: n.version, Public: n.public,
 			Platforms: n.platforms, Architectures: n.architectures}
+		if n.local {
+			node.Origin = facts.OriginSource
+		}
 		if !reached[key] {
 			node.InventoryOnly, node.Scope = true, scopes[key]
 		}
@@ -58,7 +61,7 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 	// linked importers have.
 	for _, member := range slices.Sorted(maps.Keys(linked)) {
 		key := memberPrefix + member
-		graph.Nodes[key] = facts.Node{Location: key, Member: member}
+		graph.Nodes[key] = facts.Node{Location: key, Member: member, Origin: facts.OriginSource}
 		for _, l := range g.links {
 			if l.from == "" && l.member == member && l.kind != kindDev {
 				l.from = key
@@ -105,6 +108,9 @@ func ExactCopyAdvisories(libraries []model.Library, graph facts.Graph) map[strin
 			continue
 		}
 		for _, advisory := range l.Advisories {
+			if advisory.Source == model.SourcePublisher {
+				continue
+			}
 			exact[location] = append(exact[location], advisory.IDs...)
 		}
 	}
@@ -115,9 +121,10 @@ func ExactCopyAdvisories(libraries []model.Library, graph facts.Graph) map[strin
 	return exact
 }
 
-// UsageFacts lists each member's declared direct dependencies for the usage scan. yarn.lock
-// records neither bin names nor install scripts, so both come from the installed package when
-// the caller can read it and are unknown otherwise (bin_unknown then holds the result); a name
+// UsageFacts lists each member's declared direct dependencies for the usage scan. The installed
+// package gives the bin names and the install script when the caller can read it. Otherwise a
+// lockfile of Yarn 4 or later gives the bin names; an older one is not used, and bin_unknown then
+// holds the result. No yarn.lock records install scripts, so InstallScriptUnknown says so. A name
 // some entry declares as a peer is marked so.
 func UsageFacts(lockData, declData []byte, installed func(member, name string) (usagescan.Installed, bool)) (usagescan.LockFacts, error) {
 	g, err := read(lockData, declData)
@@ -134,10 +141,16 @@ func UsageFacts(lockData, declData []byte, installed func(member, name string) (
 	for _, m := range g.decl.Members {
 		for _, deps := range []map[string]string{m.Dependencies, m.Optional, m.Development} {
 			for _, name := range slices.Sorted(maps.Keys(deps)) {
-				d := usagescan.Dependency{Name: name, HasBin: true, Peer: peers[name], Members: []string{m.Dir}}
+				d := usagescan.Dependency{Name: name, HasBin: true, InstallScriptUnknown: true, Peer: peers[name], Members: []string{m.Dir}}
+				if target, gap := g.lock.ResolveMember(m, name, deps[name], g.decl); gap == "" && target.Entry >= 0 {
+					if e := g.lock.Entries[target.Entry]; e.BinsKnown {
+						d.Bins, d.BinsKnown, d.HasBin = slices.Clone(e.Bins), true, len(e.Bins) > 0
+					}
+				}
 				if installed != nil {
 					if found, ok := installed(m.Dir, name); ok {
-						d.Bins, d.BinsKnown, d.HasBin, d.InstallScript = found.Bins, true, len(found.Bins) > 0, found.InstallScript
+						d.Bins, d.BinsKnown, d.HasBin = found.Bins, true, len(found.Bins) > 0
+						d.InstallScript, d.InstallScriptUnknown = found.InstallScript, false
 					}
 				}
 				lock.Add(d)

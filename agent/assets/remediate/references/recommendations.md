@@ -1,5 +1,7 @@
 # Use Audit recommendation evidence
 
+Finish [step 0](prepare-text.md) before the first capture.
+
 ## Capture and bind
 
 - Capture and read recommendation evidence at baseline intake, including when
@@ -13,9 +15,8 @@
   production evidence without counting the capture as two independent assessments.
   For supervised Python and PHP use the matching
   [coverage diagnostics](ecosystems/supervised-trials.md) for the saved scopes.
-- Enable `--remediation-facts` on a supported, authorized Audit run or
-  external-file ingest for npm and pnpm, Yarn, Python and PHP Composer. Add
-  `--package-freshness` for npm, pnpm and Yarn where authorized. Keep archive
+- Take every capture with the [command for Audit](dependencies.md#run-audit), for npm and
+  pnpm, Yarn, Python and PHP Composer. Keep archive
   inspection (`--inspect-artifacts`) optional and off unless the download is
   separately authorized. A recommendation run grants no permission for new
   network access or disclosure of private data. Limit requests to authorized
@@ -80,8 +81,18 @@ locks and installs. Apply the digest rows as
 A project with no controller to recommend from, such as flat Python requirements, has an
 empty `recommendations` list and no plan. Its row then carries `groups` from the companion:
 each names the `package`, `current` and `target` release, `change_size`, `basis` and the
-`covered` and `uncovered` locations. Treat each as an independent exact pin change with unknown
-directness. Composer and Python projects have no dependency records or digest decision set, so
+`covered` and `uncovered` locations. Treat each as a proposed target for one pin, not as a change
+that installs alone:
+
+1. Resolve the target with the project's installer and read its published requirements.
+2. Move every pinned package that they exclude in the same unit, also when it has no advisory, and
+   record why. Name each package whose own exact pin excludes the target.
+3. Move only packages that block each other. Never upgrade everything at once.
+4. Where a group and `fix.target` name different versions, use the group's target: it was
+   checked against the advisories of the releases themselves.
+5. The evidence for a unit is a trial of exactly the command and package list that it commits.
+
+Composer and Python projects have no dependency records or digest decision set, so
 `remediation.json` is the plan source. A package with an `unknown` assessment, such as
 `inconclusive_search`, gets no group; read its `fix.target` and `fix.unresolved` in
 `findings.json` and keep the unresolved advisories open. The Dependency Audit reason-code
@@ -96,7 +107,8 @@ reference says what each code means and what to check next.
   and comes first. An action with a `prerequisite`, including a `basis: projected`
   Python action, is `dependent`: it holds until the runtime layer is verified and
   is never eligible now. Every other action is `independent` and is planned on
-  the base revision. `plan_prerequisite_invalid` marks a plan intake could not
+  the base revision, or on the last of the [tests and removals drafts](stack.md#choose-review-units)
+  when there is one. `plan_prerequisite_invalid` marks a plan intake could not
   read, so every non-runtime action is `dependent`.
 - Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
   and `observed[]` through `runtime_layer`, and follow the
@@ -130,7 +142,7 @@ reference says what each code means and what to check next.
 - After a runtime change or when the assessment used a different or unbound
   runtime, capture fresh Audit evidence for all and production scopes on the
   selected, verified line before selecting dependent actions. Independent
-  actions proceed on the base. Run the native resolver on that
+  actions proceed where you planned them. Run the native resolver on that
   line. Record the conflict, why the plan diverged and the resolver outcome
   in the review evidence.
 

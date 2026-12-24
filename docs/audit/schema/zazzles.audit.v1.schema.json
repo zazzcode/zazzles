@@ -96,6 +96,10 @@
     "runtimes": {
       "description": "The runtime lifecycle of every recognized project; absent from bundles written before lifecycle capture.",
       "$ref": "#/$defs/Runtimes"
+    },
+    "publisher_advisories": {
+      "description": "The check of the installed packages with their own publishers; absent when it was not asked for, which means not checked.",
+      "$ref": "#/$defs/PublisherAdvisories"
     }
   },
   "required": [
@@ -111,6 +115,214 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Support": {
+      "description": "Until when a version's line gets security fixes that are free for everyone. unknown never means supported.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "supported: a stated end more than twelve months away. ending: a stated end within twelve months. ended: the last day has passed, or the source says so. unknown: everything else, with a reason.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "ended",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the status is unknown.",
+          "type": "string",
+          "enum": [
+            "no_policy",
+            "line_not_listed",
+            "no_end_date",
+            "prerelease",
+            "not_a_release",
+            "source_not_public",
+            "not_pinned"
+          ]
+        },
+        "line": {
+          "description": "The release line of the version.",
+          "type": "string"
+        },
+        "until": {
+          "description": "Last day (YYYY-MM-DD) or month (YYYY-MM) with security fixes, as the source states it.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(?:-[0-9]{2})?$"
+        },
+        "source": {
+          "description": "Page that states the date.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "Day that page was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectSupport": {
+      "description": "The direct dependencies of a project with the support of their versions. It is information and changes no recommendation.",
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "description": "Day for which every status was computed, in UTC.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "snapshot": {
+          "description": "Identifier of the support date snapshot saved in raw/run.json.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "Oldest day on which a source of the snapshot was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "stale": {
+          "description": "True when the snapshot was more than 90 days old at as_of.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why dependencies are missing. Without packages, all are. With packages, a Python project has another input that could not be read.",
+          "type": "string",
+          "enum": [
+            "no_lockfile",
+            "lockfile_not_readable"
+          ]
+        },
+        "packages": {
+          "description": "One row for each direct dependency and installed version, unknown ones included.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageSupport"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "snapshot",
+        "retrieved"
+      ],
+      "additionalProperties": false
+    },
+    "PackageSupport": {
+      "description": "A direct dependency at one installed version.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Real package name, also for an npm alias.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version; absent when the saved files name none.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "prod or dev.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev"
+          ]
+        },
+        "directness_unknown": {
+          "description": "True when the input does not say which packages are direct, so every installed package is listed.",
+          "type": "boolean"
+        },
+        "support": {
+          "description": "Support of the installed version.",
+          "$ref": "#/$defs/Support"
+        },
+        "proposed": {
+          "description": "Versions Audit proposes for this package.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProposedVersion"
+          }
+        },
+        "newest": {
+          "description": "The newest release that the release age allows, when it is on another line than the target. Information, not advice.",
+          "$ref": "#/$defs/NewestRelease"
+        },
+        "newest_reason": {
+          "description": "Why the newest release is not known. Without it and newest, the target is on the newest line.",
+          "type": "string",
+          "enum": [
+            "not_captured",
+            "list_incomplete",
+            "no_eligible_release"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "ProposedVersion": {
+      "description": "A version Audit proposes.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "role": {
+          "description": "fix: the record's own fix. recommended and alternative: from remediation.json.",
+          "type": "string",
+          "enum": [
+            "fix",
+            "recommended",
+            "alternative"
+          ]
+        },
+        "support": {
+          "description": "Support of this version.",
+          "$ref": "#/$defs/Support"
+        }
+      },
+      "required": [
+        "version",
+        "role",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "NewestRelease": {
+      "description": "The highest release that is stable, not deprecated, yanked or without files, and old enough.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "published": {
+          "description": "Publish time; absent for Python and PHP, where Audit checks no release age.",
+          "type": "string"
+        },
+        "support": {
+          "description": "Support of this version, whose line can end before the target's.",
+          "$ref": "#/$defs/Support"
+        },
+        "affected": {
+          "description": "Whether a known advisory covers it; absent when that was not checked.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "support"
+      ],
+      "additionalProperties": false
+    },
     "Abandoned": {
       "description": "Abandoned is publisher status reported by the audit tool.",
       "type": "object",
@@ -118,6 +330,15 @@
         "replacement": {
           "description": "The replacement of this abandoned.",
           "type": "string"
+        },
+        "packagist": {
+          "description": "Current status on Packagist. unknown: there is no answer, for example after a failed request or in an offline run. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
+          "type": "string",
+          "enum": ["abandoned", "not_abandoned", "unknown"]
+        },
+        "not_in_lock": {
+          "description": "Set when only Packagist marks the package as abandoned, not composer.lock.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -186,6 +407,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "publisher": {
+          "description": "Where the publisher's advisory comes from and what the publisher wrote; only for source publisher.",
+          "$ref": "#/$defs/PublisherStatement"
+        },
+        "publisher_only": {
+          "description": "True when OSV does not have a publisher's advisory, false when it has; absent for another source, and when it was not compared.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -544,6 +773,13 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "above_last_affected": {
+          "description": "Advisories without a fixed release whose range ends below the target.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LastAffected"
           }
         }
       },
@@ -1194,6 +1430,10 @@
           "items": {
             "$ref": "#/$defs/OSVRange"
           }
+        },
+        "record": {
+          "description": "The alias whose own OSV record holds this entry; absent for the detail's record.",
+          "type": "string"
         }
       },
       "required": [
@@ -1251,6 +1491,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Reference"
+          }
+        },
+        "alias_records": {
+          "description": "Aliases whose own OSV records were looked up, because the detail's record names no fixed release for the installed version.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },
@@ -1965,6 +2212,17 @@
           "description": "Package freshness and runtime support findings, when requested.",
           "$ref": "#/$defs/Maintenance"
         },
+        "support": {
+          "description": "Until when the direct dependencies get security fixes. Absent when the bundle did not record it, which does not mean that they are supported.",
+          "$ref": "#/$defs/ProjectSupport"
+        },
+        "requires_moves": {
+          "description": "Python only: for each recommended release of a pin in a requirements file or Pipfile.lock, the other pins that exclude what it requires. Absent when it was not collected, which does not mean that no pin has to move.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TargetNeeds"
+          }
+        },
         "release_age_policy": {
           "description": "The captured release-age policy of an npm or pnpm project: the declared setting, Audit's floor and the effective minimum. Omitted when the declaration was not captured.",
           "$ref": "#/$defs/ReleaseAgePolicy"
@@ -1996,6 +2254,124 @@
         "inputs",
         "counts",
         "libraries"
+      ],
+      "additionalProperties": false
+    },
+    "TargetNeeds": {
+      "description": "TargetNeeds says which pins of a Python input exclude what a recommended release requires, by the list that PyPI states for the release. It is information and changes no recommendation. An installed package whose own requirements exclude the release is not found by it.",
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "description": "The requirements files or Pipfile.lock that pin the package this way.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "package": {
+          "description": "The package with the recommended release.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The pinned version.",
+          "type": "string"
+        },
+        "extras": {
+          "description": "The extras the pin requests; what they require counts too.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target": {
+          "description": "The recommended release: the record's own fix or the plan's target.",
+          "type": "string"
+        },
+        "python": {
+          "description": "The project's Python version or line on which the conditions were decided. Absent when it is unknown.",
+          "type": "string"
+        },
+        "status": {
+          "description": "known: every requirement was compared. partial: some could not be. unknown: the requirements are not known. Only known without moves says that no listed pin has to move.",
+          "type": "string",
+          "enum": [
+            "known",
+            "partial",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the requirements are unknown, or input_incomplete when the input has a line whose package, version or condition Audit cannot read for certain.",
+          "type": "string",
+          "enum": [
+            "not_public",
+            "target_limit",
+            "target_time",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout",
+            "input_incomplete"
+          ]
+        },
+        "moves": {
+          "description": "The requirements that a pin excludes, or that could not be decided.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NeedsMove"
+          }
+        }
+      },
+      "required": [
+        "inputs",
+        "package",
+        "version",
+        "target",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "NeedsMove": {
+      "description": "NeedsMove is one requirement of a recommended release that a pin excludes, or that could not be decided.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The required package.",
+          "type": "string"
+        },
+        "range": {
+          "description": "The versions the release accepts.",
+          "type": "string"
+        },
+        "pinned": {
+          "description": "The exact version in the input. Absent when the line has none.",
+          "type": "string"
+        },
+        "constraint": {
+          "description": "The constraints file that holds the pin. Absent when the input itself holds it.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The condition PyPI states for the requirement.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it is unknown whether the pin has to move. Absent when it has to.",
+          "type": "string",
+          "enum": [
+            "condition_unknown",
+            "pin_condition_unknown",
+            "no_exact_version",
+            "not_comparable"
+          ]
+        }
+      },
+      "required": [
+        "package",
+        "range"
       ],
       "additionalProperties": false
     },
@@ -2086,6 +2462,13 @@
         "output": {
           "description": "The output of this python input.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2618,6 +3001,14 @@
         "band_source": {
           "description": "The band source of this totals.",
           "type": "string"
+        },
+        "publisher_only": {
+          "description": "Distinct advisories that OSV does not have, by band; also in the other totals. Only with a check with the publishers.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "publisher_not_compared": {
+          "description": "Distinct publisher advisories that were not compared with OSV. Only with a check with the publishers.",
+          "type": "integer"
         }
       },
       "required": [
@@ -3088,6 +3479,313 @@
         "kind",
         "normalized",
         "limits"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherEntry": {
+      "description": "One package entry of a publisher's advisory, as written.",
+      "type": "object",
+      "properties": {
+        "ecosystem": {
+          "description": "Ecosystem as written.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name as written.",
+          "type": "string"
+        },
+        "range": {
+          "description": "Affected versions as written.",
+          "type": "string"
+        },
+        "patched": {
+          "description": "Fixed versions as written.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherStatement": {
+      "description": "Where a publisher's advisory comes from and what the publisher wrote.",
+      "type": "object",
+      "properties": {
+        "repository": {
+          "description": "GitHub repository, as owner/name.",
+          "type": "string"
+        },
+        "published_at": {
+          "description": "Time the publisher published the advisory.",
+          "type": "string"
+        },
+        "entries": {
+          "description": "The publisher's entries for the package, as written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherEntry"
+          }
+        }
+      },
+      "required": [
+        "repository",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherAdvisories": {
+      "description": "State of the check with the packages' publishers.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "How far the check came. Only done means that every installed package was checked and decided.",
+          "type": "string",
+          "enum": [
+            "done",
+            "partial",
+            "rate_limited",
+            "failed",
+            "offline",
+            "nothing_to_ask"
+          ]
+        },
+        "from": {
+          "description": "Time of the oldest answer.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Time of the newest answer.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "Installed packages from a public registry, by name.",
+          "type": "integer"
+        },
+        "packages_checked": {
+          "description": "Packages whose repositories all answered.",
+          "type": "integer"
+        },
+        "repositories": {
+          "description": "Repositories to ask.",
+          "type": "integer"
+        },
+        "repositories_answered": {
+          "description": "Repositories that answered.",
+          "type": "integer"
+        },
+        "not_checked": {
+          "description": "Packages and projects that were not checked.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherNotChecked"
+          }
+        },
+        "undecided": {
+          "description": "Advisories whose text does not settle whether they affect an installed version.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherUndecided"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "packages",
+        "packages_checked",
+        "repositories",
+        "repositories_answered",
+        "not_checked",
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherNotChecked": {
+      "description": "A package or project that was not checked.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project directory; absent for a package of a public registry.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Ecosystem of the package or project.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name; absent for a project.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version, for a package not proven public.",
+          "type": "string"
+        },
+        "repositories": {
+          "description": "Repositories of the package.",
+          "type": "array",
+          "items": {
+            "description": "GitHub repository, as owner/name.",
+            "type": "string"
+          }
+        },
+        "reason": {
+          "description": "Why it was not checked.",
+          "type": "string",
+          "enum": [
+            "no_repository",
+            "not_on_github",
+            "published_elsewhere",
+            "not_public",
+            "repository_not_found",
+            "no_access",
+            "rate_limited",
+            "offline",
+            "failed",
+            "project_not_audited",
+            "inventory_incomplete"
+          ]
+        },
+        "cause": {
+          "description": "Short cause of a failure.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherUndecided": {
+      "description": "An advisory that neither covers nor clears an installed version.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project directory.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Ecosystem of the project.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "id": {
+          "description": "GHSA ID.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "Severity the publisher gave: critical, high, moderate, low or unknown.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The advisory's page.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "GitHub repository, as owner/name.",
+          "type": "string"
+        },
+        "published_at": {
+          "description": "Time the publisher published the advisory.",
+          "type": "string"
+        },
+        "entries": {
+          "description": "The publisher's entries for the package, as written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherEntry"
+          }
+        },
+        "every_version": {
+          "description": "Set when the text settles no version at all; such an advisory does not take part in target selection.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "ecosystem",
+        "package",
+        "version",
+        "id",
+        "severity",
+        "url",
+        "repository",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "LastAffected": {
+      "description": "An advisory with the last version its captured OSV range affects.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The advisory ID.",
+          "type": "string"
+        },
+        "last_affected": {
+          "description": "The last affected version below the target.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "last_affected"
+      ],
+      "additionalProperties": false
+    },
+    "UnauditedLine": {
+      "description": "UnauditedLine is one line of a requirements file that Audit did not check.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Project-relative requirements file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line's number in that file; its first line when it continues.",
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Why the line cannot be checked.",
+          "type": "string",
+          "enum": [
+            "vcs",
+            "url",
+            "path",
+            "unpinned",
+            "constraint",
+            "include",
+            "unsupported"
+          ]
+        },
+        "package": {
+          "description": "The declared package name or, without one, the name of its repository on a public code host.",
+          "type": "string"
+        },
+        "host": {
+          "description": "The public code host the package is installed from.",
+          "type": "string",
+          "enum": [
+            "bitbucket.org",
+            "codeberg.org",
+            "github.com",
+            "gitlab.com"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "kind"
       ],
       "additionalProperties": false
     }

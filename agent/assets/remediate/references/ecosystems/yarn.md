@@ -38,7 +38,7 @@ then a second reason, then the assessment's own:
 
 A held project carries no recommendation and no plan, and its candidates stay
 out of the strategy. Record it as a capability hold, plan the other projects
-and use Audit's prose next steps in `digest.md` by hand. Changes to
+and follow Audit's prose next steps in `digest.md`. Changes to
 `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything under
 `.yarn/` need a reviewed design.
 
@@ -77,7 +77,8 @@ Do this only for a Yarn project that inspect admitted (see
    the text before its last `@`, equals it. Never delete a block with any
    alias descriptor. Then run `yarn install --ignore-scripts --non-interactive`.
    This is the procedure Audit's harness confirmed (`refresh-entry-delete`).
-4. Commit only `package.json` and `yarn.lock` files. Leave any other changed
+4. From the Yarn commands, commit only `package.json` and `yarn.lock` files. Tests,
+   changed callers and corrected documents go into commits of their own. Leave any other changed
    file, such as `.yarn/install-state.gz`, out of the trial commit. A plan that
    changes `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything
    under `.yarn/`, or the `yarn.lock` of a held project, needs a reviewed
@@ -85,7 +86,7 @@ Do this only for a Yarn project that inspect admitted (see
 5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
    inventory requests, reconcile with `audit compare` and check that only the
    row's package moved. Check the landed version against the row's target and
-   the project's release-age policy, as for an npm refresh row. Audit saves one
+   the [cooldown period](../cooldown.md), as for an npm refresh row. Audit saves one
    detector pass for a Yarn project, with scope `all`; intake and the comparison
    accept it for both scopes.
 6. With a frozen feed, `verify` and, when every association is cleared,

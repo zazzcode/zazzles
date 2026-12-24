@@ -21,7 +21,8 @@ rules behind the plan are in [candidate selection](candidates.md) and [planning]
 ## Reading codes
 
 A code is lower case with underscores. Some codes carry a detail after a colon, such as
-`runtime_unbound:ext-xml`, `release_too_new:<publish time>` or
+`runtime_unbound:ext-xml`, `release_too_new:<publish time>`,
+`dependency_too_new:<package> <version> <publish time>` or
 `parent_selector_excludes:<parent> <selector>`. A `parent-upgrade` step reason starts with
 `admits_` and names the release it admits, or the parent and its installed release.
 `dependencies.jsonl` and `digest.md` drop the detail and keep the code, so the reason fields there match `^[a-z0-9_]+$`; every `admits_<release>`
@@ -79,7 +80,7 @@ member is the usual one.
 | --- | --- | --- |
 | `no_command_for_class` | The row's class has no command of its own, such as a runtime row, `replace`, `none` or a row whose copies a set clears. | Use the set's command or the recorded target and change the declaration by hand. |
 | `template_not_implemented` | Audit has no command for this action on this package manager or Yarn line: Python and PHP actions, a Yarn refresh on Yarn 1, a Yarn template not implemented for that line because a recorded run of it failed there, and a Yarn project replayed without its lockfile. Also an action that edits a declaration of another package, such as a grandparent step that must widen the parent's own declaration (`action.edits` names it), or a declaration Audit cannot match to one of the project's. See [Yarn commands](planning.md#yarn-commands). | Use the project's package manager with the recorded target and selectors, and edit each declaration in `action.edits`. |
-| `template_unverified` | The command template is not confirmed for this package-manager version or Yarn line (a Yarn line not known, or other than 1 or 4), the name or target failed validation, the row is an npm workspace member, its override targets disagree, or the package is installed under another row. For Yarn also: an `npm:` alias or `workspace:` declaration, an install into `peerDependencies`, and a Yarn 1 override group naming a declared package. | Write the command from the recorded target and check it in a preview. |
+| `template_unverified` | The command template is not confirmed for this package-manager version or Yarn line (a Yarn line not known, or other than 1 or 4), the name or target failed validation, the row is an npm workspace member, its override targets disagree, or the package is installed under another row. An `npm:` alias has no install command on npm, pnpm or Yarn. For Yarn also: a `workspace:` declaration, an install into `peerDependencies`, and a Yarn 1 override group naming a declared package. Every pnpm row whose class has a command gives this reason, unless one of the others applies: [no pnpm command is proven](planning.md#pnpm-commands). | Write the command from the recorded target and check it in a preview. For pnpm, follow the steps of the pnpm card and compare the lockfile before and after. |
 | `opaque_declaration` | The declaration has no range: a Git, URL or path source. | Change the source reference by hand; Audit has no registry route for it. |
 | `command_conflicts_earlier_row` | The command would change a copy that an earlier row moves to another version. | Apply the earlier row first, then reassess. See [override commands](planning.md#override-commands). |
 
@@ -191,6 +192,8 @@ remaining copy's reason.
 | `removed_by_target` | Covered: no changed release declares the copy's package any more. | Confirm the copy is gone in the preview. |
 | `replaced_by_target` | Covered: the projected tree holds the package only at unaffected versions; `target` is that version. | Confirm in a preview. |
 | `becomes_locked_copy` | Remaining: after the plan the copy resolves to another locked copy that is still affected; `becomes` names it. | Follow the steps of the copy named in `becomes`. |
+| `selected_again` | Remaining, in the plan only: an upgrade clears the copy, but this or another planned upgrade installs the affected version, or another affected version of the package, again. `target` is that version, and `plan.reconciled` names the recommendations that do. An npm, pnpm or Yarn project only. | After the upgrades, refresh the package when the ranges admit a fixed version. Otherwise plan another release of the package that needs the old version, or an override; confirm with the package manager's `why` command. |
+| `affected_version_may_remain` | In `plan.unconfirmed` only: `copy` can stay at its affected version or come back at one, by the order of the upgrades or the releases the package manager picks. The copy is counted as cleared. | Look the package up in the lockfile after the step and after the last step. If it is at an affected version, update it. |
 | `separate_controller` | Remaining: an affected copy of the same package that this controller does not reach. Another recommendation owns it. | Run `audit query copy` to find its controllers; the plan combines them. |
 | `range_excludes` | No release the selectors admit clears the copy: a selector excludes the lowest newer release. On a controller target, a non-root selector excludes it; `evaluated[].blockers` names it. | Read `next_steps` for a manifest edit, parent upgrade or override. |
 | `affected_release` | The release the change would install is itself affected by a captured or published advisory. | Read `next_steps`; check the advisory with `audit query advisories`. |
@@ -207,7 +210,7 @@ remaining copy's reason.
 | `override_unverified` | An override in effect could not be verified, or its range cannot be evaluated against the target. | Read the override; see [overrides](candidates.md#overrides). |
 | `override_removal_requires_resolution` | The target falls outside a verified override's range; the plan adds a `remove-override` action. | Review the override removal and preview the resolution. |
 | `minimum_unknown` | The target clears, but a lower clearing release is not proven absent. | Optional: check lower releases with `audit query release`. |
-| `recommendation_limit` | The controller search spent its 200,000-visit allowance. | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
+| `recommendation_limit` | The controller search spent its 200,000-visit allowance, or started again too often (8 rounds) because of [too new packages](candidates.md#release-age). | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
 | `inconclusive_search` | Release checks ended unknown and no metadata reason was recorded. | As in [route results](#route-result-reasons). |
 | `projected_affected` | The projected tree holds an affected version of the copy's package; `target` is that version. | Read the alternatives or the next steps of that version. |
 | `introduces_affected` | An alternative or joint set installs an affected version afresh. | Prefer the selected target; read `projection.introduces`. |
@@ -228,6 +231,7 @@ A release that would clear can still be held. These codes appear in `eligibility
 | --- | --- | --- |
 | `deprecated` | npm marks the release deprecated; it is never chosen as a new target. | Use the next non-deprecated release or plan a replacement. |
 | `release_too_new` | The release is younger than the minimum release age. A step reason ends with its publish time. | Wait until the age passes, or change the policy; see [release age](candidates.md#release-age). |
+| `dependency_too_new` | The release needs a new package, and every version of it that fits is younger than the minimum release age. A step reason names the package, the version that is old enough first and its publish time. | Wait until the age passes, or take an older release; see [release age](candidates.md#release-age). |
 | `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. |
 | `runtime_incompatible` | The release requires a runtime or PHP extension the project binds to another version, or a disabled platform. | Plan the runtime move first; see [runtime constraints](runtime.md). |
 | `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. |
@@ -302,7 +306,8 @@ A copy inside another package's published archive moves only with its owner. See
 ## Projection stops
 
 A projection resolves a candidate release's dependency tree from registry metadata. When it
-stops, the trial stays unknown and `evaluated[].held` names the stop.
+stops, the trial stays unknown and `evaluated[].held` names the stop. Only
+[`dependency_too_new`](#release-eligibility-reasons) is decided: the release is `ineligible`.
 
 | Code | Meaning | Next step |
 | --- | --- | --- |

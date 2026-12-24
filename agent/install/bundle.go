@@ -32,30 +32,34 @@ const (
 
 const setupGuide = `# Remediation setup
 
-From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
-and follow the references for your task. For complex repairs, use the
-[remediation spec builder](docs/remediation/spec-builder.md) with the
-[specification guide](specs/README.md) and [index](specs/specs-index.md).
-For project settings and standards, read the [policy guide](docs/remediation/references/project-settings.md).
-Start with the [runtime check](docs/remediation/references/runtimes.md).
-Address end-of-life runtimes before selecting package upgrades.
-Plan small review units before implementing; slicing a finished branch is a
-last resort. After independent review, pin the design in this repository and
-implement, test and publish within your grant. The draft PR is the owner review gate.
-No prior owner approval is needed for an authorized proposal unless explicit
-target rules require it. Preserve signed decision gates and required human
-reviews. Leave merging to authorized humans.
+Start here for every audit, scan and repair in this project.
 
-Keep each PR in draft through independent agent review, fixes and re-review.
-Require a passing review on the final head. Only the owner, once satisfied,
-can mark the PR ready.
-
-Run the target-local tools from the repository root.
+1. Read the [remediation guide](docs/remediation/SKILL.md) before you run anything. It
+   holds the rules, what your request permits and the
+   [order of a run](docs/remediation/SKILL.md#the-order-of-a-run).
+2. Do [step 0, prepare the project's text](docs/remediation/references/prepare-text.md),
+   also when the request does not mention it. Do not run Audit or a scan before the work
+   record in ` + "`.zazzles/runs/`" + ` shows its result.
+3. [Run Audit](docs/remediation/references/dependencies.md#run-audit) from the root of the
+   repository. That section also says what to do when a package tool is missing.
 
 %[1]ssh
-./.zazzles/bin/remediate --help
-./.zazzles/bin/audit version
+./.zazzles/bin/audit tools
+./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
+  --scope all --remediation-facts --package-freshness --no-input
 %[1]s
+
+4. Remediate from that saved folder in the order of the guide:
+   [working tests](docs/remediation/references/tests.md), unused packages,
+   [end-of-life runtimes](docs/remediation/references/runtimes.md), then packages.
+5. Open a [draft pull request](docs/remediation/references/stack.md#publish-and-maintain)
+   for each unit as soon as it is ready for review. Only the owner marks a draft ready
+   or merges it.
+
+The team's own rules are in [standards](standards/README.md), and larger designs in
+[specs](specs/README.md).
+
+## Refresh
 
 To refresh this bundle, set ZAZZLES_INSTALLER in your shell to the absolute
 path of agent/install/install.sh in the trusted Zazzles checkout. Run this

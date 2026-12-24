@@ -1,5 +1,7 @@
 # Why a registration gives no route
 
+[Middleware and shared code](README.md) · Before: [One card for each function](one-card-per-function.md) · Next: [Asking the model](asking-the-model-for-routes.md)
+
 **Finding (2026-12-22).** A line such as `app.get("/a", check, show)` proves that `check` is *named* there. It does not prove that
 `check` *runs* for `/a`. Each attempt to close that gap with rules met one more form that broke it. So a registration line gives
 no route.
@@ -50,9 +52,9 @@ while the program runs, that list has no end.
 [PR 510](https://github.com/zazzcode/zazzles/pull/510) saved, for each registration, which function the line really runs. The
 author generated 863 Python programs, and none got a wrong route. Two forms that were already
 known as limits were left out. The
-[next reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more causes of wrong routes. A
-generator only writes the forms that its author thought of. The pull request is
-[parked](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975953940).
+[next reviewer](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975448880) found three more forms of wrong routes. A
+generator only writes the forms that its author thought of. The pull request was
+[parked](https://github.com/zazzcode/zazzles/pull/510#issuecomment-7975953940) and later closed without a merge.
 
 ## What we do now
 
@@ -62,9 +64,10 @@ sends a person to code that is not affected. "Not established" sends them to the
 So no registration gives a card a route. The weakness in the middleware is still found, and the page shows
 [the line as a fact](facts-not-promises.md).
 
-**What it costs:** nothing on the 19 applications we compare. Their free reports have 87 cards, and each got its entries from
-followed code. They also have 599 saved registration lines. 12 of those are over a function with a weakness, and none of the 12 is
-tied to a route.
+**What it costs:** little on the 19 applications we compare. Their free reports have 87 cards, and each got its entries from
+followed code. They also have 599 saved registration lines. 12 of those are over a function with a weakness. 6 of the 12 have routes
+anyway, because the scan followed a call, and 4 are real middleware without routes ([the count](the-weak-line.md#how-large-the-problem-is),
+[the price](tradeoffs.md#what-we-accepted)).
 
 ## An honest doubt
 
@@ -77,25 +80,27 @@ Handlers are held to a lower bar than middleware. In this program the scanner re
 def cart(): subprocess.run(...)
 ```
 
-For a handler we accept "the line of the route names it". Nobody has decided whether that difference is right.
+For a handler we accept "the line of the route names it". Nobody has decided whether that difference is right
+([what speaks for it](tradeoffs.md#why-a-handler-is-held-to-a-lower-bar)).
 
 ## If you try again
 
-Do not extend the list of exceptions. Start from **no route**, and accept a few shapes of a line that each prove one plain fact.
+The decision is to [build no route finder](how-we-chose.md#the-decision). If that changes, do not extend the list of exceptions. Start from
+**no route**, and accept a few shapes of a line that each prove one plain fact.
 
 This supports the standard [how far to trace](../../standards/tracing.md#how-far-to-trace), whose warning sign is a list that
 grows with each review.
 
 ## How firm it is
 
-That the rules were wrong is firm: each case is a small program that was run. The four causes are our reading of these cases. That
-the cost is zero holds for 19 applications, all used during development.
+That the rules were wrong is firm: each case is a small program that was run. The four causes are our reading of these cases. The
+cost was counted on 19 applications, all used during development, and only for saved lines.
 
 ## Read more
 
 - [PR 493](https://github.com/zazzcode/zazzles/pull/493): reviews 1 to 3 have most of the wrong routes; the final version gives
   none.
-- [PR 510](https://github.com/zazzcode/zazzles/pull/510): the parked attempt, with the programs that broke it.
+- [PR 510](https://github.com/zazzcode/zazzles/pull/510): the closed attempt, with the programs that broke it.
 - [PR 450](https://github.com/zazzcode/zazzles/pull/450): how registration lines are collected without framework names.
 - [Contract 07, who gets the
   entries](../../specifications/report-shared-code-middleware/07-middleware-report.md#who-gets-the-entries-of-a-registration): the

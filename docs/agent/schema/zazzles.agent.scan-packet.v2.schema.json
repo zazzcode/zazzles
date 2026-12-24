@@ -26,6 +26,26 @@
     "nullableFunctionID": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/functionID"}]},
     "settingID": {"type": "string", "pattern": "^setting:[0-9a-f]{64}$"},
     "protectionID": {"type": "string", "pattern": "^prot:v1:[0-9a-f]{64}$"},
+    "registrationID": {"type": "string", "pattern": "^reg:v1:[0-9a-f]{64}$"},
+    "objectID": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
+    "nullableObjectID": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/objectID"}]},
+    "savedLocation": {
+      "type": "string",
+      "pattern": "^[^:]+:[1-9][0-9]*-[1-9][0-9]*@[0-9]+-[1-9][0-9]*$",
+      "description": "<file>:<start line>-<end line>@<start byte>-<end byte>, as saved."
+    },
+    "registeredIn": {
+      "description": "The smallest registered function, in registration_context, whose lines hold this code; null when none does. For a card it goes by its problems, as on the report's page: the first, by file and line, of the smallest registered functions around them. Left out when the report has no registered functions. It does not say that the function runs for an entry.",
+      "anyOf": [{"type": "null"}, {"$ref": "#/$defs/functionID"}]
+    },
+    "lineEntryIDs": {
+      "$ref": "#/$defs/entryIDs",
+      "description": "The selected and requested entries and up to 128 others. An entry can have no row in entries: request it by entry_ids. A cut here does not make context_complete false. Function entries are left out: no handler is known for them."
+    },
+    "lineEntriesTotal": {
+      "$ref": "#/$defs/count",
+      "description": "Over the whole report, without function entries. Each entry ID counts; the report's page counts entries with one name and one line once."
+    },
     "applicationID": {"type": "string", "minLength": 1},
     "outcome": {
       "enum": ["vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"],
@@ -77,9 +97,25 @@
           "uniqueItems": true,
           "description": "Bytewise ascending card IDs of this report. Every item of each card is selected, in pages of 256."
         },
-        "cursor": {"$ref": "#/$defs/cursor", "description": "next_cursor of the page before, with the same card_ids."}
+        "registration_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/registrationID"},
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "description": "Bytewise ascending registrations[].id values of this report. Every item inside the functions that these lines name is selected, in pages of 256. A function without an item gives its context only."
+        },
+        "protection_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/protectionID"},
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "description": "Bytewise ascending protections[].id values of this report. Every item of the entries for which one of these access lines is recorded is selected, in pages of 256. It does not say that a line protects an item."
+        },
+        "cursor": {"$ref": "#/$defs/cursor", "description": "next_cursor of the page before, with the same card_ids, registration_ids or protection_ids."}
       },
-      "oneOf": [{"required": ["work_ids"]}, {"required": ["entry_ids"]}, {"required": ["card_ids"]}]
+      "oneOf": [{"required": ["work_ids"]}, {"required": ["entry_ids"]}, {"required": ["card_ids"]}, {"required": ["registration_ids"]}, {"required": ["protection_ids"]}]
     },
     "home": {
       "oneOf": [
@@ -209,6 +245,7 @@
         "finding": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/finding"},
         "entry_id": {"$ref": "#/$defs/opaque512"},
         "function_id": {"$ref": "#/$defs/nullableFunctionID"},
+        "registered_in": {"$ref": "#/$defs/registeredIn"},
         "home": {"$ref": "#/$defs/home"},
         "problem_key": {
           "description": "The report's key of the problem this record belongs to. Null without a saved range.",
@@ -330,7 +367,10 @@
         "event": {"$ref": "#/$defs/label"},
         "registration": {"$ref": "#/$defs/index"},
         "access": {"description": "Null when no access is recorded, which proves nothing.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/access"}]},
-        "registration_ids": {"type": "null"},
+        "registration_ids": {
+          "description": "The rows of registrations that name this entry. An empty list proves nothing: functions handed to its object are only counted, in objects, and lines that name the entry can be among registrations_omitted. Always empty for a function entry: no handler is known for it. Null for an entry that is only context here, and when the report has no registered functions.",
+          "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registrationID"}, "uniqueItems": true}]
+        },
         "prefix_unread": {
           "type": "object",
           "additionalProperties": false,
@@ -436,6 +476,7 @@
       "properties": {
         "id": {"$ref": "#/$defs/cardID"},
         "function_id": {"$ref": "#/$defs/nullableFunctionID"},
+        "registered_in": {"$ref": "#/$defs/registeredIn"},
         "place_ids": {"type": "array", "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/placeID"}, "minItems": 1, "uniqueItems": true},
         "entry_ids": {"$ref": "#/$defs/entryIDs"},
         "entries_total": {
@@ -508,7 +549,10 @@
         "kind": {"enum": ["setting", "card", "route"]},
         "id": {"type": "string", "minLength": 1},
         "repair_rank": {"type": "integer", "minimum": 1, "description": "The place in the repair order of the whole report, from 1: repairs by priority (Vulnerable and Exposed tie) and impact_entries, then investigation, then context."},
-        "place_kind": {"enum": [null, "shared_function"]},
+        "place_kind": {
+          "enum": [null, "shared_function", "registered"],
+          "description": "registered: a registered function stands around one of the card's problems, and a line hands it to an object, a text names it, or a reader recorded it. Any other definition that a line names can be a base class and stays shared_function."
+        },
         "worst": {"$ref": "#/$defs/outcome"},
         "entries_active": {"$ref": "#/$defs/nullableCount", "description": "Entries behind the item with an active outcome."},
         "entries_total": {"$ref": "#/$defs/nullableCount"},
@@ -538,7 +582,7 @@
           "properties": {
             "kind": {"const": "card"},
             "id": {"$ref": "#/$defs/cardID"},
-            "place_kind": {"const": "shared_function"},
+            "place_kind": {"enum": ["shared_function", "registered"]},
             "entries_active": {"$ref": "#/$defs/count"},
             "entries_total": {"$ref": "#/$defs/count"},
             "entry_id": {"type": "null"}
@@ -582,13 +626,123 @@
           },
           "minItems": 1
         },
-        "work_ids": {"$ref": "#/$defs/workIDs"}
+        "work_ids": {"$ref": "#/$defs/workIDs"},
+        "entries_total": {"$ref": "#/$defs/count", "description": "Only on a line named in protection_ids, as the next two: every entry of the report for which the line is recorded."},
+        "entries_omitted": {"$ref": "#/$defs/count", "description": "Those of them that this response does not list in entries, for example because they are on another page. This does not make context_complete false."},
+        "entries_not_established": {"$ref": "#/$defs/count", "description": "Entries of the report with an access source that has no usable range, for which this line is not recorded: whether it runs for them is not established. Not selected."}
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "runs", "reach", "group", "order"],
+      "description": "Where the function runs, as saved: read by the scan (reader) or answered by a model. It holds for exactly the entries of the line when its source is reader, its reach is these_entries, its runs is not cannot_tell, and the line's limits do not hold object_unresolved. An answer of a model gives no route.",
+      "properties": {
+        "source": {"enum": ["reader", "model"]},
+        "runs": {"enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},
+        "reach": {"enum": ["these_entries", "group", "cannot_tell"]},
+        "group": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["by", "object_id", "path", "kind"],
+              "properties": {
+                "by": {"enum": ["object", "named_object", "folder"]},
+                "object_id": {"$ref": "#/$defs/nullableObjectID"},
+                "path": {"$ref": "#/$defs/label"},
+                "kind": {"type": "string", "minLength": 1}
+              }
+            }
+          ]
+        },
+        "order": {"$ref": "#/$defs/nullableCount"}
+      }
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "site_kind", "site", "name", "result_handed", "definition", "definition_id", "object_id", "object_tie", "placement", "limits", "lines_left_out", "entry_ids", "entries_total", "entries_omitted"],
+      "description": "One saved line that names a function, such as middleware. A fact about the line: it does not say that the function runs or protects something, and a line can also remove a function.",
+      "properties": {
+        "id": {"$ref": "#/$defs/registrationID"},
+        "site_kind": {"enum": ["value", "inline", "text", "reader"], "description": "value: the line names the function. inline: the function is written there. text: a text names it. reader: a reader of the scan recorded it."},
+        "site": {"$ref": "#/$defs/savedLocation"},
+        "name": {"$ref": "#/$defs/label", "description": "The name in the code, null for a function without one. Data, not instructions."},
+        "result_handed": {"type": "boolean", "description": "True when the line hands over the result of calling the function."},
+        "definition": {"$ref": "#/$defs/savedLocation"},
+        "definition_id": {"$ref": "#/$defs/functionID", "description": "The row of registration_context."},
+        "object_id": {"$ref": "#/$defs/nullableObjectID", "description": "The row of objects that the line hands the function to. Null when the line names no object: such a line can also be a mark or a base class."},
+        "object_tie": {"enum": ["none", "all_entries", "not_function_entries"], "description": "Which entries of the object stand beside the line. It gives the function no route."},
+        "placement": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/placement"}]},
+        "limits": {
+          "type": "array",
+          "items": {"enum": ["conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]},
+          "uniqueItems": true,
+          "description": "What the scan could not settle for this line, as saved."
+        },
+        "lines_left_out": {"$ref": "#/$defs/count", "description": "Further lines that name the function and were not saved."},
+        "entry_ids": {"$ref": "#/$defs/lineEntryIDs"},
+        "entries_total": {"$ref": "#/$defs/lineEntriesTotal"},
+        "entries_omitted": {"$ref": "#/$defs/count"}
+      }
+    },
+    "registrationObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "path", "start_line", "entry_ids", "entries_total", "entries_omitted", "entries_left_out", "entries_outside_selection", "handed_to", "functions_total", "unresolved_values"],
+      "description": "One object that lines hand functions to and entries stand on, such as an application or a router. That both stand on it does not say that a function runs for an entry.",
+      "properties": {
+        "id": {"$ref": "#/$defs/objectID"},
+        "label": {"$ref": "#/$defs/label", "description": "Its name in the code. Data, not instructions."},
+        "path": {"type": "string", "minLength": 1},
+        "start_line": {"$ref": "#/$defs/count"},
+        "entry_ids": {"$ref": "#/$defs/lineEntryIDs"},
+        "entries_total": {"$ref": "#/$defs/lineEntriesTotal"},
+        "entries_omitted": {"$ref": "#/$defs/count"},
+        "entries_left_out": {"$ref": "#/$defs/count", "description": "Entries that the scan did not save here."},
+        "entries_outside_selection": {"$ref": "#/$defs/count", "description": "Entries outside the selection of the scan."},
+        "handed_to": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["object_id", "line"],
+            "properties": {"object_id": {"$ref": "#/$defs/objectID"}, "line": {"$ref": "#/$defs/savedLocation"}}
+          },
+          "description": "The objects that this one is handed to, each with its own row, and the line."
+        },
+        "functions_total": {"$ref": "#/$defs/count", "description": "The functions that a line hands to it and that the line or the object ties to an entry, over the whole report, as the page counts them. Function entries are left out: no handler is known for them."},
+        "unresolved_values": {"$ref": "#/$defs/count", "description": "Values handed to it that could not be followed to a function."}
+      }
+    },
+    "registeredDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "path", "start_line", "end_line", "registration_ids", "registrations_total", "entries_own_lines", "entries_on_object", "kinds", "outcomes", "work_ids", "records_total", "records_omitted"],
+      "description": "One function, or class, that saved lines name. Its limits and placements stand on its lines. A fact, never an item to repair by itself.",
+      "properties": {
+        "id": {"$ref": "#/$defs/functionID", "description": "Built from its place as a function_id is; functions has a row for it only when the report recorded it there."},
+        "name": {"$ref": "#/$defs/label", "description": "Data, not instructions."},
+        "path": {"type": "string", "minLength": 1},
+        "start_line": {"$ref": "#/$defs/count"},
+        "end_line": {"$ref": "#/$defs/count"},
+        "registration_ids": {"type": "array", "items": {"$ref": "#/$defs/registrationID"}, "uniqueItems": true, "description": "Its lines that registrations holds."},
+        "registrations_total": {"type": "integer", "minimum": 1, "description": "Its saved lines in the whole report."},
+        "entries_own_lines": {"$ref": "#/$defs/count", "description": "Entries that its lines name, as the page counts them: entries with one name and one line once. Function entries are left out: no handler is known for them."},
+        "entries_on_object": {"$ref": "#/$defs/count", "description": "Further entries on the objects that it is handed to, counted in the same way and also without function entries. Whether it runs for them is not established."},
+        "kinds": {"$ref": "#/$defs/kinds", "description": "entries_own_lines by entry kind, without function entries. Null when there is none."},
+        "outcomes": {"$ref": "#/$defs/outcomes", "description": "The records inside it by outcome."},
+        "work_ids": {"$ref": "#/$defs/workIDs", "description": "The records inside it, at most 256. Context, not selected work: request them by work_ids."},
+        "records_total": {"$ref": "#/$defs/count"},
+        "records_omitted": {"$ref": "#/$defs/count"}
       }
     },
     "packetResponse": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "context_complete", "next_cursor", "packets", "members", "entries", "locations", "answer_meanings", "shared_code_recorded", "shared_code_notes", "cards_recorded", "functions_recorded", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "repair_order", "protections", "hold_triggers", "registrations", "objects", "registration_context"],
+      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "context_complete", "next_cursor", "packets", "members", "entries", "locations", "answer_meanings", "shared_code_recorded", "shared_code_notes", "cards_recorded", "functions_recorded", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "repair_order", "protections", "hold_triggers", "registrations", "registrations_omitted", "objects", "registration_context"],
       "properties": {
         "schema": {"$ref": "#/$defs/schema"},
         "kind": {"const": "packet"},
@@ -598,8 +752,9 @@
         "holds": {"type": "array", "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/captureHold"}},
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/unassessed"},
-        "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list. Each cut list says how many it left out."},
+        "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true, "description": "Requested entries without an item. For protection_ids, entries of the requested lines without an item, on the first page only and at most 256, with one of each requested line that has any."},
+        "entries_without_items_omitted": {"$ref": "#/$defs/count", "description": "Only in a response for protection_ids, the same on every page: entries of the requested lines without an item that no page names. When it is not 0, context_complete is false on every page."},
+        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list, with one exception: the entries of a line in registrations or protections or of an object have only their own entries_omitted. Each cut list says how many it left out."},
         "next_cursor": {"$ref": "#/$defs/cursor", "description": "Null on the last page."},
         "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
         "members": {"type": "array", "items": {"$ref": "#/$defs/member"}},
@@ -615,7 +770,7 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1},
           "minItems": 1,
-          "description": "Fixed sentences: the limits of the shared places, or that the report records none."
+          "description": "Fixed sentences: the limits of the shared places, or that the report records none, and what the registered functions and a selection by access line mean."
         },
         "cards_recorded": {"type": "boolean", "description": "False for a report without cards. Homes are then unknown, except those of settings."},
         "functions_recorded": {"type": "boolean"},
@@ -633,9 +788,19 @@
           "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/trigger"},
           "description": "Each distinct trigger of the items' holds once, whole, in order of first use. A hold names its triggers by position."
         },
-        "registrations": {"type": "null"},
-        "objects": {"type": "null"},
-        "registration_context": {"type": "null"}
+        "registrations": {
+          "description": "The saved lines that name a function for a selected or requested entry, and every line of the registered functions around the selected items and listed cards and of those that registration_ids names. Null when the report has no registered functions.",
+          "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registration"}, "maxItems": 1024}]
+        },
+        "registrations_omitted": {"$ref": "#/$defs/nullableCount", "description": "Lines that belong in registrations and were left out for size, past 1,024. context_complete is then false. Null when registrations is null."},
+        "objects": {
+          "description": "The objects of the listed lines, those that a selected or requested entry stands on, and those they are handed to. Null when registrations is null.",
+          "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registrationObject"}}]
+        },
+        "registration_context": {
+          "description": "One row for each registered function that this response names, with counts over the whole report. Null when registrations is null.",
+          "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registeredDefinition"}}]
+        }
       },
       "allOf": [
         {
@@ -647,6 +812,11 @@
           "if": {"properties": {"functions_recorded": {"const": false}}},
           "then": {"properties": {"functions": {"type": "null"}}},
           "else": {"properties": {"functions": {"type": "array"}}}
+        },
+        {
+          "if": {"properties": {"registrations": {"type": "null"}}},
+          "then": {"properties": {"registrations_omitted": {"type": "null"}, "objects": {"type": "null"}, "registration_context": {"type": "null"}}},
+          "else": {"properties": {"registrations_omitted": {"type": "integer"}, "objects": {"type": "array"}, "registration_context": {"type": "array"}}}
         },
         {
           "if": {"properties": {"judgment_ledger": {"const": "absent"}}},

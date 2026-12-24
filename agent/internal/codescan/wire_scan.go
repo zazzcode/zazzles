@@ -54,6 +54,7 @@ type entry struct {
 	Access          *entryAccess     `json:"access"`
 	ID              string           `json:"id"`
 	Kind            string           `json:"kind"`
+	Name            string           `json:"name"`
 	InstanceID      string           `json:"instance_id"`
 	Location        evidence         `json:"location"`
 	HTTP            *savedHTTP       `json:"http"`

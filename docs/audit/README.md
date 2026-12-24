@@ -8,6 +8,26 @@ and can suggest upgrades. You review and apply any changes separately.
 
 **Already have results?** [Read the report](guides/results.md) or [query a saved run as an agent](agents/README.md).
 
+## Known limitations
+
+Audit does not check these two groups of dependencies for known security problems.
+[Issue 611](https://github.com/zazzcode/zazzles/issues/611) asks for this support.
+
+- **GitHub Actions.** Audit reads workflow files for runtime versions and image declarations.
+  It does not check the actions and reusable workflows that they use for known advisories.
+- **Container images.** Audit lists the images that Dockerfiles, Compose files, supported CI jobs
+  and `package.json` scripts declare. It does not scan them. It adds operating system findings for
+  an image only when you supply a Trivy report for it with [`--image-report`](image-os-evidence.md),
+  and only for Debian and Alpine. It does not check a Dockerfile or Compose file for risky settings.
+  (Code Scan reads [a few Dockerfile settings](../scan/detection-capabilities/insecure-configuration.md),
+  but only when the scan includes PHP files. It does not check Compose settings.)
+
+So "No known advisories found" says nothing about the actions, or about an image for which you
+supplied no report. Until Audit supports these checks, use another tool, for example Dependabot for
+actions and Trivy for images.
+[Dependabot sends no alert ↗](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
+for an action that a workflow pins to a commit SHA.
+
 ## Explore sample reports
 
 Start with a [short walkthrough](guides/results.md#worked-example) to see how to read
@@ -23,7 +43,6 @@ for HTML reports, saved findings, recommendations and [CycloneDX inventories](gu
 | PHP · Composer | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | Review the PHP prerequisite and blocked package changes. |
 | Python · pip-audit | [ThreatByte](https://github.com/anotherik/ThreatByte) | Compare one candidate with three unknown assessments. |
 | Python · pip-audit and JavaScript · Yarn | [Capital](https://github.com/Checkmarx/capital) | Check the Python runtime assumption. A run gives Yarn 1 commands for two frontend upgrades and part of the override set. The sample report shows none, because it is rendered without the lockfile. |
-| PHP · Composer | [DVWA](https://github.com/digininja/DVWA) | Review the runtime prerequisite and remaining decision for the API directory. |
 | Python · pip-audit | [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | Review the 46 PyPI pins. The Git dependency and frontend assets are outside this report. |
 
 Use the [paired Audit and Code Scan reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
@@ -90,4 +109,5 @@ Links marked ↗ open third-party sites.
 - [Zazzles documentation](../README.md) covers the full solution.
 - [Automation examples](../automation.md) show how to run Audit and Code Scan on pull requests, on a schedule or with cron.
 - [From audit to fixed dependencies](../dependency-remediation-flow.md#the-three-rule-layers) explains how Audit, the coding agent and the remediation workflow divide the work.
+- [Fix packages and runtimes](../remediation/audit/README.md) has the rules that the remediation agent follows when it applies Audit's suggestions.
 - [Remediation Framework qualification and recovery](../agent/how-it-works.md) covers the checks required for a remediation trial. For read-only use of an Audit bundle, start with the [Audit agent guide](agents/README.md).

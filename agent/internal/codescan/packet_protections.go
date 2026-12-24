@@ -8,6 +8,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -60,7 +62,22 @@ type packetProtection struct {
 	Label      *string                 `json:"label"`
 	Entries    []packetProtectionEntry `json:"entries"`
 	WorkIDs    []string                `json:"work_ids"`
+	// A requested line counts its entries over the whole report; any other leaves the counts
+	// out. For an entry that has an access source without a usable range, and not this line,
+	// it is not established whether the line runs: it is counted, never selected.
+	EntriesTotal          *int `json:"entries_total,omitempty"`
+	EntriesOmitted        *int `json:"entries_omitted,omitempty"`
+	EntriesNotEstablished *int `json:"entries_not_established,omitempty"`
 }
+
+// accessLine is one access line of the report with the entries that record it.
+type accessLine struct {
+	entries        map[string]bool
+	notEstablished int
+}
+
+const accessLineNote = "The items stand on the entries for which the scan recorded a requested access line. The scan can miss an entry, and the same check can stand on further lines. " +
+	"A line does not say that it protects something: each item has the saved answer of its own check, for its own claim."
 
 type packetProtectionEntry struct {
 	EntryID string `json:"entry_id"`
@@ -73,6 +90,87 @@ func protectionID(path, sha string, start, end int) string {
 	raw, _ := json.Marshal([]any{"protection", path, sha, start, end})
 	sum := sha256.Sum256(raw)
 	return "prot:v1:" + hex.EncodeToString(sum[:])
+}
+
+// accessLineID is the ID of the line of an access source. It is false for a source without a
+// usable range, which names no line.
+func accessLineID(e evidence) (string, bool) {
+	s := e.Span
+	if !scanmeaning.Located(s.File, s.StartByte, s.EndByte) || !safePath(s.File) || !isHex(e.SHA256, 64) {
+		return "", false
+	}
+	return protectionID(s.File, e.SHA256, s.StartByte, s.EndByte), true
+}
+
+// takeAccessLines selects the records of every entry for which a named access line is
+// recorded, and nothing for an entry where that is not established.
+func (s *packetSelection) takeAccessLines(c capture, ids []string) error {
+	lines := map[string]*accessLine{}
+	var unlocated []string
+	for id, e := range c.index.entries {
+		if e.Access == nil {
+			continue
+		}
+		whole := true
+		for _, source := range e.Access.Sources {
+			line, ok := accessLineID(source)
+			if !ok {
+				whole = false
+				continue
+			}
+			if lines[line] == nil {
+				lines[line] = &accessLine{entries: map[string]bool{}}
+			}
+			lines[line].entries[id] = true
+		}
+		if !whole {
+			unlocated = append(unlocated, id)
+		}
+	}
+	if len(lines) == 0 {
+		return errors.New("invalid_schema: protection_ids: this report records no access lines")
+	}
+	s.access = map[string]*accessLine{}
+	wanted := map[string]bool{}
+	for n, id := range ids {
+		line := lines[id]
+		if line == nil {
+			return fmt.Errorf("invalid_schema: protection_ids: unknown access line at index %d", n)
+		}
+		for _, entry := range unlocated {
+			if !line.entries[entry] {
+				line.notEstablished++
+			}
+		}
+		s.access[id] = line
+		maps.Copy(wanted, line.entries)
+	}
+	s.takeEntries(c, wanted)
+	s.cutEmpty()
+	return nil
+}
+
+// cutEmpty cuts the entries without a record to as many as a request can name, and counts the
+// others. Each requested line that has such an entry keeps its first one, so that it has a row
+// in the response: a request holds no more lines than the cut leaves entries.
+func (s *packetSelection) cutEmpty() {
+	kept := map[string]bool{}
+	if len(s.empty) > maxPacketItems {
+		for _, line := range s.access {
+			if n := slices.IndexFunc(s.empty, func(id string) bool { return line.entries[id] }); n >= 0 {
+				kept[s.empty[n]] = true
+			}
+		}
+	}
+	for _, id := range s.empty {
+		if len(kept) == maxPacketItems {
+			break
+		}
+		kept[id] = true
+	}
+	omitted := len(s.empty) - len(kept)
+	s.empty, s.emptyOmitted = slices.AppendSeq([]string{}, maps.Keys(kept)), &omitted
+	slices.Sort(s.empty)
 }
 
 // protectionLines collects the access lines of the entries of a response.
@@ -105,11 +203,11 @@ func (l *protectionLines) access(entry string, saved *entryAccess, detail entryA
 	}
 	for _, e := range saved.Sources {
 		s := e.Span
-		if !scanmeaning.Located(s.File, s.StartByte, s.EndByte) || !safePath(s.File) || !isHex(e.SHA256, 64) {
+		id, ok := accessLineID(e)
+		if !ok {
 			out.SourcesUnlocated++
 			continue
 		}
-		id := protectionID(s.File, e.SHA256, s.StartByte, s.EndByte)
 		row := l.byID[id]
 		if row == nil {
 			row = &packetProtection{ID: id, Source: "access", Path: s.File, SHA256: e.SHA256, StartByte: s.StartByte, EndByte: s.EndByte,

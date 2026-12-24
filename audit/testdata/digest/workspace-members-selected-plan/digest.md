@@ -12,6 +12,8 @@ Selection for `.` (npm): **3 affected copies** (2 production, 1 development). Wh
 Planned: 2 cleared by 1 row. Left: 1 in 1 line. Code change likely: 2 rows.
 Decision set: rows 2, 3; left-open groups `res:.:selection:zz-sp`. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 1 | 0 | 1 | 0 | 2 |
@@ -22,6 +24,7 @@ Decision set: rows 2, 3; left-open groups `res:.:selection:zz-sp`. Open their re
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured. Runtime: `node` `20.0.0` (supported); targets assume `24.x`. Selection: `apps/a`. Closure: `apps/a`.
 - Advisory sources: none selected.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
@@ -34,6 +37,10 @@ Decision set: rows 2, 3; left-open groups `res:.:selection:zz-sp`. Open their re
 | `c-9c9cb0e1f7` | `zz-kp 1.0.0` | prod | exclusive |  |
 | `c-b354b19a89` | `zz-sp 1.0.0` | dev | exclusive |  |
 | `c-f249cf9c2d` | `zz-core 1.0.0` | prod | shared | `apps/b` |
+
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
 
 ## Actions in order: `.` (npm, `package.json`)
 

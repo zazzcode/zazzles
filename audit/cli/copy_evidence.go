@@ -320,7 +320,9 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 			selectors[edge.To] = append(selectors[edge.To], edge.Name)
 		}
 	}
+	undecided := b.publisherUndecided()
 	for location, node := range graph.Nodes {
+		node.AdvisoryUndecided = undecided(p.Ecosystem, node.Name, node.Version)
 		node.Public = node.Public && declarations.PublicRegistry
 		names := []string{node.Name}
 		if p.Ecosystem == model.EcosystemYarn {
@@ -391,6 +393,7 @@ func (b bundle) nodeExact(i int, p model.Project, scope string, graph facts.Grap
 }
 
 func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error) {
+	dropPackagistOnly(f)
 	var trace *evaluationTrace
 	if b.candidates != nil && b.candidates.trace {
 		trace = newEvaluationTrace()
@@ -547,10 +550,11 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 	}
 	saved := f.Remediation
 	data, _, err := b.deriveCopies(&f)
-	mismatch := errors.New("remediation evidence does not match the audit inputs")
+	mismatch := errors.New("remediation evidence does not match the audit inputs" + otherBuildHelp)
 	if err != nil {
 		return model.Findings{}, mismatch
 	}
+	b.attachPublisherStatus(&f)
 	// A re-evaluation runs another evaluator than the saved companion's, so it has nothing to match.
 	if b.reevaluate {
 		computeTotals(&f)

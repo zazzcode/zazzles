@@ -2,6 +2,7 @@
 .agents/skills/remediate/references/behavior.md
 .agents/skills/remediate/references/ci.md
 .agents/skills/remediate/references/control.md
+.agents/skills/remediate/references/cooldown.md
 .agents/skills/remediate/references/dependencies.md
 .agents/skills/remediate/references/ecosystems/composer.md
 .agents/skills/remediate/references/ecosystems/index.md
@@ -12,7 +13,9 @@
 .agents/skills/remediate/references/ecosystems/symfony.md
 .agents/skills/remediate/references/ecosystems/yarn.md
 .agents/skills/remediate/references/migration.md
+.agents/skills/remediate/references/prepare-text.md
 .agents/skills/remediate/references/project-settings.md
+.agents/skills/remediate/references/publisher-advisories.md
 .agents/skills/remediate/references/recommendations.md
 .agents/skills/remediate/references/records.md
 .agents/skills/remediate/references/recovery.md
@@ -47,6 +50,7 @@
 .agents/skills/remediate/references/strategies/store-passwords-with-a-slow-hash.md
 .agents/skills/remediate/references/strategy.md
 .agents/skills/remediate/references/substitution.md
+.agents/skills/remediate/references/tests.md
 .agents/skills/zazzles-spec-builder/SKILL.md
 .zazzles/.gitignore
 .zazzles/SETUP.md
@@ -58,6 +62,7 @@
 .zazzles/docs/remediation/references/behavior.md
 .zazzles/docs/remediation/references/ci.md
 .zazzles/docs/remediation/references/control.md
+.zazzles/docs/remediation/references/cooldown.md
 .zazzles/docs/remediation/references/dependencies.md
 .zazzles/docs/remediation/references/ecosystems/composer.md
 .zazzles/docs/remediation/references/ecosystems/index.md
@@ -68,7 +73,9 @@
 .zazzles/docs/remediation/references/ecosystems/symfony.md
 .zazzles/docs/remediation/references/ecosystems/yarn.md
 .zazzles/docs/remediation/references/migration.md
+.zazzles/docs/remediation/references/prepare-text.md
 .zazzles/docs/remediation/references/project-settings.md
+.zazzles/docs/remediation/references/publisher-advisories.md
 .zazzles/docs/remediation/references/recommendations.md
 .zazzles/docs/remediation/references/records.md
 .zazzles/docs/remediation/references/recovery.md
@@ -103,8 +110,10 @@
 .zazzles/docs/remediation/references/strategies/store-passwords-with-a-slow-hash.md
 .zazzles/docs/remediation/references/strategy.md
 .zazzles/docs/remediation/references/substitution.md
+.zazzles/docs/remediation/references/tests.md
 .zazzles/docs/remediation/spec-builder.md
 .zazzles/policies/pii-redacted-fields.yaml
+.zazzles/runs/README.md
 .zazzles/settings.yaml
 .zazzles/specs/README.md
 .zazzles/specs/specs-index.md
@@ -116,3 +125,7 @@
 .zazzles/standards/query-binding.md
 .zazzles/standards/sensitive-data-logging.md
 .zazzles/standards/text-output.md
+.zazzles/standards/writing-tests-javascript.md
+.zazzles/standards/writing-tests-php.md
+.zazzles/standards/writing-tests-python.md
+.zazzles/standards/writing-tests.md

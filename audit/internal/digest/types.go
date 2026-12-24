@@ -4,6 +4,8 @@
 // bundle's findings, companion, saved lockfile and saved candidate inputs.
 package digest
 
+import "github.com/zazzcode/zazzles/audit/internal/model"
+
 // Schema identifies a dependencies.jsonl record.
 const Schema = "zazzles.audit.dependency/v1"
 
@@ -36,6 +38,7 @@ type Record struct {
 	OwnCopyAffected     *bool           `json:"own_copy_affected,omitempty"`
 	Opaque              *Opaque         `json:"opaque,omitempty"`
 	Scope               string          `json:"scope"`
+	Support             *RecordSupport  `json:"support,omitempty"`
 	Usage               *Usage          `json:"usage,omitempty"`
 	Affected            Counts          `json:"affected"`
 	Advisories          *AdvisoryRefs   `json:"advisories,omitempty"`
@@ -57,6 +60,13 @@ type Record struct {
 	Group               *GroupInfo      `json:"group,omitempty"`
 	EcosystemDetail     map[string]any  `json:"ecosystem_detail,omitempty"`
 	Notes               []string        `json:"notes,omitempty"`
+}
+
+// RecordSupport says until when the installed and the target version line get security fixes. It
+// is information and decided nothing in the record.
+type RecordSupport struct {
+	Installed *model.Support `json:"installed,omitempty"`
+	Target    *model.Support `json:"target,omitempty"`
 }
 
 // ProjectRef names the project a record belongs to.
@@ -83,6 +93,8 @@ type Usage struct {
 	Guards     []string           `json:"guards,omitempty"`
 	// Mentions holds up to three path:line locations of name mentions, with guard mention_only.
 	Mentions []string `json:"mentions,omitempty"`
+	// installScriptUnknown gives a not-found record the note install_script_unknown.
+	installScriptUnknown bool
 }
 
 // Surface is where a dependency was referenced in one category of files.
@@ -127,9 +139,16 @@ type Action struct {
 	With          []string `json:"with,omitempty"`
 	// Edits lists the IDs of the other declarations the row's action also edits: those of the
 	// same installed copy, whose commands follow the row's own, and those of another copy that
-	// must admit what the action installs, which no command of the row changes.
-	Edits          []string `json:"edits,omitempty"`
-	Recommendation string   `json:"recommendation,omitempty"`
+	// must admit what the action installs, which no command of the row changes. Those of another
+	// copy come first.
+	Edits []string `json:"edits,omitempty"`
+	// EditsMore counts the declarations cut from the end of Edits. Those of the row's own copy
+	// are among the other dependency records of the project with the same name and installed
+	// version, except a declaration under another name (an alias). A declaration of another
+	// package is not found that way either; it is cut only when those of other copies alone do
+	// not fit.
+	EditsMore      int    `json:"edits_more,omitempty"`
+	Recommendation string `json:"recommendation,omitempty"`
 }
 
 // Target holds the facts about a row's target release.
@@ -165,6 +184,16 @@ type Cleared struct {
 	Via     string         `json:"via,omitempty"`
 	Refs    []string       `json:"refs,omitempty"`
 	More    int            `json:"more,omitempty"`
+	// Unconfirmed says what to check before the count is trusted, at most capDoubts.
+	Unconfirmed     []Doubt `json:"unconfirmed,omitempty"`
+	UnconfirmedMore int     `json:"unconfirmed_more,omitempty"`
+}
+
+// Doubt is a package that can still be installed at an affected version after the plan.
+type Doubt struct {
+	Package string `json:"package"`
+	Reason  string `json:"reason"`
+	Check   string `json:"check"`
 }
 
 // JointCleared counts the copies only a picked joint recommendation clears, on the record of
@@ -198,6 +227,8 @@ type Alternative struct {
 	LeavesWorst string `json:"leaves_worst,omitempty"`
 	Status      string `json:"status"`
 	Reason      string `json:"reason,omitempty"`
+	// Support is the support of Target's version line; nil when the bundle did not record it.
+	Support *model.Support `json:"support,omitempty"`
 }
 
 // ResidualCause groups the left copies only one dependency reaches by reason.

@@ -11,11 +11,18 @@
 Audit accepts exact `==` pins with optional extras, environment markers, and hashes. It checks
 local `-r` and `-c` includes before passing a flattened snapshot of exact pins and markers to
 pip-audit. It retains the original files, including hashes, in raw evidence. Wildcards, ranges, direct
-URLs, editable installs, and unsafe includes leave coverage incomplete. Constraints alone add no packages.
+URLs, editable installs, and unsafe includes leave coverage incomplete: Audit still checks the exact pins, never
+passes the other lines to pip-audit, and lists each with its file and line in `python_inputs[].not_audited`. Constraints alone add no packages.
 
-**What we recommend.** Commit a fully pinned file from `pip-compile`, `uv pip compile`, or `pip freeze`.
+Example: line 47 of `requirements.txt` installs `flask-sockets` from GitHub. Audit checks the other packages,
+and the report says: "1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a
+source repository on github.com)". The run exits 3, also when the other packages have no advisory.
 
-**Why.** A snapshot of known versions keeps the tool from resolving dependencies or executing build code.
+**What we recommend.** Commit a fully pinned file from `pip-compile`, `uv pip compile`, or `pip freeze`. For a package from a
+source repository, read the advisories of that project.
+
+**Why.** A snapshot of known versions keeps the tool from resolving dependencies or executing build code. One
+line that Audit cannot check must not hide the advisories of the others, and must not look checked.
 
 ### Listed packages
 
@@ -94,7 +101,8 @@ Audit records the severity the tool supplies and uses `unknown` when no severity
 
 Audit orders Python versions by PEP 440, finds the applicable fixed version for each advisory,
 and checks the combined candidate against known affected intervals. The candidate can leave
-unresolved advisories.
+unresolved advisories. An advisory without a fixed release can still be settled by its
+[last affected version](advisories.md#last-affected-version).
 
 **What we recommend.** Read `fix.unresolved` before adopting a candidate and rerun the audit after updating the lockfile.
 
@@ -102,6 +110,42 @@ unresolved advisories.
 another affected.
 
 See the [findings schema](../../findings-schema.md#python-inputs) for the Python evidence fields.
+
+### Pins that have to move
+
+A recommended release can require newer versions of packages that the same file pins. With
+`--remediation-facts`, Audit names those pins. Example: a file pins `flask==1.0` and `blinker==1.4`,
+and the recommended Flask 3.1.3 requires `blinker>=1.9.0`. The report then lists `blinker`, that range
+and the pinned version. This is information and changes no recommended version.
+
+- **Files:** requirements files and `Pipfile.lock`. Audit compares the pins of one file, with its `-r`
+  includes and `-c` constraints. For `uv.lock`, `poetry.lock`, `pdm.lock` and `pylock.toml` it lists
+  nothing, because the project's own tool resolves those versions together.
+- **Requirements:** the list PyPI states for the release. Audit asks
+  `https://pypi.org/pypi/<name>/<version>/json` once for each recommended release, after all
+  recommendations are made. It saves the answer with the evidence, and a replay uses the saved one.
+- **Limits:** at most 100 of these requests in one run, and two minutes for all of them together. A
+  release beyond a limit is `unknown`.
+- **Only public packages:** Audit asks only when every requirements file of the project shows that the
+  package comes from the public PyPI. An option for another index, an include that was not read or a
+  line continued with a backslash prevents that. The release is then `unknown`.
+- **Conditions:** a requirement such as `importlib-metadata>=3.6.0; python_version < "3.10"` is decided
+  on the project's Python, not on the one that ran the audit. It comes from a version file such as
+  `.python-version`, or else from the lockfile. Audit does not use a Dockerfile or a range such as
+  `>=3.10` for this. The report names the Python version it used: check that it is the one you run. The
+  pin is listed as unknown when the version file and the lockfile differ, when neither names one
+  version or line, or when a condition needs the platform. The extras a pin requests count.
+- **Lines without an exact version:** a line such as `blinker<2` is listed as unknown when the release
+  requires that package in a certain range. Audit does not evaluate a condition on such a line.
+- **Unknown is not free:** a failed or missing answer, or one that cannot be read, is `unknown`. PyPI
+  gives the same empty answer for a release without requirements and for one whose files do not state
+  them, so that is `unknown` too.
+
+Audit does not find an installed package whose own requirements exclude the recommended release. It
+also does not name required packages that the file does not list. Check the changed file with a clean
+install and `python -m pip check`.
+
+[Fields in `findings.json`](../../findings-schema.md#pins-that-have-to-move)
 
 ## PHP
 
@@ -144,6 +188,15 @@ resulting version in `composer.lock`.
 
 Audit shows **Abandoned** as publisher status, with the replacement when Composer names one.
 Abandonment-only records appear separately from advisory counts and the CI gate.
+
+Composer reads the status from `composer.lock`. An entry there is as old as its last update. With
+remediation facts, Audit therefore also reads the current status of each locked public package from
+Packagist. Example: a package was abandoned last month, and its lock entry is two years old. Audit
+lists it, and the report says "Abandoned on Packagist. composer.lock does not say so". If there is
+no answer, for example because a request fails or the run is offline, the status is `unknown`, never "not abandoned": the report says that the mark comes from
+`composer.lock`, and a limit names how many packages have no answer. This takes one request per
+locked public package, and an answer is reused for up to 24 hours. The requests
+of one project stop after two minutes.
 
 **What we recommend.** Plan a replacement. Consider the publisher's suggested package when one is available.
 
@@ -337,11 +390,20 @@ can.
 **Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is
 stated, so no copy is counted as cleared or safe on a guess.
 
-`yarn.lock` records neither a package's bin names nor its install scripts. The
-[usage scan](../../guides/recommendations.md#usage-scan) reads both from the installed
-`package.json` under `node_modules`, of the member and then of the project root; a
-`preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
-package can be read, a dependency with no reference is `inconclusive` with `bin_unknown`.
+The [usage scan](../../guides/recommendations.md#usage-scan) reads a package's commands and install
+scripts from the installed `package.json` under `node_modules`, of the member and then of the project
+root; a `preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
+package can be read, the lockfile decides:
+
+- **Yarn 4 or later:** `yarn.lock` has a `bin:` block for each package with commands. No block means
+  no command. Example: `node-serialize` has no `bin:` block and nothing references it, so it is
+  `not-found`, and the plan can say `remove-unused`.
+- **Yarn 1 to 3:** the lockfile is not used for this. A dependency with no reference is
+  `inconclusive` with `bin_unknown`.
+
+No `yarn.lock` records install scripts. If the package is not installed, its `remove-unused` row
+therefore carries the note `install_script_unknown`, and `digest.md` says: read `scripts` in the
+published `package.json` before you remove it.
 
 ### Yarn candidates and runtime
 

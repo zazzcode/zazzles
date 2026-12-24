@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // reasonIntroducesAffected is the alternative reason of a projected release that introduces
@@ -43,6 +44,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 	for _, r := range b.rows {
 		rec := b.rowRecord(r)
 		rec.OtherMembers = r.outsideMembers
+		addDoubts(&rec, append([]*row{r}, r.members...)...)
+		addUndated(&rec, append([]*row{r}, r.members...)...)
 		runtimeOrder[r.id] = r.position
 		out = append(out, rec)
 	}
@@ -71,6 +74,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 	for _, id := range slices.Sorted(maps.Keys(b.packages)) {
 		rec := b.packageRecord(b.packages[id])
 		rec.OtherMembers = b.packages[id].outsideMembers
+		addDoubts(&rec, b.packages[id])
+		addUndated(&rec, b.packages[id])
 		out = append(out, rec)
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.groups)) {
@@ -79,6 +84,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 	if b.dropped > 0 && len(out) > 0 {
 		out[0].Notes = sortedNotes(appendUnique(out[0].Notes, NoteStepsDropped))
 	}
+	b.addSupport(out)
 	for i := range out {
 		if !fitRecord(&out[i]) {
 			return nil, "record " + out[i].ID + " exceeds the dependency record size limits after every cap"
@@ -87,9 +93,34 @@ func (b *projectBuilder) records() ([]Record, string) {
 	return out, ""
 }
 
-var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,
+// addSupport adds the support dates to the finished dependency records, so they decide nothing.
+func (b *projectBuilder) addSupport(records []Record) {
+	if b.in.Support == nil {
+		return
+	}
+	for i := range records {
+		rec := &records[i]
+		if rec.Kind != KindDependency {
+			continue
+		}
+		s := b.deps[rec.ID].subject
+		lookup := func(version string) *model.Support {
+			found := b.in.Support(b.index, s.location, version)
+			return &found
+		}
+		rec.Support = &RecordSupport{Installed: lookup("")}
+		if rec.Target != nil {
+			rec.Support.Target = lookup(rec.Target.Version)
+		}
+		for n := range rec.Alternatives {
+			rec.Alternatives[n].Support = lookup(rec.Alternatives[n].Target)
+		}
+	}
+}
+
+var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteInstallScriptUnknown, NoteNoWithinLineCandidate,
 	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected,
-	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept}
+	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept, NoteClearsUnconfirmed, NoteDependencyUndated}
 
 func sortedNotes(notes []string) []string {
 	slices.SortFunc(notes, func(x, y string) int { return slices.Index(noteOrder, x) - slices.Index(noteOrder, y) })
@@ -154,7 +185,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	case r.own != nil:
 		action.Target, action.Change, action.ManifestEdit = r.own.target, r.own.change, true
 		action.Commands, action.CommandReason = b.installCommands(cc, s, r.own)
-		action.Edits = r.own.allEdits()
+		action.Edits, action.EditsMore = capList(r.own.allEdits(), capEdits)
 		if len(r.own.recommendations) > 0 {
 			action.Recommendation = r.own.recommendations[0]
 		}

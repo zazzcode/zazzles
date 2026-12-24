@@ -8,6 +8,8 @@
 Planned: 0 cleared by 0 rows. Left: 7 in 3 lines. Code change likely: 0 rows.
 Decision set: rows 1, 2, 3. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 4 | 2 | 0 | 0 | 6 |
@@ -18,6 +20,7 @@ Decision set: rows 1, 2, 3. Open their records; every other row is complete here
 - Scope `all`.
 - Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Runtime: `node` lifecycle `supported` (worst of 1 row), suggested `26` (`newest_maintained`), fallback `24` until `2028-04-30`; no runtime baseline.
 - Advisory sources: `osv` fetched, `nvd` fetched, `kev` fetched, `epss` fetched.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 5 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
@@ -57,6 +60,15 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - Inconsistent lock edges: 0.
 - Evidence complete: no, 5 limits.
 - Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
+
+## Support dates
+
+Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in `findings.json`.
+
+- `.` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - `next` `13.4.19`: warning, security fixes ended on 2024-12-21. Fix target `15.5.29`: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.
+  - `next` `15.0.4`: warning, security fixes end on 2027-01-31, within twelve months. Fix target `15.5.29`: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.
+  - 13 other direct dependencies: the end is unknown. That does not mean supported.
 
 ## Runtime lifecycle
 

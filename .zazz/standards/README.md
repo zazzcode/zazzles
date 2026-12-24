@@ -8,7 +8,8 @@ last_updated_at: 2026-12-19
 
 A standard is a rule for work on Zazzles that holds across every deliverable. Agents and human reviewers follow the
 standards that match the paths they change and the activity they do. Agents route through [`index.yaml`](index.yaml):
-match the task's paths and activities, then load only the matched documents.
+match the task's paths and activities, then load only the matched documents. One standard is always loaded: the
+[design principles](design-principles.md).
 
 A standard differs from the other documents under `.zazz/`:
 
@@ -24,7 +25,7 @@ Each file has one type. Put a new rule into the type that matches the question i
 
 | Type | Holds | Files |
 | --- | --- | --- |
-| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
+| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`design-principles.md`](design-principles.md), [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How pull requests are titled, scoped, reviewed and merged | [`pr-process.md`](pr-process.md) |
 | Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
@@ -40,7 +41,7 @@ These standards govern work on Zazzles itself. A target application meets two ot
 
 - **Project standards.** The installer puts separate, editable starters into each target application under
   `.zazzles/standards/`, with their own index. That application's team owns them, and an upgrade never replaces one
-  that exists ([installing](../../docs/agent/installing.md#customize-remediation-policy)).
+  that the team edited ([installing](../../docs/agent/installing.md#customize-remediation-policy)).
 - **Strategy cards.** One card per repair pattern says how a weakness is repaired in any project. Zazzles manages the
   cards and the installer delivers them, as [specification 02](../specifications/scan/remediation-strategies/02-strategy-cards.md)
   specifies. Where a card and a project standard differ, the agent follows the standard

@@ -1,3 +1,5 @@
+# Work with Zazzles begins with step 0, before any audit, scan or repair:
+# ../docs/remediation/references/prepare-text.md. No standard switches it off.
 # Paths are relative to the repository root. Activities apply across paths.
 # File names are relative to this index.
 standards:
@@ -44,3 +46,28 @@ standards:
         - Repairing reflected text or changing a shared renderer
         - Verifying template escaping and interactive text output
     purpose: Preserve literal text in the intended output context.
+  - file: writing-tests.md
+    applies_to:
+      paths: []
+      activities:
+        - Adding or changing tests before an upgrade or a code repair
+        - Choosing a test framework for a project without tests
+    purpose: Capture today's behavior in reliable tests before changing it.
+  - file: writing-tests-javascript.md
+    applies_to:
+      paths: []
+      activities:
+        - Adding or changing tests for JavaScript or TypeScript code
+    purpose: Test tools, browsers and false green results on Node.js.
+  - file: writing-tests-python.md
+    applies_to:
+      paths: []
+      activities:
+        - Adding or changing tests for Python code
+    purpose: Test tools, test clients and false green results in Python.
+  - file: writing-tests-php.md
+    applies_to:
+      paths: []
+      activities:
+        - Adding or changing tests for PHP code
+    purpose: Test tools, test clients and false green results in PHP.

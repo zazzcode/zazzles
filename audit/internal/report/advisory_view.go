@@ -25,18 +25,21 @@ type advisoryBlock struct {
 	Instances          []*installation
 	Covered, Remaining int
 	ID, Anchor         string
-	Aliases            []string
-	Title, Band        string
-	Score              string
-	Exploited          bool
-	EPSS               string
-	Description        string
-	CWEs               []string
-	Functions          []string
-	Patch              patchView
-	Libraries          []libraryRef
-	Links              []adviceLink
-	Sources            string
+	// Shown is the ID a reader sees (Advisory.ShownID); ID finds the advisory in the other files.
+	Shown       string
+	Aliases     []string
+	Title, Band string
+	Score       string
+	Exploited   bool
+	EPSS        string
+	Description string
+	CWEs        []string
+	Functions   []string
+	Patch       patchView
+	Libraries   []libraryRef
+	Links       []adviceLink
+	Sources     string
+	Publisher   *publisherMark
 }
 
 // libraryAnchor is a library row's element ID: project, name, version and scope.
@@ -81,12 +84,12 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 			break
 		}
 	}
-	b := advisoryBlock{ID: id, Anchor: advisoryAnchor(id), Title: model.CleanText(a.Title), Band: reportBand(a), Score: scoreText(a)}
+	b := advisoryBlock{ID: id, Shown: a.ShownID(), Anchor: advisoryAnchor(id), Title: model.CleanText(a.Title), Band: reportBand(a), Score: scoreText(a)}
 	if b.Title == "" {
-		b.Title = id
+		b.Title = b.Shown
 	}
 	for _, alias := range append(slices.Clone(a.IDs), aliases(a)...) {
-		if alias != id && !slices.Contains(b.Aliases, alias) {
+		if alias != b.Shown && !slices.Contains(b.Aliases, alias) {
 			b.Aliases = append(b.Aliases, alias)
 		}
 	}
@@ -135,6 +138,7 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 		}
 	}
 	b.Links = advisoryLinks(a, cves)
+	b.Publisher = markOf(occurrences)
 	return b
 }
 
@@ -213,7 +217,10 @@ func sourceStatusLine(s model.SourceStatus) string {
 
 // libraryAdvisory is a library row's line for one advisory: ID, band and title, linking to the
 // advisory's block.
-type libraryAdvisory struct{ ID, Anchor, Band, Title string }
+type libraryAdvisory struct {
+	ID, Anchor, Band, Title string
+	Publisher               *publisherMark
+}
 
 // The saved ordering scale spells the Moderate band "medium".
 func reportBand(a model.Advisory) string {
@@ -227,7 +234,7 @@ func reportBand(a model.Advisory) string {
 func libraryAdvisories(l model.Library) []libraryAdvisory {
 	var out []libraryAdvisory
 	for _, a := range l.Advisories {
-		out = append(out, libraryAdvisory{ID: a.ID(), Anchor: advisoryAnchor(a.ID()), Band: reportBand(a), Title: model.CleanText(a.Title)})
+		out = append(out, libraryAdvisory{ID: a.ShownID(), Anchor: advisoryAnchor(a.ID()), Band: reportBand(a), Title: model.CleanText(a.Title), Publisher: newPublisherMark(a)})
 	}
 	return out
 }

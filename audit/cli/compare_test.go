@@ -531,8 +531,37 @@ func TestCompareComposerRecordLive(t *testing.T) {
 // weaker +before_predicate.
 func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool) string {
 	t.Helper()
+	return composerBundleOn(t, side, "", allExit, prodExit, live)
+}
+
+// composerBundleOn is composerBundle with another PHP requirement in composer.json unless empty, and
+// with the given packages added to the lock's development packages.
+func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, live bool, locked ...string) string {
+	t.Helper()
+	return composerBundleIn(t, "all", side, php, allExit, prodExit, live, locked...)
+}
+
+// composerBundleIn is composerBundleOn for one audit scope.
+func composerBundleIn(t *testing.T, scope, side, php string, allExit, prodExit int, live bool, locked ...string) string {
+	t.Helper()
+	return composerBundleEdited(t, scope, side, php, allExit, prodExit, live, 0, func(target string) {
+		for _, entry := range locked {
+			lock := filepath.Join(target, "composer.lock")
+			put(t, lock, bytes.Replace(get(t, lock), []byte(`"packages-dev": [`), []byte(`"packages-dev": [`+entry+`,`), 1))
+		}
+	})
+}
+
+// composerBundleEdited is composerBundleIn with a change to the target before the audit and the audit's exit code.
+func composerBundleEdited(t *testing.T, scope, side, php string, allExit, prodExit int, live bool, exit int, edit func(target string)) string {
+	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
+	if php != "" {
+		manifest := filepath.Join(target, "composer.json")
+		put(t, manifest, bytes.Replace(get(t, manifest), []byte(`"php": ">=8.1"`), []byte(`"php": "`+php+`"`), 1))
+	}
+	edit(target)
 	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
 	installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, all)), exit: allExit},
 		composerFakePass{stdout: string(get(t, prod)), exit: prodExit})
@@ -540,7 +569,9 @@ func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool)
 	if !live {
 		context = frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
 	}
-	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
+	out := filepath.Join(dir, "bundle")
+	expect(t, exit, testEnv(), "run", "--target", target, "--out", out, "--no-input", "--comparison-context", context, "--ecosystems", "php", "--scope", scope)
+	return out
 }
 
 // TestCompareRuntimeOnlyChange: two bundles of one lock whose runtime lifecycle was assessed on

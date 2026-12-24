@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // row is one action-table row (dependency, runtime or set) or one set member package.
@@ -33,6 +34,8 @@ type row struct {
 	step          bool
 	recs          []string
 	peers         []string
+	// undated holds the new packages the row installs whose publish time is unknown.
+	undated []string
 	// attributed holds the copies whose disposition names this row; clearSet the copies its
 	// own action clears if it were the only action applied.
 	attributed map[string]bool
@@ -53,6 +56,8 @@ type row struct {
 	// ladder rule 1.
 	removed  bool
 	fallback *fallbackRow
+	// doubts say why the row's cleared count is not confirmed.
+	doubts []Doubt
 	// joint is the shown joint recommendation a dependency row is a member of.
 	joint *jointGroup
 }
@@ -82,9 +87,13 @@ type ownAction struct {
 	uncommanded bool
 }
 
-// allEdits is the sorted list of the other declarations the action edits, saved as the
-// record's action.edits.
-func (o *ownAction) allEdits() []string { return sortedUnique(o.edits, o.elsewhere) }
+// allEdits lists the other declarations the action edits, saved as the record's action.edits:
+// those of another copy first, then those of the row's own copy, each sorted. The list is cut
+// from the end, and a declaration of the row's own copy can be found by the row's name and
+// installed version, one of another package cannot.
+func (o *ownAction) allEdits() []string {
+	return appendUnique(sortedUnique(o.elsewhere, nil), sortedUnique(o.edits, nil)...)
+}
 
 // setEdits replaces the action's edited declarations.
 func (o *ownAction) setEdits(e declarationEdits) {
@@ -221,6 +230,7 @@ func (b *projectBuilder) placePlan() string {
 			r.recs = appendUnique(r.recs, a.Recommendations...)
 		}
 		r.peers = appendUnique(r.peers, a.UnmetPeers...)
+		r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 		if actionRow[a.Location] == nil {
 			actionRow[a.Location] = r
 		}
@@ -230,8 +240,21 @@ func (b *projectBuilder) placePlan() string {
 			b.movers[key] = r
 		}
 	}
+	for _, u := range plan.Unconfirmed {
+		r := actionRow[u.Location]
+		if r == nil && len(u.Recommendations) > 0 {
+			r = b.recommendationRow(u.Recommendations[0], u.Location, plan, actionRow)
+		}
+		b.upgradeRows = append(b.upgradeRows, r)
+	}
 	covered := map[string]bool{}
-	for _, location := range plan.Covered {
+	locations, back := slices.Clone(plan.Covered), b.comesBack()
+	for _, location := range slices.Sorted(maps.Keys(back)) {
+		if !back[location] {
+			locations = append(locations, location)
+		}
+	}
+	for _, location := range locations {
 		covered[location] = true
 		c := b.affected[location]
 		if c == nil || c.cleared != nil || b.placeJointCopy(c) {
@@ -414,6 +437,15 @@ func (b *projectBuilder) otherEdits(own *subject, location, target string, edges
 			out.uncommanded = true
 		}
 	}
+	// pnpm keeps the locked copy of every manifest that is not edited, also when its range admits
+	// the target, so the action edits each manifest that declares the location.
+	if b.project.Ecosystem == model.EcosystemPNPM {
+		for _, root := range b.roots[location] {
+			if s := b.subjectFor(root); s.id != own.id {
+				out.same = appendUnique(out.same, s.id)
+			}
+		}
+	}
 	slices.Sort(out.same)
 	slices.Sort(out.elsewhere)
 	return out
@@ -455,6 +487,7 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	if a.Current != "" {
 		r.from[a.Current] = true
 	}
+	r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 	target := a.Target
 	if a.ResolvesTo != "" && (a.Action == "range-refresh" || a.Action == "child-refresh") {
 		target = b.higherOf(target, a.ResolvesTo)

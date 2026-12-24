@@ -182,6 +182,7 @@ func (p *planSearch) jointPlan(recs, picked []Recommendation, chosen []*JointRec
 				return b.Action == a.Action && b.Package == a.Package && b.Location == a.Location && b.Target == a.Target
 			}); k >= 0 {
 				a.UnmetPeers = j.Actions[k].UnmetPeers
+				a.UndatedDependencies = j.Actions[k].UndatedDependencies
 			}
 			break
 		}

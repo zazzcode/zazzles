@@ -1,16 +1,47 @@
 # Install Remediation Skills
 
+## Start here
+
+These steps are enough for a person or a coding agent. You need macOS or Linux, Git and the Go
+version in [go.mod](../../go.mod).
+
+1. **Get Zazzles.** Clone the public repository into a new folder outside your project. Its default
+   branch is `stage`.
+
+   ```sh
+   git clone --depth 1 https://github.com/zazzcode/zazzles.git /path/to/zazzles
+   ```
+
+2. **Install.** Look at the dry run, install, then verify.
+
+   ```sh
+   installer=/path/to/zazzles/agent/install/install.sh
+   "$installer" install --target /path/to/application --dry-run
+   "$installer" install --target /path/to/application
+   "$installer" verify --target /path/to/application
+   ```
+
+   If you cloned Zazzles only for this, delete the clone after `verify` succeeds.
+3. **Commit the installed files** on a new branch, in one commit of their own and before any other
+   change: `git add .agents .zazzles`. The installed ignore file leaves out what must stay local, as the
+   [table](#check-the-target-layout) shows. Check with `git diff --cached --stat` that nothing else is
+   in the commit. Propose it as a small draft pull request in your project's own repository, the one that
+   `origin` names: `gh pr create --draft --repo OWNER/REPO`. Without `--repo`, the pull request of a fork
+   can go to the repository that it was forked from. Step 0 and
+   every later draft build on this commit. It is no change of the application and no finding is fixed by
+   it. Without a remote, or without permission to publish, it stays a local commit.
+4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. Do not run an audit
+   before that. You need nothing else from the Zazzles repository.
+
+Optional, and worth a few minutes: [give Audit a GitHub token](#optional-a-github-token-for-publisher-advisories),
+so that its check with the packages' publishers can finish.
+
+## About the installer
+
 Use a trusted Zazzles checkout and the Go version declared in its [go.mod](../../go.mod).
 The installer builds native Remediation and Dependency Audit binaries for macOS or Linux.
 It installs into an existing application directory. Use either an explicit path or
 `--detected` from inside the application.
-
-```sh
-installer=/path/to/trusted/zazzles/agent/install/install.sh
-"$installer" install --target /path/to/application --dry-run
-"$installer" install --target /path/to/application
-"$installer" verify --target /path/to/application
-```
 
 `--detected` selects the closest Git worktree root from the current directory.
 Outside a worktree, it selects the current directory. Both forms work without a TTY.
@@ -38,7 +69,7 @@ Refresh the installation before sharing those guides.
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
 | `settings.yaml`, `policies/` and `standards/` | Editable logging policy and implementation rules | Track with the target |
 | Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
-| `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init` | Ignore |
+| `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init`. Its [README](../../agent/install/runs/README.md) explains the folder | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
 | `bin/` and `install-state/` | Executables, manifests and rollback state | Ignore |
 
@@ -56,6 +87,33 @@ ignore rules and the second lists the shareable specifications.
 git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
 git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 ```
+
+## Keep private files out of container images
+
+A Docker build that copies the project folder, for example with `COPY . .`,
+also copies the installed tools and the private run records under `.zazzles/`.
+Git ignore rules do not apply to it. The installer does not change your
+`.dockerignore`. Add these lines yourself, in the folder that you build from.
+When the application is in a subfolder of it, put that path in front, such as
+`web/.zazzles/`:
+
+```text
+.zazzles/
+.agents/
+```
+
+First check that the image needs nothing from these folders:
+
+```sh
+git grep -nE '\.(zazzles|agents)' -- ':!.zazzles' ':!.agents'
+```
+
+A hit in application code, a build script or a Dockerfile, for example a step
+that reads a file from `.zazzles/`, needs an exception: write `.zazzles/*` in
+place of `.zazzles/`, and after it a line such as `!.zazzles/policies/`. Then
+build the image and run its checks. If a Dockerfile has a `.dockerignore` file of its own,
+such as `Dockerfile.dockerignore`, add the lines there too. Images that were
+built before still contain the files.
 
 ## Keep refactor specifications in the target
 
@@ -78,29 +136,36 @@ work, the draft PR is the owner review gate. A preserved template does
 not create a new approval requirement. Respect explicit target rules.
 Commit these files with the target repository. Keep run artifacts private.
 
-The installer preserves existing regular files, including customized guides
-and indexes. It rejects symbolic links and incompatible file types at the
-starter paths. An update restores missing starter documents. Verification,
+The installer preserves every file that you changed, including guides and
+indexes. It rejects symbolic links and incompatible file types at the
+starter paths. An update restores missing starter documents. It replaces a
+document only when it still has an earlier starter text word for word, and
+prints `update`. A document that you changed is never overwritten: the installer
+prints `keep` with its path, so that you can compare it with the current
+starter. Verification,
 rollback and removal leave target specifications alone. Review the target's
 own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Installation seeds seven editable Markdown files and their `index.yaml`
+Installation seeds eleven editable Markdown files and their `index.yaml`
 under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
 that explains the folder to the team, the
 [team preferences](../../agent/install/standards/project-preferences.md)
-for how code is written in the application, and five topic standards for
+for how code is written in the application, five topic standards for
 sensitive logging, input validation, SQL query binding, document database
-queries and text output. Agents read the preferences before every repair.
+queries and text output, and four for writing tests: a
+[general one](../../agent/install/standards/writing-tests.md) and one each for
+JavaScript and TypeScript, Python and PHP. Agents read the preferences before
+every repair.
 An entry left `Not decided` sends the agent to the project's own code and
 never stops the work. No preference can close or skip a finding, lower a
 repair rule or switch off verification. Set conventions for your
 architecture, tools, directories and tests in these files. Add a file and
 route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
-When an upgrade adds standards beside an existing index, the installer asks
-you to review the routes and leaves that index intact. Add a route for the
+When an upgrade adds standards beside an index that you edited, the installer
+asks you to review the routes and leaves that index intact. Add a route for the
 new file yourself. Agents read `project-preferences.md` whether or not the
 index lists it; its route serves tools that read only the index:
 
@@ -114,13 +179,14 @@ index lists it; its route serves tools that read only the index:
     purpose: How this team writes code. Read first. Not decided means follow the project.
 ```
 
-An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
+An upgrade never replaces a standard that you edited. It renews one that still
+has an earlier starter text. No package is selected or installed by these templates.
 These files and other project instructions can set stricter rules than the Agent's default for
 override rows and unreferenced removal; see
 [choose and review a candidate](how-it-works.md#choose-and-review-a-candidate).
 
 The installer seeds missing project settings, field names and standards.
-Existing regular files survive updates, rollback and removal.
+Files that you edited survive updates. Rollback and removal leave all of these files as they are.
 
 The sensitive field names are in `.zazzles/policies/pii-redacted-fields.yaml`.
 The Agent masks these fields, and Code Scan reports log calls that write them.
@@ -175,6 +241,143 @@ It executes a verified temporary copy outside the target. Retain the launcher's 
 from a trusted installation if you need to verify the launcher independently. The
 installed tools work without the Zazzles checkout. Application runtimes, operator keys
 and service permissions belong to the operator. See the [workflow design](how-it-works.md).
+
+## Optional: a GitHub token for publisher advisories
+
+With `--publisher-advisories`, Audit asks GitHub for the
+[advisories of each package's publisher](../audit/reference/rules/advisories.md#publishers-own-advisories).
+GitHub answers 60 requests an hour without a token and
+[5,000 with one ↗](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+Without a token the check of an application with many packages stops early, and an advisory can be
+missing from the report. Audit works without a token.
+
+**What Audit does with it.** Audit reads the variable `ZAZZLES_AUDIT_GITHUB_TOKEN`. It sends the
+token only to `api.github.com` and never prints or saves it. It does not read `GH_TOKEN` or
+`GITHUB_TOKEN`, and it does not use the login of `gh`.
+
+A person does these steps, not an agent. Never paste the token into a chat with an agent, a file of the project,
+an issue or a command.
+
+1. **Create the token.** On GitHub, open your profile picture, then **Settings**, **Developer
+   settings**, **Personal access tokens**, **Fine-grained tokens**, and **Generate new token**
+   ([GitHub's steps ↗](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)).
+   - Give it a name and an expiry date.
+   - As resource owner, keep your own account.
+   - Under **Repository access**, allow public repositories only. Do not choose all your
+     repositories or selected ones.
+   - Add no permission.
+   - Select **Generate token** and copy the token.
+
+2. **Save it outside the project, and make it available to the agent.** Use the line for your agent.
+   Where a line goes into a file, open the file in an editor and add it there. A command such as
+   `echo` with the token in it stays in your shell history.
+
+   | Where the agent runs | What to do |
+   |---|---|
+   | Claude Code or Codex CLI, started in a terminal | [Export it in your shell](#in-a-terminal) |
+   | Claude Code in the desktop app | [Save it in the app](#claude-code-in-the-desktop-app) |
+   | Codex in the ChatGPT desktop app | [Put it in Codex's configuration](#codex) |
+   | Another agent | [Export it in the shell](#in-a-terminal) that starts the agent, or use the agent's own way to set variables |
+   | CI | [Use the secret store](#ci) |
+
+3. **Check it from inside the agent's own shell.** A variable that is set in your terminal is not
+   always set for the agent. Start a new session and ask the agent to run this command. It prints
+   only `set` or `not set`:
+
+   ```sh
+   printenv ZAZZLES_AUDIT_GITHUB_TOKEN | grep -q . && echo set || echo "not set"
+   ```
+
+   On `not set`, follow the part of step 2 for your agent again, restart it and check again. If it
+   stays `not set`, run Audit yourself in a terminal where the variable is set, with
+   `--publisher-advisories` added to your Audit command. `set` does not show that GitHub accepts the
+   token. The report of the next audit shows that.
+4. **Renew it** before it expires, and when GitHub refuses it: the report says "GitHub refused the
+   token in `ZAZZLES_AUDIT_GITHUB_TOKEN` (HTTP 401)". Create a new token as in step 1, replace the
+   saved value in the same place, restart the agent and your terminal, and check. `set` does not
+   show which token it is. Then delete the old token on GitHub.
+5. **Remove it.** Delete the token on GitHub, then delete the line or the entry that you added, and
+   restart the agent and your terminal. The check then answers `not set`.
+
+Every command that the agent runs can read the variable, the project's own scripts and tests
+included. That is one reason to add no permission: the token then only reads public data, under your
+name and your request limit.
+
+### In a terminal
+
+For one terminal window, with nothing saved on disk: run this line in `bash` or `zsh`, paste the
+token when asked (it is not shown), and start the agent from the same window.
+
+```sh
+printf 'Token: '; read -rs ZAZZLES_AUDIT_GITHUB_TOKEN; export ZAZZLES_AUDIT_GITHUB_TOKEN; echo
+```
+
+For every new terminal: add this line to your shell's profile file, such as `~/.zshrc` or
+`~/.bashrc`, and open a new terminal.
+
+```sh
+export ZAZZLES_AUDIT_GITHUB_TOKEN='paste-the-token-here'
+```
+
+The token is then readable text in a file of your home folder. Do not do this when you publish or
+share that file.
+
+### Claude Code in the desktop app
+
+Claude's [desktop guide ↗](https://code.claude.com/docs/en/desktop#environment-variables-in-local-sessions)
+describes these ways. Use one, then start a new session and check.
+
+- **Local environment editor.** In the environment selector, hover over the entry of your own
+  computer and select the gear icon that appears. Add a line `ZAZZLES_AUDIT_GITHUB_TOKEN=` followed
+  by the token, and save. The app stores it encrypted on your computer. If no gear icon appears when
+  you hover, use one of the ways below.
+- **Saved local environment.** Create or edit a local environment and add the same line under
+  **Environment variables**. Only sessions that you start from that environment get it.
+- **Your user settings.** Add it to the `env` key of `~/.claude/settings.json`, as
+  `{"env": {"ZAZZLES_AUDIT_GITHUB_TOKEN": "..."}}`. Keep the other keys of the file. The token is
+  readable text there, and [every command of Claude Code gets it ↗](https://code.claude.com/docs/en/settings-reference#env).
+  Never use the project's `.claude/settings.json`, which is committed.
+
+On macOS and Linux, the app can also pass on the
+[`export` line of your shell profile ↗](https://code.claude.com/docs/en/desktop#exported-variable-missing-or-wrong-in-commands-claude-runs),
+from version 2.1.304 of Claude Code.
+If the check says `not set` after you added that line, quit and reopen the app. If it still does,
+use one of the ways above. A cloud session runs on another computer and does not get the variables of
+yours.
+
+### Codex
+
+Start Codex CLI from a terminal that [exports the variable](#in-a-terminal). OpenAI's documentation
+does not say whether the ChatGPT desktop app reads your shell profile, so check. If the check says `not set`,
+add the token to your own `~/.codex/config.toml`
+([shell environment policy ↗](https://learn.chatgpt.com/docs/config-file/config-advanced#shell-environment-policy)):
+
+```toml
+[shell_environment_policy]
+set = { ZAZZLES_AUDIT_GITHUB_TOKEN = "paste-the-token-here" }
+```
+
+The token is then readable text in a file of your home folder, and every command that Codex starts
+gets it. Never put it in the project's `.codex/config.toml`. If the file already has this section,
+add only the `set` entry to it, or add the variable to the `set` entry that is there. If it keeps
+only the variables of an include list, add the name to that list. Quit and reopen Codex, then check
+again.
+
+### CI
+
+Save the token as a secret in your CI system's secret store. Give it to the step that runs Audit, and
+to no other step. In GitHub Actions:
+
+```yaml
+env:
+  ZAZZLES_AUDIT_GITHUB_TOKEN: ${{ secrets.ZAZZLES_AUDIT_GITHUB_TOKEN }}
+```
+
+In the step that runs Audit, add the check of step 3 before the Audit command. On `not set`, check
+the name of the secret and that this step gets it. A workflow that has no access to the secret, such
+as one for a
+[pull request from a fork ↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
+runs without the token. Renew and remove the token as above, in the secret store.
 
 ## Update, roll back and remove
 

@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 13
+const recommendationEvaluator = 14
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -30,7 +30,7 @@ type pythonDeclarations struct {
 }
 
 func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFlags, env Env) {
-	if !detail.remediationFacts {
+	if !detail.remediationFacts && !detail.publisher {
 		return
 	}
 	root, err := os.OpenRoot(target)
@@ -48,7 +48,7 @@ func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFla
 			continue
 		}
 		projectDir := filepath.Join(target, pr.Project.Dir)
-		data := pythonDeclarations{PublicDefaults: publicPyPIDefaults(projectDir)}
+		data := pythonDeclarations{PublicDefaults: publicPyPIDefaults(projectDir) && publicPyproject(projectDir)}
 		if content, err := readBoundDeclaration(root, path.Join(pr.Project.Dir, "pyproject.toml")); err == nil {
 			data.Manifest, _ = python.SanitizeDeclarations(content)
 		}
@@ -198,7 +198,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			}
 			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
 				declarations.Workspaces, defaults, p.Markers, entry.Scope)
-			project.Libraries = pythonCandidateLibraries(rows, p.Libraries)
+			project.Libraries = pythonCandidateLibraries(rows, p.Libraries, graph)
 			assessment := b.recommendCandidateGraph(graph.Graph, project, scope, policy)
 			result.Reasons = append(result.Reasons, assessment.Reasons...)
 			result.Assessments = append(result.Assessments, assessment.Assessments...)
@@ -229,7 +229,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 	}
 }
 
-func pythonCandidateLibraries(rows, enriched []model.Library) []model.Library {
+func pythonCandidateLibraries(rows, enriched []model.Library, input python.ProjectionGraph) []model.Library {
 	for i := range rows {
 		// Native Python advisory intervals are available in the parsed raw pass.
 		// Enrichment is rejoined from its verified advisory identities.
@@ -246,6 +246,31 @@ func pythonCandidateLibraries(rows, enriched []model.Library) []model.Library {
 					}
 				}
 			}
+		}
+	}
+	// The saved pass lacks what only a publisher reports. The records are the project's; this pass
+	// takes those of the packages its input lists, also a pin whose marker leaves it out of the graph.
+	here := map[facts.RecordKey]bool{}
+	for _, node := range input.Nodes {
+		here[recordKey("python", node.Name, node.Version)] = true
+	}
+	for _, pin := range input.Flat {
+		here[recordKey("python", pin.Name, pin.Version)] = true
+	}
+	for _, observed := range enriched {
+		key := recordKey("python", observed.Name, observed.Version)
+		if !here[key] {
+			continue
+		}
+		own := slices.DeleteFunc(slices.Clone(observed.Advisories), func(a model.Advisory) bool { return a.Source != model.SourcePublisher })
+		at := slices.IndexFunc(rows, func(l model.Library) bool {
+			return recordKey("python", l.Name, l.Version) == key
+		})
+		if len(own) > 0 && at >= 0 {
+			rows[at].Advisories = append(rows[at].Advisories, own...)
+		} else if len(own) > 0 {
+			observed.Advisories = own
+			rows = append(rows, observed)
 		}
 	}
 	return rows
@@ -290,6 +315,7 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		declarations.Reasons = append(declarations.Reasons, "overrides_incompletely_captured")
 	}
 
+	overridden := b.setsOverrides(index, project)
 	baseline := b.runtimeBaseline(index, project.Ecosystem)
 	for location, node := range graph.Nodes {
 		node.Ecosystem = project.Ecosystem
@@ -299,7 +325,8 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		}
 		node.ReleaseAge = nil
 		if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
-			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime()}
+			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime(),
+				NewUnchecked: overridden}
 		}
 		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == overrides[node.Override.Selector] {
 			override := *node.Override

@@ -7,7 +7,8 @@
 [vuln_django_play](https://github.com/kaakaww/vuln_django_play) with surveys, workspaces, an API, 8 middleware classes and functions of its own, and
 almost 300 routes. The scans are of revision `70ea299`.
 
-There is no Code Scan report for this application in the comparison yet.
+Code Scan detected 44 of the 201, with 2 false positives, on 2026-12-23: [every row](../../../.zazz/evaluation/code-scan-runs-20261223.md). 3 of the 44 are among the 24
+original weaknesses. There is no saved report yet.
 
 ## Known vulnerabilities
 
@@ -34,6 +35,8 @@ weaknesses, some of them in shapes that are hard for scanners. The other 24 come
 | CodeQL, out of the box | 42 | 41 | 1 | 29 | 88 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
 | CodeQL, tuned | 49 | 47 | 2 | 31 | 531 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
+**These rows have all rules on.** The scanner comparison uses [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced), which give
+Semgrep CE 61 (31), OpenGrep 66 (36), Bearer 39 (41), tuned CodeQL 48 (31), as detected (false positives).
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
 
 - **Scanners saw only the application's source export**, without the key, tests and documentation.

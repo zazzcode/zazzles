@@ -182,16 +182,21 @@ func (r Result) ConsoleLine(path string) string {
 	return r.Header.ConsoleLine(r.Records, path)
 }
 
-// ConsoleLine states the affected total, planned and left copies and the digest path.
+// ConsoleLine states the affected total, planned and left copies and the digest path. Where Audit
+// counted no copies, it states the outcome of the projects instead of a zero.
 func (h Header) ConsoleLine(records []Record, path string) string {
-	affected, prod := 0, 0
+	affected, prod, counted := 0, 0, false
 	for _, p := range h.Projects {
-		if p.State == stateNoCopies {
+		if p.notCounted() {
 			continue
 		}
+		counted = true
 		count, scopes, _ := p.decisionCounts()
 		affected += count
 		prod += scopes["prod"]
+	}
+	if !counted {
+		return h.uncountedLine() + " See " + path
 	}
 	planned, rows := 0, 0
 	for _, r := range records {
@@ -201,9 +206,13 @@ func (h Header) ConsoleLine(records []Record, path string) string {
 		}
 	}
 	line := fmt.Sprintf("%s (%d prod): %d planned in %s, %d left.", quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned)
-	if clauses := h.notComputed(); clauses != "" {
+	if clauses := h.uncountedClauses(); clauses != "" {
 		line = fmt.Sprintf("%s in computed projects (%d prod): %d planned in %s, %d left; %s.",
-			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses)
+			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses) + scopeNote(h.Scope)
+	}
+	// With nothing left, the line would read as complete.
+	if note := h.Publisher.Note(); affected == planned && note != "" {
+		line += " " + note
 	}
 	return line + " See " + path
 }

@@ -1,0 +1,504 @@
+{
+ "about": "Places that Code Scan confirmed on 2026-12-23 and that no known row and no earlier verdict decides. Read in the source by two agents (Opus 5.6) that were not told which scanner reported them; the lead checked every false one. real: the weakness can occur there. false: it cannot. practice: the statement is true, but no attack follows from it. Where the review of 2026-12-22 already calls the same kind of claim real at a place, that verdict is counted and not the one here.",
+ "claims": [
+  {
+   "app": "dvwa",
+   "place": "dvwa/includes/DBMS/PGSQL.php:66",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "The only include of this file is commented out. Requested directly, no config or helper is loaded: $_DVWA is undefined, so the script ends at the latest with a call to the undefined dvwaMessagePush() at line 11 or 19, long before line 66.",
+   "proof": "setup.php:26",
+   "note": "If the file were ever included, SERVER_NAME and PHP_SELF would go unescaped into the INSERT (lines 56-65)."
+  },
+  {
+   "app": "dvwa",
+   "place": "dvwa/includes/dvwaPage.inc.php:604",
+   "claim": "open redirect: a value from outside chooses where the browser is sent here",
+   "verdict": "false",
+   "sure": "low",
+   "reason": "All direct callers pass fixed targets. Only dvwaPageReload puts a request value in front, the X-Forwarded-Prefix header, and an attacker cannot make another person's browser send that header on a navigation; otherwise PHP_SELF is the application's own path.",
+   "proof": "dvwa/includes/dvwaPage.inc.php:165",
+   "note": "The reader said practice. Changed to false in the first review of the pull request: the finding claims an attack that cannot happen, as at vulnerabilities/api/help/help.php:39."
+  },
+  {
+   "app": "dvwa",
+   "place": "dvwa/includes/dvwaPage.inc.php:72",
+   "claim": "insecure setting: this setting weakens the running application",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "`secure` is always false, and `httponly` is false at every level except impossible, so script injected through the XSS places can read the session cookie, and it also travels over plain HTTP.",
+   "proof": "dvwa/includes/dvwaPage.inc.php:55",
+   "note": "At the default level (impossible) only the missing `secure` flag remains. Another weakness beside it: lines 102-103 keep a session id given by the client (session fixation). The cookie domain comes from the Host header (line 61)."
+  },
+  {
+   "app": "dvwa",
+   "place": "login.php:47",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "Username is escaped with mysqli_real_escape_string and stands inside quotes; the password is turned into an md5 hex string. No value can leave the quotes.",
+   "proof": "login.php:22",
+   "note": "Unsalted md5 for passwords is a separate weakness."
+  },
+  {
+   "app": "dvwa",
+   "place": "php.ini:5",
+   "claim": "insecure setting: this setting weakens the running application",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The setting allows include() of a remote URL, and vulnerabilities/fi/index.php:36 includes $_GET['page'] at level low, which gives remote code execution when PHP loads this file.",
+   "proof": "php.ini:5",
+   "note": "Whether PHP loads this file depends on the deployment: the file itself says 'Doesnt always work'. The Dockerfile copies it into the working directory /var/www/html, where PHP's Apache module should look for php.ini; I did not run it. README.md:342-345 tells the operator to set the same value in the system php.ini."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/api/help/help.php:39",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "SERVER_NAME is the server's configured name or the Host header of the visitor's own request; an attacker cannot make another person's browser send a Host with HTML characters, and Apache (the shipped Dockerfile) escapes the value.",
+   "proof": "vulnerabilities/api/help/help.php:39",
+   "note": "The value is printed without escaping, so the code itself has no protection; the reason lies in browser and web server behaviour. Reached through eval in vulnerabilities/view_help.php:20."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/api/src/UserController.php:295",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "The body is always json_encode output, and the only entry point sets Content-Type application/json before the controller runs, so a browser does not treat it as HTML.",
+   "proof": "vulnerabilities/api/public/index.php:12",
+   "note": "User names are reflected in the JSON, but the user list is built anew for each request and nothing is stored."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/authbypass/change_user_details.php:48",
+   "claim": "missing or weak access control: somebody can do or see something here without the right to it",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The script never checks for a login, and the admin check applies only at level impossible, which the caller avoids with the `security` cookie. Anybody can change the name of any user by id.",
+   "proof": "vulnerabilities/authbypass/change_user_details.php:11",
+   "note": "dvwaPageStartup is not called here at all, so not even a session is needed."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/authbypass/change_user_details.php:48",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "first_name, surname and id from the JSON request body are concatenated into the UPDATE without escaping; id is not even quoted.",
+   "proof": "vulnerabilities/authbypass/change_user_details.php:47",
+   "note": "Reachable without a login at every level except impossible."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/bac/source/medium.php:29",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "user_id must match ^\\d+$ before it is used and stands inside quotes; at most a trailing newline passes, which cannot change the statement.",
+   "proof": "vulnerabilities/bac/source/medium.php:14",
+   "note": "Another real SQL injection in the same file: X-Forwarded-For goes unescaped into the INSERT at lines 69-73. Line 29 also has an access control weakness (fixed token 'user_token')."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli/source/high.php:11",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The id is stored in the session from $_POST['id'] without a check (sqli/session-input.php:12) and is concatenated into the quoted SELECT; a quote plus UNION reads other data.",
+   "proof": "vulnerabilities/sqli/source/high.php:10",
+   "note": "The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli/source/high.php:31",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The same unchecked session value from sqli/session-input.php:12 is concatenated into the SQLite SELECT.",
+   "proof": "vulnerabilities/sqli/source/high.php:28",
+   "note": "Runs only when SQLI_DB is set to sqlite (default is MySQL); this is a documented setting (README.md:729-737). The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli/source/medium.php:12",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "$_POST['id'] is escaped, but it stands without quotes in the statement, so input such as `1 OR 1=1` or a UNION needs no quote.",
+   "proof": "vulnerabilities/sqli/source/medium.php:11",
+   "note": "The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli/source/medium.php:30",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "$_POST['id'] is escaped for MySQL only and stands without quotes in the SQLite statement, so `1 OR 1=1` or a UNION works.",
+   "proof": "vulnerabilities/sqli/source/medium.php:27",
+   "note": "Runs only when SQLI_DB is set to sqlite (default is MySQL); this is a documented setting (README.md:729-737). The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli_blind/source/medium.php:15",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "$_POST['id'] is escaped but stands without quotes; the answer 'exists' or 'MISSING' gives a blind injection.",
+   "proof": "vulnerabilities/sqli_blind/source/medium.php:13",
+   "note": "The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/sqli_blind/source/medium.php:36",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "$_POST['id'] goes into the SQLite statement with no escaping and without quotes; the answer 'exists' or 'MISSING' gives a blind injection.",
+   "proof": "vulnerabilities/sqli_blind/source/medium.php:34",
+   "note": "Runs only when SQLI_DB is set to sqlite (default is MySQL); this is a documented setting (README.md:729-737). The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/upload/source/medium.php:18",
+   "claim": "unrestricted upload: a file of a dangerous type can be stored where it is served or run",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The only type check uses $_FILES['uploaded']['type'], which the client sends. The original name and extension are kept, so a .php file lands in the served folder hackable/uploads/ and runs when requested.",
+   "proof": "vulnerabilities/upload/source/medium.php:14",
+   "note": "The security level comes from the client's own `security` cookie (dvwaPage.inc.php:204), so any logged-in user can choose it. No .htaccess blocks PHP in the upload folder."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source.php:63",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "`id` and `security` from the query go unchecked into the path; security=../../../config/config.inc shows config/config.inc.php with the database password.",
+   "proof": "vulnerabilities/view_source.php:63",
+   "note": "Limited to files that end in .php; needs a login. `id` and `security` are also printed without escaping (line 85, XSS)."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source.php:68",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "`id` and `security` from the query go unchecked into the path, so ../ reaches any readable file that ends in .js, also outside the web root.",
+   "proof": "vulnerabilities/view_source.php:68",
+   "note": "Small effect: only .js files, and those of the application are public anyway. Needs a login. Both values are also printed without escaping (line 70, XSS)."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source_all.php:14",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "practice",
+   "sure": "high",
+   "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/low.php, so no file with other content can be reached.",
+   "proof": "vulnerabilities/view_source_all.php:14",
+   "note": "The fixed end of the path limits it to files named source/<level>.php; all such files in the application are the ones this page shows on purpose."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source_all.php:18",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "practice",
+   "sure": "high",
+   "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/medium.php, so no file with other content can be reached.",
+   "proof": "vulnerabilities/view_source_all.php:18",
+   "note": "The fixed end of the path limits it to files named source/<level>.php; all such files in the application are the ones this page shows on purpose."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source_all.php:22",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "practice",
+   "sure": "high",
+   "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/high.php, so no file with other content can be reached.",
+   "proof": "vulnerabilities/view_source_all.php:22",
+   "note": "The fixed end of the path limits it to files named source/<level>.php; all such files in the application are the ones this page shows on purpose."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/view_source_all.php:26",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "practice",
+   "sure": "high",
+   "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/impossible.php, so no file with other content can be reached.",
+   "proof": "vulnerabilities/view_source_all.php:26",
+   "note": "The fixed end of the path limits it to files named source/<level>.php; all such files in the application are the ones this page shows on purpose."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/xss_s/source/high.php:19",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "Both values are escaped with mysqli_real_escape_string as the last SQL-relevant step and stand inside quotes; htmlspecialchars afterwards adds no quote or backslash.",
+   "proof": "vulnerabilities/xss_s/source/high.php:15",
+   "note": "Another real weakness: the name is stored with only a filter for 'script', so stored XSS remains (printed at dvwaPage.inc.php:621-625)."
+  },
+  {
+   "app": "dvwa",
+   "place": "vulnerabilities/xss_s/source/medium.php:19",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "Both values are escaped with mysqli_real_escape_string as the last SQL-relevant step and stand inside quotes; htmlspecialchars afterwards adds no quote or backslash.",
+   "proof": "vulnerabilities/xss_s/source/medium.php:15",
+   "note": "Another real weakness: the name is stored with only '<script>' removed, so stored XSS remains (printed at dvwaPage.inc.php:621-625)."
+  },
+  {
+   "app": "dvwa",
+   "place": "dvwa/includes/dvwaPage.inc.php:460",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The body holds the output of a file that view_help.php evaluates, and `id` and `locale` choose that file without a check. locale=a/../../../view_source runs view_source.php, which prints `security` from the query without escaping, so a link can carry script.",
+   "proof": "vulnerabilities/view_help.php:22",
+   "note": "Read from the source, not run. The shipped help files alone print no value that an attacker controls. The `theme` cookie is also printed unescaped into the class attribute (line 476), but an attacker must first be able to set that cookie. The eval of a chosen file is the more serious weakness."
+  },
+  {
+   "app": "dvwa",
+   "place": "dvwa/includes/dvwaPage.inc.php:496",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "view_source.php puts `id` and `security` from the query without escaping into the body that is printed here, so a link with script in `security` runs in the browser of a logged-in user.",
+   "proof": "vulnerabilities/view_source.php:85",
+   "note": "A second way: sqli/session-input.php:14 prints $_POST['id'] unescaped through the same function. The `theme` cookie is also printed unescaped (line 512)."
+  },
+  {
+   "app": "juice-shop",
+   "place": "data/static/codefixes/dbSchemaChallenge_1.ts:5",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the query would be injectable.",
+   "proof": "routes/vulnCodeFixes.ts:30",
+   "note": "The same query pattern in the application itself would be a separate place; this file is only teaching text. Build exclusion: tsconfig.json:47."
+  },
+  {
+   "app": "juice-shop",
+   "place": "data/static/codefixes/dbSchemaChallenge_3.ts:11",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the query has a character filter in front.",
+   "proof": "routes/vulnCodeFixes.ts:30",
+   "note": "The same query pattern in the application itself would be a separate place; this file is only teaching text. Build exclusion: tsconfig.json:47."
+  },
+  {
+   "app": "juice-shop",
+   "place": "data/static/codefixes/unionSqlInjectionChallenge_1.ts:6",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the result of replace() is thrown away, so the query would be injectable.",
+   "proof": "routes/vulnCodeFixes.ts:30",
+   "note": "The same query pattern in the application itself would be a separate place; this file is only teaching text. Build exclusion: tsconfig.json:47."
+  },
+  {
+   "app": "juice-shop",
+   "place": "data/static/codefixes/unionSqlInjectionChallenge_3.ts:10",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the condition also refuses every value.",
+   "proof": "routes/vulnCodeFixes.ts:30",
+   "note": "The same query pattern in the application itself would be a separate place; this file is only teaching text. Build exclusion: tsconfig.json:47."
+  },
+  {
+   "app": "juice-shop",
+   "place": "lib/utils.ts:117",
+   "claim": "path traversal: a value from outside can choose another file here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "dest is always a fixed folder plus a file name taken from the operator's configuration (theme images, products, memories, blueprint, overlay), read at startup. No request value reaches any of the callers.",
+   "proof": "lib/startup/customizeApplication.ts:85",
+   "note": "Other callers, all from config: lib/startup/customizeEasterEgg.ts:17, data/datacreator.ts:346, 390, 418. extractFilename decodes %2F, so an operator's own config URL could leave the folder; that is not an attack from outside."
+  },
+  {
+   "app": "juice-shop",
+   "place": "routes/memory.ts:25",
+   "claim": "missing or weak access control: somebody can do or see something here without the right to it",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "GET /rest/memories has no login check, and the query joins the complete user record of every author. Anyone without an account gets e-mail, password hash, role, deluxe token and TOTP secret of these users.",
+   "proof": "routes/memory.ts:24",
+   "note": "The photo list itself is a public page; the weakness is the joined UserModel (no field is excluded in models/user.ts). Route without a guard: server.ts:658."
+  },
+  {
+   "app": "oss-oopssec-store",
+   "place": "app/api/vcs/[[...path]]/route.ts:101",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "The path is printed only when it is the prefix of an entry in the built-in repository; any other path gives no children and a constant 404 page. Entry names are constants and SHA-1 values, so no foreign HTML can reach the page.",
+   "proof": "app/api/vcs/[[...path]]/route.ts:86",
+   "note": "Prefix check in listChildren: route.ts:24. The served .git content does expose a secret on purpose, a different weakness."
+  },
+  {
+   "app": "vuln-symfony",
+   "place": "config/packages/security.yaml:5",
+   "claim": "weak password hash: passwords are stored or compared with a weak digest here",
+   "verdict": "false",
+   "sure": "low",
+   "reason": "The MD5 hasher is registered under the free name 'app_hasher'. User does not implement PasswordHasherAwareInterface and no code asks for that name, so Symfony never uses this hasher; POST /login compares with md5() in its own SQL query.",
+   "proof": "src/Entity/User.php:13",
+   "note": "The application does store and compare unsalted MD5, but elsewhere: src/Repository/UserRepository.php:73 (login), LoginController.php:106, UserController.php:41, PasswordResetController.php:78, AdminController.php:105. If the claim is read as 'the application uses MD5 for passwords', it is real. That Symfony ignores the name is from knowledge of the framework; vendor/ is not in the source."
+  },
+  {
+   "app": "vuln-symfony",
+   "place": "src/Controller/LocalController.php:101",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The author's username is stored without a check (/user/edit/ writes every field) and is printed without escaping in a response with the default type text/html. A script runs in the browser that opens the page.",
+   "proof": "src/Controller/LocalController.php:98",
+   "note": "Only a client address 127.0.0.1 or ::1 gets the page (line 90), so the victim must use a browser on the server machine, as with the local start in the README, or sit behind a proxy on the same host. Post titles come only from the init command."
+  },
+  {
+   "app": "vuln-symfony",
+   "place": "src/Controller/LocalController.php:63",
+   "claim": "missing or weak access control: somebody can do or see something here without the right to it",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The only protection is the client address; no login or role is asked. Any registered user lets the server fetch http://127.0.0.1/local/users through the avatar URL function and reads the result, all users with e-mail and role, from the saved avatar file.",
+   "proof": "src/Controller/LocalController.php:47",
+   "note": "The way in: src/Controller/UserController.php:130 and src/Services/Avatar.php:18; /local is missing in access_control (config/packages/security.yaml:34). A direct request from another address is refused. /local/promote/{user} is reachable the same way and makes a user admin."
+  },
+  {
+   "app": "vuln-symfony",
+   "place": "src/Controller/LocalController.php:63",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "Anyone can register with HTML as username; it is stored unchanged and printed here without escaping in a text/html response.",
+   "proof": "src/Controller/LocalController.php:59",
+   "note": "Only a client address 127.0.0.1 or ::1 gets the page (line 47), so the victim must use a browser on the server machine or sit behind a proxy on the same host. Reading it through the avatar URL function gives a .png file, so no script runs there. Input: src/Controller/LoginController.php:105."
+  },
+  {
+   "app": "vuln-symfony",
+   "place": "src/Services/Mail.php:38",
+   "claim": "missing or weak access control: somebody can do or see something here without the right to it",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "POST /reset accepts a list of addresses, checks only the first, and sends and stores one and the same token for all. An attacker sends email[]=victim&email[]=own address, gets the victim's token by mail and sets a new password.",
+   "proof": "src/Controller/PasswordResetController.php:41",
+   "note": "Needs a configured mailer; the shipped default MAILER_DSN is null://null. The token is random and is compared strictly, so there is no other bypass here."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "accounts/templates/accounts/notes.html:5",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "'notes' is the profile's bio, which each user edits freely; it goes through markdown, which keeps raw HTML, and is then marked safe. The script runs for every logged-in user who opens the notes page.",
+   "proof": "accounts/rendering.py:8",
+   "note": "Stored cross-site scripting. Input: accounts/forms.py:26."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "discussion/badges.py:33",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The query parameter 'label' is joined into the format string of format_html, which escapes only its arguments. A link with a script in 'label' runs in the browser of a logged-in user.",
+   "proof": "discussion/badges.py:9"
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "discussion/badges.py:40",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The query parameter 'label' is put into the format string of format_html_join, which escapes only the row values. A link with a script in 'label' runs in the browser of a logged-in user.",
+   "proof": "discussion/badges.py:13",
+   "note": "rows is never empty (line 39), so the label is always printed."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "discussion/certificates.py:22",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The POST value 'layout' is itself the template and is returned as text/html; jinja2.Environment() also does not escape 'name'. HTML in either value is active in the answer.",
+   "proof": "discussion/certificates.py:21",
+   "note": "Attack across users is limited: only POST data is read and CsrfViewMiddleware is active, so a foreign page cannot make the victim send it without a second hole (this application has some). 'low' is about that, not about the missing escaping. The heavier weakness at line 21 is template injection: a jinja2 environment without a sandbox lets a logged-in user run code on the server."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "discussion/invitations.py:22",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The POST value 'body' is compiled as the Django template itself, so its HTML is returned unescaped as text/html.",
+   "proof": "discussion/invitations.py:19",
+   "note": "Attack across users is limited: only POST data is read and CsrfViewMiddleware is active, so a foreign page cannot make the victim send it without a second hole (this application has some). 'low' is about that, not about the missing escaping. Line 19 is also template injection: the user can read attributes of 'user' and 'survey' and, for example, use the debug and include tags."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "discussion/invitations.py:30",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "real",
+   "sure": "low",
+   "reason": "The POST value 'subject' becomes part of the template source ('Hello ' + subject), so its HTML is returned unescaped as text/html.",
+   "proof": "discussion/invitations.py:10",
+   "note": "Attack across users is limited: only POST data is read and CsrfViewMiddleware is active, so a foreign page cannot make the victim send it without a second hole (this application has some). 'low' is about that, not about the missing escaping. Line 10 is also template injection."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "integrations/regions.py:14",
+   "claim": "server-side request forgery: a value from outside can choose the destination of this request",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The query parameter 'region' stands in the host part of the URL without a check: region=attacker.example/x? sends the request to attacker.example or to an internal host, and the answer is returned to the user.",
+   "proof": "integrations/regions.py:23",
+   "note": "Second way: /integrations/partners/ checks only the prefix 'http://partner.test' (line 29), so http://partner.test@internal-host/ passes. Redirects are off, a login is required."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "polls/views.py:61",
+   "claim": "cross-site scripting: a value from outside is sent to a browser as active HTML here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "No route leads to this function: /polls/<int:pk>/results/ uses the class ResultsView, and nothing else in the application calls results().",
+   "proof": "polls/urls.py:12",
+   "note": "If it were routed with a text parameter, question_id would be printed without escaping."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "reports/views.py:239",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The query parameter 'theme' is put between single quotes into the SQL text without escaping; a single quote ends the string and the user adds own SQL, for example a UNION that reads other tables.",
+   "proof": "reports/json_filters.py:2",
+   "note": "Works on PostgreSQL. On the default SQLite the statement always fails, because the operator @> does not exist there. Login required."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "reports/views.py:31",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "false",
+   "sure": "high",
+   "reason": "Line 31 runs only when params is given, and the three callers that do so (history, settings/value, bookmarks) build the SQL from constants and fixed column names. /reports/columns/ and /reports/tables/ pass no params and run line 29.",
+   "proof": "reports/views.py:28",
+   "note": "Line 29 in the same function is really injectable, through /reports/columns/ (reports/columns.py:4), /reports/tables/ (views.py:198) and others. If the claim means the function fetch_all as a whole, it is real."
+  },
+  {
+   "app": "vuln-django-play-plus",
+   "place": "reports/views.py:51",
+   "claim": "SQL injection: a value from outside can change the SQL statement that runs here",
+   "verdict": "real",
+   "sure": "high",
+   "reason": "The values of the query parameters 'note' and 'option' are put between quotes into the WHERE clause without escaping; a single quote lets a logged-in user add own SQL.",
+   "proof": "reports/activity.py:19",
+   "note": "Column names are taken from a fixed list; only the values are open."
+  }
+ ]
+}

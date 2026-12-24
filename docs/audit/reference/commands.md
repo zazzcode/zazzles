@@ -10,6 +10,7 @@ the original evidence must stay unchanged.
 
 | Task | Command pattern | Effect |
 |---|---|---|
+| Get help | `audit --help`, `audit run --help` | Lists the commands, or the options of one command. |
 | [Check tools](../install-tools.md) | `audit tools` | Checks available executables, versions and flags. Project pins can change the effective version. |
 | [Audit a project](../guides/running.md) | `audit run --target DIR --out NEW` | Discovers projects, runs detection and writes a bundle. |
 | [Import tool files](../guides/saved-audits.md#import-tool-output) | `audit ingest --target DIR --out NEW` plus input flags | Associates supplied detector JSON with matching inputs. |
@@ -32,6 +33,7 @@ the original evidence must stay unchanged.
 |---|---|
 | Advisory lookups | [`--sources`, `--offline`, `--max-age`, `--cache-dir`, `--no-cache`](../advisory-sources.md). Native tools can still contact registries during a live run. |
 | Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. |
+| Publisher advisories | `--publisher-advisories` in a live run or external ingest. It adds the advisories that a package's own GitHub repository publishes to the [findings](../findings-schema.md#publisher-advisories). Audit recommends no version that these advisories cover. One case stays: when the audit tool's own fix is an upgrade of a parent package, that version is still shown, as a candidate with the parent's open advisories under `unresolved`. [What the states mean and what leaves the machine](rules/advisories.md#publishers-own-advisories). |
 | Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm, pnpm and Yarn reference scan. |
 | Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm, pnpm and Yarn in a live run or external ingest. |
 | Observed runtimes | [`--runtime-evidence` and `--php-runtime-evidence`](../how-it-works.md#runtime-lifecycle) for measured releases. |

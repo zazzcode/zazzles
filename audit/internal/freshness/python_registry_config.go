@@ -78,7 +78,9 @@ func PinSourcesPublic(sources [][]byte) bool {
 			}
 			switch strings.TrimSpace(key) {
 			case "--index-url", "-i":
-				if !PublicPyPIIndex(strings.TrimSpace(value)) {
+				// pip reads every option of the line.
+				line, _, _ = strings.Cut(strings.ReplaceAll(line, "\t", " "), " #")
+				if !PublicPyPIIndex(strings.TrimSpace(value)) || strings.Contains(line, " -") {
 					return false
 				}
 			case "--extra-index-url", "--find-links", "-f", "--no-index", "--trusted-host":

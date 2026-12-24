@@ -36,13 +36,16 @@ The tools also work independently.
   [Advisory sources](audit/advisory-sources.md) covers OSV, NVD, KEV and EPSS.
 - [How Audit works](audit/how-it-works.md) covers discovery, tools, artifacts and replay.
   See also the [findings schema](audit/findings-schema.md) and [saved-bundle queries](audit/query.md).
-- [Audit samples](samples/dependency-audit/README.md) include nine reports with recommendation evidence
-  and nine [CycloneDX inventories](audit/guides/sbom.md). Check revision and coverage before comparing products.
+- [Audit samples](samples/dependency-audit/README.md) include eight reports with recommendation evidence
+  and eight [CycloneDX inventories](audit/guides/sbom.md). Check revision and coverage before comparing products.
 
 <a id="fix-findings"></a>
 
 ## Remediation Framework
 
+- [How the remediation agent works](remediation/README.md) lists its rules: what it does and why, what you
+  see in a pull request and what you can change. It has separate parts for
+  [packages and runtimes](remediation/audit/README.md) and for [your own code](remediation/scan/README.md).
 - [Install Remediation Skills](agent/installing.md) for your local coding agent.
 - [Check runtime support](agent/running-a-remediation.md#check-runtime-support-before-selecting-packages)
   before selecting package changes. Follow the [remediation walkthrough](agent/running-a-remediation.md)

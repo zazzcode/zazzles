@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // ReleaseAgePolicy is a package manager's minimum release age: it refuses to install a release
@@ -16,6 +18,9 @@ type ReleaseAgePolicy struct {
 	FloorMinutes int
 	Exclude      []string
 	AssessedAt   time.Time
+	// NewUnchecked turns the check of new packages off: the project sets overrides, which decide
+	// what is installed.
+	NewUnchecked bool
 }
 
 // excluded reports whether an exclusion entry (a name, a name glob, or name@version[||version])
@@ -61,18 +66,40 @@ func (s *candidateSearch) releaseAge(node Node, version string, release Release)
 	if policy == nil {
 		return "eligible", ""
 	}
-	minutes := policy.Minutes
-	if policy.excluded(node.Name, version) {
-		minutes = min(minutes, policy.FloorMinutes)
+	return policy.Check(node.Name, version, release.Published)
+}
+
+// PublishedAffected reports whether a package's published advisories name a version, and whether
+// every one of them could be decided for it.
+func PublishedAffected(policy VersionPolicy, advisories []PackageAdvisory, version string) (affected, known bool) {
+	s := &candidateSearch{policy: &policy, match: rangeMatcher(policy.Match)}
+	var entries []model.OSVAffected
+	for _, a := range advisories {
+		entries = append(entries, a.Affected...)
 	}
+	return s.classifyEntries(entries, version)
+}
+
+// minutesFor is the minimum that applies to one release: an exclusion leaves Audit's floor.
+func (p ReleaseAgePolicy) minutesFor(name, version string) int {
+	if p.excluded(name, version) {
+		return min(p.Minutes, p.FloorMinutes)
+	}
+	return p.Minutes
+}
+
+// Check applies the policy to one release by its publish time: "eligible", "ineligible" or
+// "unknown", with the reason of the last two.
+func (p ReleaseAgePolicy) Check(name, version, publishTime string) (string, string) {
+	minutes := p.minutesFor(name, version)
 	if minutes <= 0 {
 		return "eligible", ""
 	}
-	published, err := time.Parse(time.RFC3339Nano, release.Published)
-	if release.Published == "" || err != nil || policy.AssessedAt.IsZero() {
+	published, err := time.Parse(time.RFC3339Nano, publishTime)
+	if publishTime == "" || err != nil || p.AssessedAt.IsZero() {
 		return unknown, "release_age_unknown"
 	}
-	if published.Add(time.Duration(minutes) * time.Minute).After(policy.AssessedAt) {
+	if published.Add(time.Duration(minutes) * time.Minute).After(p.AssessedAt) {
 		return "ineligible", "release_too_new"
 	}
 	return "eligible", ""

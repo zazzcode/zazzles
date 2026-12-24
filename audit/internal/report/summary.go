@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
@@ -32,19 +33,19 @@ func WriteSummaryEvidence(w io.Writer, f model.Findings, d *Digest, e *evidence.
 }
 
 // Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
-// rules 1 and 2, then development rows with commands collapse, then the evidence block and the
-// runtime block each collapse to one line. Workspace member rows are cut before action rows in digest order, then
+// rules 1 and 2, then development rows with commands collapse, then the evidence, support,
+// Python pin and runtime blocks each collapse to one line. Workspace member rows are cut before action rows in digest order, then
 // Left open lines from the end.
 func fittedSummary(f model.Findings, d *Digest, e *evidence.Evidence) string {
 	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
 		cut := none
 		cut.Level = level
-		if text := summaryText(f, d, cut, summaryEvidence(e, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
+		if text := summaryText(f, d, cut, summaryEvidence(e, false)+summarySupport(f, false)+summaryNeeds(f, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
 			return text
 		}
 	}
-	block := summaryEvidence(e, true) + summaryRuntime(f, true)
+	block := summaryEvidence(e, true) + summarySupport(f, true) + summaryNeeds(f, true) + summaryRuntime(f, true)
 	members := d.Header.MemberRows()
 	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1, OmitMembers: members}
 	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c, block)) <= SummaryLimit }
@@ -87,7 +88,7 @@ func summaryTitle(b *strings.Builder, f model.Findings) {
 	b.WriteString(line + " · generated " + digest.CodeSpan(f.GeneratedAt) + "\n\n")
 }
 
-// summaryText is summary.md for one cut; block is the evidence and runtime blocks as the cut
+// summaryText is summary.md for one cut; block is the evidence, support and runtime blocks as the cut
 // shows them.
 func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) string {
 	s := digest.RenderSectionsCut(d.Header, d.Records, cut)
@@ -102,6 +103,7 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 		b.WriteString(p.Table)
 	}
 	b.WriteString(s.LeftOpen)
+	b.WriteString(s.Publisher)
 	summaryCoverage(&b, f)
 	b.WriteString(block)
 	var omitted []string
@@ -115,10 +117,15 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 		}
 	}
 	b.WriteString("Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
-	if len(omitted) == 0 {
+	if len(omitted) == 0 && s.PublisherCollapsed {
+		b.WriteString("Omitted to fit 60,000 bytes: no row or line.")
+	} else if len(omitted) == 0 {
 		b.WriteString("Omitted to fit 60,000 bytes: none.")
 	} else {
 		b.WriteString("Omitted to fit 60,000 bytes: " + strings.Join(omitted, ", ") + "; they are in `digest.md`.")
+	}
+	if s.PublisherCollapsed {
+		b.WriteString(" The packages under Publisher advisories are left out for size; they are in `report.html`.")
 	}
 	if cut.OmitMembers > 0 {
 		b.WriteString(" Full member tables are in `digest.md` and `report.html`.")
@@ -136,6 +143,8 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	var b strings.Builder
 	summaryTitle(&b, f)
 	b.WriteString("## Verdict\n\nNo digest for this bundle, so affected copies and actions are not stated. `report.html` lists the findings.\n\n")
+	publishers := digest.NewPublisherText(f)
+	b.WriteString(publishers.Verdict + "\n\n")
 	b.WriteString("## Run conditions\n\n")
 	if notice := runOptionsNotice(f); notice != "" {
 		b.WriteString("- " + notice + "\n")
@@ -150,10 +159,14 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("- Advisory detail: not fetched (offline).\n")
 	}
+	b.WriteString("- " + digest.PublisherTerm + ": " + publishers.Condition + "\n")
 	b.WriteString("- Limits: " + limitsText(f.Limits) + ".\n\n")
 	summaryThreshold(&b, f, nil)
+	b.WriteString(publishers.Section())
 	summaryCoverage(&b, f)
 	b.WriteString(summaryEvidence(e, false))
+	b.WriteString(summarySupport(f, false))
+	b.WriteString(summaryNeeds(f, false))
 	b.WriteString(summaryRuntime(f, false))
 	b.WriteString("Detail: `report.html` (evidence), `findings.json` and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.\n")
 	return b.String()
@@ -184,12 +197,13 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 	}
 	fmt.Fprintf(b, "Threshold %s: %s.\n", digest.CodeSpan(f.FailOn), result)
 	scopes := map[string]int{}
-	available := d != nil && len(d.Copies) > 0
+	// Rule: a zero is a count when a project without affected copies had its copies computed.
+	available := d != nil && (len(d.Copies) > 0 ||
+		slices.ContainsFunc(d.Header.Projects, func(p digest.ProjectHeader) bool { return p.CopiesComputed && !p.LeftOut() }))
 	label := "Affected copies at or above it"
 	if d != nil && d.Header.Selection != nil {
 		label = "Whole-project affected copies at or above it"
 		for _, project := range d.Header.Projects {
-			available = available || project.CopiesComputed
 			for scope, bands := range project.Table {
 				for band, count := range bands {
 					if model.SeverityRank(band) >= model.SeverityRank(f.FailOn) {
@@ -206,15 +220,21 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 		}
 	}
 	if !available {
-		b.WriteString(label + ": copies not computed.\n\n")
+		b.WriteString(label + ": copies not counted.\n\n")
 		return
 	}
-	line := fmt.Sprintf("%s: %d production, %d development", label, scopes["prod"], scopes["dev"])
-	if scopes["unknown"] > 0 {
-		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
-	}
 	// Rule: copies of unknown band meet every threshold, as the gate counts them.
-	b.WriteString(line + ", unknown band included.\n\n")
+	b.WriteString(label + ": " + digest.ScopeSplit(f.Scope, scopes) + ", unknown band included.")
+	var out []digest.ProjectHeader
+	for _, p := range d.Header.Projects {
+		if p.LeftOut() {
+			out = append(out, p)
+		}
+	}
+	if len(out) > 0 {
+		b.WriteString(" Copies not counted for " + digest.ProjectNames(out) + ".")
+	}
+	b.WriteString("\n\n")
 }
 
 // summaryCoverage lists the projects that were not audited and those whose candidate coverage

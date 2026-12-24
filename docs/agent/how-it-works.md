@@ -189,22 +189,29 @@ once and verify every child in the actual trial.
 Audit's digest rows are the plan: the agent applies each row's commands, and
 tries a row with no command in a targeted trial or holds it, as the
 [plan row card](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
-says. By default it applies override rows, and removes a dependency that
+says. It first upgrades or removes the parent where that brings in a safe version.
+By default it applies the other override rows, and removes a dependency that
 nothing in code, scripts, configuration or CI references, without an owner
 decision; trials and review still check both, and an override's trial
 exercises the callers of each dependent whose range it replaces and confirms
-clearance by recapture. Only the size of a refactor waits for the owner.
+clearance by recapture. Only the size of a refactor is a question for the
+owner. The agent asks it in the pull request and does not wait for the answer.
 Stricter project instructions take precedence.
 
 If upgrading requires caller or runtime changes, open design work with a caller
 and API inventory. Record coverage gaps and add tests before proposing the
-migration. If no maintained clearing release works, compare removal, maintained
-alternatives, platform facilities, and owned code. Audit publication history
+migration. If no maintained clearing release works, the agent
+[replaces the part that the application uses](../../agent/assets/remediate/references/substitution.md#choose-the-replacement):
+first with the platform or a small module of its own, then with another maintained
+package. If neither fits, the finding is reported as not fixed. Audit publication history
 supports that judgment. A year without a publication warrants considering
 replacement. Unknown publication dates and the age of the installed version
 are distinct facts. When a fix crosses a major version, the
 agent also examines and tries the higher one before it
 [chooses the version for the whole stack](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack).
+It then
+[compares the old and the new version](../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
+of the application and names every difference it found in the PR.
 
 Each proposed group requires verified prerequisites outside the group.
 A trial identity combines base, commit, version, resolver and runtime. A
@@ -350,6 +357,10 @@ the behavior of a running service. Work that requires an unqualified source,
 runtime, or permission stays pending.
 
 ## Code Scan handoff
+
+In combined work, the Code Scan agent also receives the Audit report and the dependency report, because a
+[required follow-up](../../agent/assets/remediate/references/behavior.md#required-follow-up)
+is a change in the application's own code.
 
 Keep each original Code Scan fingerprint, rule, source span, revision, affected
 callers, analyzer coverage, and any existing reproduction evidence together.

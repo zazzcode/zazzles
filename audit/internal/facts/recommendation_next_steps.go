@@ -176,9 +176,28 @@ func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, cl
 		}
 	}
 	if len(manifest) == 0 && len(parents) == 0 {
+		release := s.snapshot(node).Releases[target]
+		young, undated := s.dependencyAge(node.Location, target, release)
+		if young {
+			// The target needs a too young package: name the next best release, or what blocks this one.
+			rest := slices.DeleteFunc(slices.Clone(clearing), func(version string) bool { return version == target })
+			if len(rest) > 0 {
+				steps := s.clearingSteps(node, copy, rest, local)
+				if len(steps) != 1 || !strings.HasPrefix(steps[0].Reason, dependencyTooNew+":") || s.policy.Compare(steps[0].Target, target) < 0 {
+					return steps
+				}
+			}
+			// Every release is blocked: name the lowest.
+			return []RecommendationStep{{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: target,
+				Reason: s.blockedReason(node, target, release, dependencyTooNew)}}
+		}
 		// Rule: a refresh names the release the manager picks (highest stable release every selector admits) and its status.
 		step := RecommendationStep{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}
 		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, selectors)
+		if step.ResolvesTo != "" && step.ResolvesTo != target {
+			_, undated = s.dependencyAge(node.Location, step.ResolvesTo, s.snapshot(node).Releases[step.ResolvesTo])
+		}
+		step.UndatedDependencies = undated
 		return []RecommendationStep{step}
 	}
 	slices.SortFunc(manifest, compareEdge)
@@ -417,6 +436,9 @@ func (s *coordinatedSearch) blockedReason(node Node, version string, release Rel
 			}
 		}
 		return reason
+	}
+	if reason == dependencyTooNew {
+		return reason + ":" + s.young[node.Location+"\x00"+version].String()
 	}
 	if reason == "flex_require_excludes" {
 		return reason + ":" + node.FlexRequire

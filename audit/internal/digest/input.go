@@ -1,6 +1,8 @@
 package digest
 
 import (
+	"time"
+
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/usage"
@@ -24,14 +26,29 @@ type Input struct {
 	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is
 	// nil, or returns false, when the candidate inputs are absent.
 	Trial func(project int, controller, target string) ([]string, bool)
+	// Support looks up the support of the declared dependency installed at a location: of the
+	// installed version when version is empty, else of that version of the same package. nil when
+	// the bundle did not record support dates.
+	Support func(project int, location, version string) model.Support
 	// RuntimeLines lists, per runtime name, the lines of the bundle's runtime schedule released
 	// at the assessment time (freshness.Snapshot.Lines), in line order.
 	RuntimeLines map[string][]string
 	// Commands overrides the confirmed-template table; tests set it.
 	Commands *Confirmations
+	// AssessedAt is the saved candidate assessment time, zero when none was saved. Release age is
+	// measured against it.
+	AssessedAt time.Time
+	// Notes lists warnings about the projects from the saved evidence and the given candidates; nil
+	// without saved evidence.
+	Notes func(candidates []facts.ProjectCandidates) []Note
 	// Archives counts the archive entries of the saved candidate inputs: the published archives
 	// inspected for vendored contents.
 	Archives int
+}
+
+// Note is a warning about one project, shown as a run condition. It changes no record.
+type Note struct {
+	Term, Dir, Ecosystem, Text string
 }
 
 // ProjectInput is a project's saved lockfile graph and version rules.

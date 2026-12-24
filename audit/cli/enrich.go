@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
@@ -32,6 +33,14 @@ type enrichmentFlags struct {
 	// candidate ledger to raw/evaluation-trace.jsonl.gz.
 	pretty          bool
 	evaluationTrace bool
+	// publisher reads the advisories in the packages' own repositories; audit enrich keeps the
+	// saved check and does not have the flag.
+	publisher bool
+}
+
+func (o *enrichmentFlags) bindPublisher(fs *flag.FlagSet) {
+	fs.BoolVar(&o.publisher, "publisher-advisories", false,
+		"read the advisories each installed public package's own GitHub repository publishes")
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
@@ -101,7 +110,9 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 	return true
 }
 
-func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
+// enrichFindings refreshes the advisory evidence. answers is the saved check with the publishers, nil
+// without one.
+func enrichFindings(f *model.Findings, answers *publisher.Saved, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
 	rc.measure("advisories", func() {
 		client := enrich.NewClient(version, env.vars.Get("NVD_API_KEY"), env.advisoryTransport, env.advisoryClock, env.advisoryWait)
 		rc.advisory = client
@@ -116,6 +127,7 @@ func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContex
 			return
 		}
 		enrich.Apply(env.Context, f, cache, o.selected)
+		settleFixes(f, answers)
 	})
 }
 
@@ -163,7 +175,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.pretty && (f.Run == nil || f.Run.Options == nil) {
 			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
-		enrichFindings(&f, options, env, rc, stderr)
+		// The saved answers of Packagist are replaced, or dropped without --remediation-facts.
+		stripPublisherStatus(b.normalize(), &f)
+		enrichFindings(&f, b.publisherAnswers(), options, env, rc, stderr)
 		f.CandidateReport = nil
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
@@ -173,7 +187,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		// Enrich publishes adaptive targets for both the new candidate assessment and the
 		// captured lifecycle rows. The latter keep their original assessment time and snapshot.
 		b.legacyRuntimeTargets, b.legacyLifecycleRows = false, false
-		b.candidates = newCandidateEvidence(options, env, rc)
+		b.candidates = newCandidateEvidence(options, env, rc, b.publisherAnswers())
 		if b.Manifest.RuntimeLifecycle != nil {
 			b.Manifest.LifecycleReplayedBy = lifecycleReplayEnrich
 		}
@@ -188,10 +202,16 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
 		// A findings-only bundle can be refreshed on its own, like report.
-		enrichFindings(&f, options, env, rc, stderr)
+		enrichFindings(&f, nil, options, env, rc, stderr)
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		f.Remediation = nil
+		for i := range f.Projects {
+			// New fixes have no dates here: the snapshot is in raw/, which this bundle lacks.
+			f.Projects[i].Support = nil
+			// Nor for the pins to move: a new fix can need others.
+			f.Projects[i].RequiresMoves = nil
+		}
 		stripCopyCounts(&f)
 		computeTotals(&f)
 		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json")

@@ -227,6 +227,9 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	if e != nil && e.ambiguous != "" {
 		return g.inconclusive(e.ambiguous)
 	}
+	if !inBefore && b.publisherOpen(0, g, e) || !inAfter && b.publisherOpen(1, g, e) {
+		return g.inconclusive(ReasonPublisherIncomplete)
+	}
 	if !inBefore {
 		return b.decideAfterOnly(g, prec)
 	}
@@ -234,6 +237,42 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 		return b.decideRemoved(g, prec)
 	}
 	return b.decideCopy(g, e, inAfter, prec)
+}
+
+// publisherOpen looks at a side on which the group does not have a publisher's advisory. Its absence
+// proves nothing while the package is installed there, unless that side checked the publisher and
+// the version is clear. A group without a unit on that side stands for every version installed there
+// that does not have the advisory.
+func (b *builder) publisherOpen(side int, g group, e *entry) bool {
+	if e == nil {
+		return false
+	}
+	states, units := [2]*state{b.pp.Before, b.pp.After}, [2][]*unit{g.before, g.after}
+	other := 1 - side
+	if !slices.ContainsFunc(units[other], func(u *unit) bool { return b.fromPublisher(other, u, e) }) {
+		return false
+	}
+	s, name := states[side], units[other][0].name
+	var versions []string
+	for _, u := range units[side] {
+		versions = append(versions, u.version)
+	}
+	if len(units[side]) == 0 {
+		versions = slices.DeleteFunc(slices.Clone(s.versions[name]), func(v string) bool {
+			return slices.ContainsFunc(s.units, func(u *unit) bool { return u.name == name && u.version == v && u.affected[e.key] })
+		})
+	}
+	return slices.ContainsFunc(versions, func(v string) bool {
+		return s.p.PublisherClear == nil || !s.p.PublisherClear(name, v, entryIDs(e))
+	})
+}
+
+// fromPublisher reports whether a unit has the advisory from the package's publisher. Another version
+// on the same side can have it from the audit tool.
+func (b *builder) fromPublisher(side int, u *unit, e *entry) bool {
+	return u.affected[e.key] && u.record != nil && slices.ContainsFunc(u.record.Advisories, func(a Advisory) bool {
+		return a.Source == model.SourcePublisher && b.cat.keyOf(side, u.name, a) == e.key
+	})
 }
 
 // inconclusive builds an inconclusive outcome for the group with the given reasons.
@@ -295,7 +334,7 @@ func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outco
 	case a.version == before.version:
 		return g.inconclusive(ReasonFeedOmissionSameVersion)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
-		return g.inconclusive(ReasonEnvironmentChanged)
+		return b.decideRuntimeChanged(g, e, prec)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
 		// No captured markers or platform on either side: equal emptiness proves no environment.
 		return g.inconclusive(ReasonEnvironmentUnobserved)
@@ -354,14 +393,29 @@ func afterPredicateClears(match matcher, ecosystem string, after *Advisory, from
 	return supported && !affected
 }
 
+// OutsideRange reports whether version lies outside an advisory's affected range, by the matcher
+// that decides a matched copy. readable is false when the range is missing, or it or the version
+// cannot be evaluated. It is also false for a prerelease: the matchers exclude one from ordinary
+// ranges, while audit tools report it.
+func OutsideRange(ecosystem, affected, version string) (outside, readable bool) {
+	if affected == "" || prerelease(ecosystem, version) {
+		return false, false
+	}
+	inside, supported := matcherFor(ecosystem)(version, affected)
+	return supported && !inside, supported
+}
+
 var pythonPrerelease = regexp.MustCompile(`(?i)(a|b|c|rc|alpha|beta|pre|preview|dev)\.?[0-9]*$`)
 
 // prerelease reports whether version is a prerelease in its ecosystem's own notation.
 func prerelease(ecosystem, version string) bool {
 	v := strings.TrimPrefix(version, "v")
 	switch {
-	case model.NodeEcosystem(ecosystem), ecosystem == "composer":
+	case model.NodeEcosystem(ecosystem):
 		return strings.Contains(v, "-")
+	case model.ComposerEcosystem(ecosystem):
+		// evaluate already leaves such a version unsupported.
+		return !model.IsComposerStable(v)
 	default:
 		return pythonPrerelease.MatchString(strings.SplitN(v, "+", 2)[0])
 	}
@@ -373,8 +427,8 @@ func matcherFor(ecosystem string) matcher {
 	switch {
 	case model.NodeEcosystem(ecosystem):
 		return npm.MatchRange
-	case ecosystem == "composer":
-		return model.MatchComposerConstraint
+	case model.ComposerEcosystem(ecosystem):
+		return model.MatchComposerAdvisory
 	default:
 		return model.MatchPythonSpecifier
 	}
@@ -397,7 +451,10 @@ func evaluate(match matcher, ecosystem string, a *Advisory, from, version string
 				return 0, false
 			}
 			return model.CompareVersions(x, y), true
-		case ecosystem == "composer":
+		case model.ComposerEcosystem(ecosystem):
+			if !model.IsComposerStable(x) || !model.IsComposerStable(y) {
+				return 0, false
+			}
 			return model.CompareComposerVersions(x, y), true
 		default:
 			return model.ComparePythonVersions(x, y)

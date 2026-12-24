@@ -19,11 +19,25 @@ artifact verification. Review the recipe lock separately for Symfony.
    [Composer update](https://getcomposer.org/doc/03-cli.md) with
    `composer --no-plugins --no-scripts --no-interaction update vendor/package --dry-run --minimal-changes`.
    Use the installed version's supported flags. For a reviewed trial replace
-   `--dry-run` with `--no-install`. Explain blockers before widening the update.
+   `--dry-run` with `--no-install`. When packages block each other, name all of them
+   in one command and add `--with-all-dependencies`. When Composer reports a conflict
+   with a locked package that you did not name, add it by name. Record for each one
+   what it blocks, and add no others. For an exact version in `composer.json`, use
+   `require vendor/package:VERSION` in place of `update vendor/package`. Add `--dev` for
+   a package in `require-dev`: without it Composer moves the package to production.
    Review the complete lock diff. Never bypass platform requirements.
-3. Keep plugins and scripts disabled for inspection. Run `composer validate --strict`
-   with those safeguards. Reproduce both full and `--no-dev` installs in clean
+3. Keep plugins and scripts disabled for inspection. Run
+   `composer validate --strict --no-check-publish` with those safeguards, first on the
+   unchanged base. Leave `--no-check-publish` out only for a package that is published.
+   A warning that the base has too, such as a missing license, is no fault of the
+   change. A new message is, except the warning about a commit that you
+   [pinned](../dependencies.md#pin-a-package-from-git-to-a-commit). Reproduce both full and `--no-dev` installs in clean
    directories. Run `composer check-platform-reqs` on each actual runtime,
    adding `--no-dev` for production. Check installed versions, replacements,
-   polyfills, extensions, origins and artifact digests. Re-audit both scopes. Hold failed or unversioned
-   inputs and discrepancies between passes.
+   polyfills, extensions, origins and artifact digests. Re-audit both scopes and
+   [prove each fix](supervised-trials.md#prove-a-fix).
+   [Pin a package from a branch](../dependencies.md#pin-a-package-from-git-to-a-commit).
+   Hold failed inputs and discrepancies between passes. Composer does not check a
+   package that is locked to a branch, such as `dev-main`:
+   [look it up](../dependencies.md#look-up-a-package-that-audit-does-not-check).
+   Fixes of other packages [still count](supervised-trials.md#when-audit-cannot-check-every-package).

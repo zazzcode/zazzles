@@ -292,7 +292,7 @@ falls back to `failed` with `unclassified_failure`.
 | `missing_input` | Project status `no_lockfile`, `unsupported` or `excluded`. Failure text "tool is unavailable". A source not requested, or skipped offline. | `provide_input`, `install_tool` or `enable_source` |
 | `failed` | A rejected pass, timeout, cancellation, parse error or other project failure. An enrichment `failed`. | `rerun_source` |
 | `stale` | Failure text "lockfile changed during audit", or a saved comparison capture with `inputs_stable: false` | `recapture` |
-| `partial` | Detector: the all pass was accepted but the production pass was not, or one of several Python inputs failed. Normalization marks that Python project `failed` and keeps the audited inputs' records, so the state derives from `python_inputs` when at least one input is `audited`. Enrichment: details `partial` or `limit`. | `rerun_source` |
+| `partial` | Detector: the all pass was accepted but the production pass was not, or one of several Python inputs failed. Normalization marks that Python project `failed` and keeps the audited inputs' records, so the state derives from `python_inputs` when at least one input is `audited` or `partial`. Enrichment: details `partial` or `limit`. | `rerun_source`; `provide_input` when only requirement lines were left out ([03](03-python.md), 2026-12-23 entry) |
 
 **Source rules.**
 

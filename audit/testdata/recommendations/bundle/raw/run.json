@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "b23fdfe2e12ff485cb16435709396add3c019648012d2157c30c77186d0af2b2"
+    "sha256": "80bd0dc2076bcb1d5b4ba7697ad26de4f1afbb9fa471364c178cbdff2f85e1dd"
   },
   "scope": "all",
   "layout": "single",
@@ -60,7 +60,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "f44bac2dc0658722e0c33e335827b1faea650db06470a1292a7e49a3a0424f35",
+    "sha256": "6036426f6feceb18a8ac06e13095e465594ebc3d510f8e5ca2f71e9313f41170",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -75,7 +75,7 @@
     ]
   },
   "candidate_assessed_at": "2026-11-29T12:00:00Z",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 14,
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
     "sha256": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
@@ -654,6 +654,176 @@
       ]
     }
   },
+  "support_dates": {
+    "assessed_at": "2026-11-29T12:00:00Z",
+    "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",
+    "snapshot": {
+      "schema": "zazzles.audit.support-dates/v1",
+      "id": "support-dates-harness",
+      "retrieved": "2026-11-29",
+      "products": [
+        {
+          "name": "django",
+          "url": "https://endoflife.date/django",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:pypi/django"
+            }
+          ],
+          "lines": [
+            {
+              "line": "4.2",
+              "until": "2026-04-07",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5.2",
+              "until": "2028-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.0",
+              "until": "2027-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.1",
+              "until": "2027-12",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "url": "https://endoflife.date/express",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/express"
+            }
+          ],
+          "lines": [
+            {
+              "line": "3",
+              "until": "2015-07",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "4",
+              "until": "2027-12",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5"
+            }
+          ]
+        },
+        {
+          "name": "nextjs",
+          "url": "https://endoflife.date/nextjs",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/next"
+            }
+          ],
+          "lines": [
+            {
+              "line": "13",
+              "until": "2024-12-21"
+            },
+            {
+              "line": "14",
+              "until": "2025-10-26"
+            },
+            {
+              "line": "15",
+              "until": "2027-01-31",
+              "source": "https://nextjs.org/support-policy",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "16",
+              "until": "2027-10-22"
+            }
+          ]
+        },
+        {
+          "name": "react",
+          "url": "https://endoflife.date/react",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/react"
+            }
+          ],
+          "lines": [
+            {
+              "line": "17"
+            },
+            {
+              "line": "18"
+            },
+            {
+              "line": "19"
+            }
+          ]
+        },
+        {
+          "name": "symfony",
+          "url": "https://symfony.com/releases",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:composer/symfony/http-foundation"
+            },
+            {
+              "purl": "pkg:composer/symfony/http-kernel"
+            },
+            {
+              "purl": "pkg:composer/symfony/symfony"
+            },
+            {
+              "purl": "pkg:composer/symfony/yaml"
+            }
+          ],
+          "lines": [
+            {
+              "line": "5.4",
+              "until": "2029-02",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.4",
+              "until": "2027-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "7.4",
+              "until": "2029-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "8.2",
+              "until": "2027-07",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            }
+          ]
+        }
+      ]
+    }
+  },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
     "algorithm": "audit-lifecycle-1",
@@ -675,11 +845,11 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "d56da5dbca55a3cd2d12ad350837569135697a307aa8a46fc2764f159cf971e7"
+    "sha256": "fa5294d7cd3f87eabfa764f0cd5798fe4b54be999dd091f90d327968343c3f36"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
-    "sha256": "4154735fe2cf17c22318befece0b4451c9573d16abb8d2ec9fad2a9409b688e4"
+    "sha256": "34e7f27540f0c60bcf55d753bd5cae92d9929a04c4a7789e8794edd90b8dc977"
   },
   "limits": [],
   "projects": [

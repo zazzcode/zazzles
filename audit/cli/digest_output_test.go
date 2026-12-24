@@ -214,7 +214,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 	}
 	lines := strings.Split(strings.TrimSpace(result.stdout), "\n")
 	if len(lines) != 2 || lines[0] != filepath.Join(canonical, "report.html") ||
-		lines[1] != "3 affected copies (3 prod): 3 planned in 2 rows, 0 left. See "+filepath.Join(canonical, digestName) {
+		lines[1] != "3 affected copies (3 prod): 3 planned in 2 rows, 0 left. The packages' own publishers were not asked. See "+filepath.Join(canonical, digestName) {
 		t.Fatalf("stdout:\n%s", result.stdout)
 	}
 	h := depdigest.Header{Projects: []depdigest.ProjectHeader{
@@ -222,7 +222,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 		{Dir: "services/php", Ecosystem: "php", State: 3, Reason: "unsupported: ecosystem"},
 	}}
 	line := h.ConsoleLine(nil, "audit-out/digest.md")
-	if line != "4 affected copies in computed projects (1 prod): 0 planned in 0 rows, 4 left; `services/php` not computed (unsupported: ecosystem). See audit-out/digest.md" {
+	if line != "4 affected copies in computed projects (1 prod): 0 planned in 0 rows, 4 left; `services/php` (php): no known advisories, copies not counted. See audit-out/digest.md" {
 		t.Fatalf("line %q", line)
 	}
 	var stdout, stderr bytes.Buffer

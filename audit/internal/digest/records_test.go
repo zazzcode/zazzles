@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -59,7 +60,7 @@ func TestRecordTypesMatchSchema(t *testing.T) {
 		reflect.TypeFor[ProjectRef](): "ProjectRef", reflect.TypeFor[Opaque](): "Opaque", reflect.TypeFor[Usage](): "Usage",
 		reflect.TypeFor[Surface](): "Surface", reflect.TypeFor[Counts](): "Counts", reflect.TypeFor[AdvisoryRefs](): "AdvisoryRefs",
 		reflect.TypeFor[Action](): "Action", reflect.TypeFor[Target](): "Target", reflect.TypeFor[CodeChange](): "CodeChange",
-		reflect.TypeFor[Pointer](): "Pointer", reflect.TypeFor[Cleared](): "Cleared", reflect.TypeFor[Left](): "Left",
+		reflect.TypeFor[Pointer](): "Pointer", reflect.TypeFor[Cleared](): "Cleared", reflect.TypeFor[Doubt](): "Doubt", reflect.TypeFor[Left](): "Left",
 		reflect.TypeFor[Alternative](): "Alternative", reflect.TypeFor[ResidualCause](): "ResidualCause",
 		reflect.TypeFor[PackageCount](): "PackageCount", reflect.TypeFor[OwnerRef](): "OwnerRef", reflect.TypeFor[RuntimeMove](): "RuntimeMove",
 		reflect.TypeFor[SetInfo](): "SetInfo", reflect.TypeFor[PackageMove](): "PackageMove", reflect.TypeFor[GroupInfo](): "GroupInfo",
@@ -320,12 +321,18 @@ func TestDigestCommands(t *testing.T) {
 		{"npm development", npm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-dev zz-a@1.2.0"}, ""},
 		{"npm optional", npm12, subject{name: "zz-a", section: "optionalDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-optional zz-a@1.2.0"}, ""},
 		{"npm exact pin, scoped", npm12, subject{name: "@zz-scope/a", section: "dependencies", declared: "1.0.0", manifest: "package.json"}, "1.2.0", []string{"npm install --save-exact @zz-scope/a@1.2.0"}, ""},
-		{"pnpm development", pnpm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add -D zz-a@1.2.0"}, ""},
-		{"pnpm workspace member", pnpm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "packages/web/package.json"}, "1.2.0", []string{"pnpm add --filter ./packages/web zz-a@1.2.0"}, ""},
-		{"pnpm workspace root", cc("pnpm", "12.23.0", true, allConfirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add -w zz-a@1.2.0"}, ""},
+		{"pnpm development", pnpm12, subject{name: "zz-a", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts -D zz-a@1.2.0"}, ""},
+		{"pnpm workspace member", pnpm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "packages/web/package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts --filter ./packages/web zz-a@1.2.0"}, ""},
+		{"pnpm workspace root", cc("pnpm", "12.23.0", true, allConfirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", []string{"pnpm add --ignore-scripts -w zz-a@1.2.0"}, ""},
+		// An install of the declared name would replace the alias by the package of that name.
+		{"npm alias", npm12, subject{name: "zz-alias", section: "dependencies", declared: "npm:zz-a@1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		{"pnpm alias", pnpm12, subject{name: "zz-alias", section: "dependencies", declared: "npm:zz-a@1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"name outside the grammar", npm12, subject{name: "ZZ A; rm", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"version outside the grammar", npm12, subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0 && x", nil, commandUnverified},
 		{"no confirmation recorded", cc("npm", "12.2.0", false, Confirmations{}), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		// No pnpm template is confirmed: the check with the real pnpm found none to be right.
+		{"pnpm 12 is not confirmed", cc("pnpm", "12.23.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
+		{"pnpm 11 is not confirmed", cc("pnpm", "11.25.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"another major", cc("npm", "13.0.0", false, confirmed), subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "1.2.0", nil, commandUnverified},
 		{"opaque declaration", npm12, subject{name: "zz-a", section: "dependencies", manifest: "package.json", opaque: &Opaque{Source: "git"}}, "1.2.0", nil, commandOpaque},
 		{"other ecosystem tool", cc("composer", "2.8.0", false, allConfirmed), subject{name: "zz/a", section: "require", declared: "^1.0", manifest: "composer.json"}, "1.2.0", nil, commandNotImpl},
@@ -335,8 +342,34 @@ func TestDigestCommands(t *testing.T) {
 			t.Errorf("%s: %v %q, want %v %q", tc.name, got, reason, tc.want, tc.reason)
 		}
 	}
+	for _, version := range []string{"11.25.0", "12.23.0"} {
+		s := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+		if got, reason := cc("pnpm", version, false, confirmed).removeCommand(&s, "."); got != nil || reason != commandUnverified {
+			t.Errorf("pnpm %s remove: %v %q, want no command", version, got, reason)
+		}
+	}
 	if got, _ := npm12.refreshCommand([]string{"zz-b", "zz-a.js", "zz-b", "@zz-scope/c"}); !slices.Equal(got, []string{"npm update @zz-scope/c zz-a.js zz-b"}) {
 		t.Errorf("refresh %v", got)
+	}
+	// The release-age limit goes to every npm command that chooses versions.
+	aged := npm12
+	aged.before = publishLimit(time.Date(2026, 12, 8, 10, 0, 0, 5e6, time.UTC), 1440)
+	const limit = " --before=2026-12-07T10:00:00.005Z"
+	zzA := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+	install, _ := aged.installCommand(&zzA, "1.2.0", ".")
+	refresh, _ := aged.refreshCommand([]string{"zz-b"})
+	override, _ := aged.overrideCommands([][2]string{{"zz-b", "2.0.0"}})
+	scoped, _ := aged.scopedOverrideCommands([]OverrideMove{{Name: "zz-b", From: "1.0.0", To: "2.0.0"}})
+	if len(scoped) < 2 || !strings.HasSuffix(scoped[len(scoped)-1], limit) || strings.Contains(strings.Join(scoped[:len(scoped)-1], ""), "--before") {
+		t.Errorf("scoped override with a limit: %q", scoped)
+	}
+	remove, _ := aged.removeCommand(&zzA, ".")
+	if len(install) != 1 || !strings.Contains(install[0], limit) || len(refresh) != 1 || !strings.Contains(refresh[0], limit) ||
+		len(override) != 2 || strings.Contains(override[0], "--before") || !strings.HasSuffix(override[1], limit) || strings.Contains(strings.Join(remove, ""), "--before") {
+		t.Errorf("commands with a limit: %q %q %q %q", install, refresh, override, remove)
+	}
+	if got := publishLimit(time.Time{}, 1440) + publishLimit(time.Now(), 0); got != "" {
+		t.Errorf("a limit without a saved time or minimum: %q", got)
 	}
 	if got, _ := cc("pnpm", "12.23.0", true, allConfirmed).refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r zz-b"}) {
 		t.Errorf("pnpm workspace refresh %v", got)
@@ -349,8 +382,7 @@ func TestDigestCommands(t *testing.T) {
 	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: npm 12 templates and the pnpm 12 install template are confirmed;
-	// pnpm 12 refresh and override are not.
+	// The recorded table: the npm 12 templates are confirmed, and no pnpm template is.
 	pnpmRecorded := cc("pnpm", "12.23.0", false, confirmed)
 	if _, reason := pnpmRecorded.refreshCommand([]string{"zz-a"}); reason != commandUnverified {
 		t.Errorf("pnpm refresh reason %q", reason)
@@ -442,7 +474,7 @@ func TestDigestSingleVersionEcosystems(t *testing.T) {
 					t.Errorf("%s has an action table", p.Dir)
 				}
 			}
-			if !found || !strings.Contains(string(md), "; copies not computed (unsupported: ecosystem).") || !strings.Contains(string(md), "not computed (unsupported: ecosystem).\n") {
+			if !found || !strings.Contains(string(md), "; copies not computed (unsupported: ecosystem).") {
 				t.Fatalf("digest lacks the run condition:\n%s", md)
 			}
 		})
@@ -509,8 +541,8 @@ func TestDigestWithoutCompanion(t *testing.T) {
 			}
 			md, _ := Render(res.Header, res.Records)
 			text := string(md)
-			want := "0 affected copies in computed projects (0 production, 0 development); `.` not computed (" + tc.reason + ")."
-			if !strings.Contains(text, want) || !strings.Contains(text, "copies not computed ("+tc.reason+")") || strings.Contains(text, "999") {
+			want := "This report has no step-by-step plan for npm (copies not computed: `" + tc.reason + "`)."
+			if strings.Count(text, want) != 2 || strings.Contains(text, "| Scope |") || strings.Contains(text, "0 affected copies") || !strings.Contains(text, "copies not computed ("+tc.reason+")") || strings.Contains(text, "999") {
 				t.Fatalf("digest:\n%s", text)
 			}
 			if p := res.Header.Projects[0]; p.Affected != 12 || !p.AffectedKnown {

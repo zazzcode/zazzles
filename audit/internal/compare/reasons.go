@@ -8,17 +8,20 @@ package compare
 
 // Decision reasons that leave an advisory row inconclusive.
 const (
-	ReasonAmbiguousLineage             = "ambiguous_lineage"
-	ReasonAmbiguousReplacement         = "ambiguous_replacement"
-	ReasonAliasConflict                = "alias_conflict"
-	ReasonIdentityAmbiguous            = "identity_ambiguous"
-	ReasonBaselineIncomplete           = "baseline_incomplete"
-	ReasonBeforeUnitUnknown            = "before_unit_unknown"
-	ReasonAfterGraphIncomplete         = "after_graph_incomplete"
-	ReasonAfterUnitUnknown             = "after_unit_unknown"
-	ReasonFeedOmissionSameVersion      = "feed_omission_same_version"
-	ReasonEnvironmentChanged           = "environment_changed"
-	ReasonEnvironmentUnobserved        = "environment_unobserved"
+	ReasonAmbiguousLineage        = "ambiguous_lineage"
+	ReasonAmbiguousReplacement    = "ambiguous_replacement"
+	ReasonAliasConflict           = "alias_conflict"
+	ReasonIdentityAmbiguous       = "identity_ambiguous"
+	ReasonBaselineIncomplete      = "baseline_incomplete"
+	ReasonBeforeUnitUnknown       = "before_unit_unknown"
+	ReasonAfterGraphIncomplete    = "after_graph_incomplete"
+	ReasonAfterUnitUnknown        = "after_unit_unknown"
+	ReasonFeedOmissionSameVersion = "feed_omission_same_version"
+	ReasonEnvironmentChanged      = "environment_changed"
+	ReasonEnvironmentUnobserved   = "environment_unobserved"
+	// ReasonPublisherIncomplete marks an advisory that only a package's publisher reported, on a
+	// side whose check with that publisher does not show the version clear.
+	ReasonPublisherIncomplete          = "publisher_check_incomplete"
 	ReasonReplacedOrProvided           = "replaced_or_provided"
 	ReasonPredicateUnavailable         = "predicate_unavailable"
 	ReasonPredicateUnsupported         = "predicate_unsupported"
@@ -53,6 +56,13 @@ const (
 	ReasonEnrichmentChanged = "enrichment_changed"
 	ReasonAliasAdded        = "alias_added"
 	ReasonAliasRemoved      = "alias_removed"
+	// Why the two steps of a chain did not settle a row that carries environment_changed.
+	ReasonFirstStepIncomplete  = "first_step_incomplete"
+	ReasonFirstStepDetector    = "first_step_detector_changed"
+	ReasonFirstStepScope       = "first_step_scope_changed"
+	ReasonFirstStepPackages    = "first_step_packages_changed"
+	ReasonFirstStepAdvisories  = "first_step_advisories_changed"
+	ReasonSecondStepNotCleared = "second_step_not_cleared"
 	// Objective association labels of a matched copy.
 	ReasonSelectedExclusive = "selected_exclusive"
 	ReasonSelectedShared    = "selected_shared"
@@ -140,6 +150,9 @@ const (
 	BasisSuffixFrozenSource    = "+frozen_source"
 	BasisSuffixCommonPredicate = "+common_predicate"
 	BasisSuffixBeforePredicate = "+before_predicate"
+	// BasisPartRuntimeSteps stands before the suffix of a clear that rests on the two steps of a
+	// chain: a runtime change alone, then the version change.
+	BasisPartRuntimeSteps = "+runtime_steps"
 )
 
 // bindingReason is the reason a row or status carries for a binding that is not bound.

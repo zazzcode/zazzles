@@ -21,12 +21,13 @@ const (
 	capAlternatives = 3
 	capDetail       = 20
 	capMoves        = 20
+	capEdits        = 20
 	// RecordLimit is the base allowance for record data other than workspace member lists.
 	RecordLimit = schema.RecordLimit
 )
 
 // capList keeps the first n entries and returns the count of the rest.
-func capList(list []string, n int) ([]string, int) {
+func capList[T any](list []T, n int) ([]T, int) {
 	if len(list) <= n {
 		return list, 0
 	}
@@ -139,7 +140,8 @@ func recordFits(r Record) bool {
 //     most refs into its more, then of leaves.refs, joint_clears.refs and clears.refs; then folds the last entry
 //     other than other into the other entry, as the eight-entry cap does; then the last of
 //     usage.mentions, then the last usage location of the last surface in the Used order that
-//     still lists one (the surface's count and files keep the total);
+//     still lists one (the surface's count and files keep the total); then the last of
+//     action.edits and of fallback.edits into edits_more;
 //   - a residual group drops the last of group.packages, then of group.controllers, into their
 //     sibling counts.
 //
@@ -181,7 +183,7 @@ func fitStep(r *Record) bool {
 			r.Clears.Refs, r.Clears.More = trimLast(r.Clears.Refs), r.Clears.More+1
 			return true
 		}
-		return foldResidual(r) || fitUsage(r)
+		return foldResidual(r) || fitUsage(r) || fitEdits(r)
 	case r.Kind == KindPackage:
 		return fitPackage(r)
 	case r.Kind == KindSet:
@@ -205,6 +207,17 @@ func fitStep(r *Record) bool {
 	case r.Kind == KindResidual && r.Group != nil && len(r.Group.Controllers) > 0:
 		r.Group.Controllers, r.Group.ControllersMore = trimLast(r.Group.Controllers), r.Group.ControllersMore+1
 		return true
+	}
+	return false
+}
+
+// fitEdits drops the last of action.edits, then of fallback.edits, into edits_more.
+func fitEdits(r *Record) bool {
+	for _, a := range []*Action{r.Action, r.Fallback} {
+		if a != nil && len(a.Edits) > 0 {
+			a.Edits, a.EditsMore = trimLast(a.Edits), a.EditsMore+1
+			return true
+		}
 	}
 	return false
 }

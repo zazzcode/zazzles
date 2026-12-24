@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "f199296e1fb2ccc9c573f0f68122a55ca4542938b23130c46e3188be217ac14a"
+    "sha256": "a81a1cf9dfd4ffd19932c0ed9a9cc9db8d11323db75749343a11c08655898c1e"
   },
   "scope": "all",
   "layout": "single",
@@ -54,7 +54,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "9c5b432ae67fc89d2c16b8afec3100c8ab1119e95e12d7fcfb188ea336f4445f",
+    "sha256": "f452b8651f95aee409b7ae77e45bc572e053e8127db98870b8035396060e6a66",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -69,10 +69,10 @@
     ]
   },
   "candidate_assessed_at": "2026-12-12T00:00:00Z",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 14,
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
-    "sha256": "48d6d25e3195a70471412e0fac0e6b70e3cef5561cf29dcb3f8b5c2436a36ef4"
+    "sha256": "a4e839b6c3a359f8ffc722328470fc15e0e2a122c15d6f959a5845355b6a1799"
   },
   "runtime_schedules": {
     "sha256": "37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385",
@@ -648,6 +648,179 @@
       ]
     }
   },
+  "support_dates": {
+    "assessed_at": "2026-12-12T00:00:00Z",
+    "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",
+    "snapshot": {
+      "schema": "zazzles.audit.support-dates/v1",
+      "id": "support-dates-harness",
+      "retrieved": "2026-11-29",
+      "products": [
+        {
+          "name": "django",
+          "url": "https://endoflife.date/django",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:pypi/django"
+            }
+          ],
+          "lines": [
+            {
+              "line": "4.2",
+              "until": "2026-04-07",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5.2",
+              "until": "2028-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.0",
+              "until": "2027-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.1",
+              "until": "2027-12",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "url": "https://endoflife.date/express",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/express"
+            }
+          ],
+          "lines": [
+            {
+              "line": "3",
+              "until": "2015-07",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "4",
+              "until": "2027-12",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5"
+            }
+          ]
+        },
+        {
+          "name": "nextjs",
+          "url": "https://endoflife.date/nextjs",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/next"
+            }
+          ],
+          "lines": [
+            {
+              "line": "13",
+              "until": "2024-12-21"
+            },
+            {
+              "line": "14",
+              "until": "2025-10-26"
+            },
+            {
+              "line": "15",
+              "until": "2027-01-31",
+              "source": "https://nextjs.org/support-policy",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "16",
+              "until": "2027-10-22"
+            }
+          ]
+        },
+        {
+          "name": "react",
+          "url": "https://endoflife.date/react",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/react"
+            }
+          ],
+          "lines": [
+            {
+              "line": "17"
+            },
+            {
+              "line": "18"
+            },
+            {
+              "line": "19"
+            }
+          ]
+        },
+        {
+          "name": "symfony",
+          "url": "https://symfony.com/releases",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:composer/symfony/http-foundation"
+            },
+            {
+              "purl": "pkg:composer/symfony/http-kernel"
+            },
+            {
+              "purl": "pkg:composer/symfony/symfony"
+            },
+            {
+              "purl": "pkg:composer/symfony/yaml"
+            }
+          ],
+          "lines": [
+            {
+              "line": "5.4",
+              "until": "2029-02",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.4",
+              "until": "2027-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "7.4",
+              "until": "2029-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "8.2",
+              "until": "2027-07",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            }
+          ]
+        }
+      ]
+    },
+    "public_defaults": [
+      "."
+    ]
+  },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
     "algorithm": "audit-lifecycle-1",
@@ -724,7 +897,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "a99ad7985168381722e313c320ff35de4692bbd46ecd32e1324ea5be98b08448"
+    "sha256": "115753c166ffb80088c931b65237efa0e38694e5cf5d243be8a7ed482082033e"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

@@ -56,6 +56,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--decision` | `deps` | Every record of the digest's decision set, residual groups included; ignores `--kind` |
 | `--band <list>` | `deps`, `residual`, `advisories` | Comma-separated bands: `critical`, `high`, `moderate`, `low`, `unknown` |
 | `--id <list>` | `advisories` | Comma-separated advisory IDs or aliases |
+| `--source <name>` | `advisories` | Only advisories from this source, such as `npm` or `publisher` |
 | `--by controller\|owner\|reason` | `residual` | How left copies are grouped; default `controller` |
 | `--units` | `summary` | Add the other counting units |
 | `--limit <n>` | `deps`, `dep`, `why`, `residual`, `advisories`, `release` | At most n lines, default 200; a last line `{"more":n}` counts the rest |
@@ -156,11 +157,14 @@ descending.
 
 ### `advisories`
 
-One line per advisory and package: `id`, `aliases`, `package`, `versions`, `affected`, `fixed`,
+One line per advisory and package: `id`, `shown_id` when the report shows the advisory
+[under another of its IDs](reference/rules/findings.md#advisory-names), `aliases`, `package`, `versions`, `affected`, `fixed`,
 `band`, `band_source`, `epss`, `kev`, `symbols`, `copies` (at most 20) and `url`. `symbols` is the
 sorted, deduplicated union of the affected function names OSV and NVD give, at most 10, and is
 omitted when there are none, as it usually is for npm. `--id` matches a primary ID or an alias;
-an ID the bundle does not hold is an error.
+an ID the bundle does not hold is an error. An advisory from a package's publisher also has `source`
+`publisher`, its `repository` and `publisher_only`; see
+[Publisher advisories](findings-schema.md#publisher-advisories).
 
 ### `release <name> <version>`
 
@@ -238,7 +242,7 @@ One line per file: `file`, `schema`, `mode` (`current` or `legacy`) and `result`
 rule. It checks `raw/run.json`, `findings.json`, `remediation.json`, the decompressed candidate
 inputs, every `usage.json` and every line of `dependencies.jsonl`; an invalid record line also
 has `line`. Beyond the schema, a record line is invalid with a `reason` when it exceeds the
-4,096-byte base allowance or the 64 KiB limit for lines with complete workspace member lists (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
+4,096-byte base allowance or the 64 KiB limit for lines with complete workspace member lists, both without the support dates (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
 UTF-8 (`invalid_utf8`); `deps` and `dep` exit 3 on such a file. A file listed in `raw/run.json` must match its recorded digest. When any file is invalid the
 command exits 3 and prints its report on standard error instead of standard output, so automated readers must check the exit code before parsing output.
 

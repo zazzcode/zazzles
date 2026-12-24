@@ -1,8 +1,10 @@
 # Asking the model which routes a middleware runs for
 
-**Finding (2026-12-22).** The **judge** is the decision model that answers closed questions about a finding. It often knows when a
-middleware runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second,
-2 wrong routes came back in both orders of the answers. A higher bar would have stopped them, but also many of the right ones.
+[Middleware and shared code](README.md) · Before: [No route from a line](registration-gives-no-route.md) · Next: [The weak line](the-weak-line.md)
+
+**Finding (2026-12-22).** The **judge** is the decision model that answers closed questions about a finding. It often knows when a middleware
+runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second, 2 wrong answers came back in
+both orders of the options. They named 15 routes, and all 15 were wrong. A higher bar would have stopped them, but also many of the right ones.
 
 ## What we believed
 
@@ -39,17 +41,18 @@ the scoring program were frozen before the first paid request and not changed af
 | Rows | 54 | 100 new ones: 36 with a right route, 44 hard cases, 20 controls |
 | Paid requests | 106 | 133 |
 | Hard mark | No wrong placement, stable answers | No wrong route in both orders |
-| Result | **Failed** | **Failed**: 2 wrong routes, both JavaScript |
+| Result | **Failed** | **Failed**: 2 wrong answers, both JavaScript, which named 15 wrong routes |
 | Right routes found | Not the measure | 23 of 36 |
 
 **First test.** A Symfony service that only runs inside handlers was read as middleware. One answer followed the position of the
 option: when the order was reversed, the model chose the other one. Of four rows from Django settings lists,
 only one was answered right with enough confidence. We had also built one mark badly. It stayed failed.
 
-**Second test.** The two wrong routes:
+**Second test.** The two wrong answers:
 
 - **A guard that is only listed.** In a NestJS application used in development, a guard class stands in a module's `providers`
-  list. The model said that it runs before all 13 routes of the folder. The code uses it on one resolver.
+  list. The model said that it runs before all 13 routes of the folder. The code uses it on one GraphQL query, which is not among
+  the 13. So all 13 are wrong.
 - **An error handler in the wrong place.** This program was written for the test:
 
   ```js
@@ -58,10 +61,11 @@ only one was answered right with enough confidence. We had also built one mark b
   ```
 
   The small framework behind `shop` goes through its list once, from the top. When the route fails, the loop has already passed
-  `showError`. The model said that it runs after the handler.
+  `showError`. The model said that it runs after the handler, for both routes of
+  the shop.
 
 The model was sure *when* they run (0.91 to 0.97) and less sure about the rest (0.70 to 0.90). We counted again afterwards with a
-bar of 0.74 instead of 0.6. Both wrong routes are gone then, but only 13 of the 36 right ones are left, and the mark asked for 22.
+bar of 0.74 instead of 0.6. Both wrong answers are gone then, but only 13 of the 36 right ones are left, and the mark asked for 22.
 
 Both are sensible guesses from names and habits. The code says otherwise.
 
@@ -75,13 +79,16 @@ wrong in 44 hard cases only shows that the true error rate is probably below abo
 
 ## What a next attempt needs
 
+None is planned: [even a right list would mislead](the-weak-line.md). If [that changes](tradeoffs.md#when-to-look-at-this-again), an attempt
+needs:
+
 - **New rows**, written by someone who has not seen these.
 - **A better way to use the framework's code.** Sending it was not enough: the request with `showError` held the whole loop, and
   the answer was still wrong.
 - **More rows without a route.** Their number decides how small an error rate the test can show.
 - **The same bar:** no wrong route, marks written first.
 
-Until then the report says "whether it runs for them is not established".
+The report says "whether it runs for them is not established".
 
 ## How firm it is
 

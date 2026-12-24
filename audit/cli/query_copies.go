@@ -344,10 +344,15 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 // advisoryView accumulates one advisory of one package across its versions and copies.
 type advisoryView struct {
 	advisory model.Advisory
-	pkg      string
-	versions []string
-	copies   []string
-	scopes   map[string]bool
+	// rated is the advisory with the highest band: the audit tool and the publisher can differ.
+	rated   model.Advisory
+	sources map[string]bool
+	// publisher is the advisory as the package's publisher states it, nil without one.
+	publisher *model.Advisory
+	pkg       string
+	versions  []string
+	copies    []string
+	scopes    map[string]bool
 }
 
 // advisories lists each advisory once per package with its evidence and affected copies.
@@ -394,9 +399,16 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 				key := a.ID() + "\n" + l.Name
 				v := views[key]
 				if v == nil {
-					v = &advisoryView{advisory: a, pkg: l.Name, scopes: map[string]bool{}}
+					v = &advisoryView{advisory: a, rated: a, sources: map[string]bool{}, pkg: l.Name, scopes: map[string]bool{}}
 					views[key] = v
 					order = append(order, key)
+				}
+				v.sources[a.Source] = true
+				if depdigest.BandRank(advisoryBand(a)) < depdigest.BandRank(advisoryBand(v.rated)) {
+					v.rated = a
+				}
+				if a.Source == model.SourcePublisher && v.publisher == nil {
+					v.publisher = &a
 				}
 				if !slices.Contains(v.versions, l.Version) {
 					v.versions = append(v.versions, l.Version)
@@ -422,7 +434,7 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 	matched := map[string]bool{}
 	var lines []outLine
 	slices.SortStableFunc(order, func(x, y string) int {
-		return cmp.Or(cmp.Compare(depdigest.BandRank(advisoryBand(views[x].advisory)), depdigest.BandRank(advisoryBand(views[y].advisory))), cmp.Compare(x, y))
+		return cmp.Or(cmp.Compare(depdigest.BandRank(advisoryBand(views[x].rated)), depdigest.BandRank(advisoryBand(views[y].rated))), cmp.Compare(x, y))
 	})
 	for _, key := range order {
 		v := views[key]
@@ -433,6 +445,12 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 				if alias != a.ID() && !slices.Contains(aliases, alias) {
 					aliases = append(aliases, alias)
 				}
+			}
+		}
+		if v.publisher != nil {
+			// The audit tool's IDs, which the publisher's advisory took over, can lack its own.
+			if own := v.publisher.PublisherID(); own != "" && own != a.ID() && !slices.Contains(aliases, own) {
+				aliases = append(aliases, own)
 			}
 		}
 		if len(o.ids) > 0 {
@@ -446,18 +464,31 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 				continue
 			}
 		}
-		band := advisoryBand(a)
+		if o.source != "" && !v.sources[o.source] {
+			continue
+		}
+		band := advisoryBand(v.rated)
 		if o.scope != "" && !v.scopes[o.scope] || len(o.bands) > 0 && !slices.Contains(o.bands, band) {
 			continue
 		}
 		source := "tool"
-		if a.Ordering != nil && a.Ordering.Band != "" {
-			source = a.Ordering.Source
+		if v.rated.Ordering != nil && v.rated.Ordering.Band != "" {
+			source = v.rated.Ordering.Source
 		}
-		line := object{{"id", a.ID()}}.add("aliases", aliases).add("package", v.pkg)
+		line := object{{"id", a.ID()}}
+		if shown := a.ShownID(); shown != a.ID() {
+			line = append(line, entry{"shown_id", shown})
+		}
+		line = line.add("aliases", aliases).add("package", v.pkg)
 		slices.SortFunc(v.versions, model.CompareVersions)
 		line = line.add("versions", v.versions).add("affected", a.Affected).add("fixed", fixedVersions(a))
 		line = append(line, entry{"band", band}, entry{"band_source", source})
+		if v.publisher != nil {
+			line = append(line, entry{"source", model.SourcePublisher}, entry{"repository", v.publisher.Publisher.Repository})
+			if only := v.publisher.PublisherOnly(); only != nil {
+				line = append(line, entry{"publisher_only", *only})
+			}
+		}
 		if a.Enrichment != nil {
 			if epss, ok := maxEPSS(a.Enrichment); ok {
 				line = append(line, entry{"epss", epss})

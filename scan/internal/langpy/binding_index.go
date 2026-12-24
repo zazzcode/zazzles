@@ -25,7 +25,7 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 		switch n.Kind() {
 		case "assignment", "augmented_assignment":
-			if left := pyField(n, "left"); left != nil {
+			if left := pyField(n, "left"); left != nil && !declaresOnly(n) {
 				idx.addTargets(m, left, n.Kind() == "assignment" && pyField(n, "right") != nil && pyField(n, "right").Kind() == "list")
 			}
 			if right := pyField(n, "right"); right != nil && right.Kind() == "identifier" {

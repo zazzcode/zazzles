@@ -30,7 +30,6 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 135, 135},
 		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
 		{"capital", "https://github.com/Checkmarx/capital", 97, 235, 286},
-		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
 		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
 		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 10, 10},
 		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 9, 9},
@@ -60,10 +59,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 			displayCandidates(&f, in.Candidates)
 			// Preserve the baseline identity while explaining how the archived input
 			// relates to the upstream repository. Never relabel a projection as a full audit.
-			switch sample.name {
-			case "DVWA":
-				f.Target += " · API Composer lockfile only"
-			case "Damn-Vulnerable-GraphQL-Application":
+			if sample.name == "Damn-Vulnerable-GraphQL-Application" {
 				f.Target += " · projection of upstream a961308 · 46 PyPI pins only (Git dependency excluded)"
 			}
 			var page bytes.Buffer

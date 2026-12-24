@@ -5,7 +5,7 @@ package facts
 // platform, conflicts and Flex constraints, the highest one that is also eligible), with that release's status against
 // every captured advisory for the package ("clears", "affected" or "unknown"). It returns ""
 // when the release metadata or a selector cannot be read.
-func (s *candidateSearch) resolvesTo(node Node, selectors []Edge) (string, string) {
+func (s *coordinatedSearch) resolvesTo(node Node, selectors []Edge) (string, string) {
 	if s.policy == nil || len(selectors) == 0 {
 		return "", ""
 	}
@@ -43,6 +43,11 @@ func (s *candidateSearch) resolvesTo(node Node, selectors []Edge) (string, strin
 		// A release the minimum release age holds is not what the manager installs today.
 		if eligibility, _ := s.releaseAge(node, version, snapshot.Releases[version]); version != node.Version && eligibility == "ineligible" {
 			continue
+		}
+		if s.policy.NPM && version != node.Version {
+			if young, _ := s.dependencyAge(node.Location, version, snapshot.Releases[version]); young {
+				continue
+			}
 		}
 		switch status, _ := s.proposedAdvisories(node, version); status {
 		case clears:

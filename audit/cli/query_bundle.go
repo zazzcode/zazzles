@@ -10,6 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
@@ -312,6 +313,9 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	if err := q.restoreSchedule(&b); err != nil {
 		return b, runtimeScheduleFailure(err)
 	}
+	if err := b.restoreSupportDates(); err != nil {
+		return b, invalidFile("raw/run.json", 0, err)
+	}
 	read := func(input *model.Input, limit int64) error {
 		if input == nil || q.raw[input.Path] != nil {
 			return nil
@@ -361,6 +365,14 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	if input := q.m.PlatformEvidence; input != nil {
 		if err := read(&model.Input{Path: input.Path, SHA256: input.SHA256}, platformEvidenceLimit); err != nil {
 			return b, err
+		}
+	}
+	if input := q.m.PublisherAdvisories; input != nil {
+		if err := read(&model.Input{Path: input.Path, SHA256: input.SHA256}, publisherAdvisoriesLimit); err != nil {
+			return b, err
+		}
+		if _, err := publisher.Load(q.raw[input.Path]); err != nil {
+			return b, invalidFile(input.Path, 0, err)
 		}
 	}
 	if inputs && q.m.CandidateInputs != nil {

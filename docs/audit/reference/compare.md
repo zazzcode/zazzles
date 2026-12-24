@@ -165,6 +165,10 @@ only the baseline.
 | `+common_predicate` | Both runs provide the affected range, for example because a second unit still reports the advisory after the change. |
 | `+before_predicate` | The baseline provides the range. A live feed may stop reporting an advisory once the last affected version is upgraded. |
 
+The Python audit tools report no range. When they name no fixed release above the installed version, Audit takes the
+range from the OSV records of the advisory and all its aliases, such as `<=2.10.1`, when it
+has an end.
+
 For `+before_predicate`, the version must have changed to a non-prerelease outside
 the baseline range. Detection must be complete and comparable on both sides with
 the same detector version. The changed state must omit the advisory or report
@@ -174,7 +178,9 @@ range expansion could invalidate this conclusion.
 The row records `successor_outside_before_predicate`. A met objective relying on
 such a clear carries `before_predicate_clears`. When the evidence is insufficient,
 check for `inconclusive` reasons such as `detector_version_changed`,
-`prerelease_successor` or `predicate_changed`.
+`prerelease_successor` or `predicate_changed`. An upgrade to a Composer version
+with a suffix such as `-beta1` or `-p3`, or to a branch, is `predicate_unsupported`.
+An upgrade from such a version to a plain release can still clear.
 
 ### Objective
 
@@ -266,6 +272,11 @@ For the difference between a baseline-only clear and a frozen feed with receipts
 see [how to interpret a clear](#how-to-interpret-a-clear). An advisory that disappears
 without a version change remains `feed_omission_same_version`.
 
+An advisory that only a package's publisher reported has the reason `publisher_check_incomplete` when
+the package is installed on both sides and the side without it did not check that publisher with
+`--publisher-advisories`, or its check does not show the installed version clear. A copy or record
+without a counterpart is held against every version of the package that the other side has installed.
+
 Copies are matched by their anchor and peer context, then by a unique reciprocal declaring-edge
 lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two
 advisories with one fixed is still affected. A Yarn copy is one locked resolution, located as
@@ -350,6 +361,35 @@ in the parent step and reintroduced afterwards is cleared in one step and remain
 stack. A step from a clean parent reads `no_baseline_association`. Two candidates from one
 parent are two invocations, and their counts must not be added either. A lookup lists every
 role.
+
+One rule uses the steps for `full_stack`. In a Python or Composer project, `environment_changed`
+leaves an advisory undecided when the runtime and the package version both changed. With a parent
+captured right after the runtime change, the row is cleared when both steps hold:
+
+1. `parent_step` changed only the runtime: the same locked packages, scopes, advisories and
+   detector, on complete captures. All three folders need a
+   [context declaration](#capture-context) with the same `lineage` and `baseline_revision`.
+2. `immediate` cleared the same advisory by version, and the baseline's own range clears the new
+   version too.
+
+The row names the steps in its basis, such as `replacement+runtime_steps+before_predicate`. Its strength
+is never above that of the clear in `immediate`. Otherwise the row stays undecided. When a step is the
+cause, `inconclusive[]` and the page list `environment_changed` and one of these reasons, with the next step:
+
+| Reason | Meaning |
+|---|---|
+| `first_step_incomplete` | A capture, pass, package list or runtime version is missing, or a capture is not bound |
+| `first_step_packages_changed` | The parent has another package or version, a Composer branch such as `2.x-dev` or `dev-main` at another commit, or a Python marker drops a pin on the new runtime |
+| `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
+| `first_step_scope_changed` | The audit scope or the scope of a package differs |
+| `first_step_detector_changed` | Another audit tool or tool version ran |
+| `discovery_incomplete` | In one of the three states Audit could not read a directory and cannot say which project it holds |
+| `second_step_not_cleared` | The step after the parent did not clear the advisory by version, or one of its captures is not bound |
+
+When Audit missed another part and names it, such as a workspace member with its own lockfile, a proven
+clear counts. The comparison's status then carries `discovery_incomplete` and is not complete.
+
+`--row` and a pair without `--parent` compare two folders only, so there the row stays undecided.
 
 ### Limits and errors
 

@@ -173,7 +173,7 @@ func (s *scanner) result() Result {
 		}
 		r.Guards = s.guards(d, i, len(categories) == len(Categories) && !s.undecodable)
 		if len(r.Guards) == 0 {
-			r.Status = StatusNotFound
+			r.Status, r.InstallScriptUnknown = StatusNotFound, d.InstallScriptUnknown
 		} else {
 			r.Status = StatusInconclusive
 		}

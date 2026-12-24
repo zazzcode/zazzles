@@ -225,8 +225,8 @@ status codes, inconsistent error shapes, unsafe SQL, missing transaction handlin
 regression tests, unnecessary abstractions, duplicated local patterns, generated tests
 that only confirm the implementation, and hidden data/auth/security/operational risk.
 
-The agent may recommend readiness, but it must not approve, mark ready, merge, or
-override a human.
+The agent may recommend readiness, but it must not approve, merge, or override a human. It marks a pull
+request ready only when the owner asked for it in the current work.
 
 ## Decomposition Gate
 

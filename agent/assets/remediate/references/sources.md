@@ -1,10 +1,11 @@
 # Code Scan and mixed work
 
-Read `.zazzles/standards/project-preferences.md` first. Code Scan repairs
+Finish [step 0](prepare-text.md) before the first scan and before you open a report.
+Then read `.zazzles/standards/project-preferences.md` first. Code Scan repairs
 require a separate handoff. Preserve the original fingerprint,
 rule, source span, revision, affected callers, analyzer coverage and reproduction.
-Plan focused behavior tests with a failing control. Obtain source-edit permission
-and independent design review. An authorized verifier must rescan the exact
+Plan focused behavior tests with a failing control. Check that
+[your permission](../SKILL.md) covers source edits, and get an independent design review. An authorized verifier must rescan the exact
 integrated revision, confirm coverage and check regressions. Missing analyzers or
 excluded files keep the finding open.
 
@@ -20,6 +21,16 @@ Keep the other investigation items open until fresh Scan evidence
 supports a repair or makes them eligible. Preserve excluded callers and
 protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
+
+In combined work, also take the Audit report and the dependency report. For each
+[required follow-up](behavior.md#required-follow-up), and with permission for
+source edits, make the dev team's part, the change in the code. Give it a draft
+of its own with a test that fails before. The dev team reviews it. The owner's
+part stays open. Do not start a
+[replacement that was left out](substitution.md#choose-the-replacement): it stays open for
+the dev team. A follow-up is no Scan item: keep it out of the Scan work list
+and its counts, and report it on its own. Use the two reports only for the
+follow-ups. They decide nothing about a Scan item.
 
 ### Plan and select
 
@@ -70,13 +81,9 @@ names evidence for the operator to obtain and is not proof.
 `same_operation` lists only callers the saved report has a use for. A sink
 without a byte range or a file digest, such as a setting without a range, is
 no operation: its `same_operation` is empty and its packet v2 `site` is null.
-Keep answer keys, expected findings, prior solutions and evaluator hints out of
-planning, design and implementation.
-If an evaluation is requested, a separate evaluator may check the frozen
-run for missed findings. Route misses to scanner review. After a scanner
-change, rebuild it, repeat reporting on the original inputs and recheck
-the new inventory. Keep the old evidence. If an implementer sees evaluation
-material, set the attempt aside and restart in a fresh context.
+Keep lists of planted flaws and earlier solutions out of planning, design and
+implementation. If an implementer has read one, set the attempt aside and restart in a
+fresh context.
 
 ## Read the packet
 
@@ -276,7 +283,8 @@ one disposition and attach its proof:
   explaining why, citing the protective lines. The reach answer is no.
 - **`needs_owner`**. The answer depends on intended scope, ownership or
   business rules. The evidence and project standards do not state them.
-  Record the question. Do not guess.
+  Record the question, also in the PR's
+  [overview](behavior.md#start-with-the-overview). Do not guess.
 
 For each caller, also answer the
 [reach question](#check-what-a-plain-value-reaches) and record the answer
@@ -346,7 +354,7 @@ can leave this open.
   plausible answers. Keep an expected-fail test that shows what is still
   reachable. Never report such an item as simply repaired.
 - Protected controls and comparable routes are ordinary project source.
-  Answer keys, expected results and scanner evaluation stay off limits.
+  Lists of planted flaws and earlier solutions stay off limits.
 
 Record the answer with the item. It adds no work to the scan. When the code
 is safe for the claim but a plain value reaches restricted data, applying
@@ -424,9 +432,11 @@ creates it once per application and gives every agent the same directory.
   log's `start` lines name. A changed file that no attempt names is reported.
 - Settle every possible match before `review report`.
 - At the end of every unattended run the lead writes `review report`, also
-  when nothing is waiting.
-- When a log existed and is missing, stop and ask the owner. Never start a
-  new one as `first_log` then.
+  when nothing is waiting. Its open items and questions also stand in full in the
+  [overview](behavior.md#start-with-the-overview) of the last draft.
+- When a log is damaged, or existed and is missing, stop the Code Scan work,
+  put the question in the overview and continue other work. Never start a new one as
+  `first_log` then.
 
 ## Follow a caller through an edit
 

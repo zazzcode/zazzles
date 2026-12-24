@@ -104,6 +104,17 @@ type ProjectCandidates struct {
 type ReleaseAgeRecord struct {
 	Minutes int    `json:"minutes"`
 	Source  string `json:"source"`
+	// NewUnchecked is set when the age of new packages was not checked, because the project sets
+	// overrides or they could not be read.
+	NewUnchecked bool `json:"new_packages_unchecked,omitempty"`
+	// FloorMinutes and Exclude are those of ReleaseAgePolicy, for the texts of the same run.
+	FloorMinutes int      `json:"-"`
+	Exclude      []string `json:"-"`
+}
+
+// MinutesFor is the minimum that applies to one release.
+func (r ReleaseAgeRecord) MinutesFor(name, version string) int {
+	return ReleaseAgePolicy{Minutes: r.Minutes, FloorMinutes: r.FloorMinutes, Exclude: r.Exclude}.minutesFor(name, version)
 }
 
 // RuntimeBaseline is the language runtime a project's recommendations are evaluated on. Audit

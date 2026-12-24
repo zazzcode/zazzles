@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md) · [Enrichment rules](reference/rules/advisories.md#advisory-enrichment)
 
-[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [npm metadata](#optional-npm-package-metadata)
+[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [GitHub token](#setup-github-token) · [npm metadata](#optional-npm-package-metadata)
 
 ## Network activity
 
@@ -10,8 +10,9 @@
 |---|---|
 | Live detection | [Native tools](how-it-works.md#what-leaves-the-machine) can send package information to their registries or advisory services, including during `run --offline`. |
 | Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
+| `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. |
 | `--package-freshness` | Eligible public names go to the npm registry. |
-| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. |
+| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. For Python, one more PyPI request [for each recommended release](reference/rules/ecosystems.md#pins-that-have-to-move), at most 100 in a run. |
 | `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |
 | `report`, `ingest --raw`, `query` or `compare` | These use saved evidence without contacting the network. |
 
@@ -23,7 +24,7 @@ that can connect a GitHub advisory to one or more CVEs. Each source keeps its ow
 
 | Source | Lookup | Report evidence |
 | --- | --- | --- |
-| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
+| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm. When that record names no fixed release for the installed version, also the ID of each alias | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
 | [NIST NVD ↗](https://nvd.nist.gov/) | One CVE in the CVE API 2.0 query | CVSS versions, scores and vectors with scoring provenance, analysis status, dates, CWE IDs, English description, affected routines, and tagged references |
 | [CISA KEV ↗](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
 | [FIRST EPSS ↗](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |
@@ -85,6 +86,14 @@ prints one line with the estimate, `ceil(lookups / 5) * 30` seconds, before it s
 or pass `--sources osv,kev,epss` to skip NVD. NVD entries stay in the shared cache for 168 hours, so
 a later audit that week repeats only the lookups for new CVEs. `cache.sources` in
 `raw/run.json` records `keyed` for NVD.
+
+## Setup: GitHub token
+
+`--publisher-advisories` asks `api.github.com`, which answers 60 requests an hour without a token and
+5,000 with one. The token is optional and needs no permission. Audit reads it only from
+`ZAZZLES_AUDIT_GITHUB_TOKEN`. The install guide has the
+[full setup](../agent/installing.md#optional-a-github-token-for-publisher-advisories): create it, save
+it, check it without printing it, renew it, remove it, and CI.
 
 ## Optional npm package metadata
 

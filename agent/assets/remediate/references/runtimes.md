@@ -35,8 +35,16 @@ making changes, including both dependency scopes and their original advisory IDs
   line than the maintained target. Check the blocking package and its runtime range.
   This is a planning decision, not missing evidence. Keep affected changes held
   until you have a verified route and do not recapture for it.
+- Read "Python wheels", "Python floor" and "Node floor" in the run conditions of `digest.md`.
+  They are warnings. For a package without a wheel for the new Python, plan the named release
+  together with the upgrade, or prove in a container that it builds. Raise a floor that locked
+  production packages do not support. No such line does not prove that all is well: Audit
+  reads affected Python packages only, and nothing for Yarn.
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
+
+This card is about runtimes. For packages, read
+[the support dates](strategy.md#read-the-support-dates).
 
 ## Establish which releases are in use or supported
 
@@ -77,7 +85,11 @@ making changes, including both dependency scopes and their original advisory IDs
   steps down. The fallback has at least 12 months of security support and its own
   impact. Use the fallback only for a recorded reason, such as the framework's
   supported runtime range, unrelated platform changes or a deployment constraint.
-  Review the fallback's impact before choosing it. A Python fallback projection with
+  Before you take the fallback, check the maintained lines between the target and the
+  fallback, newest first. Take the first one that the reason does not exclude, and
+  record why. Record until when each line gets security fixes, or "unknown". The
+  publisher's own date wins.
+  Review the impact of the chosen line first. A Python fallback projection with
   blockers or uncertain evidence needs review before use. Hold dependent work while resolving blockers on
   the proposed line. A diagnostic target with `every_maintained_line_excluded`
   or `no_compatible_maintained_line` needs its runtime constraints resolved first.
@@ -87,12 +99,15 @@ making changes, including both dependency scopes and their original advisory IDs
   disabled PHP platform held while verifying the actual runtime.
   Record why before choosing a line Audit did not name.
   For `floor_only`, edit only the stale floor.
-  Test the selected line. Follow upstream migration guidance and reconcile
+  Test the selected line and
+  [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
+  Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
-  layer for affected work. Stack only Audit's `dependent` actions on it and plan
-  `independent` actions on the base. Include the minimum dependency or caller changes
-  needed to build and run that layer. If compatibility requires intermediate
+  layer for affected work, after the [tests work](tests.md). Stack only Audit's
+  `dependent` actions on it and plan `independent` actions on the base, or on the
+  last of the [tests and removals drafts](stack.md#choose-review-units) when there is one. Include
+  the minimum dependency or caller changes needed to build and run that layer. If compatibility requires intermediate
   steps, identify the blockers and keep the path to the maintained release explicit.
 - Investigate unknown versions, environments or support. If a dependency on
   that evidence blocks safe progress, hold only the affected work and continue
@@ -118,18 +133,19 @@ making changes, including both dependency scopes and their original advisory IDs
 - Verify the actual runtime version in clean test and deployment environments
   or their authorized equivalent. Validate lockfiles using the target's pinned
   resolver and confirm intended installations. Exercise the relevant test
-  matrix, build, startup and representative behavior. Rebuild and exercise
+  matrix, build, [startup](behavior.md#run-the-application-safely) and representative behavior. Rebuild and exercise
   affected images and check the pinned production artifact when authorized.
 - Once the upgraded runtime is verified, select the dependent package changes
   and regenerate their lockfiles on the new runtime with the target's pinned
-  resolver. Independent actions stay on the base. Get fresh
-  dependency evidence for all and production scopes. Compare both scopes against
+  resolver. Independent actions stay where you planned them. Get
+  fresh dependency evidence for all and production scopes. Compare both scopes against
   the original baselines and the immediate parent for any stacked layer.
 - Recheck the runtime inventory, support evidence and changed pins on the final
   head and repeat on the exact integrated revision when available. Treat blocked
   or unobserved environments as open. Keep the runtime work open when only the
   package findings have cleared.
 - Report unresolved end-of-life releases, evidence gaps and compatibility
-  blockers with their affected environments and next action. Include dated
+  blockers with their affected environments and next action, in the PR's
+  [overview](behavior.md#start-with-the-overview). Include dated
   lifecycle sources, exact tested versions, lockfile and application checks,
   results for both dependency scopes and the draft or publication status.

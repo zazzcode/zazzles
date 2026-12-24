@@ -35,6 +35,8 @@ type Findings struct {
 	// Runtimes is the runtime lifecycle view of every recognized project; absent from bundles
 	// written before lifecycle capture.
 	Runtimes *Runtimes `json:"runtimes,omitempty"`
+	// PublisherAdvisories is the check with the packages' own publishers; nil when not asked for.
+	PublisherAdvisories *PublisherAdvisories `json:"publisher_advisories,omitempty"`
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`
@@ -61,6 +63,12 @@ type Project struct {
 	// ReleaseAgePolicy is an npm, pnpm or Yarn project's captured release-age policy; nil when the
 	// declaration was not captured.
 	ReleaseAgePolicy *ReleaseAgePolicy `json:"release_age_policy,omitempty"`
+	// Support says until when the direct dependencies get security fixes; nil when the bundle did
+	// not record it, which does not mean that they are supported.
+	Support *ProjectSupport `json:"support,omitempty"`
+	// RequiresMoves says which other pins exclude what a recommended Python release requires. Empty
+	// also when it was not collected, which does not mean that nothing has to move.
+	RequiresMoves []TargetNeeds `json:"requires_moves,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`
@@ -102,6 +110,8 @@ type PythonInput struct {
 	Reason   string `json:"reason,omitempty"`
 	Snapshot *Input `json:"snapshot,omitempty"`
 	Output   *Input `json:"output,omitempty"`
+	// NotAudited lists the requirement lines Audit could not check.
+	NotAudited []UnauditedLine `json:"not_audited,omitempty"`
 }
 
 // Counts holds distinct advisories by severity and the number of library records.
@@ -145,9 +155,48 @@ type Library struct {
 	PlanTarget string `json:"-"`
 }
 
-// Abandoned is publisher status reported by the audit tool.
+// FromAudit reports whether the audit tool gave the record. One that only Packagist's abandonment
+// adds does not show that a failed project was audited in part.
+func (l Library) FromAudit() bool {
+	return len(l.Advisories) > 0 || l.Abandoned == nil || !l.Abandoned.NotInLock
+}
+
+// HasAuditResult reports whether a project was audited, at least in part, so its counts say something.
+func (p Project) HasAuditResult() bool {
+	return p.Status == "audited" || slices.ContainsFunc(p.Libraries, Library.FromAudit)
+}
+
+// Abandoned is the publisher status that composer.lock or Packagist gives.
 type Abandoned struct {
 	Replacement string `json:"replacement,omitempty"`
+	// Packagist is the current status there, one of the constants below. Empty when it was not
+	// asked. Then, and when it is unknown, the mark comes from composer.lock alone.
+	Packagist string `json:"packagist,omitempty"`
+	// NotInLock is set when only Packagist marks the package, not composer.lock.
+	NotInLock bool `json:"not_in_lock,omitempty"`
+}
+
+// Values of Abandoned.Packagist.
+const (
+	PackagistAbandoned    = "abandoned"
+	PackagistNotAbandoned = "not_abandoned"
+	PackagistUnknown      = "unknown"
+)
+
+// Status says in words who marks the package.
+func (a Abandoned) Status() string {
+	switch {
+	case a.NotInLock:
+		return "Abandoned on Packagist. composer.lock does not say so"
+	case a.Packagist == PackagistAbandoned:
+		return "Abandoned"
+	case a.Packagist == PackagistNotAbandoned:
+		return "Abandoned in composer.lock. No longer abandoned on Packagist"
+	case a.Packagist == PackagistUnknown:
+		return "Abandoned in composer.lock. The current status on Packagist is unknown"
+	default:
+		return "Abandoned in composer.lock. Packagist was not read"
+	}
 }
 
 // Path traces an affected dependency from a workspace member.
@@ -173,11 +222,28 @@ type Advisory struct {
 
 	FixVersions []string           `json:"fix_versions,omitempty"`
 	PythonFix   *PythonFixEvidence `json:"-"`
+	// Publisher is set on an advisory whose source is the publisher.
+	Publisher *PublisherStatement `json:"publisher,omitempty"`
+	// ToolRanges holds every range the audit tool gives for the advisory. It is empty when the tool
+	// gives none, when a part of them cannot be read, and in saved findings without raw evidence.
+	ToolRanges []ToolRange `json:"-"`
 }
 
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
 // the first entry. It is derived, never stored, and written to findings.json as `id`.
 func (a Advisory) ID() string { return PrimaryAdvisoryID(a.IDs) }
+
+// GitHubAdvisoryURL starts the page of an advisory in the GitHub Advisory Database.
+const GitHubAdvisoryURL = "https://github.com/advisories/"
+
+// ShownID is the identifier a reader sees. It is ID, unless the advisory's link names another of
+// its IDs: the record whose own range holds the installed version. Results are matched by ID only.
+func (a Advisory) ShownID() string {
+	if id, ok := strings.CutPrefix(a.URL, GitHubAdvisoryURL); ok && slices.Contains(a.IDs, id) {
+		return id
+	}
+	return a.ID()
+}
 
 // PrimaryAdvisoryID picks the first GHSA ID, else the first CVE, else the first entry.
 func PrimaryAdvisoryID(ids []string) string {
@@ -200,15 +266,16 @@ type advisoryFields Advisory
 type advisoryJSON struct {
 	ID string `json:"id,omitempty"`
 	advisoryFields
+	PublisherOnly *bool `json:"publisher_only,omitempty"`
 }
 
-// MarshalJSON writes the derived primary `id` before the advisory's fields.
+// MarshalJSON writes the derived primary `id` before the advisory's fields and `publisher_only` after them.
 func (a Advisory) MarshalJSON() ([]byte, error) {
-	return json.Marshal(advisoryJSON{ID: a.ID(), advisoryFields: advisoryFields(a)})
+	return json.Marshal(advisoryJSON{ID: a.ID(), advisoryFields: advisoryFields(a), PublisherOnly: a.PublisherOnly()})
 }
 
-// UnmarshalJSON accepts a saved `id` only when it is the primary ID of the saved IDs, and
-// rejects unknown fields as the findings reader does.
+// UnmarshalJSON accepts a saved `id` and `publisher_only` only when they follow from the other
+// fields, and rejects unknown fields as the findings reader does.
 func (a *Advisory) UnmarshalJSON(data []byte) error {
 	var saved advisoryJSON
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -220,6 +287,9 @@ func (a *Advisory) UnmarshalJSON(data []byte) error {
 		return errors.New("advisory id is not the primary ID of its ids")
 	}
 	*a = Advisory(saved.advisoryFields)
+	if only := a.PublisherOnly(); (only == nil) != (saved.PublisherOnly == nil) || only != nil && *only != *saved.PublisherOnly {
+		return errors.New("publisher_only does not follow from the advisory's enrichment")
+	}
 	return nil
 }
 
@@ -237,6 +307,14 @@ type Fix struct {
 	Change     string   `json:"change"`
 	Source     string   `json:"source"`
 	Unresolved []string `json:"unresolved"`
+	// AboveLastAffected lists the advisories without a fixed release whose range ends below Target.
+	AboveLastAffected []LastAffected `json:"above_last_affected,omitempty"`
+}
+
+// LastAffected is an advisory with the last version its captured OSV range affects.
+type LastAffected struct {
+	ID      string `json:"id"`
+	Version string `json:"last_affected"`
 }
 
 // SeverityRank gives higher values to more severe advisories. Unknown always gates.

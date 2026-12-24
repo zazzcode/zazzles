@@ -53,6 +53,23 @@ interpreting a change in totals.
 **Why.** One advisory can affect several versions and appear in multiple projects. The exposed advisory
 records in a tool's output can also differ from its own metadata totals.
 
+## Advisory names
+
+One weakness can have two advisory records with different affected ranges. For Yarn, Audit joins them into
+one advisory and matches results by its first ID. When the record of that ID does not cover the installed
+version and the other record does, Audit shows the other record: its name, link, title and description. The
+first ID stands under "Aliases".
+
+Example: `path-to-regexp` 1.2.1. `GHSA-37ch-88jc-xwx2` covers versions below 0.1.13, and
+`GHSA-9wv6-86v2-598j` also covers 0.2.0 to 1.9.0. The report shows `GHSA-9wv6-86v2-598j`. In
+`findings.json` the first ID stays, and `url` names the shown record. `audit query advisories` prints both,
+as `id` and `shown_id`.
+
+**What we recommend.** Read the shown record. Search the data by either ID.
+
+**Why.** A reader who opens a record that does not name the installed version takes the finding for an error.
+An ID that changes with the version would break comparisons between runs.
+
 ## Fix target and change size
 
 npm supplies a candidate package and version when its fix is exact. A parent fix is compared

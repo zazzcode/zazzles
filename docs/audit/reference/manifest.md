@@ -2,7 +2,7 @@
 
 [Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
 
-[Run manifest schema](#run-manifest-schema) · [Layout and saved inputs](#layout-and-saved-inputs) · [Replay inputs](#replay-inputs) · [Runtime capture](#runtime-capture) · [Digest availability](#digest-availability) · [Comparison context](#comparison-context)
+[Run manifest schema](#run-manifest-schema) · [Layout and saved inputs](#layout-and-saved-inputs) · [Replay inputs](#replay-inputs) · [Runtime capture](#runtime-capture) · [Digest availability](#digest-availability) · [Comparison context](#comparison-context) · [Publisher advisories](#publisher-advisories)
 
 ## Run manifest schema
 
@@ -34,7 +34,15 @@ lists each runtime's `boundary` rule, the `interpretation` of its source's end d
 `sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
 `release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
 `security_end` (the first unsupported day or
-month) and `provisional`. Bundles written before this layout also kept
+month) and `provisional`. The manifest also holds the support dates of libraries inline as
+`support_dates`: `assessed_at`, the time every status is computed for, the `snapshot`, its `sha256`,
+and `public_defaults`, the directories of the Python projects whose settings and `pyproject.toml` lead
+only to the public index. The snapshot
+([`zazzles.audit.support-dates.v1.schema.json`](../schema/zazzles.audit.support-dates.v1.schema.json))
+has an `id`, its `retrieved` date and `products`, each with its source `url`, the day it was `checked`,
+its `packages` (`purl`, and the `lines` a package has when it lacks some) and its `lines` (`line`,
+`until`, `ended`, and an own `source` when the publisher states the date). A bundle without
+`support_dates` gets no support fields on replay. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
 replay verifies the saved companion against its digest and compares it with the re-derived one
@@ -97,6 +105,24 @@ member's `package.json` declares that the lock's root entry lacks. A project's
 lacks. For a Yarn project it lists the declarations no `yarn.lock` entry resolves, computed from
 the saved lockfile and `yarn_declarations`. Neither records file content.
 
+## Publisher advisories
+
+`publisher_advisories` is present only on a run or external ingest given `--publisher-advisories`. It
+records the path `raw/publisher-advisories.json` and its SHA-256. That file holds what Audit asked
+and got. A replay makes the same findings from it without a request; see
+[Publisher advisories](../findings-schema.md#publisher-advisories) for the findings.
+
+| Field | Meaning |
+| --- | --- |
+| `keyed` | Whether `ZAZZLES_AUDIT_GITHUB_TOKEN` was set. The token is never saved. When GitHub refuses it, the rows left open for that reason have the `cause` `HTTP 401, token refused` |
+| `packages[]` | Each public package with the `repositories` asked and its `state`: `checked`, or the reason why not, with a short `cause` for a failure. When no advisory of its repositories names it, Audit asks GitHub's Advisory Database where the known advisories were published and asks there too; `published_elsewhere` means that the database has advisories for it, but no repository that was asked names it |
+| `repositories[]` | Each repository with `state`, `fetched_at` and the published advisories that concern the installed packages, with ranges and fixes as the publisher wrote them |
+| `not_public[]` | Installed versions not proven to come from a public registry. No request was made for them |
+| `gaps[]` | Projects that were not audited, or whose lockfile or requirements hold entries that were not checked |
+
+Without the token GitHub answers 60 requests an hour. Give a token without any permission. Audit
+sends it to `api.github.com` only, and does not read `GITHUB_TOKEN` or `GH_TOKEN`.
+
 ## Timings and cache
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
@@ -108,7 +134,7 @@ replay writes its own `timings` and omits `cache`, because it consults no source
 | `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
 | `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
 | `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
-| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher` and `repository`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
 
 ## Project passes and raw evidence
 

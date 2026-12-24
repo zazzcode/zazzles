@@ -29,7 +29,6 @@ func TestSBOMGallery(t *testing.T) {
 		{"vuln-symfony", "086f81f941501bd1170b249e01107ba99beb2962", 131, []Input{{Project: ".", Ecosystem: "php", Source: "composer.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"ThreatByte", "ede28f27e7e5061866a67b19b6088df4dd11c569", 5, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
 		{"capital", "70c0bfd93d83b266f8e85fb7b21509718b657ac0", 1482, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}, {Project: "frontend", Ecosystem: "yarn", Source: "frontend/yarn.lock", Members: []string{"."}, Scope: "prod"}}},
-		{"DVWA", "a1978a2fed195acd093010af6395f86a281537ca", 6, []Input{{Project: "vulnerabilities/api", Ecosystem: "php", Source: "vulnerabilities/api/composer.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"Damn-Vulnerable-GraphQL-Application", "a961308c02d1fb462b192681c336b0739e432da7", 46, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
 		{"vuln-yarn-berry", "f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f", 15, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
 		{"vuln-yarn-classic", "8430e794839efe2c513f3afd4e3910d8989a9d53", 14, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},

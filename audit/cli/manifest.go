@@ -23,6 +23,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/support"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
@@ -60,6 +61,9 @@ type manifest struct {
 	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
 	// evaluated on; written only when a baseline was evaluated.
 	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
+	// SupportDates holds, inline, the support date snapshot of the run and its assessment time;
+	// absent in a bundle of an earlier build, which then has no support fields.
+	SupportDates *supportDates `json:"support_dates,omitempty"`
 	// RuntimeLifecycle holds, inline, the runtime declarations of every recognized project and
 	// the instant and schedule they were assessed at; absent without a recognized project.
 	RuntimeLifecycle *lifecycle.Raw `json:"runtime_lifecycle,omitempty"`
@@ -67,6 +71,8 @@ type manifest struct {
 	// ingest_raw or enrich. Fresh runs and external ingests omit it.
 	LifecycleReplayedBy string      `json:"lifecycle_replayed_by,omitempty"`
 	PlatformEvidence    *model.File `json:"platform_evidence,omitempty"`
+	// PublisherAdvisories is what audit run --publisher-advisories asked and got.
+	PublisherAdvisories *model.File `json:"publisher_advisories,omitempty"`
 	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
@@ -181,6 +187,8 @@ type bundle struct {
 	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
 	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
 	schedule *freshness.Snapshot
+	// support is the snapshot of Manifest.SupportDates; nil without one.
+	support *support.Snapshot
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -290,6 +298,9 @@ func (b *bundle) normalize() model.Findings {
 		}
 		f.Projects = append(f.Projects, computed)
 	}
+	if saved := b.publisherAnswers(); saved != nil {
+		b.addPublisherAdvisories(&f, *saved)
+	}
 	return f
 }
 
@@ -334,7 +345,7 @@ func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
 		}
 	}
 	if len(bootAdvisories) > 0 {
-		limits = append(limits, fmt.Sprintf("package manager's own packages: %d advisories, not attributed to the project", len(bootAdvisories)))
+		limits = append(limits, model.ManagerAdvisoriesLimit(len(bootAdvisories)))
 	}
 	slices.Sort(limits)
 	limits = slices.Compact(limits)
@@ -399,6 +410,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	}
 	var companion []byte
 	var trace *evaluationTrace
+	for i := range findings.Projects {
+		findings.Projects[i].RequiresMoves = nil
+	}
 	if findings.Remediation != nil {
 		var err error
 		companion, trace, err = b.measureCopies(&findings, &derive)
@@ -443,6 +457,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	}
 	b.Manifest.Remediation = findings.Remediation
 	b.attachReleaseAgePolicies(&findings)
+	if err := b.attachSupport(&findings, companion); err != nil {
+		return err
+	}
 	computeTotals(&findings)
 	if !b.platformReplay && findings.Platform != nil && findings.CandidateReport != nil && len(findings.CandidateReport.Groups) > 0 {
 		if asOf, err := time.Parse(time.DateOnly, findings.Platform.AsOf); err == nil {
@@ -520,6 +537,11 @@ func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte,
 	captured := b.candidates.captureTime()
 	projected := b.candidates.projectionDuration()
 	companion, trace, err := b.deriveCopies(f)
+	// Their requests are candidate capture, which the evaluation time includes.
+	attach := b.run.now()
+	b.attachPublisherStatus(f)
+	b.attachTargetNeeds(f)
+	b.run.addEvaluation(b.run.now().Sub(attach))
 	total := b.run.now().Sub(start)
 	*derive += total
 	evaluation := b.run.evaluationTime() - evaluated

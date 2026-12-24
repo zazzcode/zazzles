@@ -233,11 +233,9 @@ a shared function. Step 07 repeats this with registered middleware.
 P extends `scan-index/v1` with the opt-in kind `route`. The old two-kind request still returns just
 cards and settings. Preserve its filters and the existing capture checks. Extend the request enum
 and maximum distinct kinds to three. Add the response variant and update the CLI rejection fixture
-to use a genuinely unknown kind. In 07 add `gap`, `registration` and `protection` and raise that maximum
-to six. Only gaps add ranked work, as investigations.
+to use a genuinely unknown kind. [07](07-middleware-report.md#4-decisions) adds no kind.
 
-1. Start from the bound intake with no preselected IDs. Query `kinds: ["card","route","setting"]`,
-   including `"gap"` in sorted position from 07. Read all pages of at most 256 lines until `next_cursor`
+1. Start from the bound intake with no preselected IDs. Query `kinds: ["card","route","setting"]`. Read all pages of at most 256 lines until `next_cursor`
    is null. Preserve the same binding, pins and selection. Check `lines_total` and unique contiguous
    ranks across the full inventory. A narrower query may legitimately skip ranks. Even with
    `cards_recorded: false`, discover every local item. Never infer the end from the last selected rank.
@@ -250,8 +248,7 @@ to six. Only gaps add ranked work, as investigations.
 3. For each card exhaust paged `card_ids` packets. A card index sample ID cannot stand for all work.
    For route and setting lines request sorted distinct `work_ids` in batches of at most 256. Use
    one selector per v2 request. Read only the planning fields from locally saved responses. Defer
-   loading detailed evidence into the agent context until work on that item. In 07 use `gap_ids`
-   for gaps with no work IDs. Honor existing size limits and hold conditions.
+   loading detailed evidence into the agent context until work on that item. Honor existing size limits and hold conditions.
 4. Merge packet rows by binding, home kind and ID. Union IDs from repeated partial views. Check rank,
    worst and impact against the full index. Reconcile owned work IDs with intake exactly once, including
    nonrepair records. Never promote a context link to an assignment. A duplicate owner, mismatched

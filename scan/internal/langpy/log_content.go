@@ -250,6 +250,7 @@ var pyBindingForms = parse.BindingForms{
 		}
 		return false
 	},
+	Declares: declaresOnly,
 }
 
 // pyFirstLogger returns the call that makes the logger of x.getChild(...), or n.

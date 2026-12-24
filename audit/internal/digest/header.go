@@ -25,13 +25,28 @@ type Header struct {
 	// lookups ended in, as the companion or the findings record them.
 	SourceStates []SourceState
 	Limits       []string
-	Inspect      bool
+	// DiscoveryIncomplete is set when the search for projects did not reach every folder.
+	DiscoveryIncomplete bool
+	// companionUnread is set when findings.json records a remediation.json that was not read.
+	companionUnread bool
+	// imageFindings and imageIncomplete describe the imported image reports.
+	imageFindings   int
+	imageIncomplete bool
+	Inspect         bool
 	// Archives is the number of archives inspected for vendored contents.
 	Archives int
-	// Other units, never used for clears or leaves.
+	// Other units, never used for clears or leaves of copies.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
-	Selection                                      *Selection
+	// Support has each project's support dates, nil when the bundle did not record any.
+	Support []model.SupportText
+	// Needs has the pins that recommended Python releases need to move, nil when none was collected.
+	Needs []model.NeedsText
+	// Publisher is the check with the packages' own publishers.
+	Publisher PublisherText
+	Selection *Selection
+	// Notes are the warnings of Input.Notes.
+	Notes []Note
 }
 
 // ProjectHeader is one audited project's state and totals.
@@ -64,18 +79,22 @@ type ProjectHeader struct {
 	MemberReason   string
 	Selection      *ProjectSelection
 	SelectedCopies []SelectedCopy
+	outcome        projectOutcome
 }
 
 func newHeader(in Input) Header {
 	f := in.Findings
 	h := Header{GeneratedAt: f.GeneratedAt, AuditVersion: f.AuditVersion, Scope: f.Scope, TargetRevision: f.TargetRevision,
-		Evaluator: "none", Limits: slices.Clone(f.Limits), Selection: in.Selection.clone()}
+		Evaluator: "none", Limits: slices.Clone(f.Limits), Selection: in.Selection.clone(),
+		DiscoveryIncomplete: f.DiscoveryIncomplete}
 	if in.Evaluator != nil {
 		h.Evaluator = strconv.Itoa(*in.Evaluator)
 	}
 	if f.Run != nil && f.Run.Build != nil && len(f.Run.Build.VCSRevision) >= 7 {
 		h.Revision = f.Run.Build.VCSRevision[:7]
 	}
+	h.companionUnread = f.Remediation != nil && f.Remediation.Path != "" && in.Copies == nil && in.Candidates == nil
+	h.imageFindings, h.imageIncomplete = imageOutcome(f)
 	_, h.Inspect = f.Run.CandidateOptions()
 	h.Archives = in.Archives
 	h.Sources, h.SourceStates = sourceStatus(in)
@@ -96,8 +115,8 @@ func newHeader(in Input) Header {
 	for _, i := range projectOrder(f.Projects) {
 		p := f.Projects[i]
 		ph := ProjectHeader{index: i, Dir: p.Dir, Ecosystem: p.Ecosystem, Tool: p.Tool.Name,
-			Selection: h.Selection.For(p.Dir, p.Ecosystem),
-			Manifest:  path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+			Selection: h.Selection.For(p.Dir, p.Ecosystem), outcome: newProjectOutcome(in, p),
+			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}
@@ -105,6 +124,9 @@ func newHeader(in Input) Header {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
+			if newPackagesUnchecked(in.Candidates, p) {
+				ph.ReleaseAge += " " + model.NewPackagesUnchecked
+			}
 		}
 		if p.Ecosystem == model.EcosystemYarn && i < len(in.Projects) && in.Projects[i].YarnLock {
 			ph.Commands = yarnCommands(in.Projects[i].YarnLine)
@@ -116,6 +138,12 @@ func newHeader(in Input) Header {
 			}
 		}
 		h.Projects = append(h.Projects, ph)
+	}
+	h.Support = model.SupportTexts(f.Projects, digestCode)
+	h.Needs = model.NeedsTexts(f.Projects, digestCode)
+	h.Publisher = NewPublisherText(f)
+	if in.Notes != nil {
+		h.Notes = in.Notes(in.Candidates)
 	}
 	return h
 }
@@ -350,6 +378,14 @@ func appliedReleaseAge(candidates []facts.ProjectCandidates, p model.Project) *m
 		}
 	}
 	return nil
+}
+
+// newPackagesUnchecked reports whether the companion records that the age of the project's new
+// packages was not checked.
+func newPackagesUnchecked(candidates []facts.ProjectCandidates, p model.Project) bool {
+	return slices.ContainsFunc(candidates, func(c facts.ProjectCandidates) bool {
+		return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem && c.ReleaseAge != nil && c.ReleaseAge.NewUnchecked
+	})
 }
 
 // digestCode writes a release-age source code as a code span.

@@ -1,6 +1,6 @@
 # DVWA (PHP) sample
 
-[Dependency Audit for the API lockfile](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) · [Project home](https://github.com/digininja/DVWA) · [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [JSON](findings.json.gz) ·
+[Project home](https://github.com/digininja/DVWA) · [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [JSON](findings.json.gz) ·
 [SARIF](findings.sarif.gz) · [Provenance](metadata.json) ·
 [Detection guide](../../../.zazz/evaluation/dvwa-detection-guide.md) ·
 [Results](../../../.zazz/evaluation/dvwa-results.md#judged-run-after-the-pr-47-review) ·
@@ -34,6 +34,7 @@ PR #52 and the contract-free SQL records of PR #56, so the record count grew fro
 - **New outside the key:** the setup insert at `dvwa/includes/DBMS/PGSQL.php:66` is a Confirmed vulnerability.
   It builds `$_SERVER['PHP_SELF']`, which carries request-chosen path text, into the statement,
   so it is a real injection. It was read in this session and not independently reviewed.
+  The review of 2026-12-23 calls it false: the only include of the file is commented out.
 - **Still not recorded:** reads of other users' records (`authbypass/get_user_data.php`, the
   `bac` module), the API module's defects, CSRF, weak session identifiers, brute force, CAPTCHA
   bypass, CSP bypass and cryptography.

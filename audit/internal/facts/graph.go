@@ -12,7 +12,16 @@ type Graph struct {
 	Edges            []Edge
 	WorkspaceMembers []string
 	MemberReason     string
+	// SourceNames lists packages from a path, git or URL that are locked without a node, so a
+	// declaration of one is not taken for a missing release.
+	SourceNames []string
 }
+
+// Origins of a node that is no registry release.
+const (
+	OriginSource  = "source"
+	OriginProject = "project"
+)
 
 // Node is one locked installation or a local workspace link target.
 type Node struct {
@@ -27,9 +36,12 @@ type Node struct {
 	Version                  string
 	Scope                    string
 	Public                   bool
-	Bundled                  *bool
-	BundleOwner              string
-	Override                 *Override
+	// Origin is OriginSource for a copy that is no registry release (git, URL, path or workspace)
+	// and OriginProject for the audited project itself; empty for a registry release.
+	Origin      string
+	Bundled     *bool
+	BundleOwner string
+	Override    *Override
 	// OverridesByEdgeName is set when the project's overrides bind the name a dependency is
 	// declared under, not the package a copy is (a Yarn resolution): an override reaches the
 	// copy only through the edges of its selector's name, and none reaches an alias.
@@ -44,6 +56,9 @@ type Node struct {
 	// ReleaseAge is the package manager's minimum release age for this project, nil when none
 	// applies or it is not evidenced.
 	ReleaseAge *ReleaseAgePolicy
+	// AdvisoryUndecided is set when the text of a publisher's advisory does not settle whether it
+	// affects this version.
+	AdvisoryUndecided bool
 }
 
 // Override is a recorded declaration that applies to the locked copy.

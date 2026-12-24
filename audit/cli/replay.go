@@ -20,6 +20,11 @@ const (
 	enrichmentEvidencePath = "raw/enrichment.json"
 )
 
+// otherBuildHelp says what helps when saved results cannot be derived again: a changed file, or a
+// bundle that another build of Audit made and that this one reads differently.
+const otherBuildHelp = ". A file of the bundle was changed, or another Audit build made it. Run the audit again with this build. " +
+	"For a comparison, make both audits, before and after, with the same build"
+
 // recordAdvisories records the digest of the exact findings.json bytes when they carry
 // enrichment or freshness that a replay cannot recompute.
 func (b *bundle) recordAdvisories(f model.Findings, encoded []byte) {
@@ -60,24 +65,30 @@ func (b *bundle) replay() (model.Findings, error) {
 	base.Platform = nil
 	base.Runtimes = nil
 	stripCopyCounts(&base)
+	stripPublisherStatus(f, &base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
 		base.Projects[i].Maintenance = nil
 		// The policy record is derived at publish from the saved declarations and floor.
 		base.Projects[i].ReleaseAgePolicy = nil
+		// The support dates are derived at publish from the saved snapshot and assessment time.
+		base.Projects[i].Support = nil
+		// The pins to move are derived at publish from the saved answers.
+		base.Projects[i].RequiresMoves = nil
 	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)
 	migrateLimits := !bytes.Equal(want, got)
 	if migrateLimits {
 		if !b.reevaluate || !b.matchesLegacyNPMLimits(got) {
-			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
+			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence" + otherBuildHelp)
 		}
 	}
 	final, err := report.ReadFindings(data)
 	if err != nil {
 		return model.Findings{}, err
 	}
+	keepToolRanges(f, &final)
 	if migrateLimits {
 		limits := slices.Clone(f.Limits)
 		for _, limit := range final.Limits {
@@ -98,6 +109,32 @@ func (b *bundle) replay() (model.Findings, error) {
 		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)
+}
+
+// keepToolRanges gives saved findings the ranges the audit tool reported. They are read from its
+// raw output, because findings.json does not hold all of them.
+func keepToolRanges(raw model.Findings, saved *model.Findings) {
+	for i, p := range saved.Projects {
+		for _, l := range p.Libraries {
+			for j := range l.Advisories {
+				a := &l.Advisories[j]
+				// Two copies can share a name and version, such as a registry and a git copy.
+				var records []model.Advisory
+				for _, from := range raw.Projects[i].Libraries {
+					if from.Name != l.Name || from.Version != l.Version {
+						continue
+					}
+					for _, record := range from.Advisories {
+						if slices.Equal(record.IDs, a.IDs) {
+							a.PythonFix = record.PythonFix
+							records = append(records, record)
+						}
+					}
+				}
+				model.JoinToolRanges(l.Advisories[j:j+1], records)
+			}
+		}
+	}
 }
 
 // Recompute the entire historical base from the saved tool and lockfile bytes.

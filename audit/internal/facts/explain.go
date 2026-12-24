@@ -52,7 +52,7 @@ func explainSearch(graph Graph, project model.Project, copies ProjectCopies, sco
 	}
 	s.osv = candidateOSV(project)
 	s.exactFixes = candidateExactFixes(project)
-	s.advisoryOSV = candidateAdvisoryOSV(project)
+	s.advisoryOSV = candidateAdvisoryOSV(project, s.policy)
 	s.keepTagRanges = project.Ecosystem == "python"
 	gaps := s.edgeGaps(project)
 	locked := slices.Clone(copies.Copies)
@@ -105,7 +105,7 @@ func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCo
 	held := recommendationTrial(target, result).Held
 	if result.Status != candidateFound && (slices.Contains(held, "changed_dependency_route") || slices.Contains(held, "child_routes_unverified")) {
 		search.resolve, search.budget = true, recommendationBudget
-		if again := search.tryController(target, release); again.Status == candidateFound {
+		if again := search.tryController(target, release); again.Status == candidateFound || again.Reason == dependencyTooNew {
 			result = again
 		}
 	}

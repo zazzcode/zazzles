@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -22,31 +23,58 @@ type viewCorpusCase struct {
 		Value json.RawMessage `json:"value"`
 	} `json:"edits"`
 	Definitions []struct {
-		Row     json.RawMessage `json:"row"`
-		Records []string        `json:"records"`
+		Row       json.RawMessage `json:"row"`
+		Records   []string        `json:"records"`
+		Registers bool            `json:"registers"`
 	} `json:"definitions"`
-	In map[string]string `json:"registered_in"`
+	In      map[string]string `json:"registered_in"`
+	Objects []viewObject      `json:"objects"`
+}
+
+// viewObject is an object of the corpus with its counts on the page.
+type viewObject struct {
+	ID        string `json:"id"`
+	Entries   int    `json:"entries"`
+	Functions int    `json:"functions"`
 }
 
 // contextOf gives the rows of the context of a report as the corpus writes them.
-func contextOf(t *testing.T, r report) ([][]byte, [][]string, map[string]string) {
+func contextOf(t *testing.T, r report) ([][]byte, *registrationContext, map[string]string) {
 	t.Helper()
 	c := buildRegistrationContext(r)
 	var rows [][]byte
-	var records [][]string
 	for n := range c.definitions {
-		raw, err := json.Marshal(c.definitions[n].row())
+		d := &c.definitions[n]
+		ids := []string{}
+		for _, row := range d.rows {
+			ids = append(ids, c.rows[row].id)
+			if c.rows[row].def != n {
+				t.Errorf("row %d names definition %d, not %d", row, c.rows[row].def, n)
+			}
+		}
+		slices.Sort(ids)
+		raw, err := json.Marshal(struct {
+			ID              string         `json:"id"`
+			Name            *string        `json:"name"`
+			Path            string         `json:"path"`
+			StartLine       int            `json:"start_line"`
+			EndLine         int            `json:"end_line"`
+			RegistrationIDs []string       `json:"registration_ids"`
+			EntriesOwnLines int            `json:"entries_own_lines"`
+			EntriesOnObject int            `json:"entries_on_object"`
+			Outcomes        map[string]int `json:"outcomes"`
+			Kinds           map[string]int `json:"kinds"`
+		}{d.id, d.name, d.at.File, d.at.StartLine, d.at.EndLine, ids, len(d.own), len(d.onObject), d.outcomes, d.kinds})
 		if err != nil {
 			t.Fatal(err)
 		}
 		rows = append(rows, raw)
-		records = append(records, c.definitions[n].records)
 	}
 	in := map[string]string{}
 	for use, n := range c.in {
 		in[use] = c.definitions[n].id
 	}
-	return rows, records, in
+	return rows, c, in
 }
 
 // shuffleContext reorders every list that the context reads.
@@ -69,8 +97,7 @@ func shuffleContext(r *report, seed uint64) {
 
 // TestRegistrationContextCorpus is 07.5 and 07.14 for the Agent: on every case of the
 // scanner's view corpus, the Agent's own registration context gives the scanner's rows,
-// records and smallest definitions, also on shuffled input: the same entries behind each
-// definition by source, the same members of each saved group and the same counts.
+// records and smallest definitions and the page's counts, also on shuffled input.
 func TestRegistrationContextCorpus(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "view.json"))
 	if err != nil {
@@ -103,7 +130,7 @@ func TestRegistrationContextCorpus(t *testing.T) {
 			if seed > 0 {
 				shuffleContext(&r, seed)
 			}
-			rows, records, in := contextOf(t, r)
+			rows, got, in := contextOf(t, r)
 			if len(rows) != len(c.Definitions) {
 				t.Fatalf("%s (seed %d): %d definitions, the scanner %d", c.Name, seed, len(rows), len(c.Definitions))
 			}
@@ -115,8 +142,14 @@ func TestRegistrationContextCorpus(t *testing.T) {
 				if !bytes.Equal(rows[n], want.Bytes()) {
 					t.Errorf("%s (seed %d), definition %d:\n got %s\nwant %s", c.Name, seed, n, rows[n], want.Bytes())
 				}
-				if got, _ := json.Marshal(records[n]); string(got) != mustJSON(t, d.Records) {
-					t.Errorf("%s (seed %d), definition %d: records %s, the scanner %s", c.Name, seed, n, got, mustJSON(t, d.Records))
+				if records := mustJSON(t, got.definitions[n].records); records != mustJSON(t, d.Records) || got.definitions[n].registers != d.Registers {
+					t.Errorf("%s (seed %d), definition %d: records %s, registers %v, the scanner %s, %v", c.Name, seed, n, records,
+						got.definitions[n].registers, mustJSON(t, d.Records), d.Registers)
+				}
+			}
+			for _, o := range c.Objects {
+				if got.functions[o.ID] != o.Functions {
+					t.Errorf("%s (seed %d), object %s: %d functions, the page %d", c.Name, seed, o.ID, got.functions[o.ID], o.Functions)
 				}
 			}
 			if mustJSON(t, in) != mustJSON(t, c.In) {

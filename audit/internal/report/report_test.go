@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -895,4 +896,21 @@ func specFlawWords(t *testing.T) []string {
 		words[i] = strings.Trim(w, `"`)
 	}
 	return words
+}
+
+// TestShownAdvisoryRecord: an advisory whose link names another of its IDs is shown under that
+// ID. Its anchor, which results are matched by, stays the primary ID.
+func TestShownAdvisoryRecord(t *testing.T) {
+	a := model.Advisory{IDs: []string{"CVE-2026-0001", "GHSA-2222-2222-2222", "GHSA-9999-9999-9999"}, Title: "Wide", Severity: "high"}
+	for url, want := range map[string]string{"": "GHSA-2222-2222-2222", model.GitHubAdvisoryURL + "GHSA-9999-9999-9999": "GHSA-9999-9999-9999",
+		model.GitHubAdvisoryURL + "GHSA-8888-8888-8888": "GHSA-2222-2222-2222"} {
+		a.URL = url
+		b := newAdvisoryBlock(a.ID(), []occurrence{{advisory: a}}, nil)
+		if b.ID != "GHSA-2222-2222-2222" || b.Anchor != advisoryAnchor(b.ID) || b.Shown != want || slices.Contains(b.Aliases, want) || len(b.Aliases) != 2 {
+			t.Errorf("link %q: %+v, want %s", url, b, want)
+		}
+		if got := advisoryRecordURL(a); got != model.GitHubAdvisoryURL+want {
+			t.Errorf("link %q: record page %s", url, got)
+		}
+	}
 }

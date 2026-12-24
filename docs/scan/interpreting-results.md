@@ -677,15 +677,16 @@ How to read the other sentences:
 - **"Recorded for 3 routes"**: the same, counted at the function. It is no count of routes that reach it. That count stands under **Entries behind it** and has only entries that the scan followed into the
   function, so the two can differ.
 - **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
-  Read the named line in your code to find them.
+  Read the weak line and its conditions to find them ([how](how-it-works/middleware-routes.md#what-you-do-instead)).
 - **"Runs before the handler (read by the scan)"**: an existing reader, such as the one for
-  Express, read the order for each entry of this line. A line with a handler on each side of the function has
-  no such sentence.
+  Express, read the order for each entry of this line. The sentence is missing when a line has a handler on each
+  side of the function, or when the route has a second handler that this line does not cover.
 - **"The result of `limiter()`"**: the line calls `limiter()` and hands over what it returns.
 - **"A line that names it is inside a branch or loop"**, **"Only selected entries were scanned"** and similar
   sentences name what the scan did not read.
 
 The text output has the same sentences. SARIF has none of them. The JSON report has the [rows](findings-schema.md#registered-functions).
+The [Agent packet v2](../agent/code-scan-evidence.md#registered-functions) has the lines of the entries and items that it is asked for.
 
 <a id="xss-and-remediation-view"></a>
 

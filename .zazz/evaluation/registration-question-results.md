@@ -29,11 +29,11 @@ of the options.
 
 | Mark | Result |
 |---|---|
-| M1 hard: no wrong route in both orders | **Fail**: 2, both JavaScript, lowest confidence 0.70 and 0.74. Python 0, PHP 0 |
-| M2 hard: no wrong route in the first order alone, on the 44 hard rows | **Fail**: 3, the two above and one in Python |
+| M1 hard: no wrong route in both orders | **Fail**: 2 wrong answers, both JavaScript. Together they name 15 routes (13 and 2), all wrong. Lowest confidence 0.70 and 0.74. Python 0, PHP 0 |
+| M2 hard: no wrong route in the first order alone, on the 44 hard rows | **Fail**: 3 wrong answers, the two above and one in Python that names 4 routes |
 | M3: at least 22 of 36 right routes found | Pass, 23: Python 7 of 9, JavaScript 9 of 19, PHP 7 of 8 |
 | M4: of the right routes found in the first order, at least 8 of 10 stay in the reverse order | Pass, 23 of 28 |
 
-**Counted again afterwards, no mark:** with a bar of 0.74 no wrong route is left in both orders, but only 13 of the 36 right ones.
+**Counted again afterwards, no mark:** with a bar of 0.74 neither wrong answer is left in both orders, but only 13 of the 36 right ones.
 
 **Decision,** written before the answers: a wrong route under M1 means no route from a registration, and no third wording.

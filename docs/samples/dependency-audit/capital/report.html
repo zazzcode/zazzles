@@ -15,6 +15,7 @@
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
+<p>16 advisories found in 3 package versions of <code>.</code> (python): 2 critical, 10 high, 3 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 16 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
 <a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Assumes every proposed step succeeds. Changes are unverified.
 
 <div class="metrics">
@@ -25,16 +26,18 @@
 <a href="#changes">Package changes<b>2</b></a>
 <a class="warn" href="#decisions">Package reviews<b>1</b></a>
 <a href="#advisories">Security advisories<b>235</b><small>Distinct advisory IDs</small></a></div>
+<p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
+<p>The counts of affected, covered and remaining instances do not include <code>.</code> (python).</p>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span><b>1</b><b>5</b><b>1</b><b>0</b><b>0</b><b>7</b><span>Development</span><b>21</b><b>42</b><b>18</b><b>6</b><b>0</b><b>87</b><span>All scopes</span><b>22</b><b>47</b><b>19</b><b>6</b><b>0</b><b>94</b></div>
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>94 affected copies in computed projects (7 production, 87 development); <code>.</code> not computed (unsupported: ecosystem).</p><p>Planned: 90 cleared by 4 rows. Left: 4 in 4 lines. Code change likely: 2 rows.</p><p>Decision set: rows 2, 14, 15, 16, 17, 18, 19, 20, 21; left-open groups <code>res:frontend:shared:@babel/plugin-transform-modules-systemjs</code>, <code>res:frontend:shared:react-router</code>. Open their records; every other row is complete here.</p>
+<p>16 advisories found in 3 package versions of <code>.</code> (python): 2 critical, 10 high, 3 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 16 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p><p>94 affected copies in computed projects (7 production, 87 development); <code>.</code> not computed (unsupported: ecosystem).</p><p>Planned: 90 cleared by 4 rows. Left: 4 in 4 lines. Code change likely: 2 rows.</p><p>Decision set: rows 2, 14, 15, 16, 17, 18, 19, 20, 21; left-open groups <code>res:frontend:shared:@babel/plugin-transform-modules-systemjs</code>, <code>res:frontend:shared:react-router</code>. Open their records; every other row is complete here.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>1</td><td>5</td><td>1</td><td>0</td><td>7</td></tr><tr><td>dev</td><td>21</td><td>42</td><td>18</td><td>6</td><td>87</td></tr></tbody></table></div>
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>70c0bfd9</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.9.10-slim</code>; target <code>3.15.x</code> (<code>newest_maintained</code>; fallback <code>3.12.x</code>). Verify the deployed version before applying changes.</dd><dt>Project <code>frontend</code> (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>frontend/yarn.lock</code> <code>sha256:bd51a7da</code>. Candidate evaluation: on. The project does not specify a Node.js version. Declared container images include <code>node:18.5.0-slim</code>; evaluated on <code>26.x</code>; target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production</code>.</dd><dt>Other units, not used below</dt><dd>97 affected package versions; 235 advisories; 235 advisory ID sets; 286 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>70c0bfd9</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.9.10-slim</code>; target <code>3.15.x</code> (<code>newest_maintained</code>; fallback <code>3.12.x</code>). Verify the deployed version before applying changes.</dd><dt>Project <code>frontend</code> (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>frontend/yarn.lock</code> <code>sha256:bd51a7da</code>. Candidate evaluation: on. The project does not specify a Node.js version. Declared container images include <code>node:18.5.0-slim</code>; evaluated on <code>26.x</code>; target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production</code>.</dd><dt>Other units</dt><dd>97 affected package versions; 235 advisories; 235 advisory ID sets; 286 occurrences.</dd></dl>
 <ul class="release-age"><li><code>frontend</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>).</li></ul>
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>eol</code> (1 <code>eol</code>, 1 <code>unknown</code> of 2 rows); <code>python</code> <code>eol</code> (4 <code>eol</code>, 2 <code>unknown</code> of 6 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:43:42.379383Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 21 rows</summary>
@@ -217,7 +220,7 @@
 
 </section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-
+<p>16 advisories found in 3 package versions of <code>.</code> (python): 2 critical, 10 high, 3 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 16 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
 <div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 <tbody class="left" data-line="res:frontend:shared:react-router" data-kind="shared package" id="l-38be6cbb9c">
 <tr class="left-row"><td>res:frontend:shared:react-router</td><td>shared package</td><td>react-router 6.3.0</td><td>react-router, react-router-dom</td><td>1</td><td>high</td><td>prod</td><td>none react-router</td></tr>
@@ -237,7 +240,7 @@
 </details></td></tr></tbody>
 </table></div>
 
-<p>Installed copies were not counted for 1 project, so these lines leave out its open items. Package-level items still open are under <a href="#decisions">Needs a decision</a>.</p></section></details>
+<p>Audit's assessment of each package is under <a href="#actions">Proposed remediation plan</a>.</p></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -1194,7 +1197,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
 <h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
-<p class="sub">No vulnerable dependencies found in this scope.</p>
+<p class="sub">No vulnerable dependencies found in this scope. The packages&#39; own publishers were not asked. See <a href="#publisher-check">Publisher advisories</a>.</p>
 </section>
 </section><section class="dependency-group" id="project-1-yarn">
 <h3>react-redux-realworld-example-app <small>frontend · yarn</small></h3>
@@ -6668,6 +6671,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </tbody></table></div>
 
 </section>
+<section class="scope" id="support" data-section="support"><h2>Support dates</h2>
+<p>Support dates were not recorded in this bundle. That does not mean that the versions are supported.</p></section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
 <h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Recommended runtime: python 3.15.x · support ends 2031-10</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul><h3>Runtime baseline · frontend (yarn)</h3><ul><li>Current runtime: node unbound · source unbound · unknown</li><li>Recommended runtime: node 26.x · support ends 2029-04-30</li><li>Recommendations evaluated on node 26.x (its newest release)</li><li>Runtime impact could not be read from the lockfile</li><li>Release schedule: https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json</li></ul>
@@ -6703,6 +6708,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li><li>frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production</li></ul>
+<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 <details><summary>Assessment details</summary>
 <p>. (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search, marker unbound</p><p>frontend (yarn) · Candidate coverage partial · candidate evidence incomplete, affected release, alternate route, child routes unverified, inconclusive search, range excludes, search limit reached, release limit, requires resolution, selectors unavailable</p>
 <ul><li>candidate evidence incomplete · 54</li></ul>
@@ -6715,7 +6721,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>235 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 24 critical · 114 high · 78 moderate · 19 low · 0 info · 0 unknown</li>
 <li>By tool severity · 15 critical · 98 high · 84 moderate · 21 low · 0 info · 17 unknown</li>
@@ -6736,7 +6742,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 <details id="plan-844d694703"><summary>Consolidated plan · frontend (yarn)</summary><p>25 actions serving 6 recommendations · 24 covered · 70 remaining</p>

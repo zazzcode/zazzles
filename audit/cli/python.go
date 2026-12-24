@@ -26,6 +26,8 @@ type pythonRun struct {
 	Sources     []pythonSource `json:"sources,omitempty"`
 	Pass        *passRun       `json:"pass,omitempty"`
 	Diagnostics *model.Input   `json:"diagnostics,omitempty"`
+	// NotAudited lists the requirement lines left out of the snapshot.
+	NotAudited []model.UnauditedLine `json:"not_audited,omitempty"`
 }
 
 type pythonSource struct {
@@ -54,7 +56,7 @@ func pythonEvidenceName(index int, name string) string {
 
 func (b *bundle) savePythonInput(project, index int, prepared run.PythonInput) {
 	p := &b.Manifest.Projects[project].Python[index]
-	p.Status, p.Reason = prepared.Status, prepared.Reason
+	p.Status, p.Reason, p.NotAudited = prepared.Status, prepared.Reason, prepared.NotAudited
 	if p.Status != "" {
 		return
 	}
@@ -159,11 +161,16 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 	inputs := make([]model.PythonInput, 0, len(p.Python))
 	outputs := []model.Input{}
 	var reasons, limits []string
+	var skipped []model.UnauditedLine
 	for _, entry := range p.Python {
-		info := model.PythonInput{Source: entry.Source, Scope: entry.Scope, Status: entry.Status, Reason: entry.Reason, Snapshot: entry.Snapshot}
+		info := model.PythonInput{Source: entry.Source, Scope: entry.Scope, Status: entry.Status, Reason: entry.Reason, Snapshot: entry.Snapshot, NotAudited: entry.NotAudited}
+		for _, line := range entry.NotAudited {
+			// A file read through an include is also an input of its own.
+			skipped = model.AddUnauditedLine(skipped, line)
+		}
 		for _, source := range entry.Sources {
 			if source.Source == "osv-scanner.toml" && p.Project.Tool.Name == run.OSVScanner {
-				limits = append(limits, "osv-scanner.toml beside "+model.CleanText(entry.Source)+" can suppress advisories")
+				limits = append(limits, "osv-scanner.toml beside "+model.CleanText(entry.Source)+model.LimitSuppressed)
 			}
 		}
 		if entry.Pass != nil {
@@ -173,6 +180,8 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 			libraries = append(libraries, rows...)
 			if err != nil {
 				info.Status, info.Reason = "failed", err.Error()
+			} else if len(entry.NotAudited) != 0 {
+				info.Status, info.Reason = "partial", model.UnauditedLinesText(entry.NotAudited)
 			} else {
 				info.Status = "audited"
 			}
@@ -181,6 +190,9 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 			reasons = append(reasons, model.CleanText(info.Source)+": "+info.Reason)
 		}
 		inputs = append(inputs, info)
+	}
+	if len(skipped) != 0 {
+		limits = append(limits, model.UnauditedLinesText(skipped))
 	}
 	var err error
 	if len(reasons) != 0 {
@@ -274,6 +286,9 @@ func validPythonRuns(i int, project projectRun, m manifest) bool {
 			!validEvidence(i, *entry.Diagnostics, pythonEvidenceName(n, "stderr.txt"), "diagnostic")) {
 			return false
 		}
+		if len(entry.NotAudited) != 0 && p.Tool.Name != run.PipAudit {
+			return false
+		}
 		sources := map[string]bool{}
 		for k, source := range entry.Sources {
 			if !safeRelative(source.Source) || source.Source == "." || sources[source.Source] ||
@@ -284,6 +299,11 @@ func validPythonRuns(i int, project projectRun, m manifest) bool {
 			sources[source.Source] = true
 		}
 		if entry.Snapshot != nil && p.Tool.Name == run.PipAudit && !sources[entry.Source] {
+			return false
+		}
+		if slices.ContainsFunc(entry.NotAudited, func(l model.UnauditedLine) bool {
+			return !l.Valid() || !safeRelative(l.File) || entry.Snapshot != nil && !sources[l.File]
+		}) {
 			return false
 		}
 	}

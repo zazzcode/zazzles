@@ -188,7 +188,7 @@ func TestProjectPreferencesStarter(t *testing.T) {
 		"look in the project", "follow what the project shows", "cite",
 		"whether or not the index lists it", "set it back to `not decided`",
 		"record the question", "narrowest choice that keeps existing callers working",
-		"say so in your report", "propose an answer",
+		"say so in the pull request", "propose an answer",
 		"for records, follow the [remediation guide](../docs/remediation/references/sources.md#check-what-a-plain-value-reaches)",
 		"never stops the work", "never fill in",
 		"cannot permit closing, hiding or skipping a finding",
@@ -215,7 +215,7 @@ func TestStandardsReadmeStarter(t *testing.T) {
 		"a file the index does not list is not used, except `project-preferences.md`, which agents always read",
 		"to stop using a preference, set it back to `not decided`",
 		"these links stop working if zazzles is removed",
-		"an upgrade adds starter files that are missing", "never changes a file that already exists",
+		"an upgrade adds starter files that are missing", "never changes a file that you edited",
 		"review the routes", "verify, rollback and remove leave this folder as it is",
 		"the guide decides whether the weakness is gone",
 		"the standard decides how this project does the repair",
@@ -238,7 +238,7 @@ func TestInstallReadsPreferencesFirst(t *testing.T) {
 			requirePhrases(t, "skill", skill, "`not decided` means follow what the project shows")
 			sources := readFixture(t, target, dir+"/references/sources.md")
 			_, opening, _ := strings.Cut(sources, "\n\n")
-			if !strings.HasPrefix(normalizedGuide(opening), "read `.zazzles/standards/project-preferences.md` first.") {
+			if !strings.HasPrefix(normalizedGuide(opening), "finish [step 0](prepare-text.md) before the first scan and before you open a report. then read `.zazzles/standards/project-preferences.md` first.") {
 				t.Error("sources.md does not open with the preferences")
 			}
 			requirePhrases(t, "implementer hand-off", normalizedGuide(guideSection(t, sources, "## Select work from Scan evidence")),

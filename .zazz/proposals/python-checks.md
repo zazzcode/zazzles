@@ -104,8 +104,8 @@ The caps of steps 1 to 6 come from the specifications. The number for the measur
 new code that follows values before 03a. To go first, each needs a smaller version: *Python at the level that JavaScript and PHP have today*, and what depends on the missing parts stays Review. That version is written and
 reviewed before it is built. Step 1 does not belong to that plan and is not held up by it.
 
-**One weakness, one owner.** A cookie without flags and `debug=True` could be found by both of the first two steps. Step 1 saves
-every such call and knows no setting by name. When step 2 is built, a cookie flag or a debug mode that it reports gets no second finding for the same claim at that line. Other claims of that line stay, such as a flag that is missing.
+**One weakness, one owner.** A cookie flag in a call could be found by both of the first two steps. Step 1 saves the calls in the three places that specification 10 names, and knows no setting by name. When step 2 is
+built, a cookie flag that it reports gets no second finding for the same claim at that line. Other claims of that line stay, such as a flag that is missing.
 
 ### What the first two steps can reach
 

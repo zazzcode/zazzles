@@ -68,13 +68,13 @@ evidence validation checks those answers against the source facts before classif
   this for JavaScript, TypeScript and Python. It is given only when all of these hold:
   - The whole condition consists of `startsWith`, `endsWith`, `includes`, `startswith` or `endswith` with
     literals, or Python `'x' in text`, negated or joined by and/or. No literal contains a quote.
-  - The value reaches the command unchanged.
-  - Nothing else reads the value on its way: no second check, helper, lookup or log call.
+  - A shell reads the value, and it arrives there unchanged.
+  - The scanner sees nothing else that could check the value: no second check, helper, lookup or log call,
+    no declared type or dependency in the signature, and no middleware that reads the same data.
 
   The path stays guarded, so a vulnerable answer is Confirmed only when the model also names a bypass.
-  Without the contract the finding stays in Review. The same holds for the choice of an executable, such as
-  `line.startsWith('/opt/tools/')` before `execFile(line)`. PHP records no guard for these checks, so the
-  path is raw and a vulnerable answer needs no bypass.
+  Without the contract the finding stays in Review. PHP records no guard for these checks, so the path is
+  raw and a vulnerable answer needs no bypass.
 - A capture group of a literal regular expression is an exactly stated transform. When the operand
   is `s.match(re)[n]` or `re.exec(s)[n]` (JavaScript), `$m[n]` after `preg_match(re, $s, $m)` (PHP)
   or `m.group(n)` after `re.match`/`fullmatch`/`search` (Python), the dependency records a

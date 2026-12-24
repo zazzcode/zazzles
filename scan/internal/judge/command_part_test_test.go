@@ -249,22 +249,31 @@ func TestCommandPartTestWithoutShell(t *testing.T) {
 	}
 }
 
-// The choice of the executable has the same rule: a path that begins right can
-// still lead to another program.
-func TestCommandPartTestExecutable(t *testing.T) {
-	for language, body := range map[string]string{
-		"js": `if (task.startsWith('/opt/tools/')) { execFile(task, []); }`,
-		"py": "if task.startswith('/opt/tools/'):\n    subprocess.run([task])",
+// Without a shell a check of a part can be all that is needed: a name without a
+// slash stays in its folder, and a value without a dash is no option.
+func TestCommandPartTestWithoutShellText(t *testing.T) {
+	for _, tt := range []struct{ language, body string }{
+		{"js", `if (task.startsWith('/opt/tools/')) { execFile(task, []); }`},
+		{"js", `if (task.includes('/')) return res.end(); execFile('/opt/tools/' + task, []);`},
+		{"js", `if (task.startsWith('-')) return res.end(); execFile('/bin/sh', ['-c', 'cat -- "$1"', 'sh', task]);`},
+		{"py", "if '/' in task:\n    abort(400)\nsubprocess.run(['/opt/tools/' + task])"},
+		{"py", "if not task.startswith('/opt/tools/') or '..' in task:\n    abort(400)\nsubprocess.run([task])"},
 	} {
-		use := partTestUse(t, language, body)
-		for bypass, want := range map[string]string{"bypass_identified": "confirmed_vulnerability", "no_bypass": "needs_evidence", "guard_semantics_unknown": "needs_evidence"} {
-			a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.CommandProtocol, Answers: commandAnswers{"shell_syntax_protection": "not_applicable", "executable_control": "unsafe", "argument_control": "not_applicable", "guard_bypass": bypass, "protection_coverage": "incomplete"}}
+		use := partTestUse(t, tt.language, tt.body)
+		if got := analysispacks.GuardContracts(use); len(got) != 0 {
+			t.Errorf("%s: contracts %+v", tt.body, got)
+		}
+		for _, control := range []string{"executable_control", "argument_control"} {
+			answers := commandAnswers{"shell_syntax_protection": "not_applicable", "executable_control": "not_applicable", "argument_control": "not_applicable", "guard_bypass": "bypass_identified", "protection_coverage": "incomplete"}
+			answers[control] = "unsafe"
+			a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.CommandProtocol, Answers: answers}
 			applyCommandPolicy(use, &a)
-			if a.FindingStatus != want {
-				t.Errorf("%s, bypass answer %s: status %q, want %q", language, bypass, a.FindingStatus, want)
+			if a.FindingStatus == "confirmed_vulnerability" {
+				t.Errorf("%s: %s confirmed", tt.body, control)
 			}
 		}
 	}
+	partTestTrace(t, "a.js", "const { spawn } = require('child_process');\nconst app = require('express')();\napp.get('/a', (req, res) => { const line = req.query.line; if (line.startsWith('git ')) spawn(line, { shell: true }); });\n", true)
 }
 
 // The contract does not open the way to Confirmed for a control that has none:
@@ -324,7 +333,7 @@ def a():
 		{"a field of the same name elsewhere", "a.js", "const line = req.query.line; res.set(app.line);" + jsEnd, true},
 		{"presence of the field", "a.js", "if (!req.query.line) return; const line = req.query.line;" + jsEnd, true},
 		{"a prefix from a constant", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec(PREFIX + line);", true},
-		{"a list built first", "a.js", "const line = req.query.line; const args = ['-c', line]; if (line.startsWith('git ')) spawn('sh', args);", true},
+		{"a list built first", "a.js", "const line = req.query.line; const args = ['-c', line]; if (line.startsWith('git ')) spawn('sh', args);", false},
 		{"two values", "a.js", "const { a, b } = req.body; if (a.includes(';')) return; if (b.includes(';')) return; exec(a + ' ' + b);", true},
 		{"options and callback", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec(line, { timeout: 5 }, (e, out) => res.send(out));", true},
 		{"type assertion", "a.ts", "const line = req.query.line as string;" + jsEnd, true},
@@ -347,19 +356,39 @@ def a():
 		{"another field beside a destructured one", "a.js", "const { line } = req.body; const n = Number(req.body.count);" + jsEnd, true},
 		{"a part of the field", "a.js", "must(req.query.line.value); const line = req.query.line;" + jsEnd, false},
 		{"handed on in an object", "a.js", "const line = req.query.line; must({ line });" + jsEnd, false},
+		{"a type test in its own statement", "a.js", "const line = req.query.line; if (typeof line !== 'string') return res.sendStatus(400);" + jsEnd, true},
+		{"an answer with the value", "a.js", "const line = req.query.line; if (!line.startsWith('git ')) return res.status(400).send('bad ' + line); exec(line);", true},
+		{"a hoisted helper", "a.js", "const line = req.query.line; check();" + jsEnd + " function check() { must(line); }", false},
+		{"a lookup around the handler", "a.js", "Jobs.findOne({ name: req.query.line }).then((row) => { if (!row) return res.end(); const line = req.query.line;" + jsEnd + " });", false},
+		{"a check around an inner function", "a.js", "if (!KNOWN.has(req.query.line)) return; run(() => { const line = req.query.line;" + jsEnd + " });", false},
+		{"a call when the value exists", "a.js", "const line = req.query.line; if (line) { must(line); }" + jsEnd, false},
+		{"a call beside the command", "a.js", "const line = req.query.line; if (line.startsWith('git ')) { must(line); exec(line); return; }", false},
+		{"a method of the query", "a.js", "must(req.query.toString()); const line = req.query.line;" + jsEnd, false},
+		{"a field of an object in the body", "a.js", "const line = req.body.job.line;" + jsEnd, true},
+		{"every value of the query", "a.js", "if (!plain(Object.values(req.query))) return res.end(); const line = req.query.line;" + jsEnd, false},
+		{"the address", "a.js", "if (!LINKS.has(req.url)) return res.end(); const line = req.query.line;" + jsEnd, false},
+		{"the object that holds the field", "a.js", "must(req.body.job); const line = req.body.job.line;" + jsEnd, false},
 		{"both sides needed", "a.js", "const line = req.query.line; const c = line && 'git status'; if (line.startsWith('git ')) exec(c);", false},
 		{"another field", "a.py", "c = request.args['c']\nn = request.args.get('n', '1')\nif request.method == 'GET':\n    pass" + pyEnd, true},
 		{"another key of the body", "a.py", "data = request.get_json()\nn = data['n']\nc = data.get('c')" + pyEnd, true},
 		{"keyword argument", "a.py", "c = str(request.args['c']).strip()\nif c.startswith('df '):\n    subprocess.run(args=c, shell=True, timeout=5)", true},
 		{"argument list", "a.py", "c = request.args['c']\nif c.startswith('df '):\n    subprocess.run(['sh', '-c', c])", true},
 		{"presence", "a.py", "c = request.args.get('c')\nif not c:\n    abort(400)" + pyEnd, true},
-		{"a keyword of the same name", "a.py", "c = request.args['c']\nlog(c='df')" + pyEnd, true},
+		{"a call that can read the request", "a.py", "c = request.args['c']\ncheck()" + pyEnd, false},
 		{"every value of the body", "a.py", "data = request.get_json()\nfor v in data.values():\n    must(v)\nc = data['c']" + pyEnd, false},
 		{"the key read in another way", "a.py", "data = request.get_json()\nmust(data.get('c'))\nc = data['c']" + pyEnd, false},
 		{"loop over the characters", "a.py", "c = request.args['c']\nfor ch in c:\n    if ch in ';&|':\n        abort(400)" + pyEnd, false},
 		{"a second definition", "a.py", "c = 'df -h'\nif request.method == 'POST':\n    c = request.args['c']" + pyEnd, false},
 		{"added to itself", "a.py", "c = request.args['c']\nc = c + ' -h'" + pyEnd, false},
 		{"a computed key", "a.py", "data = request.get_json()\nc = data.get(KEY)" + pyEnd, false},
+		{"another view of the whole body", "a.py", "schema.validate(request.json)\nc = request.get_json()['c']" + pyEnd, false},
+		{"all values", "a.py", "validate(request.values)\nc = request.args['c']" + pyEnd, false},
+		{"a form object", "a.py", "form = JobForm()\nif not form.validate_on_submit():\n    abort(400)\nc = request.form['c']" + pyEnd, false},
+		{"an object that reads the request", "a.py", "checker.validate()\nc = request.form['c']" + pyEnd, false},
+		{"one of several checks", "a.py", "CHECKS[0].validate()\nc = request.form['c']" + pyEnd, false},
+		{"a converter", "a.py", "c = request.args.get('c', type=job_name)" + pyEnd, false},
+		{"None in its own statement", "a.py", "c = request.args.get('c')\nif c is None:\n    abort(400)" + pyEnd, true},
+		{"an answer after a presence test", "a.py", "c = request.args.get('c')\nif not c:\n    return render('empty')" + pyEnd, true},
 		{"split in the command", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail ' + c.split(';'), shell=True)", false},
 		{"a method of the value", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail ' + c.lower(), shell=True)", false},
 		{"number format", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail -n %d x' % c, shell=True)", false},
@@ -377,13 +406,38 @@ def a():
 	for middleware, want := range map[string]bool{
 		"function first(req, res, next) { if (!req.session.user) return res.end(); next(); }":          true,
 		"function first(req, res, next) { if (!req.query.page) return res.end(); next(); }":            true,
+		"function first(req, res, next) { if (!plain(req.query)) return res.end(); next(); }":          false,
+		"function first(req, res, next) { if (!LINKS.has(req.url)) return res.end(); next(); }":        false,
+		"function first(r, res, next) { if (!plain(r.query)) return res.end(); next(); }":              false,
 		"function first(req, res, next) { if (!TASKS.has(req.query.line)) return res.end(); next(); }": false,
 	} {
 		handler := strings.Replace(js, "BODY", "const line = req.query.line;"+jsEnd, 1)
 		partTestTrace(t, "a.js", strings.Replace(handler, "'/a', ", "'/a', first, ", 1)+middleware, want)
 		partTestTrace(t, "a.js", strings.Replace(handler, "app.post(", "app.use(first);\napp.post(", 1)+middleware, want)
 	}
-	partTestTrace(t, "a.py", strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():\n    BODY", "@api.get('/a')\ndef a(c: str):\n    if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), true)
+	object := strings.Replace(js, "BODY", "const line = req.body.job.line;"+jsEnd, 1)
+	partTestTrace(t, "a.js", strings.Replace(object, "'/a', ", "'/a', first, ", 1)+"function first(req, res, next) { if (!known(req.session.job)) return res.end(); next(); }", false)
+	partTestTrace(t, "a.js", strings.Replace(object, "(req, res) =>", "(req, res, job = must(req)) =>", 1), false)
+	partTestTrace(t, "a.py", strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():\n    BODY", "@api.get('/a')\ndef a(request: Request):\n    c = request.query_params['c']\n    if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), false)
+	for signature, want := range map[string]bool{
+		"c: str":                       true,
+		"c":                            true,
+		"c: str = 'df -h', n: int = 1": true,
+		"c: int":                       false,
+		"c: Job":                       false,
+		"c: Literal['df -h', 'df -i']": false,
+		"c: str = Query(..., pattern='^[a-z -]+$')": false,
+		"c: str = Depends(valid_job)":               false,
+		"c: str, ok=Depends(valid_job)":             false,
+		"c: str, ok: ValidJob":                      false,
+	} {
+		source := strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():", "@api.get('/a')\ndef a("+signature+"):", 1)
+		partTestTrace(t, "a.py", strings.Replace(source, "BODY", "if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), want)
+	}
+	for path, want := range map[string]bool{"/a/:line": true, "/a/:line(status|fetch)": false} {
+		source := strings.Replace(js, "BODY", "const line = req.params.line;"+jsEnd, 1)
+		partTestTrace(t, "a.js", strings.Replace(source, "'/a'", "'"+path+"'", 1), want)
+	}
 }
 
 func partTestTrace(t *testing.T, file, source string, want bool) {

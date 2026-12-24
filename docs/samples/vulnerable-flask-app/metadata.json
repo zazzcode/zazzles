@@ -1,45 +1,90 @@
 {
-  "date": "2026-11-19",
+  "date": "2026-12-24",
   "target_revision": "a67cbe590698dc4a0422f28e2495a40af559e257",
-  "source_run": "run-445025256",
-  "source_json_sha256": "6fcebf2ff23d5d67cbca02e39ad773f18a50d66590993169c44bf66f403020ad",
-  "scanner_revision": "model-evidence-resolution 50d4a8f",
-  "evaluation_mode": "fresh gpt-6-luna scan: all analyzers, default judge limit",
-  "provider": "openai",
-  "model": "gpt-6-luna",
-  "provider_requests": 11,
-  "assessment_requests": 11,
-  "follow_ups_sent": 0,
-  "completed_assessments": 11,
-  "derived_assessments": 0,
-  "input_tokens": 45750,
+  "source_run": "run-572798954",
+  "source_json_sha256": "5b973a91e10f152243b83ce1f77606fa15a9f7f30ac73523531f053a8c809ce5",
+  "published_json_sha256": "11efd429187d04b866e284c033b98e68151cce6f3f83dfac8e021d8c89dae449",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "provider_requests": 15,
+  "completed_assessments": 15,
+  "input_tokens": 56222,
   "entries": 19,
-  "published_records": 30,
-  "records_not_sent_blocker_unresolvable": 2,
+  "published_records": 32,
   "outcomes": {
-    "confirmed_vulnerability": 8,
-    "needs_evidence": 5
+    "confirmed_vulnerability": 11,
+    "needs_evidence": 3,
+    "protected_for_claim": 1
   },
-  "not_run": 19,
+  "report_statuses": {
+    "confirmed_vulnerability": 11,
+    "needs_evidence": 3,
+    "needs_review": 17,
+    "protected_for_claim": 1
+  },
+  "shared_code": {
+    "places": 0,
+    "cards": 0,
+    "problems_on_cards": 0,
+    "problems_to_check_in_report": 31
+  },
+  "not_run": 17,
   "failed": 0,
   "answer_key": {
     "expected": 4,
     "found": 4,
+    "found_as_practice": 0,
     "review": 0,
     "control_false_positives": 0
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/model-resolution-results.md",
+  "results": "../../../.zazz/evaluation/code-scan-sample-runs-20261224.md",
   "previous": {
-    "date": "2026-11-15",
-    "scanner_revision": "python-input-refactor (shared Python acquisition; see owning PR and verification contract)",
-    "provider_requests": 30,
-    "input_tokens": 98624,
+    "date": "2026-11-19",
+    "target_revision": "a67cbe590698dc4a0422f28e2495a40af559e257",
+    "source_run": "run-445025256",
+    "source_json_sha256": "6fcebf2ff23d5d67cbca02e39ad773f18a50d66590993169c44bf66f403020ad",
+    "scanner_revision": "model-evidence-resolution 50d4a8f",
+    "evaluation_mode": "fresh gpt-6-luna scan: all analyzers, default judge limit",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "provider_requests": 11,
+    "assessment_requests": 11,
+    "follow_ups_sent": 0,
+    "completed_assessments": 11,
+    "derived_assessments": 0,
+    "input_tokens": 45750,
+    "entries": 19,
     "published_records": 30,
+    "records_not_sent_blocker_unresolvable": 2,
     "outcomes": {
       "confirmed_vulnerability": 8,
-      "needs_evidence": 22
+      "needs_evidence": 5
+    },
+    "not_run": 19,
+    "failed": 0,
+    "answer_key": {
+      "expected": 4,
+      "found": 4,
+      "review": 0,
+      "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "results": "../../../.zazz/evaluation/model-resolution-results.md",
+    "previous": {
+      "date": "2026-11-15",
+      "scanner_revision": "python-input-refactor (shared Python acquisition; see owning PR and verification contract)",
+      "provider_requests": 30,
+      "input_tokens": 98624,
+      "published_records": 30,
+      "outcomes": {
+        "confirmed_vulnerability": 8,
+        "needs_evidence": 22
+      }
     }
   }
 }

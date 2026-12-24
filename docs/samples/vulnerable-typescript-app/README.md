@@ -2,7 +2,21 @@
 
 
 
-## Current report (rebuilt 2026-11-21)
+## Current report (2026-12-24, Google Gemini)
+
+A full scan of the [application](https://github.com/ryanmcmorrowsnyk/vulnerable-typescript-app) at `7f8b240` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 29 | 9 | 0 | 0 | 0 | 20 | 0 |
+
+- **Answer key:** all 7 keyed positives are Vulnerable. No keyed control is a finding.
+- **New outside the key:** the session cookie without `secure` (`src/server.ts:40`) and without `httpOnly` (`:41`). We read the source: both are real.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Usage:** 10 requests, 36,427 input tokens, no failures. 19 records were not sent to the model.
+
+## Previous report (2026-11-21, gpt-6-luna)
 
 Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the prototype pollution scanner
 (`6006eaa`, [results](../../../.zazz/evaluation/pollution-write-shapes-results.md#ac8-live-judgment)). The reference checkout stayed clean. These are static source judgments, not
@@ -15,10 +29,7 @@ runtime exploit confirmation.
 - New: the Lodash 4.17.4 merge at `src/server.ts:246` is a Confirmed vulnerability,
   prototype pollution (CWE-1321). The seven other outcomes match the previous report.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/vulnerable-typescript-app/findings.json).
 
 ## Previous report (rebuilt 2026-11-19)
 

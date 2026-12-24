@@ -1,59 +1,105 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-12-24",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
-  "source_run": "Gemini run 2026-11-27 (canonical stdout, no bundle)",
-  "source_json_sha256": "1953bad1eed91fa2ab6835a8e2eb68860d6ff94135c3e7900a7d3cf0c28cf1f9",
-  "scanner_revision": "docs-cleanup d1099f8 (detection generalization 22); the scanned code equals that commit",
-  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+  "source_run": "run-1803919110",
+  "source_json_sha256": "7ff6622f9fdc1e7628004e5520de152044e34e989b1fa79be18aa4e425162c5c",
+  "published_json_sha256": "51263e6ff88cbd839ca83c3f7c7f6deb976cc337c86d323ee6d819501ab74797",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
   "provider": "gemini",
   "model": "gemini-decision-1",
-  "completed_assessments": 60,
-  "input_tokens": 290573,
+  "provider_requests": 62,
+  "completed_assessments": 62,
+  "input_tokens": 299022,
   "entries": 24,
-  "published_records": 64,
+  "published_records": 66,
   "outcomes": {
     "confirmed_vulnerability": 6,
-    "needs_evidence": 10,
+    "needs_evidence": 12,
     "protected_for_claim": 44
   },
   "report_statuses": {
     "confirmed_vulnerability": 6,
-    "needs_evidence": 8,
+    "needs_evidence": 10,
     "needs_review": 3,
     "poor_practice": 3,
     "protected_for_claim": 44
+  },
+  "shared_code": {
+    "places": 0,
+    "cards": 0,
+    "problems_on_cards": 0,
+    "problems_to_check_in_report": 22
   },
   "not_run": 4,
   "failed": 0,
   "answer_key": {
     "expected": 5,
     "found": 5,
+    "found_as_practice": 0,
     "review": 0,
     "control_false_positives": 0
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#threatbyte",
+  "results": "../../../.zazz/evaluation/code-scan-sample-runs-20261224.md",
   "previous": {
-    "date": "2026-11-19",
-    "scanner_revision": "model-evidence-resolution 50d4a8f",
-    "source_run": "run-1522805296",
-    "provider": "openai",
-    "model": "gpt-6-luna",
-    "provider_requests": 59,
-    "input_tokens": 298903,
-    "published_records": 62,
+    "date": "2026-11-27",
+    "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
+    "source_run": "Gemini run 2026-11-27 (canonical stdout, no bundle)",
+    "source_json_sha256": "1953bad1eed91fa2ab6835a8e2eb68860d6ff94135c3e7900a7d3cf0c28cf1f9",
+    "scanner_revision": "docs-cleanup d1099f8 (detection generalization 22); the scanned code equals that commit",
+    "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+    "provider": "gemini",
+    "model": "gemini-decision-1",
+    "completed_assessments": 60,
+    "input_tokens": 290573,
+    "entries": 24,
+    "published_records": 64,
     "outcomes": {
-      "confirmed_vulnerability": 5,
-      "poor_practice": 1,
-      "protected_for_claim": 34,
-      "needs_evidence": 19
+      "confirmed_vulnerability": 6,
+      "needs_evidence": 10,
+      "protected_for_claim": 44
     },
+    "report_statuses": {
+      "confirmed_vulnerability": 6,
+      "needs_evidence": 8,
+      "needs_review": 3,
+      "poor_practice": 3,
+      "protected_for_claim": 44
+    },
+    "not_run": 4,
+    "failed": 0,
     "answer_key": {
       "expected": 5,
       "found": 5,
       "review": 0,
       "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#threatbyte",
+    "previous": {
+      "date": "2026-11-19",
+      "scanner_revision": "model-evidence-resolution 50d4a8f",
+      "source_run": "run-1522805296",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "provider_requests": 59,
+      "input_tokens": 298903,
+      "published_records": 62,
+      "outcomes": {
+        "confirmed_vulnerability": 5,
+        "poor_practice": 1,
+        "protected_for_claim": 34,
+        "needs_evidence": 19
+      },
+      "answer_key": {
+        "expected": 5,
+        "found": 5,
+        "review": 0,
+        "control_false_positives": 0
+      }
     }
   }
 }

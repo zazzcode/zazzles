@@ -1,14 +1,29 @@
 # vuln-django-play-plus sample
 
-[All samples](../README.md) · [Scanner comparison](../../scan/scanner-comparison.md#runs-of-2026-12-22) ·
+[All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/vuln-django-play-plus/findings.html) · [JSON](findings.json.gz) · [SARIF](findings.sarif.gz) ·
+[Provenance](metadata.json) · [Scanner comparison](../../scan/scanner-comparison.md#runs-of-2026-12-22) ·
 [Run record](../../../.zazz/evaluation/scanner-runs-20261222.md)
 
 [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) is our own Django lab. It extends
 [vuln_django_play](https://github.com/kaakaww/vuln_django_play) with surveys, workspaces, an API, 8 middleware classes and functions of its own, and
-almost 300 routes. The scans are of revision `70ea299`.
+almost 300 routes. The scans are of revision `70ea299`. Neither
+repository has a licence file, so none is included here. The source lines in the report belong to their authors.
 
-Code Scan detected 44 of the 201, with 2 false positives, on 2026-12-23: [every row](../../../.zazz/evaluation/code-scan-runs-20261223.md). 3 of the 44 are among the 24
-original weaknesses. There is no saved report yet.
+## Current report (2026-12-23, Google Gemini)
+
+A full scan of vuln-django-play-plus at `70ea299` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 341 | 207 | 59 | 2 | 8 | 0 | 138 | 0 |
+
+- **Answer key:** 44 of 201 known vulnerabilities detected, with 2 false positives. 3 of the 44 are among the 24 original weaknesses. Code Scan is weak on Python: [why it misses the other 157](../../../.zazz/evaluation/code-scan-runs-20261223.md#why-226-known-weaknesses-are-missed).
+- **Exposed:** the logs at `api/preview/middleware.py:18` and `api/usage.py:12`.
+- **Middleware:** the report has a record for each of the 7 weak middleware functions of the application: 2 are Exposed and 5 are in Review. It shows the line that hands a function to the framework for 4 of them, and not for the other 3. It never says which routes they run for: that is always "not established".
+- Records in Review are not findings: Code Scan did not decide them.
+- **Shared code and middleware:** 9 cards with 10 places in functions that two or more entries reach.
+- **Usage:** 115 requests, 591,186 input tokens, no failures. 92 records were not sent to the model.
 
 ## Known vulnerabilities
 

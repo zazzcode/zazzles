@@ -23,6 +23,10 @@ th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px sol
 thead th{background:var(--panel)}
 tbody tr:last-child>*{border-bottom:0}
 tbody th{font-weight:600}
+ul{max-width:72ch;margin:0 0 14px;padding-left:1.2rem}
+li{margin:0 0 6px}
+.date,td.n{white-space:nowrap}
+.wide{min-width:14rem}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 dl{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:8px 20px;margin:14px 0}
 dt{font-weight:600}
@@ -41,8 +45,8 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <body>
 <main>
 <h1>Zazzles sample reports</h1>
-<h2>Nine target applications</h2>
-<p>Zazzles runs Dependency Audit on eight intentionally vulnerable applications. Code Scan runs on six of them and on DVWA. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet. vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only.</p>
+<h2>Eleven target applications</h2>
+<p>Zazzles runs Dependency Audit on eight intentionally vulnerable applications. Code Scan has reports for four of them, and for DVWA, vulnapp-python and vuln-django-play-plus. Each app name opens its repository. capital and Damn-Vulnerable-GraphQL-Application have no Code Scan report. Six more applications have only a Code Scan report, <a href="#reports">in the table of reports</a>. vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only.</p>
 <h3>Dependency Audit</h3>
 <p>Dependency Audit finds known vulnerabilities in the packages an application installs and proposes a remediation plan: runtime prerequisites, lockfile refreshes, package upgrades and the decisions left open. Each Audit report comes from a live audit of a pinned revision between 2026-12-20 and 2026-12-22, with remediation recommendations. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">sample notes</a> list each revision.</p>
 <p>Start with <a href="dependency-audit/juice-shop/report.html">juice-shop</a> to follow a proposed plan across two projects. Open <a href="dependency-audit/capital/report.html#decisions">capital</a> to see why a fix might need a decision. Findings and Recommendations are the machine-readable files a remediation agent reads. Every app with an Audit report includes a CycloneDX inventory. The <a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> show uv, Poetry, Pipenv, PDM and pylock inputs.</p>
@@ -86,6 +90,18 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div><b>CycloneDX</b><small>No published inventory</small></div>
 <div><b>Code Scan · gzip data</b><a href="dvwa/findings.html" aria-label="DVWA Code Scan report">Report</a> <a href="dvwa/findings.json.gz" aria-label="DVWA Code Scan json">JSON</a> <a href="dvwa/findings.sarif.gz" aria-label="DVWA Code Scan sarif">SARIF</a></div>
 </section>
+<section class="app" aria-labelledby="app-vulnapp-python">
+<div><h4 id="app-vulnapp-python"><a href="https://github.com/AquilaX-AI/vulnapp-python">vulnapp-python</a></h4><small>Python · Code Scan only</small></div>
+<div><b>Dependency Audit</b><small>No published report</small></div>
+<div><b>CycloneDX</b><small>No published inventory</small></div>
+<div><b>Code Scan</b><a href="vulnapp-python/findings.html" aria-label="vulnapp-python Code Scan report">Report</a> <a href="vulnapp-python/findings.json" aria-label="vulnapp-python Code Scan json">JSON</a> <a href="vulnapp-python/findings.sarif" aria-label="vulnapp-python Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-vuln-django-play-plus">
+<div><h4 id="app-vuln-django-play-plus"><a href="https://github.com/zazzcode/vuln-django-play-plus">vuln-django-play-plus</a></h4><small>Python (Django) · Code Scan only</small></div>
+<div><b>Dependency Audit</b><small>No published report</small></div>
+<div><b>CycloneDX</b><small>No published inventory</small></div>
+<div><b>Code Scan · gzip data</b><a href="vuln-django-play-plus/findings.html" aria-label="vuln-django-play-plus Code Scan report">Report</a> <a href="vuln-django-play-plus/findings.json.gz" aria-label="vuln-django-play-plus Code Scan json">JSON</a> <a href="vuln-django-play-plus/findings.sarif.gz" aria-label="vuln-django-play-plus Code Scan sarif">SARIF</a></div>
+</section>
 <section class="app" aria-labelledby="app-Damn-Vulnerable-GraphQL-Application">
 <div><h4 id="app-Damn-Vulnerable-GraphQL-Application"><a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Damn-Vulnerable-GraphQL-Application</a></h4><small>Python · 46 PyPI pins only</small></div>
 <div><b>Dependency Audit</b><a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit report">Report</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit findings">Findings</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit recommendations">Recommendations</a></div>
@@ -107,102 +123,61 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <p class="note">These are saved examples. Review the <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">source revisions and coverage</a> before comparing reports. The inventories describe captured inputs. They cannot confirm a deployment.</p>
 
 <h2>Compared with other scanners</h2>
-<p>Rows of each application’s source-reviewed answer key that each scanner found. On 2026-12-03 both Code Scan decision models reran the full vuln-nextjs scan with scanner <code>b07fe54b</code> and the affected Juice Shop analyzers with <code>8034c7c1</code>. Bearer ran on 2026-11-24 and Semgrep CE on 2026-11-25.</p>
+<p>How many known vulnerabilities each scanner detected, with its false positives in parentheses. <strong>44 (5)</strong> means 44 detected and 5 false positives. The other scanners ran on 2026-12-22, and Code Scan ran on 2026-12-23. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md">Full comparison</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/.zazz/evaluation/code-scan-runs-20261223.md">Every row and false positive of Code Scan</a></p>
 <div class="scroll">
 <table>
-<thead><tr><th scope="col">Application</th><th scope="col" class="n">In answer key</th><th scope="col" class="n">Code Scan, Gemini</th><th scope="col" class="n">Code Scan, gpt-6-luna</th><th scope="col" class="n">Semgrep CE</th><th scope="col" class="n">Bearer</th></tr></thead>
+<thead><tr><th scope="col">Application</th><th scope="col" class="n">Known</th><th scope="col" class="n">Code Scan</th><th scope="col" class="n">Semgrep CE</th><th scope="col" class="n">OpenGrep</th><th scope="col" class="n">Bearer</th><th scope="col" class="n">CodeQL, out of the box</th><th scope="col" class="n">CodeQL, tuned</th></tr></thead>
 <tbody>
-<tr><th scope="row"><a href="https://github.com/juice-shop/juice-shop">OWASP Juice Shop</a></th><td class="n">75</td><td class="n">45</td><td class="n">45</td><td class="n">19</td><td class="n">15</td></tr>
-<tr><th scope="row"><a href="https://github.com/kOaDT/oss-oopssec-store">OSS OopsSec Store</a></th><td class="n">13</td><td class="n">13</td><td class="n">13</td><td class="n">Not scored</td><td class="n">Not scored</td></tr>
-<tr><th scope="row"><a href="https://github.com/zazzcode/vuln-nextjs">vuln-nextjs</a></th><td class="n">13</td><td class="n">13</td><td class="n">13</td><td class="n">7</td><td class="n">7</td></tr>
-<tr><th scope="row"><a href="https://github.com/digininja/DVWA">DVWA</a></th><td class="n">11</td><td class="n">11</td><td class="n">11</td><td class="n">6</td><td class="n">6</td></tr>
-<tr><th scope="row"><a href="https://github.com/Secureaks/VulnerableSymfony">VulnerableSymfony</a></th><td class="n">30</td><td class="n">30</td><td class="n">30</td><td class="n">8</td><td class="n">5</td></tr>
-<tr><th scope="row"><a href="https://github.com/anotherik/ThreatByte">ThreatByte</a></th><td class="n">5</td><td class="n">5</td><td class="n">5</td><td class="n">Not scored</td><td class="n">Not scored</td></tr>
+<tr><th scope="row"><a href="https://github.com/juice-shop/juice-shop">OWASP Juice Shop</a></th><td class="n">75</td><td class="n">44 (5)</td><td class="n">18 (34)</td><td class="n">20 (33)</td><td class="n">11 (21)</td><td class="n">10 (34)</td><td class="n">12 (14)</td></tr>
+<tr><th scope="row"><a href="https://github.com/kOaDT/oss-oopssec-store">OSS OopsSec Store</a></th><td class="n">13</td><td class="n">13 (1)</td><td class="n">3 (12)</td><td class="n">4 (15)</td><td class="n">10 (2)</td><td class="n">0 (3)</td><td class="n">2 (7)</td></tr>
+<tr><th scope="row"><a href="https://github.com/digininja/DVWA">DVWA</a></th><td class="n">11</td><td class="n">11 (8)</td><td class="n">6 (14)</td><td class="n">8 (15)</td><td class="n">6 (43)</td><td class="n">No PHP</td><td class="n">No PHP</td></tr>
+<tr><th scope="row"><a href="https://github.com/Secureaks/VulnerableSymfony">VulnerableSymfony</a></th><td class="n">30</td><td class="n">29 (1)</td><td class="n">8 (6)</td><td class="n">8 (6)</td><td class="n">7 (2)</td><td class="n">No PHP</td><td class="n">No PHP</td></tr>
+<tr><th scope="row"><a href="https://github.com/Checkmarx/capital">capital</a></th><td class="n">21</td><td class="n">Not run</td><td class="n">4 (2)</td><td class="n">4 (3)</td><td class="n">1 (7)</td><td class="n">1 (0)</td><td class="n">2 (2)</td></tr>
+<tr><th scope="row"><a href="https://github.com/AquilaX-AI/vulnapp-python">vulnapp-python</a></th><td class="n">55</td><td class="n">18 (0)</td><td class="n">21 (5)</td><td class="n">21 (5)</td><td class="n">19 (5)</td><td class="n">21 (7)</td><td class="n">28 (8)</td></tr>
+<tr><th scope="row"><a href="https://github.com/zazzcode/vuln-django-play-plus">vuln-django-play-plus</a>, our lab</th><td class="n">201</td><td class="n">44 (2)</td><td class="n">61 (31)</td><td class="n">66 (36)</td><td class="n">39 (41)</td><td class="n">42 (29)</td><td class="n">48 (31)</td></tr>
+<tr><th scope="row"><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#owasp-benchmarkpython-2026-12-22">OWASP BenchmarkPython</a>, generated test cases</th><td class="n">452</td><td class="n">Not run</td><td class="n">197 (110)</td><td class="n">197 (111)</td><td class="n">206 (31)</td><td class="n">114 (156)</td><td class="n">256 (184)</td></tr>
 </tbody>
 </table>
 </div>
-<p class="note">An answer key is not a complete list of an application’s vulnerabilities. Juice Shop’s was extended to 75 rows from its own documented challenges and markers and from results of any scanner. The others were not extended and still favor the classes Code Scan analyzes. Both models found 45 of 75 cases in the Juice Shop follow-up and reported the photo-wall disclosure, which is outside the extended key, as a Confirmed vulnerability. Challenge completion can depend on runtime state or deployment conditions beyond the source comparison.</p>
-<p class="note">Semgrep CE 1.183.0 ran with 23 registry packs (1,379 rules). Its cross-function and cross-file engine is a paid product and was not run. Bearer CLI ran <code>bearer-rules</code>; Bearer Pro was not run.</p>
-<p class="note"><strong>These are different kinds of tool.</strong> Semgrep CE and Bearer run free and offline. A judged Code Scan calls a paid model provider. Code Scan was developed against these applications, so this is not a general accuracy claim. Its <code>gpt-6-luna</code> found count includes three Juice Shop cases reported as Poor practice; the Gemini count includes one Juice Shop and one VulnerableSymfony case.</p>
+<ul>
+<li><strong>Code Scan was developed on most of these applications.</strong> Expect less on your own code. We wrote most of the weaknesses of vuln-django-play-plus.</li>
+<li><strong>It is weak on Python.</strong> It detects 62 of the 256 known vulnerabilities in vulnapp-python and vuln-django-play-plus. The other scanners detect 58 to 87. On the JavaScript and PHP applications it detects 97 of 129.</li>
+<li><strong>Most misses are missing checks.</strong> 161 of the 226 missed vulnerabilities are of a kind that Code Scan has no check for in that language.</li>
+<li><strong>Only confirmed findings count.</strong> Records in Review are not findings: Code Scan did not decide them.</li>
+<li><strong>The tools are different.</strong> A judged Code Scan calls a paid model. The other scanners are free and run offline.</li>
+</ul>
+<p class="note">Detected counts known vulnerabilities. False positives count places in the code, or test cases for BenchmarkPython, so the two do not add up. An answer key is not a complete list of an application’s vulnerabilities. CodeQL cannot read PHP. The rules of the other scanners were <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#how-the-rules-were-balanced">tuned for a balance</a>, except in the column “out of the box”. AI agents reviewed the false positives by reading the source.</p>
 
-<h3>False positives</h3>
-<p>Results on code that a source review shows to be safe, counted by location. Undecided results are not counted, so every count is a lower bound. Bearer’s review is the least complete. A result outside the answer key is not a false positive by itself.</p>
-<div class="scroll">
-<table>
-<thead><tr><th scope="col">Application</th><th scope="col" class="n">Code Scan, Gemini</th><th scope="col" class="n">Code Scan, gpt-6-luna</th><th scope="col" class="n">Semgrep CE</th><th scope="col" class="n">Bearer</th></tr></thead>
-<tbody>
-<tr><th scope="row">OWASP Juice Shop</th><td class="n">0</td><td class="n">0</td><td class="n">50</td><td class="n">36 and two grouped rules</td></tr>
-<tr><th scope="row">vuln-nextjs</th><td class="n">0</td><td class="n">0</td><td class="n">3</td><td class="n">4</td></tr>
-<tr><th scope="row">DVWA</th><td class="n">4</td><td class="n">9</td><td class="n">17</td><td class="n">31</td></tr>
-<tr><th scope="row">vuln-symfony</th><td class="n">0</td><td class="n">0</td><td class="n">23</td><td class="n">2</td></tr>
-<tr><th scope="row">Total</th><td class="n">4</td><td class="n">9</td><td class="n">93</td><td class="n">73 and two grouped rules</td></tr>
-</tbody>
-</table>
-</div>
+<h2>Shared code and middleware</h2>
+<p>Many routes can run the same weak function. Code Scan shows such a function once, on its own card, with the routes that reach it. So you repair one place and see what else to check.</p>
+<p>An example is <a href="vuln-symfony/findings.html#review-card-4acefa8ed8e2a813f272b77c810d7316c020db7910c0cfca3bb5c4ed1f61c7f1"><code>UserPref::getFromCookie()</code></a> in vuln-symfony. It decodes the cookie <code>USER_PREF</code> and passes it to PHP’s <code>unserialize</code>, so a visitor chooses which objects the application builds. 12 routes reach this line. For 11 of them it is Vulnerable, and one is in Review.</p>
+<p class="note">For middleware, the report does not say which routes it runs for: that is always “not established”. In vuln-django-play-plus, the only application of the comparison with weak middleware, the report has a record for all 7 weak middleware functions: 2 are Exposed and 5 are in Review. For 3 of the 7 it does not show the line that hands the function to the framework.</p>
 
-<h3>By weakness class</h3>
-<p>Rows of the answer keys found by Code Scan with <code>gpt-6-luna</code>, across the four applications.</p>
+<h2 id="reports">Reports</h2>
+<p>Every report except VulnPy comes from the current scanner, <code>stage</code> at <code>676776b3d</code>, with the decision model Google Gemini <code>gemini-decision-1</code>. The numbers count records. One defect can have several, one for each route, so a number can be higher than the figures at the top of a report, which count each problem once.</p>
+<p><strong>Vulnerable</strong> and <strong>Exposed</strong> are confirmed findings. Exposed means that sensitive data goes to a place where it should not be, such as a log. <strong>Review</strong> means that Code Scan did not decide: it is not a finding.</p>
 <div class="scroll">
 <table>
-<thead><tr><th scope="col">Weakness class</th><th scope="col" class="n">In answer key</th><th scope="col" class="n">Code Scan</th><th scope="col" class="n">Semgrep CE</th><th scope="col" class="n">Bearer</th></tr></thead>
+<thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col" class="n">Vulnerable</th><th scope="col" class="n">Exposed</th><th scope="col" class="n">Poor practice</th><th scope="col" class="n">Protected</th><th scope="col" class="n">Review</th><th scope="col">Scanned</th></tr></thead>
 <tbody>
-<tr><th scope="row">Cross-site scripting</th><td class="n">19</td><td class="n">18</td><td class="n">3</td><td class="n">5</td></tr>
-<tr><th scope="row">Missing authorization</th><td class="n">16</td><td class="n">13</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">SQL injection</th><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">7</td></tr>
-<tr><th scope="row">Insecure configuration</th><td class="n">10</td><td class="n">8</td><td class="n">5</td><td class="n">4</td></tr>
-<tr><th scope="row">Mass assignment</th><td class="n">7</td><td class="n">7</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Path traversal</th><td class="n">7</td><td class="n">7</td><td class="n">1</td><td class="n">2</td></tr>
-<tr><th scope="row">Code and template injection</th><td class="n">6</td><td class="n">6</td><td class="n">4</td><td class="n">4</td></tr>
-<tr><th scope="row">Information exposure</th><td class="n">5</td><td class="n">3</td><td class="n">1</td><td class="n">1</td></tr>
-<tr><th scope="row">OS command injection</th><td class="n">5</td><td class="n">5</td><td class="n">5</td><td class="n">2</td></tr>
-<tr><th scope="row">NoSQL injection</th><td class="n">4</td><td class="n">4</td><td class="n">3</td><td class="n">0</td></tr>
-<tr><th scope="row">Server-side request forgery</th><td class="n">4</td><td class="n">4</td><td class="n">0</td><td class="n">1</td></tr>
-<tr><th scope="row">Unrestricted file upload</th><td class="n">2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Business logic</th><td class="n">4</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Weak password hashing</th><td class="n">3</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr>
-<tr><th scope="row">Account enumeration</th><td class="n">3</td><td class="n">3</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Open redirect</th><td class="n">3</td><td class="n">3</td><td class="n">1</td><td class="n">2</td></tr>
-<tr><th scope="row">Hardcoded secret</th><td class="n">3</td><td class="n">0</td><td class="n">3</td><td class="n">1</td></tr>
-<tr><th scope="row">Authentication flaws</th><td class="n">3</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Weak password recovery</th><td class="n">2</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Rate limits and CAPTCHA</th><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Input validation</th><td class="n">3</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Sensitive data in logs</th><td class="n">1</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Cross-site request forgery</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">XML external entities</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Token verification</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Resource exhaustion</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Weak cryptography</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Race condition</th><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
-<tr><th scope="row">Unsafe deserialization</th><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr>
-<tr><th scope="row">Total</th><td class="n">129</td><td class="n">99</td><td class="n">40</td><td class="n">33</td></tr>
+<tr><th scope="row"><a href="juice-shop/findings.html">OWASP Juice Shop</a></th><td class="wide">Express and Angular. 44 of 75 known vulnerabilities detected.</td><td class="n">51</td><td class="n">5</td><td class="n">2</td><td class="n">5</td><td class="n">309</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="vuln-nextjs/findings.html">vuln-nextjs</a></th><td class="wide">Next.js Pages Router. All 13 keyed positives are Vulnerable.</td><td class="n">13</td><td class="n">0</td><td class="n">0</td><td class="n">9</td><td class="n">35</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="vuln-nextjs/reports/prototype-pollution/findings.html">vuln-nextjs prototype pollution fixtures</a></th><td class="wide">Lodash by version, and prototype writes in the source. 14 of 15 keyed positives are Vulnerable, and one is in Review. Two more cases, in other packages, have no record.</td><td class="n">14</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">49</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="dvwa/findings.html">DVWA</a></th><td class="wide">Plain PHP. All 11 known vulnerabilities detected. 111 of the Vulnerable records are one redirect in a shared function, which our review calls a false positive.</td><td class="n">275</td><td class="n">2</td><td class="n">47</td><td class="n">41</td><td class="n">62</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="vuln-symfony/findings.html">VulnerableSymfony</a></th><td class="wide">Symfony, Doctrine and Twig. 29 of 30 known vulnerabilities detected. The other one is Poor practice. Source excerpts are by Secureaks under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (<a href="vuln-symfony/UPSTREAM-LICENSE.txt">license</a>).</td><td class="n">54</td><td class="n">1</td><td class="n">1</td><td class="n">25</td><td class="n">3</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="oss-oopssec-store/findings.html">OSS OopsSec Store</a></th><td class="wide">Next.js App Router. All 13 known vulnerabilities detected: SQL injection, path traversal, SSRF, logging and client XSS.</td><td class="n">23</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">106</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="vulnapp-python/findings.html">vulnapp-python</a></th><td class="wide">Flask, FastAPI and SQLAlchemy. 18 of 55 known vulnerabilities detected.</td><td class="n">20</td><td class="n">0</td><td class="n">9</td><td class="n">5</td><td class="n">123</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="vuln-django-play-plus/findings.html">vuln-django-play-plus</a></th><td class="wide">Django, our own lab. 44 of 201 known vulnerabilities detected.</td><td class="n">59</td><td class="n">2</td><td class="n">8</td><td class="n">0</td><td class="n">138</td><td class="date">2026-12-23</td></tr>
+<tr><th scope="row"><a href="nodejs-goof/findings.html">Node.js Goof</a></th><td class="wide">Express. Command injection, XSS, NoSQL injection and Lodash prototype pollution. All 8 keyed positives are Vulnerable.</td><td class="n">8</td><td class="n">2</td><td class="n">0</td><td class="n">2</td><td class="n">27</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="vulnerable-typescript-app/findings.html">Vulnerable TypeScript app</a></th><td class="wide">Express. Command and code injection, reflected XSS, open redirect and prototype pollution. All 7 keyed positives are Vulnerable.</td><td class="n">9</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">20</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="ThreatByte/findings.html">ThreatByte</a></th><td class="wide">Flask and RESTX. SQL injection and reflected, stored and DOM XSS, with protected controls. All 5 keyed positives are Vulnerable.</td><td class="n">6</td><td class="n">0</td><td class="n">3</td><td class="n">44</td><td class="n">13</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="vulnerable-flask-app/findings.html">Vulnerable Flask App (Erlik 2)</a></th><td class="wide">Flask. SQL, command and template injection, XSS and path traversal. All 4 keyed positives are Vulnerable.</td><td class="n">11</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">20</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="python-insecure-app/findings.html">Python insecure app</a></th><td class="wide">FastAPI. XSS and template injection at one line. All 3 keyed positives are Vulnerable.</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="date">2026-12-24</td></tr>
+<tr><th scope="row"><a href="vulnpy/findings.html">VulnPy</a></th><td class="wide">Several Python frameworks, with repeated entries. All 10 keyed positives are Vulnerable. <strong>Older report:</strong> its last scan needed 656 requests to the paid model, so it was not scanned again.</td><td class="n">576</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">2,894</td><td class="date">2026-11-27</td></tr>
 </tbody>
 </table>
 </div>
-<p class="note">With <code>gpt-6-luna</code>, Code Scan misses 30 rows, all in Juice Shop, and the Gemini run misses the same rows: 18 in classes it has no analyzer for, and 12 where an existing analyzer falls short. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#what-code-scan-misses">What Code Scan misses</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md">Full comparison</a></p>
-
-<h2>Reports</h2>
-<p>Counts are raw records. One defect can appear in several, so a count can be higher than the figures at the top of a report, which count each problem once. Review means an evidence or policy question is open. A claim marked Not applicable is outside the remediation queue and can be shown with the report checkbox.</p>
-<div class="scroll">
-<table>
-<thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col" class="n">Vulnerable</th><th scope="col" class="n">Poor practice</th><th scope="col" class="n">Protected</th><th scope="col" class="n">Review</th><th scope="col">Scanned</th></tr></thead>
-<tbody>
-<tr><th scope="row"><a href="juice-shop/findings.html">OWASP Juice Shop</a></th><td>Express and Angular. All 41 positives in Code Scan’s own key and 45 of 75 in the extended key were found with Google Gemini. The photo-wall disclosure is a Confirmed vulnerability. Five additional records are Not applicable.</td><td class="n">51</td><td class="n">1</td><td class="n">5</td><td class="n">285</td><td>2026-12-03</td></tr>
-<tr><th scope="row"><a href="vuln-nextjs/findings.html">vuln-nextjs</a></th><td>Next.js Pages Router. Both models reported all 13 expected cases as Confirmed vulnerabilities in the full paid reruns. The published report uses Gemini. <a href="vuln-nextjs/metadata.json">Run metadata</a>.</td><td class="n">13</td><td class="n">0</td><td class="n">10</td><td class="n">31</td><td>2026-12-03</td></tr>
-<tr><th scope="row"><a href="vuln-nextjs/reports/prototype-pollution/findings.html">vuln-nextjs prototype pollution fixtures</a></th><td>Lodash by version and source-visible prototype writes. 14 of 15 in-scope cases are Confirmed vulnerabilities, one is in Review. Two dependency-only cases have no record.</td><td class="n">14</td><td class="n">0</td><td class="n">2</td><td class="n">47</td><td>2026-11-21</td></tr>
-<tr><th scope="row"><a href="dvwa/findings.html">DVWA</a></th><td>Plain PHP. Google Gemini reported all 11 keyed positives as Confirmed vulnerabilities. Adds weak password hashing, session cookie settings, <code>allow_url_include</code> and a missing authorization check.</td><td class="n">166</td><td class="n">42</td><td class="n">42</td><td class="n">50</td><td>2026-11-27</td></tr>
-<tr><th scope="row"><a href="vuln-symfony/findings.html">VulnerableSymfony</a></th><td>Symfony, Doctrine and Twig. All 30 keyed positives found with Google Gemini, one as Poor practice, and no control reported. Source excerpts are by Secureaks under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (<a href="vuln-symfony/UPSTREAM-LICENSE.txt">license</a>).</td><td class="n">55</td><td class="n">1</td><td class="n">25</td><td class="n">3</td><td>2026-11-27</td></tr>
-<tr><th scope="row"><a href="nodejs-goof/findings.html">Node.js Goof</a></th><td>Express. Command injection, XSS, NoSQL injection and Lodash prototype pollution. All 8 keyed positives found.</td><td class="n">7</td><td class="n">0</td><td class="n">2</td><td class="n">27</td><td>2026-11-21</td></tr>
-<tr><th scope="row"><a href="vulnerable-typescript-app/findings.html">Vulnerable TypeScript app</a></th><td>Command and code injection, reflected XSS, open redirect and prototype pollution. All 7 keyed positives found.</td><td class="n">8</td><td class="n">0</td><td class="n">0</td><td class="n">19</td><td>2026-11-21</td></tr>
-<tr><th scope="row"><a href="oss-oopssec-store/findings.html">OSS OopsSec Store</a></th><td>Next.js App Router. SQL injection, path traversal, SSRF, logging and client XSS. Google Gemini reported all 13 keyed positives as Confirmed vulnerabilities.</td><td class="n">25</td><td class="n">0</td><td class="n">0</td><td class="n">103</td><td>2026-11-27</td></tr>
-<tr><th scope="row"><a href="ThreatByte/findings.html">ThreatByte</a></th><td>Flask and RESTX. SQL injection and reflected, stored and DOM XSS, with protected controls. Google Gemini reported all 5 keyed positives as Confirmed vulnerabilities.</td><td class="n">6</td><td class="n">3</td><td class="n">44</td><td class="n">11</td><td>2026-11-27</td></tr>
-<tr><th scope="row"><a href="vulnerable-flask-app/findings.html">Vulnerable Flask App (Erlik 2)</a></th><td>Flask. SQL injection and raw responses. All 4 keyed positives found.</td><td class="n">8</td><td class="n">0</td><td class="n">0</td><td class="n">22</td><td>2026-11-19</td></tr>
-<tr><th scope="row"><a href="python-insecure-app/findings.html">Python insecure app</a></th><td>FastAPI HTML construction. One of 2 keyed positives found, the other in Review.</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>2026-11-19</td></tr>
-<tr><th scope="row"><a href="vulnpy/findings.html">VulnPy</a></th><td>Several Python frameworks, with repeated entry contexts. Path traversal, unsafe deserialization, code, SQL and command injection, and XSS. Google Gemini reported all 10 source-reviewed positives as Confirmed vulnerabilities.</td><td class="n">576</td><td class="n">0</td><td class="n">0</td><td class="n">2,894</td><td>2026-11-27</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">Reports dated 2026-11-19 and 2026-11-21 predate the newest analyzers, so they do not show everything Code Scan finds today. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/README.md">sample notes</a> list each report’s target and scanner revisions, answer key, limits, JSON and SARIF.</p>
+<p class="note">“Known vulnerabilities” are the rows of the comparison above. “Keyed positives” are the shorter answer keys of the other samples, written while Code Scan was developed on them. Two reports also have records that are Not applicable: Juice Shop 7 and DVWA 8, hidden until you select the checkbox in the report. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/README.md">sample notes</a> list each report’s revision, counts, limits, JSON and SARIF.</p>
 
 <h2>What Code Scan covers</h2>
 <dl>

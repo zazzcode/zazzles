@@ -1,55 +1,100 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-12-23",
   "target_revision": "2d530ef3c0e668022c93fd2c03b52eef4691a6c3",
   "upstream": "https://github.com/kOaDT/oss-oopssec-store",
-  "source_run": "run-1482068464",
-  "source_json_sha256": "71a8ea960fa41259d03217a9d0e55df992eeb98ba537dcbd8e7e8c8ace7c1a8b",
-  "scanner_revision": "stage 81d4731 (through PR #56)",
-  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+  "source_run": "run-44623534",
+  "source_json_sha256": "bee46eb9953c1139b622cd35141477e3e7dbde5992870bf5928f3b90a3784db5",
+  "published_json_sha256": "11f3b0ede2ab18a6105c0a8de39c6f56eeabfee8977167657c61ec871b762510",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
   "provider": "gemini",
   "model": "gemini-decision-1",
+  "provider_requests": 30,
   "completed_assessments": 29,
-  "input_tokens": 185844,
-  "entries": 131,
-  "published_records": 128,
+  "input_tokens": 201671,
+  "entries": 133,
+  "published_records": 131,
   "outcomes": {
     "confirmed_vulnerability": 25,
-    "needs_evidence": 4
+    "needs_evidence": 6
   },
   "report_statuses": {
-    "confirmed_vulnerability": 25,
-    "needs_evidence": 4,
-    "needs_review": 99
+    "confirmed_data_exposure": 2,
+    "confirmed_vulnerability": 23,
+    "needs_evidence": 6,
+    "needs_review": 100
   },
-  "not_run": 99,
+  "shared_code": {
+    "places": 10,
+    "cards": 6,
+    "problems_on_cards": 11,
+    "problems_to_check_in_report": 97
+  },
+  "not_run": 100,
   "failed": 0,
   "answer_key": {
     "expected": 13,
     "found": 13,
-    "review": 0,
-    "control_false_positives": 0
+    "false_positive_places": 1,
+    "counting_rule": "Only a Confirmed record counts, at most three lines from the row",
+    "rows": "../../../.zazz/evaluation/code-scan-found-20261223.json"
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#oss-oopssec-store",
+  "results": "../../../.zazz/evaluation/code-scan-runs-20261223.md",
   "previous": {
-    "date": "2026-11-19",
-    "scanner_revision": "model-evidence-resolution 50d4a8f",
-    "source_run": "run-796729664",
-    "provider": "openai",
-    "model": "gpt-6-luna",
-    "provider_requests": 27,
-    "input_tokens": 184464,
+    "date": "2026-11-27",
+    "target_revision": "2d530ef3c0e668022c93fd2c03b52eef4691a6c3",
+    "upstream": "https://github.com/kOaDT/oss-oopssec-store",
+    "source_run": "run-1482068464",
+    "source_json_sha256": "71a8ea960fa41259d03217a9d0e55df992eeb98ba537dcbd8e7e8c8ace7c1a8b",
+    "scanner_revision": "stage 81d4731 (through PR #56)",
+    "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+    "provider": "gemini",
+    "model": "gemini-decision-1",
+    "completed_assessments": 29,
+    "input_tokens": 185844,
+    "entries": 131,
     "published_records": 128,
     "outcomes": {
-      "confirmed_vulnerability": 23,
-      "needs_evidence": 6
+      "confirmed_vulnerability": 25,
+      "needs_evidence": 4
     },
+    "report_statuses": {
+      "confirmed_vulnerability": 25,
+      "needs_evidence": 4,
+      "needs_review": 99
+    },
+    "not_run": 99,
+    "failed": 0,
     "answer_key": {
       "expected": 13,
       "found": 13,
       "review": 0,
       "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#oss-oopssec-store",
+    "previous": {
+      "date": "2026-11-19",
+      "scanner_revision": "model-evidence-resolution 50d4a8f",
+      "source_run": "run-796729664",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "provider_requests": 27,
+      "input_tokens": 184464,
+      "published_records": 128,
+      "outcomes": {
+        "confirmed_vulnerability": 23,
+        "needs_evidence": 6
+      },
+      "answer_key": {
+        "expected": 13,
+        "found": 13,
+        "review": 0,
+        "control_false_positives": 0
+      }
     }
   }
 }

@@ -11,7 +11,22 @@
 [CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
 [what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
 
-## Current report (2026-11-27, Google Gemini)
+## Current report (2026-12-23, Google Gemini)
+
+A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) at `2d530ef` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 133 | 131 | 23 | 2 | 0 | 0 | 106 | 0 |
+
+- **Answer key:** 13 of 13 known vulnerabilities detected, with 1 false positive. Only a Vulnerable or Exposed record counts. [Every false positive](../../../.zazz/evaluation/code-scan-runs-20261223.md#every-false-positive)
+- **Exposed:** the logs at `app/api/auth/login/route.ts:16` and `app/api/gift-cards/route.ts:74`.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Shared code and middleware:** 6 cards with 10 places in functions that two or more entries reach.
+- **Usage:** 30 requests, 201,671 input tokens, no failures. 100 records were not sent to the model.
+
+## Previous report (2026-11-27, Google Gemini)
 
 A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) at
 `2d530ef` with scanner `81d4731` (`stage` through PR #56) and Google Gemini `gemini-decision-1`.
@@ -27,12 +42,7 @@ confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127
   sent: 87 validation records whose policy gate lacks evidence, 9 outbound observations and 3
   records whose blocker has no question the model could answer.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability, and they keep the statuses the run saved. The HTML and SARIF views are from the
-build that wrote the report, so the page still shows the earlier columns: one "Findings" column
-where this note counts Vulnerable, and no Exposed, Poor practice or Not applicable column. The
-current build refuses this saved report, because one grouped record fails a check of 2026-12-13 on
-saved groups, so the views are not exported again.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/oss-oopssec-store/findings.json).
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

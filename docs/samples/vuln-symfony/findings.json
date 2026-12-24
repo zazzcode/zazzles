@@ -36,7 +36,7 @@
       "id": "command-injection",
       "label": "Command Injection",
       "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
-      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
       "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
       "coverage": "bounded Node child_process and Python os/subprocess analysis"
     },
@@ -44,7 +44,7 @@
       "id": "path-traversal",
       "label": "Path Traversal",
       "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
-      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
       "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
       "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
     },
@@ -68,7 +68,7 @@
       "id": "server-side-request-forgery",
       "label": "Server-Side Request Forgery",
       "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
-      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
       "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
       "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
     },
@@ -226,6 +226,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -252,6 +260,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_use_ids": [
@@ -290,6 +308,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:4cf2ad74f3d0cd82be998e2f52e3a4e8d59e2d9d530afdf4e733e6f2277bf5ad"
@@ -317,6 +343,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -346,6 +380,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:095ab57316009a4a54ec858b4f8ed35612923c4d0edd67103e4c80ccfd5b3294"
@@ -373,6 +415,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -404,6 +454,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -429,6 +489,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -453,6 +521,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -481,6 +557,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -507,6 +593,16 @@
           "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -619,6 +715,16 @@
         ],
         "example_status": "not_generated; permitted destinations and tests are application-specific"
       },
+      "strategy": {
+        "primary": "restrict-destination",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "destination_control": "full_url"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c"
@@ -657,6 +763,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
     },
@@ -682,6 +798,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -709,6 +833,16 @@
           "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c",
@@ -816,6 +950,16 @@
         ],
         "example_status": "not_generated; permitted destinations and tests are application-specific"
       },
+      "strategy": {
+        "primary": "restrict-destination",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "destination_control": "full_url"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "related_findings": [
         "finding:candidate:v1:686ea692ae96e825b6efd993991525cfec9c9d72e9b361b92b07006f7b27b0bc",
@@ -848,6 +992,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -875,6 +1027,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
     },
@@ -901,6 +1063,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -925,6 +1095,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -951,6 +1129,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -969,12 +1155,24 @@
       "use_protection": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Resolve the specific claim blockers",
+        "title": "Keep request text out of template source",
         "actions": [
-          "Investigate the operation at src/Twig/TemplateFromStringExtension.php:22: $environment->createTemplate($templateCode). Its current Review status does not establish a code defect.",
-          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+          "Change the observed operation at src/Twig/TemplateFromStringExtension.php:22: $environment->createTemplate($templateCode)",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Compile a constant template and pass request values as render variables.",
+          "Do not rely on a sandboxed environment alone; keep the template source constant."
         ],
-        "example_status": "no patch proposed while the claim is inconclusive"
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "remove-dynamic-code",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "code_control": "whole_program"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -1002,6 +1200,16 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "practice_rule",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1027,6 +1235,16 @@
           "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -1057,6 +1275,18 @@
         ],
         "example_status": "not_generated; driver-specific adaptation and tests required"
       },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [
+          "map-names-to-a-list"
+        ],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "injection_protection": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1083,6 +1313,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
@@ -1111,6 +1351,16 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1137,6 +1387,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
@@ -1166,6 +1426,16 @@
         ],
         "example_status": "no automatic patch; no verified fix is exported"
       },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "path_traversal": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1192,6 +1462,16 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1217,6 +1497,16 @@
           "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -1247,6 +1537,18 @@
           "Authorize the operation on the selected record. An address check is a property of the connection."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [
+          "keep-secrets-out-of-output"
+        ],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -1286,6 +1588,18 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [
+          "keep-secrets-out-of-output"
+        ],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "related_findings": [
         "finding:candidate:v1:a4c152d256d44dcfef8adb0513d2cabbc1be0c207a7f419ec314f6a9d81ea4c7",
@@ -1319,6 +1633,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "related_findings": [
         "finding:candidate:v1:a4c152d256d44dcfef8adb0513d2cabbc1be0c207a7f419ec314f6a9d81ea4c7",
@@ -1350,6 +1674,16 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1376,6 +1710,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
@@ -1407,6 +1751,18 @@
         ],
         "example_status": "not_generated; driver-specific adaptation and tests required"
       },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [
+          "map-names-to-a-list"
+        ],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "injection_protection": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1433,6 +1789,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
@@ -1462,6 +1828,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
     },
@@ -1490,6 +1866,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "hide-account-existence",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "existence_disclosure": "discloses"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1516,6 +1902,16 @@
           "Tell the account owner by mail instead of telling the caller."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "hide-account-existence",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "existence_disclosure": "discloses"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -1544,6 +1940,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1570,6 +1976,16 @@
           "Tell the account owner by mail instead of telling the caller."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "hide-account-existence",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "existence_disclosure": "discloses"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -1598,6 +2014,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "protect-account-recovery",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "recipient_control": "request_controlled"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1625,6 +2051,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1650,6 +2086,16 @@
           "Reconcile the semantic assessment with this exact source claim: Claim-relevant deserialization evidence is incomplete."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": false,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
@@ -1690,6 +2136,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -1717,6 +2171,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1741,6 +2205,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -1768,6 +2240,16 @@
           "When trusted serialized messages are required, enforce keyed integrity verification of the same bytes before deserializing."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
@@ -1797,6 +2279,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
     },
@@ -1823,6 +2315,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1847,6 +2347,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -1873,6 +2381,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -1897,6 +2413,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -1923,6 +2447,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -1948,6 +2480,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -1972,6 +2512,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -2000,6 +2548,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2026,6 +2584,16 @@
           "Rehash existing fast digests when each user next signs in."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -2054,6 +2622,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2080,6 +2658,16 @@
           "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "path_traversal": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -2109,6 +2697,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:3c7ebfeb714c505265d3a772a4edf29dce8597116266acf5a60f70859ca5b4dc"
@@ -2137,6 +2733,14 @@
           "Reconcile the semantic assessment with this exact source claim: Path answers contradict the source-backed facts; raw answers are retained and no status is claimed from them."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
@@ -2173,12 +2777,24 @@
       "use_protection": "Upload assessment: type restriction none, exposure served_executable, coverage incomplete. Scanner policy: The stored file keeps a client-chosen extension, no server-side type control precedes the UploadedFile::move write, and the destination is under the document root, so an uploaded executable file can be requested (CWE-434). This is a static judgment, not runtime exploitation.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Resolve the specific claim blockers",
+        "title": "Restrict what an upload can become",
         "actions": [
-          "Investigate the operation at src/Controller/UserController.php:99: $avatar->move($this->getParameter('avatars_directory'), $avatarName). Its current Review status does not establish a code defect.",
-          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+          "Change the observed operation at src/Controller/UserController.php:99: $avatar->move($this->getParameter('avatars_directory'), $avatarName)",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Generate the stored file name and choose its extension on the server from an allow-list or the verified content type.",
+          "Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root."
         ],
-        "example_status": "no patch proposed while the claim is inconclusive"
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "restrict-stored-files",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "execution_exposure": "served_executable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -2208,6 +2824,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -2234,6 +2858,16 @@
           "Disable redirect following, or re-check each redirect target against the same allow-list, and decide whether internal address ranges must be blocked after DNS resolution."
         ],
         "example_status": "not_generated; permitted destinations and tests are application-specific"
+      },
+      "strategy": {
+        "primary": "restrict-destination",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "destination_control": "full_url"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -2270,6 +2904,16 @@
         ],
         "example_status": "no automatic patch; no verified fix is exported"
       },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "path_traversal": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:efce70af27e837be446c84f2e532153350e7d0d3769030126f25e4d241e169f2"
@@ -2298,6 +2942,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -2324,6 +2976,16 @@
           "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "path_traversal": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed",
       "linked_use_ids": [
@@ -2355,6 +3017,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "linked_use_ids": [
         "candidate:v1:ab8a1422ebe41d81d23791cb03ec899d34d2cba05446d673b4543e285b7fe820"
@@ -2385,6 +3057,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "limit-records-to-the-caller",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "access_adequacy": "inadequate"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2411,6 +3093,16 @@
           "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -2439,6 +3131,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "parse-plain-data",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "deserialization_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
     },
@@ -2465,6 +3167,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     },
     {
@@ -2489,6 +3199,14 @@
           "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
         "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
       },
       "assessment_state": "completed"
     },
@@ -2517,6 +3235,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "copy-named-fields",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "key_control": "request_chosen"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2528,7 +3256,7 @@
       "entry_id": "entry:v1:25afd84912ebd3b26130956952fc1c166f650e0260ffb252ecf3fb74a86b5cb9",
       "invocation_context_id": "invocation:v1:a1d04249aa5672a04329e50bf571176f945fe213748ce7f6ca6c2dcd2ebc402d",
       "record_type": "finding",
-      "status": "confirmed_vulnerability",
+      "status": "confirmed_data_exposure",
       "title": "Information exposure supported by source analysis",
       "summary": "A caller of the entry reaches phpinfo, which discloses configuration (CWE-200).",
       "input_validation": "Not established from the supplied evidence.",
@@ -2543,6 +3271,16 @@
           "Where a diagnostic page is required, restrict it to an authenticated administrator and disable it outside development."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "keep-secrets-out-of-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "exposure_output": "internal_state"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -2571,6 +3309,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2597,6 +3345,16 @@
           "Rehash existing fast digests when each user next signs in."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "store-passwords-with-a-slow-hash",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "hash_strength": "fast_digest"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -2625,6 +3383,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2650,6 +3418,16 @@
           "Set cookie_httponly to true."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -2678,6 +3456,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -2703,6 +3491,16 @@
           "Run the scheduled command as the user that owns the file, or make that file writable only by the schedule user."
         ],
         "example_status": ""
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     }
@@ -4158,6 +4956,320 @@
         },
         "sha256": "0290cedcc1a924edb80274ffa95156b908d269ffde1715fad1fcd3485050db1b"
       }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:03e0ab179adfce75f34475427d00c04da398876725d00ababdbc01244dc33976",
+      "name": "AdminController::createUser",
+      "span": {
+        "file": "src/Controller/AdminController.php",
+        "start_line": 62,
+        "end_line": 111,
+        "start_byte": 2096,
+        "end_byte": 3979
+      },
+      "sha256": "0290cedcc1a924edb80274ffa95156b908d269ffde1715fad1fcd3485050db1b"
+    },
+    {
+      "id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
+      "name": "Analytics::track",
+      "span": {
+        "file": "src/Services/Analytics.php",
+        "start_line": 19,
+        "end_line": 36,
+        "start_byte": 335,
+        "end_byte": 914
+      },
+      "sha256": "8176a96e38bc2d948b6abca9bfee3238fa7185a94db1078a32bd4f64b666bd5c"
+    },
+    {
+      "id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
+      "name": "UserController::uploadAvatar",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 72,
+        "end_line": 106,
+        "start_byte": 2342,
+        "end_byte": 3781
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:1ffeab668f245051c3521a5722ae077e37bdc718b1a8aa67437747166befbc21",
+      "name": "UserController::deleteAvatar",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 151,
+        "end_line": 166,
+        "start_byte": 5279,
+        "end_byte": 5915
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:2329f237f7d5aee87f50defa49f061df328e2a026f16f570de2389cae387950b",
+      "name": "UserController::changePassword",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 30,
+        "end_line": 47,
+        "start_byte": 795,
+        "end_byte": 1491
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:25dc071b0f76c22ac840e17c26e3ad6b590adaf7fd1e63a84ba1b92c1497e775",
+      "name": "AdminController::deleteUser",
+      "span": {
+        "file": "src/Controller/AdminController.php",
+        "start_line": 39,
+        "end_line": 59,
+        "start_byte": 1256,
+        "end_byte": 2057
+      },
+      "sha256": "0290cedcc1a924edb80274ffa95156b908d269ffde1715fad1fcd3485050db1b"
+    },
+    {
+      "id": "fn:v1:2e4a49971fe00b1b2ec4831fa41569434b0cd0833bef3b36312f3bebc743e99b",
+      "name": "LoginController::register",
+      "span": {
+        "file": "src/Controller/LoginController.php",
+        "start_line": 58,
+        "end_line": 116,
+        "start_byte": 1930,
+        "end_byte": 4245
+      },
+      "sha256": "e60da4d5a226404842e9973f939bc36471ef8c60ca6bd98fe2d6c775b9ab1e46"
+    },
+    {
+      "id": "fn:v1:3140dc7b95d5f96e0034cc0a212309086080326f34fed1d6f611df3a5cf49ff4",
+      "name": "LocalController::promote",
+      "span": {
+        "file": "src/Controller/LocalController.php",
+        "start_line": 66,
+        "end_line": 82,
+        "start_byte": 1980,
+        "end_byte": 2492
+      },
+      "sha256": "a664a6ba18084d09286c3ccad884a5ca59624fd487b1b52d36ee59b5bf717f83"
+    },
+    {
+      "id": "fn:v1:55343408b213926e53159f3a38174a96e8f0c995a7b9ca95e160899b5a5aac3e",
+      "name": "Md5Hasher::hash",
+      "span": {
+        "file": "src/Security/Hasher/Md5Hasher.php",
+        "start_line": 13,
+        "end_line": 16,
+        "start_byte": 301,
+        "end_byte": 400
+      },
+      "sha256": "099d75036c9a4545b2e9088ace22abef4662f140a233e7db7a5d10f6c8226cc9"
+    },
+    {
+      "id": "fn:v1:55ac38625d7b38902e711dd2b8eaa93de4448abbbcfe527fc310c59f317fb7c3",
+      "name": "CommentRepository::findByPostOrdered",
+      "span": {
+        "file": "src/Repository/CommentRepository.php",
+        "start_line": 50,
+        "end_line": 58,
+        "start_byte": 1346,
+        "end_byte": 1637
+      },
+      "sha256": "92e2e8240d4ca9471887fb35356c8e93d7a93de8ff068c0a2e5b2533a57631c9"
+    },
+    {
+      "id": "fn:v1:563a1b51eca05722f2e4f99ed9e778df4949998c6816915320e16b781d8cc5c7",
+      "name": "Avatar::getFromUrl",
+      "span": {
+        "file": "src/Services/Avatar.php",
+        "start_line": 15,
+        "end_line": 25,
+        "start_byte": 179,
+        "end_byte": 490
+      },
+      "sha256": "d7cd08238f6e4ccb96ccf9667b644ed7b85bb928f32fbaffdea32a61473662e4"
+    },
+    {
+      "id": "fn:v1:57ce1c23463a1bc7d1bd459a2a3f811d8b2cf360b2a89c658ff49cc7d55a7943",
+      "name": "UserController::getAvatarFromUrl",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 111,
+        "end_line": 146,
+        "start_byte": 3891,
+        "end_byte": 5182
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:6392054a1aa37b7c2bab8afd4f2890754a3bf50052f01654c19e7c47cbf5f53c",
+      "name": "TemplateFromStringExtension::templateFromString",
+      "span": {
+        "file": "src/Twig/TemplateFromStringExtension.php",
+        "start_line": 20,
+        "end_line": 24,
+        "start_byte": 389,
+        "end_byte": 565
+      },
+      "sha256": "2c732d378f31ee0d1def05601d9ef4ccee94dc97db6eb76f491d4e9af0368fca"
+    },
+    {
+      "id": "fn:v1:63cb80da91e026b0dd8aa513121b7c9eccb35553ec0000901eb90cb3a56abb5b",
+      "name": "BlogController::legalContent",
+      "span": {
+        "file": "src/Controller/BlogController.php",
+        "start_line": 88,
+        "end_line": 96,
+        "start_byte": 3054,
+        "end_byte": 3458
+      },
+      "sha256": "a0fb4f2e0a0b28e6f73c3c49346ba7745cdaf176ed2abd1e83bc26fc03da1c69"
+    },
+    {
+      "id": "fn:v1:6919eb85ff98953cd6273e05219a52eaa16cf1240f6db8730f2c2e57f1bbc03e",
+      "name": "UserController::resizeAvatar",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 177,
+        "end_line": 199,
+        "start_byte": 6284,
+        "end_byte": 7132
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:6dbf0181aee788b7263fab0ebb192e3ba1299568c9e1a5039c9c04e291eb48ac",
+      "name": "UserController::changeEmail",
+      "span": {
+        "file": "src/Controller/UserController.php",
+        "start_line": 52,
+        "end_line": 67,
+        "start_byte": 1620,
+        "end_byte": 2234
+      },
+      "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
+    },
+    {
+      "id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
+      "name": "UserPref::getFromCookie",
+      "span": {
+        "file": "src/Services/UserPref.php",
+        "start_line": 29,
+        "end_line": 37,
+        "start_byte": 568,
+        "end_byte": 820
+      },
+      "sha256": "961f064da7018c71021397e813f43cc338055302299a3fff5b2e339283c84dae"
+    },
+    {
+      "id": "fn:v1:7dc8cf661a445fa173003656dfe3b702bb6ad2c5d3335211eb4dfee8195ff4fd",
+      "name": "LocalController::users",
+      "span": {
+        "file": "src/Controller/LocalController.php",
+        "start_line": 41,
+        "end_line": 64,
+        "start_byte": 1236,
+        "end_byte": 1974
+      },
+      "sha256": "a664a6ba18084d09286c3ccad884a5ca59624fd487b1b52d36ee59b5bf717f83"
+    },
+    {
+      "id": "fn:v1:7dfc53f5b86e6bc83835b04bce7f385c3ff1cfe9bd2623dd33b4c986749cf2ab",
+      "name": "UserRepository::getUserLogin",
+      "span": {
+        "file": "src/Repository/UserRepository.php",
+        "start_line": 71,
+        "end_line": 78,
+        "start_byte": 2145,
+        "end_byte": 2538
+      },
+      "sha256": "15ad8246802b627c80f0eab527eeeb7d4edcb6dafd9718d29be1cd19995286b4"
+    },
+    {
+      "id": "fn:v1:9eab69f02ec18194973fda0a264b259e51a5f1a4a61ba9a78c5d2a357c6bb212",
+      "name": "Mail::sendReset",
+      "span": {
+        "file": "src/Services/Mail.php",
+        "start_line": 21,
+        "end_line": 42,
+        "start_byte": 535,
+        "end_byte": 1315
+      },
+      "sha256": "8696345ec128d622c920c391a77f111a5c745b0ed7a59dcff2050f5fb4392ada"
+    },
+    {
+      "id": "fn:v1:a4e2b53f58103bd91daa487166de7d59f6d5798ad9fed804cd0c9b401cf236a7",
+      "name": "PasswordResetController::index",
+      "span": {
+        "file": "src/Controller/PasswordResetController.php",
+        "start_line": 18,
+        "end_line": 48,
+        "start_byte": 488,
+        "end_byte": 1464
+      },
+      "sha256": "ef10a03c72fc57954d060c12e69d0fbace86855bb004ae3a95b77001585928bc"
+    },
+    {
+      "id": "fn:v1:abd226bef2ecccd3f508dbb7355253f67d7a974c7895eb8e13abf6ebf908e939",
+      "name": "PasswordResetController::resetPassword",
+      "span": {
+        "file": "src/Controller/PasswordResetController.php",
+        "start_line": 53,
+        "end_line": 90,
+        "start_byte": 1555,
+        "end_byte": 2944
+      },
+      "sha256": "ef10a03c72fc57954d060c12e69d0fbace86855bb004ae3a95b77001585928bc"
+    },
+    {
+      "id": "fn:v1:e6b48b85feb42c76240ffe898583978b455314969bc19a9c4ab70ec921f4b4d1",
+      "name": "User::fromArray",
+      "span": {
+        "file": "src/Entity/User.php",
+        "start_line": 56,
+        "end_line": 61,
+        "start_byte": 1395,
+        "end_byte": 1539
+      },
+      "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1"
+    },
+    {
+      "id": "fn:v1:efa5b5df0a7bb870b1ef75f00cdfdd6eee5369752126b2e9523ae5c679cbb84f",
+      "name": "AdminController::changeRole",
+      "span": {
+        "file": "src/Controller/AdminController.php",
+        "start_line": 28,
+        "end_line": 37,
+        "start_byte": 799,
+        "end_byte": 1250
+      },
+      "sha256": "0290cedcc1a924edb80274ffa95156b908d269ffde1715fad1fcd3485050db1b"
+    },
+    {
+      "id": "fn:v1:f1c6946c24b2ab6e215c935b3487980ee81a5e5e96ffc86bae37cf25557c0ded",
+      "name": "PostRepository::search",
+      "span": {
+        "file": "src/Repository/PostRepository.php",
+        "start_line": 62,
+        "end_line": 68,
+        "start_byte": 1595,
+        "end_byte": 1951
+      },
+      "sha256": "974a060f250d5fa809607c78699fcce1a30ff38bf2d91fe4ee4265ea7b8cade9"
+    },
+    {
+      "id": "fn:v1:fa787febc95a4c99ddaa3443fb25fac5f0ccb55d73544bc4155f98e009e023e8",
+      "name": "LocalController::posts",
+      "span": {
+        "file": "src/Controller/LocalController.php",
+        "start_line": 84,
+        "end_line": 102,
+        "start_byte": 2498,
+        "end_byte": 3126
+      },
+      "sha256": "a664a6ba18084d09286c3ccad884a5ca59624fd487b1b52d36ee59b5bf717f83"
     }
   ],
   "invocation_contexts": [
@@ -7537,6 +8649,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -8270,6 +9383,7 @@
       "id": "candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e",
       "entry_id": "entry:v1:331068dace33f95e8e85f3231da760cee4b49948a1b9e8d21dd2fa7329c64b07",
       "invocation_context_id": "invocation:v1:f886a15b4d65800e2158ba5661431a27606564277e0a0d3db8b7df90cc0c7dde",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -8626,6 +9740,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -9382,6 +10497,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -10938,6 +12054,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -11730,6 +12847,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -13671,6 +14789,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -14273,6 +15392,7 @@
       "id": "candidate:v1:ac74141ffba296e2af063d05b7f6254503e0cd832776273cf48b332be4959e8e",
       "entry_id": "entry:v1:0ac0d76dfbca8171491ffb9da521a02dedc8297574be46faf1d512577636e70c",
       "invocation_context_id": "invocation:v1:031a61df7e9cc038a2cf5b1c85c8ae512608f45bb2a90dcde061a3a456a38310",
+      "function_id": "fn:v1:efa5b5df0a7bb870b1ef75f00cdfdd6eee5369752126b2e9523ae5c679cbb84f",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -14521,6 +15641,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -15048,6 +16169,7 @@
       "id": "candidate:v1:2cfa8f4a44059c406187d2e91e8a3e5514867c4958ed02f0dad056962b18154e",
       "entry_id": "entry:v1:efeefb953aef14c86e57c2b728f0c879e6b5e6267d2132f67416754a8bd58885",
       "invocation_context_id": "invocation:v1:49b7628950c20ca400db7ca431e7ac1625e401ef0ad0d38f6a0c669b54f44960",
+      "function_id": "fn:v1:25dc071b0f76c22ac840e17c26e3ad6b590adaf7fd1e63a84ba1b92c1497e775",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -15292,6 +16414,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -16044,6 +17167,7 @@
       "id": "candidate:v1:d459dd8279b8cb13c3c5b7efead93472de34292c3b8de07378e999594365f006",
       "entry_id": "entry:v1:1759cc111057247307dd74fb538878812babd8f0a332ba4866b514cb33a66a1d",
       "invocation_context_id": "invocation:v1:6365107ec7c12d1c455eafc1d29835faf9be658fe8b6a5b2cc0476654139809a",
+      "function_id": "fn:v1:03e0ab179adfce75f34475427d00c04da398876725d00ababdbc01244dc33976",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -16373,6 +17497,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -16865,6 +17990,7 @@
       "id": "candidate:v1:dc456b00c96bf0364212234ac06d6f867995ad7f797b91d4204a5a0b29b7721f",
       "entry_id": "entry:v1:1759cc111057247307dd74fb538878812babd8f0a332ba4866b514cb33a66a1d",
       "invocation_context_id": "invocation:v1:6365107ec7c12d1c455eafc1d29835faf9be658fe8b6a5b2cc0476654139809a",
+      "function_id": "fn:v1:03e0ab179adfce75f34475427d00c04da398876725d00ababdbc01244dc33976",
       "kind": "password_hash_candidate",
       "sink": {
         "kind": "password_hash_candidate",
@@ -17178,6 +18304,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -17939,6 +19066,7 @@
       "id": "candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c",
       "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
       "invocation_context_id": "invocation:v1:c6da32d1362c9146b005f260445130fd6631e60ef0a438093c5a4c5fc01fd2f0",
+      "function_id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -18379,6 +19507,7 @@
         "model": "gemini-decision-1",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified shell_exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
         "resolutions": [
           {
@@ -18835,8 +19964,8 @@
           },
           {
             "id": "language.ssrf.php",
-            "version": "1",
-            "digest": "b4f1f194a055f2a0defe01d3d9d1d56febfaef3e103dc136e971b741d873b417"
+            "version": "2",
+            "digest": "39614bf6c3b34a117415e4ab561c1a53001f53a083e0b22aff5fb355a9d6d9da"
           },
           {
             "id": "pack.ssrf",
@@ -18849,7 +19978,7 @@
             "digest": "accc48ddd01ce10a1a16e873b25fa8765670851cb29bd2396b411adc131465c7"
           }
         ],
-        "digest": "6a8c12e18efa4ed4baa25813aeb2b3a84574a06c2afbd8834c0540d2ecbe27dd",
+        "digest": "ea6236d186d0ee342a8f74fe6f504f3d11935b4dd136d6d612c409eaa1e2bec6",
         "required": [
           "control_flow",
           "destination_operand",
@@ -19365,6 +20494,7 @@
       "id": "candidate:v1:a4c152d256d44dcfef8adb0513d2cabbc1be0c207a7f419ec314f6a9d81ea4c7",
       "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
       "invocation_context_id": "invocation:v1:c6da32d1362c9146b005f260445130fd6631e60ef0a438093c5a4c5fc01fd2f0",
+      "function_id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
       "kind": "ssrf_candidate",
       "sink": {
         "kind": "ssrf_candidate",
@@ -19678,75 +20808,75 @@
       ],
       "gaps": [],
       "assessment": {
-        "request_digest": "fc114523ffb88a2b25862760c73b4a89dedb3895305bc5d76191b67f70d7db7b",
+        "request_digest": "ca9fb926704c0ef886eb250abd89d22d8949f132bde4fc7d33466c1fef4586a3",
         "answer_details": {
           "destination_control": {
             "choice": "full_url",
-            "confidence": 0.9013019746862133,
+            "confidence": 0.9230056222115761,
             "probabilities": [
               {
                 "value": "full_url",
-                "probability": 0.9013019746862133
+                "probability": 0.9230056222115761
               },
               {
                 "value": "host",
-                "probability": 0.0393835131923366
+                "probability": 0.041322435024947535
               },
               {
                 "value": "none",
-                "probability": 0.0016211855163817336
+                "probability": 0.0021710313727208307
               },
               {
                 "value": "path_or_query",
-                "probability": 0.006781390932762541
+                "probability": 0.004383605175619085
               },
               {
                 "value": "unknown",
-                "probability": 0.05091193567230569
+                "probability": 0.029117306215136304
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 0.8344756831278477,
+            "confidence": 0.8980874904796965,
             "probabilities": [
               {
                 "value": "host_allowlist",
-                "probability": 0.007836101264208755
+                "probability": 0.0058216873043928545
               },
               {
                 "value": "none",
-                "probability": 0.8344756831278477
+                "probability": 0.8980874904796965
               },
               {
                 "value": "prefix_only",
-                "probability": 0.034456921728771885
+                "probability": 0.011510145366323308
               },
               {
                 "value": "scheme_and_host_check",
-                "probability": 0.08712942720747137
+                "probability": 0.06118152351230591
               },
               {
                 "value": "unknown",
-                "probability": 0.036101866671700324
+                "probability": 0.023399153337281438
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.698899411920397,
+            "confidence": 0.8201736885541153,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.19870251953427806
+                "probability": 0.12585233295056092
               },
               {
                 "value": "incomplete",
-                "probability": 0.698899411920397
+                "probability": 0.8201736885541153
               },
               {
                 "value": "unknown",
-                "probability": 0.10239806854532517
+                "probability": 0.05397397849532386
               }
             ]
           }
@@ -19758,15 +20888,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 4351,
+          "input_tokens": 4402,
           "output_tokens": 0,
-          "total_tokens": 4351
+          "total_tokens": 4402
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "ssrf-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified curl binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
       }
     },
@@ -20901,6 +22032,7 @@
       "id": "candidate:v1:6d7ec65d57169769a8a10e1129d8ef0bfd67fbbe18025e093d4cc4894dad0300",
       "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
       "invocation_context_id": "invocation:v1:c6da32d1362c9146b005f260445130fd6631e60ef0a438093c5a4c5fc01fd2f0",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -21390,6 +22522,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -23260,6 +24393,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -24021,6 +25155,7 @@
       "id": "candidate:v1:0d8ef0d95ef7f617d23f344ad1866825ec2be31951c964d77b6b8253b0b82881",
       "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
       "invocation_context_id": "invocation:v1:5ace9d4cd2a927c971aa3bd4ba00650e216ae1e5279154520a1ffdfd68164f7a",
+      "function_id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -24461,6 +25596,7 @@
         "model": "gemini-decision-1",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified shell_exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
         "resolutions": [
           {
@@ -24917,8 +26053,8 @@
           },
           {
             "id": "language.ssrf.php",
-            "version": "1",
-            "digest": "b4f1f194a055f2a0defe01d3d9d1d56febfaef3e103dc136e971b741d873b417"
+            "version": "2",
+            "digest": "39614bf6c3b34a117415e4ab561c1a53001f53a083e0b22aff5fb355a9d6d9da"
           },
           {
             "id": "pack.ssrf",
@@ -24931,7 +26067,7 @@
             "digest": "accc48ddd01ce10a1a16e873b25fa8765670851cb29bd2396b411adc131465c7"
           }
         ],
-        "digest": "6a8c12e18efa4ed4baa25813aeb2b3a84574a06c2afbd8834c0540d2ecbe27dd",
+        "digest": "ea6236d186d0ee342a8f74fe6f504f3d11935b4dd136d6d612c409eaa1e2bec6",
         "required": [
           "control_flow",
           "destination_operand",
@@ -25447,6 +26583,7 @@
       "id": "candidate:v1:a2a87b8de0c58fb073a2675a81a60ae966001662bd4d855b2bed28f803fa6fdd",
       "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
       "invocation_context_id": "invocation:v1:5ace9d4cd2a927c971aa3bd4ba00650e216ae1e5279154520a1ffdfd68164f7a",
+      "function_id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
       "kind": "ssrf_candidate",
       "sink": {
         "kind": "ssrf_candidate",
@@ -25760,75 +26897,75 @@
       ],
       "gaps": [],
       "assessment": {
-        "request_digest": "f0c181711df6596083e53f11dded1a939e975d6207270e37a5826d7896d5a5eb",
+        "request_digest": "e43d39507755da18b12a37cbcfad5355ae90c46c2d842fb55230af35f9da3a9a",
         "answer_details": {
           "destination_control": {
             "choice": "full_url",
-            "confidence": 0.9567292183586452,
+            "confidence": 0.9384693389380384,
             "probabilities": [
               {
                 "value": "full_url",
-                "probability": 0.9567292183586452
+                "probability": 0.9384693389380384
               },
               {
                 "value": "host",
-                "probability": 0.02379061990431165
+                "probability": 0.031064813569583637
               },
               {
                 "value": "none",
-                "probability": 0.0015987711537811815
+                "probability": 0.0038675949572814033
               },
               {
                 "value": "path_or_query",
-                "probability": 0.004385780883246434
+                "probability": 0.0063462888326585925
               },
               {
                 "value": "unknown",
-                "probability": 0.013495609700015605
+                "probability": 0.020251963702438116
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 0.8712344773299528,
+            "confidence": 0.9355013526099137,
             "probabilities": [
               {
                 "value": "host_allowlist",
-                "probability": 0.005486287172161472
+                "probability": 0.0030283154818823935
               },
               {
                 "value": "none",
-                "probability": 0.8712344773299528
+                "probability": 0.9355013526099137
               },
               {
                 "value": "prefix_only",
-                "probability": 0.006963284285358533
+                "probability": 0.014991427897524872
               },
               {
                 "value": "scheme_and_host_check",
-                "probability": 0.08347836971259633
+                "probability": 0.028125660948438245
               },
               {
                 "value": "unknown",
-                "probability": 0.03283758149993091
+                "probability": 0.018353243062240884
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.5764022497832445,
+            "confidence": 0.694479669756135,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.3258403365462723
+                "probability": 0.2328963506411022
               },
               {
                 "value": "incomplete",
-                "probability": 0.5764022497832445
+                "probability": 0.694479669756135
               },
               {
                 "value": "unknown",
-                "probability": 0.09775741367048327
+                "probability": 0.0726239796027628
               }
             ]
           }
@@ -25840,15 +26977,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 4389,
+          "input_tokens": 4440,
           "output_tokens": 0,
-          "total_tokens": 4389
+          "total_tokens": 4440
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "ssrf-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified curl binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
       }
     },
@@ -26680,6 +27818,7 @@
       "id": "candidate:v1:d7adc5585a850e9aa9b6b9ab3081d982590a14dd056ccb5d7429af52a65115ff",
       "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
       "invocation_context_id": "invocation:v1:5ace9d4cd2a927c971aa3bd4ba00650e216ae1e5279154520a1ffdfd68164f7a",
+      "function_id": "fn:v1:55ac38625d7b38902e711dd2b8eaa93de4448abbbcfe527fc310c59f317fb7c3",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -27139,6 +28278,7 @@
         "model": "gemini-decision-1",
         "question_version": "sql-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     },
@@ -28345,6 +29485,7 @@
       "id": "candidate:v1:c0a9834b94e5ee33598a92165f91992a79f65560bd0c41e0ecdbe617d8926f3a",
       "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
       "invocation_context_id": "invocation:v1:5ace9d4cd2a927c971aa3bd4ba00650e216ae1e5279154520a1ffdfd68164f7a",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -28858,6 +29999,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -30776,6 +31918,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -32575,6 +33718,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -34613,6 +35757,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -36081,6 +37226,7 @@
       "id": "candidate:v1:9c1365bab881eab614dc664ea0d4664caa55c1528e6efeb00282a5a399052658",
       "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
       "invocation_context_id": "invocation:v1:5ace9d4cd2a927c971aa3bd4ba00650e216ae1e5279154520a1ffdfd68164f7a",
+      "function_id": "fn:v1:6392054a1aa37b7c2bab8afd4f2890754a3bf50052f01654c19e7c47cbf5f53c",
       "kind": "template_injection_candidate",
       "sink": {
         "kind": "template_injection_candidate",
@@ -36962,6 +38108,7 @@
         "model": "gemini-decision-1",
         "question_version": "code-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction."
       }
     },
@@ -39132,6 +40279,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -40633,6 +41781,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -41265,6 +42414,7 @@
       "id": "candidate:v1:23c466ad7d68e85c8ff96cac3c107dd88c6f1451635205515b27d737aec3d877",
       "entry_id": "entry:v1:6f19b4eb02fd78f49136f9f9f6e8684401494c500de642417ed2db44802afc2e",
       "invocation_context_id": "invocation:v1:1e608a553d28e1447cc270016d2373e788ca9dc892807078181c6e7d8782534e",
+      "function_id": "fn:v1:f1c6946c24b2ab6e215c935b3487980ee81a5e5e96ffc86bae37cf25557c0ded",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -41625,6 +42775,7 @@
         "model": "gemini-decision-1",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     },
@@ -42430,6 +43581,7 @@
       "id": "candidate:v1:c165854281e8da89cb69e5d0c715ee9eb385907ab5c79218ca3dd43161b5f198",
       "entry_id": "entry:v1:6f19b4eb02fd78f49136f9f9f6e8684401494c500de642417ed2db44802afc2e",
       "invocation_context_id": "invocation:v1:1e608a553d28e1447cc270016d2373e788ca9dc892807078181c6e7d8782534e",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -42810,6 +43962,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -43650,6 +44803,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -44311,6 +45465,7 @@
       "id": "candidate:v1:43aee67b87faab654e28d16ae6dcabba73d72253771622840a7f8cf9faca5aba",
       "entry_id": "entry:v1:20bf91b2cf35cf741303a74623d9a9e726fb1ab8d182e6711fb9666e95bee074",
       "invocation_context_id": "invocation:v1:20e894dfa1cac852d3ce3010052a14879249c0d4c89775ca400908f645871be4",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -44643,6 +45798,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -45037,6 +46193,7 @@
       "id": "candidate:v1:9397ecdf52b0e9a71ac4fb1aa3e618c08463956b21f14300fa67203937db3e3e",
       "entry_id": "entry:v1:9d28e73f59340a811592eb127ea584fa20566515c9efc1149a4215505c4348ba",
       "invocation_context_id": "invocation:v1:33d138f6519dadd70b8bd2f0f9275a92bbdab18735ffad3ddf78e0d7eee5e6e6",
+      "function_id": "fn:v1:63cb80da91e026b0dd8aa513121b7c9eccb35553ec0000901eb90cb3a56abb5b",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -45242,6 +46399,7 @@
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified file_get_contents binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
       }
     },
@@ -45572,6 +46730,7 @@
       "id": "candidate:v1:fe91f8efb0ebadc2c8d371c97e981c36b9c7814ff2f6a8005157becb9da6ee1d",
       "entry_id": "entry:v1:9d28e73f59340a811592eb127ea584fa20566515c9efc1149a4215505c4348ba",
       "invocation_context_id": "invocation:v1:33d138f6519dadd70b8bd2f0f9275a92bbdab18735ffad3ddf78e0d7eee5e6e6",
+      "function_id": "fn:v1:63cb80da91e026b0dd8aa513121b7c9eccb35553ec0000901eb90cb3a56abb5b",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_output",
@@ -45842,6 +47001,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -47478,6 +48638,7 @@
       "id": "candidate:v1:524bc265b7cb30de2de4f7321d53ad225af1627109fc275f59caf52bc896cb53",
       "entry_id": "entry:v1:e4a9e56b6f1e961e907fddf7203e456d0b0e8dae48e99b05d0ae24e93004404f",
       "invocation_context_id": "invocation:v1:019366a71e2bd336acd43a9ae236b3c6cc4d915f06a893a8af27e2b02ac0bfbe",
+      "function_id": "fn:v1:7dc8cf661a445fa173003656dfe3b702bb6ad2c5d3335211eb4dfee8195ff4fd",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_output",
@@ -48835,6 +49996,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -49327,6 +50489,7 @@
       "id": "candidate:v1:686ea692ae96e825b6efd993991525cfec9c9d72e9b361b92b07006f7b27b0bc",
       "entry_id": "entry:v1:e4a9e56b6f1e961e907fddf7203e456d0b0e8dae48e99b05d0ae24e93004404f",
       "invocation_context_id": "invocation:v1:019366a71e2bd336acd43a9ae236b3c6cc4d915f06a893a8af27e2b02ac0bfbe",
+      "function_id": "fn:v1:7dc8cf661a445fa173003656dfe3b702bb6ad2c5d3335211eb4dfee8195ff4fd",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "html_output",
@@ -49518,6 +50681,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Enumerated census fields are returned without an adequate guard, and the entry's access is not enough."
       }
     },
@@ -50010,6 +51174,7 @@
       "id": "candidate:v1:686ea692ae96e825b6efd993991525cfec9c9d72e9b361b92b07006f7b27b0bc:1",
       "entry_id": "entry:v1:e4a9e56b6f1e961e907fddf7203e456d0b0e8dae48e99b05d0ae24e93004404f",
       "invocation_context_id": "invocation:v1:019366a71e2bd336acd43a9ae236b3c6cc4d915f06a893a8af27e2b02ac0bfbe",
+      "function_id": "fn:v1:7dc8cf661a445fa173003656dfe3b702bb6ad2c5d3335211eb4dfee8195ff4fd",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "html_output",
@@ -50201,6 +51366,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Enumerated census fields are returned without an adequate guard, and the entry's access is not enough."
       }
     },
@@ -50786,6 +51952,7 @@
       "id": "candidate:v1:eac529539a5df7fb9e59ca361404be5e7f76678306cb8075ffa3c5c5d60721be",
       "entry_id": "entry:v1:1c32faf9315a2e2a1e5d58ed3c8ccd4e42532246a103fa46f258428a57073cc9",
       "invocation_context_id": "invocation:v1:d449ff6548d2e7da5e5439329cb5912e65cfd2aa6f096085f58cfbdaae5ac180",
+      "function_id": "fn:v1:3140dc7b95d5f96e0034cc0a212309086080326f34fed1d6f611df3a5cf49ff4",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -50982,6 +52149,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -51851,6 +53019,7 @@
       "id": "candidate:v1:537dd5b8e587710e5effc63f1f3233862147ad4a681ab16e2f45e67f748e1c65",
       "entry_id": "entry:v1:ab56d9e2287b3916becdf0cf4159cd6c95f8538770e66876db04341e34d1718d",
       "invocation_context_id": "invocation:v1:397ac424de14d3def6b3e62b6a1a44ccf8c6c7c2f3e4c3b9e8c58ef715ff2572",
+      "function_id": "fn:v1:fa787febc95a4c99ddaa3443fb25fac5f0ccb55d73544bc4155f98e009e023e8",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_output",
@@ -52576,6 +53745,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -53349,6 +54519,7 @@
       "id": "candidate:v1:d16036375ae4c13274546145ed23c18f3c79d6ecdc0d87682bbdd600537e24dd",
       "entry_id": "entry:v1:69d9a18e30f91b5f2e5d58544f5feb93147cadba891e0168559d3ef35e6c4450",
       "invocation_context_id": "invocation:v1:bd3cb8f48a94218cffc986d476d312ca08867007a802bea8fbf7db235b513ce6",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -53718,6 +54889,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -54595,6 +55767,7 @@
       "id": "candidate:v1:bcc80d32d137f041b65843a018fc673330435b4ebb6b18fe8662f0e8556398f2",
       "entry_id": "entry:v1:f65e674bbdddfb1eee1955ef295ded9eee219a85fd875527d16ecba0de7a971b",
       "invocation_context_id": "invocation:v1:23ce20501e89f6edb4f64ec7c91b23aa65e84a730191b41477551a3c969df904",
+      "function_id": "fn:v1:7dfc53f5b86e6bc83835b04bce7f385c3ff1cfe9bd2623dd33b4c986749cf2ab",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -55129,6 +56302,7 @@
         "model": "gemini-decision-1",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     },
@@ -56089,6 +57263,7 @@
       "id": "candidate:v1:9ff324ca9eeaed2ea234a1d5725fefcbe9757c103108cd5d3d5c9a6e4eafe445",
       "entry_id": "entry:v1:f65e674bbdddfb1eee1955ef295ded9eee219a85fd875527d16ecba0de7a971b",
       "invocation_context_id": "invocation:v1:23ce20501e89f6edb4f64ec7c91b23aa65e84a730191b41477551a3c969df904",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -56519,6 +57694,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -57292,6 +58468,7 @@
       "id": "candidate:v1:f30451bd681954fb2f1b204862e7de8b5c566689aa5ef7773d276bc87672c7ea",
       "entry_id": "entry:v1:41739ae4933c22dd538bac569b341de14bae969a375b08eb8efd77869759f88e",
       "invocation_context_id": "invocation:v1:06a11c2fc1a412bb4cb758b765e259f021a409496c4edc21b8c7579051fc83f5",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -57661,6 +58838,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -58093,6 +59271,7 @@
       "id": "candidate:v1:a42afd529064aac1c1979157a9c63d655b6c1c559b869593f704e847f638c620",
       "entry_id": "entry:v1:1e7f47cda71d8a7a620bf8d1ced5fb332441b6746cec1b09f9322a23f3758966",
       "invocation_context_id": "invocation:v1:108baa689599461d9337ac1966e12a40f965502c856584f0097343d4abf93ed8",
+      "function_id": "fn:v1:2e4a49971fe00b1b2ec4831fa41569434b0cd0833bef3b36312f3bebc743e99b",
       "kind": "account_enumeration_candidate",
       "sink": {
         "kind": "account_enumeration_candidate",
@@ -58291,6 +59470,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "An entry with no login answers differently when an account exists for the request value."
       }
     },
@@ -58723,6 +59903,7 @@
       "id": "candidate:v1:754f8d361a442e01216cd8763de5fbebeec7882f3fa570dd86564341e27d60d4",
       "entry_id": "entry:v1:1e7f47cda71d8a7a620bf8d1ced5fb332441b6746cec1b09f9322a23f3758966",
       "invocation_context_id": "invocation:v1:108baa689599461d9337ac1966e12a40f965502c856584f0097343d4abf93ed8",
+      "function_id": "fn:v1:2e4a49971fe00b1b2ec4831fa41569434b0cd0833bef3b36312f3bebc743e99b",
       "kind": "account_enumeration_candidate",
       "sink": {
         "kind": "account_enumeration_candidate",
@@ -58921,6 +60102,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "An entry with no login answers differently when an account exists for the request value."
       }
     },
@@ -59389,6 +60571,7 @@
       "id": "candidate:v1:15cba96d216f351e5e7489f3506bf3fee24ec9c5feadbd2e509a744ff736dcab",
       "entry_id": "entry:v1:1e7f47cda71d8a7a620bf8d1ced5fb332441b6746cec1b09f9322a23f3758966",
       "invocation_context_id": "invocation:v1:108baa689599461d9337ac1966e12a40f965502c856584f0097343d4abf93ed8",
+      "function_id": "fn:v1:2e4a49971fe00b1b2ec4831fa41569434b0cd0833bef3b36312f3bebc743e99b",
       "kind": "password_hash_candidate",
       "sink": {
         "kind": "password_hash_candidate",
@@ -59678,6 +60861,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -60145,6 +61329,7 @@
       "id": "candidate:v1:550b36db051115b922abf2943bd5a89d9856078ea421f5177720f72067eaff9c",
       "entry_id": "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
       "invocation_context_id": "invocation:v1:a82e3292e2e9e5d311315857e2c08f2bb15eb08b3480c5dacbc5d9fbfeea29fd",
+      "function_id": "fn:v1:a4e2b53f58103bd91daa487166de7d59f6d5798ad9fed804cd0c9b401cf236a7",
       "kind": "account_enumeration_candidate",
       "sink": {
         "kind": "account_enumeration_candidate",
@@ -60354,6 +61539,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "An entry with no login answers differently when an account exists for the request value."
       }
     },
@@ -61052,6 +62238,7 @@
       "id": "candidate:v1:523294e579605672d12031ae4066a6201eddc3a18fe214d256b2d101e8771230",
       "entry_id": "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
       "invocation_context_id": "invocation:v1:a82e3292e2e9e5d311315857e2c08f2bb15eb08b3480c5dacbc5d9fbfeea29fd",
+      "function_id": "fn:v1:9eab69f02ec18194973fda0a264b259e51a5f1a4a61ba9a78c5d2a357c6bb212",
       "kind": "recovery_delivery_candidate",
       "sink": {
         "kind": "recovery_delivery_candidate",
@@ -61380,6 +62567,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A recovery secret reaches recipients the request chooses beyond what a check covered, or the secret is guessable."
       }
     },
@@ -62110,6 +63298,7 @@
       "id": "candidate:v1:d6424a83a19f50a3d216370ecc84e623202a916b65496333416dbd3e82d46ba3",
       "entry_id": "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
       "invocation_context_id": "invocation:v1:a82e3292e2e9e5d311315857e2c08f2bb15eb08b3480c5dacbc5d9fbfeea29fd",
+      "function_id": "fn:v1:9eab69f02ec18194973fda0a264b259e51a5f1a4a61ba9a78c5d2a357c6bb212",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -62462,6 +63651,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -63290,6 +64480,7 @@
       "id": "candidate:v1:49a092ebd9d3f6e75654d2228974ca9ab105da37811e11e10dc83d1870bef131",
       "entry_id": "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
       "invocation_context_id": "invocation:v1:a82e3292e2e9e5d311315857e2c08f2bb15eb08b3480c5dacbc5d9fbfeea29fd",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -63694,6 +64885,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Claim-relevant deserialization evidence is incomplete."
       }
     },
@@ -64541,6 +65733,7 @@
       "id": "candidate:v1:9bab8d2ef28915e4ce4181f833d65cea67c517741ee7bd0392763d2178ffe1fd",
       "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
       "invocation_context_id": "invocation:v1:6f42a31e1598d096b4840a53325b7c5c4358f6bb309eb22102828736470ab63d",
+      "function_id": "fn:v1:abd226bef2ecccd3f508dbb7355253f67d7a974c7895eb8e13abf6ebf908e939",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -64886,6 +66079,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -65297,6 +66491,7 @@
       "id": "candidate:v1:d83e802174fc6d7f9c19ed675de4fcaf6a164cf4f957164d92844033779314ba",
       "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
       "invocation_context_id": "invocation:v1:6f42a31e1598d096b4840a53325b7c5c4358f6bb309eb22102828736470ab63d",
+      "function_id": "fn:v1:abd226bef2ecccd3f508dbb7355253f67d7a974c7895eb8e13abf6ebf908e939",
       "kind": "password_hash_candidate",
       "sink": {
         "kind": "password_hash_candidate",
@@ -65501,6 +66696,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -66181,6 +67377,7 @@
       "id": "candidate:v1:2d1b95dde0ee7e2844a56d4cfcc89e4bf7fb0d1d4fd08b7bb7b93095921de02b",
       "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
       "invocation_context_id": "invocation:v1:6f42a31e1598d096b4840a53325b7c5c4358f6bb309eb22102828736470ab63d",
+      "function_id": "fn:v1:abd226bef2ecccd3f508dbb7355253f67d7a974c7895eb8e13abf6ebf908e939",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -66462,6 +67659,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -67259,6 +68457,7 @@
       "id": "candidate:v1:9693ffcb37e66c80d5eea1e358c96b85deb3dee1512e6b742cb6d2d1fc543866",
       "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
       "invocation_context_id": "invocation:v1:6f42a31e1598d096b4840a53325b7c5c4358f6bb309eb22102828736470ab63d",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -67627,6 +68826,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -68288,6 +69488,7 @@
       "id": "candidate:v1:d71ea068825b737d879bef44e4b2008e129656fca6e4a7c136765df3d901b62e",
       "entry_id": "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
       "invocation_context_id": "invocation:v1:efc55169fe6aacde24d270ae84c7bc7f42a22bbb668c43b22d759eaa1f5e1801",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -68620,6 +69821,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -70128,6 +71330,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Protection is not established on every relevant path in the stated output context."
       }
     },
@@ -71636,6 +72839,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -72879,6 +74083,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -74146,6 +75351,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -76087,6 +77293,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -77402,6 +78609,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -78815,6 +80023,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -79496,6 +80705,7 @@
       "id": "candidate:v1:d179c91d9ef1f89f4d93efb9b75ab86c8934f08ef8e8b65890ed3ca9bc1df0fd",
       "entry_id": "entry:v1:b4948320662b137cb6050b726577a3b9b429cd13d6943b23cb20c35fad19c359",
       "invocation_context_id": "invocation:v1:c45fe8aa0dafa14730baeb4ef8b90365eee197441dfd79e2111ceee2e479ec96",
+      "function_id": "fn:v1:2329f237f7d5aee87f50defa49f061df328e2a026f16f570de2389cae387950b",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -79780,6 +80990,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -80115,6 +81326,7 @@
       "id": "candidate:v1:ec7dec94d0784a80bb4135a5df042b6c06d002aefc53040c0bcf1a3823cf567d",
       "entry_id": "entry:v1:b4948320662b137cb6050b726577a3b9b429cd13d6943b23cb20c35fad19c359",
       "invocation_context_id": "invocation:v1:c45fe8aa0dafa14730baeb4ef8b90365eee197441dfd79e2111ceee2e479ec96",
+      "function_id": "fn:v1:2329f237f7d5aee87f50defa49f061df328e2a026f16f570de2389cae387950b",
       "kind": "password_hash_candidate",
       "sink": {
         "kind": "password_hash_candidate",
@@ -80271,6 +81483,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -80904,6 +82117,7 @@
       "id": "candidate:v1:4bf2659201773565461e177e127bbeaa392f016c7450238d713a4c220d1a39cf",
       "entry_id": "entry:v1:7d416ff2fc2ad887a51b9357cd9dfb153a5fcb20898feb084336bbaf6aeda05e",
       "invocation_context_id": "invocation:v1:005d10d4057e51198acc6f028525668532c57868e98e660e658204db27cdb709",
+      "function_id": "fn:v1:6dbf0181aee788b7263fab0ebb192e3ba1299568c9e1a5039c9c04e291eb48ac",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -81188,6 +82402,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -82047,6 +83262,7 @@
       "id": "candidate:v1:3c7ebfeb714c505265d3a772a4edf29dce8597116266acf5a60f70859ca5b4dc",
       "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
       "invocation_context_id": "invocation:v1:2d19a693375d41d8261ef89dc00f07e7e97e989c6837d456e345329276ff9242",
+      "function_id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -82584,6 +83800,7 @@
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified unlink binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
       }
     },
@@ -83181,6 +84398,7 @@
       "id": "candidate:v1:1081fc15a516306bb5e204e8ee295449896d05d50eda4c98231140443062f557",
       "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
       "invocation_context_id": "invocation:v1:2d19a693375d41d8261ef89dc00f07e7e97e989c6837d456e345329276ff9242",
+      "function_id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -83414,6 +84632,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -84016,6 +85235,7 @@
       "id": "candidate:v1:0a8437f470666e5c9a7f9dae1ba36b207d5fd8a59d202cb6cc3e90d63b3fc5db",
       "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
       "invocation_context_id": "invocation:v1:2d19a693375d41d8261ef89dc00f07e7e97e989c6837d456e345329276ff9242",
+      "function_id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -84331,6 +85551,7 @@
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Path answers contradict the source-backed facts; raw answers are retained and no status is claimed from them.",
         "resolutions": [
           {
@@ -85014,6 +86235,7 @@
       "id": "candidate:v1:be7d4a061ff14cb4f64d85a6b35bbadb0fb373c837ea9807bb500b362a903208",
       "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
       "invocation_context_id": "invocation:v1:2d19a693375d41d8261ef89dc00f07e7e97e989c6837d456e345329276ff9242",
+      "function_id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
       "kind": "file_upload_candidate",
       "sink": {
         "kind": "file_upload_candidate",
@@ -85373,6 +86595,7 @@
         "model": "gemini-decision-1",
         "question_version": "upload-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The stored file keeps a client-chosen extension, no server-side type control precedes the UploadedFile::move write, and the destination is under the document root, so an uploaded executable file can be requested (CWE-434). This is a static judgment, not runtime exploitation."
       }
     },
@@ -86105,6 +87328,7 @@
       "id": "candidate:v1:fe0214c789154c52faa54fe1634303372e1cd3bebea1447e11b4eb8175217b52",
       "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
       "invocation_context_id": "invocation:v1:2d19a693375d41d8261ef89dc00f07e7e97e989c6837d456e345329276ff9242",
+      "function_id": "fn:v1:0c9d22655ef42285ba988def2823be8fe6203e3b14be6db5f48ea3fd71a31ef9",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -86438,6 +87662,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -86741,8 +87966,8 @@
           },
           {
             "id": "language.ssrf.php",
-            "version": "1",
-            "digest": "b4f1f194a055f2a0defe01d3d9d1d56febfaef3e103dc136e971b741d873b417"
+            "version": "2",
+            "digest": "39614bf6c3b34a117415e4ab561c1a53001f53a083e0b22aff5fb355a9d6d9da"
           },
           {
             "id": "pack.ssrf",
@@ -86755,7 +87980,7 @@
             "digest": "accc48ddd01ce10a1a16e873b25fa8765670851cb29bd2396b411adc131465c7"
           }
         ],
-        "digest": "2bebc4b5d41a981217f16ff15b3065a0b2744086ed9172b80f93071503925c86",
+        "digest": "8a20e60288c02fffe60d95e628ca966ac32d09fa02870079ffea1d4758554d2f",
         "required": [
           "control_flow",
           "destination_operand",
@@ -87209,6 +88434,7 @@
       "id": "candidate:v1:efce70af27e837be446c84f2e532153350e7d0d3769030126f25e4d241e169f2",
       "entry_id": "entry:v1:845e6e54356158c51dd26a6fd01aafb0507fb1b2f0a50a73a49c5b62290f89fd",
       "invocation_context_id": "invocation:v1:b261bc2706e05056cdd56a0c6c991e217030800bcdb734c5e65d594cc911c669",
+      "function_id": "fn:v1:563a1b51eca05722f2e4f99ed9e778df4949998c6816915320e16b781d8cc5c7",
       "kind": "ssrf_candidate",
       "sink": {
         "kind": "ssrf_candidate",
@@ -87450,75 +88676,75 @@
       ],
       "gaps": [],
       "assessment": {
-        "request_digest": "832d1131dac0a6889360255735a0eb0e25405d37694c122d880a3bd7a1324130",
+        "request_digest": "d131feb46f6f7308f01f8c6fe9b99d22283836cf1ada9e2b605835deaf3bc2c5",
         "answer_details": {
           "destination_control": {
             "choice": "full_url",
-            "confidence": 0.9563168803092046,
+            "confidence": 0.9363374788739082,
             "probabilities": [
               {
                 "value": "full_url",
-                "probability": 0.9563168803092046
+                "probability": 0.9363374788739082
               },
               {
                 "value": "host",
-                "probability": 0.012787626240835983
+                "probability": 0.025819865774663758
               },
               {
                 "value": "none",
-                "probability": 0.001359953042262772
+                "probability": 0.0021062544123254686
               },
               {
                 "value": "path_or_query",
-                "probability": 0.002589933958153975
+                "probability": 0.002492043657366079
               },
               {
                 "value": "unknown",
-                "probability": 0.026945606449542536
+                "probability": 0.03324435728173663
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 0.9902926116103269,
+            "confidence": 0.9802885846665378,
             "probabilities": [
               {
                 "value": "host_allowlist",
-                "probability": 0.0017401414841808629
+                "probability": 0.002887176330424791
               },
               {
                 "value": "none",
-                "probability": 0.9902926116103269
+                "probability": 0.9802885846665378
               },
               {
                 "value": "prefix_only",
-                "probability": 0.001071967832537084
+                "probability": 0.0038171473321516225
               },
               {
                 "value": "scheme_and_host_check",
-                "probability": 0.0019459093951677629
+                "probability": 0.0072774212865350475
               },
               {
                 "value": "unknown",
-                "probability": 0.004949369677787563
+                "probability": 0.005729670384350655
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.9527409479777569,
+            "confidence": 0.9401922557820263,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.014748025263526567
+                "probability": 0.03827365726845118
               },
               {
                 "value": "incomplete",
-                "probability": 0.9527409479777569
+                "probability": 0.9401922557820263
               },
               {
                 "value": "unknown",
-                "probability": 0.03251102675871669
+                "probability": 0.02153408694952255
               }
             ]
           }
@@ -87530,15 +88756,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 4394,
+          "input_tokens": 4445,
           "output_tokens": 0,
-          "total_tokens": 4394
+          "total_tokens": 4445
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "ssrf-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified file_get_contents binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
       }
     },
@@ -88160,6 +89387,7 @@
       "id": "candidate:v1:8d4bcc7b2b2ed24836be7ea75a6c1a63356b5f015a4352497ac9fc515b47c00e",
       "entry_id": "entry:v1:845e6e54356158c51dd26a6fd01aafb0507fb1b2f0a50a73a49c5b62290f89fd",
       "invocation_context_id": "invocation:v1:b261bc2706e05056cdd56a0c6c991e217030800bcdb734c5e65d594cc911c669",
+      "function_id": "fn:v1:563a1b51eca05722f2e4f99ed9e778df4949998c6816915320e16b781d8cc5c7",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -88486,6 +89714,7 @@
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified file_get_contents binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
       }
     },
@@ -89155,6 +90384,7 @@
       "id": "candidate:v1:fa15a582c825117192958675621e362e1e9348a55ce02ee1bf115744a7a13870",
       "entry_id": "entry:v1:845e6e54356158c51dd26a6fd01aafb0507fb1b2f0a50a73a49c5b62290f89fd",
       "invocation_context_id": "invocation:v1:b261bc2706e05056cdd56a0c6c991e217030800bcdb734c5e65d594cc911c669",
+      "function_id": "fn:v1:57ce1c23463a1bc7d1bd459a2a3f811d8b2cf360b2a89c658ff49cc7d55a7943",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -89424,6 +90654,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The assessment supports that a recorded guard or the entry's access covers the operation."
       }
     },
@@ -90232,6 +91463,7 @@
       "id": "candidate:v1:ab8a1422ebe41d81d23791cb03ec899d34d2cba05446d673b4543e285b7fe820",
       "entry_id": "entry:v1:f8fe7eba6d99be04e8b8eddaf35f3e62bce27d7daf44cf9ad3c7dcf5f669608b",
       "invocation_context_id": "invocation:v1:7ec22ce2c93a9f61274987e9d11ad1da350e96029778025dd34c95078fef05b0",
+      "function_id": "fn:v1:1ffeab668f245051c3521a5722ae077e37bdc718b1a8aa67437747166befbc21",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -90744,6 +91976,7 @@
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified unlink binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
       }
     },
@@ -91278,6 +92511,7 @@
       "id": "candidate:v1:c3146ad7a0d8ff1150a479151a421baf33e019efb6c28fd359edca64c0007347",
       "entry_id": "entry:v1:f8fe7eba6d99be04e8b8eddaf35f3e62bce27d7daf44cf9ad3c7dcf5f669608b",
       "invocation_context_id": "invocation:v1:7ec22ce2c93a9f61274987e9d11ad1da350e96029778025dd34c95078fef05b0",
+      "function_id": "fn:v1:1ffeab668f245051c3521a5722ae077e37bdc718b1a8aa67437747166befbc21",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -91486,6 +92720,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -92068,6 +93303,7 @@
       "id": "candidate:v1:bc64b2e258d2dcb40c4b93fe42ec3cdb0135bde2fc92cae37a15b8b83b62ca7f",
       "entry_id": "entry:v1:f8fe7eba6d99be04e8b8eddaf35f3e62bce27d7daf44cf9ad3c7dcf5f669608b",
       "invocation_context_id": "invocation:v1:7ec22ce2c93a9f61274987e9d11ad1da350e96029778025dd34c95078fef05b0",
+      "function_id": "fn:v1:1ffeab668f245051c3521a5722ae077e37bdc718b1a8aa67437747166befbc21",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -92300,6 +93536,7 @@
         "model": "gemini-decision-1",
         "question_version": "authorization-components-v9",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request selects the record, no adequate guard is recorded, and the entry's access is not enough."
       }
     },
@@ -93237,6 +94474,7 @@
       "id": "candidate:v1:4839a5c5cda40194e203825e47def4edae9f99d0a8d8f2bc12cf0f97c97fa868",
       "entry_id": "entry:v1:249e420f4ca80c03061366f4b8dc623cbe7cebc1252b979a6177fc7c3def1a69",
       "invocation_context_id": "invocation:v1:fbe333ed48758a95360b0c7316adbd83e7f3a7c1eb8d9e24fbc950f0ee971360",
+      "function_id": "fn:v1:6919eb85ff98953cd6273e05219a52eaa16cf1240f6db8730f2c2e57f1bbc03e",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -93935,6 +95173,7 @@
         "model": "gemini-decision-1",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified shell_exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
       }
     },
@@ -94596,6 +95835,7 @@
       "id": "candidate:v1:2ef3a2ec017081ebaebc26886b9ba39d5394a56927bac6e86551340f0b4b98ab",
       "entry_id": "entry:v1:1b1e8f691ef32dd907510ade340cc06d1a1758d612d39db76daccb76b4796705",
       "invocation_context_id": "invocation:v1:a2a50293db7e3a693994f6dfdef346903fb69e47bf2e591259512d6daee7ffc7",
+      "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
       "kind": "deserialization_candidate",
       "sink": {
         "kind": "deserialization_candidate",
@@ -94928,6 +96168,7 @@
         "model": "gemini-decision-1",
         "question_version": "deserialization-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-controlled bytes reach the verified deserializer on a raw path."
       }
     },
@@ -96147,6 +97388,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -97390,6 +98632,7 @@
         "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
       }
     },
@@ -97943,6 +99186,7 @@
       "id": "candidate:v1:3e061c9fdf2497eaf2d336c80aed37ac99811db30f452792e4b18c4ae1684f2d",
       "entry_id": "entry:v1:316a4eceb1faad54d4d32b4d8574d8be9935197471e79fbb1570415cba756c8e",
       "invocation_context_id": "invocation:v1:f37367d172d896fd911344724b650a6516fd50384ee91b786e5f91b250750973",
+      "function_id": "fn:v1:e6b48b85feb42c76240ffe898583978b455314969bc19a9c4ab70ec921f4b4d1",
       "kind": "mass_assignment_candidate",
       "sink": {
         "kind": "mass_assignment_candidate",
@@ -98151,6 +99395,7 @@
         "model": "gemini-decision-1",
         "question_version": "mass-assignment-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "The request chooses property names on an object with a field it should not choose, and no adequate key restriction applies."
       }
     },
@@ -98507,6 +99752,7 @@
         "model": "gemini-decision-1",
         "question_version": "exposure-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A diagnostic operation that discloses internal state is reachable from the recorded entry."
       }
     },
@@ -98675,6 +99921,7 @@
       "id": "candidate:v1:4cc7b4ab5375bc70218bb56f02188a83456056ecf37010514633cdf531f1e335",
       "entry_id": "entry:v1:f65e674bbdddfb1eee1955ef295ded9eee219a85fd875527d16ecba0de7a971b",
       "invocation_context_id": "invocation:v1:23ce20501e89f6edb4f64ec7c91b23aa65e84a730191b41477551a3c969df904",
+      "function_id": "fn:v1:55343408b213926e53159f3a38174a96e8f0c995a7b9ca95e160899b5a5aac3e",
       "kind": "password_hash_candidate",
       "sink": {
         "kind": "password_hash_candidate",
@@ -98746,6 +99993,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -98985,6 +100233,7 @@
         "model": "gemini-decision-1",
         "question_version": "account-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A password is stored as one fast digest."
       }
     },
@@ -99183,6 +100432,10 @@
           }
         ]
       },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
       "completeness": {
         "claim_kind": "configuration",
         "required": [
@@ -99352,7 +100605,8 @@
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "configuration-components-v7",
-        "protection": "vulnerable"
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
       }
     },
     {
@@ -99458,6 +100712,10 @@
             "sha256": "0cfe5e3b17cacc1fd83eaf3d42514022e27b55bb7a5caf1a6db6fab82f8235f0"
           }
         ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
       },
       "completeness": {
         "claim_kind": "configuration",
@@ -99628,7 +100886,8 @@
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "configuration-components-v7",
-        "protection": "vulnerable"
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
       }
     },
     {
@@ -99747,6 +101006,9 @@
             "sha256": "7635f8cd1d6cc60bec527366b6d7e700bfda0f09ce34ded085cd7754d0f426b1"
           }
         ]
+      },
+      "setting_scope": {
+        "kind": "group"
       },
       "completeness": {
         "claim_kind": "configuration",
@@ -99917,7 +101179,8 @@
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "configuration-components-v7",
-        "protection": "vulnerable"
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
       }
     },
     {
@@ -100036,6 +101299,10 @@
             "sha256": "0cfe5e3b17cacc1fd83eaf3d42514022e27b55bb7a5caf1a6db6fab82f8235f0"
           }
         ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
       },
       "completeness": {
         "claim_kind": "configuration",
@@ -100206,7 +101473,8 @@
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "configuration-components-v7",
-        "protection": "vulnerable"
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
       }
     }
   ],
@@ -100707,7 +101975,7 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
@@ -100732,5 +102000,834 @@
         "php"
       ]
     }
-  ]
+  ],
+  "shared_code": {
+    "version": 5,
+    "places": [
+      {
+        "id": "place:v1:f96cd7717aa01d52f4aa11186fc1758e43d2b2483a971626147bc021b926d45b",
+        "role": "operation",
+        "evidence_kind": "deserialization_candidate",
+        "location": {
+          "file": "src/Services/UserPref.php",
+          "start_line": 36,
+          "end_line": 36,
+          "start_byte": 795,
+          "end_byte": 813
+        },
+        "sha256": "961f064da7018c71021397e813f43cc338055302299a3fff5b2e339283c84dae",
+        "title": "static public function getFromCookie(): ?UserPref {",
+        "counts": {
+          "entries": 12,
+          "entries_to_repair": 11,
+          "vulnerable": 11,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 1,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
+            "use_ids": [
+              "candidate:v1:d71ea068825b737d879bef44e4b2008e129656fca6e4a7c136765df3d901b62e"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:1b1e8f691ef32dd907510ade340cc06d1a1758d612d39db76daccb76b4796705",
+            "use_ids": [
+              "candidate:v1:2ef3a2ec017081ebaebc26886b9ba39d5394a56927bac6e86551340f0b4b98ab"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:20bf91b2cf35cf741303a74623d9a9e726fb1ab8d182e6711fb9666e95bee074",
+            "use_ids": [
+              "candidate:v1:43aee67b87faab654e28d16ae6dcabba73d72253771622840a7f8cf9faca5aba"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
+            "use_ids": [
+              "candidate:v1:9693ffcb37e66c80d5eea1e358c96b85deb3dee1512e6b742cb6d2d1fc543866"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:331068dace33f95e8e85f3231da760cee4b49948a1b9e8d21dd2fa7329c64b07",
+            "use_ids": [
+              "candidate:v1:13ca69f60b069476de6896440d218832151b4931518cb629f8062a875ecc0f2e"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:41739ae4933c22dd538bac569b341de14bae969a375b08eb8efd77869759f88e",
+            "use_ids": [
+              "candidate:v1:f30451bd681954fb2f1b204862e7de8b5c566689aa5ef7773d276bc87672c7ea"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
+            "use_ids": [
+              "candidate:v1:6d7ec65d57169769a8a10e1129d8ef0bfd67fbbe18025e093d4cc4894dad0300"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:c0a9834b94e5ee33598a92165f91992a79f65560bd0c41e0ecdbe617d8926f3a"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:69d9a18e30f91b5f2e5d58544f5feb93147cadba891e0168559d3ef35e6c4450",
+            "use_ids": [
+              "candidate:v1:d16036375ae4c13274546145ed23c18f3c79d6ecdc0d87682bbdd600537e24dd"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:6f19b4eb02fd78f49136f9f9f6e8684401494c500de642417ed2db44802afc2e",
+            "use_ids": [
+              "candidate:v1:c165854281e8da89cb69e5d0c715ee9eb385907ab5c79218ca3dd43161b5f198"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
+            "use_ids": [
+              "candidate:v1:49a092ebd9d3f6e75654d2228974ca9ab105da37811e11e10dc83d1870bef131"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:f65e674bbdddfb1eee1955ef295ded9eee219a85fd875527d16ecba0de7a971b",
+            "use_ids": [
+              "candidate:v1:9ff324ca9eeaed2ea234a1d5725fefcbe9757c103108cd5d3d5c9a6e4eafe445"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:2a7d2bb89de6b2eb574eccd847aef0eaf1e625b1d0dc93dc384622cf7594dda1",
+        "role": "operation",
+        "evidence_kind": "command_execution_candidate",
+        "location": {
+          "file": "src/Services/Analytics.php",
+          "start_line": 32,
+          "end_line": 32,
+          "start_byte": 775,
+          "end_byte": 795
+        },
+        "sha256": "8176a96e38bc2d948b6abca9bfee3238fa7185a94db1078a32bd4f64b666bd5c",
+        "title": "public function track(): void {",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 4,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 0,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
+            "use_ids": [
+              "candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c",
+              "candidate:v1:a4c152d256d44dcfef8adb0513d2cabbc1be0c207a7f419ec314f6a9d81ea4c7"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:0d8ef0d95ef7f617d23f344ad1866825ec2be31951c964d77b6b8253b0b82881",
+              "candidate:v1:a2a87b8de0c58fb073a2675a81a60ae966001662bd4d855b2bed28f803fa6fdd"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:92843d006b9b9e50637a1d9577b705ad08045f2689c0739b5ca533bb9dc29344",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Services/Analytics.php",
+          "start_line": 38,
+          "end_line": 41,
+          "start_byte": 920,
+          "end_byte": 1039
+        },
+        "sha256": "8176a96e38bc2d948b6abca9bfee3238fa7185a94db1078a32bd4f64b666bd5c",
+        "title": "public function validate(string $url): bool",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 4,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 0,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
+            "use_ids": [
+              "candidate:v1:61c739d893f8a3164139acab40afc9b91718d83c8a4e3a6affa1445a6313093c",
+              "candidate:v1:a4c152d256d44dcfef8adb0513d2cabbc1be0c207a7f419ec314f6a9d81ea4c7"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:0d8ef0d95ef7f617d23f344ad1866825ec2be31951c964d77b6b8253b0b82881",
+              "candidate:v1:a2a87b8de0c58fb073a2675a81a60ae966001662bd4d855b2bed28f803fa6fdd"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:9c9fe6c6b4e53d76a3f6325e25bc11dc63d1b49ca78e4210068f9481fafb9b59",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Entity/User.php",
+          "start_line": 157,
+          "end_line": 160,
+          "start_byte": 3411,
+          "end_byte": 3489
+        },
+        "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1",
+        "title": "public function getAvatar(): ?string",
+        "counts": {
+          "entries": 5,
+          "entries_to_repair": 3,
+          "vulnerable": 3,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 0,
+          "protected": 2,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
+            "use_ids": [
+              "candidate:v1:e2fc646c1513c0fb814199640a9015c700f60084cd72417425ff4f43b78ba99e"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
+            "use_ids": [
+              "candidate:v1:3c7ebfeb714c505265d3a772a4edf29dce8597116266acf5a60f70859ca5b4dc"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:249e420f4ca80c03061366f4b8dc623cbe7cebc1252b979a6177fc7c3def1a69",
+            "use_ids": [
+              "candidate:v1:4839a5c5cda40194e203825e47def4edae9f99d0a8d8f2bc12cf0f97c97fa868"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:d43866816420caccb1cce75cc12b7c924abc09bc8fd35551a5de8a22f44fedc8"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:f8fe7eba6d99be04e8b8eddaf35f3e62bce27d7daf44cf9ad3c7dcf5f669608b",
+            "use_ids": [
+              "candidate:v1:ab8a1422ebe41d81d23791cb03ec899d34d2cba05446d673b4543e285b7fe820"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:f402ef045757b9d001fa809133d8736f1dd2f75d2021fd9073c09f1b3ce33ee9",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Entity/User.php",
+          "start_line": 169,
+          "end_line": 172,
+          "start_byte": 3617,
+          "end_byte": 3697
+        },
+        "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1",
+        "title": "public function getAboutMe(): ?string",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 1,
+          "vulnerable": 1,
+          "exposed": 0,
+          "poor_practice": 1,
+          "review": 0,
+          "protected": 1,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
+            "use_ids": [
+              "candidate:v1:85e877514cb49909b4afe3004f2481576920979f0104f5e891f8c2c636f6046c"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:9c1365bab881eab614dc664ea0d4664caa55c1528e6efeb00282a5a399052658",
+              "candidate:v1:b50fcd424c53aab92e36d47129aee5a7d6701dbab1deefcbe4f86dc49d509c78"
+            ],
+            "statuses": [
+              "confirmed_vulnerability",
+              "poor_practice"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:103262c5e65891d734cda73184c1ea2491032db58df2a2909d456398b4705add",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Entity/User.php",
+          "start_line": 129,
+          "end_line": 134,
+          "start_byte": 2850,
+          "end_byte": 2973
+        },
+        "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1",
+        "title": "public function setPassword(string $password): self",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 1,
+          "vulnerable": 1,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 0,
+          "protected": 1,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
+            "use_ids": [
+              "candidate:v1:9bab8d2ef28915e4ce4181f833d65cea67c517741ee7bd0392763d2178ffe1fd"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:b4948320662b137cb6050b726577a3b9b429cd13d6943b23cb20c35fad19c359",
+            "use_ids": [
+              "candidate:v1:d179c91d9ef1f89f4d93efb9b75ab86c8934f08ef8e8b65890ed3ca9bc1df0fd"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:7f287ddbd60f024272c899597d906bedd130e1ceab1f7da5ff24b4539d444896",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Entity/User.php",
+          "start_line": 210,
+          "end_line": 215,
+          "start_byte": 4356,
+          "end_byte": 4473
+        },
+        "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1",
+        "title": "public function setAdmin(bool $isAdmin): static",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 1,
+          "vulnerable": 1,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 0,
+          "protected": 1,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0ac0d76dfbca8171491ffb9da521a02dedc8297574be46faf1d512577636e70c",
+            "use_ids": [
+              "candidate:v1:ac74141ffba296e2af063d05b7f6254503e0cd832776273cf48b332be4959e8e"
+            ],
+            "statuses": [
+              "confirmed_vulnerability"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:1759cc111057247307dd74fb538878812babd8f0a332ba4866b514cb33a66a1d",
+            "use_ids": [
+              "candidate:v1:d459dd8279b8cb13c3c5b7efead93472de34292c3b8de07378e999594365f006"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:b05f4e28ee1adb0141afcb08af2b39ad9726983478fb7115b600624044fcc2cb",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "src/Entity/User.php",
+          "start_line": 145,
+          "end_line": 148,
+          "start_byte": 3194,
+          "end_byte": 3276
+        },
+        "sha256": "7f372cae8994921269715838b8eb21cd273852f17bc9107293632fa3f03edae1",
+        "title": "public function getUsername(): ?string",
+        "counts": {
+          "entries": 4,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 1,
+          "protected": 5,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
+            "use_ids": [
+              "candidate:v1:63f2c1d3f6ca410c4a56962a27296f96b4c4f31579e940970746a80ce8f29b93",
+              "candidate:v1:c01ff4d896f0a7bf5968bf85da1e77f3bb937ab4457b74c124a416f445acbd7d"
+            ],
+            "statuses": [
+              "needs_evidence",
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:331068dace33f95e8e85f3231da760cee4b49948a1b9e8d21dd2fa7329c64b07",
+            "use_ids": [
+              "candidate:v1:4cf2ad74f3d0cd82be998e2f52e3a4e8d59e2d9d530afdf4e733e6f2277bf5ad"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
+            "use_ids": [
+              "candidate:v1:61156369537fbdd3fd41d9effe5a9e3dbff59117ee665094489c3763ee5439fb"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          },
+          {
+            "entry_id": "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+            "use_ids": [
+              "candidate:v1:6f78b98ac5ebc78fd0ac353cae5070a4eb87bdcbe0975258066895c5e64c381b",
+              "candidate:v1:d1cfd633422d8f60336d7d5abf1271f2d1a35466ea43c8de90fe670408fd470b"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": "outside"
+          }
+        ],
+        "siblings_without": []
+      }
+    ],
+    "cards": [
+      {
+        "id": "card:v1:3b5a2b527377ccf8112c8034c8c22419589f3b3dc42e8194d0980fdb353745f9",
+        "function_id": "fn:v1:090f2bbcfcf1513186fcf770cfeb47b2359bdfac85551250302ef4c4af62808f",
+        "place_ids": [
+          "place:v1:2a7d2bb89de6b2eb574eccd847aef0eaf1e625b1d0dc93dc384622cf7594dda1"
+        ]
+      },
+      {
+        "id": "card:v1:ca78e72fcf5c60da770b414775ed0e430eaac0674b14e7d2fb302851f407c62b",
+        "function_id": "fn:v1:73d1be337f676381fdc798d5f928447977ce7eed63c069a410efb06f90eb82aa",
+        "place_ids": [
+          "place:v1:f96cd7717aa01d52f4aa11186fc1758e43d2b2483a971626147bc021b926d45b"
+        ]
+      }
+    ],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "text",
+        "site": "config/packages/security.yaml:5-5@155-190",
+        "name": "Md5Hasher",
+        "result_handed": false,
+        "definition": "src/Security/Hasher/Md5Hasher.php:9-32@209-787",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "text",
+        "site": "config/packages/twig.yaml:5-5@79-114",
+        "name": "UserPref",
+        "result_handed": false,
+        "definition": "src/Services/UserPref.php:5-44@32-1024",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "text",
+        "site": "config/services.yaml:33-33@1372-1395",
+        "name": "Analytics",
+        "result_handed": false,
+        "definition": "src/Services/Analytics.php:7-42@62-1041",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "text",
+        "site": "config/services.yaml:37-37@1481-1499",
+        "name": "Mail",
+        "result_handed": false,
+        "definition": "src/Services/Mail.php:11-43@252-1317",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "text",
+        "site": "config/services.yaml:41-41@1568-1605",
+        "name": "TemplateFromStringExtension",
+        "result_handed": false,
+        "definition": "src/Twig/TemplateFromStringExtension.php:11-25@101-567",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "src/Command/BlogClearCommand.php:48-53@1361-1644",
+        "name": null,
+        "result_handed": false,
+        "definition": "48-53@1424-1643",
+        "object_id": "obj:v1:2cb8df0db89486ed73613b9bb770f39300373a4807db133f945e951333fdb876",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [
+          "conditional"
+        ],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "src/Command/BlogInitCommand.php:66-71@2671-2945",
+        "name": null,
+        "result_handed": false,
+        "definition": "66-71@2724-2944",
+        "object_id": "obj:v1:7c00630220e76518d1061d8fe8181122d5f46e1e18c0fca2b507d061912796f4",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [
+          "conditional"
+        ],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:2cb8df0db89486ed73613b9bb770f39300373a4807db133f945e951333fdb876",
+        "label": "$io",
+        "binding": "src/Command/BlogClearCommand.php:43-43@1222-1261",
+        "entry_ids": [],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      },
+      {
+        "id": "obj:v1:7c00630220e76518d1061d8fe8181122d5f46e1e18c0fca2b507d061912796f4",
+        "label": "$io",
+        "binding": "src/Command/BlogInitCommand.php:60-60@2462-2501",
+        "entry_ids": [],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "file_digests": [
+      {
+        "file": "config/packages/security.yaml",
+        "sha256": "33f616e48c53fdc916ec4ac6c9707af2e07c1f021f8993ca9eae5f65eb5d95d9"
+      },
+      {
+        "file": "config/packages/twig.yaml",
+        "sha256": "4d09c5a673c8f51c784fc54685bfe33499218ce3417580073f62dde3f77a7053"
+      },
+      {
+        "file": "config/services.yaml",
+        "sha256": "e1ed80295b0971a09eab75f2e984664ef771ae551c4a1871361d836d7c88df73"
+      }
+    ],
+    "untied_left_out": 0,
+    "untied_without_object": 4
+  },
+  "applications": [
+    {
+      "id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+      "root": ".",
+      "entry_ids": [
+        "entry:v1:0175df986f6c9a80697180b58d5485003e170316d12553c7f29738cf5bd7c0b7",
+        "entry:v1:0ac0d76dfbca8171491ffb9da521a02dedc8297574be46faf1d512577636e70c",
+        "entry:v1:0ae4dd82ea8e3bb2323d1f6058e19c5cf696fff621e90f052a7ffaa9832d98ab",
+        "entry:v1:1759cc111057247307dd74fb538878812babd8f0a332ba4866b514cb33a66a1d",
+        "entry:v1:1b1e8f691ef32dd907510ade340cc06d1a1758d612d39db76daccb76b4796705",
+        "entry:v1:1c32faf9315a2e2a1e5d58ed3c8ccd4e42532246a103fa46f258428a57073cc9",
+        "entry:v1:1e7f47cda71d8a7a620bf8d1ced5fb332441b6746cec1b09f9322a23f3758966",
+        "entry:v1:20bf91b2cf35cf741303a74623d9a9e726fb1ab8d182e6711fb9666e95bee074",
+        "entry:v1:23421b4a730f20aef713a28873df9e7eb8c1d484d963c6895328d6ac14a91292",
+        "entry:v1:249e420f4ca80c03061366f4b8dc623cbe7cebc1252b979a6177fc7c3def1a69",
+        "entry:v1:25afd84912ebd3b26130956952fc1c166f650e0260ffb252ecf3fb74a86b5cb9",
+        "entry:v1:316a4eceb1faad54d4d32b4d8574d8be9935197471e79fbb1570415cba756c8e",
+        "entry:v1:31c48d3cd34b4da3e565161e299ee8aa8cd0ebdf3a8d4da1684ffd8992a8f82a",
+        "entry:v1:331068dace33f95e8e85f3231da760cee4b49948a1b9e8d21dd2fa7329c64b07",
+        "entry:v1:41739ae4933c22dd538bac569b341de14bae969a375b08eb8efd77869759f88e",
+        "entry:v1:47e43e9796bff983ec9c2fce66ae8456c7a2cec6766684cf79b65f85651cd678",
+        "entry:v1:48ed53a5fcb4238fe1938d28cca04f1a39a11afc4b8eb5b6e0d96aa4ea5f7bee",
+        "entry:v1:69d9a18e30f91b5f2e5d58544f5feb93147cadba891e0168559d3ef35e6c4450",
+        "entry:v1:6f19b4eb02fd78f49136f9f9f6e8684401494c500de642417ed2db44802afc2e",
+        "entry:v1:7793806d5322d57dea92945020ccf237307a75365204cb47c5e48d4f42c86b4a",
+        "entry:v1:7d416ff2fc2ad887a51b9357cd9dfb153a5fcb20898feb084336bbaf6aeda05e",
+        "entry:v1:845e6e54356158c51dd26a6fd01aafb0507fb1b2f0a50a73a49c5b62290f89fd",
+        "entry:v1:9d28e73f59340a811592eb127ea584fa20566515c9efc1149a4215505c4348ba",
+        "entry:v1:a38f7aed0c8a713f86b4cebe28d70f965e7c29625a0d93a2ccda9583da761e5a",
+        "entry:v1:ab56d9e2287b3916becdf0cf4159cd6c95f8538770e66876db04341e34d1718d",
+        "entry:v1:accd6b3620010d08b72fe9bc40f11a159f1a02e432c420f16590f61a4e3ca404",
+        "entry:v1:b4948320662b137cb6050b726577a3b9b429cd13d6943b23cb20c35fad19c359",
+        "entry:v1:b70a60072a8d7b9a5d09a4c8cdb4e9af5d439476e93bb6d956bbead1edf810a8",
+        "entry:v1:d2c0ce46873555533df336e535612e977cd6d14a19361146daa0cc37e25e7feb",
+        "entry:v1:e4a9e56b6f1e961e907fddf7203e456d0b0e8dae48e99b05d0ae24e93004404f",
+        "entry:v1:e4f29b8fea78bca1c5cee2b42a86c909d14faff25aa15917159cdf61f39701bd",
+        "entry:v1:efeefb953aef14c86e57c2b728f0c879e6b5e6267d2132f67416754a8bd58885",
+        "entry:v1:f65e674bbdddfb1eee1955ef295ded9eee219a85fd875527d16ecba0de7a971b",
+        "entry:v1:f8fe7eba6d99be04e8b8eddaf35f3e62bce27d7daf44cf9ad3c7dcf5f669608b"
+      ]
+    }
+  ],
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
 }

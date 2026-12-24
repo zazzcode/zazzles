@@ -12,7 +12,22 @@
 [Bearer](bearer/20261222-extended-rules-01/results.json) ·
 [what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
 
-## Current report (2026-11-27, Google Gemini)
+## Current report (2026-12-23, Google Gemini)
+
+A full scan of DVWA at `a1978a2` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 179 | 435 | 275 | 2 | 47 | 41 | 62 | 8 |
+
+- **Answer key:** 11 of 11 known vulnerabilities detected, with 8 false positives. Only a Vulnerable or Exposed record counts. [The one with the most records](../../../.zazz/evaluation/code-scan-runs-20261223.md#what-else-a-reader-sees) is the redirect in the shared function `dvwaRedirect`: 111 records at one line. [Every false positive](../../../.zazz/evaluation/code-scan-runs-20261223.md#every-false-positive)
+- **Exposed:** `phpinfo.php:8` and `dvwa/includes/dvwaPage.inc.php:388`.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Shared code and middleware:** 5 cards with 5 places in functions that two or more entries reach.
+- **Usage:** 380 requests, 3,219,658 input tokens, no failures. 52 records were not sent to the model.
+
+## Previous report (2026-11-27, Google Gemini)
 
 A full static scan of DVWA revision `a1978a2` with scanner `81d4731` (`stage` through PR #56)
 and Google Gemini `gemini-decision-1` produced 308 records across 174 entries. The report
@@ -41,10 +56,7 @@ PR #52 and the contract-free SQL records of PR #56, so the record count grew fro
 - **Usage:** 257 completed assessments from 266 attempts (12 transient retries), 2,251,990 input
   tokens, zero failures. 51 records stay in Review without a request.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/dvwa/findings.json.gz).
 
 ## Previous report (2026-11-23, gpt-6-luna, plain-PHP recall, configuration v6)
 

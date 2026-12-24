@@ -81,6 +81,7 @@ Each group follows the order in which things happen.
 | [Keep secrets out](shared/pull-requests.md#keep-secrets-out) | Drafts hold no passwords, keys or real user data. |
 | [Leave every decision to merge to you](shared/pull-requests.md#leave-every-decision-to-merge-to-you) | The agent opens drafts only. It never marks one ready, merges or closes it. |
 | [Say what is fixed, what is not and why](shared/pull-requests.md#say-what-is-fixed-what-is-not-and-why) | Each draft starts with two tables. A problem stops only the work that depends on it. |
+| [Check the whole run before the last message](shared/pull-requests.md#check-the-whole-run-before-the-last-message) | Reviews, the final audit, published branches and the final state are checked at the end. |
 
 ### Packages and runtimes
 

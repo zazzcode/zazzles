@@ -207,6 +207,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 113 | [Starter files on an update of the installation](agent/starter-file-updates.md) | The installer renews a starter file that nobody changed and names each file it keeps; the install guide keeps private files out of container images; the message of a full review log says what an unattended agent does | 2026-12-23 | In review |
 | 120 | [Set up the optional GitHub token](agent/publisher-token-setup.md) | Numbered setup instructions for the token of the publisher check, and what the remediating agent does when the check stops or GitHub refuses the token | 2026-12-23 | In review |
 | 121 | [Check commands for the team, and advisories that a release only warns about](agent/command-and-warning-checks.md) | Four written checks for each command that the team gets, and a required follow-up when a new version only warns about an advisory | 2026-12-23 | In review |
+| 122 | [Check the whole run before the final message](agent/closing-check.md) | A list of five points in the installed skill, kept with its proofs in the work record, so that reviews, the final audit and the final state are not lost in a long run | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

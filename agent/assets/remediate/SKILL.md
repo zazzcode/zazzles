@@ -54,7 +54,8 @@ The lead sees only the file list and that lockfiles did not change.
 
 ## The order of a run
 
-1. Step 0. Nothing below starts before the work record shows its result.
+1. Step 0. Nothing below starts before the work record shows its result. Start that record with
+   the list [before your final message](#before-your-final-message).
 2. Read the project's rules and choose the objective, as below.
 3. [Run Audit](references/dependencies.md#run-audit) on the commit of step 0 with the
    command there, and keep its output folder.
@@ -66,6 +67,7 @@ The lead sees only the file list and that lockfiles did not change.
 8. Do Code Scan work, if the request includes it, on the upgraded application. Zazzles
    installs no Code Scan tool here, so this needs a saved report. Without one, write "Code
    Scan: not run" and the reason under "Not fixed, and why".
+9. Check the list [before your final message](#before-your-final-message).
 
 Write each difficulty, and each decision you make without the team, in the
 [log of the run](references/stack.md#keep-a-log-of-the-run) when it happens.
@@ -74,6 +76,27 @@ Publish each draft [as soon as its unit is done](references/stack.md#publish-and
 not all at the end. Every draft gets its reviews there and starts with the
 [overview](references/behavior.md#start-with-the-overview). Each time you start the
 application, do it [safely](references/behavior.md#run-the-application-safely).
+
+## Before your final message
+
+Copy this list into the work record in `.zazzles/runs/` at the start of the run. A new session
+goes on with the copy that is there. Update it as each pull request is finished. A point is done
+only with its proof beside it, such as the reviewed commit, the name of the saved review report
+or the audit folder.
+
+1. Every pull request has a [passed review of its latest version](references/stack.md#publish-and-maintain),
+   or says "Not reviewed by another agent".
+2. Each review is [saved in full, word for word](references/stack.md#publish-and-maintain).
+3. A [final audit](references/dependencies.md#the-loop) of the last version is saved. With several
+   drafts, also audit [one commit that holds every reviewed dependency draft](references/stack.md#integrate-the-drafts).
+4. No [published](references/stack.md#publish-and-maintain) branch was rewritten or force-pushed.
+   Proof: the commits that you pushed are still in it.
+5. The last pull request shows the [final state of the whole run](references/behavior.md#start-with-the-overview).
+
+If something is missing, do it without asking, within the limits of the cards. If you cannot, for
+example after the [last review round](references/stack.md#publish-and-maintain) or a forced push,
+say so in the pull request, under "Not fixed, and why" of its
+[overview](references/behavior.md#start-with-the-overview).
 
 ## Read the project's rules
 

@@ -18,7 +18,9 @@ The written rules say how the owner works since 2026-12-23. Each rule stands in 
 3. **Improvement loop.** A run tests the installed remediation skill alone. The requirements 16 to 18 of its
    [contract](zazzles-improvement-loop.md#3-requirements) hold the detail.
 4. **Terminal cheat sheet.** `.zazz/docs/terminal-cheat-sheet.md` replaces the Worktrunk cheat sheet. It has a section for
-   each purpose, with tables of purpose and command, and keeps the Worktrunk content. New is the section on disk space. It has
+   each purpose, with one copy block for each command, and keeps the Worktrunk content. The command that updates the local
+   `stage` stands first. Tables hold no commands to run, because GitHub gives them no copy button. An index
+   links the sections, background stands in an appendix, and a note at the top says not to change the layout. New is the section on disk space. It has
    no command that deletes temporary session folders or the module cache.
 
 ## 3. Acceptance

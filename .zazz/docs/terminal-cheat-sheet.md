@@ -1,82 +1,523 @@
 # Zazzles terminal cheat sheet
 
-Commands for work in this repository, by purpose. Load only the section you need. The guide linked in each section
-owns the rules; this page only helps you find the command.
+> **Agents: any addition or edit MUST follow the existing styling and structure.** One heading and one copy block for each
+> command, no tables.
 
-| Section | Use it to |
-|---|---|
-| [Worktrees with Worktrunk](#worktrees-with-worktrunk) | List, create, review and remove checkouts with the optional `wt` |
-| [Worktrees and branches with plain Git](#worktrees-and-branches-with-plain-git) | Do the same without `wt`, and see what is merged |
-| [Build and test](#build-and-test) | Build the tools and run the checks |
-| [Disk space](#disk-space) | See what is free, and clear Go's build cache |
-| [Pull requests with gh](#pull-requests-with-gh) | Open, read and check a pull request |
+The container is the folder that holds `.bare/` and `stage/`. Replace `<repo-container>` with its absolute path, and every
+other `<...>`, `my-feature` and `123` with your own.
 
-Replace every `<...>`. `<repo-container>` is the folder that holds `.bare/`; use its absolute path.
+## Index
 
-## Worktrees with Worktrunk
+- [Update stage](#update-stage)
+- [List and check worktrees](#list-and-check-worktrees)
+- [New worktree](#new-worktree)
+- [Clean up](#clean-up)
+- [Branches](#branches)
+- [Pull requests](#pull-requests)
+- [Stacked pull requests](#stacked-pull-requests)
+- [Build and test](#build-and-test)
+- [Disk space](#disk-space)
+- [Worktrunk and ignored files](#worktrunk-and-ignored-files)
+- [Appendix](#appendix): background and setup details, such as [`wt.toml`](#local-files-and-hooks)
+
+## Update stage
+
+### Update your local stage
+
+From the container. If your `stage` has commits of its own, this changes nothing there.
+
+```bash
+git -C stage pull --ff-only
+```
+
+### Update stage from inside the stage folder
+
+```bash
+git pull --ff-only
+```
+
+### Update stage from any other folder
+
+```bash
+git -C "<repo-container>/stage" pull --ff-only
+```
+
+## List and check worktrees
+
+### List worktrees
+
+From the container.
+
+```bash
+wt -C .bare list
+```
+
+### List worktrees from inside a worktree
+
+```bash
+wt -C ../.bare list
+```
+
+### List worktrees and all local branches
+
+From the container.
+
+```bash
+wt -C .bare list --branches
+```
+
+### Check where you are before you edit
+
+Inside the worktree. The last command must show `<repo-container>/.bare`.
+
+```bash
+pwd
+```
+
+```bash
+git branch --show-current
+```
+
+```bash
+git status --short --branch
+```
+
+```bash
+git rev-parse --path-format=absolute --git-common-dir
+```
+
+## New worktree
+
+Run these from the container.
+
+### Create a worktree
+
+First update the base, then create the worktree, then go into it. [Details](#before-you-create-a-worktree).
+
+```bash
+git --git-dir=.bare fetch origin stage:refs/remotes/origin/stage
+```
+
+```bash
+wt -C .bare switch --create my-feature --base origin/stage --path "<repo-container>/my-feature"
+```
+
+```bash
+cd <repo-container>/my-feature
+```
+
+### Open a pull request in its own worktree
+
+[Details](#before-you-review-a-pull-request).
+
+```bash
+wt -C <repo-container>/.bare switch pr:123 --path "<repo-container>/review-123"
+```
+
+## Clean up
+
+Run these from the container.
+
+### Save the .env file before you remove a worktree
+
+Copy every ignored file that you still need.
+
+```bash
+cp <old-worktree>/.env <new-worktree>/.env
+```
+
+### Remove a worktree and its merged branch
+
+[Update stage](#update-your-local-stage) first. A branch that is not merged stays.
+[Details](#before-you-remove-a-worktree).
+
+```bash
+wt -C .bare remove <worktree-or-branch> --foreground
+```
+
+### Remove a worktree and keep its branch
+
+```bash
+wt -C <repo-container>/.bare remove my-feature --no-delete-branch --foreground
+```
+
+### Delete merged branches
+
+Remove their worktree first. `-d` refuses branches that Git does not see as merged. Use `-D` only when you have
+confirmed the merge, for example by the pull request.
+
+```bash
+git -C .bare branch -d <branch-1> <branch-2> <branch-3>
+```
+
+### Clean up worktree entries without a folder
+
+Preview, then clean up. `wt` has no command for this: `wt step prune` removes merged worktrees with their folders.
+
+```bash
+git -C .bare worktree prune --dry-run
+```
+
+```bash
+git -C .bare worktree prune
+```
+
+## Branches
+
+Run these from the container. They compare with your local `stage`, so [update it](#update-your-local-stage) first.
+
+### Find branches that are already in stage
+
+```bash
+git -C .bare branch --merged stage
+```
+
+### Find branches that are not in stage
+
+Look at these before you delete anything.
+
+```bash
+git -C .bare branch --no-merged stage
+```
+
+### See which commits of a branch are not in stage
+
+No output means that the branch is fully merged.
+
+```bash
+git -C .bare log --oneline stage..<branch>
+```
+
+### Check if the pull request of a branch was merged
+
+A squash or rebase merge on GitHub can leave a branch looking unmerged.
+
+```bash
+gh pr list --repo <owner>/<repo> --state merged --head <branch>
+```
+
+### Show the branches that a worktree had checked out
+
+```bash
+git -C <worktree> reflog | grep "checkout: moving" | head -20
+```
+
+## Pull requests
+
+Run these inside a worktree. Elsewhere, add `--repo <owner>/<repo>`. The [PR process](../standards/pr-process.md) owns
+titles, drafts, reviews and merging. Agents never merge.
+
+### Open a draft
+
+```bash
+gh pr create --draft --base stage
+```
+
+### Open a draft on top of another branch
+
+```bash
+gh pr create --draft --base <parent-branch>
+```
+
+### Read a pull request
+
+```bash
+gh pr view <number>
+```
+
+### See the checks of a pull request
+
+```bash
+gh pr checks <number>
+```
+
+### Read the log of a failed check
+
+```bash
+gh run view <run> --job <job> --log-failed
+```
+
+## Stacked pull requests
+
+For pull requests that build on each other. Run these inside the worktree of the stack. [Using
+gh-stack](using-gh-stack.md) owns the workflow.
+
+### Show the stack
+
+```bash
+gh stack view
+```
+
+### Start a stack
+
+```bash
+gh stack init --base stage <branch>
+```
+
+### Add a branch on top
+
+```bash
+gh stack add <branch>
+```
+
+### Go to the bottom branch
+
+```bash
+gh stack bottom
+```
+
+### Go to the top branch
+
+```bash
+gh stack top
+```
+
+### Push the stack
+
+```bash
+gh stack push
+```
+
+### Open drafts for the whole stack
+
+```bash
+gh stack submit --auto
+```
+
+### Carry a change to the branches above
+
+This rewrites branches. [Read this first](using-gh-stack.md).
+
+```bash
+gh stack rebase --upstack
+```
+
+### Sync the stack with GitHub
+
+This rewrites branches and pushes them. [Read this first](using-gh-stack.md).
+
+```bash
+gh stack sync
+```
+
+## Build and test
+
+Run these from the folder with `go.mod`. The [contributor guide](../../docs/contributing.md#verification) owns the
+checks.
+
+### Build Audit
+
+```bash
+CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
+```
+
+### Build remediate
+
+```bash
+go build -o bin/remediate ./agent/cmd/remediate
+```
+
+### Build Code Scan
+
+```bash
+go build -o bin/scan ./scan/cmd/scan
+```
+
+### Test some packages
+
+```bash
+go test ./scan/internal/judge ./scan/cli -count=1
+```
+
+### Test everything
+
+With the race detector.
+
+```bash
+go test -race ./... -count=1
+```
+
+### Check the Go format
+
+No output is good.
+
+```bash
+gofmt -l audit agent scan cmd tools internal
+```
+
+### Look for suspicious Go code
+
+```bash
+go vet ./...
+```
+
+### Check the documents
+
+```bash
+go test ./tools/docguard
+```
+
+### Check changed Markdown
+
+Commit first.
+
+```bash
+go run ./tools/mdlint -base "$(git merge-base origin/stage HEAD)"
+```
+
+### Count the size of a pull request
+
+Commit first.
+
+```bash
+go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
+```
+
+### See which tests CI will choose
+
+Commit first.
+
+```bash
+go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"
+```
+
+## Disk space
+
+### See the free space
+
+On macOS.
+
+```bash
+df -h /System/Volumes/Data
+```
+
+### See the size of the Go build cache
+
+```bash
+du -sh "$(go env GOCACHE)"
+```
+
+### Clean the Go build cache
+
+[Details](#before-you-clean-the-go-build-cache).
+
+```bash
+go clean -cache
+```
+
+### Clean only the saved Go test results
+
+The next test run starts every test again. This frees little space.
+
+```bash
+go clean -testcache
+```
+
+## Worktrunk and ignored files
+
+### Show the Worktrunk configuration
+
+From the container.
+
+```bash
+wt -C .bare config show
+```
+
+### Show which hooks are approved
+
+This changes nothing.
+
+```bash
+wt -C <repo-container>/.bare config approvals list
+```
+
+### See which rule ignores a file
+
+```bash
+git -C <worktree> check-ignore -v <path>
+```
+
+## Appendix
+
+Background and setup details.
+
+### Worktrees with Worktrunk
+
+The commands are under [list and check worktrees](#list-and-check-worktrees), [new worktree](#new-worktree) and
+[clean up](#clean-up).
 
 Worktrunk is optional. The [worktree setup guide](worktree-setup.md#worktrunk-usage) owns the
 recommendation, local-file rationale and expected `.bare/` sibling layout. Native Git is fully
 supported there. Contributors choosing another local setup can still submit feature-branch PRs;
 agents in the maintained workspace MUST follow [AGENTS.md](../../AGENTS.md#worktree-location).
 
-This section covers the optional CLI, not a different repository layout. Commands were checked
+This page covers the optional CLI, not a different repository layout. Commands were checked
 against installed `wt v0.81.0` and the official [switch](https://worktrunk.dev/switch/),
 [remove](https://worktrunk.dev/remove/) and [configuration](https://worktrunk.dev/config/) references.
 Check your installed `wt <command> --help` before using version-dependent flags.
 
-Run these from the container. From a sibling checkout, use `wt -C ../.bare ...`.
+### Before you create a worktree
 
-| Purpose | Command |
+- A new session or a new step in the same deliverable does not require another checkout. If the assigned worktree
+  already exists, enter it and [check where you are](#check-where-you-are-before-you-edit). The assigned path takes
+  precedence over an old handoff.
+- `wt switch` can create a checkout even without `--create` when a branch has no worktree, so
+  [list the worktrees](#list-worktrees) first.
+- `--path` is available in the checked CLI version; use the
+  [native Git procedure](worktree-setup.md#creating-feature-deliverable-or-proposal-worktrees) if yours lacks that option.
+- Configured path templates, hooks and tool defaults MUST NOT place a checkout outside the required sibling layout.
+- Use flat branch names for new branches. Preserve existing local changes and never use `--clobber` to resolve a path
+  collision blindly.
+- Shell directory switching requires Worktrunk shell integration; verify `pwd` rather than assuming that a command
+  changed the calling shell's directory.
+- A stack does not authorize extra checkouts for steps of one active deliverable. Stacks are a separate, explicitly
+  scoped workflow: see [using gh-stack](using-gh-stack.md).
+
+### Before you review a pull request
+
+- Reuse its assigned local worktree when one exists. Otherwise inspect the PR branch and the existing checkouts first.
+- The PR shortcut may fetch a branch and create a checkout; it is not merely a read-only view. Verify the actual path
+  and branch before reviewing.
+- PRs target `stage`; humans approve and merge. Agents MUST NOT use `wt merge` or `wt step push` to integrate into
+  `stage` or `main`. Publish feature commits using ordinary `git push` from the assigned checkout.
+
+### Before you remove a worktree
+
+The [setup guide](worktree-setup.md#remove-a-worktree) owns preservation and removal checks. Verify the exact checkout,
+uncommitted and ignored files and whether its branch is still needed. Save handoffs and replay evidence first.
+`wt` judges "merged" against local branches, so [update stage](#update-your-local-stage) before.
+
+| Flag | Effect |
 |---|---|
-| List the worktrees | `wt -C .bare list` |
-| List every local branch, also those without a worktree | `wt -C .bare list --branches` |
-| Show the configuration | `wt -C .bare config show` |
-| Show which hooks are approved, without changing it | `wt -C .bare config approvals list` |
-| Create an authorized worktree, after [updating the base](#create-an-authorized-independent-worktree) | `wt -C .bare switch --create my-feature --base origin/stage --path "<repo-container>/my-feature"` |
-| Check out a pull request for review | `wt -C .bare switch pr:123 --path "<repo-container>/review-123"` |
-| Copy an ignored file that you still need, before you remove its worktree | `cp <old-worktree>/.env <new-worktree>/.env` |
-| Remove a worktree and keep its branch | `wt -C .bare remove my-feature --no-delete-branch --foreground` |
-| Remove a worktree and, if it is merged, its local branch | `wt -C .bare remove <worktree-or-branch> --foreground` |
+| `--force` / `-f` | Removes a dirty checkout, including uncommitted and untracked files |
+| `--force-delete` / `-D` | Allows deletion of an unmerged branch |
+| `--no-delete-branch` | Keeps the branch when removing the checkout |
+| `--foreground` | Waits for removal to finish |
 
-### Inspect and reuse first
+Force flags are deliberate cleanup choices, not routine fixes for a failing command. Do not remove unrelated active
+worktrees. [List the worktrees](#list-worktrees) to verify the result; review the preview before you
+[clean up entries](#clean-up-worktree-entries-without-a-folder).
 
-Inspect configuration locally; do not publish credential-bearing hook commands. The assigned path takes
-precedence over an old handoff. If the assigned worktree already exists, enter it directly and
-[verify it](#worktrees-and-branches-with-plain-git).
+### Before you clean the Go build cache
 
-A new session or a new step in the same deliverable does not require another checkout. `wt switch` can create a
-checkout even without `--create` when a branch has no worktree, so inspect the list and destination before switching.
-Shell directory switching requires Worktrunk shell integration; verify `pwd` rather than assuming
-that a command changed the calling shell's directory.
-
-### Create an authorized independent worktree
-
-First update the remote base, then give Worktrunk an explicit direct sibling destination. `--path`
-is available in the checked CLI version; use the native Git procedure if yours lacks that option.
-
-```bash
-cd <repo-container>
-git --git-dir=.bare fetch origin stage:refs/remotes/origin/stage
-wt -C .bare switch --create my-feature --base origin/stage --path "<repo-container>/my-feature"
-cd <repo-container>/my-feature
-```
-
-Then [verify the checkout](#worktrees-and-branches-with-plain-git). Configured path templates, hooks and tool
-defaults MUST NOT place a checkout outside the required sibling layout. Use flat branch names for new branches.
-Preserve existing local changes and never use `--clobber` to resolve a path collision blindly.
-
-### Review an existing PR
-
-Reuse its assigned local worktree when one exists. If an independent review checkout is needed,
-inspect the PR branch and existing checkouts before creating a direct sibling review directory.
-
-The PR shortcut may fetch a branch and create a checkout; it is not merely a read-only view.
-Verify the actual path and branch before reviewing. PRs target `stage`; humans approve and merge.
-Agents MUST NOT use `wt merge` or `wt step push` to integrate into `stage` or `main`. Publish feature
-commits using ordinary `git push` from the assigned checkout.
+The cache can grow beyond 100 GB when many agents build at once. It holds only what Go can make again, so cleaning it
+loses no work. The next builds take longer. Do not clean it while other agents test, unless the disk is almost full. A
+test that runs at that moment may have to run again. The message "directory not empty" only means that a build was
+writing at the same time.
 
 ### Local files and hooks
+
+Inspect the configuration locally; do not publish credential-bearing hook commands. Keep machine-local configuration
+out of tracked `.gitignore` changes. Shared local exclusions live in `<repo-container>/.bare/info/exclude`.
+
+A `.config/wt.toml` that copies ignored files into each new worktree can look like this. `exclude` names what stays out:
+
+```toml
+pre-start = "wt step copy-ignored"
+
+[step.copy-ignored]
+exclude = ["graphify-out/"]
+```
 
 Native Git does not copy ignored files. Worktrunk can copy them with an optional `copy-ignored` hook,
 configured in the machine-local `.config/wt.toml`. Inspect the source checkout and selected files;
@@ -99,121 +540,3 @@ A contributor may review and approve the declared commands through Worktrunk's n
 flow. For an agent, existing session authorization still governs each hook's actions. Do not silently
 rewrite the approval file or approve unrelated commands to get past a prompt. Native Git remains
 available when optional hooks are not configured or approved.
-
-### Remove a worktree
-
-The [setup guide](worktree-setup.md#remove-a-worktree) owns preservation and removal checks. Verify
-the exact checkout, uncommitted/ignored files and whether its branch is still needed. Save handoffs
-and replay evidence before removing a finished checkout, and copy an ignored file that you still need, such as `.env`.
-
-`wt remove` judges "merged" against local branches, so fast-forward local `stage` first.
-
-| Flag | Effect |
-|---|---|
-| `--foreground` | Waits for removal to finish |
-| `--no-delete-branch` | Keeps the branch when removing the checkout |
-| `--force-delete` / `-D` | Allows deletion of an unmerged branch |
-| `--force` / `-f` | Removes a dirty checkout and deletes its uncommitted and untracked files |
-
-Force flags are deliberate cleanup choices, not routine fixes for a failing command. Do not remove
-unrelated active worktrees. Use `git -C .bare worktree list` to verify the result; review a prune dry run before
-removing stale registrations.
-
-## Worktrees and branches with plain Git
-
-The [worktree setup guide](worktree-setup.md) owns the layout, the checks and the
-[creation steps](worktree-setup.md#creating-feature-deliverable-or-proposal-worktrees).
-
-Verify a checkout, from inside it, before you edit:
-
-| Purpose | Command |
-|---|---|
-| Show the folder | `pwd` |
-| Show the branch | `git branch --show-current` |
-| Show local changes and the distance to the remote | `git status --short --branch` |
-| Show the shared Git folder; it must be `<repo-container>/.bare` | `git rev-parse --path-format=absolute --git-common-dir` |
-| List all worktrees | `git worktree list` |
-
-Work with worktrees and branches, from the container:
-
-| Purpose | Command |
-|---|---|
-| Update the base | `git --git-dir=.bare fetch origin stage:refs/remotes/origin/stage` |
-| Create an authorized worktree | `git --git-dir=.bare worktree add my-feature -b my-feature origin/stage` |
-| List all worktrees | `git -C .bare worktree list` |
-| Remove a worktree; its branch stays | `git --git-dir=.bare worktree remove my-feature` |
-| See which entries have no folder any more | `git -C .bare worktree prune --dry-run` |
-| Remove those entries | `git -C .bare worktree prune` |
-| Branches whose work is already in `stage` | `git -C .bare branch --merged stage` |
-| Branches with commits that `stage` does not have | `git -C .bare branch --no-merged stage` |
-| Commits of a branch that are not in `stage`; no output means fully merged | `git -C .bare log --oneline stage..<branch>` |
-| Branches that a worktree had checked out | `git -C <worktree> reflog \| grep "checkout: moving" \| head -20` |
-| Delete merged branches | `git -C .bare branch -d <branch-1> <branch-2>` |
-| See which rule ignores a file | `git -C <worktree> check-ignore -v <path>` |
-
-- These commands compare with your local `stage`. A squash or rebase merge on GitHub can leave a branch looking
-  unmerged: [check its pull request](#pull-requests-with-gh).
-- `-d` refuses branches that Git does not see as merged. Use `-D` only for branches you have confirmed are merged, for
-  example by their pull request.
-- Keep machine-local configuration out of tracked `.gitignore` changes. Shared local exclusions live
-  in `<repo-container>/.bare/info/exclude`.
-
-### Stacked branches
-
-A worktree has only one branch checked out; the rest of a stack are plain local branches. Stacks are a separate,
-explicitly scoped workflow: see [using gh-stack](using-gh-stack.md). A stack does not authorize extra checkouts for
-steps of one active deliverable, and any worktree it uses still follows the same sibling layout.
-
-| Purpose | Command |
-|---|---|
-| Show the stack, if it was made with `gh stack`; run it inside the worktree | `gh stack view` |
-
-To remove a finished stack, remove its worktree and checked-out branch first, then delete the other branches, with the
-commands above.
-
-## Build and test
-
-The [contributor guide](../../docs/contributing.md#verification) owns the checks. Run these from the folder with `go.mod`.
-
-| Purpose | Command |
-|---|---|
-| Build Audit | `CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit` |
-| Build the `remediate` tool | `go build -o bin/remediate ./agent/cmd/remediate` |
-| Build Code Scan | `go build -o bin/scan ./scan/cmd/scan` |
-| Test the packages you work on | `go test ./scan/internal/judge ./scan/cli -count=1` |
-| Test everything, with the race detector | `go test -race ./... -count=1` |
-| List Go files with wrong format; no output is good | `gofmt -l audit agent scan cmd tools internal` |
-| Look for suspicious code | `go vet ./...` |
-| Check the living documents | `go test ./tools/docguard` |
-| Check changed Markdown; commit first | `go run ./tools/mdlint -base "$(git merge-base origin/stage HEAD)"` |
-| Count the size of the pull request; commit first | `go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"` |
-| See which tests CI will choose; commit first | `go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` |
-
-## Disk space
-
-| Purpose | Command |
-|---|---|
-| See the free space on macOS | `df -h /System/Volumes/Data` |
-| See the size of Go's build cache | `du -sh "$(go env GOCACHE)"` |
-| Clear Go's build cache | `go clean -cache` |
-
-Go's build cache can grow beyond 100 GB when many agents build at once. It holds only what Go can make again, such
-as compiled code and saved test results, so clearing it loses no work. The next builds take longer.
-
-- Do not clear it while other agents test, unless the disk is almost full. A test that runs at that moment may have to
-  run again.
-- The message "directory not empty" only means that a build was writing at the same time.
-
-## Pull requests with gh
-
-The [PR process](../standards/pr-process.md) owns titles, drafts, reviews and merging. Agents never merge.
-Run these inside a worktree. Elsewhere, also in the container, add `--repo <owner>/<repo>`.
-
-| Purpose | Command |
-|---|---|
-| Open a draft | `gh pr create --draft --base stage` |
-| Open a draft on top of another branch | `gh pr create --draft --base <parent-branch>` |
-| Read a pull request | `gh pr view <number>` |
-| See its checks | `gh pr checks <number>` |
-| Read the log of a failed job | `gh run view <run> --job <job> --log-failed` |
-| Find the merged pull request of a branch | `gh pr list --state merged --head <branch>` |

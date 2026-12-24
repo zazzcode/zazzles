@@ -289,6 +289,9 @@ this run. Do not wait for a merge:
 - Some stand beside it: merge them all into a new local branch and run the checks there.
   Publish it as a draft with the title "Integration only, do not merge", which links the
   drafts it holds.
+- Leave out each draft with a [young release](cooldown.md#mark-the-draft-with-the-young-release)
+  and all [mutually exclusive options](#compare-mutually-exclusive-options). Name them in the
+  overview: the checks and Code Scan ran without them.
 
 Base the Code Scan drafts on that commit. If a draft in it changes later, integrate again
 and repeat the checks.

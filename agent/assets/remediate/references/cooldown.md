@@ -56,7 +56,8 @@ the fix longer, so run Audit again when the time has come.
 ### Mark the draft with the young release
 
 Begin the title with `🚨 UNDER 24 HOURS OLD:`, then the CVE, the package and the version, such as
-`🚨 UNDER 24 HOURS OLD: CVE-2026-12345, example-lib 2.2.0`. Without a CVE use the GHSA number. If the
+`🚨 UNDER 24 HOURS OLD: CVE-2026-12345, example-lib 2.2.0`. Without a CVE use the GHSA number. With
+neither, write only the package and the version. If the
 release closes several weaknesses, name the most severe one and "+2 more". Start the text
 with this box, above everything else. GitHub shows it in red:
 
@@ -72,13 +73,16 @@ with this box, above everything else. GitHub shows it in red:
 
 Write one advisory line for each weakness that the release closes, with the full URL of the
 publisher's advisory, or of the CVE record if there is none. Open each URL before you use it.
+If there is no advisory at all, write `Advisory: none`.
 
 REASON is one sentence. Write "attackers already use this weakness (zero-day)" only when the
 advisory or the known-exploited list in Audit's report says so, and name that source.
 Otherwise say what the fix closes, or who asked for this version and why.
 
-If the project's limit is longer, write that one in place of 24 hours, also in the title. If the young release
-is a new package that the fix needs, name both in the box. Give times, not "5 hours old":
+If the project's limit is longer, write that one in place of 24 hours, also in the title
+and in the boxes of Option A and Option B. If the fix is old enough but needs a new package
+that is too young, write in the title and in the heading of the box
+`CVE-2026-12345, example-lib 2.2.0 needs new-dep 1.0.0`. The times are then those of new-dep. Give times, not "5 hours old":
 the text stays while the hours pass.
 
 Then write: the advisory, and why waiting is a risk; what you checked; what is not known.
@@ -90,20 +94,25 @@ Whoever merges does one of these:
 
 You do not merge it, and you do not accept the risk for the team. If you still work on the
 draft when the period has ended, run Audit and the tests again. When both pass, replace the
-box with that result and take the mark out of the title.
+box with that result and take the mark out of the title. For Option B, keep
+`OPTION B (merge only one):` in the title and the line "Merge only one" in the text, and
+correct in Option A what it says about the age of Option B.
 
 ### When an older release fixes it too
 
+Take the first row that fits:
+
 | The younger release | What you open |
 |---|---|
+| Was asked for by the team, for any reason | One draft with the younger release, checked and kept apart as in steps 2 to 4. If the reason is not a weakness, skip the check of the advisory. The last line of the red box is `Older release that also fixes it: VERSION`, or without a weakness `Older release: VERSION` |
 | Also closes a weakness that the older one leaves open, and an advisory says so | Two drafts from the same parent, Option A and Option B. Each has only this package and what must move with it |
 | Closes no other weakness | The usual draft with the older release, with one line that names the younger one and its publish time |
-| Was asked for by the team, for any reason | One draft with the younger release, checked and kept apart as in steps 2 to 4. The last line of its red box names the older release |
 
 For Option A and Option B, follow the rules for [mutually exclusive options](stack.md#compare-mutually-exclusive-options):
 stack nothing on either draft, because nobody knows yet which one stays.
 
-The title of Option B names the weakness that only the younger release closes.
+Each title goes on with the CVE, the package and the version. Option A names a weakness that
+it fixes. Option B names the one that only the younger release closes.
 
 | Draft | Title begins with | Text begins with |
 |---|---|---|
@@ -120,4 +129,5 @@ The title of Option B names the weakness that only the younger release closes.
 
 Check the younger release as in step 2. If something looks wrong, there is no Option B: open
 only the older one, and write in its text what you saw. Whoever merges one closes the other; you close
-neither. In the overview, list both links under the findings, with "merge only one".
+neither. In the overview, list the findings under "Not fixed, and why" with both links and
+"merge only one", until one is merged.

@@ -31,9 +31,9 @@ func TestInstallCooldown(t *testing.T) {
 			"begin the title with `🚨 under 24 hours old:`", "then the cve, the package and the version", "above everything else", "> [!caution]", "the cooldown period ends: time utc", "advisory: cve, severity, url", "why not wait: reason", "only when the advisory or the known-exploited list",
 			"the same for a person and for an agent", "waits until the period ends", "accepts the risk now, and writes the reason",
 			"you do not merge it",
-			"closes a weakness that the older one leaves open", "two drafts from the same parent", "closes no other weakness", "was asked for by the team", "stack nothing on either draft", "`✅ option a, default (merge only one):`",
+			"take the first row that fits", "was asked for by the team", "closes a weakness that the older one leaves open", "two drafts from the same parent", "closes no other weakness", "stack nothing on either draft", "`✅ option a, default (merge only one):`",
 			"`🚨 option b, under 24 hours old (merge only one):`", "close the other", "there is no option b", "you close neither")
-		assertPhrases(t, "stack.md", read("stack.md"), "stack no other work on an option either")
+		assertPhrases(t, "stack.md", read("stack.md"), "stack no other work on an option either", "leave out each draft with a [young release]")
 		assertPhrases(t, "SKILL.md", read("../SKILL.md"), "(references/cooldown.md)")
 	})
 }

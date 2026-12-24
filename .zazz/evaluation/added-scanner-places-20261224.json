@@ -2245,7 +2245,7 @@
        {
         "rule": "py/path-injection",
         "verdict": "false",
-        "reason": "The file name must be one that the database holds for this user."
+        "reason": "The route part <filename> accepts no slash, so the path stays one name inside the upload folder."
        }
       ]
      },
@@ -2260,7 +2260,7 @@
        {
         "rule": "py/path-injection",
         "verdict": "false",
-        "reason": "The file name must be one that the database holds for this user."
+        "reason": "The route part <filename> accepts no slash, so the path stays one name inside the upload folder."
        }
       ]
      },
@@ -2883,7 +2883,7 @@
        {
         "rule": "py/path-injection",
         "verdict": "false",
-        "reason": "The file name must be one that the database holds for this user."
+        "reason": "The route part <filename> accepts no slash, so the path stays one name inside the upload folder."
        },
        {
         "rule": "py/untrusted-data-to-external-api",
@@ -2904,7 +2904,7 @@
        {
         "rule": "py/path-injection",
         "verdict": "false",
-        "reason": "The file name must be one that the database holds for this user."
+        "reason": "The route part <filename> accepts no slash, so the path stays one name inside the upload folder."
        },
        {
         "rule": "py/untrusted-data-to-external-api",

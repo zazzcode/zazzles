@@ -154,12 +154,13 @@ The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 
   say which example is safe.
 - **Changed after the reading:** a review of the pull request found five verdicts that did not fit our own rules, and the lead changed them. Two passwords that Bearer reports count as real, as in Juice Shop. A CodeQL report in
   `lib/query-tree.cjs:16` counts as real for `MONGO-006`. Two reports of a CodeQL rule that names no weakness count as true without an attack. Bearer had 8 false positives before, and CodeQL out of the box 10 detections.
+  The rows of the older version above were not changed. By the same rule Bearer would have 3 false positives there.
 - **Labels to fix in the lab:** `pages/api/workshop/people/finder.js` and `pages/secure/ssrf.js` are labelled safe and are not, and neither is `pages/secure/redirect.js`. A report on the first two is counted as real.
 - **The prototype pollution fixtures** did not change between the two versions, so their result, 14 of 15, still holds. They are not in the 77.
 
 ### ThreatByte with a wider key
 
-A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is not published. The second and third reviewers matched the results of 2026-12-24 with it by hand:
+A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is not published. The second and third reviewers matched the results of 2026-12-24 with it by hand. CodeQL was not matched with it:
 
 | Scanner | Detected of 21 | Which |
 |---|---:|---|

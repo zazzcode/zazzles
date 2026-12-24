@@ -37,7 +37,7 @@
 <h2>How Code Scan decides</h2>
 <ol>
 <li><strong>The scanner collects facts.</strong> It follows input from outside to a dangerous operation, such as a database query, and records the checks on the way and what it could not follow.</li>
-<li><strong>An AI model answers closed questions about them.</strong> For example: does this check stop an attack here?</li>
+<li><strong>An AI model answers questions about them,</strong> each with a fixed set of answers. For example: does this check stop an attack here?</li>
 <li><strong>The scanner sets the result.</strong> A question that stays open becomes “Review”. It never counts as safe.</li>
 </ol>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
@@ -47,13 +47,14 @@
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found by</th><th scope="col">What the agent does</th><th scope="col">How the fix is checked</th></tr></thead>
 <tbody>
-<tr><th scope="row">Dependency Audit</th><td>Upgrades old runtimes first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
-<tr><th scope="row">Code Scan</th><td>Finds every place that uses the weak code, and repairs it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
+<tr><th scope="row">Dependency Audit</th><td>Upgrades old versions of Node.js, Python or PHP first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
+<tr><th scope="row">Code Scan</th><td>Repairs the weak code and checks every place that calls it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
 </tbody></table></div>
-<p>Another agent reviews each draft, and the draft says what is fixed, what is not and why. For npm, pnpm and Yarn projects with a lockfile, the framework also has a workflow with signed checks.</p>
+<p>Another agent reviews each draft, and the draft says what is fixed, what is not and why.</p>
+<p>For packages, the rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Upgrades of Python and PHP packages need more supervision from you. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/agent/how-it-works.md#coverage-limits">Limits</a></p>
 
 <h2 id="get-started">Get started</h2>
-<p>You need Git and Go 1.27.2 or newer. Start with an audit of your packages.</p>
+<p>You need macOS or Linux, Git and Go 1.27.2 or newer. Start with an audit of your packages.</p>
 <h3>1. Build Dependency Audit</h3>
 <pre><code>git clone https://github.com/zazzcode/zazzles.git
 cd zazzles
@@ -61,7 +62,7 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 ./bin/audit tools</code></pre>
 <p>The last command shows which package tools Audit can find. You only need the ones for your project. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/install-tools.md">Install the tools</a></p>
 <h3>2. Audit your application</h3>
-<p>Save the results outside your application’s folder.</p>
+<p>Save the results in a new folder outside your application, and use another new folder for each audit.</p>
 <pre><code>TARGET=/path/to/application
 ./bin/audit run --target "$TARGET" --out "$HOME/zazzles-evidence/my-app/audit" \
   --no-input --remediation-facts</code></pre>
@@ -80,9 +81,10 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 <p>These are goals, and not features that you can use today:</p>
 <ul>
 <li>Find more real problems with fewer false alarms than traditional code scanners.</li>
-<li>Find protections that are missing, such as a limit on login attempts.</li>
+<li>Find more kinds of missing protection, such as a limit on login attempts.</li>
 <li>Assess the quality of code, and not only its security.</li>
-<li>Read more languages, such as Go.</li>
+<li>Cover more languages, frameworks and databases.</li>
+<li>Prove each package fix with signed checks.</li>
 </ul>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/.zazz/project/implementation-plan.md">Plan and status</a></p>
 

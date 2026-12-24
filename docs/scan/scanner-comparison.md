@@ -57,7 +57,7 @@ The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte h
 Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
 
 **ThreatByte shows how much this matters.** All the other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
-2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3 ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)).
+2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3. CodeQL was not matched with this key ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)).
 
 ### How the rules were balanced
 
@@ -108,7 +108,10 @@ the report real. Code Scan often reports the database query in a shared file, on
 CodeQL out of the box gets 1 of its 11 in the same way, from the routes that its result names.
 
 **Two places that the key calls safe count as real,** because the reader found an attack: `pages/api/workshop/people/finder.js:6`, which Code Scan reports, and `pages/secure/ssrf.js:26`, which Bearer and CodeQL out of the box report. As false
-positives, they would make it 4, 7 and 1. [Script](../../.zazz/evaluation/score-vuln-nextjs.py)
+positives, they would make it 4 for Code Scan and 1 for CodeQL. Bearer would stay at 6, because its other report at that line is true. [Script](../../.zazz/evaluation/score-vuln-nextjs.py)
+
+**ThreatByte, tuned CodeQL: 3 (3) is generous.** It reports two known XSS cases at the line that renders the template, and not in the template. They count. And at seven more places a false report stands beside one of an audit rule that names no weakness
+and is true, so these places do not count as false. Without both it has 1 (10).
 
 Every place with its verdict, reason and proof: [seven applications](../../.zazz/evaluation/false-positive-review-20261222.json),
 [vuln-nextjs](../../.zazz/evaluation/vuln-nextjs-places-20261224.json), [ThreatByte](../../.zazz/evaluation/added-scanner-places-20261224.json) ·

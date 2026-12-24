@@ -1,7 +1,7 @@
 # Zazzles terminal cheat sheet
 
 > **Agents: any addition or edit MUST follow the existing styling and structure.** One heading and one copy block for each
-> command, no tables. Change the layout only when the owner asks.
+> command, no tables.
 
 The container is the folder that holds `.bare/` and `stage/`. Replace `<repo-container>` with its absolute path, and every
 other `<...>`, `my-feature` and `123` with your own.

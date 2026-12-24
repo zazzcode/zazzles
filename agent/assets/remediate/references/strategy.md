@@ -55,8 +55,10 @@ and review passes. Preserve signed approval rules for the selected trial.
 Read what each critical or high advisory is about, and any security warning
 that the new version prints. If the weakness is in how the application uses the
 package, such as a short key or a disabled check, upgrading does not remove it.
-Check the application's own setting. If it is still unsafe, do not call the
-advisory fixed. Report it as a
+Check the application's own setting. Sometimes the new version only adds a
+warning or documentation, for example a note not to pass user input to a function. Then
+check whether the application still does the unsafe thing. In both cases, if it
+is still unsafe, do not call the advisory fixed. Report it as a
 [required follow-up](behavior.md#required-follow-up).
 
 ## Read the support dates

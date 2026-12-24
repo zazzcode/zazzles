@@ -221,7 +221,7 @@ func (q *queryBundle) recordLine(i int) outLine {
 	}
 	clears, leaves := "", ""
 	if r.Clears != nil {
-		clears = itoa(r.Clears.Copies)
+		clears = depdigest.CountText(r.Clears)
 		if r.Clears.Via != "" {
 			clears = "in " + r.Clears.Via
 		}

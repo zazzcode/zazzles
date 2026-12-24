@@ -193,7 +193,9 @@ Counts are credited to the row whose change makes the move possible. A child tha
 only after a parent moves is counted on the parent's row, not in the refresh set at the top of
 the table, because the refresh could not run before the parent's change. A copy that turns into
 another copy already in the lockfile once its parent moves is counted on the row that clears
-that other copy. A refresh the current ranges already admit stays in the refresh set. Each
+that other copy. A copy that one upgrade drops and this or another planned upgrade installs again
+is counted on no row and stays open; where Audit cannot tell, the count
+has a `?` and the row says what to check. A refresh the current ranges already admit stays in the refresh set. Each
 row's `Clears` and `Open` hold in the order the table prints. [Digest rows](reference/rules/planning.md#digest-rows)
 
 ## The runtime line

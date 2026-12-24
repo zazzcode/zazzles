@@ -27,7 +27,7 @@ const (
 )
 
 // capList keeps the first n entries and returns the count of the rest.
-func capList(list []string, n int) ([]string, int) {
+func capList[T any](list []T, n int) ([]T, int) {
 	if len(list) <= n {
 		return list, 0
 	}

@@ -84,6 +84,9 @@ const (
 	// NoteIntroducesAffected marks a row chosen over, or offering, a projected release that
 	// introduces affected package versions.
 	NoteIntroducesAffected = "introduces_affected"
+	// NoteClearsUnconfirmed marks a row whose cleared count must be checked; clears.unconfirmed
+	// says what.
+	NoteClearsUnconfirmed = "clears_unconfirmed"
 )
 
 // Builder reason codes.

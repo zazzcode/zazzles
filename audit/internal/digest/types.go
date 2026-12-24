@@ -184,6 +184,16 @@ type Cleared struct {
 	Via     string         `json:"via,omitempty"`
 	Refs    []string       `json:"refs,omitempty"`
 	More    int            `json:"more,omitempty"`
+	// Unconfirmed says what to check before the count is trusted, at most capDoubts.
+	Unconfirmed     []Doubt `json:"unconfirmed,omitempty"`
+	UnconfirmedMore int     `json:"unconfirmed_more,omitempty"`
+}
+
+// Doubt is a package that can still be installed at an affected version after the plan.
+type Doubt struct {
+	Package string `json:"package"`
+	Reason  string `json:"reason"`
+	Check   string `json:"check"`
 }
 
 // JointCleared counts the copies only a picked joint recommendation clears, on the record of

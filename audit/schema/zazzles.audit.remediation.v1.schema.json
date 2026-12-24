@@ -449,6 +449,13 @@
             "$ref": "#/$defs/PlanReconciliation"
           }
         },
+        "unconfirmed": {
+          "description": "Planned releases after which a covered copy must be checked, in location order. Omitted when empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanUnconfirmed"
+          }
+        },
         "joint": {
           "description": "IDs of the joint recommendations the plan picked, in set order. Omitted when none was picked.",
           "type": "array",
@@ -1101,6 +1108,42 @@
         "location",
         "name",
         "change",
+        "reason",
+        "recommendations"
+      ],
+      "additionalProperties": false
+    },
+    "PlanUnconfirmed": {
+      "description": "PlanUnconfirmed is a planned release after which a covered copy must be checked: an affected version can stay or come back, or the release's new dependencies could not all be followed.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "Locked location the plan moves to the release.",
+          "type": "string"
+        },
+        "copy": {
+          "description": "Location of the covered copy to check, for affected_version_may_remain. Absent when the check could not follow the release, so any covered copy could come back.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package of the copy, or the package at which the check stopped.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "affected_version_may_remain, or why the check stopped: a projection stop, override_unverified or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "recommendations": {
+          "description": "IDs of the recommendations that propose the release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "location",
+        "package",
         "reason",
         "recommendations"
       ],

@@ -19,6 +19,7 @@ func consolidatePlan(recommendations []Recommendation, search *planSearch) *Cons
 	plan := assemblePlan(recommendations, picked, covered, rejected)
 	search.reconcile(plan, recommendations, picked)
 	search.joint(plan, recommendations, picked, rejected)
+	search.selectedAgain(plan)
 	return plan
 }
 

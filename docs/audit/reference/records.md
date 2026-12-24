@@ -52,7 +52,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
 | `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
-| `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
+| `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members`, `unconfirmed`, `unconfirmed_more` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
 | `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. A dependency that a `set` updates has no `target`. Neither has a `remove-unused` one, though its `fallback` can propose a version. `projects[].support.packages[].proposed` in `findings.json` has the dates of both. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
@@ -104,6 +104,10 @@ record of the controller a group's route names carries `vendored_owner_no_later_
 `ecosystem_detail.vendored_owners` (`owner`, `version`, `copies`, at most 20, with
 `vendored_owners_more`), which the byte fit cuts first. See the [vendored copy rules](rules/planning.md#vendored-copies)
 and [dependency record schema](../schema/zazzles.audit.dependency.v1.schema.json).
+
+`clears.unconfirmed` lists at most 3 packages to check before the count is trusted, each with `package`,
+`reason` and `check`, the same in words. The record then has the note `clears_unconfirmed`. See
+[copies that come back](rules/planning.md#copies-that-come-back).
 
 `clears.members`, `leaves.members` and `group.members` list the workspace members that
 reach the copies counted by those objects. The lists cover all counted copies, including

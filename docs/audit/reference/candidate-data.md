@@ -146,6 +146,10 @@ pin that blocks the parent's release; a shared declaration's bump has one comman
 manifest it edits; and a Yarn 1 local `file:` range is matched to its lockfile entry after Yarn's
 path rewrite. A version 12 bundle needs `ingest --raw --reevaluate`.
 
+Evaluator version 14 adds `plan.unconfirmed`, the reason `selected_again`, and `clears.unconfirmed`
+with the note `clears_unconfirmed` in the dependency records: a copy that a planned upgrade installs again is no longer counted as
+cleared. A version 13 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
@@ -170,6 +174,7 @@ together and adds these fields; the individual recommendations are unchanged.
 | Field | Meaning |
 |---|---|
 | `plan.reconciled` | Locations, in location order, whose disposition or plan action changed on the combined graph: `location`, `copy`, `name`, `version`, `change` (`covered`, `uncovered` or `retargeted`), `reason` (the clearing rule's reason) and `recommendations` (the picked recommendations whose changed releases select the location). A covered entry whose every selector is a changed controller or intermediate release names the first such recommendation in `moved_by`. An appended or retargeted plan action carries the same `recommendations`. Omitted when empty |
+| `plan.unconfirmed` | Planned releases after which a covered copy must be checked: `location` of the release, `copy` (the copy that can stay at its affected version; absent when any copy could come back), `package` (of that copy, or where the check stopped), `reason` and `recommendations`. The dependency record concerned has `clears.unconfirmed`. Omitted when empty. [Rule](rules/planning.md#copies-that-come-back) |
 | `plan.remaining[].hold` | The combined graph could not answer for the copy, or a plan allowance ran out before it was judged: `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` or `consolidated_identity_ambiguous`. The entry keeps its own reason and has no step; `consolidated_limit` is also a project reason |
 | `next_steps[].remaining_selectors` | Only on `parent-upgrade` and `manifest-edit` steps in `plan.remaining`: the copy's other selectors on the combined graph that exclude every clearing release, so the step alone does not clear the copy |
 

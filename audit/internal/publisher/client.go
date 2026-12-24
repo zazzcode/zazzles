@@ -35,6 +35,10 @@ const (
 // TokenVar names the environment variable with the optional GitHub token.
 const TokenVar = "ZAZZLES_AUDIT_GITHUB_TOKEN"
 
+// TokenRefused is the cause, with the reason no_access, of a request that carried the token and got
+// HTTP 401. Without a token, HTTP 401 has the cause "HTTP 401".
+const TokenRefused = "HTTP 401, token refused"
+
 // Options configures one check. A nil transport uses the network.
 type Options struct {
 	Version  string
@@ -58,6 +62,8 @@ type client struct {
 	deadline         time.Time
 	// A host that reports a used-up limit is not asked again.
 	githubLimited, registryLimited atomic.Bool
+	// GitHub that refused the token is not asked again: it can block a user who goes on.
+	tokenRefused atomic.Bool
 }
 
 func newClient(o Options) *client {
@@ -121,6 +127,8 @@ func (c *client) get(ctx context.Context, address, source string) (answer, *prob
 		switch {
 		case limited.Load():
 			return answer{}, &problem{reason: RateLimited}
+		case source == cachedir.Publisher && c.tokenRefused.Load():
+			return answer{}, &problem{NoAccess, TokenRefused}
 		case ctx.Err() != nil:
 			return answer{}, &problem{Failed, "canceled"}
 		case left <= 0:
@@ -129,6 +137,9 @@ func (c *client) get(ctx context.Context, address, source string) (answer, *prob
 		got, again, failed := c.send(ctx, host, address, source, min(window, left))
 		if failed != nil && failed.reason == RateLimited {
 			limited.Store(true)
+		}
+		if failed != nil && failed.cause == TokenRefused {
+			c.tokenRefused.Store(true)
 		}
 		if !again || attempt == attempts-1 {
 			return got, failed
@@ -175,6 +186,8 @@ func (c *client) send(ctx context.Context, host *http.Client, address, source st
 	case got.status == http.StatusTooManyRequests, got.status == http.StatusForbidden &&
 		(res.Header.Get("X-RateLimit-Remaining") == "0" || res.Header.Get("Retry-After") != ""):
 		return answer{}, false, &problem{reason: RateLimited}
+	case got.status == http.StatusUnauthorized && req.Header.Get("Authorization") != "":
+		return answer{}, false, &problem{NoAccess, TokenRefused}
 	case got.status == http.StatusUnauthorized, got.status == http.StatusForbidden, got.status == http.StatusUnavailableForLegalReasons:
 		return answer{}, false, &problem{NoAccess, fmt.Sprintf("HTTP %d", got.status)}
 	}

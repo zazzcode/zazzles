@@ -55,6 +55,18 @@ The verdict and the run conditions say how far the check came:
 | Nobody to ask | No installed package is proven to come from a public registry. This is no failure |
 | Not checked | The flag was not used, or the results are from before the check existed |
 
+**When GitHub refuses the token.** An expired or wrong `ZAZZLES_AUDIT_GITHUB_TOKEN` gets HTTP 401,
+also for a public repository. That is worse than no token, because no package can be looked up. Audit
+says that GitHub refused the token, at the end of the run and in the digest, the summary and the HTML
+report, and asks GitHub no more. Renew the token or unset the variable, then run Audit again. HTTP 403
+or 451 for one repository is a different case: GitHub gave no access to that repository.
+
+**Comparing counts.** The verdict says "This check stopped early" when a package was left open by the
+rate limit, a failed lookup, a refused token or a missing saved answer. Another run can get further, so
+do not compare the counts of this audit with the counts of another audit. Packages that are left open
+for a lasting reason, such as a repository that is not on GitHub, are the same in every run and do not
+bring this sentence.
+
 **"Not checked" is not "none".** A package without a check can have an advisory that nobody showed you.
 *Coverage and limits* in `report.html` names every such package with its reason, and what a complete
 check can still miss. *Undecided* means that the publisher's text does not settle whether your

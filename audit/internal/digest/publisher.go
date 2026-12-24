@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 )
 
 // PublisherTerm names the check with the packages' own publishers among the run conditions.
@@ -52,6 +53,7 @@ var PublisherLimits = []string{
 
 // publisherReasons words each reason, in the order shown.
 var publisherReasons = []struct{ code, text string }{
+	{tokenRefused, "GitHub refused the token"},
 	{"rate_limited", "GitHub's rate limit was reached"},
 	{"offline", "Offline, and no saved answer"},
 	{"failed", "The lookup failed"},
@@ -63,6 +65,47 @@ var publisherReasons = []struct{ code, text string }{
 	{"not_public", "Not proven to come from a public registry, so nobody was asked"},
 	{"project_not_audited", "The project was not audited"},
 	{"inventory_incomplete", "The lockfile or the requirements hold entries that were not checked"},
+}
+
+// tokenRefused words the no_access rows of a refused token apart. It is not a saved reason.
+const tokenRefused = "token_refused"
+
+// stoppedEarly follows the counts of a check that another run can finish differently.
+const stoppedEarly = "This check stopped early. Do not compare the counts of this audit with the counts of another audit."
+
+func publisherReason(n model.PublisherNotChecked) string {
+	if n.Reason == publisher.NoAccess && n.Cause == publisher.TokenRefused {
+		return tokenRefused
+	}
+	return n.Reason
+}
+
+// PublisherTokenRefused says that GitHub refused the token and what to do, and is empty otherwise.
+func PublisherTokenRefused(c model.PublisherAdvisories) string {
+	type name struct{ ecosystem, name string }
+	packages := map[name]bool{}
+	for _, n := range c.NotChecked {
+		if publisherReason(n) == tokenRefused {
+			packages[name{model.PackageURLType(n.Ecosystem), n.Package}] = true
+		}
+	}
+	if len(packages) == 0 {
+		return ""
+	}
+	were := "were"
+	if len(packages) == 1 {
+		were = "was"
+	}
+	return fmt.Sprintf("GitHub refused the token in `%s` (HTTP 401), so %s %s not checked. Renew the token or unset the variable, then run Audit again.",
+		publisher.TokenVar, quantity(len(packages), "public package"), were)
+}
+
+// publisherStoppedEarly reports a package that was left open by the limit, by a failed lookup, by a
+// refused token or for want of a saved answer. The other reasons are the same in every run.
+func publisherStoppedEarly(c model.PublisherAdvisories) bool {
+	return slices.ContainsFunc(c.NotChecked, func(n model.PublisherNotChecked) bool {
+		return n.Package != "" && slices.Contains([]string{publisher.RateLimited, publisher.Offline, publisher.Failed, tokenRefused}, publisherReason(n))
+	})
 }
 
 // NewPublisherText words the check of a bundle.
@@ -93,6 +136,12 @@ func NewPublisherText(f model.Findings) PublisherText {
 		t.Verdict = start + "not checked: " + t.open + "."
 	default:
 		t.Verdict = start + found + ". The check is not complete: " + t.open + "."
+	}
+	if refused := PublisherTokenRefused(*c); refused != "" {
+		t.Verdict += " " + refused
+	}
+	if publisherStoppedEarly(*c) {
+		t.Verdict += " " + stoppedEarly
 	}
 	state := map[string]string{"done": "complete", "partial": "not complete", "rate_limited": "stopped by GitHub's rate limit", "failed": "failed",
 		"offline": "offline, saved answers only", "nothing_to_ask": "nobody to ask"}[c.State]
@@ -205,7 +254,7 @@ func publisherGaps(rows []model.PublisherNotChecked) []PublisherGap {
 		// One name in two registries is two packages.
 		registries, listed := map[string]string{}, map[string]bool{}
 		for _, n := range rows {
-			if n.Reason != reason.code {
+			if publisherReason(n) != reason.code {
 				continue
 			}
 			name, registry := n.Package, model.PackageURLType(n.Ecosystem)

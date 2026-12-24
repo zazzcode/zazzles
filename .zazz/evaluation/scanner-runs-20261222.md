@@ -5,7 +5,7 @@
 [Contract](../specifications/scan/scanner-comparison-six-samples.md)
 
 Semgrep CE, OpenGrep, Bearer and CodeQL on seven sample applications. Semgrep CE, OpenGrep and Bearer are tuned. CodeQL is
-shown out of the box and tuned. Code Scan's numbers will be added later.
+shown out of the box and tuned. Code Scan's results are on [their own page](code-scan-runs-20261223.md).
 
 **This page records the runs with all rules on.** Since 2026-12-23 the published table uses [balanced rules](#balanced-rules), which report far fewer
 false positives.

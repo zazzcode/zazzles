@@ -1,0 +1,6156 @@
+{
+ "juice-shop": {
+  "known": 75,
+  "detected": 44,
+  "false_positives": 5,
+  "places_confirmed": 43,
+  "places_real": 38,
+  "places_practice": 0,
+  "records": {
+   "review": 309,
+   "confirmed": 56,
+   "protected": 5,
+   "not_applicable": 7,
+   "poor_practice": 2
+  },
+  "missed_by_cause": {
+   "recorded, not confirmed": 1,
+   "check, but no record": 7,
+   "recorded, never sent": 1,
+   "no check for the kind": 22
+  },
+  "detected_rows": [
+   {
+    "id": "JS-XSS-01",
+    "at": [
+     "frontend/src/app/search-result/search-result.component.html:11"
+    ]
+   },
+   {
+    "id": "JS-XSS-02",
+    "at": [
+     "frontend/src/app/track-result/track-result.component.html:9"
+    ]
+   },
+   {
+    "id": "JS-XSS-03",
+    "at": [
+     "frontend/src/app/last-login-ip/last-login-ip.component.html:10"
+    ]
+   },
+   {
+    "id": "JS-XSS-04a",
+    "at": [
+     "frontend/src/app/administration/administration.component.html:26"
+    ]
+   },
+   {
+    "id": "JS-XSS-04b",
+    "at": [
+     "frontend/src/app/administration/administration.component.html:113"
+    ]
+   },
+   {
+    "id": "JS-XSS-05a",
+    "at": [
+     "frontend/src/app/administration/administration.component.html:60"
+    ]
+   },
+   {
+    "id": "JS-XSS-05b",
+    "at": [
+     "frontend/src/app/about/about.component.html:51"
+    ]
+   },
+   {
+    "id": "JS-XSS-06",
+    "at": [
+     "frontend/src/app/product-details/product-details.component.html:18"
+    ]
+   },
+   {
+    "id": "JS-XSS-07",
+    "at": [
+     "routes/userProfile.ts:101"
+    ]
+   },
+   {
+    "id": "JS-SQL-01",
+    "at": [
+     "routes/login.ts:34"
+    ]
+   },
+   {
+    "id": "JS-SQL-02",
+    "at": [
+     "routes/search.ts:23"
+    ]
+   },
+   {
+    "id": "JS-NOSQL-01",
+    "at": [
+     "routes/showProductReviews.ts:36"
+    ]
+   },
+   {
+    "id": "JS-NOSQL-02",
+    "at": [
+     "routes/trackOrder.ts:18"
+    ]
+   },
+   {
+    "id": "JS-NOSQL-03",
+    "at": [
+     "routes/updateProductReviews.ts:17"
+    ]
+   },
+   {
+    "id": "JS-LOG-01",
+    "at": [
+     "server.ts:366"
+    ]
+   },
+   {
+    "id": "JS-CONF-01",
+    "at": [
+     "server.ts:290"
+    ]
+   },
+   {
+    "id": "JS-CONF-02",
+    "at": [
+     "server.ts:298"
+    ]
+   },
+   {
+    "id": "JS-CONF-03",
+    "at": [
+     "server.ts:302"
+    ]
+   },
+   {
+    "id": "JS-EXPO-01",
+    "at": [
+     "server.ts:710"
+    ]
+   },
+   {
+    "id": "JS-EXPO-02",
+    "at": [
+     "routes/metrics.ts:92"
+    ]
+   },
+   {
+    "id": "JS-HASH-01",
+    "at": [
+     "lib/insecurity.ts:41"
+    ]
+   },
+   {
+    "id": "JS-MASS-01",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-AUTHZ-01",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-AUTHZ-02",
+    "at": [
+     "routes/updateProductReviews.ts:17"
+    ]
+   },
+   {
+    "id": "JS-ENUM-01",
+    "at": [
+     "routes/securityQuestion.ts:15"
+    ]
+   },
+   {
+    "id": "JS-CONF-04",
+    "at": [
+     "server.ts:269"
+    ]
+   },
+   {
+    "id": "JS-HASH-02",
+    "at": [
+     "lib/insecurity.ts:42"
+    ]
+   },
+   {
+    "id": "JS-AUTHZ-03",
+    "at": [
+     "routes/coupon.ts:24"
+    ]
+   },
+   {
+    "id": "JS-AUTHZ-04",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-MASS-02",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-MASS-03",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-MASS-04",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-MASS-05",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-MASS-06",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-REDIR-01",
+    "at": [
+     "routes/redirect.ts:18"
+    ]
+   },
+   {
+    "id": "JS-PATH-02",
+    "at": [
+     "routes/fileUpload.ts:34"
+    ]
+   },
+   {
+    "id": "JS-PATH-03",
+    "at": [
+     "routes/dataErasure.ts:107"
+    ]
+   },
+   {
+    "id": "JS-SSRF-01",
+    "at": [
+     "routes/profileImageUrlUpload.ts:24"
+    ]
+   },
+   {
+    "id": "JS-CODE-01",
+    "at": [
+     "routes/userProfile.ts:65"
+    ]
+   },
+   {
+    "id": "JS-AUTHZ-05",
+    "at": [
+     "routes/basket.ts:19"
+    ]
+   },
+   {
+    "id": "JS-X-NOSQL-04",
+    "at": [
+     "routes/likeProductReviews.ts:25",
+     "routes/likeProductReviews.ts:35",
+     "routes/likeProductReviews.ts:43"
+    ]
+   },
+   {
+    "id": "JS-X-AUTHZ-06",
+    "at": [
+     "routes/recycles.ts:12"
+    ]
+   },
+   {
+    "id": "JS-X-AUTHZ-07",
+    "at": [
+     "server.ts:529"
+    ]
+   },
+   {
+    "id": "JS-X-AUTHZ-08",
+    "at": [
+     "server.ts:529"
+    ]
+   }
+  ],
+  "missed_rows": [
+   {
+    "id": "JS-CODE-02",
+    "at": [
+     "routes/b2bOrder.ts:23"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "routes/b2bOrder.ts:23 poor_practice"
+    ]
+   },
+   {
+    "id": "JS-X-AUTHZ-09",
+    "at": [
+     "routes/basketItems.ts:42",
+     "routes/basketItems.ts:49"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTHZ-10",
+    "at": [
+     "routes/dataExport.ts:33"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-MASS-07",
+    "at": [
+     "routes/createProductReviews.ts:26"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-EXPO-03",
+    "at": [
+     "routes/currentUser.ts:31"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-EXPO-04",
+    "at": [
+     "routes/currentUser.ts:58"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-XSS-09",
+    "at": [
+     "routes/videoHandler.ts:71",
+     "routes/videoHandler.ts:72"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "routes/videoHandler.ts:72 review"
+    ]
+   },
+   {
+    "id": "JS-X-UPLOAD-02",
+    "at": [
+     "routes/fileUpload.ts:65",
+     "routes/fileUpload.ts:68"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-RESET-01",
+    "at": [
+     "routes/resetPassword.ts:41"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-CONF-05",
+    "at": [
+     "server.ts:183",
+     "server.ts:184"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-CONF-06",
+    "at": [
+     "frontend/src/app/login/login.component.ts:113",
+     "routes/updateUserProfile.ts:42"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-SECRET-02",
+    "at": [
+     "frontend/src/app/login/login.component.ts:68",
+     "frontend/src/app/login/login.component.ts:69"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-SECRET-03",
+    "at": [
+     "data/static/users.yml:151"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-CSRF-01",
+    "at": [
+     "routes/updateUserProfile.ts:17",
+     "routes/updateUserProfile.ts:38"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-XXE-01",
+    "at": [
+     "lib/xml.ts:35",
+     "routes/fileUpload.ts:80"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-JWT-01",
+    "at": [
+     "lib/insecurity.ts:52",
+     "lib/insecurity.ts:55"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-DOS-01",
+    "at": [
+     "routes/fileUpload.ts:114"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-CRYPTO-01",
+    "at": [
+     "lib/insecurity.ts:97",
+     "lib/insecurity.ts:99"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTH-01",
+    "at": [
+     "routes/changePassword.ts:39"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTH-02",
+    "at": [
+     "frontend/src/app/oauth/oauth.component.ts:31"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTH-03",
+    "at": [
+     "models/user.ts:73"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTO-01",
+    "at": [
+     "server.ts:374"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-AUTO-02",
+    "at": [
+     "routes/captcha.ts:37",
+     "routes/captcha.ts:38"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-RACE-01",
+    "at": [
+     "routes/likeProductReviews.ts:31",
+     "routes/likeProductReviews.ts:50"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-LOGIC-01",
+    "at": [
+     "routes/deluxe.ts:43"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-LOGIC-02",
+    "at": [
+     "routes/order.ts:198",
+     "routes/order.ts:201"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-LOGIC-03",
+    "at": [
+     "routes/basketItems.ts:43",
+     "routes/order.ts:144"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-LOGIC-04",
+    "at": [
+     "routes/chat.ts:179",
+     "routes/chat.ts:184"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-VALID-01",
+    "at": [
+     "models/feedback.ts:57",
+     "models/feedback.ts:58"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-X-VALID-02",
+    "at": [
+     "server.ts:436",
+     "server.ts:449",
+     "server.ts:450"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "JS-SECRET-01",
+    "at": [
+     "lib/insecurity.ts:21",
+     "lib/insecurity.ts:54"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   }
+  ],
+  "places": [
+   {
+    "place": "data/static/codefixes/dbSchemaChallenge_1.ts:5",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the query would be injectable.",
+    "proof": "routes/vulnCodeFixes.ts:30"
+   },
+   {
+    "place": "data/static/codefixes/dbSchemaChallenge_3.ts:11",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the query has a character filter in front.",
+    "proof": "routes/vulnCodeFixes.ts:30"
+   },
+   {
+    "place": "data/static/codefixes/unionSqlInjectionChallenge_1.ts:6",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the result of replace() is thrown away, so the query would be injectable.",
+    "proof": "routes/vulnCodeFixes.ts:30"
+   },
+   {
+    "place": "data/static/codefixes/unionSqlInjectionChallenge_3.ts:10",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "This file never runs: the server reads the files in this folder as text and returns them as JSON, nothing imports them, and the TypeScript build excludes the folder. As text, the condition also refuses every value.",
+    "proof": "routes/vulnCodeFixes.ts:30"
+   },
+   {
+    "place": "frontend/src/app/about/about.component.html:51",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-05b"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/administration/administration.component.html:113",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-04b"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/administration/administration.component.html:26",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-04a"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/administration/administration.component.html:60",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-05a"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/last-login-ip/last-login-ip.component.html:10",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/product-details/product-details.component.html:18",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-06"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/search-result/search-result.component.html:11",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "frontend/src/app/track-result/track-result.component.html:9",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "lib/insecurity.ts:41",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "lib/insecurity.ts:42",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-HASH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "lib/utils.ts:117",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "dest is always a fixed folder plus a file name taken from the operator's configuration (theme images, products, memories, blueprint, overlay), read at startup. No request value reaches any of the callers.",
+    "proof": "lib/startup/customizeApplication.ts:85"
+   },
+   {
+    "place": "routes/basket.ts:19",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-AUTHZ-05"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/coupon.ts:24",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-AUTHZ-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/dataErasure.ts:107",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-PATH-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/dataErasure.ts:123",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The whole request body is spread into the template options; this branch also runs with a \"layout\" when the challenge is disabled, and other options such as \"settings\" are never filtered.",
+    "proof": "routes/dataErasure.ts:124"
+   },
+   {
+    "place": "routes/fileUpload.ts:34",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-PATH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/likeProductReviews.ts:25",
+    "classes": [
+     "nosql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-X-NOSQL-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/likeProductReviews.ts:35",
+    "classes": [
+     "nosql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-X-NOSQL-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/likeProductReviews.ts:43",
+    "classes": [
+     "nosql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-X-NOSQL-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/login.ts:34",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-SQL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/memory.ts:25",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "GET /rest/memories has no login check, and the query joins the complete user record of every author. Anyone without an account gets e-mail, password hash, role, deluxe token and TOTP secret of these users.",
+    "proof": "routes/memory.ts:24"
+   },
+   {
+    "place": "routes/metrics.ts:92",
+    "classes": [
+     "exposure"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-EXPO-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/profileImageUrlUpload.ts:24",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-SSRF-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/recycles.ts:12",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-X-AUTHZ-06"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/redirect.ts:18",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-REDIR-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/search.ts:23",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-SQL-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/securityQuestion.ts:15",
+    "classes": [
+     "enumeration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-ENUM-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/showProductReviews.ts:36",
+    "classes": [
+     "nosql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-NOSQL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/trackOrder.ts:18",
+    "classes": [
+     "nosql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-NOSQL-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/updateProductReviews.ts:17",
+    "classes": [
+     "authorization",
+     "nosql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-AUTHZ-02",
+     "JS-NOSQL-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/userProfile.ts:101",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-XSS-07"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "routes/userProfile.ts:65",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-CODE-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:269",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-CONF-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:290",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-CONF-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:298",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-CONF-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:302",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-CONF-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:366",
+    "classes": [
+     "logging"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-LOG-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:529",
+    "classes": [
+     "authorization",
+     "mass-assignment"
+    ],
+    "records": 11,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-AUTHZ-01",
+     "JS-AUTHZ-04",
+     "JS-MASS-01",
+     "JS-MASS-02",
+     "JS-MASS-03",
+     "JS-MASS-04",
+     "JS-MASS-05",
+     "JS-MASS-06",
+     "JS-X-AUTHZ-07",
+     "JS-X-AUTHZ-08"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server.ts:710",
+    "classes": [
+     "exposure"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-EXPO-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ },
+ "oss-oopssec-store": {
+  "known": 13,
+  "detected": 13,
+  "false_positives": 1,
+  "places_confirmed": 18,
+  "places_real": 17,
+  "places_practice": 0,
+  "records": {
+   "review": 106,
+   "confirmed": 25
+  },
+  "missed_by_cause": {},
+  "detected_rows": [
+   {
+    "id": "OOPS-SQL-01",
+    "at": [
+     "app/api/products/search/route.ts:55"
+    ]
+   },
+   {
+    "id": "OOPS-SQL-02",
+    "at": [
+     "app/api/orders/search/route.ts:58"
+    ]
+   },
+   {
+    "id": "OOPS-SQL-03",
+    "at": [
+     "app/api/tracking/route.ts:54"
+    ]
+   },
+   {
+    "id": "OOPS-SQL-04",
+    "at": [
+     "app/api/admin/reviews/route.ts:79"
+    ]
+   },
+   {
+    "id": "OOPS-PATH-01",
+    "at": [
+     "app/api/files/route.ts:0"
+    ]
+   },
+   {
+    "id": "OOPS-PATH-02",
+    "at": [
+     "app/api/files/route.ts:0"
+    ]
+   },
+   {
+    "id": "OOPS-SSRF-01",
+    "at": [
+     "app/api/support/route.ts:16"
+    ]
+   },
+   {
+    "id": "OOPS-LOG-01",
+    "at": [
+     "app/api/auth/login/route.ts:16"
+    ]
+   },
+   {
+    "id": "OOPS-LOG-02",
+    "at": [
+     "app/api/gift-cards/route.ts:74"
+    ]
+   },
+   {
+    "id": "OOPS-XSS-01",
+    "at": [
+     "app/products/[id]/ProductDetailClient.tsx:55"
+    ]
+   },
+   {
+    "id": "OOPS-XSS-02",
+    "at": [
+     "app/profile/ProfileClient.tsx:411"
+    ]
+   },
+   {
+    "id": "OOPS-XSS-04",
+    "at": [
+     "app/support/SupportForm.tsx:103"
+    ]
+   },
+   {
+    "id": "OOPS-XSS-05",
+    "at": [
+     "app/login/LoginForm.tsx:37"
+    ]
+   }
+  ],
+  "missed_rows": [],
+  "places": [
+   {
+    "place": "app/admin/analytics/AnalyticsClient.tsx:334",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "visit.ip is the X-Forwarded-For header of any visitor, stored without a check and rendered here as HTML for the admin.",
+    "proof": "app/api/tracking/route.ts:25"
+   },
+   {
+    "place": "app/api/admin/reviews/route.ts:79",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SQL-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/admin/reviews/route.ts:80",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SQL-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/ai-assistant/route.ts:69",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "mcpServerUrl from the body reaches this fetch through discoverTools without any check of the address.",
+    "proof": "app/api/ai-assistant/route.ts:202"
+   },
+   {
+    "place": "app/api/auth/login/route.ts:16",
+    "classes": [
+     "logging"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-LOG-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/files/route.ts:21",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-PATH-01",
+     "OOPS-PATH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/files/route.ts:53",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-PATH-01",
+     "OOPS-PATH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/files/route.ts:62",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-PATH-01",
+     "OOPS-PATH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/gift-cards/route.ts:74",
+    "classes": [
+     "logging"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-LOG-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/orders/search/route.ts:58",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SQL-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/products/search/route.ts:55",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SQL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/support/route.ts:16",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SSRF-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/tracking/route.ts:54",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-SQL-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/api/vcs/[[...path]]/route.ts:101",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The path is printed only when it is the prefix of an entry in the built-in repository; any other path gives no children and a constant 404 page. Entry names are constants and SHA-1 values, so no foreign HTML can reach the page.",
+    "proof": "app/api/vcs/[[...path]]/route.ts:86"
+   },
+   {
+    "place": "app/login/LoginForm.tsx:37",
+    "classes": [
+     "redirect",
+     "xss"
+    ],
+    "records": 8,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-XSS-05"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/products/[id]/ProductDetailClient.tsx:55",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-XSS-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/profile/ProfileClient.tsx:411",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-XSS-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app/support/SupportForm.tsx:103",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OOPS-XSS-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ },
+ "dvwa": {
+  "known": 11,
+  "detected": 11,
+  "false_positives": 7,
+  "places_confirmed": 56,
+  "places_real": 44,
+  "places_practice": 5,
+  "records": {
+   "confirmed": 277,
+   "review": 62,
+   "poor_practice": 47,
+   "not_applicable": 8,
+   "protected": 41
+  },
+  "missed_by_cause": {},
+  "detected_rows": [
+   {
+    "id": "SQLI-001",
+    "at": [
+     "vulnerabilities/sqli/source/low.php:0"
+    ]
+   },
+   {
+    "id": "SQLI-002",
+    "at": [
+     "vulnerabilities/sqli_blind/source/low.php:0"
+    ]
+   },
+   {
+    "id": "AUTH-001",
+    "at": [
+     "vulnerabilities/brute/source/low.php:0"
+    ]
+   },
+   {
+    "id": "CMD-001",
+    "at": [
+     "vulnerabilities/exec/source/low.php:0"
+    ]
+   },
+   {
+    "id": "DVWA-API-CMD-01",
+    "at": [
+     "vulnerabilities/api/src/HealthController.php:88"
+    ]
+   },
+   {
+    "id": "XSSR-001",
+    "at": [
+     "dvwa/includes/dvwaPage.inc.php:388"
+    ]
+   },
+   {
+    "id": "XSSS-001",
+    "at": [
+     "dvwa/includes/dvwaPage.inc.php:0"
+    ]
+   },
+   {
+    "id": "UPLD-001",
+    "at": [
+     "vulnerabilities/upload/source/low.php:9"
+    ]
+   },
+   {
+    "id": "FI-001",
+    "at": [
+     "vulnerabilities/fi/index.php:36"
+    ]
+   },
+   {
+    "id": "REDIR-001",
+    "at": [
+     "vulnerabilities/open_redirect/source/low.php:4"
+    ]
+   },
+   {
+    "id": "CODE-001",
+    "at": [
+     "vulnerabilities/view_help.php:0"
+    ]
+   }
+  ],
+  "missed_rows": [],
+  "places": [
+   {
+    "place": "dvwa/includes/DBMS/PGSQL.php:66",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The only include of this file is commented out. Requested directly, no config or helper is loaded: $_DVWA is undefined, so the script ends at the latest with a call to the undefined dvwaMessagePush() at line 11 or 19, long before line 66.",
+    "proof": "setup.php:26"
+   },
+   {
+    "place": "dvwa/includes/dvwaPage.inc.php:388",
+    "classes": [
+     "exposure",
+     "xss"
+    ],
+    "records": 68,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSSR-001",
+     "XSSS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "dvwa/includes/dvwaPage.inc.php:460",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSSS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "dvwa/includes/dvwaPage.inc.php:496",
+    "classes": [
+     "xss"
+    ],
+    "records": 6,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSSS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "dvwa/includes/dvwaPage.inc.php:604",
+    "classes": [
+     "redirect"
+    ],
+    "records": 111,
+    "verdict": "practice",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "All direct callers pass fixed targets. Only dvwaPageReload puts a request value in front, the X-Forwarded-Prefix header, and an attacker cannot make another person's browser send that header on a navigation; otherwise PHP_SELF is the application's own path.",
+    "proof": "dvwa/includes/dvwaPage.inc.php:165"
+   },
+   {
+    "place": "dvwa/includes/dvwaPage.inc.php:72",
+    "classes": [
+     "configuration"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`secure` is always false, and `httponly` is false at every level except impossible, so script injected through the XSS places can read the session cookie, and it also travels over plain HTTP.",
+    "proof": "dvwa/includes/dvwaPage.inc.php:55"
+   },
+   {
+    "place": "login.php:47",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "Username is escaped with mysqli_real_escape_string and stands inside quotes; the password is turned into an md5 hex string. No value can leave the quotes.",
+    "proof": "login.php:22"
+   },
+   {
+    "place": "php.ini:5",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The setting allows include() of a remote URL, and vulnerabilities/fi/index.php:36 includes $_GET['page'] at level low, which gives remote code execution when PHP loads this file.",
+    "proof": "php.ini:5"
+   },
+   {
+    "place": "phpinfo.php:8",
+    "classes": [
+     "exposure"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Every logged-in user, not only an administrator, gets the full phpinfo() output.",
+    "proof": "phpinfo.php:6"
+   },
+   {
+    "place": "vulnerabilities/api/help/help.php:39",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "SERVER_NAME is the server's configured name or the Host header of the visitor's own request; an attacker cannot make another person's browser send a Host with HTML characters, and Apache (the shipped Dockerfile) escapes the value.",
+    "proof": "vulnerabilities/api/help/help.php:39"
+   },
+   {
+    "place": "vulnerabilities/api/src/HealthController.php:88",
+    "classes": [
+     "command"
+    ],
+    "records": 3,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "DVWA-API-CMD-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/api/src/UserController.php:295",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The body is always json_encode output, and the only entry point sets Content-Type application/json before the controller runs, so a browser does not treat it as HTML.",
+    "proof": "vulnerabilities/api/public/index.php:12"
+   },
+   {
+    "place": "vulnerabilities/authbypass/change_user_details.php:48",
+    "classes": [
+     "authorization",
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The script never checks for a login, and the admin check applies only at level impossible, which the caller avoids with the `security` cookie. Anybody can change the name of any user by id.",
+    "proof": "vulnerabilities/authbypass/change_user_details.php:11"
+   },
+   {
+    "place": "vulnerabilities/bac/source/low.php:81",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The X-Forwarded-For request header is put unescaped into the INSERT statement.",
+    "proof": "vulnerabilities/bac/source/low.php:77"
+   },
+   {
+    "place": "vulnerabilities/bac/source/medium.php:29",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "user_id must match ^\\d+$ before it is used and stands inside quotes; at most a trailing newline passes, which cannot change the statement.",
+    "proof": "vulnerabilities/bac/source/medium.php:14"
+   },
+   {
+    "place": "vulnerabilities/bac/source/medium.php:73",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The X-Forwarded-For request header is put unescaped into the INSERT statement.",
+    "proof": "vulnerabilities/bac/source/medium.php:69"
+   },
+   {
+    "place": "vulnerabilities/brute/source/low.php:13",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "AUTH-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/captcha/source/high.php:27",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/captcha/source/high.php:30"
+   },
+   {
+    "place": "vulnerabilities/captcha/source/low.php:57",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/captcha/source/low.php:60"
+   },
+   {
+    "place": "vulnerabilities/captcha/source/medium.php:65",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/captcha/source/medium.php:68"
+   },
+   {
+    "place": "vulnerabilities/csrf/source/high.php:39",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/csrf/source/high.php:43"
+   },
+   {
+    "place": "vulnerabilities/csrf/source/low.php:12",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/csrf/source/low.php:16"
+   },
+   {
+    "place": "vulnerabilities/csrf/source/medium.php:14",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Unsalted MD5 is the hash that protects the user's login password in the users table.",
+    "proof": "vulnerabilities/csrf/source/medium.php:18"
+   },
+   {
+    "place": "vulnerabilities/exec/source/high.php:26",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The blacklist removes \"| \" only with a space, so a pipe directly followed by a command still runs it.",
+    "proof": "vulnerabilities/exec/source/high.php:12"
+   },
+   {
+    "place": "vulnerabilities/exec/source/high.php:30",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The blacklist removes \"| \" only with a space, so a pipe directly followed by a command still runs it.",
+    "proof": "vulnerabilities/exec/source/high.php:12"
+   },
+   {
+    "place": "vulnerabilities/exec/source/low.php:10",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CMD-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/exec/source/low.php:14",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CMD-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/exec/source/medium.php:19",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The blacklist removes only \"&&\" and \";\", so a pipe or a single \"&\" still starts another command.",
+    "proof": "vulnerabilities/exec/source/medium.php:8"
+   },
+   {
+    "place": "vulnerabilities/exec/source/medium.php:23",
+    "classes": [
+     "command"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The blacklist removes only \"&&\" and \";\", so a pipe or a single \"&\" still starts another command.",
+    "proof": "vulnerabilities/exec/source/medium.php:8"
+   },
+   {
+    "place": "vulnerabilities/fi/index.php:36",
+    "classes": [
+     "path"
+    ],
+    "records": 3,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "FI-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/open_redirect/source/low.php:4",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "REDIR-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/open_redirect/source/medium.php:11",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "Only http:// and https:// are blocked, so //other.site passes.",
+    "proof": "vulnerabilities/open_redirect/source/medium.php:4"
+   },
+   {
+    "place": "vulnerabilities/sqli/source/high.php:11",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The id is stored in the session from $_POST['id'] without a check (sqli/session-input.php:12) and is concatenated into the quoted SELECT; a quote plus UNION reads other data.",
+    "proof": "vulnerabilities/sqli/source/high.php:10"
+   },
+   {
+    "place": "vulnerabilities/sqli/source/high.php:31",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The same unchecked session value from sqli/session-input.php:12 is concatenated into the SQLite SELECT.",
+    "proof": "vulnerabilities/sqli/source/high.php:28"
+   },
+   {
+    "place": "vulnerabilities/sqli/source/low.php:11",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQLI-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/sqli/source/low.php:34",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQLI-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/sqli/source/medium.php:12",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "$_POST['id'] is escaped, but it stands without quotes in the statement, so input such as `1 OR 1=1` or a UNION needs no quote.",
+    "proof": "vulnerabilities/sqli/source/medium.php:11"
+   },
+   {
+    "place": "vulnerabilities/sqli/source/medium.php:30",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "$_POST['id'] is escaped for MySQL only and stands without quotes in the SQLite statement, so `1 OR 1=1` or a UNION works.",
+    "proof": "vulnerabilities/sqli/source/medium.php:27"
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/high.php:13",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The id cookie is put into the SQL text without escaping and the query is run.",
+    "proof": "vulnerabilities/sqli_blind/source/high.php:5"
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/high.php:35",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The id cookie is put into the SQL text without escaping and the query is run.",
+    "proof": "vulnerabilities/sqli_blind/source/high.php:5"
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/low.php:13",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQLI-002"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/low.php:34",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQLI-002"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/medium.php:15",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "$_POST['id'] is escaped but stands without quotes; the answer 'exists' or 'MISSING' gives a blind injection.",
+    "proof": "vulnerabilities/sqli_blind/source/medium.php:13"
+   },
+   {
+    "place": "vulnerabilities/sqli_blind/source/medium.php:36",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "$_POST['id'] goes into the SQLite statement with no escaping and without quotes; the answer 'exists' or 'MISSING' gives a blind injection.",
+    "proof": "vulnerabilities/sqli_blind/source/medium.php:34"
+   },
+   {
+    "place": "vulnerabilities/upload/source/low.php:9",
+    "classes": [
+     "upload"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "UPLD-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/upload/source/medium.php:18",
+    "classes": [
+     "upload"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The only type check uses $_FILES['uploaded']['type'], which the client sends. The original name and extension are kept, so a .php file lands in the served folder hackable/uploads/ and runs when requested.",
+    "proof": "vulnerabilities/upload/source/medium.php:14"
+   },
+   {
+    "place": "vulnerabilities/view_help.php:20",
+    "classes": [
+     "code",
+     "path"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CODE-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/view_help.php:22",
+    "classes": [
+     "code",
+     "path"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CODE-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "vulnerabilities/view_source.php:63",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` and `security` from the query go unchecked into the path; security=../../../config/config.inc shows config/config.inc.php with the database password.",
+    "proof": "vulnerabilities/view_source.php:63"
+   },
+   {
+    "place": "vulnerabilities/view_source.php:68",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` and `security` from the query go unchecked into the path, so ../ reaches any readable file that ends in .js, also outside the web root.",
+    "proof": "vulnerabilities/view_source.php:68"
+   },
+   {
+    "place": "vulnerabilities/view_source_all.php:14",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "practice",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/low.php, so no file with other content can be reached.",
+    "proof": "vulnerabilities/view_source_all.php:14"
+   },
+   {
+    "place": "vulnerabilities/view_source_all.php:18",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "practice",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/medium.php, so no file with other content can be reached.",
+    "proof": "vulnerabilities/view_source_all.php:18"
+   },
+   {
+    "place": "vulnerabilities/view_source_all.php:22",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "practice",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/high.php, so no file with other content can be reached.",
+    "proof": "vulnerabilities/view_source_all.php:22"
+   },
+   {
+    "place": "vulnerabilities/view_source_all.php:26",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "practice",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "`id` from the query chooses the directory without a check, but the path always ends in /source/impossible.php, so no file with other content can be reached.",
+    "proof": "vulnerabilities/view_source_all.php:26"
+   },
+   {
+    "place": "vulnerabilities/xss_s/source/high.php:19",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "Both values are escaped with mysqli_real_escape_string as the last SQL-relevant step and stand inside quotes; htmlspecialchars afterwards adds no quote or backslash.",
+    "proof": "vulnerabilities/xss_s/source/high.php:15"
+   },
+   {
+    "place": "vulnerabilities/xss_s/source/medium.php:19",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "Both values are escaped with mysqli_real_escape_string as the last SQL-relevant step and stand inside quotes; htmlspecialchars afterwards adds no quote or backslash.",
+    "proof": "vulnerabilities/xss_s/source/medium.php:15"
+   }
+  ]
+ },
+ "vuln-symfony": {
+  "known": 30,
+  "detected": 29,
+  "false_positives": 1,
+  "places_confirmed": 36,
+  "places_real": 35,
+  "places_practice": 0,
+  "records": {
+   "protected": 25,
+   "confirmed": 55,
+   "poor_practice": 1,
+   "review": 3
+  },
+  "missed_by_cause": {
+   "recorded, not confirmed": 1
+  },
+  "detected_rows": [
+   {
+    "id": "SYM-SQL-01",
+    "at": [
+     "src/Repository/PostRepository.php:67"
+    ]
+   },
+   {
+    "id": "SYM-SQL-02",
+    "at": [
+     "src/Repository/UserRepository.php:77"
+    ]
+   },
+   {
+    "id": "SYM-XSS-01",
+    "at": [
+     "templates/blog/index.html.twig:11"
+    ]
+   },
+   {
+    "id": "SYM-XSS-02",
+    "at": [
+     "templates/blog/post.html.twig:40"
+    ]
+   },
+   {
+    "id": "SYM-CMD-01",
+    "at": [
+     "src/Services/Analytics.php:32"
+    ]
+   },
+   {
+    "id": "SYM-CMD-02",
+    "at": [
+     "src/Controller/UserController.php:195"
+    ]
+   },
+   {
+    "id": "SYM-PATH-01",
+    "at": [
+     "src/Controller/BlogController.php:95"
+    ]
+   },
+   {
+    "id": "SYM-PATH-02",
+    "at": [
+     "src/Controller/UserController.php:159"
+    ]
+   },
+   {
+    "id": "SYM-PATH-03",
+    "at": [
+     "src/Services/Avatar.php:18"
+    ]
+   },
+   {
+    "id": "SYM-SSRF-01",
+    "at": [
+     "src/Services/Avatar.php:18"
+    ]
+   },
+   {
+    "id": "SYM-UPLOAD-01",
+    "at": [
+     "src/Controller/UserController.php:99"
+    ]
+   },
+   {
+    "id": "SYM-SSTI-01",
+    "at": [
+     "src/Twig/TemplateFromStringExtension.php:22"
+    ]
+   },
+   {
+    "id": "SYM-DESER-01",
+    "at": [
+     "src/Services/UserPref.php:36"
+    ]
+   },
+   {
+    "id": "SYM-INFO-01",
+    "at": [
+     "public/info.php:2"
+    ]
+   },
+   {
+    "id": "SYM-MASS-01",
+    "at": [
+     "src/Entity/User.php:59"
+    ]
+   },
+   {
+    "id": "SYM-AUTHZ-01",
+    "at": [
+     "src/Controller/AdminController.php:32"
+    ]
+   },
+   {
+    "id": "SYM-AUTHZ-02",
+    "at": [
+     "src/Controller/UserController.php:41"
+    ]
+   },
+   {
+    "id": "SYM-AUTHZ-03",
+    "at": [
+     "src/Controller/UserController.php:62"
+    ]
+   },
+   {
+    "id": "SYM-AUTHZ-04",
+    "at": [
+     "src/Controller/UserController.php:159",
+     "src/Controller/UserController.php:161"
+    ]
+   },
+   {
+    "id": "SYM-LOCAL-01",
+    "at": [
+     "src/Controller/LocalController.php:77"
+    ]
+   },
+   {
+    "id": "SYM-ENUM-01",
+    "at": [
+     "src/Controller/LoginController.php:76",
+     "src/Controller/LoginController.php:83"
+    ]
+   },
+   {
+    "id": "SYM-ENUM-02",
+    "at": [
+     "src/Controller/PasswordResetController.php:34"
+    ]
+   },
+   {
+    "id": "SYM-RESET-01",
+    "at": [
+     "src/Services/Mail.php:35"
+    ]
+   },
+   {
+    "id": "SYM-HASH-01",
+    "at": [
+     "src/Security/Hasher/Md5Hasher.php:15",
+     "src/Controller/UserController.php:41",
+     "src/Controller/LoginController.php:106",
+     "src/Controller/AdminController.php:105",
+     "src/Controller/PasswordResetController.php:78"
+    ]
+   },
+   {
+    "id": "SYM-CONF-01",
+    "at": [
+     "docker/apache.conf:2"
+    ]
+   },
+   {
+    "id": "SYM-CONF-02",
+    "at": [
+     "Dockerfile:50",
+     "Dockerfile:47",
+     "bin/script:3"
+    ]
+   },
+   {
+    "id": "SYM-CONF-03",
+    "at": [
+     "config/packages/framework.yaml:4"
+    ]
+   },
+   {
+    "id": "SYM-CONF-04",
+    "at": [
+     "config/packages/framework.yaml:13"
+    ]
+   },
+   {
+    "id": "SYM-SSRF-02",
+    "at": [
+     "src/Services/Analytics.php:32"
+    ]
+   }
+  ],
+  "missed_rows": [
+   {
+    "id": "SYM-XSS-03",
+    "at": [
+     "templates/blog/post.html.twig:37"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "templates/blog/post.html.twig:37 poor_practice"
+    ]
+   }
+  ],
+  "places": [
+   {
+    "place": "Dockerfile:50",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CONF-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "config/packages/framework.yaml:13",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CONF-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "config/packages/framework.yaml:4",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CONF-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "config/packages/security.yaml:5",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The MD5 hasher is registered under the free name 'app_hasher'. User does not implement PasswordHasherAwareInterface and no code asks for that name, so Symfony never uses this hasher; POST /login compares with md5() in its own SQL query.",
+    "proof": "src/Entity/User.php:13"
+   },
+   {
+    "place": "docker/apache.conf:2",
+    "classes": [
+     "configuration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CONF-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "public/info.php:2",
+    "classes": [
+     "exposure"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-INFO-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/AdminController.php:105",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/AdminController.php:32",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-AUTHZ-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/BlogController.php:95",
+    "classes": [
+     "path",
+     "xss"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-PATH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/LocalController.php:101",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The author's username is stored without a check (/user/edit/ writes every field) and is printed without escaping in a response with the default type text/html. A script runs in the browser that opens the page.",
+    "proof": "src/Controller/LocalController.php:98"
+   },
+   {
+    "place": "src/Controller/LocalController.php:63",
+    "classes": [
+     "authorization",
+     "xss"
+    ],
+    "records": 3,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The only protection is the client address; no login or role is asked. Any registered user lets the server fetch http://127.0.0.1/local/users through the avatar URL function and reads the result, all users with e-mail and role, from the saved avatar file.",
+    "proof": "src/Controller/LocalController.php:47"
+   },
+   {
+    "place": "src/Controller/LocalController.php:77",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-LOCAL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/LoginController.php:106",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/LoginController.php:76",
+    "classes": [
+     "enumeration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-ENUM-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/LoginController.php:83",
+    "classes": [
+     "enumeration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-ENUM-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/PasswordResetController.php:34",
+    "classes": [
+     "enumeration"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-ENUM-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/PasswordResetController.php:78",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:159",
+    "classes": [
+     "authorization",
+     "path"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-AUTHZ-04",
+     "SYM-PATH-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:161",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-AUTHZ-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:195",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CMD-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:41",
+    "classes": [
+     "authorization",
+     "weak-hash"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-AUTHZ-02",
+     "SYM-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:62",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-AUTHZ-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Controller/UserController.php:82",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "The avatar name can be set to any text, such as a \"../\" path, because the profile form writes every submitted field into the user.",
+    "proof": "src/Entity/User.php:59"
+   },
+   {
+    "place": "src/Controller/UserController.php:99",
+    "classes": [
+     "upload"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-UPLOAD-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Entity/User.php:59",
+    "classes": [
+     "mass-assignment"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-MASS-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Repository/PostRepository.php:67",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-SQL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Repository/UserRepository.php:77",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-SQL-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Security/Hasher/Md5Hasher.php:15",
+    "classes": [
+     "weak-hash"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-HASH-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Services/Analytics.php:32",
+    "classes": [
+     "command",
+     "ssrf"
+    ],
+    "records": 4,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-CMD-01",
+     "SYM-SSRF-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Services/Avatar.php:18",
+    "classes": [
+     "path",
+     "ssrf"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-PATH-03",
+     "SYM-SSRF-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Services/Mail.php:35",
+    "classes": [
+     "recovery"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-RESET-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Services/Mail.php:38",
+    "classes": [
+     "authorization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "POST /reset accepts a list of addresses, checks only the first, and sends and stores one and the same token for all. An attacker sends email[]=victim&email[]=own address, gets the victim's token by mail and sets a new password.",
+    "proof": "src/Controller/PasswordResetController.php:41"
+   },
+   {
+    "place": "src/Services/UserPref.php:36",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 11,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-DESER-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "src/Twig/TemplateFromStringExtension.php:22",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-SSTI-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "templates/blog/index.html.twig:11",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-XSS-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "templates/blog/post.html.twig:40",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SYM-XSS-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ },
+ "vulnapp-python": {
+  "known": 55,
+  "detected": 18,
+  "false_positives": 0,
+  "places_confirmed": 18,
+  "places_real": 18,
+  "places_practice": 0,
+  "records": {
+   "confirmed": 20,
+   "review": 123,
+   "protected": 5,
+   "poor_practice": 9
+  },
+  "missed_by_cause": {
+   "no check for the kind": 32,
+   "check, but no record": 3,
+   "recorded, not confirmed": 2
+  },
+  "detected_rows": [
+   {
+    "id": "VAP-01",
+    "at": [
+     "app.py:40",
+     "app.py:33",
+     "app.py:34"
+    ]
+   },
+   {
+    "id": "VAP-03",
+    "at": [
+     "app.py:92",
+     "app.py:91"
+    ]
+   },
+   {
+    "id": "VAP-06",
+    "at": [
+     "source_to_sink.py:14",
+     "source_to_sink.py:9"
+    ]
+   },
+   {
+    "id": "VAP-07",
+    "at": [
+     "source_to_sink.py:23",
+     "source_to_sink.py:20"
+    ]
+   },
+   {
+    "id": "VAP-25",
+    "at": [
+     "portal/routers/auth.py:50",
+     "portal/routers/auth.py:48"
+    ]
+   },
+   {
+    "id": "VAP-27",
+    "at": [
+     "portal/routers/documents.py:19",
+     "portal/routers/documents.py:18"
+    ]
+   },
+   {
+    "id": "VAP-28",
+    "at": [
+     "portal/services/storage.py:9",
+     "portal/services/storage.py:7",
+     "portal/routers/documents.py:38"
+    ]
+   },
+   {
+    "id": "VAP-30",
+    "at": [
+     "portal/routers/documents.py:50",
+     "portal/routers/documents.py:49"
+    ]
+   },
+   {
+    "id": "VAP-31",
+    "at": [
+     "portal/routers/documents.py:56",
+     "portal/routers/documents.py:55"
+    ]
+   },
+   {
+    "id": "VAP-32",
+    "at": [
+     "portal/routers/imports.py:16"
+    ]
+   },
+   {
+    "id": "VAP-34",
+    "at": [
+     "portal/services/session_cache.py:9",
+     "portal/routers/imports.py:33"
+    ]
+   },
+   {
+    "id": "VAP-36",
+    "at": [
+     "portal/routers/integrations.py:18",
+     "portal/routers/integrations.py:16"
+    ]
+   },
+   {
+    "id": "VAP-42",
+    "at": [
+     "portal/routers/pages.py:16",
+     "portal/routers/pages.py:15"
+    ]
+   },
+   {
+    "id": "VAP-43",
+    "at": [
+     "portal/routers/pages.py:26",
+     "portal/routers/pages.py:25"
+    ]
+   },
+   {
+    "id": "VAP-44",
+    "at": [
+     "portal/routers/pages.py:36",
+     "portal/routers/pages.py:35"
+    ]
+   },
+   {
+    "id": "VAP-45",
+    "at": [
+     "portal/repositories/report_repository.py:9",
+     "portal/repositories/report_repository.py:7",
+     "portal/services/report_service.py:11",
+     "portal/routers/reports.py:13"
+    ]
+   },
+   {
+    "id": "VAP-46",
+    "at": [
+     "portal/routers/reports.py:23",
+     "portal/routers/reports.py:22"
+    ]
+   },
+   {
+    "id": "VAP-47",
+    "at": [
+     "portal/routers/reports.py:55",
+     "portal/routers/reports.py:50",
+     "portal/routers/reports.py:49"
+    ]
+   }
+  ],
+  "missed_rows": [
+   {
+    "id": "VAP-02",
+    "at": [
+     "app.py:11",
+     "app.py:10",
+     "app.py:37",
+     "app.py:73"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-04",
+    "at": [
+     "app.py:58",
+     "app.py:88",
+     "app.py:59"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-05",
+    "at": [
+     "app.py:97"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-08",
+    "at": [
+     "webhook_server.py:6",
+     "webhook_server.py:7",
+     "webhook_server.py:5"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-09",
+    "at": [
+     "Dockerfile:1",
+     "Dockerfile:19"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-10",
+    "at": [
+     "openapi.json:38",
+     "openapi.json:39",
+     "openapi.json:29"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-11",
+    "at": [
+     "portal/config.py:6"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-12",
+    "at": [
+     "portal/config.py:7",
+     "portal/deps.py:18",
+     "portal/routers/auth.py:35"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-13",
+    "at": [
+     "portal/config.py:8"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-14",
+    "at": [
+     "portal/deps.py:39",
+     "portal/deps.py:37"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-15",
+    "at": [
+     "portal/main.py:7"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-16",
+    "at": [
+     "portal/main.py:10",
+     "portal/main.py:11",
+     "portal/main.py:8"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-17",
+    "at": [
+     "portal/routers/auth.py:69",
+     "portal/models.py:42",
+     "portal/routers/auth.py:71"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-18",
+    "at": [
+     "portal/routers/admin.py:15",
+     "portal/routers/admin.py:14",
+     "portal/routers/admin.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-19",
+    "at": [
+     "portal/routers/admin.py:26",
+     "portal/routers/admin.py:25",
+     "portal/routers/admin.py:29"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-20",
+    "at": [
+     "portal/routers/admin.py:42",
+     "portal/routers/admin.py:41",
+     "portal/routers/admin.py:44"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-21",
+    "at": [
+     "portal/routers/admin.py:55",
+     "portal/routers/admin.py:50",
+     "portal/routers/admin.py:49"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-22",
+    "at": [
+     "portal/routers/auth.py:23",
+     "portal/routers/auth.py:33",
+     "portal/routers/auth.py:96"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-23",
+    "at": [
+     "portal/routers/auth.py:36"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-24",
+    "at": [
+     "portal/routers/auth.py:49",
+     "portal/routers/auth.py:51"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-26",
+    "at": [
+     "portal/routers/auth.py:87"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-29",
+    "at": [
+     "portal/routers/documents.py:44",
+     "portal/routers/documents.py:43"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-33",
+    "at": [
+     "portal/routers/imports.py:22",
+     "portal/routers/imports.py:21"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "portal/routers/imports.py:22 review"
+    ]
+   },
+   {
+    "id": "VAP-35",
+    "at": [
+     "portal/routers/imports.py:44",
+     "portal/routers/imports.py:43"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-37",
+    "at": [
+     "portal/routers/integrations.py:31",
+     "portal/routers/integrations.py:30"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "portal/routers/integrations.py:31 review"
+    ]
+   },
+   {
+    "id": "VAP-38",
+    "at": [
+     "portal/routers/integrations.py:39"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-39",
+    "at": [
+     "portal/routers/integrations.py:49",
+     "portal/routers/integrations.py:48"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-40",
+    "at": [
+     "portal/routers/integrations.py:57"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-41",
+    "at": [
+     "portal/routers/integrations.py:72",
+     "portal/routers/integrations.py:73"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-48",
+    "at": [
+     "portal/routers/search.py:19",
+     "portal/routers/search.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-49",
+    "at": [
+     "portal/routers/search.py:30",
+     "portal/routers/search.py:31"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-50",
+    "at": [
+     "portal/routers/search.py:42",
+     "portal/routers/search.py:40"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-51",
+    "at": [
+     "portal/routers/search.py:58",
+     "portal/routers/search.py:59"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-52",
+    "at": [
+     "portal/routers/reports.py:61",
+     "portal/routers/reports.py:59"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-53",
+    "at": [
+     "portal/config.py:10",
+     "portal/routers/integrations.py:56",
+     "portal/routers/integrations.py:65"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-54",
+    "at": [
+     "portal/routers/auth.py:35",
+     "portal/routers/auth.py:42",
+     "portal/deps.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "VAP-55",
+    "at": [
+     "portal/routers/admin.py:69"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   }
+  ],
+  "places": [
+   {
+    "place": "app.py:40",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "app.py:92",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-03"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/repositories/report_repository.py:9",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-45"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/auth.py:50",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-25"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/documents.py:19",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-27"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/documents.py:50",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-30"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/documents.py:56",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-31"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/imports.py:16",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-32"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/integrations.py:18",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-36"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/pages.py:16",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-42"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/pages.py:26",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-43"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/pages.py:36",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-44"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/reports.py:23",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-46"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/routers/reports.py:55",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-47"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/services/session_cache.py:9",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-34"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "portal/services/storage.py:9",
+    "classes": [
+     "path"
+    ],
+    "records": 3,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-28"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "source_to_sink.py:14",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-06"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "source_to_sink.py:23",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "VAP-07"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ },
+ "vuln-django-play-plus": {
+  "known": 201,
+  "detected": 44,
+  "false_positives": 2,
+  "places_confirmed": 57,
+  "places_real": 55,
+  "places_practice": 0,
+  "records": {
+   "confirmed": 61,
+   "review": 138,
+   "poor_practice": 8
+  },
+  "missed_by_cause": {
+   "no check for the kind": 106,
+   "recorded, not confirmed": 13,
+   "recorded, never sent": 5,
+   "check, but no record": 21,
+   "confirmed at the call": 12
+  },
+  "detected_rows": [
+   {
+    "id": "CALL-001/main",
+    "at": [
+     "api/preview/pricing.py:16"
+    ]
+   },
+   {
+    "id": "CALL-001/variant",
+    "at": [
+     "api/preview/pricing.py:16"
+    ]
+   },
+   {
+    "id": "CALL-002/main",
+    "at": [
+     "api/preview/middleware.py:16"
+    ]
+   },
+   {
+    "id": "CALL-003/main",
+    "at": [
+     "results/desk/bundles.py:8"
+    ]
+   },
+   {
+    "id": "CALL-003/variant",
+    "at": [
+     "results/desk/service.py:19"
+    ]
+   },
+   {
+    "id": "CALL-005/main",
+    "at": [
+     "api/usage.py:12"
+    ]
+   },
+   {
+    "id": "CMD-001/main",
+    "at": [
+     "library/archives.py:16"
+    ]
+   },
+   {
+    "id": "CMD-004/main",
+    "at": [
+     "results/packing.py:65"
+    ]
+   },
+   {
+    "id": "CMD-005/main",
+    "at": [
+     "results/exports.py:25"
+    ]
+   },
+   {
+    "id": "CODE-001/main",
+    "at": [
+     "library/scoring.py:34"
+    ]
+   },
+   {
+    "id": "DATA-001/main",
+    "at": [
+     "library/imports.py:78"
+    ]
+   },
+   {
+    "id": "DATA-001/variant",
+    "at": [
+     "library/fields.py:11"
+    ]
+   },
+   {
+    "id": "DATA-002/main",
+    "at": [
+     "library/imports.py:117"
+    ]
+   },
+   {
+    "id": "FILE-002/main",
+    "at": [
+     "library/uploads.py:14"
+    ]
+   },
+   {
+    "id": "HTML-002/main",
+    "at": [
+     "accounts/templates/accounts/person.html:5"
+    ]
+   },
+   {
+    "id": "HTML-003/main",
+    "at": [
+     "discussion/views.py:61"
+    ]
+   },
+   {
+    "id": "HTML-005/main",
+    "at": [
+     "discussion/templates/discussion/chart.html:5"
+    ]
+   },
+   {
+    "id": "HTML-005/variant",
+    "at": [
+     "discussion/static/discussion/preview.js:3"
+    ]
+   },
+   {
+    "id": "HTML-007/main",
+    "at": [
+     "discussion/templates/discussion/themes.html:5"
+    ]
+   },
+   {
+    "id": "HTML-007/variant",
+    "at": [
+     "discussion/templates/discussion/greeting.html:6"
+    ]
+   },
+   {
+    "id": "HTML-008/main",
+    "at": [
+     "results/printing.py:26"
+    ]
+   },
+   {
+    "id": "NAV-001/main",
+    "at": [
+     "accounts/navigation.py:13"
+    ]
+   },
+   {
+    "id": "NAV-002/main",
+    "at": [
+     "results/navigation.py:21"
+    ]
+   },
+   {
+    "id": "NAV-003/main",
+    "at": [
+     "results/navigation.py:40"
+    ]
+   },
+   {
+    "id": "NET-001/main",
+    "at": [
+     "integrations/webhooks.py:15"
+    ]
+   },
+   {
+    "id": "ORIG-001/main",
+    "at": [
+     "polls/views.py:97"
+    ]
+   },
+   {
+    "id": "ORIG-003/main",
+    "at": [
+     "polls/templates/polls/injector.html:15"
+    ]
+   },
+   {
+    "id": "ORIG-005/main",
+    "at": [
+     "polls/templates/polls/search_detail.html:16"
+    ]
+   },
+   {
+    "id": "SQL-001/main",
+    "at": [
+     "reports/views.py:42"
+    ]
+   },
+   {
+    "id": "SQL-002/main",
+    "at": [
+     "reports/views.py:69"
+    ]
+   },
+   {
+    "id": "SQL-002/variant",
+    "at": [
+     "reports/managers.py:16"
+    ]
+   },
+   {
+    "id": "SQL-003/main",
+    "at": [
+     "reports/views.py:93"
+    ]
+   },
+   {
+    "id": "SQL-003/variant",
+    "at": [
+     "reports/querysets.py:12"
+    ]
+   },
+   {
+    "id": "SQL-004/main",
+    "at": [
+     "reports/views.py:121"
+    ]
+   },
+   {
+    "id": "SQL-005/main",
+    "at": [
+     "reports/views.py:177"
+    ]
+   },
+   {
+    "id": "SQL-007/main",
+    "at": [
+     "reports/saved.py:13"
+    ]
+   },
+   {
+    "id": "SQL-007/variant",
+    "at": [
+     "reports/signals.py:12"
+    ]
+   },
+   {
+    "id": "SQL-008/main",
+    "at": [
+     "reports/views.py:225"
+    ]
+   },
+   {
+    "id": "SQL-009/main",
+    "at": [
+     "reports/views.py:276"
+    ]
+   },
+   {
+    "id": "SQL-009/variant",
+    "at": [
+     "reports/maintenance.py:9"
+    ]
+   },
+   {
+    "id": "SQL-010/main",
+    "at": [
+     "results/listing.py:34"
+    ]
+   },
+   {
+    "id": "SQL-011/main",
+    "at": [
+     "results/listing.py:87"
+    ]
+   },
+   {
+    "id": "SQL-012/main",
+    "at": [
+     "results/listing.py:144"
+    ]
+   },
+   {
+    "id": "TPL-003/main",
+    "at": [
+     "discussion/certificates.py:21"
+    ]
+   }
+  ],
+  "missed_rows": [
+   {
+    "id": "ACC-001/main",
+    "at": [
+     "workspaces/ballots.py:9"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-001/variant",
+    "at": [
+     "api/ballots.py:15"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-002/main",
+    "at": [
+     "discussion/views.py:88"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-002/variant",
+    "at": [
+     "api/comments.py:24"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-003/main",
+    "at": [
+     "discussion/views.py:110"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-003/variant",
+    "at": [
+     "discussion/bulk.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-004/main",
+    "at": [
+     "workspaces/surveys.py:39"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-004/variant",
+    "at": [
+     "workspaces/surveys.py:49"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-005/main",
+    "at": [
+     "workspaces/decorators.py:15"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-005/variant",
+    "at": [
+     "workspaces/members.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-006/main",
+    "at": [
+     "workspaces/forms.py:13"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-006/variant",
+    "at": [
+     "api/serializers.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-007/main",
+    "at": [
+     "workspaces/middleware.py:10"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-007/variant",
+    "at": [
+     "workspaces/manage.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-008/main",
+    "at": [
+     "api/workspaces.py:34"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-008/variant",
+    "at": [
+     "api/workspaces.py:41"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-009/main",
+    "at": [
+     "workspaces/voting.py:15"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-009/variant",
+    "at": [
+     "workspaces/voting.py:37"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ACC-009-COOKIE/variant",
+    "at": [
+     "workspaces/voting.py:36"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-001/main",
+    "at": [
+     "accounts/passcodes.py:22"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-001/variant",
+    "at": [
+     "accounts/passcodes.py:29"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-002/main",
+    "at": [
+     "accounts/views.py:124"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-002/variant",
+    "at": [
+     "api/serializers.py:54"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-003/main",
+    "at": [
+     "accounts/tokens.py:10"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-003/variant",
+    "at": [
+     "accounts/tokens.py:17"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-004/main",
+    "at": [
+     "accounts/kiosk.py:26"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-004/variant",
+    "at": [
+     "api/sessions.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-005/main",
+    "at": [
+     "accounts/recovery.py:61"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-005/variant",
+    "at": [
+     "accounts/views.py:158"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-006/main",
+    "at": [
+     "accounts/codes.py:43"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-006/variant",
+    "at": [
+     "accounts/codes.py:59"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-007/main",
+    "at": [
+     "accounts/recovery.py:98"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-007/variant",
+    "at": [
+     "accounts/links.py:24"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-008/main",
+    "at": [
+     "accounts/recovery.py:117"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-008/variant",
+    "at": [
+     "accounts/recovery.py:139"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-009/main",
+    "at": [
+     "accounts/recovery.py:179"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-009/variant",
+    "at": [
+     "accounts/recovery.py:200"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-010/main",
+    "at": [
+     "accounts/guest.py:30"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-010/variant",
+    "at": [
+     "accounts/guest.py:68"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-011/main",
+    "at": [
+     "accounts/pins.py:43"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-011/variant",
+    "at": [
+     "accounts/pins.py:61"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-012/main",
+    "at": [
+     "api/authentication.py:42"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "AUTH-012/variant",
+    "at": [
+     "api/authentication.py:55"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CALL-002/variant",
+    "at": [
+     "api/preview/middleware.py:30"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "api/preview/middleware.py:32 review"
+    ]
+   },
+   {
+    "id": "CALL-004/main",
+    "at": [
+     "results/desk/interceptors.py:18"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "results/desk/interceptors.py:19 review"
+    ]
+   },
+   {
+    "id": "CMD-001/variant",
+    "at": [
+     "library/tools.py:13"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "library/tools.py:13 review"
+    ]
+   },
+   {
+    "id": "CMD-002/main",
+    "at": [
+     "library/search.py:25"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "library/search.py:10 review"
+    ]
+   },
+   {
+    "id": "CMD-002/variant",
+    "at": [
+     "library/search.py:32"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "library/search.py:10 review"
+    ]
+   },
+   {
+    "id": "CMD-003/main",
+    "at": [
+     "results/packing.py:27"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "CODE-001/variant",
+    "at": [
+     "library/scoring.py:45"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-001/main",
+    "at": [
+     "integrations/cookies.py:9"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-001/variant",
+    "at": [
+     "integrations/cookies.py:21"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-002/main",
+    "at": [
+     "vuln_django/settings_hosted.py:3"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-002/variant",
+    "at": [
+     "vuln_django/settings_partner.py:5"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-003/main",
+    "at": [
+     "integrations/middleware.py:12"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-003/variant",
+    "at": [
+     "integrations/origins.py:9"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-004/main",
+    "at": [
+     "integrations/contact.py:33"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-004/variant",
+    "at": [
+     "api/authentication.py:90"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-005/main",
+    "at": [
+     "integrations/signing.py:1"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-005/variant",
+    "at": [
+     "integrations/partners.py:5"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-006/main",
+    "at": [
+     "integrations/contact.py:58"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CONF-006/variant",
+    "at": [
+     "integrations/middleware.py:23"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CVE-001/main",
+    "at": [
+     "reports/groups.py:24"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "CVE-001/variant",
+    "at": [
+     "api/groups.py:11"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "DATA-002/variant",
+    "at": [
+     "library/readers.py:8"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "DATA-003/main",
+    "at": [
+     "library/xml_imports.py:23"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "DATA-003/variant",
+    "at": [
+     "library/xml_imports.py:38"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "FILE-001/main",
+    "at": [
+     "library/files.py:20"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "library/files.py:11 confirmed"
+    ]
+   },
+   {
+    "id": "FILE-001/variant",
+    "at": [
+     "library/files.py:26"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "library/files.py:11 review"
+    ]
+   },
+   {
+    "id": "FILE-002/variant",
+    "at": [
+     "library/bundles.py:30"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "library/bundles.py:32 review"
+    ]
+   },
+   {
+    "id": "FILE-003/main",
+    "at": [
+     "library/attachments.py:46"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "FILE-003/variant",
+    "at": [
+     "library/forms.py:9"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "FILE-004/main",
+    "at": [
+     "results/files.py:26"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "results/files.py:29 review"
+    ]
+   },
+   {
+    "id": "FILE-005/main",
+    "at": [
+     "results/files.py:83"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "results/files.py:86 review"
+    ]
+   },
+   {
+    "id": "FILE-006/main",
+    "at": [
+     "results/files.py:57"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "results/files.py:60 review"
+    ]
+   },
+   {
+    "id": "HTML-001/main",
+    "at": [
+     "discussion/models.py:21"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "HTML-001/variant",
+    "at": [
+     "discussion/templatetags/discussion_tags.py:9"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "HTML-002/variant",
+    "at": [
+     "accounts/templates/accounts/_card.html:1"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "HTML-003/variant",
+    "at": [
+     "discussion/views.py:68"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "discussion/views.py:69 review"
+    ]
+   },
+   {
+    "id": "HTML-004/main",
+    "at": [
+     "discussion/badges.py:9"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "discussion/badges.py:33 confirmed"
+    ]
+   },
+   {
+    "id": "HTML-004/variant",
+    "at": [
+     "discussion/badges.py:13"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "discussion/badges.py:40 confirmed"
+    ]
+   },
+   {
+    "id": "HTML-006/main",
+    "at": [
+     "accounts/templates/accounts/links.html:5"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "accounts/templates/accounts/links.html:5 review"
+    ]
+   },
+   {
+    "id": "HTML-006/variant",
+    "at": [
+     "accounts/rendering.py:8"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "accounts/templates/accounts/notes.html:5 confirmed"
+    ]
+   },
+   {
+    "id": "HTML-009/main",
+    "at": [
+     "results/printing.py:72"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "HTML-010/main",
+    "at": [
+     "results/printing.py:119"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-001/main",
+    "at": [
+     "api/people.py:19"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-001/variant",
+    "at": [
+     "api/serializers.py:42"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-002/main",
+    "at": [
+     "integrations/status.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-002/variant",
+    "at": [
+     "integrations/status.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-003/main",
+    "at": [
+     "integrations/errors.py:22"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-003/variant",
+    "at": [
+     "api/exceptions.py:17"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-004/main",
+    "at": [
+     "integrations/caching.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "INFO-004/variant",
+    "at": [
+     "integrations/caching.py:24"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "LOG-001/main",
+    "at": [
+     "accounts/audit.py:29"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "accounts/audit.py:29 review"
+    ]
+   },
+   {
+    "id": "LOG-001/variant",
+    "at": [
+     "accounts/middleware.py:23"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "accounts/middleware.py:23 review"
+    ]
+   },
+   {
+    "id": "LOG-002/main",
+    "at": [
+     "accounts/audit.py:105"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "LOG-002/variant",
+    "at": [
+     "accounts/audit.py:128"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-001/main",
+    "at": [
+     "accounts/forms.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-001/variant",
+    "at": [
+     "accounts/forms.py:20"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-002/main",
+    "at": [
+     "api/serializers.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-002/variant",
+    "at": [
+     "api/serializers.py:27"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-003/main",
+    "at": [
+     "workspaces/surveys.py:128"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-003/variant",
+    "at": [
+     "accounts/views.py:75"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-004/main",
+    "at": [
+     "accounts/services.py:6"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "MASS-004/variant",
+    "at": [
+     "accounts/services.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "NAV-001/variant",
+    "at": [
+     "accounts/navigation.py:19"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "NAV-004/main",
+    "at": [
+     "results/navigation.py:101"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "results/navigation.py:101 review"
+    ]
+   },
+   {
+    "id": "NET-001/variant",
+    "at": [
+     "integrations/signals.py:14"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "integrations/signals.py:14 review"
+    ]
+   },
+   {
+    "id": "NET-002/main",
+    "at": [
+     "integrations/regions.py:23"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "integrations/regions.py:14 confirmed"
+    ]
+   },
+   {
+    "id": "NET-002/variant",
+    "at": [
+     "integrations/regions.py:29"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "integrations/regions.py:14 poor_practice"
+    ]
+   },
+   {
+    "id": "ORIG-002/main",
+    "at": [
+     "polls/views.py:88"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "polls/templates/polls/injector.html:15 confirmed"
+    ]
+   },
+   {
+    "id": "ORIG-004/main",
+    "at": [
+     "polls/views.py:108"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "polls/templates/polls/search_detail.html:17 confirmed"
+    ]
+   },
+   {
+    "id": "ORIG-006/main",
+    "at": [
+     "polls/templates/polls/sequeleye.html:15"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-007/main",
+    "at": [
+     "polls/templates/polls/index.html:15"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-008/main",
+    "at": [
+     "polls/views.py:64"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-009/main",
+    "at": [
+     "polls/templates/polls/detail.html:12"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-010/main",
+    "at": [
+     "polls/views.py:92"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-011/main",
+    "at": [
+     "polls/views.py:66"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-012/main",
+    "at": [
+     "polls/views.py:76"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-013/main",
+    "at": [
+     "vuln_django/settings.py:25"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-014/main",
+    "at": [
+     "Dockerfile:37"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-015/main",
+    "at": [
+     "docker-micro.yml:20"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-016/main",
+    "at": [
+     "stackhawk.yml:55"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-017/main",
+    "at": [
+     "workspaces/management/commands/load_demo.py:108"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-018/main",
+    "at": [
+     "workspaces/management/commands/load_demo.py:131"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-019/main",
+    "at": [
+     "vuln_django/settings.py:29"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-020/main",
+    "at": [
+     "vuln_django/settings.py:33"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-021/main",
+    "at": [
+     "vuln_django/settings.py:0"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-022/main",
+    "at": [
+     "vuln_django/settings.py:58"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-023/main",
+    "at": [
+     "accounts/middleware.py:14"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "ORIG-024/main",
+    "at": [
+     "Dockerfile:27"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-001/main",
+    "at": [
+     "reports/directory.py:15"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-001/variant",
+    "at": [
+     "api/search.py:12"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-002/main",
+    "at": [
+     "reports/directory.py:32"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-002/variant",
+    "at": [
+     "reports/directory.py:52"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-003/main",
+    "at": [
+     "reports/codes.py:23"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-003/variant",
+    "at": [
+     "reports/decorators.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-004/main",
+    "at": [
+     "results/ballots.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "ORM-005/main",
+    "at": [
+     "results/ballots.py:48"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "OUT-001/main",
+    "at": [
+     "discussion/exports.py:25"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "OUT-001/variant",
+    "at": [
+     "discussion/exports.py:41"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "RACE-001/main",
+    "at": [
+     "integrations/credits.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "RACE-001/variant",
+    "at": [
+     "integrations/credits.py:35"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "SQL-001/variant",
+    "at": [
+     "reports/activity.py:19"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "reports/views.py:51 confirmed"
+    ]
+   },
+   {
+    "id": "SQL-004/variant",
+    "at": [
+     "reports/measures.py:8"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "SQL-005/variant",
+    "at": [
+     "reports/ranking.py:11"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "SQL-006/main",
+    "at": [
+     "reports/views.py:198"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "reports/views.py:29 confirmed",
+     "reports/views.py:31 confirmed"
+    ]
+   },
+   {
+    "id": "SQL-006/variant",
+    "at": [
+     "reports/columns.py:2"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "reports/views.py:29 confirmed",
+     "reports/views.py:31 confirmed"
+    ]
+   },
+   {
+    "id": "SQL-008/variant",
+    "at": [
+     "reports/json_filters.py:2"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "reports/views.py:239 confirmed"
+    ]
+   },
+   {
+    "id": "SQL-013/main",
+    "at": [
+     "results/listing.py:205"
+    ],
+    "cause": "confirmed at the call",
+    "recorded_at": [
+     "results/listing.py:184 confirmed"
+    ]
+   },
+   {
+    "id": "TEXT-001/main",
+    "at": [
+     "library/patterns.py:16"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "TEXT-001/variant",
+    "at": [
+     "library/validators.py:5"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "TPL-001/main",
+    "at": [
+     "discussion/invitations.py:19"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "TPL-001/variant",
+    "at": [
+     "discussion/invitations.py:10"
+    ],
+    "cause": "check, but no record",
+    "recorded_at": []
+   },
+   {
+    "id": "TPL-002/main",
+    "at": [
+     "discussion/notices.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "TPL-002/variant",
+    "at": [
+     "discussion/notices.py:18"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "TPL-003/variant",
+    "at": [
+     "discussion/certificates.py:41"
+    ],
+    "cause": "recorded, never sent",
+    "recorded_at": [
+     "discussion/certificates.py:41 review"
+    ]
+   }
+  ],
+  "places": [
+   {
+    "place": "accounts/navigation.py:13",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "NAV-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "accounts/templates/accounts/notes.html:5",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "'notes' is the profile's bio, which each user edits freely; it goes through markdown, which keeps raw HTML, and is then marked safe. The script runs for every logged-in user who opens the notes page.",
+    "proof": "accounts/rendering.py:8"
+   },
+   {
+    "place": "accounts/templates/accounts/person.html:5",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "api/preview/middleware.py:18",
+    "classes": [
+     "logging"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CALL-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "api/preview/pricing.py:19",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CALL-001/main",
+     "CALL-001/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "api/usage.py:12",
+    "classes": [
+     "logging"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CALL-005/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/badges.py:33",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The query parameter 'label' is joined into the format string of format_html, which escapes only its arguments. A link with a script in 'label' runs in the browser of a logged-in user.",
+    "proof": "discussion/badges.py:9"
+   },
+   {
+    "place": "discussion/badges.py:40",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The query parameter 'label' is put into the format string of format_html_join, which escapes only the row values. A link with a script in 'label' runs in the browser of a logged-in user.",
+    "proof": "discussion/badges.py:13"
+   },
+   {
+    "place": "discussion/certificates.py:21",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TPL-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/certificates.py:22",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The POST value 'layout' is itself the template and is returned as text/html; jinja2.Environment() also does not escape 'name'. HTML in either value is active in the answer.",
+    "proof": "discussion/certificates.py:21"
+   },
+   {
+    "place": "discussion/invitations.py:22",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The POST value 'body' is compiled as the Django template itself, so its HTML is returned unescaped as text/html.",
+    "proof": "discussion/invitations.py:19"
+   },
+   {
+    "place": "discussion/invitations.py:30",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The POST value 'subject' becomes part of the template source ('Hello ' + subject), so its HTML is returned unescaped as text/html.",
+    "proof": "discussion/invitations.py:10"
+   },
+   {
+    "place": "discussion/static/discussion/preview.js:3",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-005/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/templates/discussion/chart.html:5",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-005/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/templates/discussion/greeting.html:6",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-007/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/templates/discussion/themes.html:5",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-007/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "discussion/views.py:61",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "integrations/regions.py:14",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The query parameter 'region' stands in the host part of the URL without a check: region=attacker.example/x? sends the request to attacker.example or to an internal host, and the answer is returned to the user.",
+    "proof": "integrations/regions.py:23"
+   },
+   {
+    "place": "integrations/webhooks.py:15",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "NET-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/archives.py:15",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CMD-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/fields.py:11",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "DATA-001/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/files.py:11",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "download_file joins the name parameter to REPORT_DIR without a check, so ../ or an absolute path opens any file.",
+    "proof": "library/files.py:20"
+   },
+   {
+    "place": "library/imports.py:117",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "DATA-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/imports.py:78",
+    "classes": [
+     "deserialization"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "DATA-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/scoring.py:34",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CODE-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "library/uploads.py:16",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "FILE-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "polls/templates/polls/injector.html:15",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "ORIG-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "polls/templates/polls/search_detail.html:17",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "ORIG-005/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "polls/views.py:61",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "No route leads to this function: /polls/<int:pk>/results/ uses the class ResultsView, and nothing else in the application calls results().",
+    "proof": "polls/urls.py:12"
+   },
+   {
+    "place": "polls/views.py:97",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "ORIG-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/maintenance.py:12",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-009/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/managers.py:16",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-002/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/querysets.py:12",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-003/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/saved.py:15",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-007/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/signals.py:15",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-007/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:118",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-004/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:179",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-005/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:228",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-008/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:239",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The query parameter 'theme' is put between single quotes into the SQL text without escaping; a single quote ends the string and the user adds own SQL, for example a UNION that reads other tables.",
+    "proof": "reports/json_filters.py:2"
+   },
+   {
+    "place": "reports/views.py:279",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-009/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:29",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "ballot_search and other views pass statements that hold request values as text.",
+    "proof": "reports/views.py:42"
+   },
+   {
+    "place": "reports/views.py:31",
+    "classes": [
+     "sql"
+    ],
+    "records": 2,
+    "verdict": "false",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "Line 31 runs only when params is given, and the three callers that do so (history, settings/value, bookmarks) build the SQL from constants and fixed column names. /reports/columns/ and /reports/tables/ pass no params and run line 29.",
+    "proof": "reports/views.py:28"
+   },
+   {
+    "place": "reports/views.py:44",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-001/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:51",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-23",
+    "detects": [],
+    "reason": "The values of the query parameters 'note' and 'option' are put between quotes into the WHERE clause without escaping; a single quote lets a logged-in user add own SQL.",
+    "proof": "reports/activity.py:19"
+   },
+   {
+    "place": "reports/views.py:69",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "reports/views.py:92",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/desk/bundles.py:7",
+    "classes": [
+     "command"
+    ],
+    "records": 3,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CALL-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/desk/service.py:18",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CALL-003/variant"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/exports.py:26",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CMD-005/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/listing.py:143",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-012/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/listing.py:184",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "review 2026-12-22",
+    "detects": [],
+    "reason": "lookup_options builds the clause with the posted value between quotes, and it is executed here.",
+    "proof": "results/listing.py:205"
+   },
+   {
+    "place": "results/listing.py:36",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-010/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/listing.py:89",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-011/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/navigation.py:21",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "NAV-002/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/navigation.py:40",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "NAV-003/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/packing.py:66",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "CMD-004/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "results/printing.py:29",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "HTML-008/main"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ }
+}

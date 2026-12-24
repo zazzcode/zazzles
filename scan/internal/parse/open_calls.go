@@ -460,6 +460,14 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	}
 	b.calls--
 	result := b.returned
+	// A function that is read shares the names of the body around it. A
+	// possible input written to one of them inside is still possible after.
+	for name, inner := range b.vars {
+		if old, ok := outer[name]; ok && inner.external && !old.external {
+			old.external, old.indirect = true, true
+			outer[name] = old
+		}
+	}
 	b.vars, b.refs, b.returned, b.top = outer, refs, ret, top
 	return result
 }

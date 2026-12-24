@@ -315,6 +315,17 @@ it settled. Read the cited lines before you repair. Such an answer leads to Prot
 scanner itself knows every writer of the stored value. Every answer, accepted or not, is in
 `assessment.resolutions`.
 
+## Possible request-controlled operation
+
+This Review row means the scanner found a possible path. Read the source at the indicated operation,
+verify which function is called, and follow the relevant argument through any checks. For a returned
+collection, match each returned expression to the actual argument and the member selected by the caller.
+For a template, inspect the page, the renderer and the escaping at the output location.
+
+An unsafe answer with complete evidence can produce a finding such as “Command Injection from request
+input”. A negative or uncertain answer leaves the path open for review. An independent construction
+warning can remain. Missing output evidence can prevent a request altogether.
+
 ## Act on a result
 
 ### Remediation workflow

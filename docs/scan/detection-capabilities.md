@@ -163,6 +163,15 @@ The forms and gaps of prototype pollution are on [its page](detection-capabiliti
 
 <a id="not-covered"></a>
 
+### Additional operations when tracing stops
+
+In JavaScript, Python and PHP the scanner can flag possible command execution, interpreter input,
+file paths, outbound destinations, SQL, redirects and HTML responses when the main trace is incomplete.
+A callback can carry a captured value. The scanner cannot generally tell which request will run a
+callback or what an unread renderer will emit. Operation and input recognition is incomplete.
+A receiver with a similar method name, a value bound to a query parameter or a checked value can
+cause an additional review. No affected routes follow from a handover alone.
+
 ## Coverage boundaries
 
 Code Scan reads source. It does not find:

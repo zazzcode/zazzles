@@ -587,6 +587,19 @@ version, provider and model. Reject reuse chains, cycles and missing origins.
 A reused result adds no model usage. Unknown or absent evidence stays
 unqualified for comparison. See [interpreting results](interpreting-results.md).
 
+### Possible operations
+
+A supplemental candidate uses the operation family’s kind and a `possible_operation` sink.
+The `open_call` gap records the uncertain transfer. The completeness evidence under `open_call`
+contains source spans for the `input_effect` question in `open-call-v1`. If an existing record
+uses this question, its sink and original blockers remain. The optional `open-call-selection-v1`
+request includes four spans under `selected_return` for the actual argument, formal parameter,
+returned member and assigned name. These identify source locations.
+
+An `output_unresolved` blocker keeps an unread call result in Review. A report-level
+`open_call_unread` gap means a bound invocation lacked a usable file or body. A `work_limit`
+gap marks an interrupted search. None of these establishes that the operation is safe.
+
 ## Run manifest
 
 [Run manifest JSON Schema](schema/zazzles.scan.run.v1.schema.json) describes

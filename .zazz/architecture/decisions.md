@@ -203,6 +203,19 @@ How the two sources combine:
 independent claims on one operation (`linked_use_ids`) and the mark `model_resolved`. The title, the text and the recommendation
 are built from the final status. A recommendation is advice, not a tested patch.
 
+## Possible operations in the research branch
+
+The supplemental walk in `parse/open_calls.go` records possible inputs independently of verified
+dependencies. `judge.selectOperation` first checks whether a family question could change the outcome.
+For a held family record, `CandidateUse.CanAskOperation` requires source coverage for the operation
+and every eligible blocker. An unseen page, unread output or exhausted search cannot be resolved by
+this question. Existing standalone function records own their exact operation.
+
+`judge.applyOpenPolicy` requires the current protocol, an `unsafe_flow` answer, complete evidence
+and a resolvable operation. Function origin still constrains the result. Neither `no_flow` nor
+`unclear` establishes Protected. The saved outcome retains uncertainty and independent warnings.
+The source selection version changes request bytes, so comparisons must use the request digest.
+
 ## Probability and confidence
 
 The provider reports two kinds of numbers with an answer. The probability belongs to one choice. The confidence is a separate

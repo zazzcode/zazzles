@@ -16,14 +16,15 @@ operation families and registration evidence measured by TestWrittenWays.
   go test for the scanner. Record unsuccessful experiments in the local research log.
 
 Model accuracy, cost on applications and unseen programs still need independent
-evaluation before release. No paid calls, merge or release in this experiment.
+evaluation before release. The initial experiment was offline. Later verification was authorized separately.
+No merge or release.
 
 ## Precision follow-up
 
 At 56d757efd the additional operation walk reaches all supplied weak examples,
 but it gives every member of a collection the same possible origin. Preserve the
-identity of a selected member through a local return. Discard a possible input
-only for a known fixed member. Incomplete mappings must retain the broader
+identity of a selected member through a local return. Keep the original possible input on the binding. Only an immediate read of a
+known literal member can omit the additional request. Incomplete mappings must retain the broader
 possibility. Preserve existing traced records, gates and questions.
 
 For a direct local call with a single literal collection return and a known
@@ -33,3 +34,17 @@ version. It must not assert that the origin is external or that the use is
 unsafe. Keep the decision and choices unchanged. Check every changed request
 on the measured panels, using the owner's later authorization for a bounded
 Gemini Decision 1 verification. Use replay for identical requests. No merge.
+
+## Limits and review
+
+The research handoff sets a ceiling of 90 harmless requests on 180 supplied
+programs. This is a test constraint, separate from the predeclared release
+evaluation in issue 605. Typical application volume is unknown. The branch
+is experimental and must remain out of stage until that evaluation passes.
+
+A fixed sibling, a checked value, bound SQL data or an escaped template can
+look like a weakness. An unknown transfer can carry input into a call without
+showing what it returns. Preserve a review record when a possible response
+depends on that missing output. Leave the original family question intact
+when it can decide. Any change to the answer catalog needs its own protocol
+and a complete measurement. Only use prior decisions for identical requests.

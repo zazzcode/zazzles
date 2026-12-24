@@ -90,6 +90,19 @@ conditional can exit early, or whose test may guard content, stays a may-depende
 For GraphQL and gRPC, a precondition that every use carries and that holds at the end of the resolver
 becomes an invocation control: `conditional_test` when true, `conditional_false_test` when false.
 
+## Possible request-controlled operations
+
+When the primary reader stops, a bounded walk checks variable operands for possible request input.
+It follows local bindings, including indirect values across branches, updates and callbacks that
+capture them. A fixed member of a closed collection can rule out a supplemental request only on
+an immediate read. Any intervening statement can change the value. A local helper must have a
+single direct collection return and an unambiguous argument mapping.
+
+The existing family question takes priority. An additional question asks whether a request can
+cause a particular effect at a particular operation. A call alone cannot establish what its result
+renders. See [coverage boundaries](../detection-capabilities.md#coverage-boundaries) and
+[how to interpret the result](../interpreting-results.md#possible-request-controlled-operation).
+
 ## Entry adapters
 
 **Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first):

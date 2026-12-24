@@ -48,12 +48,23 @@ func TestTokenRefused(t *testing.T) {
 // With a token, HTTP 403 or 451 for one repository is not a refused token, and the others are asked.
 func TestTokenNoAccess(t *testing.T) {
 	for _, status := range []int{http.StatusForbidden, http.StatusUnavailableForLegalReasons} {
-		s := &stub{reply: func(*http.Request) *http.Response { return reply(status, "") }}
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			if req.URL.Host == "registry.npmjs.org" {
+				name := strings.Split(req.URL.Path, "/")[1]
+				return reply(200, `{"name":"`+name+`","repository":{"url":"git+https://github.com/o/`+name+`.git"}}`)
+			}
+			return reply(status, "")
+		}}
 		o := options(s)
 		o.Token = "made_up_token"
-		p := Fetch(context.Background(), o, one("urllib3"), nil).Packages[0]
-		if p.State != NoAccess || p.Cause != fmt.Sprintf("HTTP %d", status) {
-			t.Errorf("%d: %+v", status, p)
+		var installed []Installed
+		for i := range 3 * workers {
+			installed = append(installed, Installed{Ecosystem: "npm", Name: fmt.Sprintf("p%02d", i), Version: "1.0.0", Public: true})
+		}
+		for _, p := range Fetch(context.Background(), o, installed, nil).Packages {
+			if p.State != NoAccess || p.Cause != fmt.Sprintf("HTTP %d", status) {
+				t.Fatalf("%d: %+v", status, p)
+			}
 		}
 	}
 }

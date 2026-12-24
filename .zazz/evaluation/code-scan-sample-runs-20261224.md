@@ -160,7 +160,7 @@ The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 
 
 ### ThreatByte with a wider key
 
-A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is not published. The second and third reviewers matched the results of 2026-12-24 with it by hand. CodeQL was not matched with it:
+A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is not published. CodeQL was not matched with it. The second and third reviewers matched the other results of 2026-12-24 with it by hand:
 
 | Scanner | Detected of 21 | Which |
 |---|---:|---|

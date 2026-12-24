@@ -57,7 +57,7 @@ The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte h
 Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
 
 **ThreatByte shows how much this matters.** All the other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
-2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3. CodeQL was not matched with this key ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)).
+2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3 ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)). CodeQL was not matched with this key.
 
 ### How the rules were balanced
 

@@ -65,6 +65,10 @@ type CommandPath struct {
 	// the value can hold, and the path reason words it; the class itself is
 	// never sent or reported.
 	Class string `json:"-"`
+	// OnlyChecked says that nothing but this guarded path's controls reads the
+	// value between its origin and the call. It is extraction-only and decides
+	// which guard contract a request carries; it is never sent or reported.
+	OnlyChecked bool `json:"-"`
 }
 
 // Classes of a guarded path's value whose every character the adapter knows.

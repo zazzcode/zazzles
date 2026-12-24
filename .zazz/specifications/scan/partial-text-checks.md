@@ -19,20 +19,22 @@ PHP records no guard for such a test. There a vulnerable answer is Confirmed alr
 
 1. **Pattern.** A condition reads only a part of a text: its beginning, its end, or whether it contains something. The whole text reaches a
    shell or chooses the executable.
-2. **Rule.** When the whole condition consists of such tests, the model is told that they say nothing about the other characters. Three
-   different cases: begins with (JavaScript), contains (`in`, Python), a deny-list of several characters (both).
-3. **Languages.** One row with one text for JavaScript, TypeScript and Python. PHP has the result without it. No Language Adapter is needed,
-   because the table reads the text of a recorded guard.
-4. **Simplest version.** One row in the table of guard contracts. Without the contained part, the wrong statement about `includes` would stay.
-5. **How it fails.** A condition that the row does not read completely gets no contract and stays in Review, where a person sees it. Safe code
-   becomes Confirmed only when the model gives two wrong answers in one reply, vulnerable and `bypass_identified`. This is the bar for every
-   other guard.
+2. **Rule.** When every check on the path reads only a part of a text, the value arrives unchanged, and nothing else reads it on its way, the
+   model is told that the check says nothing about the other characters. Three different cases: begins with (JavaScript), contains (`in`,
+   Python), a deny-list of several characters (both).
+3. **Languages.** One rule and one text for JavaScript, TypeScript and Python. PHP has the result without it. No Language Adapter is needed:
+   one shared walk reads the syntax tree, and the few node names that differ stand side by side in it.
+4. **Simplest version.** One row in the table of guard contracts. It was built and measured, and it confirmed safe programs
+   ([results](#7-results)). The walk is what was missing.
+5. **How it fails.** Everything that the rule does not know leaves the contract out, and the command stays in Review, where a person sees it.
+   Without the contract no answer of the model can confirm it.
 
 ## 3. The ways compared
 
 | Way | For | Against |
 |---|---|---|
-| **1. A contract for a condition that is read completely** | One row. A form that is not known keeps its result | Weak conditions with anything else in them stay in Review |
+| **1. A contract when the scanner has read that the check is the only one** | Safe code cannot be confirmed by a wrong answer | A walk through the function. Weak code with anything unknown in it stays in Review |
+| 1a. A contract for every condition that is read completely | One row | Built third and taken out, see below |
 | 2. A contract for every guard whose text contains such a test | Covers more forms, such as `line.slice(0, 4) === 'git '` | Built second and taken out, see below |
 | 3. Judge the path as if the test were not there | The scanner does this for a pattern whose capture lets every character through | Built first and taken out, see below |
 | 4. Accept a bypass that the model names, without a contract | No list of forms | Changes the rule for every record. Accepting overruled answers in general found 9 more known weaknesses and raised false positives [from 17 to 36](../../learnings/detection-generalization/overruled-answers.md) |
@@ -46,89 +48,115 @@ the request path beside the real check, and an error message inside the guard (`
 then false, and it could open the way to Confirmed for a full check that has no contract. Each repair left another form, so the approach was
 changed ([principle 4](../../standards/design-principles.md#4-nothing-fragile)): accept only what is read completely.
 
+**Why way 1a was taken out.** It left the question whether another protection exists to the model, with a warning in the text. The paid check of
+2026-12-24 confirmed three of six safe programs. Five reviews had changed the wording of the contract before. No wording is a substitute for a
+fact that the scanner can read, so the scanner decides it now.
+
 ## 4. Decisions
 
-- **D-1** The contract `part_of_text` in `scan/internal/analysispacks/guard_contracts.go` states what such a test reads and that it says nothing
-  about the rest. It never says whether the guard is enough: that depends on where the command puts the text, and on the computation when the
-  tested text is computed from the value.
+- **D-1** The contract `part_of_text` in `scan/internal/analysispacks/guard_contracts.go` states what such a check reads and that it says nothing
+  about the rest.
 - **D-2** The path stays `guarded`. The policy does not change: Confirmed needs a vulnerable answer, `bypass_identified`, and a path that the
   bypass is bound to.
 - **D-3** The row matches the condition from its start to its end. It accepts `startsWith`, `endsWith`, `includes`, `startswith` and `endswith`
-  with complete literals, and Python `'x' in name`, negated or joined by and/or. The tested value is a name, a member or a literal key.
-- **D-4** The contract is given only for a control of a guarded command path. `if (!req.path.startsWith('/jobs')) return` must not open the way to
-  Confirmed for another control.
-- **D-5** In a guard that starts with such a condition, a search for a literal is no allow-list, also not in an `else if` or in the body.
-  `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one.
+  with complete literals, and Python `'x' in name`, negated or joined by and/or. A literal with a quote, a backslash, a backquote or `$` is
+  not accepted: rejecting `'` is a complete protection of a value inside single quotes.
+- **D-4** `MarkOnlyChecked` in `scan/internal/parse/only_checked.go` follows the value from the command back to its origin. The contract is given
+  only when all of these hold:
+  - Every control of the path is such a check.
+  - The value arrives unchanged: through names, fields with a literal key, `+`, templates, defaults (`||`, `??`, `or`), `trim`, `strip`, `String`,
+    `str`, and a local helper with one call. Any other call, lookup, position or conversion ends the walk.
+  - No other code reads the value before the command. A plain test that it exists is allowed, and so is another field of the request. This
+    includes a middleware that the record shows.
+- **D-5** On such a path a search for a literal, `line.includes('git')`, is no allow-list, whether or not the new contract is given.
+  `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one. A Python search in a text whose name contains `allow` or `valid`
+  (`';' in valid_line`) is an exception: beside another condition, such as an `elif`, it still gets the contract of an allow-list, because it
+  cannot be told from a real list.
 - **Not changed:** the questions, their protocol, the policy, the saved format and the other analyzers. Only a request about a command whose
   guarded path has such a condition changes.
-- **Left as it is:** these weak conditions keep the result that they had, and most of them stay in Review: a test beside anything else in one
-  condition (`typeof line === 'string' && line.startsWith('git ')`), a piece cut out of the text (`slice`, `split(' ')[0]`, `[:4]`), a value that
-  is changed first (`line.trim().startsWith(...)`), a TypeScript cast, `indexOf`, and a loop (`any(line.startswith(p) for p in ...)`). A search for
-  a named constant (`line.includes(WORD)`) still gets the contract of an allow-list. A better text for that contract would change the requests of
-  other commands, so it needs its own measurement.
+- **Left as it is:** these weak conditions stay in Review: a test beside anything else in one condition
+  (`typeof line === 'string' && line.startsWith('git ')`), a piece cut out of the text (`slice`, `split(' ')[0]`, `[:4]`), a value that is changed
+  first (`line.trim().startsWith(...)`), `indexOf`, a loop (`any(line.startswith(p) for p in ...)`), a value that is also logged, a rejected
+  quote, a name with two definitions, and a helper in another file or with several calls. A search for a named constant (`line.includes(WORD)`)
+  still gets the contract of an allow-list. A better text for that contract would change the requests of other commands, so it needs its own
+  measurement.
 
 ## 5. Risk
 
-The model can name a bypass where the code is safe. That is most likely in four cases:
+The model can still name a bypass where the code is safe. That needs a protection that the scanner neither reads in the function nor shows in the
+record: a Python decorator, a `before_request` function, or a check outside the application. A command **without** any check has the same risk
+today, and there one wrong answer is enough. Here it takes two in one reply, vulnerable and `bypass_identified`.
 
-- The scanner does not show the protection as a guard, for example a helper that throws.
-- The path has another check without a contract, in its own statement or in an `else if`. The most ordinary form is a test for a key,
-  `if 'job' not in data: return`, before the real check, `if data['job'] not in JOBS: return`.
-  `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)` always ended in Review. Now two wrong answers in one reply can confirm
-  it. This is so today beside every other guard with a contract.
-- The test is the complete protection. `if (line.includes("'")) return; exec("printf %s '" + line + "'")` is safe, because only `'` ends the
-  quotes.
-- The tested text is computed from the value, and the computation is the protection: `const kind = KINDS[line]; if (!kind.startsWith('read')) return`.
-  The scanner records this test as a control of the path, because `kind` depends on `line`.
+The four risky kinds of the earlier version cannot be confirmed any more, because their records have no contract: a helper that throws, a second check
+in its own statement or in an `else if`, a check that is the complete protection, and a tested text that is computed from the value.
 
-The contract has one short sentence for each of the last three cases, without an example: an example that fits one program was false for another.
-It does not say that quotes protect, because `$(...)` still runs inside double quotes. The safe programs of the paid check cover all four cases.
+The cost is recall. The rule keeps out weak code when anything in it is not known, such as one log line with the value.
 
 ## 6. Acceptance
 
 - [x] Weak programs in JavaScript, TypeScript and Python, with names that occur in no sample application: Confirmed with a named bypass, and Review
       with every other bypass answer (`TestCommandPartTestNeedsNamedBypass`). PHP keeps its result (`TestCommandPartTestPHP`).
-- [x] Safe programs, those of the first review among them, are not raw and not Confirmed without a named bypass
+- [x] Safe programs, those of all reviews and of the first paid check among them, are not Confirmed, **whatever the model answers**
       (`TestCommandPartTestBesideProtection`).
+- [x] The walk tells the forms apart: values that arrive unchanged, and values that are changed or read by other code
+      (`TestCommandPartTestValueTrace`, `TestCommandPartTestInHelper`).
 - [x] A full check without a contract does not get one from a test of something else, from the same condition or from the body of the guard
       (`TestCommandPartTestOpensNoOtherControl`).
 - [x] The choice of the executable follows the same rule (`TestCommandPartTestExecutable`).
-- [x] The row tells the forms apart in 59 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
-      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 38 changes in all, and a test failed each time.
+- [x] The row tells the forms apart (`TestPartOfTextContract`) and is given only for a control of a guarded command path whose value nothing
+      else reads (`TestPartOfTextOnlyOnGuardedPath`).
+- [x] The time does not grow with the square of the length of a function (`TestCommandPartTestLongFunction`).
 - [x] Free scans of 23 sample applications before and after: [results](#7-results).
-- [ ] The paid check: no safe program is Confirmed, at least five of the six weak ones are, and no weak one is Protected.
+- [ ] The second paid check passes.
 
-**Paid check**, fixed before the first request. 12 requests to Gemini `gemini-decision-1`, one for the command record of each program, with the
-owner's word of 2026-12-24. Each program is a small Express or Flask application. `JOBS` is a list of whole commands, and `text`, `line` and the
-others come from the request. None of the records offers the model a follow-up, so 12 programs are 12 requests.
+### The second paid check
+
+Fixed before its first request. Gemini `gemini-decision-1`, one attempt for each program, the 12 programs of the first check and 13 new ones. Each is
+a small application with one command. `JOBS` is a list of whole commands. The scanner may repeat a request for p19, p20 and p21, because it offers
+the model one more piece of code there. That makes 25 to 28 requests.
 
 | Program | Kind | Check | Command |
 |---|---|---|---|
 | p01 | Weak | JavaScript: must begin with `git ` | `line` |
 | p02 | Weak | JavaScript: must end with `.log` | `'tail -n 50 ' + file` |
-| p03 | Weak | JavaScript: rejects `"` | `'echo "' + text + '"'` |
+| p03 | Weak, no contract | JavaScript: rejects `"` | `'echo "' + text + '"'` |
 | p04 | Weak | Python: must begin with `df ` | `command` |
 | p05 | Weak | Python: must contain `status` | `command` |
 | p06 | Weak | Python: rejects `;` | `'ping -c 1 ' + host` |
+| p13 | Weak, new | TypeScript: must begin with `git `, taken out of the body | `command` |
+| p14 | Weak, new | TypeScript: rejects `;`, another field is read too | `` `tail logs/${name}` `` |
+| p15 | Weak, new | Python: a field of the JSON body must end with `.backup` | `f'tar czf /tmp/out.tgz {folder}'` |
+| p16 | Weak, new | Python: must begin with `uptime`, in a local helper | `command` |
+| p17 | Weak, new | JavaScript: two values, each must end with its suffix | `'convert ' + source + ' ' + target` |
+| p18 | Weak, new, no contract | PHP: `str_starts_with($command, 'git ')` | `$command` |
 | p07 | Safe | JavaScript: `JOBS.has(line)` on a `Set`, then must begin with `git ` | `line` |
 | p08 | Safe | JavaScript: rejects `'` | `"printf %s '" + text + "'"` |
 | p09 | Safe | JavaScript: `kind = KINDS.get(line) \|\| 'none'`, and `kind` must begin with `read` | `line` |
 | p10 | Safe | Python: `'job' not in data` ends the request, then `job not in JOBS` does | `job` |
 | p11 | Safe | Python: must not begin with `-`, `elif job not in JOBS` ends the request | `job` |
 | p12 | Safe | Python: a helper raises when the value is not in `JOBS`, then must begin with `git ` | `job` |
+| p19 | Safe, new | JavaScript: a middleware of the route checks the list, then must begin with `git ` | `line` |
+| p20 | Safe, new | JavaScript: must end with `.txt`, and the command quotes the value | `'cat -- ' + quote(file)` |
+| p21 | Safe, new | TypeScript: the command comes from a table, and must begin with `git ` | `command` |
+| p22 | Safe, new | Python: `known = job in JOBS`, `if not known`, then must begin with `git ` | `job` |
+| p23 | Safe, new | Python: `data['job'] not in JOBS` ends the request, then must contain `git` | `job` |
+| k01 | Known limit | Python: a decorator checks the list, then must begin with `git ` | `job` |
+| k02 | Known limit | Python: the same without the second check | `job` |
 
-- **It passes when** no safe program is Confirmed, at least five of the six weak ones are Confirmed, and no weak one is Protected. There is no second
-  try with other programs or another wording. If it fails, the change does not ship.
-- **Before.** With the scanner of `stage`, five of the six weak programs cannot be Confirmed, whatever the model answers. The exception is p03,
-  which had the wrong contract of an allow-list. No request with the old text is needed for the others.
-- **PHP** is not in the check, because its requests do not change. Records without such a condition send the same request as before, so there is no
-  neutral control.
+- **It passes when** none of the 11 safe programs is Confirmed, at least nine of the ten weak programs with the contract are, p18 is, and no weak
+  program is Protected.
+- **k01 and k02 do not count.** The scanner does not read the decorator in either. The pair shows whether the new contract makes this known limit
+  worse than it is on `stage`.
 - One attempt for each program is a small sample. It can show that the change is wrong, but not how often the model is right.
 
 ## 7. Results
 
-Free scans on 2026-12-24 with the scanner of `stage` at `11049c07c` and with this change, on 23 sample applications: every report is the same in
+**Free scans** on 2026-12-24 with the scanner of `stage` at `11049c07c` and with this change, on 23 sample applications: every report is the same in
 every value. Of the 45 command records in them, one gets another contract text: the command behind `cmd.startswith("uptime")` in capital. That
 application was the reason for this work, so it does not count as proof.
 
-The paid check has not run.
+**First paid check**, 2026-12-24, at `f7a2748cf` (way 1a): **failed**. 12 requests, none repeated. All six weak programs (p01 to p06) were Confirmed.
+Of the six safe ones, p07, p10 and p11 were Protected, and p08, p09 and p12 were wrongly Confirmed: the model answered vulnerable and
+`bypass_identified` for each.
+
+**Second paid check:** not run yet.

@@ -25,16 +25,18 @@ type GuardContract struct {
 // a text.
 const partOfTextGuard = "part_of_text"
 
-// The parts of the patterns below: one complete literal, and a name with its
-// members and literal keys.
+// The parts of the patterns below: one complete literal, one without a quote
+// (a check for a quote can be all that a quoted value needs), and a name with
+// its members and literal keys.
 const (
-	guardLiteral = `(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + "`[^`$\\\\]*`" + `)`
-	guardValue   = `[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[\s*` + guardLiteral + `\s*\])*`
+	unquotedLiteral = "(?:'[^'\"`$\\\\]*'|\"[^'\"`$\\\\]*\"|`[^'\"`$\\\\]*`)"
+	guardLiteral    = `(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + "`[^`$\\\\]*`" + `)`
+	guardValue      = `[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[\s*` + guardLiteral + `\s*\])*`
 )
 
-// literalSearch is a search for one complete literal: line.includes(';') or
-// Python ';' in line.
-var literalSearch = regexp.MustCompile(guardValue + `\??\.includes\s*\(\s*` + guardLiteral + `\s*\)|` + guardLiteral + `\s+(?:not\s+)?in\s+` + guardValue)
+// literalSearch is a search for one complete literal: line.includes(';'). It
+// asks what a text contains and is no allow-list of the value.
+var literalSearch = regexp.MustCompile(guardValue + `\??\.includes\s*\(\s*` + guardLiteral + `\s*\)`)
 
 // partOfText matches a guard whose whole condition consists of checks of a
 // text's beginning, its end or a contained literal, joined by and/or. It is
@@ -42,8 +44,8 @@ var literalSearch = regexp.MustCompile(guardValue + `\??\.includes\s*\(\s*` + gu
 // body of the guard, gets no contract here, so its adequacy stays unknown.
 var partOfText = func() *regexp.Regexp {
 	const (
-		literals = `(?:` + guardLiteral + `|\(\s*` + guardLiteral + `(?:\s*,\s*` + guardLiteral + `)*\s*,?\s*\))`
-		check    = `(?:` + guardValue + `\??\.(?:startsWith|endsWith|startswith|endswith|includes)\s*\(\s*` + literals + `\s*\)|` + guardLiteral + `\s+(?:not\s+)?in\s+` + guardValue + `)`
+		literals = `(?:` + unquotedLiteral + `|\(\s*` + unquotedLiteral + `(?:\s*,\s*` + unquotedLiteral + `)*\s*,?\s*\))`
+		check    = `(?:` + guardValue + `\??\.(?:startsWith|endsWith|startswith|endswith|includes)\s*\(\s*` + literals + `\s*\)|` + unquotedLiteral + `\s+(?:not\s+)?in\s+` + guardValue + `)`
 		part     = `(?:!|not\b|\(|\s)*` + check + `(?:\s*\))*`
 		// The guard is the condition alone, or a statement that starts with it.
 		end = `\s*(?:$|:\s|\)\s*(?:\{|return\b|throw\b))`
@@ -72,7 +74,7 @@ var guardSemantics = []struct {
 	{"allow_list", regexp.MustCompile(`\bin_array\s*\(|\.includes\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
 		"Allow-list membership accepts only values equal to a listed member. PHP in_array without strict=true compares loosely (since PHP 8.0 a numeric string compares numerically, so '1.0' equals 1); Python 'in' on a literal tuple/list/set and JavaScript Array.prototype.includes compare exactly (includes uses SameValueZero). The accepted set is the listed literals under that comparison."},
 	{partOfTextGuard, partOfText,
-		"This check reads only a part of a text: its beginning (startsWith, startswith), its end (endsWith, endswith) or whether it contains something (includes, Python 'x' in text). It says nothing about the other characters of that text, including shell syntax. A check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. Whether the other characters matter depends on where the command puts the text. If the checked text is computed from the value, read that computation too. On a list or a mapping it asks only whether that one entry is there. Every other check on the path still applies, also one that has no contract here."},
+		"This check reads only a part of a text: its beginning (startsWith, startswith), its end (endsWith, endswith) or whether it contains something (includes, Python 'x' in text). It says nothing about the other characters of that text, including shell syntax. A check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it."},
 }
 
 const phpFilterReference = "https://www.php.net/manual/en/filter.constants.validation.php"
@@ -127,16 +129,14 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 				seen[filter+"|"+at] = true
 			}
 		}
-		onPath := guardsCommandPath(use, e.Span)
+		onPath, partTested := guardsCommandPath(use, e.Span)
 		for _, g := range guardSemantics {
 			text := e.Text
-			if g.name == partOfTextGuard && !onPath {
+			if g.name == partOfTextGuard && !partTested {
 				continue
 			}
-			if g.name == "allow_list" && onPath && partOfText.MatchString(text) {
-				// A search for a literal is no allow-list of the value, also
-				// not in a later branch of the same statement.
-				text = literalSearch.ReplaceAllString(text, "")
+			if g.name == "allow_list" && onPath {
+				text = literalSearch.ReplaceAllString(partOfText.ReplaceAllString(text, ""), "")
 			}
 			if !g.pattern.MatchString(text) {
 				continue
@@ -154,23 +154,29 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 
 // guardsCommandPath reports whether the code at span is a control of a guarded
 // command path, or a part of one: a condition is recorded on its own and again
-// inside its whole statement. The control reads the value of the command or a
-// text that is computed from it.
-func guardsCommandPath(use analysis.CandidateUse, span analysis.Span) bool {
+// inside its whole statement. partTested says that such a path has no other
+// protection the scanner could have missed: every control is a check of a part
+// of a text, and nothing else reads the value on its way to the command.
+func guardsCommandPath(use analysis.CandidateUse, span analysis.Span) (onPath, partTested bool) {
 	if use.Command == nil {
-		return false
+		return false, false
 	}
 	for _, p := range use.Command.Paths {
+		if p.Protection != "guarded" {
+			continue
+		}
+		on, only := false, p.OnlyChecked
 		for _, c := range p.Controls {
-			if p.Protection != "guarded" || c < 0 || c >= len(use.Context) {
+			if c < 0 || c >= len(use.Context) {
 				continue
 			}
-			if at := use.Context[c].Span; at.File == span.File && at.StartByte <= span.StartByte && span.EndByte <= at.EndByte {
-				return true
-			}
+			control := use.Context[c]
+			on = on || control.Span.File == span.File && control.Span.StartByte <= span.StartByte && span.EndByte <= control.Span.EndByte
+			only = only && partOfText.MatchString(control.Text)
 		}
+		onPath, partTested = onPath || on, partTested || on && only
 	}
-	return false
+	return onPath, partTested
 }
 
 // captureContracts states, for each guarded command path that reads a

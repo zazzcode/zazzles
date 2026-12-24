@@ -61,6 +61,9 @@ func (s *moduleSet) assembleCommandClaims(report *analysis.AnalysisReport) {
 			parse.ApplyCaptureRule(u, c, u.Command.Paths, func(p analysis.CommandPath) bool {
 				return p.Operand == analysis.CommandSlotShell || u.Command.JoinedShellText
 			})
+			if m, scan := s.commandGuardScan(u); scan != nil {
+				parse.MarkOnlyChecked(u, scan, m.tree.RootNode())
+			}
 		},
 		contract: func(u *analysis.CandidateUse) *analysis.APIModel {
 			return analysispacks.CommandContract(u.Command.ContractID)
@@ -365,13 +368,21 @@ func (s *moduleSet) withoutTransportOnlyGaps(gaps []analysis.Gap) []analysis.Gap
 
 // commandDerivedNames recomputes the derived names of a Node command use's dependencies.
 func (s *moduleSet) commandDerivedNames(u *analysis.CandidateUse) [][]string {
+	if _, scan := s.commandGuardScan(u); scan != nil {
+		return scan.Derived(u.Dependencies)
+	}
+	return nil
+}
+
+// commandGuardScan starts a guard scan at a Node command use's call.
+func (s *moduleSet) commandGuardScan(u *analysis.CandidateUse) (*sourceModule, *parse.CommandGuardScan) {
 	m := s.modules[u.Sink.Span.File]
 	if m == nil {
-		return nil
+		return nil, nil
 	}
 	call := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte)
 	if call == nil {
-		return nil
+		return nil, nil
 	}
-	return parse.NewCommandGuardScan(m.guardLang(), call, func(helper *sitter.Node) []*sitter.Node { return jsHelperCallSites(m, u.Context, helper) }).Derived(u.Dependencies)
+	return m, parse.NewCommandGuardScan(m.guardLang(), call, func(helper *sitter.Node) []*sitter.Node { return jsHelperCallSites(m, u.Context, helper) })
 }

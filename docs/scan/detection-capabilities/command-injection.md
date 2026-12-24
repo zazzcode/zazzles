@@ -12,7 +12,7 @@ Verified APIs span Node `child_process`, Python `os` and `subprocess`, and plain
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
 | Request-derived shell text | A request field is concatenated into the command passed to Node `exec` | A complete raw operand path can be a Confirmed vulnerability |
-| Shell text behind a check of a part of it | `if (line.startsWith('git '))` before `exec(line)` | The model learns that the check says nothing about the rest of the text. With a named bypass it can be a Confirmed vulnerability |
+| Shell text behind a check of a part of it | `if (line.startsWith('git '))` before `exec(line)` | When nothing else reads or changes the value, the model learns that the check says nothing about the rest of the text. With a named bypass it can be a Confirmed vulnerability |
 | Shell mode on a process call | A supported `spawn` or Python `subprocess` call uses a verified shell option | Evaluate the effective command text and the paths into it |
 | Fixed executable and constrained operands | A fixed absolute program is used with separate arguments and the shell disabled | The shell facet can be absent or protected according to the effective operands. Options are evaluated separately |
 | Symfony Process shell text | `Process::fromShellCommandline` supplies a shell command | Judge the selected command text and its actual controls |

@@ -11,7 +11,7 @@ import (
 func guardedBy(text string) analysis.CandidateUse {
 	return analysis.CandidateUse{Kind: "command_execution_candidate",
 		Context: []analysis.Evidence{{Kind: "branch_precondition", Text: text, Span: analysis.Span{File: "a.php", StartLine: 4, EndLine: 4, StartByte: 60, EndByte: 90}}},
-		Command: &analysis.CommandFacts{Paths: []analysis.CommandPath{{Dependency: 0, Operand: analysis.CommandSlotShell, Protection: "guarded", Controls: []int{0}}}}}
+		Command: &analysis.CommandFacts{Paths: []analysis.CommandPath{{Dependency: 0, Operand: analysis.CommandSlotShell, Protection: "guarded", Controls: []int{0}, OnlyChecked: true}}}}
 }
 
 func guardNames(use analysis.CandidateUse) string {
@@ -30,8 +30,11 @@ func TestPartOfTextContract(t *testing.T) {
 		{"(!line.endsWith('.log'))", "part_of_text"},
 		{"req.body?.line?.startsWith(\"git \")", "part_of_text"},
 		{"body['line'].includes(`git`)", "part_of_text"},
-		{`line.includes('\'')`, "part_of_text"},
-		{`line.includes("\"")`, "part_of_text"},
+		// A check for a quote can be all that a quoted value needs.
+		{`line.includes('\'')`, ""},
+		{`line.includes("'")`, ""},
+		{`line.startswith(('git ', '"'))`, ""},
+		{`'"' in line`, ""},
 		{"(line.includes(';') || line.includes('|'))", "part_of_text"},
 		{"line.startsWith('git ') && !line.includes(';')", "part_of_text"},
 		{"if (!line.startsWith('git ')) { return res.end(); }", "part_of_text"},
@@ -53,7 +56,8 @@ func TestPartOfTextContract(t *testing.T) {
 		{"line.startswith('git ') and line in JOBS", ""},
 		{"if (line.startswith('git ')) and line in JOBS:\n    pass", ""},
 		{"line.startsWith('git ') && JOBS.includes(line)", "allow_list"},
-		{"line.includes('git') && /^[a-z ]+$/.test(line)", "anchored_regex allow_list"},
+		{"line.includes('git') && /^[a-z ]+$/.test(line)", "anchored_regex"},
+		{"typeof line === 'string' && line.includes(';')", ""},
 		// A check in the body or in another branch of a guard.
 		{"if (!known.has(line)) { console.log(line.startsWith('git ')); return res.end(); }", ""},
 		{"if (!known.has(line)) { console.log('no ' + line.slice(0, 20)); return res.end(); }", ""},
@@ -64,8 +68,8 @@ func TestPartOfTextContract(t *testing.T) {
 		{"if (line.includes(';')) { if (req.headers.accept?.includes('json')) return res.json({}); return res.end(); }", "part_of_text"},
 		{"if (line.includes(';')) { return res.end(); } else if (!JOBS.includes('git ' + line)) { return res.end(); }", "allow_list part_of_text"},
 		{"if (line.startsWith('-')) { return res.end(); } else if (!JOBS.includes(`git ${line}`)) { return res.end(); }", "allow_list part_of_text"},
-		{"if allowed.startswith('-'):\n    abort(400)\nelif ';' in allowed:\n    abort(400)", "part_of_text"},
-		{"if ';' in valid_line:\n    abort(400)\nelif '|' not in valid_line:\n    abort(400)", "part_of_text"},
+		{"if line.startswith('-'):\n    abort(400)\nelif f'git {line}' not in ALLOWED:\n    abort(400)", "allow_list part_of_text"},
+		{"if line.startswith('-'):\n    abort(400)\nelif line + '.sh' not in ALLOWED:\n    abort(400)", "allow_list part_of_text"},
 		{"if line.startswith('-'):\n    abort(400)\nelif line not in ALLOWED:\n    abort(400)", "allow_list part_of_text"},
 		{"if line.startswith('-'):\n    abort(400)\nelif line not in ('git status', 'git fetch'):\n    abort(400)", "allow_list part_of_text"},
 		{"if (';' in checked) { return; }", "part_of_text"},
@@ -96,25 +100,54 @@ func TestPartOfTextContract(t *testing.T) {
 	}
 }
 
-// The contract is given only for a control of a guarded command path. On every
-// other record, and for a check of something else, nothing changes.
+// The contract is given only when every control of a guarded command path is
+// such a check and nothing else reads the value.
 func TestPartOfTextOnlyOnGuardedPath(t *testing.T) {
-	const text = "line.startsWith('git ') || line.includes('git')"
+	const text = "line.startsWith('git ')"
+	raw := guardedBy(text)
+	raw.Command.Paths[0].Protection = "raw"
+	read := guardedBy(text)
+	read.Command.Paths[0].OnlyChecked = false
+	two := func(other string) analysis.CandidateUse {
+		use := guardedBy(text)
+		use.Context = append(use.Context, analysis.Evidence{Kind: "terminating_guard", Text: other, Span: analysis.Span{File: "a.php", StartLine: 2, EndLine: 2, StartByte: 10, EndByte: 40}})
+		use.Command.Paths[0].Controls = []int{0, 1}
+		return use
+	}
 	at := func(file string, start, end int) analysis.CandidateUse {
-		use := guardedBy("JOBS.has(line)")
+		use := guardedBy(text)
+		use.Context[0].Text = "line.endsWith('.log')"
 		use.Context = append(use.Context, analysis.Evidence{Kind: "guard", Text: text, Span: analysis.Span{File: file, StartLine: 9, EndLine: 9, StartByte: start, EndByte: end}})
 		return use
 	}
-	raw := guardedBy(text)
-	raw.Command.Paths[0].Protection = "raw"
 	query := analysis.CandidateUse{Kind: "sql_query_candidate", Context: []analysis.Evidence{{Kind: "branch_precondition", Text: text}}}
-	for name, use := range map[string]analysis.CandidateUse{"before": at("a.php", 10, 40), "after": at("a.php", 95, 120), "other file": at("b.php", 65, 80), "raw path": raw, "query": query} {
-		if got := guardNames(use); got != "allow_list" {
-			t.Errorf("%s: contracts %q", name, got)
+	for _, tt := range []struct {
+		name   string
+		use    analysis.CandidateUse
+		guards string
+	}{
+		{"one check", guardedBy(text), "part_of_text"},
+		{"two checks", two("if (line.includes(';')) return;"), "part_of_text part_of_text"},
+		{"beside a check without a contract", two("if (!JOBS.has(line)) return;"), ""},
+		{"beside an allow-list", two("if (!JOBS.includes(line)) return;"), "allow_list"},
+		{"another reader", read, ""},
+		{"raw path", raw, ""},
+		{"query", query, ""},
+		{"condition inside the control", at("a.php", 65, 80), "part_of_text part_of_text"},
+		{"before the control", at("a.php", 10, 40), "part_of_text"},
+		{"after the control", at("a.php", 95, 120), "part_of_text"},
+		{"in another file", at("b.php", 65, 80), "part_of_text"},
+	} {
+		if got := guardNames(tt.use); got != tt.guards {
+			t.Errorf("%s: contracts %q, want %q", tt.name, got, tt.guards)
 		}
 	}
-	if got := guardNames(at("a.php", 65, 80)); got != "part_of_text" {
-		t.Errorf("the condition of a control: contracts %q", got)
+	// A literal search keeps the allow-list contract where it always had it.
+	for _, use := range []analysis.CandidateUse{raw, query} {
+		use.Context[0].Text = "line.includes('git')"
+		if got := guardNames(use); got != "allow_list" {
+			t.Errorf("%s: contracts %q", use.Kind, got)
+		}
 	}
 }
 

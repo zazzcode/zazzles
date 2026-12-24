@@ -65,13 +65,16 @@ evidence validation checks those answers against the source facts before classif
   inconsistent. A raw path's witness is unaffected.
 - A check of the beginning, the end or a contained part of a text says nothing about the rest.
   `line.startsWith('git ')` also accepts `git status; rm -rf /`. The contract `part_of_text` tells the model
-  this for JavaScript, TypeScript and Python. It is given only when the whole condition on the guarded path
-  consists of `startsWith`, `endsWith`, `includes`, `startswith` or `endswith` with literals, or Python
-  `'x' in text`, negated or joined by and/or. The path stays guarded, so a vulnerable answer is Confirmed
-  only when the model also names a bypass. The same holds for the choice of an executable, such as
-  `line.startsWith('/opt/tools/')` before `execFile(line)`. A condition with anything else in it, such as a second check or
-  `line.slice(0, 4) === 'git '`, gets no such contract. PHP records no guard for these checks, so the path is raw
-  and a vulnerable answer needs no bypass.
+  this for JavaScript, TypeScript and Python. It is given only when all of these hold:
+  - The whole condition consists of `startsWith`, `endsWith`, `includes`, `startswith` or `endswith` with
+    literals, or Python `'x' in text`, negated or joined by and/or. No literal contains a quote.
+  - The value reaches the command unchanged.
+  - Nothing else reads the value on its way: no second check, helper, lookup or log call.
+
+  The path stays guarded, so a vulnerable answer is Confirmed only when the model also names a bypass.
+  Without the contract the finding stays in Review. The same holds for the choice of an executable, such as
+  `line.startsWith('/opt/tools/')` before `execFile(line)`. PHP records no guard for these checks, so the
+  path is raw and a vulnerable answer needs no bypass.
 - A capture group of a literal regular expression is an exactly stated transform. When the operand
   is `s.match(re)[n]` or `re.exec(s)[n]` (JavaScript), `$m[n]` after `preg_match(re, $s, $m)` (PHP)
   or `m.group(n)` after `re.match`/`fullmatch`/`search` (Python), the dependency records a

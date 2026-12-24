@@ -1,8 +1,10 @@
 package judge
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -80,8 +82,16 @@ func TestCommandPartTestNeedsNamedBypass(t *testing.T) {
 		{"js", "must not begin", `if (task.startsWith('-')) { return res.sendStatus(400); } exec(task);`},
 		{"js", "else branch", `if (task.startsWith('-')) { res.sendStatus(400); } else { exec(task); }`},
 		{"js", "two characters", `if (task.includes(';') || task.includes('|')) { return res.sendStatus(400); } exec(task);`},
-		{"js", "no double quote inside double quotes", `if (task.includes('"')) { return res.sendStatus(400); } exec('echo "' + task + '"');`},
 		{"ts", "begins", `if (task.startsWith('git ')) { exec(task); }`},
+		{"js", "after a presence test", `if (!task) { return res.sendStatus(400); } if (!task.startsWith('git ')) { return res.sendStatus(400); } exec(task);`},
+		{"js", "command built first", `if (!task.endsWith('.log')) { return res.sendStatus(400); } const command = 'tail ' + task; exec(command);`},
+		{"js", "template", "if (task.includes(';')) { return res.sendStatus(400); } exec(`tail ${task}`);"},
+		{"js", "default", `const line = req.query.line || ''; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "destructured", `const { line } = req.body || {}; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "without a name", `if (req.query.line.startsWith('git ')) { exec(req.query.line); }`},
+		{"js", "read after the command", `if (task.startsWith('git ')) { exec(task); console.log(task); }`},
+		{"py", "field of the body", "data = request.get_json()\nline = data['line']\nif line.startswith('git '):\n    subprocess.run(line, shell=True)"},
+		{"py", "f-string", "line = request.args.get('line', '').strip()\nif ';' in line:\n    abort(400)\nsubprocess.run(f'tail {line}', shell=True)"},
 		{"py", "begins", "if task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "begins, rejecting", "if not task.startswith('git '):\n    abort(400)\nsubprocess.run(task, shell=True)"},
 		{"py", "ends", "if task.endswith('.log'):\n    subprocess.run(task, shell=True)"},
@@ -123,8 +133,9 @@ func TestCommandPartTestPHP(t *testing.T) {
 	}
 }
 
-// A protection beside the part test keeps a vulnerable answer from Confirmed
-// unless the model names a bypass, whether or not the scanner records it.
+// No answer of the model can confirm a command that has another protection
+// beside the part test, whether or not the scanner records that protection.
+// Only a protection with a contract of its own keeps the earlier rule.
 func TestCommandPartTestBesideProtection(t *testing.T) {
 	for _, tt := range []struct{ language, name, body string }{
 		{"js", "full list", `if (task.startsWith('git ') && TASKS.includes(task)) { exec(task); }`},
@@ -144,6 +155,17 @@ func TestCommandPartTestBesideProtection(t *testing.T) {
 		{"py", "helper that raises", "must_be_task(task)\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "index in try", "try:\n    TASKS.index(task)\nexcept ValueError:\n    abort(400)\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "quoted for the shell", "if task.startswith('v'):\n    subprocess.run('git show ' + shlex.quote(task), shell=True)"},
+		{"js", "lookup of the value", `const line = { status: 'git status' }[String(req.query.job)]; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "default value", `let line = String(req.query.line); if (!TASKS.includes(line)) line = 'git status'; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "checked before it is copied", `const copy = task; if (!new Set(TASKS).has(task)) return res.end(); if (copy.startsWith('git ')) { exec(copy); }`},
+		{"js", "checked at the origin", `if (!mustBeTask(req.query.line)) return res.end(); const line = req.query.line; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "result of a helper", `const line = mustBeTask(task); if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "conditional value", `const line = TASKS.includes(task) ? task : 'git status'; if (line.startsWith('git ')) { exec(line); }`},
+		{"js", "any other call", `console.log(task); if (task.startsWith('git ')) { exec(task); }`},
+		{"py", "assert", "assert task in TASKS\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
+		{"py", "match", "match task:\n    case 'git status':\n        pass\n    case _:\n        abort(400)\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
+		{"py", "check of the whole body", "data = request.get_json()\nmust_be_task(data)\nline = data['line']\nif line.startswith('git '):\n    subprocess.run(line, shell=True)"},
+		{"py", "check of the field", "data = request.get_json()\nif data['line'] not in TASKS:\n    abort(400)\nline = data['line']\nif line.startswith('git '):\n    subprocess.run(line, shell=True)"},
 		{"js", "no quote inside quotes", `if (task.includes("'")) { return res.sendStatus(400); } exec("printf %s '" + task + "'");`},
 		{"py", "no quote inside quotes", "if \"'\" in task:\n    abort(400)\nsubprocess.run(\"printf %s '\" + task + \"'\", shell=True)"},
 		{"js", "result of a lookup", `const kind = { 'git status': 'read', 'git fetch': 'read' }[task] || 'none'; if (!kind.startsWith('read')) return res.end(); exec(task);`},
@@ -157,12 +179,60 @@ func TestCommandPartTestBesideProtection(t *testing.T) {
 			if p := use.Command.Paths[0]; p.Protection == "raw" {
 				t.Fatalf("path %+v", p)
 			}
-			for _, bypass := range []string{"not_applicable", "no_bypass", "guard_semantics_unknown"} {
+			answers := []string{"not_applicable", "no_bypass", "guard_semantics_unknown"}
+			contracts := analysispacks.GuardContracts(use)
+			if len(contracts) == 0 {
+				answers = append(answers, "bypass_identified")
+			}
+			for _, c := range contracts {
+				if c.Guard == "part_of_text" {
+					t.Errorf("contract %+v", c)
+				}
+			}
+			for _, bypass := range answers {
 				if got := partTestStatus(use, bypass); got == "confirmed_vulnerability" {
 					t.Errorf("bypass answer %s: status %q", bypass, got)
 				}
 			}
 		})
+	}
+}
+
+// The value can reach the command through a local helper with one caller.
+func TestCommandPartTestInHelper(t *testing.T) {
+	program := func(caller string) map[string]string {
+		return map[string]string{"jobs.py": `import subprocess
+from flask import Flask, request
+app = Flask(__name__)
+
+def launch(line):
+    if line.startswith('git '):
+        subprocess.run(line, shell=True)
+
+@app.route('/jobs')
+def jobs():
+    ` + caller + `
+    return 'done'
+`}
+	}
+	for caller, want := range map[string]int{
+		"launch(request.args['task'])":                                                                    1,
+		"task = request.args['task']\n    launch(task)":                                                   1,
+		"task = request.args['task']\n    check(task)\n    launch(task)":                                  0,
+		"check(request.args['task'])\n    launch(request.args['task'])":                                   0,
+		"launch(request.args['task'])\n    launch('git status')":                                          0,
+		"launch({'a': 'git status'}[request.args['task']])":                                               0,
+		"if request.args['task'] == 'a':\n        launch('git status')\n    launch(request.args['task'])": 0,
+	} {
+		r, err := pipeline.Analyze(writeFixture(t, program(caller)), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, use := range commandUsesOf(r) {
+			if got := len(analysispacks.GuardContracts(use)); got != want {
+				t.Errorf("%s: %d contracts, want %d", caller, got, want)
+			}
+		}
 	}
 }
 
@@ -221,5 +291,131 @@ func TestCommandPartTestOpensNoOtherControl(t *testing.T) {
 		if got := partTestStatus(use, "bypass_identified"); got != "needs_evidence" {
 			t.Errorf("%s: status %q", tt.body, got)
 		}
+	}
+}
+
+// The contract needs a value that arrives unchanged and that nothing else
+// reads. The shapes are written once for each language.
+func TestCommandPartTestValueTrace(t *testing.T) {
+	const js = `const express = require('express');
+const { exec, spawn } = require('child_process');
+const app = express();
+const PREFIX = 'tail ';
+app.post('/a', (req, res) => { BODY });
+function clean(x) { return x.replace(/[^a-z ]/g, ''); }
+`
+	const py = `import subprocess
+from flask import Flask, request, abort
+from fastapi import FastAPI
+app = Flask(__name__)
+api = FastAPI()
+
+@app.route('/a', methods=['POST'])
+def a():
+    BODY
+`
+	const jsEnd = " if (line.startsWith('git ')) exec(line);"
+	const pyEnd = "\nif c.startswith('df '):\n    subprocess.run(c, shell=True)"
+	for _, tt := range []struct {
+		name, file, body string
+		want             bool
+	}{
+		{"another field", "a.js", "const line = req.query.line; const n = Number(req.query.count); if (req.headers.x) return;" + jsEnd, true},
+		{"a field of the same name elsewhere", "a.js", "const line = req.query.line; res.set(app.line);" + jsEnd, true},
+		{"presence of the field", "a.js", "if (!req.query.line) return; const line = req.query.line;" + jsEnd, true},
+		{"a prefix from a constant", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec(PREFIX + line);", true},
+		{"a list built first", "a.js", "const line = req.query.line; const args = ['-c', line]; if (line.startsWith('git ')) spawn('sh', args);", true},
+		{"two values", "a.js", "const { a, b } = req.body; if (a.includes(';')) return; if (b.includes(';')) return; exec(a + ' ' + b);", true},
+		{"options and callback", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec(line, { timeout: 5 }, (e, out) => res.send(out));", true},
+		{"type assertion", "a.ts", "const line = req.query.line as string;" + jsEnd, true},
+		{"twice in the command", "a.js", "const line = String(req.query.line).trim(); if (line.startsWith('git ')) exec(line + ' ' + line);", true},
+		{"whole request", "a.js", "if (!valid(req)) return; const line = req.query.line;" + jsEnd, false},
+		{"whole query", "a.js", "must(req.query); const line = req.query.line;" + jsEnd, false},
+		{"field with brackets", "a.js", "must(req.query['line']); const line = req.query.line;" + jsEnd, false},
+		{"another view of the request", "a.js", "must(req.params.line); const line = req.query.line;" + jsEnd, false},
+		{"field of a destructured body", "a.js", "const { line } = req.body; must(req.body.line);" + jsEnd, false},
+		{"beside itself", "a.js", "const line = req.query.line; const c = (must(line) || '') + line; if (line.startsWith('git ')) exec(c);", false},
+		{"beside itself in the command", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec((must(line) || '') + line);", false},
+		{"inner function", "a.js", "const line = req.query.line; const f = () => must(line); f();" + jsEnd, false},
+		{"helper in the command", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec('tail ' + clean(line));", false},
+		{"helper in a template", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec(`tail ${clean(line)}`);", false},
+		{"helper first", "a.js", "const line = clean(req.query.line);" + jsEnd, false},
+		{"replaced in the command", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec('tail ' + line.replace(/[^a-z ]/g, ''));", false},
+		{"replaced later", "a.js", "let line = req.query.line; line = line.replace(/[;&|]/g, '');" + jsEnd, false},
+		{"length", "a.js", "const line = req.query.line; if (line.startsWith('git ')) exec('head -c ' + line.length);", false},
+		{"one character", "a.js", "const line = req.query.line; const n = line[0]; if (line.startsWith('git ')) exec('head -c ' + n);", false},
+		{"another field beside a destructured one", "a.js", "const { line } = req.body; const n = Number(req.body.count);" + jsEnd, true},
+		{"a part of the field", "a.js", "must(req.query.line.value); const line = req.query.line;" + jsEnd, false},
+		{"handed on in an object", "a.js", "const line = req.query.line; must({ line });" + jsEnd, false},
+		{"both sides needed", "a.js", "const line = req.query.line; const c = line && 'git status'; if (line.startsWith('git ')) exec(c);", false},
+		{"another field", "a.py", "c = request.args['c']\nn = request.args.get('n', '1')\nif request.method == 'GET':\n    pass" + pyEnd, true},
+		{"another key of the body", "a.py", "data = request.get_json()\nn = data['n']\nc = data.get('c')" + pyEnd, true},
+		{"keyword argument", "a.py", "c = str(request.args['c']).strip()\nif c.startswith('df '):\n    subprocess.run(args=c, shell=True, timeout=5)", true},
+		{"argument list", "a.py", "c = request.args['c']\nif c.startswith('df '):\n    subprocess.run(['sh', '-c', c])", true},
+		{"presence", "a.py", "c = request.args.get('c')\nif not c:\n    abort(400)" + pyEnd, true},
+		{"a keyword of the same name", "a.py", "c = request.args['c']\nlog(c='df')" + pyEnd, true},
+		{"every value of the body", "a.py", "data = request.get_json()\nfor v in data.values():\n    must(v)\nc = data['c']" + pyEnd, false},
+		{"the key read in another way", "a.py", "data = request.get_json()\nmust(data.get('c'))\nc = data['c']" + pyEnd, false},
+		{"loop over the characters", "a.py", "c = request.args['c']\nfor ch in c:\n    if ch in ';&|':\n        abort(400)" + pyEnd, false},
+		{"a second definition", "a.py", "c = 'df -h'\nif request.method == 'POST':\n    c = request.args['c']" + pyEnd, false},
+		{"added to itself", "a.py", "c = request.args['c']\nc = c + ' -h'" + pyEnd, false},
+		{"a computed key", "a.py", "data = request.get_json()\nc = data.get(KEY)" + pyEnd, false},
+		{"split in the command", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail ' + c.split(';'), shell=True)", false},
+		{"a method of the value", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail ' + c.lower(), shell=True)", false},
+		{"number format", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail -n %d x' % c, shell=True)", false},
+		{"quoted by the f-string", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run(f'tail {c!r}', shell=True)", false},
+		{"slice", "a.py", "c = request.args['c']\nif c.startswith('1'):\n    subprocess.run('tail ' + c[0], shell=True)", false},
+	} {
+		t.Run(tt.file+" "+tt.name, func(t *testing.T) {
+			source := strings.Replace(js, "BODY", tt.body, 1)
+			if tt.file == "a.py" {
+				source = strings.Replace(py, "BODY", strings.ReplaceAll(tt.body, "\n", "\n    "), 1)
+			}
+			partTestTrace(t, tt.file, source, tt.want)
+		})
+	}
+	for middleware, want := range map[string]bool{
+		"function first(req, res, next) { if (!req.session.user) return res.end(); next(); }":          true,
+		"function first(req, res, next) { if (!req.query.page) return res.end(); next(); }":            true,
+		"function first(req, res, next) { if (!TASKS.has(req.query.line)) return res.end(); next(); }": false,
+	} {
+		handler := strings.Replace(js, "BODY", "const line = req.query.line;"+jsEnd, 1)
+		partTestTrace(t, "a.js", strings.Replace(handler, "'/a', ", "'/a', first, ", 1)+middleware, want)
+		partTestTrace(t, "a.js", strings.Replace(handler, "app.post(", "app.use(first);\napp.post(", 1)+middleware, want)
+	}
+	partTestTrace(t, "a.py", strings.Replace(py, "@app.route('/a', methods=['POST'])\ndef a():\n    BODY", "@api.get('/a')\ndef a(c: str):\n    if c.startswith('df '):\n        subprocess.run(c, shell=True)", 1), true)
+}
+
+func partTestTrace(t *testing.T, file, source string, want bool) {
+	t.Helper()
+	r, err := pipeline.Analyze(writeFixture(t, map[string]string{file: source}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uses := commandUsesOf(r)
+	if len(uses) != 1 {
+		t.Fatalf("%d command records", len(uses))
+	}
+	got := false
+	for _, c := range analysispacks.GuardContracts(uses[0]) {
+		got = got || c.Guard == "part_of_text"
+	}
+	if got != want {
+		t.Errorf("contract %v, want %v; first path %+v", got, want, uses[0].Command.Paths[0])
+	}
+}
+
+// The time of the trace must not grow with the square of a function's length.
+func TestCommandPartTestLongFunction(t *testing.T) {
+	source := &strings.Builder{}
+	source.WriteString("import subprocess\nfrom flask import Flask, request\napp = Flask(__name__)\n\n@app.route('/a')\ndef a():\n    c = request.args['c']\n")
+	for i := range 2000 {
+		fmt.Fprintf(source, "    n%d = %d + 1\n", i, i)
+	}
+	source.WriteString("    if c.startswith('df '):\n        subprocess.run(c" + strings.Repeat(" + ' ' + c", 20) + ", shell=True)\n")
+	start := time.Now()
+	partTestTrace(t, "a.py", source.String(), true)
+	if spent := time.Since(start); spent > 10*time.Second {
+		t.Errorf("took %s", spent)
 	}
 }

@@ -473,6 +473,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		}
 	}
 	f.completePythonCommand(u, call, all, guards, guardIndex, scan.Derived(u.Dependencies), b.names)
+	parse.MarkOnlyChecked(u, scan, f.module.tree.RootNode())
 	return pythonValue{}, true
 }
 

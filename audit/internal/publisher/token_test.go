@@ -44,3 +44,16 @@ func TestTokenRefused(t *testing.T) {
 	}
 	roundTrip(t, saved)
 }
+
+// With a token, HTTP 403 or 451 for one repository is not a refused token, and the others are asked.
+func TestTokenNoAccess(t *testing.T) {
+	for _, status := range []int{http.StatusForbidden, http.StatusUnavailableForLegalReasons} {
+		s := &stub{reply: func(*http.Request) *http.Response { return reply(status, "") }}
+		o := options(s)
+		o.Token = "made_up_token"
+		p := Fetch(context.Background(), o, one("urllib3"), nil).Packages[0]
+		if p.State != NoAccess || p.Cause != fmt.Sprintf("HTTP %d", status) {
+			t.Errorf("%d: %+v", status, p)
+		}
+	}
+}

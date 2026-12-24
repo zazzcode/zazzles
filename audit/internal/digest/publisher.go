@@ -100,7 +100,7 @@ func PublisherTokenRefused(c model.PublisherAdvisories) string {
 }
 
 // lastingCauses are the failures that another run repeats: Audit's own limits on an answer.
-var lastingCauses = []string{"too many pages", "unexpected redirect", "unrecognized response"}
+var lastingCauses = []string{publisher.TooManyPages, publisher.UnexpectedRedirect, publisher.UnrecognizedResponse}
 
 // publisherStoppedEarly reports a package that was left open by the limit, by a failed lookup, by a
 // refused token or for want of a saved answer. The other reasons and causes are the same in every run.

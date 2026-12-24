@@ -2,9 +2,13 @@ package digest
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 )
@@ -153,7 +157,15 @@ func TestPublisherTokenRefusedCount(t *testing.T) {
 
 // A failure that every run repeats does not stop a check early.
 func TestPublisherLastingFailure(t *testing.T) {
-	for cause, early := range map[string]bool{"too many pages": false, "unexpected redirect": false, "unrecognized response": false,
+	// The PyPI lookup is another writer of one of these causes.
+	answer := func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("<html>"))}, nil
+	}
+	registry := freshness.NewRegistry(roundTrip(answer), nil, time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC), false, 0)
+	if _, _, cause := registry.PyPIAddresses(t.Context(), "x"); cause != publisher.UnrecognizedResponse {
+		t.Errorf("PyPI: %q", cause)
+	}
+	for cause, early := range map[string]bool{publisher.TooManyPages: false, publisher.UnexpectedRedirect: false, publisher.UnrecognizedResponse: false,
 		"request failed": true, "time_limit": true, "HTTP 500": true} {
 		text := NewPublisherText(model.Findings{PublisherAdvisories: &model.PublisherAdvisories{State: "failed", Packages: 1,
 			NotChecked: []model.PublisherNotChecked{{Ecosystem: "npm", Package: "x", Reason: "failed", Cause: cause}}}})
@@ -162,3 +174,7 @@ func TestPublisherLastingFailure(t *testing.T) {
 		}
 	}
 }
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }

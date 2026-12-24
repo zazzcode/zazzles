@@ -32,7 +32,7 @@ type GuardSite struct {
 	End      uint
 }
 
-// guardLang adapts the lexical guard engine to one grammar: which node kinds
+// GuardForms adapts the lexical guard engine to one grammar: which node kinds
 // hold statement lists and functions, which statements cannot fall through, and
 // how a declaration or assignment names the variable it writes.
 type GuardForms struct {

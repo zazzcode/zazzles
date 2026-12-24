@@ -24,7 +24,14 @@ func TestSameFactEveryLanguage(t *testing.T) {
 		}
 		return &pythonModule{src: []byte(src), tree: tree, file: "a.py"}
 	}
+	checkGuardForms(t, program)
+	checkBindingForms(t, program)
+	checkReturnForms(t, program)
+	checkUnreadCallForms(t, program)
+}
 
+func checkGuardForms(t *testing.T, program func(*testing.T, string) *pythonModule) {
+	t.Helper()
 	for _, tt := range []struct {
 		name, imports, params, action string
 		terminating                   bool
@@ -65,7 +72,10 @@ func TestSameFactEveryLanguage(t *testing.T) {
 			}
 		})
 	}
+}
 
+func checkBindingForms(t *testing.T, program func(*testing.T, string) *pythonModule) {
+	t.Helper()
 	for _, tt := range []struct {
 		name, prefix string
 		writes       []string
@@ -107,7 +117,10 @@ func TestSameFactEveryLanguage(t *testing.T) {
 			}
 		})
 	}
+}
 
+func checkReturnForms(t *testing.T, program func(*testing.T, string) *pythonModule) {
+	t.Helper()
 	const lambda = "lambda: sink()"
 	for _, tt := range []struct {
 		name, value, label string
@@ -131,7 +144,10 @@ func TestSameFactEveryLanguage(t *testing.T) {
 			}
 		})
 	}
+}
 
+func checkUnreadCallForms(t *testing.T, program func(*testing.T, string) *pythonModule) {
+	t.Helper()
 	const definition = "def check(value):\n    return value"
 	for _, tt := range []struct {
 		name, prefix, call         string

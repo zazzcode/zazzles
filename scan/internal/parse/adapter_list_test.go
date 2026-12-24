@@ -213,8 +213,13 @@ func adapterViolations(file *ast.File, grammars []*sitter.Language) []string {
 		switch x := n.(type) {
 		case *ast.ImportSpec:
 			path, _ := strconv.Unquote(x.Path.Value)
+			pkg, internal := strings.CutPrefix(path, "github.com/zazzcode/zazzles/scan/internal/")
+			module, _, _ := strings.Cut(pkg, "/")
+			if internal && moduleGrammars[module] != nil {
+				issues = append(issues, "language import "+path)
+			}
 			switch filepath.Base(path) {
-			case "judge", "analysispacks", "report":
+			case "judge", "analysis", "analysispacks", "report":
 				issues = append(issues, "policy import "+path)
 			}
 			return false
@@ -226,11 +231,18 @@ func adapterViolations(file *ast.File, grammars []*sitter.Language) []string {
 				}
 			}
 		case *ast.CompositeLit:
-			if typ, ok := x.Type.(*ast.SelectorExpr); ok {
-				switch typ.Sel.Name {
-				case "CandidateUse", "Gap", "Assessment":
-					issues = append(issues, "constructs "+typ.Sel.Name)
-				}
+			// A composite literal can omit the element type inside a
+			// slice or map. Check the enclosing literal's type as well.
+			if x.Type != nil {
+				ast.Inspect(x.Type, func(n ast.Node) bool {
+					if typ, ok := n.(*ast.SelectorExpr); ok {
+						switch typ.Sel.Name {
+						case "CandidateUse", "Gap", "Assessment":
+							issues = append(issues, "constructs "+typ.Sel.Name)
+						}
+					}
+					return true
+				})
 			}
 		}
 		return true
@@ -241,14 +253,19 @@ func adapterViolations(file *ast.File, grammars []*sitter.Language) []string {
 func TestAdapterBoundary(t *testing.T) {
 	file, err := parser.ParseFile(token.NewFileSet(), "adapter.go", `package demo
 import p "example/judge"
+import a "example/analysis"
+import other "github.com/zazzcode/zazzles/scan/internal/langjs"
 var call = "pebble.exit"
 var use = a.CandidateUse{}
+var missing = []a.Gap{{}}
+var decisions = map[int]*a.Assessment{0: {}}
 var field = "name"
 `, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"policy import example/judge", `unknown grammar name "pebble.exit"`, "constructs CandidateUse"}
+	want := []string{"policy import example/judge", "policy import example/analysis", "language import github.com/zazzcode/zazzles/scan/internal/langjs",
+		`unknown grammar name "pebble.exit"`, "constructs CandidateUse", "constructs Gap", "constructs Assessment"}
 	if got := adapterViolations(file, moduleGrammars["langpy"]); !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
 	}

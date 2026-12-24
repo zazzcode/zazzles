@@ -3,7 +3,7 @@
 [Sample reports](../../docs/samples/README.md) · [The six applications of 2026-12-23](code-scan-runs-20261223.md) ·
 [Scanner comparison](../../docs/scan/scanner-comparison.md) · [Earlier sample runs](gemini-sample-runs-20261127.md)
 
-One judged run on each of the seven sample targets whose published report was older than the scanner on `stage`, and the first run on [capital](#capital). The reports are on the
+One judged run on each of the seven sample targets whose published report was older than the scanner on `stage`, and one on [capital](#capital), which had no published report. The reports are on the
 [public sample page](https://zazzcode.github.io/zazzles/), together with those of the six applications of 2026-12-23. No scanner code changed.
 
 ## What was in scope
@@ -62,7 +62,7 @@ The lead read the source at these places. Nothing was run.
 
 ## Three applications in the scanner comparison
 
-[capital](#capital) was scanned for the first time. vuln-nextjs and ThreatByte have an answer key too, so they joined the [comparison](../../docs/scan/scanner-comparison.md) with it. All three are
+[capital](#capital) had no published result. vuln-nextjs and ThreatByte have an answer key too, so they joined the [comparison](../../docs/scan/scanner-comparison.md) with it. All three are
 counted like the six of 2026-12-23: only a Confirmed record counts, at most three lines from the row. [Every row and place](code-scan-found-20261224.json) · [script](score-code-scan.py)
 
 | Application | Known | Detected | False positives | Confirmed places | Records | Confirmed | Poor practice | Protected | Review | Requests |
@@ -76,9 +76,11 @@ included. The record of 2026-12-23 counts 451 without that kind, and it would be
 
 ### capital
 
-**Code Scan was not developed on it.** The [plan for final checks](../specifications/scan/detection-parity/90-final-validation.md) held it back, so nobody had scanned it with Code Scan or read it for development. Its
-[key](capital-key.json) is of 2026-12-22, two days older than the scan, and by an agent without a scanner result. So this is the fairest test in the comparison, and the result is bad: **0 of 21, with 2 false positives.** The
-application is known now. The next test of this kind needs another one. No rule was changed because of what this scan shows.
+**As far as our records show, Code Scan was not developed on it.** The [plan for final checks](../specifications/scan/detection-parity/90-final-validation.md) held it back, and no rule or test of Code Scan names it. So this
+is the fairest test in the comparison, and the result is bad: **0 of 21, with 2 false positives.** The application is known now. The next test of this kind needs another one. No rule was changed because of what this scan shows.
+
+**It was not the first scan.** A judged run of 2026-12-22 with an older build, `0a5f60424`, and the same model gave the same 94 records with the same statuses. It was not published. The [key](capital-key.json) was saved five minutes
+before that run, by its file time, by an agent that was given no scanner result.
 
 **20 of the 21 are of a kind that has no check in Python:**
 
@@ -117,6 +119,8 @@ Semgrep CE, OpenGrep and Bearer ran on both on 2026-12-24, with the balanced rul
 - **Every place outside the keys was read in the source** by an agent that was not told which scanner reported it. The lead checked every false one. [Every place with its verdict](added-scanner-places-20261224.json)
 - **One place that the key calls safe counts as real:** `pages/secure/ssrf.js:26` of vuln-nextjs. Its check compares the address with the `Host` header, which the client can set. Code Scan has it in Review. The lab needs a fix there.
 - **Older numbers:** Semgrep CE and Bearer had 7 (3) and 7 (4) on vuln-nextjs in November, with fewer rules. On ThreatByte they had been run on 2026-11-01 and never scored.
+- **The key of ThreatByte is short.** It holds only kinds that Code Scan checks. With the wider key of [2026-12-15](application-scans-20261215.md), which has 21 weaknesses and is not published, the reviewer matched the same results by
+  hand: Code Scan 6, Semgrep CE 6, OpenGrep 6, Bearer 3. So ThreatByte is not in the total for Python.
 - **CodeQL did not run** on these two. It runs on GitHub in public copies of the applications, and there is none for them.
 
 ### BenchmarkPython

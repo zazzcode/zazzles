@@ -46,9 +46,9 @@ cases, one for each test file. We did not change or review it.
 
 ## What the keys leave out
 
-- **OopsSec, DVWA and VulnerableSymfony** hold only kinds of weakness that Code Scan checks. The OopsSec
+- **OopsSec, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte** hold only kinds of weakness that Code Scan checks. The OopsSec
   guide names what it leaves out, and DVWA's key covers the low security level.
-- **Wider keys exist for four of them.** The [application scans of 2026-12-15](application-scans-20261215.md#how-the-keys-were-made)
-  froze keys with 49 known weaknesses for OopsSec, 82 for DVWA, 35 for VulnerableSymfony and 76 for Juice Shop. They are in
+- **Wider keys exist for six of them.** The [application scans of 2026-12-15](application-scans-20261215.md#how-the-keys-were-made)
+  froze keys with 49 known weaknesses for OopsSec, 82 for DVWA, 35 for VulnerableSymfony, 76 for Juice Shop, 19 for vuln-nextjs and 21 for ThreatByte (that record counts 22). They are in
   `<DEV_ROOT>/zazzcode/zazzles/_test-findings/app-scans-20261215/keys/`. That record does not publish their rows, because
   repair tests use some of these applications. The scanners were not scored against them.

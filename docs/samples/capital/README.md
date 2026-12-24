@@ -19,7 +19,7 @@ A full scan of capital at `70c0bfd` with the scanner on `stage` at `676776b3d` a
 - **Answer key: none of the 21 known vulnerabilities is detected.** For 20 of them Code Scan has no check in Python, such as access control, login rules and secrets in the code.
 - **The command injection `CAP-08`** has a record in Review. The model called the shell text vulnerable, but Code Scan does not know what the check `startswith("uptime")` in front of it means.
 - **Both Vulnerable records are false:** `app/db/migrations/versions/fdf8821871d7.py:237` and `:249`. These statements insert only fixed text from the same file.
-- **This was the first scan.** Code Scan was not developed on this application, so the result is a fairer test than those of the other samples.
+- **A fairer test than the other samples:** as far as our records show, Code Scan was not developed on this application. A run of 2026-12-22 with an older build gave the same records.
 - Records in Review are not findings: Code Scan did not decide them.
 - **Shared code and middleware:** 1 card with 1 place in a function that two or more entries reach.
 - **Usage:** 21 requests, 87,772 input tokens, no failures. 73 records were not sent to the model.

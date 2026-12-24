@@ -21,7 +21,7 @@ scanner but CodeQL, and Code Scan ran on capital that day.
 | [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab | 13 | 13 (0) | 10 (5) | 10 (5) | 10 (4) | Not run | Not run |
 | [capital](https://github.com/Checkmarx/capital) | 21 | 0 (2) | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
-| [ThreatByte](https://github.com/anotherik/ThreatByte) | 5 | 5 (0) | 3 (15) | 3 (16) | 1 (3) | Not run | Not run |
+| [ThreatByte](https://github.com/anotherik/ThreatByte), [short key](#short-keys) | 5 | 5 (0) | 3 (15) | 3 (16) | 1 (3) | Not run | Not run |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | 44 (2) | 61 (31) | 66 (36) | 39 (41) | 42 (29) | 48 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython-2026-12-22), generated test cases | 452 | Not run | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |
 
@@ -35,9 +35,10 @@ results. For BenchmarkPython both count test cases.
 
 ### What the Code Scan results show
 
-- **On an application that it had never seen, it detected nothing:** 0 of 21 on capital, with 2 false positives. Nobody had scanned capital with Code Scan or used it for development before, so this is
+- **On an application that it was not developed on, it detected nothing:** 0 of 21 on capital, with 2 false positives. As far as our records show, capital was kept out of development, so this is
   the fairest test here. 20 of the 21 are of a kind that it has no check for in Python. The other scanners detect 1 to 4 of them.
-- **It is weak on Python:** 67 of 282 in four applications, where Semgrep CE, OpenGrep and Bearer detect 60 to 94. Without capital, vulnapp-python is the fairest test, 18 of 55, because it was used least to develop Code Scan.
+- **It is weak on Python:** 62 of 277 in capital, vulnapp-python and vuln-django-play-plus, where the other scanners detect 59 to 91. ThreatByte is left out because of its [short key](#short-keys). After capital,
+  vulnapp-python is the fairest test, 18 of 55, because it was used least to develop Code Scan.
 - **It is strong on the JavaScript and PHP applications:** 110 of 142 detected. It was developed on all five, so expect less on your own code. The same is true for its 5 of 5 on ThreatByte.
 - **It has few false positives:** 19 places in the nine applications. Semgrep CE has 124, OpenGrep 134 and Bearer 128. CodeQL has 73 out of the box and 62 tuned, in five applications.
 - **Most of what it misses, 181 of 247, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
@@ -46,6 +47,16 @@ results. For BenchmarkPython both count test cases.
 
 Every row, miss and false positive of Code Scan: [six applications](../../.zazz/evaluation/code-scan-runs-20261223.md), [capital, vuln-nextjs and
 ThreatByte](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#three-applications-in-the-scanner-comparison) · [Its earlier runs](#earlier-runs-with-code-scan)
+
+<a id="short-keys"></a>
+
+### Short answer keys favor Code Scan
+
+The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte hold only kinds of weakness that Code Scan checks. What it cannot find is not in **Known**, so its share looks better than it is. The keys of
+Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
+
+**ThreatByte shows how much this matters.** All three other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
+2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3.
 
 ### How the rules were balanced
 

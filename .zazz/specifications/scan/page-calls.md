@@ -206,6 +206,29 @@ The programs of the reviewers were written to be unusual, so their share of weak
 Judged with `gemini-decision-1` on the build of pass 8: none of the 69 safe programs was Confirmed. For three of the five serious findings of that pass 9 safe programs were judged, and 7 were Confirmed, which is why the rule was replaced.
 That took 159 paid requests. The counting rule asks about a part of the same programs, so it was not judged by itself.
 
-The work on this contract has taken 1,971 paid requests so far.
+The work on this contract has taken 1,995 paid requests, with the 24 for the closed set.
 
-**The closed set** is measured when the review is finished.
+**The closed set, judged once** on 2026-12-24 with `gemini-decision-1`. **It misses the goal for weak places and meets the two others.** The final build is `6cadcbcc5`, the build before is `stage` at `a4ca0ec76`.
+
+| | Goal | `stage` without this change | Final build |
+| --- | --- | --- | --- |
+| Weak places Confirmed | at least 60 % | 2 of 24 (8 %) | 11 of 24 (46 %) |
+| Safe places Confirmed | at most 10 % | 0 of 32 | 0 of 32 |
+| Weak places Protected | none | 0 | 0 |
+| Weak places closed by `not_this_operation` | no goal | 0 | 0 |
+| Paid requests | | 7 | 17 |
+
+13 of the 32 safe places share their call with a weak value, and a finding on that call is not counted against them. Each run took one request more than announced, a follow-up question.
+
+Why 13 weak places are not Confirmed. The causes were looked up after the measurement, and the build was not changed:
+
+| Weak places | Cause | Where it is followed |
+| --- | --- | --- |
+| 3 | A Django class names the page in `template_name` | [Issue 544](https://github.com/zazzcode/zazzles/issues/544), left out of this step |
+| 3 | The page is named where it is compiled, `const show = pug.compileFile(viewFile('x.pug'))`, and the call `show({ q })` names none | Issue 544, new |
+| 2 | The page has tags of its own, `[[q]]`, which the scanner does not take for tags | Issue 544, new |
+| 2 | Smarty: `assign('q', q)` first, `display('x.tpl')` later. Held in Review (rule 14) | [Issue 593](https://github.com/zazzcode/zazzles/issues/593) |
+| 2 | Confirmed at the `return` of the handler, and the label names the line of the decorator | Not a miss of the scanner |
+| 1 | The model says that the escape is not enough, and not whether every path is unprotected | Review |
+
+With the two places of the decorator it is 13 of 24 (54 %), which misses the goal too. The rules for counting were fixed before the run, so 11 is the result. The set is open from now on and proves no later build.

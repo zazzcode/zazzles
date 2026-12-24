@@ -19,6 +19,15 @@ topics on one page.
 
 ## How to add to this
 
+- **[Page calls](page-calls/README.md) is the example for the structure of a topic** (owner, 2026-12-23). Write for a senior software or security engineer who does not know the project, as a technical account and not as a story:
+  1. The verdict in a few sentences, then a table of the designs: accepted or not, and why.
+  2. The setting and the problem, with the smallest code that shows it.
+  3. The attempts in order, each with its hypothesis, the counterexample and a number.
+  4. Where it stands, what it costs, and the result on code that nobody had tuned for, also when it misses the goal.
+  5. Threats to validity, what we would do again and what not, and questions for a later reader.
+  6. A record with dates and links to the reviews.
+
+  Wording, single runs and the way to repeat them go on pages of their own beside the `README.md`.
 - **A new topic gets a directory** named for the goal, in lower case with hyphens, and a `README.md` that opens with what
   was accepted and what was not. Where a specification series exists for the goal, use its name:
   `.zazz/specifications/scan/detection-generalization/` and this topic share one.

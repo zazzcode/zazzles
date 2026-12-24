@@ -4,7 +4,8 @@
 sets has a record that carries its template.
 
 **How firm it is.** The numbers of this page come from a prototype (Claude Fable, as an overlay on [PR 512](https://github.com/zazzcode/zazzles/pull/512)), one run for each build with `gemini-decision-1`. **Both sets were open while it was
-built**, and three of its rules were tuned on what they showed. The build in the scanner is [PR 536](https://github.com/zazzcode/zazzles/pull/536); its numbers are in the [contract](../../specifications/scan/page-calls.md). A sealed set decides.
+built**, and three of its rules were tuned on what they showed. The build in the scanner is [PR 536](https://github.com/zazzcode/zazzles/pull/536); its numbers are in the [contract](../../specifications/scan/page-calls.md). On a
+sealed set it recorded fewer of the weak sinks, see [the result](README.md#the-sealed-set).
 
 ## The rule
 
@@ -78,7 +79,7 @@ Five reviews of the build found 13 serious defects, and none was about the idea.
 
 ## Open
 
-- **A confident "not a render" closes the record.** `redirect('login', next=v)` and `url_for('index', q=v)` need that answer, and a wrong one would hide a real render. The sealed set counts such false closures.
+- **A confident "not a render" closes the record.** `redirect('login', next=v)` and `url_for('index', q=v)` need that answer, and a wrong one would hide a real render. The sealed set had none.
 - **A literal with a leading slash is no template.** That excludes `redirect('/login')` and loses templates with an absolute path. The number was not measured.
 - **The model can take an escape for a raw write** when the engine is unknown: `{{ message }}` or `<%= m %>` of a made-up library was confirmed in two small programs.
 - **Forms that are not recorded** are in [issue 544](https://github.com/zazzcode/zazzles/issues/544).

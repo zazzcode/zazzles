@@ -7,6 +7,8 @@ We tried to settle that case with five static rules and then with a closed quest
 6/54), until a review showed that a *correct* model answer could confirm a safe sink. We split it off. **A value is now judged only when the analyzer can show that it reaches the template. Every other value stays in Review**, and
 [issue 593](https://github.com/zazzcode/zazzles/issues/593) has the next design for values that an earlier call set.
 
+**On applications that nobody had tuned for, recall went from 2 to 11 of 24 weak sinks, and none of 32 safe ones was confirmed.** The goal was 60 %, so it was missed: [the sealed set](#the-sealed-set).
+
 | Design | Accepted | Why |
 | --- | --- | --- |
 | Find a render by the template that it names, not by its API | **Yes** | 23 of 23 weak sinks of an open set recorded, 8 before ([numbers](noticing-page-calls.md#numbers)) |
@@ -181,12 +183,31 @@ about, ten are of this kind. Most of the others are no matter of this rule, for 
 The next design keeps the split of work and records taint per name: each program point states the names under which it carries request data, and an unsafe template is confirmed only when every name that it writes raw resolves to a tainted binding.
 [Issue 593](https://github.com/zazzcode/zazzles/issues/593) has the counterexamples as acceptance tests.
 
+## The sealed set
+
+An author who had not seen the scanner wrote ten applications with 24 weak and 32 safe sinks and labelled them. The set stayed closed until the build was final, and was judged once.
+
+| | Goal | Before | Final build |
+| --- | --- | --- | --- |
+| Weak sinks confirmed | at least 60 % | 2 of 24 (8 %) | 11 of 24 (46 %) |
+| Safe sinks confirmed | at most 10 % | 0 of 32 | 0 of 32 |
+| Weak sinks called Protected | none | 0 | 0 |
+
+13 of the safe sinks share their render call with a weak one. The finding on that call is right, and it is not counted against them.
+
+On both open sets the same rules gave 19 of 23 (83 %). **The distance from 83 % to 46 % is what tuning on known applications hides.** Precision carried over, recall did not.
+
+The misses are mostly not about the topic of this page. Eight of 13 never got a record with the template: a class attribute names it (3), a compile step at the top of the file names it (3), or the template has a tag syntax that we do not recognize (2).
+Two are the stateful view objects, held as designed. One is an undecided answer of the model. The last two were confirmed at another line than the label names, and the counting rule was fixed before the run, so they stay misses in the number.
+
+A lesson for the next set: **decide before the run which lines may stand for one sink**, and try that rule on a framework that renders by itself. The table of causes is in the [contract](../../specifications/scan/page-calls.md#4-results).
+
 ## Threats to validity
 
 - **The benchmark is ours.** The author of the change wrote all three applications and tuned the wording on two. The sixth review found a class of errors that they do not contain.
 - **One model**, `gemini-decision-1`, in one version. The numbers rank designs. They are no estimate of accuracy on real code.
 - **Repeatability is not correctness.** The wrong answers were as stable as the right ones.
-- **A sealed set** of 24 weak and 32 safe sinks, never opened, is measured once on the final build. *Its result is added here.*
+- **The sealed set is small.** One sink is four percentage points, and ten applications of one author are no sample of real code.
 
 ## What we would do again, and what we would not
 
@@ -224,6 +245,7 @@ The next design keeps the split of work and records taint per name: each program
 | Evening | Review 8 breaks the list of harmless lines. The owner decides to simplify | [Review 8](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8014041351) |
 | 2026-12-24 | Review 9 finds that a request part is counted in the wrong function. The scope is changed, the rule stays | [Review 9](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8034081785) |
 | 2026-12-24 | Review 10 finds no new hole in the rule. Only texts are corrected | [Review 10](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8037231234) |
+| 2026-12-24 | The sealed set is judged once: 11 of 24 weak, 0 of 32 safe | [The sealed set](#the-sealed-set) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

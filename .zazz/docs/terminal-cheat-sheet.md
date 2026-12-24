@@ -11,6 +11,8 @@ other `<...>`, `my-feature` and `123` with your own.
 - [Update stage](#update-stage)
 - [List and check worktrees](#list-and-check-worktrees)
 - [New worktree](#new-worktree)
+- [PR review](#pr-review)
+- [Two agents on one PR](#two-agents-on-one-pr)
 - [Clean up](#clean-up)
 - [Branches](#branches)
 - [Pull requests](#pull-requests)
@@ -106,12 +108,89 @@ wt -C .bare switch --create my-feature --base origin/stage --path "<repo-contain
 cd <repo-container>/my-feature
 ```
 
-### Open a pull request in its own worktree
+## PR review
 
-[Details](#before-you-review-a-pull-request).
+Run these from the container. Replace `123` with the number of the pull request.
+
+### Open a PR for review
+
+[Details](#before-you-review-a-pull-request). If `wt` says that the branch already has a worktree, use the next command.
 
 ```bash
-wt -C <repo-container>/.bare switch pr:123 --path "<repo-container>/review-123"
+wt -C .bare switch pr:123 --path "<repo-container>/review-123"
+```
+
+### Open a PR for review when its branch is already open
+
+Git allows a branch in one worktree only. This opens the PR's newest commit without a branch: read and test there, but do
+not commit. Fetch the PR, then open it:
+
+```bash
+git --git-dir=.bare fetch origin pull/123/head
+```
+
+```bash
+git --git-dir=.bare worktree add --detach review-123 FETCH_HEAD
+```
+
+### Remove the review worktree
+
+```bash
+wt -C .bare remove "<repo-container>/review-123" --foreground
+```
+
+## Two agents on one PR
+
+If the agents take turns, let them share one worktree. If they work at the same time, give each its own worktree.
+`<pr-branch>` is the branch of the pull request on GitHub.
+
+### Take turns in one worktree
+
+Before the other agent starts, the first one commits and stops. This must show no changed files:
+
+```bash
+git status --short --branch
+```
+
+### Give the second agent its own worktree
+
+Run these from the container. The second agent gets a local branch of its own, and both push to `<pr-branch>`.
+
+```bash
+git -C .bare fetch origin
+```
+
+```bash
+wt -C .bare switch --create my-review --base origin/<pr-branch> --path "<repo-container>/my-review"
+```
+
+```bash
+git -C my-review branch -u origin/<pr-branch>
+```
+
+### Copy the .env file if it is missing
+
+From the container. The [hook of `wt`](#local-files-and-hooks) normally copies it from `stage`.
+
+```bash
+cp stage/.env my-review/.env
+```
+
+### Get the work of the other agent
+
+Inside your worktree, before you start and before each push. Commit first.
+
+```bash
+git pull --rebase
+```
+
+### Push to the shared branch
+
+Inside your worktree. If Git refuses, pull again and then push. Never force-push. Do not edit the same files at the same
+time.
+
+```bash
+git push origin HEAD:<pr-branch>
 ```
 
 ## Clean up
@@ -138,7 +217,7 @@ wt -C .bare remove <worktree-or-branch> --foreground
 ### Remove a worktree and keep its branch
 
 ```bash
-wt -C <repo-container>/.bare remove my-feature --no-delete-branch --foreground
+wt -C .bare remove my-feature --no-delete-branch --foreground
 ```
 
 ### Delete merged branches
@@ -425,10 +504,10 @@ wt -C .bare config show
 
 ### Show which hooks are approved
 
-This changes nothing.
+From the container. This changes nothing.
 
 ```bash
-wt -C <repo-container>/.bare config approvals list
+wt -C .bare config approvals list
 ```
 
 ### See which rule ignores a file
@@ -443,8 +522,8 @@ Background and setup details.
 
 ### Worktrees with Worktrunk
 
-The commands are under [list and check worktrees](#list-and-check-worktrees), [new worktree](#new-worktree) and
-[clean up](#clean-up).
+The commands are under [list and check worktrees](#list-and-check-worktrees), [new worktree](#new-worktree),
+[PR review](#pr-review) and [clean up](#clean-up).
 
 Worktrunk is optional. The [worktree setup guide](worktree-setup.md#worktrunk-usage) owns the
 recommendation, local-file rationale and expected `.bare/` sibling layout. Native Git is fully
@@ -478,6 +557,7 @@ Check your installed `wt <command> --help` before using version-dependent flags.
 - Reuse its assigned local worktree when one exists. Otherwise inspect the PR branch and the existing checkouts first.
 - The PR shortcut may fetch a branch and create a checkout; it is not merely a read-only view. Verify the actual path
   and branch before reviewing.
+- A review worktree without a branch has no copied ignored files, such as `.env`, because the hooks of `wt` do not run.
 - PRs target `stage`; humans approve and merge. Agents MUST NOT use `wt merge` or `wt step push` to integrate into
   `stage` or `main`. Publish feature commits using ordinary `git push` from the assigned checkout.
 

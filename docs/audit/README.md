@@ -8,6 +8,26 @@ and can suggest upgrades. You review and apply any changes separately.
 
 **Already have results?** [Read the report](guides/results.md) or [query a saved run as an agent](agents/README.md).
 
+## Known limitations
+
+Audit does not check these two groups of dependencies for known security problems.
+[Issue 611](https://github.com/zazzcode/zazzles/issues/611) asks for this support.
+
+- **GitHub Actions.** Audit reads workflow files for runtime versions and image declarations.
+  It does not check the actions and reusable workflows that they use for known advisories.
+- **Container images.** Audit lists the images that Dockerfiles, Compose files, supported CI jobs
+  and `package.json` scripts declare. It does not scan them. It adds operating system findings for
+  an image only when you supply a Trivy report for it with [`--image-report`](image-os-evidence.md),
+  and only for Debian and Alpine. It does not check a Dockerfile or Compose file for risky settings.
+  (Code Scan reads [a few Dockerfile settings](../scan/detection-capabilities/insecure-configuration.md),
+  but only when the scan includes PHP files. It does not check Compose settings.)
+
+So "No known advisories found" says nothing about the actions, or about an image for which you
+supplied no report. Until Audit supports these checks, use another tool, for example Dependabot for
+actions and Trivy for images.
+[Dependabot sends no alert ↗](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
+for an action that a workflow pins to a commit SHA.
+
 ## Explore sample reports
 
 Start with a [short walkthrough](guides/results.md#worked-example) to see how to read

@@ -112,8 +112,9 @@ Audit's sources can lack an advisory that a project has published only in its ow
 repository. At the baseline, for each target and on the final head, also
 [look up the publishers' advisories](../../agent/assets/remediate/references/publisher-advisories.md)
 for every installed package. Report which sources show zero, and on which date.
-With `--publisher-advisories`, [Audit makes this check](../audit/reference/rules/advisories.md#publishers-own-advisories)
-for the installed packages. A package that an upgrade newly brings in still needs the lookup above.
+With `--publisher-advisories`,
+[Audit does a part of this lookup itself](../audit/reference/rules/advisories.md#publishers-own-advisories).
+The lookup card linked above says what is left to do.
 A [GitHub token](installing.md#optional-a-github-token-for-publisher-advisories) helps that check to
 finish.
 

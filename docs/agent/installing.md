@@ -358,8 +358,9 @@ set = { ZAZZLES_AUDIT_GITHUB_TOKEN = "paste-the-token-here" }
 
 The token is then readable text in a file of your home folder, and every command that Codex starts
 gets it. Never put it in the project's `.codex/config.toml`. If the file already has this section,
-add only the `set` entry to it. If it keeps only the variables of an include list, add the name to
-that list. Quit and reopen Codex, then check again.
+add only the `set` entry to it, or add the variable to the `set` entry that is there. If it keeps
+only the variables of an include list, add the name to that list. Quit and reopen Codex, then check
+again.
 
 ### CI
 

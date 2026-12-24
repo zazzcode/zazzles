@@ -26,6 +26,7 @@ Then read `publisher_advisories` in `findings.json`:
 | Any other, or no such object | Do the steps below for every package. |
 
 Where `state` is not `done`, first read [when the check could not finish](#when-the-check-could-not-finish).
+If none of its cases applies, do what the table says.
 
 Audit counts these advisories in its totals. Where `advisories[].publisher_only` is
 `true`, name the publisher as the source in the PR.

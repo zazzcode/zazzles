@@ -28,7 +28,11 @@ func TestInstallPublisherToken(t *testing.T) {
 				"| `rate_limited` | first read [when the check could not finish]", "only for what is left, as for `partial`",
 				"do not compare the count of an audit whose check stopped early", "with the count of another audit",
 				`gh api --hostname github.com --paginate`)
-			assertOrder(t, "publisher-advisories.md", flat(card), "## let audit look first", "### when the check could not finish", "## steps")
+			// The way to each case, in the order in which the card gives them.
+			assertOrder(t, "publisher-advisories.md", flat(card), "## let audit look first",
+				"where `state` is not `done`, first read [when the check could not finish]", "### when the check could not finish",
+				"take the first case that applies", "**github refused the token:**", "say this in the pr's [overview]",
+				"**the check stopped at a rate limit** (", "**the check stopped at a rate limit, and", "## steps")
 		})
 	}
 }

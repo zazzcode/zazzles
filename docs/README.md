@@ -19,7 +19,7 @@ The tools also work independently.
 | Area | Guide | Availability |
 | --- | --- | --- |
 | Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python and Composer |
-| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Fixes packages in npm, pnpm, Yarn, Python and PHP projects |
+| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects ([limits](remediation/README.md#when-these-rules-do-not-apply-in-full)) |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |
 
@@ -97,7 +97,7 @@ The tools also work independently.
   decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
   it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
 - [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL against
-  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-22. To run the others
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-24. To run the others
   yourself: [Semgrep CE](../.zazz/evaluation/semgrep-ce-cheat-sheet.md),
   [Bearer](../.zazz/evaluation/bearer-cheat-sheet.md), [OpenGrep](../.zazz/evaluation/opengrep-cheat-sheet.md).
 

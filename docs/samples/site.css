@@ -52,4 +52,5 @@ pre{max-width:100%;overflow-x:auto;margin:0 0 14px;padding:14px 16px;border:1px 
 .flow marker path{fill:var(--link)}
 @keyframes flow{to{stroke-dashoffset:-24}}
 @media (prefers-reduced-motion:reduce){.flow .go{animation:none;stroke-dasharray:none}}
-@media (max-width:760px){.flow{display:none}}
+.flow:hover .go{animation-play-state:paused}
+@media (max-width:900px){.flow{display:none}}

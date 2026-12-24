@@ -60,8 +60,8 @@ open.
 **What the agent does.** Every pull request goes through a loop of review and fixes:
 
 1. Another agent, which did not write the change, reviews the exact change and its evidence.
-2. If the review finds problems, they are fixed and the checks run again. Often the reviewer makes the
-   fixes, but the first agent can do it too.
+2. If the review finds problems, they are fixed and the checks run again. Either the reviewer or the first
+   agent makes the fixes.
 3. The new version is reviewed again. Nobody reviews their own fixes, so if the reviewer made them, another
    agent does the next review.
 4. The loop ends when a review of the final version passes. The pull request then waits for your approval.

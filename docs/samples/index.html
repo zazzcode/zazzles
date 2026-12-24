@@ -43,7 +43,7 @@
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
 
 <h2>From a finding to a fix</h2>
-<p><strong>Work through your security backlog, not just add to it.</strong> The Remediation Framework goes from a list of findings to pull requests that wait for your approval:</p>
+<p><strong>Work through your security backlog instead of only adding to it.</strong> The Remediation Framework goes from a list of findings to pull requests that wait for your approval:</p>
 <svg class="flow" viewBox="0 0 960 270" role="img" aria-labelledby="flow-title">
 <title id="flow-title">Find, fix and test, open a pull request, review, your approval. Between review and approval is a loop: when the review finds problems, they are fixed and the new version is reviewed again.</title>
 <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
@@ -67,7 +67,7 @@
 <li><strong>Find.</strong> Dependency Audit and Code Scan list the findings.</li>
 <li><strong>Fix and test.</strong> Your coding agent fixes them and adds the tests that are missing.</li>
 <li><strong>Open a pull request.</strong> The agent opens a small one for each part of the work. It stays marked as a draft until you mark it ready.</li>
-<li><strong>Review and fix, in a loop.</strong> Another agent reviews the change. The reviewer or the first agent fixes the problems. Then an agent that did not make those fixes reviews the new version.</li>
+<li><strong>Review and fix, in a loop.</strong> Another agent reviews the change. The reviewer or the first agent fixes the problems. Then an agent that did not make those fixes reviews the new version, for at most four rounds.</li>
 <li><strong>Approve.</strong> Once the review passes, the pull request waits for you. You decide what to merge.</li>
 </ol>
 <p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md#have-every-change-reviewed">How the review loop works</a></p>
@@ -78,7 +78,7 @@
 <tr><th scope="row">Dependency Audit</th><td>Upgrades old versions of Node.js, Python or PHP first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
 <tr><th scope="row">Code Scan</th><td>Repairs the weak code and checks every place that calls it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
 </tbody></table></div>
-<p>The framework fixes packages in npm, pnpm, Yarn, Python and PHP projects, and code in JavaScript, TypeScript, Python and PHP.</p>
+<p>The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects, and code in JavaScript, TypeScript, Python and PHP. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md#when-these-rules-do-not-apply-in-full">Limits</a></p>
 
 <h2 id="get-started">Get started</h2>
 <p>You need macOS or Linux, Git and Go 1.27.2 or newer. Start with an audit of your packages.</p>

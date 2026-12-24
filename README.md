@@ -41,7 +41,7 @@ reviewed and ready for your approval:
 - **Get them fixed.** The [Remediation Framework](#remediation-framework) guides your own coding agent
   through both lists: it repairs, tests and has every change reviewed. You decide what to merge.
 - **Catch what is new.** [Run both again](#recurring-security-maintenance) in your CI or on a schedule,
-  because new vulnerabilities are published for packages that you already use.
+  because your code changes, and new vulnerabilities are published for packages that you already use.
 
 Start where you need it most: Dependency Audit and Code Scan also run on their own.
 
@@ -164,7 +164,8 @@ in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning.
 
-The framework fixes packages in npm, pnpm, Yarn, Python and PHP projects.
+The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects.
+[Limits](docs/remediation/README.md#when-these-rules-do-not-apply-in-full)
 
 The framework also has steps that sign each result. They do not work with an
 ordinary Audit run yet, so the agent reports its result as unsigned.
@@ -306,8 +307,8 @@ false positives:
 
 CodeQL is not in this table because it cannot read PHP; the full comparison has its results. Python support
 is still being tuned: on three Python applications Code Scan detected 62 of 277, and the other scanners 59
-to 91. Each scanner ran once, from 2026-12-22 to 2026-12-24. Code Scan was developed on the five
-applications, and most of their answer keys hold only kinds of weakness that it checks. So the numbers do not
+to 91. The runs are of 2026-12-22 to 2026-12-24. Code Scan ran once on each application, and its model can
+answer differently in another run. Code Scan was developed on the five applications, and most of their answer keys hold only kinds of weakness that it checks. So the numbers do not
 show how it does on other code.
 [Results, misses, false positives and limits](docs/scan/scanner-comparison.md) ·
 [Scan speed](docs/scan/running-scans.md#scan-speed)
@@ -317,7 +318,7 @@ show how it does on other code.
 Run Dependency Audit and Code Scan in your own CI or scheduler. Audit can gate pull
 requests; a full judged scan runs on a schedule your team chooses. Keep the reports
 where only people who may read the source can see them. Zazzles has no built-in
-scheduler, and a person starts remediation, and approves and merges every reviewed pull request. To see what
+scheduler. A person starts remediation and decides which reviewed pull requests to merge. To see what
 changed since the last run, compare two kept Audit folders with
 `audit compare --before <previous run>/audit --after <this run>/audit`.
 [Run in CI or on a schedule](docs/automation.md) · [Compare two saved audits](docs/audit/query.md#compare-two-saved-audits) ·

@@ -38,8 +38,8 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
 - [Run a remediation](running-a-remediation.md) from saved captures through
   local verification, agent review and owner approval.
 - [From a fix to the owner's approval](running-a-remediation.md#from-a-fix-to-the-owners-approval): fix, test,
-  review by another agent, fix what it found and review again until it passes. Then the owner
-  marks the pull request ready and decides what to merge.
+  review by another agent, fix what it found and review again, for at most four rounds. When a
+  review passes, the owner marks the pull request ready and decides what to merge.
 - [Plan review units](planning-review-units.md) so each pull request stays small,
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,

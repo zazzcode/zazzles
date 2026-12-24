@@ -150,7 +150,7 @@ preference or standard can hide a finding or switch off the proof.
 
 ## When these rules do not apply in full
 
-- **Packages.** The rules cover npm, pnpm, most Yarn 1 and Yarn 4 projects, Python and PHP. Package work
+- **Packages.** The rules cover npm, pnpm 11 and 12, most Yarn 1 and Yarn 4 projects, Python and PHP. Package work
   for other Yarn projects, such as Yarn 2 and 3, and for any other package manager is on hold, and the
   agent reports that. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work

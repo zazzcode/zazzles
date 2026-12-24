@@ -400,7 +400,8 @@ for the owner, within the authorized scope:
 
 - **Fix and test.** The agent fixes the finding, adds the tests that are missing and opens a pull request.
 - **Review and fix.** Another agent reviews it. Problems are fixed, and the new version is
-  reviewed again by an agent that did not make those fixes, until a review passes.
+  reviewed again by an agent that did not make those fixes, until a review passes. After four
+  rounds that still find problems, the agent stops and lists them in the pull request.
 - **Approve.** The owner reads the result, marks the pull request ready and decides what to merge.
 
 The pull request opens as a draft and stays one until the owner marks it ready.

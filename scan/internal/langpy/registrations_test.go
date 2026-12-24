@@ -38,3 +38,37 @@ func TestRegistrationFullNames(t *testing.T) {
 		t.Fatalf("got  %q\nwant %q", got, want)
 	}
 }
+
+func TestCallbackOwnerIsNotItsReceiver(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{"app.py": `from flask import Flask
+app = Flask(__name__)
+other = object()
+def check():
+    pass
+app.jobs.callbacks.register(check)
+other.jobs.callbacks.register(check)
+@app.route('/')
+def home():
+    return 'done'
+`}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, g, err := RunWithRegistrations(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, row := range g.Rows {
+		if row.Definition.StartLine != 4 {
+			continue
+		}
+		if row.Tie != parse.TieNone || row.ObjectAt != nil || len(row.Tied) > 0 {
+			t.Fatal("a member is not a route", row)
+		}
+		lines = append(lines, row.Line.StartLine)
+	}
+	if !slices.Equal(lines, []int{6}) {
+		t.Fatal(lines)
+	}
+}

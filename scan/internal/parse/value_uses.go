@@ -163,6 +163,9 @@ type ValueUse struct {
 	// to. Empty when there is none. ReceiverAt is the binding the reader resolves it to.
 	Receiver   string
 	ReceiverAt *analysis.Span
+	// OwnerAt is the binding at the root of a receiver expression. Its
+	// members can hold callbacks without being the owner itself.
+	OwnerAt *analysis.Span
 	// Limits are the limits of this use (LimitReceiverUnresolved, LimitUnclear, LimitTextName).
 	Limits []string
 	// The facts below were added for step 06 (registered functions); the same walk sets

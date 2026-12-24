@@ -66,3 +66,33 @@ func TestRegistrationsBesideAGroupBody(t *testing.T) {
 		t.Errorf("rows at %q, want the line beside the group body, src/Svc.php:4", lines)
 	}
 }
+
+func TestCallbackNameNeedsARegisteredObject(t *testing.T) {
+	inv, err := testInventory(phpFixture(t, map[string]string{"index.php": `<?php
+use Slim\Factory\AppFactory;
+$api = AppFactory::create();
+$other = new Other();
+function check($req) { return $req; }
+$api->hook('check');
+$other->hook('check');
+$api->hook('missing');
+$api->get('/', function ($req, $res) { return $res; });
+$api->run();
+`}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, g, err := RunWithRegistrations(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, row := range g.Rows {
+		if row.Definition.StartLine == 5 {
+			lines = append(lines, row.Line.StartLine)
+		}
+	}
+	if !slices.Equal(lines, []int{6}) {
+		t.Fatal(lines)
+	}
+}

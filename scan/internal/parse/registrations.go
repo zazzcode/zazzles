@@ -288,8 +288,11 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			pending = append(pending, pendingCandidate{row, u.Definition})
 		}
 	}
+	registered := func(at *analysis.Span) bool {
+		return at != nil && objects[*at] != nil && len(objects[*at].Entries) > 0
+	}
 	for i, u := range uses.Uses {
-		if !selected(u, &out) {
+		if !selected(u, &out, registered(u.ReceiverAt)) {
 			continue
 		}
 		if u.Site == SiteMark && !u.MarkObject || u.Site == SiteBase {
@@ -318,7 +321,9 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			continue
 		}
 		candidate(i, u, row) // the positive sign below decides only what a scan without the model saves
-		if !positive(row, u.Within, parameters, linked) {
+		// A member of a registered object is a reason to retain the
+		// handover, but gives no route or object tie of its own.
+		if !registered(u.OwnerAt) && !positive(row, u.Within, parameters, linked) {
 			out.UntiedWithoutObject++
 			continue
 		}
@@ -544,7 +549,7 @@ func marksHandler(definition analysis.Span, handlers []analysis.Span) bool {
 // gets, a use assigned to a field of an object (no handing, a receiver), a base or a mark
 // on the definition, and a full name in text. A use handed in part, and a use with the
 // limit unclear or text_name, give no row and are counted.
-func selected(u ValueUse, out *Registrations) bool {
+func selected(u ValueUse, out *Registrations, registered bool) bool {
 	switch {
 	case u.HandedTo == HandedPart:
 		out.Part++
@@ -552,7 +557,7 @@ func selected(u ValueUse, out *Registrations) bool {
 	case slices.Contains(u.Limits, LimitUnclear):
 		out.Unclear++
 		return false
-	case slices.Contains(u.Limits, LimitTextName):
+	case slices.Contains(u.Limits, LimitTextName) && !(registered && u.HandedTo == HandedCall):
 		out.TextName++
 		return false
 	}

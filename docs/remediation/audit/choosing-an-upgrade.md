@@ -188,7 +188,7 @@ is younger, the agent checks it and puts it into a draft of its own. What you ge
 
 | Situation | What you get |
 |---|---|
-| You ask for the younger release for another reason | One draft with the mark 🚨 and your reason |
+| You ask for the younger release, for any reason | One draft with the mark 🚨 and your reason |
 | Only a release younger than the limit fixes the weakness | One draft with the mark 🚨 |
 | An older release fixes it, and the younger one also closes another CVE | Two drafts: "✅ OPTION A" with the older release, the default, and "🚨 OPTION B" with the younger one |
 | An older release fixes it, and the younger one closes no other CVE | The usual draft with the older release. One line names the younger one |
@@ -210,9 +210,9 @@ the period ends and test again, or accept the risk and write down why. The box w
 The title of Option B names the CVE that only the younger release closes. Both options say "merge only one": merge
 one and close the other. No other work builds on either of them, so work that needs this package waits for your choice.
 
-The other drafts list the finding as not fixed, with a link to this one. If the release looks suspicious, it gets no
-draft: the other drafts say what the agent saw. If an older release fixes the weakness, you get only the draft with
-that one.
+The other drafts list the finding as not fixed, with a link to the draft or drafts that fix it. If the young
+release looks suspicious, it gets no draft, and the other drafts say what the agent saw. If an older release also
+fixes the weakness, you then get only the draft with the older one.
 
 **Can you change it?** Yes. Set a longer limit in your preferences or your package manager. You can merge the draft earlier if you
 accept the risk, or ask the agent for a younger release.

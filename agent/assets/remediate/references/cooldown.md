@@ -35,6 +35,9 @@ For that one, look for an older release of the fix and read the advisory of the 
 and test the new package, and make the exception for it. The draft names both. Another new package can hold
 the fix longer, so run Audit again when the time has come.
 
+If the team asked for the young release, go to the first row of
+[the table](#when-an-older-release-fixes-it-too).
+
 1. If an older release fixes the weakness too, that one is the default.
    [The table](#when-an-older-release-fixes-it-too) says when the younger one gets a draft too.
 2. Otherwise check the young release before you use it:
@@ -129,5 +132,6 @@ it fixes. Option B names the one that only the younger release closes.
 
 Check the younger release as in step 2. If something looks wrong, there is no Option B: open
 only the older one, and write in its text what you saw. Whoever merges one closes the other; you close
-neither. In the overview, list the findings under "Not fixed, and why" with both links and
-"merge only one", until one is merged.
+neither. In the overview of the other work, list the findings under "Not fixed, and why" with
+both links and "merge only one", until one is merged. The overview of each option says what
+that option fixes and leaves open.

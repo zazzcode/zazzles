@@ -370,6 +370,10 @@ func conditions(h Header, views []view) []Condition {
 		out = append(out, Condition{Term: "Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + ")", Sep: ": ",
 			Text: before + age + after, Plain: before + after, Project: i})
 	}
+	for _, n := range h.Notes {
+		text := span(n.Dir) + " (" + codeText(n.Ecosystem) + "): " + n.Text
+		out = append(out, Condition{Term: n.Term, Sep: ", ", Text: text, Plain: text, Project: -1})
+	}
 	sources := "none selected."
 	if len(h.Sources) > 0 {
 		sources = strings.Join(h.Sources, ", ") + "."

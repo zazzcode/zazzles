@@ -70,6 +70,28 @@ type npmAdvisory struct {
 	intervals []interval
 	unwritten bool // an event that cannot be written as an npm range
 	partial   bool // a record says more than its npm range
+	// covering lists the records whose own range holds the installed version.
+	covering []coveringRecord
+}
+
+type coveringRecord struct{ id, title string }
+
+// nameCovering names the record that covers the installed version when the primary ID belongs to
+// another record: its GitHub page and its title. The IDs, and so the primary ID, stay.
+func (a *npmAdvisory) nameCovering() {
+	primary := a.ID()
+	var named *coveringRecord
+	for i, r := range a.covering {
+		if r.id == primary {
+			return
+		}
+		if strings.HasPrefix(r.id, "GHSA-") && (named == nil || r.id < named.id) {
+			named = &a.covering[i]
+		}
+	}
+	if named != nil {
+		a.URL, a.Title = model.GitHubAdvisoryURL+named.id, cmp.Or(named.title, a.Title)
+	}
 }
 
 // npmAdvisories gives one advisory per OSV group: vulnerabilities that share an ID or alias are
@@ -87,6 +109,9 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 			// A git dependency is matched by commit; its version has no npm range.
 			next.intervals, next.unwritten = semverIntervals(v, f.Package.Name)
 			next.partial = !rangesDescribe(v, f.Package.Name, next.intervals)
+			if !next.unwritten && slices.ContainsFunc(next.intervals, func(i interval) bool { return i.contains(f.Package.Version) }) {
+				next.covering = []coveringRecord{{id: v.ID, title: a.Title}}
+			}
 		}
 		for i := 0; i < len(merged); {
 			if !slices.ContainsFunc(merged[i].IDs, func(id string) bool { return slices.Contains(next.IDs, id) }) {
@@ -97,6 +122,7 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 			merged = slices.Delete(merged, i, i+1)
 			next.IDs = model.PythonAdvisoryIDs(append(prior.IDs, next.IDs...)...)
 			next.intervals = append(prior.intervals, next.intervals...)
+			next.covering = append(prior.covering, next.covering...)
 			next.unwritten = prior.unwritten || next.unwritten
 			next.partial = prior.partial || next.partial
 			// The more severe known severity wins; unknown yields to any known one.
@@ -118,6 +144,7 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 				a.ToolRanges = []model.ToolRange{{Expression: a.Affected}}
 			}
 		}
+		a.nameCovering()
 		out = append(out, a.Advisory)
 	}
 	slices.SortFunc(out, func(a, b model.Advisory) int { return slices.Compare(a.IDs, b.IDs) })

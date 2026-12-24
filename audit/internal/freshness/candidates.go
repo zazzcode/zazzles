@@ -59,6 +59,8 @@ type CandidatePackage struct {
 	// PublishTimesRead marks a record read by a build that captures release publish times. A
 	// cached record without it predates the release-age rule and is fetched again.
 	PublishTimesRead bool `json:"publish_times_read,omitempty"`
+	// WheelsRead marks a PyPI record read by a build that captures wheel tags.
+	WheelsRead bool `json:"wheels_read,omitempty"`
 	// Repository is the package's source repository, validated and normalized
 	// (model.RepositoryURL): the packument's repository for npm, project_urls for PyPI and
 	// source.url for Packagist. Empty when absent or not a plain https URL.
@@ -67,8 +69,11 @@ type CandidatePackage struct {
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
 type CandidateRelease struct {
-	Requirements         *[]string         `json:"requirements,omitempty"`
-	Artifact             string            `json:"artifact,omitempty"`
+	Requirements *[]string `json:"requirements,omitempty"`
+	Artifact     string    `json:"artifact,omitempty"`
+	// Wheels lists the Python and ABI tags of a PyPI release's wheels, such as cp311-cp311 or
+	// cp39-abi3. It is py3-none alone when one wheel serves every Python 3, and empty without a wheel.
+	Wheels               []string          `json:"wheels,omitempty"`
 	Ineligible           string            `json:"ineligible,omitempty"`
 	EligibilityUnknown   string            `json:"eligibility_unknown,omitempty"`
 	DependencyReason     string            `json:"dependency_reason,omitempty"`

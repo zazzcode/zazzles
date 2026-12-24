@@ -72,7 +72,7 @@
   "candidate_evaluation_version": 14,
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
-    "sha256": "48d6d25e3195a70471412e0fac0e6b70e3cef5561cf29dcb3f8b5c2436a36ef4"
+    "sha256": "a4e839b6c3a359f8ffc722328470fc15e0e2a122c15d6f959a5845355b6a1799"
   },
   "runtime_schedules": {
     "sha256": "37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385",

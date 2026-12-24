@@ -138,7 +138,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 	}
 	if plan := entry.Plan; plan != nil {
 		out := model.CandidatePlanSummary{Project: entry.Dir, Ecosystem: entry.Ecosystem, Recommendations: plan.Recommendations,
-			Covered: len(plan.Covered), Remaining: locationView(plan.Remaining)}
+			Covered: len(plan.Covered), Remaining: locationView(plan.Remaining, entry.ReleaseAge)}
 		for _, action := range plan.Actions {
 			out.Actions = append(out.Actions, model.CandidatePlanAction{CandidateActionSummary: actionView(action.RecommendationAction),
 				Recommendations: action.Recommendations, Joint: action.Joint})
@@ -185,8 +185,8 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 				out.FullCoverage = view
 			}
 		}
-		out.Covered = locationView(recommendation.Covered)
-		out.Remaining = locationView(recommendation.Remaining)
+		out.Covered = locationView(recommendation.Covered, entry.ReleaseAge)
+		out.Remaining = locationView(recommendation.Remaining, entry.ReleaseAge)
 		overview.Recommendations = append(overview.Recommendations, out)
 	}
 }
@@ -201,15 +201,15 @@ func actionView(action facts.RecommendationAction) model.CandidateActionSummary 
 
 // stepView words a next step so a planner needs no registry lookup, and says when the change
 // needs a refactor specification.
-func stepView(step facts.RecommendationStep) string {
-	text := stepText(step)
+func stepView(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string {
+	text := stepText(step, age)
 	if step.RefactorRequired {
 		text += " · major change: refactor specification"
 	}
 	return text
 }
 
-func stepText(step facts.RecommendationStep) string {
+func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string {
 	at := step.Package
 	if step.Location != "" {
 		at += " at " + step.Location
@@ -245,7 +245,13 @@ func stepText(step facts.RecommendationStep) string {
 		return "override " + at + " → " + step.Target + " (blocked by " + blockers + ")"
 	case "upgrade-blocked":
 		if published, ok := strings.CutPrefix(step.Reason, "release_too_new:"); ok {
-			return at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published + ")"
+			text := at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published
+			if age != nil {
+				if end := installableAt(published, age.MinutesFor(step.Package, step.Target)); end != "" {
+					text += "; can be installed from " + end
+				}
+			}
+			return text + ")"
 		}
 		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
 			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
@@ -292,7 +298,7 @@ func selectorView(edges []facts.Edge) []string {
 	return out
 }
 
-func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSummary {
+func locationView(copies []facts.RecommendationCopy, age *facts.ReleaseAgeRecord) []model.CandidateLocationSummary {
 	var out []model.CandidateLocationSummary
 	for _, copy := range copies {
 		var targets []string
@@ -304,16 +310,16 @@ func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSu
 		out = append(out, model.CandidateLocationSummary{RefactorTargets: targets,
 			Location: copy.Location, Package: copy.Name, Version: copy.Version,
 			Target: copy.Target, Reason: copy.Reason, AdvisoryIDs: copy.AdvisoryIDs, Selectors: selectorView(copy.Selectors),
-			NextSteps: stepTexts(copy.NextSteps), Becomes: copy.Becomes,
+			NextSteps: stepTexts(copy.NextSteps, age), Becomes: copy.Becomes,
 		})
 	}
 	return out
 }
 
-func stepTexts(steps []facts.RecommendationStep) []string {
+func stepTexts(steps []facts.RecommendationStep, age *facts.ReleaseAgeRecord) []string {
 	var out []string
 	for _, step := range steps {
-		out = append(out, stepView(step))
+		out = append(out, stepView(step, age))
 	}
 	return out
 }

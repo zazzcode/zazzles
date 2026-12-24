@@ -233,6 +233,18 @@ type Advisory struct {
 // the first entry. It is derived, never stored, and written to findings.json as `id`.
 func (a Advisory) ID() string { return PrimaryAdvisoryID(a.IDs) }
 
+// GitHubAdvisoryURL starts the page of an advisory in the GitHub Advisory Database.
+const GitHubAdvisoryURL = "https://github.com/advisories/"
+
+// ShownID is the identifier a reader sees. It is ID, unless the advisory's link names another of
+// its IDs: the record whose own range holds the installed version. Results are matched by ID only.
+func (a Advisory) ShownID() string {
+	if id, ok := strings.CutPrefix(a.URL, GitHubAdvisoryURL); ok && slices.Contains(a.IDs, id) {
+		return id
+	}
+	return a.ID()
+}
+
 // PrimaryAdvisoryID picks the first GHSA ID, else the first CVE, else the first entry.
 func PrimaryAdvisoryID(ids []string) string {
 	for _, prefix := range []string{"GHSA-", "CVE-"} {

@@ -260,14 +260,24 @@ limit `a .yarnrc.yml outside the repository could not be read; a release-age gat
 A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
-`upgrade-blocked` with `release_too_new` and the publish time. Rerun after
-the wait to check eligibility. A missing publish time leaves the release's
+`upgrade-blocked` with `release_too_new` and the publish time. `digest.md` and the report also say when the
+wait ends, for example "`next 16.3.1` was published `2026-12-22T09:00:00Z` and can be installed from
+`2026-12-23T09:00:00Z`". Rerun after that time. A missing publish time leaves the release's
 age unknown. The age check never blocks an already installed version.
+
+Every npm command in the plan that chooses versions carries the limit as `--before`, for example
+`npm install next@16.2.9 --before=2026-12-22T12:00:00Z`. It is the saved assessment time minus the
+effective minimum. Without it, a package that the new version needs could come in too young. On the command
+line it replaces `min-release-age` of `.npmrc`; the effective minimum is never shorter. Yarn commands carry no
+limit: Yarn 1 has no such setting, and Yarn 4 reads it from `YARN_NPM_MINIMAL_AGE_GATE` only since 4.10. pnpm
+rows have [no commands](planning.md#pnpm-commands).
 
 The same limit applies to the packages an upgrade brings in. When a release needs a new package,
 and every version that fits is too new, npm, pnpm and Yarn refuse the install under this limit. Audit then treats
 the release as if it were too new itself: it takes an older release, or marks the step
-`upgrade-blocked` with `dependency_too_new`, the package and its publish time. A package that fits
+`upgrade-blocked` with `dependency_too_new`, the package and its publish time. `digest.md` and the report list it
+with the other fixes that are too new, with the time from which that package can be installed. It names one waiting package for each fix; another one
+can hold the fix longer, so run Audit again at that time. A package that fits
 and is already locked is kept, whatever its age. An optional package never holds a release: npm
 and pnpm leave out one they cannot install. Audit checks the packages a release names, and
 in a [projected tree](#projected-trees) also the packages below them. A [joint upgrade](planning.md#joint-rows) is checked with

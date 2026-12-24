@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -42,6 +43,9 @@ type Confirmations map[string]map[Template][]int
 //   - remove, run on 2026-12-08 (npm 12.2.0): npm uninstall dropped the declaration from the
 //     manifest and its copy from the lockfile and left the other dependencies locked, with no
 //     request beyond the local stub.
+//   - npm 12, rerun on 2026-12-23 (npm 12.2.0) with --before: install, refresh and both override
+//     templates brought in no release younger than the limit, also not for a package the target
+//     newly needs, and kept a locked package that is younger.
 //   - pnpm has no confirmed template on any version. TestPNPMCommandsIntegration in audit/cli
 //     (build tag pmintegration) ran pnpm add and pnpm remove with the real pnpm 11.25.0 and
 //     12.23.0 on 2026-12-22 and 23, on plans the real audit ingest and audit run made, over
@@ -82,6 +86,8 @@ type commandContext struct {
 	tool, version string
 	workspace     bool
 	confirmations Confirmations
+	// before is the publish time limit of an npm project's commands, "" without one.
+	before string
 	// declared holds the package names any manifest of a Yarn project declares.
 	declared map[string]bool
 }
@@ -97,6 +103,9 @@ func (b *projectBuilder) commandContext() commandContext {
 	}
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
+	if cc.tool == "npm" && b.cand != nil && b.cand.ReleaseAge != nil {
+		cc.before = publishLimit(b.in.AssessedAt, b.cand.ReleaseAge.Minutes)
+	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
 		if line := b.in.Projects[b.index].YarnLine; line > 0 {
@@ -109,6 +118,27 @@ func (b *projectBuilder) commandContext() commandContext {
 		}
 	}
 	return cc
+}
+
+// publishLimit is the time after which a release was too young at the assessment: npm takes it as
+// --before. It is a fixed time of the saved run, so a replay writes the same command, and in
+// milliseconds, as the registry's publish times are.
+func publishLimit(assessed time.Time, minutes int) string {
+	if assessed.IsZero() || minutes <= 0 {
+		return ""
+	}
+	return assessed.Add(-time.Duration(minutes) * time.Minute).UTC().Format("2006-01-02T15:04:05.999Z07:00")
+}
+
+// npm is an npm command that chooses versions. It carries the release-age limit Audit applied, so
+// that npm brings in no younger release, also for a package the target newly needs. npm lets it
+// replace min-release-age of .npmrc, which is never longer.
+func (cc commandContext) npm(args ...string) []string {
+	args = append([]string{"npm"}, args...)
+	if cc.before != "" {
+		args = append(args, "--before="+cc.before)
+	}
+	return args
 }
 
 // implemented reports whether Audit has command templates for the project's tool.
@@ -144,7 +174,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		if member != "" {
 			return nil, commandUnverified
 		}
-		args := []string{"npm", "install"}
+		args := cc.npm("install")
 		switch s.section {
 		case "devDependencies":
 			args = append(args, "--save-dev")
@@ -222,9 +252,12 @@ func (cc commandContext) refreshCommand(names []string) ([]string, string) {
 	}
 	slices.Sort(valid)
 	valid = slices.Compact(valid)
-	args := []string{cc.tool, "update"}
-	if cc.tool == "pnpm" && cc.workspace {
-		args = append(args, "-r")
+	args := cc.npm("update")
+	if cc.tool == "pnpm" {
+		args = []string{"pnpm", "update"}
+		if cc.workspace {
+			args = append(args, "-r")
+		}
 	}
 	return []string{strings.Join(append(args, valid...), " ")}, ""
 }
@@ -241,7 +274,7 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverride) {
 		return nil, commandUnverified
 	}
-	key, finish := "overrides", "npm install --package-lock-only"
+	key, finish := "overrides", strings.Join(cc.npm("install", "--package-lock-only"), " ")
 	if cc.tool == "pnpm" {
 		key, finish = "pnpm.overrides", "pnpm install --lockfile-only"
 	}
@@ -271,7 +304,7 @@ func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string,
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
 		return nil, commandUnverified
 	}
-	key, finish := "overrides", "npm install --package-lock-only"
+	key, finish := "overrides", strings.Join(cc.npm("install", "--package-lock-only"), " ")
 	if cc.tool == "pnpm" {
 		key, finish = "pnpm.overrides", "pnpm install --lockfile-only"
 	}

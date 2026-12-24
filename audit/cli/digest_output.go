@@ -86,6 +86,8 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
 		}
 	}
+	in.AssessedAt = b.runtimeAssessedTime()
+	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return b.digestNotes(f, candidates) }
 	in.Support = b.recordSupport(f)
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
@@ -98,9 +100,11 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 // digestInputWithoutTrials is the builder input for rendering stored records: everything but
 // the trial replay, which only alternatives need.
 func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) depdigest.Input {
-	saved := b.candidates
+	full, saved := b, b.candidates
 	b.candidates = nil
 	in := b.digestInput(f, companion)
+	// The notes read the saved package records, which are here without a trial.
+	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return full.digestNotes(f, candidates) }
 	if saved != nil {
 		in.Packages = candidateFacts(saved.snapshot)
 		in.Archives = len(saved.snapshot.Artifacts)

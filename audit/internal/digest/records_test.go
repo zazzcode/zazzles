@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -349,6 +350,26 @@ func TestDigestCommands(t *testing.T) {
 	}
 	if got, _ := npm12.refreshCommand([]string{"zz-b", "zz-a.js", "zz-b", "@zz-scope/c"}); !slices.Equal(got, []string{"npm update @zz-scope/c zz-a.js zz-b"}) {
 		t.Errorf("refresh %v", got)
+	}
+	// The release-age limit goes to every npm command that chooses versions.
+	aged := npm12
+	aged.before = publishLimit(time.Date(2026, 12, 8, 10, 0, 0, 5e6, time.UTC), 1440)
+	const limit = " --before=2026-12-07T10:00:00.005Z"
+	zzA := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+	install, _ := aged.installCommand(&zzA, "1.2.0", ".")
+	refresh, _ := aged.refreshCommand([]string{"zz-b"})
+	override, _ := aged.overrideCommands([][2]string{{"zz-b", "2.0.0"}})
+	scoped, _ := aged.scopedOverrideCommands([]OverrideMove{{Name: "zz-b", From: "1.0.0", To: "2.0.0"}})
+	if len(scoped) < 2 || !strings.HasSuffix(scoped[len(scoped)-1], limit) || strings.Contains(strings.Join(scoped[:len(scoped)-1], ""), "--before") {
+		t.Errorf("scoped override with a limit: %q", scoped)
+	}
+	remove, _ := aged.removeCommand(&zzA, ".")
+	if len(install) != 1 || !strings.Contains(install[0], limit) || len(refresh) != 1 || !strings.Contains(refresh[0], limit) ||
+		len(override) != 2 || strings.Contains(override[0], "--before") || !strings.HasSuffix(override[1], limit) || strings.Contains(strings.Join(remove, ""), "--before") {
+		t.Errorf("commands with a limit: %q %q %q %q", install, refresh, override, remove)
+	}
+	if got := publishLimit(time.Time{}, 1440) + publishLimit(time.Now(), 0); got != "" {
+		t.Errorf("a limit without a saved time or minimum: %q", got)
 	}
 	if got, _ := cc("pnpm", "12.23.0", true, allConfirmed).refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r zz-b"}) {
 		t.Errorf("pnpm workspace refresh %v", got)

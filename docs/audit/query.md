@@ -157,7 +157,8 @@ descending.
 
 ### `advisories`
 
-One line per advisory and package: `id`, `aliases`, `package`, `versions`, `affected`, `fixed`,
+One line per advisory and package: `id`, `shown_id` when the report shows the advisory
+[under another of its IDs](reference/rules/findings.md#advisory-names), `aliases`, `package`, `versions`, `affected`, `fixed`,
 `band`, `band_source`, `epss`, `kev`, `symbols`, `copies` (at most 20) and `url`. `symbols` is the
 sorted, deduplicated union of the affected function names OSV and NVD give, at most 10, and is
 omitted when there are none, as it usually is for npm. `--id` matches a primary ID or an alias;

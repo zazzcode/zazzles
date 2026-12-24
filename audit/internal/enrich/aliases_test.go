@@ -90,3 +90,15 @@ func TestReadAliases(t *testing.T) {
 		t.Fatal("npm fixed release misread")
 	}
 }
+
+// The details come from the record that the advisory's link names, when that is one of its IDs.
+func TestShownRecordIsLookedUp(t *testing.T) {
+	ids := []string{"CVE-2026-0001", "GHSA-2222-2222-2222", "GHSA-9999-9999-9999"}
+	for url, want := range map[string]string{"": ids[1], model.GitHubAdvisoryURL + ids[2]: ids[2]} {
+		f := model.Findings{Projects: []model.Project{{Ecosystem: "yarn", Libraries: []model.Library{{Name: "left", Version: "1.2.1",
+			Advisories: []model.Advisory{{IDs: ids, URL: url}}}}}}}
+		if rows := targets(&f); len(rows) != 1 || rows[0].osvID != want {
+			t.Errorf("link %q: looked up %+v, want %s", url, rows[0].osvID, want)
+		}
+	}
+}

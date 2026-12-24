@@ -22,6 +22,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:598ec0c9`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.0.0` (eol); evaluated on `26.x`; target `26.x` (`newest_maintained`).
+- Node floor, `.` (npm): the project declares Node `18.0.0`, but locked production packages do not support it: `zz-modern 1.0.0` needs `>=26`.
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 5 files, 7 categories.

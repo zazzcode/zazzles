@@ -342,20 +342,10 @@ var pythonFloorClause = regexp.MustCompile(`^\s*(?:>=|~=|==)\s*([0-9]+(?:\.[0-9]
 // pythonFloor is the project's Requires-Python floor: a single >=, ~= or == bound as written,
 // otherwise the key of the lowest schedule line the specifier admits.
 func (b bundle) pythonFloor(index int) string {
-	ref := b.Manifest.Projects[index].PythonDeclarations
-	if ref == nil {
+	spec := b.requiresPython(index)
+	if spec == "" {
 		return ""
 	}
-	declarations, _ := loadPythonDeclarations(b.Raw[ref.Path])
-	var manifest struct {
-		Project struct {
-			RequiresPython string `toml:"requires-python"`
-		}
-	}
-	if toml.Unmarshal(declarations.Manifest, &manifest) != nil || strings.TrimSpace(manifest.Project.RequiresPython) == "" {
-		return ""
-	}
-	spec := manifest.Project.RequiresPython
 	if parts := pythonFloorClause.FindStringSubmatch(spec); parts != nil {
 		return parts[1]
 	}
@@ -377,6 +367,24 @@ func (b bundle) pythonFloor(index int) string {
 		}
 	}
 	return ""
+}
+
+// requiresPython is the project's requires-python as written, "" without one.
+func (b bundle) requiresPython(index int) string {
+	ref := b.Manifest.Projects[index].PythonDeclarations
+	if ref == nil {
+		return ""
+	}
+	declarations, _ := loadPythonDeclarations(b.Raw[ref.Path])
+	var manifest struct {
+		Project struct {
+			RequiresPython string `toml:"requires-python"`
+		}
+	}
+	if toml.Unmarshal(declarations.Manifest, &manifest) != nil || strings.TrimSpace(manifest.Project.RequiresPython) == "" {
+		return ""
+	}
+	return manifest.Project.RequiresPython
 }
 
 // attachRuntime records the project's runtime baseline with its lifecycle conflicts and measured

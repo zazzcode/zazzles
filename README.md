@@ -10,7 +10,8 @@ Asking a coding agent to fix a repository leaves it to choose what to inspect an
 check its own work. A second pass can reach a different conclusion or skip a caller.
 If five routes share a database query, a passing test for one route leaves four to verify.
 
-Zazzles uses deterministic Go code to inventory dependencies and trace supported callers.
+Zazzles uses traditional, deterministic algorithms to inventory dependencies and trace
+supported callers.
 [Code Scan](#code-scan) records findings, protections and coverage gaps in a common report
 across supported languages. When judgment is needed, a [decision model](docs/scan/decision-models.md)
 can assess a focused question, such as whether an existing check protects a particular caller.

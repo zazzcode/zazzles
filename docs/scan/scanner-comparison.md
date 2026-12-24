@@ -37,7 +37,7 @@ results. For BenchmarkPython both count test cases.
 - **It has few false positives:** 17 places in the six applications. The other scanners have between 60 and 114, and CodeQL's do not include the two PHP applications.
 - **Most of what it misses, 161 of 226, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
   hashing and mass assignment. In no language does it look for secrets in the code.
-- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model, 451 of them notes about input validation or outgoing requests.
+- **Only confirmed findings are counted.** Its reports also hold 741 records in Review, which it did not decide. 619 of them were not sent to the model, and 451 of those 619 are about input validation or outgoing requests.
 
 [Every row, miss and false positive of Code Scan](../../.zazz/evaluation/code-scan-runs-20261223.md) · [Its earlier runs](#earlier-runs-with-code-scan)
 
@@ -216,7 +216,8 @@ False positives that a review of the source confirmed, counted by place in the c
 | VulnerableSymfony | 0 | 0 | 23 | 2 |
 | **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
 
-Not every place was read then. By the review of 2026-12-23, Code Scan with Gemini has at least 6 on DVWA and at least 1 on VulnerableSymfony in these runs.
+The review of 2026-12-23 calls three more of these places false, two of which had been read as real. So Code Scan with Gemini has at least 6 on DVWA and at least 1 on
+VulnerableSymfony in these runs.
 
 ## How to read the earlier runs
 

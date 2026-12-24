@@ -25,7 +25,8 @@ with the decision model Google Gemini `gemini-decision-1`. 750 requests were sen
 
 - **PHP and JavaScript: 97 of 129.** Code Scan was developed on all four of these applications, and their keys were written to evaluate it.
 - **Python: 62 of 256.** The other scanners detect 58 to 87 on the same two applications. We used vuln-django-play-plus to develop Code Scan too. vulnapp-python was used least:
-  [one change](../specifications/scan/unread-helper-functions.md#other-findings-of-the-measurement) was tried on it on 2026-12-22. It detects 18 of 55 there now, and 16 in a run before that change.
+  [one change](../specifications/scan/unread-helper-functions.md#other-findings-of-the-measurement) was tried on it on 2026-12-22. It detects 18 of 55 there now, and 16 in a run before that change, which brought one
+  of the two.
 - **Few false alarms: 17 places in all six.** 211 confirmed places are real. 157 are at a known row, and 54 are not. Without those 54, 90% of the confirmed places are real.
 - **The 54 are places, not new weaknesses.** Six are the same unsalted MD5 in six files of DVWA. At least 20 belong to a weakness that a key or its guide describes at another line
   or names without scoring it, such as the medium and high levels of DVWA. None is added to Known or Detected.
@@ -62,7 +63,7 @@ A report also holds records that are not findings:
 | **Total** | **494** | **67** | **741** | **76** | **15** |
 
 Records are counted for each route, so one line can have many: 111 of DVWA's confirmed records are the redirect in one shared function,
-`dvwa/includes/dvwaPage.inc.php:604`. Of the 741 records in Review, 619 were never sent to the model. 451 of those are notes about input validation or about outgoing requests, and not open questions.
+`dvwa/includes/dvwaPage.inc.php:604`. Of the 741 records in Review, 619 were never sent to the model. 451 of those are about input validation or outgoing requests.
 
 ## Why 226 known weaknesses are missed
 
@@ -76,7 +77,8 @@ Records are counted for each route, so one line can have many: 111 of DVWA's con
 | **Total** | 31 | 1 | 37 | 157 | **226** |
 
 Whether there is a check follows the table of [detection capabilities](../../docs/scan/detection-capabilities.md). The CORS row `JS-X-CONF-05` has none, because the configuration
-check leaves CORS out.
+check leaves CORS out. Input validation counts as no check too, because its records never become a confirmed vulnerability. This concerns four rows: `JS-X-VALID-01`,
+`JS-X-VALID-02`, `JS-X-UPLOAD-02` and `VAP-49`.
 
 - **Most misses are missing checks, mainly for Python.** Code Scan has no Python check for access control, mass assignment, configuration, password hashing or information
   exposure. In no language does it have one for hardcoded secrets, login flaws, token checks, race conditions or business rules.
@@ -139,7 +141,7 @@ check leaves CORS out.
 | vuln-django-play-plus | `reports/views.py:31` | sql | The callers that reach this line use constant SQL. The two routes that it was confirmed for run line 29, which is weak | `reports/views.py:28` |
 
 The five in Juice Shop are new: the reports of the [earlier runs](scanner-comparison.md#summary) have no record at these places. Those reports already confirmed `security.yaml:5`, `PGSQL.php:66` and `help.php:39`, which were
-not counted as false then.
+not counted as false then. The first two had been read as real.
 
 By reason: 7 are in code that never runs or is never used, 6 are already stopped by a check or an escape, 2 get no outside value, and 2 rest on what an attacker can make a browser send.
 
@@ -156,7 +158,8 @@ Only routes that a key lists as safe were checked for this.
 - **Four "real" places have no attack by our own reading.** At `vulnerabilities/view_source_all.php:14`, `:18`, `:22` and `:26` of DVWA the request chooses the folder, but only files that the page shows
   on purpose can be reached. They count as real because the review of 2026-12-22 called the same claim of Bearer real. If they were false, Code Scan would have 21 false positives and not 17, and 91% real.
   Bearer would have four more too.
-- **Four more were decided with low certainty:** `php.ini:5` and `dvwa/includes/dvwaPage.inc.php:460` in DVWA, and the script claims at `src/Controller/LocalController.php:63` and `:101` in VulnerableSymfony.
+- **Six more were decided with low certainty:** two as false, `dvwa/includes/dvwaPage.inc.php:604` in DVWA and `security.yaml:5` in VulnerableSymfony, and four as real:
+  `php.ini:5` and `dvwa/includes/dvwaPage.inc.php:460` in DVWA, and the script claims at `src/Controller/LocalController.php:63` and `:101` in VulnerableSymfony.
 - **Three "real" places are doubtful.** `discussion/certificates.py:22` and `discussion/invitations.py:22` and `:30` send HTML back unescaped, but only from form data that Django protects against
   other sites. The other scanners got "real" at the same lines.
 - **Not everything was blind.** For vuln-django-play-plus, a search of one reader printed lines of the answer key. The lead read that reader's two "false" places there again.
@@ -167,4 +170,4 @@ Only routes that a key lists as safe were checked for this.
 |---|---|---|
 | Lead | Runs, scoring, check of the false verdicts, this page | Opus 5.6 |
 | Two readers | Verdicts for 50 claims, without the name of the scanner | Opus 5.6 |
-| Two reviewers | Recount with a script of its own, and a second review | Opus 5.6 |
+| Three reviewers | Three reviews in a row; the first recounted with a separate script | Opus 5.6 |

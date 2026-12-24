@@ -51,6 +51,8 @@ ThreatByte count includes one practice finding.
 | vuln-symfony | 0 | 0 | 23 | 2 |
 | **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
 
+The [review of 2026-12-23](code-scan-runs-20261223.md#every-false-positive) calls three more places of Code Scan with Gemini false: two in DVWA and one in VulnerableSymfony.
+
 The latest Juice Shop run leaves the public advisory listing in Review on both models.
 Luna leaves the API description in Review, and Gemini marks it Not Applicable for
 internal-state disclosure. The latest reports have zero reviewed false positives on

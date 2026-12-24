@@ -1,6 +1,6 @@
 # Offline language comparison
 
-**42 of 64 programs matched their source relationships.** Both calls to one shared helper must retain their own input even when they have the same entry. In the JavaScript example the first call acquired the second call’s input and conversion. In Python the second call disappeared. The saved cards agreed with the records in all 64. Correct cards can therefore conceal a missing call.
+**The baseline matched 42 of 64 programs.** The [Python example](#python-example-after-the-baseline) brings the count to 44. Both calls to one shared helper must retain their own input even when they have the same entry. In the JavaScript example the first call acquired the second call’s input and conversion. In Python the second call disappeared. The saved cards agreed with the records in all 64. Correct cards can therefore conceal a missing call.
 
 ## Method
 
@@ -23,7 +23,7 @@ ZAZZLES_MODULE_STRICT=1 go test -count=1 -run '^TestLanguageModules$' ./scan/cli
 
 The second command deliberately fails on every remaining source discrepancy. The environment setting exists only in test code.
 
-## Results after correction
+## Baseline results after correction
 
 Each cell shows **a / b**. A tick means the member matched. A letter identifies its first difference. The descriptions cover all subsequent differences too.
 
@@ -62,6 +62,27 @@ A full analysis of the Express route fixture walked once and called the JS runne
 
 The unchanged written-ways suite measured usable requests in 494/583 weak cases, a request and relevant line in 160/187 middleware cases and requests in 49/180 harmless cases and 0/15 fixed controls. Existing architecture, shared-code, report, registration and coverage tests remain separate. Two synthetic saved reports also passed the optional reader check. No private application replay or paid quality estimate was attempted.
 
-## Decision
+## Decision after the baseline
 
 Investigate B3 in Python first. Both named keys and a positional variant lost caller-specific selection. The control case is an unknown key, where discarding plausible inputs could hide a relevant dependency. Inspect the reader before changing the shared consumer. Keep repeated calls separate because a change there can affect use identity. A reader startup change lacks cost evidence. This panel only tests known operations. The [161 absent checks among 226 misses](code-scan-runs-20261223.md#why-226-known-weaknesses-are-missed) remain a separate reason to measure a new check family.
+
+## Python example after the baseline
+
+The [module draft](https://github.com/zazzcode/zazzles/pull/635) preserved the 64 baseline outputs. The [Python reader](../../scan/internal/langpy/member_selection.go) corrects B3a and B3b on that parent. **44 of 64 programs now match, including 14 of 16 in Python.** The table above remains the original measurement. The current panel has 37 discrepancies across 20 programs. The 17 variants retain 24 differences in 15 programs. The separate positional variant still reports both inputs. These are results on known synthetic programs.
+
+| Program | First caller | Second caller |
+| --- | --- | --- |
+| B3a | `left` selects `rear` | `right` selects `upper` |
+| B3b | `right` selects `front` | `left` selects `lower` |
+
+The caller passes a plain string to a parameter. The first assignment uses that parameter as the only subscript on a direct helper call. Its one return builds a dictionary from ordinary parameters. The reader checks both existing call bindings and reuses the evaluated member at this exact call. The ordinary helper return, projection and assignment still appear on the path. Both arguments remain in the caller excerpt. Dynamic keys, ambiguous returns, aliases, transformed values and missing source locations keep the old behavior. The [reader tests](../../scan/internal/langpy/member_selection_test.go) exercise renamed inputs, reversed calls, separate validation and fallback. An existing lookup of the empty member on an unknown key can still return only that member.
+
+Run the original commands above and `go test -count=1 -run '^TestPythonSelection' ./scan/internal/langpy`. On the parent, all six caller checks in the three positive examples failed. The unchanged comparator then identified exactly four stale B3 observations. Only those rows left the discrepancy list. Source expectations and the comparator stayed fixed.
+
+### Saved and scheduled work
+
+Compare CLI analysis JSON on the same unmodified inputs. The other 62 reports are byte-identical. Each of the four affected operations retains its entry and invocation IDs, function, sink, context, selected dependency and transfers, query gap, raw assessment and Poor practice result. The [snapshot key](../../scan/internal/parse/entry_context.go) includes dependencies and the check. Each corrected candidate and its finding therefore have a new ID. Matching by invocation, kind and sink gives a one-to-one mapping. After that substitution the grouped operation links and shared code are unchanged.
+
+Each other input now has a separate Needs review validation record with its original source location. Its uncertainty used to appear in the operation's field list and gaps. Each affected program goes from two to four uses and findings. No control or protection was added. This explains the increase in JSON from 128,287 bytes per program to 135,380 and 135,381 bytes, respectively (5.53%).
+
+An offline recording transport measured two SQL requests per affected program with all families enabled and with SQL alone. Each pair used 8,922 bytes. The validation records generated no additional sends. The request bodies matched the parent byte for byte by caller. The recorder returned HTTP 400. Successful decisions and reuse remain unmeasured. The handler text still shows both arguments and the selector. Improved saved attribution alone shows no improvement in model decisions.

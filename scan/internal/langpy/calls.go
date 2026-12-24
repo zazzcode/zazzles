@@ -410,7 +410,9 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[pyText(m, name)] = v
 		pos++
 	}
+	h.memberCall, h.memberKey = nil, ""
 	if plan == nil {
+		h.memberCall, h.memberKey = f.literalLookup(call, callable, values)
 		h.block(fn.ChildByFieldName("body"))
 	} else {
 		h.witnessValues = map[uintptr]pythonValue{}
@@ -431,7 +433,11 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	if pythonSummaryShadow != nil {
 		pythonSummaryShadow(f, call, callable, values, h.returns, len(f.report.Uses)-usesBefore)
 	}
-	return pyTransfer(h.returns, f.module.evidence("helper_return", call))
+	result := h.returns
+	if plan == nil && pySameNode(f.memberCall, call) {
+		result = f.selectedReturn(call, callable, values, result)
+	}
+	return pyTransfer(result, f.module.evidence("helper_return", call))
 }
 func (f *pythonFlow) outbound(q string) bool {
 	for _, p := range []string{"requests.", "httpx."} {

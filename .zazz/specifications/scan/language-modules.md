@@ -111,6 +111,23 @@ go test -race -count=1 -run '^Test(SameFactEveryLanguage|Adapter.*|UnreadCall.*|
 go vet ./scan/internal/parse ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp
 ```
 
+## Third draft · Which input reaches the operation?
+
+Python B3a and B3b already reach the operation through both helper calls. A caller passes a literal selector. Reading a member of the returned dictionary currently attributes both arguments to the use. Correct that association in the Python package. The [tracing standard](../../standards/tracing.md#following-more-code-only-adds-records) applies unchanged. Follow no extra code. Preserve the original call with both inputs in context. Keep every true source, the selected transfer chain, every prior use, limit and control. Let the existing validation pass account for a sibling input that no longer reaches this use. Never decide protection here.
+
+10. Before implementation, add a renamed Python example with swapped keys and callers. It must fail on the parent. Require the same two argument bindings, return, projection, source and operation as the chosen path. Leave the evaluator and source fixtures unchanged.
+11. Use a direct positional literal in the current invocation only. Require a plain first assignment from an immediate single lookup on a resolved helper returning a fresh dictionary. Require simple parameters, distinct plain string keys, raw inputs and one direct return. Reject uncertain syntax, incomplete bindings, controls, merges, unknowns and gaps. Reuse evaluated values once. Keep the existing result when proof fails. This includes the current empty-key lookup behavior. Test both acceptance and refusal, including rebinding and ambiguous returns.
+12. Compare all 64 reports against the parent. Only B3a and B3b in Python may change. Inspect the complete report differences, including any restored validation records. Match each operation by entry, invocation, kind and sink. Require identical contexts, statuses, selected dependencies and applicable gaps. Snapshot IDs include the dependency list and check. Record each changed ID and confirm all grouping links under that mapping. The unused argument must retain a separate validation record and its uncertainty. Check saved readers, offline transport, race, performance, architecture and written ways. Remove only independently confirmed stale issue rows. Keep the numeric tuple variant open. Report remaining failures and limits in the [evaluation](../../evaluation/language-modules-offline.md).
+
+Scope is `scan/internal/langpy` for the call frame, selection and tests, the reviewed differences file in CLI testdata, this specification and its evaluation. No new call edge, live model call, framework rule, new shared API, saved field or change to the report reader. Revert this draft independently to restore broad attribution and the four issue rows.
+
+```sh
+go test -count=1 -run '^TestPythonSelection' ./scan/internal/langpy
+go test -count=1 ./scan/internal/langpy
+go test -race -count=1 -run '^TestPythonSelection' ./scan/internal/langpy
+go vet ./scan/internal/langpy
+```
+
 ## Agent implementation rules
 
 Read the current contract and local run log first. Work only in the assigned checkout and owned files. Keep the product revision fixed through measurement. Run the smallest relevant failing test before widening checks. After three failures of one test or two formatting failures, recheck the premise and record the cause. Stop the affected step on a scope conflict or an unavailable required input. Continue independent work. Record commands, failed attempts, revisions, decisions, counts and outstanding risks in the ignored local run log under `.zazz/ephemeral/`.
@@ -139,3 +156,4 @@ Which failures repeat in new forms, and which belong to a language reader? Use t
 | 2026-12-24 | Review 4 | `TestLanguageModuleRuntimeHandover` checks duplicate and lost relationships. Compare project calls and handovers for every observed definition. The four additional PHP differences bring the panel to 41. |
 | 2026-12-24 | Module contract | Freeze observed answers and move the four syntax tables without changing production behavior. Parent `9c0229f85` has 41 differences. |
 | 2026-12-24 | Module implementation | The existing Python reader counts a constructed HTTPException as an exit. The baseline records that behavior separately from raising an exception. Changing a guard needs its own comparison. |
+| 2026-12-24 | Python selection | Parent `d352132fa` preserved all 64 reports. Use a single literal selector in one invocation. Candidate IDs include dependencies, so match corrected operations by sink and invocation and check every link. |

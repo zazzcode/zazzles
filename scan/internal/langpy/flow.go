@@ -70,6 +70,9 @@ type pythonWrite struct {
 	evidence analysis.Evidence
 }
 type pythonFlow struct {
+	// Only the matching call in this invocation can use the literal selector.
+	memberCall      *sitter.Node
+	memberKey       string
 	configuredLogs  *parse.ConfiguredLogging
 	selectionActive bool
 	// outputEscapes is set while a template output that escapes is recorded.

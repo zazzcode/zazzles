@@ -124,7 +124,7 @@ func TestInstallPublisherFlag(t *testing.T) {
 func TestInstallOpenPreferences(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		assertPhrases(t, "project-settings.md", read("project-settings.md"), "also when an older file does not have the entry yet",
-			"| age of a release | the [cooldown period](cooldown.md): 24 hours, or a longer limit in the package manager's settings |", "| new dependency | add none.", "a new direct package that a security upgrade needs, such as a required peer; the pr names it and why", "otherwise list the work as not fixed",
+			"| age of a release | as the [cooldown period](cooldown.md) says |", "| new dependency | add none.", "a new direct package that a security upgrade needs, such as a required peer; the pr names it and why", "otherwise list the work as not fixed",
 			"| replacing a package | allowed within the limits", "| detail about open weaknesses | show everything")
 		assertPhrases(t, "behavior.md", read("behavior.md"), "ask for less detail", "give only their number and kind, in the whole pr and also for a [required follow-up]")
 	})

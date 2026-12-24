@@ -98,7 +98,7 @@ Each group follows the order in which things happen.
 | [Move packages together only when they block each other](audit/choosing-an-upgrade.md#move-packages-together-only-when-they-block-each-other) | Only packages that do not allow each other's new version move in one step. |
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
 | [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | The parent is upgraded or removed first. A forced version is the exception and is named near the top. |
-| [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a warning. |
+| [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a red warning. If it closes another CVE, you choose between two drafts. |
 | [Replace a package that has no safe version](audit/choosing-an-upgrade.md#replace-a-package-that-has-no-safe-version) | Your own code first if the used part is small, then another package. Otherwise it is listed as not fixed. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
 | [Check each command that it gives you](audit/checking-an-upgrade.md#check-each-command-that-it-gives-you) | A command gets a warning if it can change data, and "not tried" if it was not run. |

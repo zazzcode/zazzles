@@ -132,7 +132,9 @@ When two solutions have meaningful tradeoffs, create sibling branches from
 the same parent commit. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
 exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
-other, combine their results or close the unselected PR.
+other, combine their results or close the unselected PR. Stack no other work on an option
+either: nobody knows yet which one stays. Work that needs one of them waits until one is
+merged; list it under "Not fixed, and why" in the overview.
 
 ## Check the layers against the plan
 
@@ -287,6 +289,9 @@ this run. Do not wait for a merge:
 - Some stand beside it: merge them all into a new local branch and run the checks there.
   Publish it as a draft with the title "Integration only, do not merge", which links the
   drafts it holds.
+- Leave out each draft with a [young release](cooldown.md#mark-the-draft-with-the-young-release)
+  and all [mutually exclusive options](#compare-mutually-exclusive-options). Name them in the
+  overview: the checks and Code Scan ran without them.
 
 Base the Code Scan drafts on that commit. If a draft in it changes later, integrate again
 and repeat the checks.

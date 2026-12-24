@@ -24,6 +24,9 @@ command that the project documents or runs and that uses an upgraded package:
 
 The reviewer checks the same four points.
 
+A command of the project stays where it is. Its warning and "not tried" stand with the things that the
+team must know in the pull request's overview. It is changed only when the upgrade needs it.
+
 **Warning only.** If the new version only adds a warning or documentation for a critical or high
 advisory, the agent checks whether the application still does the unsafe thing. If it does, the
 advisory is not fixed and becomes a required follow-up. The reviewer checks the same point.
@@ -45,8 +48,9 @@ advisory is not fixed and becomes a required follow-up. The reviewer checks the 
    `TestRemediationRulePages`.
 
 Not proved here: that agents follow the rules. The next run shows it on two cases. An upgrade whose
-new version changes a documented project command that can change data: the draft warns first, or
-leaves the command out. An advisory that a release only documents: the draft lists it as a required
+new version changes a documented project command that can change data: the draft's overview warns
+about it, with a backup and a preview step. A command that only the draft would give has that warning
+first, or is left out. An advisory that a release only documents: the draft lists it as a required
 follow-up while the application still does the unsafe thing.
 
 ## 5. Out of scope

@@ -2,7 +2,7 @@
 
 > **Do not change the format or layout of this file.** People copy commands from it. Every command has its own
 > `bash` block with a copy button, and a short line above says what it does. Never move commands into tables. The command
-> that updates `stage` stays first. To add a command, add a block in the same style at the end of the matching section.
+> that updates `stage` stays first. If Worktrunk (`wt`) has a command for something, leave the `git worktree` one out. To add a command, add a block in the same style at the end of the matching section.
 
 ## Update your local stage
 
@@ -77,7 +77,7 @@ git rev-parse --path-format=absolute --git-common-dir
 ```
 
 ```bash
-git worktree list
+wt -C ../.bare list
 ```
 
 The common directory must resolve to `<repo-container>/.bare`. A new session or a new step in the
@@ -176,7 +176,7 @@ The flags have different scopes:
 | `--foreground` | Waits for removal to finish |
 
 Force flags are deliberate cleanup choices, not routine fixes for a failing command. Do not remove
-unrelated active worktrees. Use `git worktree list` to verify the result; review a prune dry run before
+unrelated active worktrees. Use `wt -C .bare list` to verify the result; review a prune dry run before
 removing stale registrations.
 
 ## Local excludes and advanced workflows
@@ -279,7 +279,8 @@ are merged, for example by their PR.
 
 ### Clean up stale worktree entries
 
-Preview, then prune entries whose folders no longer exist:
+Preview, then prune entries whose folders no longer exist. `wt` has no command for this: `wt step prune` removes
+merged worktrees with their folders.
 
 ```bash
 git -C .bare worktree prune --dry-run
@@ -292,30 +293,10 @@ git -C .bare worktree prune
 Confirm what is left:
 
 ```bash
-git -C .bare worktree list
+wt -C .bare list
 ```
 
-## More Git commands
-
-Run these from the container.
-
-Update the base before you create a worktree:
-
-```bash
-git --git-dir=.bare fetch origin stage:refs/remotes/origin/stage
-```
-
-Create an authorized worktree without `wt`:
-
-```bash
-git --git-dir=.bare worktree add my-feature -b my-feature origin/stage
-```
-
-Remove a worktree without `wt`; its branch stays:
-
-```bash
-git --git-dir=.bare worktree remove my-feature
-```
+## Ignored files
 
 See which rule ignores a file:
 

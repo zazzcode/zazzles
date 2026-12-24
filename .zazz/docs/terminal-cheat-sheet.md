@@ -12,6 +12,7 @@ other `<...>`, `my-feature` and `123` with your own.
 - [List and check worktrees](#list-and-check-worktrees)
 - [New worktree](#new-worktree)
 - [PR review](#pr-review)
+- [Two agents on one PR](#two-agents-on-one-pr)
 - [Clean up](#clean-up)
 - [Branches](#branches)
 - [Pull requests](#pull-requests)
@@ -136,6 +137,60 @@ git --git-dir=.bare worktree add --detach review-123 FETCH_HEAD
 
 ```bash
 wt -C .bare remove "<repo-container>/review-123" --foreground
+```
+
+## Two agents on one PR
+
+If the agents take turns, let them share one worktree. If they work at the same time, give each its own worktree.
+`<pr-branch>` is the branch of the pull request on GitHub.
+
+### Take turns in one worktree
+
+Before the other agent starts, the first one commits and stops. This must show no changed files:
+
+```bash
+git status --short --branch
+```
+
+### Give the second agent its own worktree
+
+Run these from the container. The second agent gets a local branch of its own, and both push to `<pr-branch>`.
+
+```bash
+git -C .bare fetch origin
+```
+
+```bash
+wt -C .bare switch --create my-review --base origin/<pr-branch> --path "<repo-container>/my-review"
+```
+
+```bash
+git -C my-review branch -u origin/<pr-branch>
+```
+
+### Copy the .env file if it is missing
+
+From the container. The [hook of `wt`](#local-files-and-hooks) normally copies it from `stage`.
+
+```bash
+cp stage/.env my-review/.env
+```
+
+### Get the work of the other agent
+
+Inside your worktree, before you start and before each push. Commit first.
+
+```bash
+git pull --rebase
+```
+
+### Push to the shared branch
+
+Inside your worktree. If Git refuses, pull again and then push. Never force-push. Do not edit the same files at the same
+time.
+
+```bash
+git push origin HEAD:<pr-branch>
 ```
 
 ## Clean up

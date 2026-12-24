@@ -73,6 +73,14 @@ type phpSet struct {
 	classes *phpClassIndex
 	// classWords are the words of the classes that a class or function names (declaredClassWords).
 	classWords map[uintptr][]string
+	// pages finds the pages that calls name; pageSets has the values set for them, and
+	// pageSetups what sets them up (page_calls.go, page_templates.go).
+	pages      *parse.PageTemplates
+	pageSets   parse.PageSets[phpValue]
+	called     map[string]*phpCalledNames // by file
+	given      parse.ScopeValues          // what made the objects of page calls
+	pageMaps   parse.PageMaps             // what the code does to the arrays that pages get
+	pageSetups map[bool]*pageSetup
 	// objects numbers created objects.
 	objects int
 	// functions indexes function declarations and `use function` imports.

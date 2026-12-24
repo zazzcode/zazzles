@@ -198,8 +198,13 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		}
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
+			recorded := 0
+			if f.report != nil {
+				recorded = len(f.report.Uses)
+			}
 			v := f.eval(n.NamedChild(0))
 			f.returnedHTML(n.NamedChild(0), v)
+			f.pageReturn(n.NamedChild(0), v, recorded)
 			f.returns = phpCombine(f.returns, v)
 		}
 		if f.helperExits != nil && f.helperExits.includeDepth == f.include {

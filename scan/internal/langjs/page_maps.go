@@ -1,0 +1,103 @@
+package langjs
+
+import (
+	"slices"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// mapCode says what a variable, a function and an object look like in JavaScript and TypeScript, for the rule in
+// parse/page_maps.go.
+func (f *flow) mapCode() parse.MapCode {
+	src := f.module.src
+	return parse.MapCode{
+		File:     f.module.file,
+		Source:   src,
+		Mention:  func(n *sitter.Node) parse.Mention { return jsMention(n, src) },
+		Function: aFunction,
+		Inner:    jsInner,
+		Parts:    func(n *sitter.Node) ([]parse.MapPart, bool) { return objectParts(n, src) },
+		Method: func(n *sitter.Node) (*sitter.Node, bool) {
+			for n.Parent() != nil && n.Parent().Kind() != "member_expression" && jsInner(n.Parent()).Id() == jsInner(n).Id() {
+				n = n.Parent()
+			}
+			member := n.Parent()
+			if member == nil || member.Kind() != "member_expression" || member.ChildByFieldName("object").Id() != n.Id() {
+				return nil, false
+			}
+			if call := member.Parent(); call != nil && call.Kind() == "call_expression" && call.ChildByFieldName("function").Id() == member.Id() {
+				return call, len(namedChildren(call.ChildByFieldName("arguments"))) > 0
+			}
+			return nil, false
+		},
+	}
+}
+
+func jsInner(n *sitter.Node) *sitter.Node {
+	for n = unwrapTS(n); n != nil && n.Kind() == "await_expression"; {
+		n = unwrapTS(n.NamedChild(0))
+	}
+	return n
+}
+
+func namedChildren(n *sitter.Node) (out []*sitter.Node) {
+	for _, c := range parse.Children(n) {
+		if c.Kind() != "comment" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func jsMention(n *sitter.Node, src []byte) parse.Mention {
+	switch n.Kind() {
+	case "identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern":
+	default:
+		if p := n.Parent(); p != nil && (p.Kind() == "assignment_expression" || p.Kind() == "variable_declarator") && p.NamedChild(0).Id() == n.Id() {
+			return parse.Mention{Value: p.NamedChild(p.NamedChildCount() - 1)}
+		}
+		return parse.Mention{}
+	}
+	out, p := parse.Mention{Name: n.Utf8Text(src)}, n.Parent()
+	if p == nil {
+		return out
+	}
+	is := func(field string) bool { c := p.ChildByFieldName(field); return c != nil && c.Id() == n.Id() }
+	switch kind := p.Kind(); {
+	case kind == "variable_declarator" && is("name"):
+		out.Gives, out.Declares, out.Value = true, true, p.ChildByFieldName("value")
+	case kind == "assignment_expression" && is("left"):
+		out.Gives, out.Value = true, p.ChildByFieldName("right")
+	case strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "_parameter"), kind == "formal_parameters", aFunction(p) && is("parameter"),
+		kind == "catch_clause", kind == "for_in_statement" && is("left"):
+		out.Gives, out.Declares = true, true
+	}
+	return out
+}
+
+// objectParts are the parts of an object that the code writes.
+func objectParts(n *sitter.Node, src []byte) ([]parse.MapPart, bool) {
+	if n == nil || n.Kind() != "object" {
+		return nil, false
+	}
+	out := []parse.MapPart{}
+	for _, p := range namedChildren(n) {
+		switch p.Kind() {
+		case "pair":
+			key, part := p.ChildByFieldName("key"), parse.MapPart{Value: p.ChildByFieldName("value")}
+			if slices.Contains([]string{"property_identifier", "string", "number"}, key.Kind()) {
+				part.Name = strings.Trim(key.Utf8Text(src), "\"'")
+			}
+			out = append(out, part)
+		case "shorthand_property_identifier":
+			out = append(out, parse.MapPart{Name: p.Utf8Text(src), Value: p})
+		case "spread_element":
+			out = append(out, parse.MapPart{Value: p.NamedChild(0), Spread: true})
+		default: // a method, or [name]() { }
+			out = append(out, parse.MapPart{})
+		}
+	}
+	return out, true
+}

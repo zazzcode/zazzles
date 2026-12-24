@@ -1,0 +1,495 @@
+package langpy
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+func pageProject(t *testing.T, files map[string]string) []analysis.CandidateUse {
+	t.Helper()
+	root := t.TempDir()
+	for name, text := range files {
+		writeSource(t, root, name, text)
+	}
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return xssUses(r)
+}
+
+// pageCallTexts are the page calls of a project: the code, the page, and the code that names it.
+func pageCallTexts(t *testing.T, files map[string]string) (out []string, uses []analysis.CandidateUse) {
+	t.Helper()
+	for _, u := range pageProject(t, files) {
+		if u.APIModel == nil || u.APIModel.ID != analysispacks.PageCallContract {
+			continue
+		}
+		page, _, _ := strings.Cut(shownText(u, analysis.TemplateSource), " ")
+		out = append(out, strings.TrimSpace(u.Sink.Text+" | "+page+" | "+shownText(u, parse.PageCallKind)))
+		uses = append(uses, u)
+	}
+	return out, uses
+}
+
+func pageSources(u analysis.CandidateUse) string {
+	var out []string
+	for _, d := range u.Dependencies {
+		out = append(out, d.Source.Text)
+	}
+	slices.Sort(out)
+	return strings.Join(slices.Compact(out), "; ")
+}
+
+const pageArg = "request.args.get('q')"
+const pageSource = "request.args"
+
+func pageApp(pkg, body string) string {
+	return "import logging\nimport os\nimport " + pkg + " as show\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/s')\ndef s():\n    " + strings.ReplaceAll(strings.ReplaceAll(body, "ARG", pageArg), "; ", "\n    ") + "\n"
+}
+
+// TestPageCallForms: each form gives one record, whatever the package is called.
+func TestPageCallForms(t *testing.T) {
+	for name, tt := range map[string]struct{ body, want, sources string }{
+		"a call":                      {"request.out = show.page('list', q=ARG); return ''", "show.page('list', q=ARG) | web/list.pt |", pageSource},
+		"a dictionary":                {"request.out = show.page('list.pt', {'q': ARG}); return ''", "show.page('list.pt', {'q': ARG}) | web/list.pt |", pageSource},
+		"values in a variable":        {"data = {'q': ARG}; request.out = show.page('list', data); return ''", "show.page('list', data) | web/list.pt |", pageSource},
+		"a dictionary by keyword":     {"request.out = show.page(name='list', values={'q': ARG}); return ''", "show.page(name='list', values={'q': ARG}) | web/list.pt |", pageSource},
+		"a value alone":               {"request.out = show.page('list', request.args); return ''", "show.page('list', request.args) | web/list.pt |", pageSource},
+		"a computed key":              {"request.out = show.page('list', {k: ARG}); return ''", "show.page('list', {k: ARG}) | web/list.pt |", pageSource},
+		"a page in the options":       {"request.out = show.page({'page': 'list', 'q': ARG}); return ''", "show.page({'page': 'list', 'q': ARG}) | web/list.pt |", pageSource},
+		"values set first":            {"p = show.new(); p.put('q', ARG); p.put('n', 1); request.out = p.end('list'); return ''", "p.end('list') | web/list.pt |", pageSource},
+		"set in a branch":             {"p = show.new()\n    if request.args.get('a'):\n        p.put('q', ARG)\n    request.out = p.end('list'); return ''", "p.end('list') | web/list.pt |", pageSource},
+		"the page named first":        {"p = show.load('list.pt'); request.out = p.fill(q=ARG); return ''", "p.fill(q=ARG) | web/list.pt | app.py show.load('list.pt')", pageSource},
+		"a chain":                     {"request.out = show.load('list').put('n', 1).put('q', ARG); return ''", "show.load('list').put('n', 1).put('q', ARG) | web/list.pt | app.py show.load('list')", pageSource},
+		"two pages for one object":    {"p = show.load('list'); p = show.load('mail'); request.out = p.fill(q=ARG); return ''", "", ""},
+		"set after the page":          {"p = show.new(); request.out = p.end('list'); p.put('q', ARG); return ''", "", ""},
+		"set on another object":       {"p = show.new(); o = show.new(); o.put('q', ARG); request.out = p.end('list'); return ''", "", ""},
+		"a name the page never has":   {"request.out = show.page('list', other=ARG); return ''", "", ""},
+		"no request value":            {"request.out = show.page('list', q='fixed'); return ''", "", ""},
+		"the request itself":          {"request.out = show.page('list', request); return ''", "", ""},
+		"an address":                  {"request.out = show.page('/list', q=ARG); return ''", "", ""},
+		"no page of the name":         {"request.out = show.page('missing', q=ARG); return ''", "", ""},
+		"a function of Python":        {"request.out = os.path.join('list', {'q': ARG}); request.out = max('list', {'q': ARG}); return ''", "", ""},
+		"the request handed over":     {"show.page(request, 'list', q=ARG); return ''", "", ""},
+		"the object goes on":          {"p = show.load('list'); p = p.put('q', ARG); request.out = p; return ''", "p.put('q', ARG) | web/list.pt | app.py show.load('list')", pageSource},
+		"a path beside the code":      {"request.out = show.page('./web/list.pt', q=ARG); return ''", "show.page('./web/list.pt', q=ARG) | web/list.pt |", pageSource},
+		"a dict of names":             {"q = ARG; request.out = show.page('list', dict(q=q, o=request.args['o'])); return ''", "show.page('list', dict(q=q, o=request.args['o'])) | web/list.pt |", pageSource},
+		"a dict with a fixed text":    {"request.out = show.page('list', dict(q='fixed', o=ARG)); return ''", "", ""},
+		"a dict of other names":       {"request.out = show.page('list', dict(o=ARG)); return ''", "", ""},
+		"a joined path":               {"request.out = show.page(os.path.join(BASE, 'web', 'list.pt'), q=ARG); return ''", "show.page(os.path.join(BASE, 'web', 'list.pt'), q=ARG) | web/list.pt |", pageSource},
+		"a value named like the page": {"p = show.new(); p.put('q', ARG); p.put('list', ARG); request.out = p.end('list'); return ''", "p.end('list') | web/list.pt |", pageSource},
+		"a new object":                {"p = show.new(); p.put('q', ARG); p = show.new(); request.out = p.end('list'); return ''", "", ""},
+		"a log":                       {"show.info('list', q=ARG); return ''", "", ""},
+		"a log of Python":             {"log = logging.getLogger('list'); request.out = log.info('list', {'q': ARG}); return ''", "", ""},
+		"values by themselves":        {"request.out = show.page('list', ARG, request.args['n']); return ''", "", ""},
+		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', q='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |\np.end('list', q='fixed') | web/list.pt |", pageSource},
+		"an error page before":        {"p = show.new(); request.a = p.end('mail', {'q': ARG}); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', {'q': ARG}) | web/mail.pt |\np.end('list', n='fixed') | web/list.pt |", pageSource},
+		"one page shown two times":    {"p = show.new(); request.a = p.end('list', q=ARG); request.out = p.end('list'); return ''", "p.end('list', q=ARG) | web/list.pt |", pageSource},
+		"set on a page, then shown":   {"p = show.load('list'); p.put('q', ARG); request.out = p.end(); return ''", "p.end() | web/list.pt | app.py show.load('list')", pageSource},
+		"a page that is a function":   {"request.out = show.load('list')(q=ARG); return ''", "show.load('list')(q=ARG) | web/list.pt | app.py show.load('list')", pageSource},
+		"a dictionary made in steps":  {"data = {'n': 1}; data['q'] = ARG; request.out = show.page('list', data); return ''", "show.page('list', data) | web/list.pt |", pageSource},
+		"steps from an empty one":     {"data = {}; data['q'] = ARG; request.out = show.page('list', values=data); return ''", "show.page('list', values=data) | web/list.pt |", pageSource},
+		"steps after the page":        {"data = {}; request.out = show.page('list', data); data['q'] = ARG; return ''", "", ""},
+		"steps of another dictionary": {"data = {}; data['q'] = ARG; data = {}; request.out = show.page('list', data); return ''", "", ""},
+		"a cache":                     {"show.put('list', ARG); request.old = show.put('list', ARG); return ''", "", ""},
+		"a key with a colon":          {"request.out = show.page('user:list', q=ARG); return ''", "", ""},
+	} {
+		for _, pkg := range []string{"chevron", "bottle", "made_up_pages"} {
+			t.Run(name+"/"+pkg, func(t *testing.T) {
+				got, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>", "web/mail.pt": "<p>${q}</p>", "app.py": pageApp(pkg, tt.body)})
+				if strings.Join(got, "\n") != strings.ReplaceAll(tt.want, "ARG", pageArg) {
+					t.Fatalf("%q, want %q", got, tt.want)
+				}
+				if len(uses) == 0 {
+					return
+				}
+				u := uses[0]
+				if x := u.XSS; pageSources(u) != tt.sources || u.Sink.Kind != analysis.TemplateRender || x.ContentType != "unknown" || x.Protection != "unknown" || x.OutputContext != "unknown" {
+					t.Errorf("%s %s %+v", pageSources(u), u.Sink.Kind, x)
+				}
+				if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }) {
+					t.Error("the record does not say that the operation is known by its name")
+				}
+				if !strings.Contains(shownText(u, "package_import"), pkg) {
+					t.Error("the import is not shown")
+				}
+			})
+		}
+	}
+}
+
+// TestPageCallThatHandsOn: a function of the project that hands the name and the value on to another
+// call has the record of that call, and the value gets no second one.
+func TestPageCallThatHandsOn(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "def songs(name, q):\n    return show.page('list', q=q)\n\n" + pageApp("made_up_pages", "request.out = songs('list', ARG); return ''")})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "show.page(") {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallOfAnotherOperation: a call that the reader records as another operation is no page
+// call, though a text of it is the name of a page.
+func TestPageCallOfAnotherOperation(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",
+		"app.py": "import sqlite3\n" + pageApp("made_up_pages", "db = sqlite3.connect('x').cursor(); db.execute('SELECT ' + ARG, 'list'); return ''")})
+	if len(got) > 0 {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallByDecorator: a decorator names the page, and the handler returns the values.
+func TestPageCallByDecorator(t *testing.T) {
+	for _, pkg := range []string{"pyramid.view", "aiohttp_jinja2", "made_up.web"} {
+		got, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "web/more.pt": "<p>${q}</p>",
+			"app.py": "from " + pkg + " import shown\n\n@shown(route_name='s', renderer='web:list.pt')\ndef s(request):\n    q = request.GET.get('q', '')\n    return {'q': q, 'n': 1}\n\n@shown(renderer='web/more.pt')\ndef m(request):\n    return dict(q=request.GET['q'])\n\n@shown(route_name='d')\ndef d(request):\n    return {'q': request.GET.get('q', '')}\n"})
+		if len(got) != 2 || !strings.HasPrefix(got[1], "dict(q=request.GET['q']) | web/more.pt | ") || !strings.HasPrefix(got[0], "{'q': q, 'n': 1} | web/list.pt | app.py @shown(") || !strings.Contains(shownText(uses[0], "package_import"), pkg) {
+			t.Errorf("%s: %q", pkg, got)
+		}
+	}
+}
+
+// TestPageCallOfAProjectFunction: the function of the project that gets the name is shown, and it
+// can be reached from a function that nobody in the project calls.
+func TestPageCallOfAProjectFunction(t *testing.T) {
+	got, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",
+		"page.py": "import made_up_pages\ndef page(name, **values):\n    return made_up_pages.fill(open('web/' + name + '.pt').read(), values)\n",
+		"app.py":  "from page import page\n\ndef handler(request):\n    request.answer(page('list', q=request.params['q']))\n"})
+	if len(got) != 1 || !strings.Contains(shownText(uses[0], "helper_definition"), "made_up_pages.fill(") {
+		t.Fatalf("%q", got)
+	}
+	// What the function gets as a whole is the request, and no value of the page.
+	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${request}</p>", "app.py": "import made_up_pages\n\ndef handler(request):\n    request.answer(made_up_pages.show('list', request))\n"})
+	if len(got) > 0 {
+		t.Errorf("the request itself: %q", got)
+	}
+	// A parameter that is handed over by its name is a value, as in a dictionary.
+	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages\n\ndef handler(q):\n    return made_up_pages.show('list', q=q)\n"})
+	if len(got) != 1 {
+		t.Errorf("a parameter by its name: %q", got)
+	}
+}
+
+// TestPageCallWithoutAUsedResult: only a call that gets something of the handler can answer.
+func TestPageCallWithoutAUsedResult(t *testing.T) {
+	for call, want := range map[string]int{"made_up_pages.show(request, 'list', q=q)": 1, "made_up_pages.Page(request).show('list', q=q)": 1, "self.show('list', q=q)": 1,
+		"p = made_up_pages.Page(request); p.put('q', q); p.put('list', q); p.end('list')": 1, "self.view.show('list', q=q)": 1, "out = request\n        made_up_pages.show(out, 'list', q=q)": 1, "made_up_pages.add('list', q=q)": 0} {
+		got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages\n\nclass Songs(made_up_pages.Handler):\n    def get(self, request):\n        q = request.params['q']\n        " + call + "\n"})
+		if len(got) != want {
+			t.Errorf("%s: %q, want %d", call, got, want)
+		}
+	}
+}
+
+// TestPageCallAtItsOwnOutput: the reader takes the call itself for the output, and does not read the
+// page. The one record gets the page.
+func TestPageCallAtItsOwnOutput(t *testing.T) {
+	uses := pageProject(t, map[string]string{"web/list.html": "<p>{{ q|safe }}</p>", "app.py": "from flask import Flask, request\nfrom jinja2 import Environment, FileSystemLoader\napp = Flask(__name__)\nenv = Environment(loader=FileSystemLoader('web'))\n@app.get('/s')\ndef s():\n    return env.get_template('list.html').render(q=request.args.get('q'))\n"})
+	if len(uses) != 1 || !strings.HasPrefix(shownText(uses[0], analysis.TemplateSource), "web/list.html") {
+		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageCallNamedByADecorator: the output that a decorator gives a page shows the decorator as the
+// code that names the page.
+func TestPageCallNamedByADecorator(t *testing.T) {
+	uses := pageProject(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages as show\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/s')\n@show.shown('list.pt')\ndef s():\n    return {'q': request.args.get('q')}\n"})
+	if len(uses) != 1 || !strings.Contains(shownText(uses[0], parse.PageCallKind), "@show.shown('list.pt')") || strings.Contains(shownText(uses[0], parse.PageCallKind), "return") || strings.Contains(shownText(uses[0], parse.PageCallKind), "{'q'") {
+		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageCallOfFlask: the render of Flask gets a record for a value that only an included page writes.
+func TestPageCallOfFlask(t *testing.T) {
+	for part, want := range map[string]int{"<b>{{ extra|safe }}</b>": 2, "<b>static</b>": 1} {
+		uses := pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>{% include 'part.html' %}", "templates/part.html": part,
+			"app.py": "from flask import Flask, request, render_template\napp = Flask(__name__)\n@app.get('/s')\ndef s():\n    return render_template('list.html', q=request.args.get('q'), extra=request.args.get('e'))\n"})
+		if len(uses) != want {
+			t.Errorf("%s: %+v", part, uses)
+		}
+	}
+}
+
+// TestPageCallAndOtherRecords: a value that has a record of the same output gets no second one, and
+// a render that the reader knows keeps its contract for the values that no read output writes.
+func TestPageCallAndOtherRecords(t *testing.T) {
+	view := func(values string) string {
+		return "from django.shortcuts import render\nfrom .find import find\n\ndef s(request):\n    q = request.GET.get('q')\n    r = request.GET.get('r')\n    return render(request, 'list.html', " + values + ")\n"
+	}
+	for name, tt := range map[string]struct {
+		page, values string
+		want         []string // value, sink kind
+	}{
+		"every value is read":     {"<p>{{ q|safe }}</p>", "{'q': q}", []string{"q template_output"}},
+		"one value is not read":   {"<p>{{ q|safe }}</p>{% include 'part.html' with t=r %}", "{'q': q, 'r': r}", []string{"q template_output", "r template_render"}},
+		"a value it never writes": {"<p>{{ q|safe }}</p>", "{'q': q, 'r': r}", []string{"q template_output"}},
+		"the result of a call":    {"<p>{{ q|safe }}</p>{% include 'part.html' with t=r %}", "{'q': q, 'r': find(r)}", []string{"q template_output"}},
+	} {
+		var got []string
+		for _, u := range pageProject(t, map[string]string{"shop/templates/list.html": tt.page, "shop/templates/part.html": "<b>{{ t|safe }}</b>", "shop/views.py": view(tt.values),
+			"shop/find.py": "", "shop/urls.py": "from django.urls import path\nfrom . import views\nurlpatterns = [path('s', views.s)]\n"}) {
+			field := "q"
+			if strings.Contains(fmt.Sprint(u.Dependencies[0].Transfers), "get('r')") {
+				field = "r"
+			}
+			got = append(got, field+" "+u.Sink.Kind)
+			if u.APIModel.ID == analysispacks.PageCallContract || u.Sink.Kind == analysis.TemplateRender && u.XSS.ContentType != "text/html" {
+				t.Errorf("%s: a known render is asked as an unknown one", name)
+			}
+		}
+		if slices.Sort(got); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+// TestPageCallInACallbackOfAHandler: the callback of a query stands in the handler, and its rows are
+// no request value.
+func TestPageCallInACallbackOfAHandler(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${rows}</p>", "app.py": pageApp("made_up_pages", "def shown(rows):\n        request.out = show.page('list', rows=rows)\n    some_db.each(shown); return ''")})
+	if len(got) > 0 {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPageCallThatTheHandlerReturns: the text that a handler returns has the one record, with the page.
+func TestPageCallThatTheHandlerReturns(t *testing.T) {
+	uses := pageProject(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": pageApp("made_up_pages", "return show.page('list', q=ARG)")})
+	if len(uses) != 1 || uses[0].Sink.Kind != "html_return" || !strings.HasPrefix(shownText(uses[0], analysis.TemplateSource), "web/list.pt") || !strings.Contains(shownText(uses[0], parse.PageCallKind), "show.page(") {
+		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageFunctionsAreReadLast: many functions that only name a page do not take the place of one
+// with a dangerous call.
+func TestPageFunctionsAreReadLast(t *testing.T) {
+	var many strings.Builder
+	for i := range analysis.MaxFunctionEntries + 3 {
+		fmt.Fprintf(&many, "def a%d(pages, q):\n    return pages.show('list.pt', q=q)\n", i)
+	}
+	root := t.TempDir()
+	writeSource(t, root, "web/list.pt", "<p>{{ q }}</p>")
+	writeSource(t, root, "app.py", "import made_up\n"+many.String())
+	writeSource(t, root, "z.py", "import os\ndef run(c):\n    os.system(c)\n")
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]int{}
+	for _, u := range r.Uses {
+		kinds[u.Kind]++
+	}
+	if kinds["command_execution_candidate"] != 1 || kinds["xss_candidate"] != analysis.MaxFunctionEntries-1 {
+		t.Errorf("%v", kinds)
+	}
+}
+
+// TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
+// by that name. What another call hands to a page of its own stays there. The function has no route.
+func TestValueNamedLikeAPage(t *testing.T) {
+	for body, want := range map[string]string{
+		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |",
+		"v.put('user', a)\n    return v.show('profile')":                                              "v.show('profile') | web/profile.pt |",
+		"v.put('q', a)\n    return v.show('list')":                                                    "v.show('list') | web/list.pt |",
+		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |\nv.show('list', q='x') | web/list.pt |", // the second one stays in Review
+		"p = made_up.load('profile')\n    return p.fill('user', {'name': a})":                         "p.fill('user', {'name': a}) | web/profile.pt | app.py made_up.load('profile')",
+		"p = made_up.load('profile')\n    return p.show('user.pt', {'name': a})":                      "p.show('user.pt', {'name': a}) | web/user.pt |",
+	} {
+		got, _ := pageCallTexts(t, map[string]string{"web/user.pt": "<p>${name}</p>", "web/profile.pt": "<p>${user.name}</p>", "web/list.pt": "<p>${q} ${message}</p>", "web/error.pt": "<p>${message}</p>",
+			"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
+		if strings.Join(got, "\n") != want {
+			t.Errorf("%s: %q, want %q", body, got, want)
+		}
+	}
+}
+
+// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
+// the lines after it do. One that the call itself hands over does not have the gap.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]bool{
+		"return v.show('list', q=a)":                                                 false,
+		"v.put('n', 1)\n    return v.show('list', q=a)":                              false,
+		"v.put('other', a)\n    return v.show('list', q=a)":                          false,
+		"v.put('q', a)\n    return v.show('list')":                                   true,
+		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":  true,
+		"p = made_up.load('list')\n    return p.put('q', a)":                         false,
+		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":  true,
+		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       true,
+		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":   true,
+		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
+		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":             true,
+		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                 true,
+		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   true,
+		"return made_up.load('list').put('q', a).put('q', 'all')":                    true,
+		"return made_up.load('list').put(q=a).put(q='all')":                          true,
+		"return made_up.load('list').put('q', a).put('n', 'all')":                    true,
+		"return made_up.load('list').put('q', 'all').put('q', a)":                    false,
+		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
+		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":         true,
+		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)": true,
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
+			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
+		if len(uses) != 1 {
+			t.Errorf("%s: %d records", body, len(uses))
+			continue
+		}
+		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
+			t.Errorf("%s: gap %v, want %v", body, got, want)
+		}
+	}
+}
+
+// TestCertainValues: the forms in which the value that the page gets is certain, and forms in which another line can
+// have replaced it. The model is asked about the first ones only. The second list can never be complete: a form
+// that the rule does not know has to stay in Review too.
+func TestCertainValues(t *testing.T) {
+	const before = "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\ndef build(q):\n    return {'q': q}\ndef late(q):\n    d = {'q': q}\n    d['q'] = 'x'\n    return d\ndef reset():\n    global kept\n    kept = {'q': 'x'}\ndef shared(q):\n    global kept\n    kept = {'q': q}\n    reset()\n    return pages.show('list.pt', kept)\ndef either(q):\n    if not q:\n        return {'q': q}\n    return {'q': 'x'}\n@app.route('/s')\ndef s():\n    q = request.args.get('q'); "
+	for asked, bodies := range map[bool][]string{
+		true: {
+			`user={'q':q}; return pages.show('user.pt',user=user)`,
+			`d={'q':q}; return pages.show('list.pt',d)`,
+			`t=q.strip(); log(t); return pages.show('list.pt',q=t)`,
+			`u={'q':q}; return pages.show('user.pt',user=u)`,
+			`v=pages.open('list.pt').put('q',q); return v.html()`,
+			`return pages.show('list.pt',q=q)`,
+			`t=q or 'all'; return pages.show('list.pt',q=t)`,
+		},
+		false: {
+			// The value arrives here, and the rule does not see it: a finding in Review.
+			`return pages.show('list.pt',build(q))`,
+			`d={}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':'x'}; d['q']=q; return pages.show('list.pt',d)`,
+			`d={'q':q}; d['title']='x'; return pages.show('list.pt',**d)`,
+			`d={'q':q}; print(d); return pages.show('list.pt',d)`,
+			`d={'q':q}; return pages.show('list.pt',dict(d,title='x'))`,
+			// Another line replaces the value, or can.
+			`return shared(q)`,
+			`return pages.show('list.pt',either(q))`,
+			`return pages.show('list.pt',late(q))`,
+			`d={'q':q}; e=d; e['q']='x'; return pages.show('list.pt',d)`,
+			`d={'q':q}; d.update(q='x'); return pages.show('list.pt',d)`,
+			`d={'q':q}; d.update({'q':'x'}); return pages.show('list.pt',**d)`,
+			`d={'q':q}; d.pop('q'); return pages.show('list.pt',d)`,
+			`d={'q':q}; d |= {'q':'x'}; return pages.show('list.pt',d)`,
+			`d={'q':q}; clean(d); return pages.show('list.pt',d)`,
+			`d={'q':q}; d['q'],n='x',1; return pages.show('list.pt',d)`,
+			`d={'q':q}; k='q'; d[k]='x'; return pages.show('list.pt',d)`,
+			`d={'q':q}; del d['q']; return pages.show('list.pt',d)`,
+			`d={'q':q}; d=dict(d,q='x'); return pages.show('list.pt',d)`,
+			`d={'q':q}; return pages.show('list.pt',dict(d,q='x'))`,
+			`u={'q':q}; u['q']='x'; return pages.show('user.pt',user=u)`,
+			`u={'q':q}; u.update(q='x'); return pages.show('user.pt',user=u)`,
+			`v=pages.Bag(); v.set('q',q); v.set('q','x'); return pages.show('list.pt',v)`,
+			`v=pages.open('list.pt').put('q',q); v.put('q','x'); return v.html()`,
+			`v=pages.open('list.pt').put('q',q); w=v; w.put('q','x'); return v.html()`,
+			`v=pages.open('list.pt'); v.put('q',q); v.put(q='x'); return v`,
+			`d={'q':q}; setattr(d,'q','x'); return pages.show('list.pt',d)`,
+			`v=pages.open('list.pt').put('q',q); v.reset(); return v.html()`,
+		},
+	} {
+		for _, body := range bodies {
+			shown := false // with its page: an output of the route that is asked without one is no page call
+			for _, u := range pageProject(t, map[string]string{"v/list.pt": "<p>${q}</p>", "v/user.pt": "<p>${user.q}</p>", "app.py": before + body + "\n"}) {
+				shown = shown || shownText(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk)
+			}
+			if shown != asked {
+				t.Errorf("%s: asked %v, want %v", body, shown, asked)
+			}
+		}
+	}
+}
+
+// TestHeldNextToAsked: a value that was set earlier has a record of its own next to the one that the call hands over.
+func TestHeldNextToAsked(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
+		"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    v.put('n', b)\n    return v.show('list', q=a)\n"})
+	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+		t.Errorf("%d records: %+v", len(uses), uses)
+	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
+	_, uses = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${rows}</p>",
+		"app.py": "import made_up\n\ndef run(a):\n    d = {'n': a}\n    made_up.fill(d)\n    return made_up.show('list', q=a, rows=d)\n"})
+	if len(uses) != 2 || held(uses[0]) == held(uses[1]) {
+		t.Errorf("one source: %d records: %+v", len(uses), uses)
+	}
+
+}
+
+// TestEveryChange puts each way to replace a value together with each way to hand it over. No pair may be asked about.
+func TestEveryChange(t *testing.T) {
+	changes := []string{"d['q']='x'", "d[k]='x'", "del d['q']", "d.update(q='x')", "d.pop('q')", "d.clear()", "d |= {'q':'x'}", "e=d; e['q']='x'", "d['q'],n='x',1", "clean(d)", "pages.clean(d)", "[d.pop(n) for n in list(d)]", "f=lambda: d.clear(); f()", "d={**d,'q':'x'}", "d=dict(d,q='x')"}
+	maps := []string{"{'q':q}", "{'q':q,'name':name}", "dict(q=q,name=name)", "{**pages.more(),'q':q}"}
+	hands := []string{"d", "**d", "{**d}", "dict(d)", "{'q':d['q'],'name':name}", "q=d['q'],name=name"}
+	outs := []string{"return pages.show('list.pt',%s)", "html=pages.show('list.pt',%s); return html", "return pages.open('list.pt').fill(%s)", "v=pages.open('list.pt'); return v.fill(%s)"}
+	var code []string
+	add := func(line string) { code = append(code, line) }
+	for _, m := range maps {
+		for _, hand := range hands {
+			for o, out := range outs {
+				if o > 0 && hand != hands[0] {
+					continue // each change with each hand-over, and with each output
+				}
+				show := fmt.Sprintf(out, hand)
+				for _, change := range changes {
+					add("d=" + m + "; " + change + "; " + show)
+				}
+				if hand == "d" && !strings.HasPrefix(m, "dict") { // the control: the same code without a change is asked about
+					add("d=" + m + "; " + show + " # weak")
+				}
+			}
+		}
+	}
+	for _, change := range []string{"v.put('q','x')", "v.put(q='x')", "v.clear()", "v.vars={}", "w=v; w.put('q','x')", "clean(v)"} {
+		add("v=pages.open('list.pt',q=q,name=name); " + change + "; return v.html()")
+		add("v=pages.open('list.pt').fill(q=q,name=name); " + change + "; return v.html()")
+	}
+	add("app.v=pages.open('list.pt',q=q,name=name); app.v.put('q','x'); return app.v.html()")
+	add("return pages.open('list.pt',q=q,name=name).put('q','x').html()")
+	for _, change := range []string{"request.args['q']='x'", "del request.args['q']", "request.args.update(q='x')", "clean(request.args)", "b=request.args; b['q']='x'"} {
+		for _, out := range []string{"return pages.show('list.pt',%s)", "f=lambda: pages.show('list.pt',%s); return f()", "return db.find(lambda rows: pages.show('list.pt',%s))"} {
+			add(change + "; " + fmt.Sprintf(out, "request.args"))
+			add(change + "; " + fmt.Sprintf(out, "**request.args"))
+			add(change + "; " + fmt.Sprintf(out, "rows=request.args"))
+		}
+	}
+	add("b=request.args; b['q']='x'; f=lambda: pages.show('list.pt',b); return f()")
+	add("return pages.show('list.pt',request.args) # weak")
+	add("f=lambda: pages.show('list.pt',request.args); return f() # weak")
+	// Two calls for one output: the certain one does not bring the held value of the other one back.
+	add("return pages.open('list.pt').put('q',q).put('q','x').put('name',name).html()")
+	add("d={'q':q}; d['q']='x'; return pages.show('list.pt',d)+pages.show('list.pt',{'name':name})")
+	add("return pages.open('list.pt').fill(q=q,name=name).put(name='x').html()")
+	const imports = "from flask import Flask, request\nimport made_up as pages\napp = Flask(__name__)\n"
+	files := map[string]string{"v/list.pt": "<p>${q} ${name} ${rows}</p>", "app.py": imports}
+	for i, line := range code {
+		file, start := "app.py", "q=request.args.get('q'); name=request.form.get('name'); k='q'; "
+		if strings.Contains(line, "request.args") { // the file owns request, so another route in it counts too
+			file, start = fmt.Sprintf("r%d.py", i), ""
+			files[file] = imports
+		}
+		files[file] += fmt.Sprintf("@app.route('/%d')\ndef f%d(): %s%s\n", i, i, start, line)
+	}
+	asked := map[int]bool{}
+	for _, u := range pageProject(t, files) {
+		if shownText(u, analysis.TemplateSource) != "" && !slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == "request.args" }) {
+			var i int
+			line := strings.Split(files[u.Sink.Span.File], "\n")[u.Sink.Span.StartLine-1]
+			if _, err := fmt.Sscanf(line, "def f%d()", &i); err != nil {
+				t.Fatal(err)
+			}
+			asked[i] = true
+		}
+	}
+	for i, line := range code {
+		if want := strings.HasSuffix(line, "# weak"); asked[i] != want {
+			t.Errorf("%s: asked %v, want %v", line, asked[i], want)
+		}
+	}
+}

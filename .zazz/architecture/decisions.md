@@ -86,7 +86,7 @@ and `operation_from_name`, an operation of a package that is known by its name o
 blockers, so the record is sent and an unsafe answer can be a Confirmed vulnerability. `applyPolicy` then turns Protected into Review.
 
 `operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.
-A record of the contracts `package-http-client-v1`, `named-redirect-v1` and `unknown-framework-html-v1` (`analysispacks.NamedOperation`)
+A record of the contracts `package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1` and `named-page-call-v1` (`analysispacks.NamedOperation`)
 gets one more question in its request: is this code the operation of its contract (`named_operation.go`, question `resolve_named_operation`,
 `named-operation-v1`)? `applyNamedOperation` runs after the policy of the family. The answer that it is the operation keeps the family's
 status. `not_this_operation` with a probability of at least 0.95 (`documentProtectedFloor`) gives Not applicable, "the named call is not this
@@ -107,6 +107,16 @@ finds with `parse.PageTemplates`. The question `resolve_render_output` (`render-
 policy of the family that output instead of the unknown one, unless a shown part of the template, its settings or its helpers was left out of the request for its size. A record whose source or content type is not known, or whose setup a limit cut (`page_setup_cut`), is not asked. The policy then needs a known place and an answer that
 one path is unprotected; `unknown` about encoding or a sanitizer does not contradict it, except both beside `escaped_not_enough`. Everything else gives Review with the gap `render_output_unresolved`. Nothing is
 Protected ([specification](../specifications/scan/unread-page-output.md)).
+
+A call that no reader knows as a render, but that names exactly one page file of the project and hands request values to it, is recorded too: contract `named-page-call-v1`, with the
+source of the page. A decorator or an attribute of the handler, or an earlier call on the same object, can hold the name. The shared rule is in `parse/page_calls.go`; the readers for JavaScript and TypeScript, Python and PHP
+(`page_calls.go` of `langjs`, `langpy`, `langphp`) only give it the texts and the values. Such a record has the gap `operation_from_name` and gets both questions in one request: `resolve_named_operation` (does this code render that page?) and
+`resolve_render_output`. Its content type is `unknown`, because only the first answer establishes that the response is a page; no other contract may have that and be asked. It is Confirmed only when the code renders the page and an
+unsafe output is established, and never Protected ([specification](../specifications/scan/page-calls.md)). When the result of the call reaches an output that has its own record, `settlePageCalls` (`parse/page_objects.go`, from
+`parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract. `not_this_operation` leaves its result as it is, or gives Review when the code sets no content type; an unsure answer gives Review.
+
+A record whose value is not certain to reach the page (`page_value_unresolved`, decided in `parse/page_maps.go` by counting the mentions of the map) or whose page has more settings than a request shows (`page_setup_cut`) is not asked: `analysis.NothingToAsk` keeps it in Review, because no answer about the output
+would say that the value arrives, or that nothing else decides it. A call that hands over certain and uncertain values gets one record for each kind (`parse.ByCertainty`).
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
 start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the

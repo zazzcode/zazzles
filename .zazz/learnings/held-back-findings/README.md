@@ -72,7 +72,7 @@ form needs the missing code in the request, the right code, and a question about
 | Send the page with one closed question about it | **Yes** | The same 36 records: 0 of 15 weak before, 12 of 15 after, with 0 of 21 safe ([pages](asking-about-a-page.md)) |
 | Let the scanner conclude from settings in another file | **No** | It made a raw finding Protected ([pages](asking-about-a-page.md#the-shortcut-that-caused-both-boulders)) |
 | Choose between two files by where they are | **No** | Each way to guess showed a wrong page in review ([designs](which-page-a-call-means.md)) |
-| Notice page calls by the page that they name, not by the framework | **Promising, not proven** | A prototype had 21 of 23 weak places Confirmed where the build before had 7. It was tuned on that set ([page calls](noticing-page-calls.md)) |
+| Notice page calls by the page that they name, not by the framework | **Promising, not proven** | A prototype had 21 of 23 weak places Confirmed where the build before had 7. It was tuned on that set ([page calls](../page-calls/noticing-page-calls.md)) |
 
 ## The first experiment
 
@@ -91,7 +91,7 @@ labels fixed before, goals fixed before. Its lessons started the plan:
 ## What the steps taught
 
 - **Naming is not asking.** A request that named the unread call changed little. A question about the call did
-  ([helpers](unread-helpers-and-redirects.md)).
+  ([helpers](unread-helpers-and-redirects.md)). The same held for the calls that set the values of a page.
 - **A word in the request can decide.** Calling the helper a blocker made the model answer `unknown` everywhere. One sentence in a note
   cost two of seven findings ([wording](asking-about-a-page.md#wording)).
 - **What the scanner can compute, it should not ask.** And what it computed stays out of the request.
@@ -112,7 +112,7 @@ Short forms; the evidence is in [method, owner decisions and open leads](method-
 - **Comparing sample applications does not replace small projects written for one rule.** Over 19 applications nothing was lost,
   while reviews with small projects found 2 boulders and 17 rocks on the second pull request.
 - **Remove each condition and see a test fail.**
-- **When reviews keep finding new forms of one error, remove the choice that causes it.**
+- **When reviews keep finding new forms of one error, remove the choice that causes it.** [Which value a page has](../page-calls/which-value-a-page-has.md) shows it with five rules.
 - **Know which build ran**, and count places beside records.
 
 ## Index
@@ -122,8 +122,9 @@ Short forms; the evidence is in [method, owner decisions and open leads](method-
 | [Unread helpers and redirects](unread-helpers-and-redirects.md) | Step 1: four designs and five test sets, what was built and taken out, why redirects missed their goal, what two reviews changed |
 | [Asking about a page](asking-about-a-page.md) | Step 2: what blocked Confirmed after the question worked, the builds, the shortcut behind both boulders, one sentence that cost findings |
 | [Which page a call means](which-page-a-call-means.md) | Five designs to find the file of a page, and why four were dropped. Read it before changing `parse.PageTemplates` or adding a reader for Java or Go |
-| [Noticing page calls](noticing-page-calls.md) | The prototype for calls that the scanner does not know: three designs, numbers, what was tuned, open questions |
 | [Method, owner decisions and open leads](method-and-open-leads.md) | Decisions of the owner with dates, mistakes with test sets, measurements and reviews, and leads that nobody has followed |
+
+Page calls, the step after the pages, have [their own topic](../page-calls/README.md): how a render is found without the name of a framework, and why a value that is set earlier stays in Review.
 
 Not tried yet: values that are stored first and read later (step 3 of the issue). In the first experiment 9 of 17 safe findings of
 this kind were Confirmed, because the code that stores the value was not in the request.

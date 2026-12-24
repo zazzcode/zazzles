@@ -41,6 +41,7 @@ func dropCodeOwnedXSS(report *analysis.AnalysisReport) {
 // AssembleXSSClaims drops code-owned XSS uses and attaches XSS claim completeness to xss_candidate uses.
 func AssembleXSSClaims(report *analysis.AnalysisReport) {
 	dropCodeOwnedXSS(report)
+	settlePageCalls(report)
 	for i := range report.Uses {
 		u := &report.Uses[i]
 		if u.Kind != "xss_candidate" || u.XSS == nil {

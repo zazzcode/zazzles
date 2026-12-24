@@ -19,13 +19,22 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	q := f.qualified(name)
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
-		f.renderTemplate(n)
+		before := len(f.report.Uses)
+		f.templateUsed = map[string]bool{}
+		locals := f.renderTemplate(n)
+		unread := f.unreadLocals(locals, nil)
+		f.templateUsed = nil
+		f.pageRest(n, unread, before)
 		return pythonValue{rendered: true}
 	}
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
-	if ok, rest := f.renderNamed(n); ok {
+	before := len(f.report.Uses)
+	if ok, rest, unread := f.renderNamed(n); ok {
+		if made := len(f.report.Uses); f.pageRest(n, unread, before) && len(f.report.Uses) > made {
+			rest = pyTransfer(rest, m.evidence("call_argument_dependency", n)) // an output of it gets the page
+		}
 		if len(rest.deps) > 0 {
 			// data that no read output writes goes on as through a call that is not read
 			return pyProtect(rest, "unknown")
@@ -38,6 +47,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.set.followedCall(m, n)
 	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
+	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)

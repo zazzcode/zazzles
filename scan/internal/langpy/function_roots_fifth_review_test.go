@@ -176,7 +176,7 @@ func TestADocstringHoldsNoStatement(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.close()
-	holds, _ := s.dangerousFunctions()
+	holds, _, _ := s.dangerousFunctions()
 	var files []string
 	for key := range holds {
 		files = append(files, key[:strings.IndexByte(key, ':')])

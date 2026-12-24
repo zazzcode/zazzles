@@ -46,6 +46,28 @@ not enough at that place. Every other answer stays Review, and nothing is Protec
 its page is not found, when several files have its name and no template folder is tied to the route, or when the page has more engine settings or
 helpers than a request shows.
 
+The call does not have to be a render that the scanner knows. A call of any package or of the project itself counts when one of its fixed texts names
+exactly one page file of the application and it hands request values to that page (`named-page-call-v1`):
+
+```js
+await page(ctx, 'lessons/list.mst', { instrument: ctx.query.instrument })
+view.set('q', req.query.q); view.show('list')
+```
+
+The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
+(`view('list')->with('q', $q)`). A value that is handed over by name counts only when a shown part of the page uses the name. One value by itself, as in `cache.set('list', q)`, does not count, but
+a whole part of the request does (`show('list', req.query)`). In JavaScript and Python, a call whose result is not used counts only when it gets a parameter or a callback of the handler, or is called on something of `this` or `self`.
+When the result reaches an output that has its own finding, as in `res.send(show('list', { q }))`, that finding gets the page and the questions, and there is no second one. An output that writes the results of
+several page calls gets the page of each.
+The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
+Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. The scanner asks only when it can show that the value is still there when the page gets it: the call writes the map itself, or the map is in a variable that the code mentions exactly twice, where it gets the map and where the call hands it over,
+or the call hands over a whole part of the request that the code names nowhere else. For `req.body` that means nowhere else in the handler, and for `$_GET` or an imported `request` nowhere else in the file.
+Any other map, such as one that is filled line by line or logged first, and a value that a call set earlier, as `view.set` above, may be replaced before the page is shown. Such a finding has the gap `page_value_unresolved`, is not sent, and stays Review: check by hand
+whether the page still has the value ([issue 544](https://github.com/zazzcode/zazzles/issues/544), [issue 593](https://github.com/zazzcode/zazzles/issues/593)). When the result of the call is itself the output, as in `return show('list', data)` or `echo show(...)`, there is one finding, the one of the output. It is judged without the page and does not have the gap. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+An output that has its own finding is judged as one without a page then, or is Review when the code sets no content type.
+A route, a key or a message can have the name of a page: `redirect()->route('users.index', ['q' => $q])` is recorded, and the first question tells it from a render.
+Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.
+
 For Express, the scanner itself reads a page only with the settings that it can tie to the route. Settings that another file makes are
 shown to the decision model. They never choose the page and never decide whether it is safe.
 

@@ -56,6 +56,7 @@ func (f *phpFlow) call(n *sitter.Node) phpValue {
 		expansions = *f.work
 	}
 	result := f.callValues(n, nodes, values, all)
+	f.pageCall(n, nodes, values, result, f.work != nil && *f.work != expansions, recorded)
 	// A call no contract recorded may still pass SQL statement text. A call that
 	// expanded a helper of the repository passes it on: the operation, if there
 	// is one, is inside, where the hook sees it.

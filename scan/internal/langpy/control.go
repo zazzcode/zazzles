@@ -34,7 +34,10 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		}
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
-			expr := n.NamedChild(0)
+			expr, recorded := n.NamedChild(0), 0
+			if f.report != nil {
+				recorded = len(f.report.Uses)
+			}
 			v := f.eval(expr)
 			f.returns = pyCombine(f.returns, f.keepLate(v))
 			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !f.otherContent(expr, expr) && !returnsData(expr) {
@@ -46,6 +49,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 					f.recordXSS(f.module.evidence("html_return", expr), v, "html_text", nil)
 				}
 			}
+			f.pageReturn(expr, v, recorded)
 		}
 		return true
 	case "raise_statement":

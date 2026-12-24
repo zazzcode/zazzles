@@ -18,8 +18,8 @@ run, or after a new session, an agent can end without one of them. The installed
 - If something is missing, the agent does it without asking, within the limits of the cards: no review round after the
   last one and no forced push to repair a branch. If it cannot, it says so in the pull request, under "Not fixed, and
   why" of the overview. A run without a pull request puts the overview where the card says.
-- With several drafts, the final audit also covers one commit that holds them all.
-- A published branch is replaced by a rewrite or a forced push. The proof is that the pushed commits are still in it.
+- With several drafts, the final audit also covers one commit that holds every reviewed dependency draft.
+- The branch point means no rewrite and no forced push. The proof is that the pushed commits are still in the branch.
 - The agent copies the list into its work record at the start of the run and updates it as pull requests are finished.
   A point is done only with its proof beside it, such as the reviewed commit, the saved review report or the audit folder.
 - Each point links the rule that it repeats. The list adds no new rule about reviews, audits or branches.

@@ -154,8 +154,8 @@ weaknesses in your own code to their number and kind.
 
 **What the agent does.** Before its final message, it checks five things. Each pull request has a passed
 review of its latest version, or says "Not reviewed by another agent". Each review is saved word for word.
-A final audit of the last version is saved. With several drafts, one commit that holds them all is checked
-too. No published branch was replaced by a rewrite or a forced push. The last pull request shows the final
+A final audit of the last version is saved. With several drafts, one commit that holds every reviewed dependency draft
+is checked too. No published branch was rewritten or force-pushed. The last pull request shows the final
 state of the whole run. The agent does what is missing without asking, within its other limits.
 
 **Why.** A run can be long and can continue in a new session. A step near the end is then easily lost.

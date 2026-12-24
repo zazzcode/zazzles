@@ -33,8 +33,8 @@ func TestInstallClosingCheck(t *testing.T) {
 			assertOrder(t, "Before your final message", flat(list),
 				"1. every pull request has a [passed review of its latest version]", `or says "not reviewed by another agent"`,
 				"2. each review is [saved in full, word for word]",
-				"3. a [final audit]", "of the last version is saved", "with several drafts, also audit [one commit that holds them all]",
-				"4. no branch that was already [published]", "was replaced", "by a rewrite or a forced push", "proof: the commits that you pushed are still in it",
+				"3. a [final audit]", "of the last version is saved", "with several drafts, also audit [one commit that holds every reviewed dependency draft]",
+				"4. no [published]", "branch was rewritten or force-pushed", "proof: the commits that you pushed are still in it",
 				"5. the last pull request shows the [final state of the whole run]")
 			links := regexp.MustCompile(`\]\((references/[^)#]+)#([^)]+)\)`).FindAllStringSubmatch(list, -1)
 			var targets []string
@@ -72,6 +72,6 @@ func TestGuideNamesClosingCheck(t *testing.T) {
 	}
 	assertPhrases(t, "README.md", read("README.md"), "(shared/pull-requests.md#check-the-whole-run-before-the-last-message)")
 	assertPhrases(t, "pull-requests.md", read("shared/pull-requests.md"), "## check the whole run before the last message",
-		`or says "not reviewed by another agent"`, "saved word for word", "a final audit of the last version",
-		"no published branch was replaced by a rewrite or a forced push", "within its other limits", "the final state of the whole run")
+		`or says "not reviewed by another agent"`, "saved word for word", "a final audit of the last version", "one commit that holds every reviewed dependency draft",
+		"no published branch was rewritten or force-pushed", "within its other limits", "the final state of the whole run")
 }

@@ -65,7 +65,12 @@ func sharedSourceExcerpts(table []analysis.Evidence) ([]wireEvidence, []analysis
 				if p.Text[start:start+overlap] == e.Text[:overlap] {
 					if e.Span.EndByte > p.Span.EndByte {
 						p.Text += e.Text[overlap:]
-						originals[j] += original[i].Text[overlap:]
+						if overlap <= len(original[i].Text) && len(originals[j]) == start+overlap {
+							originals[j] += original[i].Text[overlap:]
+						} else {
+							// No byte-aligned original for this merged excerpt.
+							originals[j] = p.Text
+						}
 						p.Span.EndByte = e.Span.EndByte
 						p.Span.EndLine = e.Span.EndLine
 					}
@@ -92,7 +97,11 @@ func sharedSourceExcerpts(table []analysis.Evidence) ([]wireEvidence, []analysis
 			excerpt := excerpts[j]
 			start, end := e.Span.StartByte-excerpt.Span.StartByte, e.Span.EndByte-excerpt.Span.StartByte
 			column := func(offset int) int {
-				prefix := condenseMaskedSpaces(originals[j][:offset], excerpt.Text[:offset])
+				// Model-only evidence can lack the original byte range.
+				prefix := excerpt.Text[:offset]
+				if offset <= len(originals[j]) {
+					prefix = condenseMaskedSpaces(originals[j][:offset], prefix)
+				}
 				_, line, found := strings.Cut(prefix, "\n")
 				if found {
 					line = prefix[strings.LastIndex(prefix, "\n")+1:]

@@ -46,3 +46,12 @@ func TestSharedSourceExcerptsPreserveEveryWitness(t *testing.T) {
 		t.Fatal("wire excerpts are nondeterministic")
 	}
 }
+
+func TestModelOnlySourceExcerpt(t *testing.T) {
+	e := analysis.Evidence{Kind: "operation_source", ModelText: "outer(call())", SHA256: "snapshot", Span: analysis.Span{File: "app.py", EndByte: 13}}
+	child := analysis.Evidence{Kind: "operation", Text: "call()", SHA256: "snapshot", Span: analysis.Span{File: "app.py", StartByte: 6, EndByte: 12}}
+	records, excerpts := sharedSourceExcerpts([]analysis.Evidence{e, child})
+	if len(excerpts) != 1 || excerpts[0].Text != e.ModelText || records[1].StartColumn != 7 || records[1].EndColumn != 13 {
+		t.Fatalf("lost model-only source: %+v %+v", records, excerpts)
+	}
+}

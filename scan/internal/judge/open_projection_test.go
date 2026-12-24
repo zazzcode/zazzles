@@ -31,6 +31,17 @@ func TestOpenProjection(t *testing.T) {
 		{"hoisted replacement", "javascript", "function move(a,b){return [a,b]} const [cmd]=move('date',x); function move(a,b){return [b,a]}", true, ""},
 		{"destructured write", "javascript", ";[move]=[(a,b)=>[b,a]]; function move(a,b){return [a,b]} const [cmd]=move('date',x)", true, ""},
 		{"var replacement", "javascript", "var move=(a,b)=>[b,a]; function move(a,b){return [a,b]} const [cmd]=move('date',x)", true, ""},
+		{"JS update", "javascript", "let [cmd,arg]=['date',x]; cmd+=arg", true, ""},
+		{"JS callback write", "javascript", "let [cmd,arg]=['date',x]; [1].forEach(()=>{cmd=cmd+arg})", true, ""},
+		{"JS closure write", "javascript", "let [cmd,arg]=['date',x]; function add(){cmd=cmd+arg} add()", true, ""},
+		{"JS loop update", "javascript", "let [cmd,arg]=['date',x]; for(const p of arg.split(',')){cmd+=' '+p}", true, ""},
+		{"JS prior container update", "javascript", "const pair=['date',x];let [cmd,arg]=pair;cmd+=arg", true, ""},
+		{"JS opaque call", "javascript", "let [cmd,arg]=['date',x]; unknown()", true, ""},
+		{"JS fixed immediate use", "javascript", "let [cmd,arg]=['date',x]; ;", false, ""},
+		{"PHP update", "php", "[$cmd,$arg]=['date',$x]; $cmd.=$arg;", true, ""},
+		{"PHP update through reference", "php", "[$cmd,$arg]=['date',$x]; $r=&$cmd; $r.=$arg;", true, ""},
+		{"PHP closure write", "php", "[$cmd,$arg]=['date',$x]; $add=function() use (&$cmd,$arg){$cmd=$cmd.$arg;}; $add();", true, ""},
+		{"PHP opaque call", "php", "[$cmd,$arg]=['date',$x]; unknown($cmd,$arg);", true, ""},
 		{"earlier replacement", "javascript", "move = (a,b)=>[b,a]; function move(a,b){return [a,b]} const [cmd]=move('date',x)", true, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -87,5 +98,61 @@ func TestOpenProjection(t *testing.T) {
 				t.Fatalf("open request %v, want %v", found, tc.ask)
 			}
 		})
+	}
+}
+
+// Passing request data to a renderer does not establish what it emits.
+func TestUnreadOutputStaysInReview(t *testing.T) {
+	for _, end := range []string{
+		"return render_template_string('<p>{{ n }}</p>',n=d['n'])",
+		"return render_template('page.html',n=d['n'])",
+		"result=render_template('page.html',n=d['n']); return result",
+	} {
+		dir := t.TempDir()
+		program := "from flask import Flask,request,render_template_string,render_template\napp=Flask(__name__)\n@app.route('/')\ndef home():\n    value=request.args['key']\n    d={}; d['n']=value\n    " + end + "\n"
+		if err := os.WriteFile(filepath.Join(dir, "app.py"), []byte(program), 0600); err != nil {
+			t.Fatal(err)
+		}
+		r, err := pipeline.Analyze(dir, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, u := range r.Uses {
+			selectOperation(&u)
+			if !u.OpenCall() {
+				continue
+			}
+			found = true
+			if a, held := resolutionGate(u); !held || a.FindingStatus != "needs_evidence" {
+				t.Fatalf("%s: renderer could confirm without output evidence", end)
+			}
+		}
+		if !found {
+			t.Fatalf("%s: missing review record", end)
+		}
+	}
+}
+
+func TestOpenCallDoesNotDuplicateFunction(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "page.php"), []byte("<?php\n$run=function ($c){system($c);}; $run('ls '.$_GET['x']);"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := pipeline.Analyze(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, u := range r.Uses {
+		if u.Kind == "command_execution_candidate" {
+			count++
+			if u.OpenCall() {
+				t.Fatal("the precise record should own the call")
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("got %d records for one call", count)
 	}
 }

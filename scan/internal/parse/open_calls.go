@@ -23,6 +23,15 @@ type OpenSource struct {
 	StableFunction func(call, definition *sitter.Node) bool
 }
 
+type operationSite struct {
+	file, kind string
+	start, end int
+}
+
+func operationAt(kind string, span analysis.Span) operationSite {
+	return operationSite{span.File, kind, span.StartByte, span.EndByte}
+}
+
 type callSiteKey struct {
 	entry, kind, file string
 	at                int
@@ -56,7 +65,11 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 		entries[e.ID] = e
 	}
 	seen := map[callSiteKey][]int{}
+	recorded := map[operationSite]bool{}
 	for i, u := range r.Uses {
+		if entries[u.EntryID].Kind == analysis.FunctionEntryKind {
+			recorded[operationAt(u.Kind, u.Sink.Span)] = true
+		}
 		k := callSiteKey{u.EntryID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte}
 		seen[k] = append(seen[k], i)
 		if u.Kind == "outbound_http_candidate" && slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "request_path_in_internal_url" }) {
@@ -70,32 +83,40 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 		if returns && entry.Kind != analysis.FunctionEntryKind || !returns && entry.Kind != "http" {
 			continue
 		}
-		def := defs[bindings[ctx.DispatchBindingID]]
+		id := bindings[ctx.DispatchBindingID]
+		if id == "" {
+			// Unresolved dispatch has its own gaps and no callable to read.
+			continue
+		}
+		def := defs[id]
+		unread := func(detail string) {
+			r.Gaps = append(r.Gaps, analysis.Gap{Kind: "open_call_unread", Detail: detail, At: def.Span})
+		}
 		file := def.Span.File
 		if file == "" {
+			unread("The invocation has no source file for the additional operation search.")
 			continue
 		}
 		f := files[file]
 		if f == nil {
 			src := source(file)
 			if src.Root == nil || src.Root.HasError() {
+				unread("The additional operation search requires a parsed source file without syntax errors.")
 				continue
 			}
-			f = &openFile{OpenSource: src, file: file, defs: map[string]*sitter.Node{}, seen: seen, report: r}
+			f = &openFile{OpenSource: src, file: file, defs: map[string]*sitter.Node{}, seen: seen, recorded: recorded, report: r}
 			files[file] = f
 			f.index()
 		}
 		body := f.Root.NamedDescendantForByteRange(uint(def.Span.StartByte), uint(def.Span.EndByte))
-		if body == nil {
-			continue
-		}
-		if isDefinition(body) {
+		if body != nil && isDefinition(body) {
 			body = body.ChildByFieldName("body")
 		}
 		if body == nil {
+			unread("The additional operation search could not locate the invoked body.")
 			continue
 		}
-		b := &openBlock{openFile: f, ctx: ctx, returnsOnly: returns, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
+		b := &openBlock{openFile: f, entry: entry, ctx: ctx, returnsOnly: returns, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
 		for _, input := range ctx.Inputs {
 			if !returns && input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
 				b.vars[input.Parameter] = possibleValue{external: true}
@@ -107,6 +128,7 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 		} else {
 			b.addCode(body)
 		}
+		b.top = body
 		b.eval(body, 0)
 		if b.remaining <= 0 {
 			r.Gaps = append(r.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Additional operation search stopped at its syntax or call limit", At: def.Span})
@@ -117,10 +139,11 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 type openFile struct {
 	file string
 	OpenSource
-	report  *analysis.AnalysisReport
-	defs    map[string]*sitter.Node
-	seen    map[callSiteKey][]int
-	imports []*sitter.Node
+	report   *analysis.AnalysisReport
+	defs     map[string]*sitter.Node
+	seen     map[callSiteKey][]int
+	recorded map[operationSite]bool
+	imports  []*sitter.Node
 }
 
 func (f *openFile) text(n *sitter.Node) string {
@@ -166,11 +189,15 @@ func (f *openFile) index() {
 // a callable. No operation or protection facts are inferred from this walk.
 type possibleValue struct {
 	external, indirect bool
+	opaque             bool // An unread call stands between the input and the returned value.
 	target, instance   *sitter.Node
 	projection         []analysis.Evidence
+	selection          *sitter.Node // first statement allowed to read a fresh selection
+	fixed              bool
 }
 
 type openBlock struct {
+	entry analysis.EntryPoint
 	*openFile
 	ctx                   analysis.InvocationContext
 	vars                  map[string]possibleValue
@@ -178,6 +205,11 @@ type openBlock struct {
 	remaining, calls      int
 	returned, returnsOnly bool
 	refs                  map[string]string
+	// top is the body being read. A binding below it is conditional or
+	// repeated, and cannot remove a possible input.
+	top      *sitter.Node
+	merge    bool
+	callback bool
 }
 
 func (b *openBlock) addCode(n *sitter.Node) {
@@ -207,6 +239,15 @@ func (b *openBlock) bind(lhs *sitter.Node, v possibleValue, depth int) {
 		b.bind(lhs.ChildByFieldName("value"), v, depth+1)
 	case "identifier", "variable_name", "shorthand_property_identifier_pattern", "member_expression", "attribute", "member_access_expression", "subscript", "subscript_expression":
 		name := b.text(lhs)
+		if old := b.vars[name]; b.merge && old.external {
+			// A branch cannot prove a new binding or a fixed member. The
+			// primary reader still owns ordinary direct transfers.
+			v.external = true
+			v.indirect = v.indirect || old.indirect
+			v.opaque = v.opaque || old.opaque
+			v.projection, v.target = nil, nil
+			v.selection, v.fixed = nil, false
+		}
 		b.vars[name] = v
 		if ref := b.refs[name]; ref != "" {
 			v.indirect = true
@@ -242,15 +283,27 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		}
 		return possibleValue{target: n}
 	}
-	if b.Input != nil && b.Input(n) {
+	if !b.callback && b.Input != nil && b.Input(n) {
 		return possibleValue{external: true}
 	}
 	switch n.Kind() {
 	case "identifier", "variable_name", "this", "shorthand_property_identifier", "attribute", "member_expression", "member_access_expression", "subscript", "subscript_expression":
 		if v, ok := b.vars[b.text(n)]; ok {
+			if v.selection != nil {
+				// Never erase the possible input from the binding. A later
+				// write can be hidden in an opaque call, loop or closure.
+				if b.freshRead(n, v.selection) {
+					if v.fixed {
+						return possibleValue{}
+					}
+				} else {
+					v.projection = nil
+				}
+				v.selection, v.fixed = nil, false
+			}
 			return v
 		}
-	case "variable_declarator", "assignment", "assignment_expression", "named_expression", "reference_assignment_expression", "for_in_statement", "for_statement":
+	case "variable_declarator", "assignment", "assignment_expression", "augmented_assignment", "augmented_assignment_expression", "named_expression", "reference_assignment_expression", "for_in_statement", "for_statement":
 		left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
 		if right == nil {
 			left, right = n.ChildByFieldName("name"), n.ChildByFieldName("value")
@@ -263,7 +316,17 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 			if left.Kind() != "identifier" && left.Kind() != "variable_name" || n.Parent() != nil && n.Parent().Kind() != "expression_statement" && n.Parent().Kind() != "lexical_declaration" && n.Parent().Kind() != "variable_declaration" {
 				v.indirect = true
 			}
+			update := strings.HasPrefix(n.Kind(), "augmented_")
+			if update {
+				old := b.vars[b.text(left)]
+				v.external = v.external || old.external
+				v.indirect = v.indirect || old.indirect
+				v.opaque = v.opaque || old.opaque
+				v.target, v.projection = nil, nil
+			}
+			b.merge = update || !b.unconditional(n)
 			b.bind(left, v, depth)
+			b.merge = false
 			if n.Kind() == "reference_assignment_expression" {
 				l, r := b.text(left), b.text(right)
 				b.refs[l], b.refs[r] = r, l
@@ -297,6 +360,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		}
 		v.external = v.external || part.external
 		v.indirect = v.indirect || part.indirect
+		v.opaque = v.opaque || part.opaque
 	}
 	switch n.Kind() {
 	case "spread_element", "list_splat", "variadic_unpacking":
@@ -307,10 +371,23 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 	}
 	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
 		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (b.returnsOnly || v.indirect || len(b.code) > 1) && b.calls == 0 {
-			b.record(n, kind, true, v.projection)
+			b.record(n, kind, true, v)
 		}
 	}
 	return v
+}
+
+// unconditional reports whether a binding is a statement of the body being
+// read itself, so that it runs once on every path through that body.
+func (b *openBlock) unconditional(n *sitter.Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "expression_statement", "lexical_declaration", "variable_declaration":
+			continue
+		}
+		return b.top != nil && SameNode(p, b.top)
+	}
+	return false
 }
 
 func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
@@ -349,6 +426,19 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 	if isDefinition(target) {
 		callee = target
 	}
+	// A function handed to code that is not read here may be called by it.
+	// Read its body with the bindings it closes over. Its parameters stay unknown.
+	if callee == nil && !b.callback && receiver.instance == nil {
+		// The receiving function can run later under a different entry.
+		// Only a captured input ties it to this invocation.
+		for _, v := range values {
+			if v.target != nil && isDefinition(v.target) && v.target.ChildByFieldName("body") != nil && v.target.Kind() != "class_declaration" && v.target.Kind() != "class_definition" {
+				b.callback = true
+				b.invoke(v.target, possibleValue{}, nil, depth)
+				b.callback = false
+			}
+		}
+	}
 	if callee != nil && (callee.Kind() == "class_declaration" || callee.Kind() == "class_definition") {
 		b.addCode(callee)
 		result.instance = callee
@@ -380,7 +470,7 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 		// account for, or a callable reached through a different binding.
 		if slot >= 0 && slot < len(values) && values[slot].external {
 			indirect := values[slot].indirect || !SameNode(target, fn) || receiver.indirect || b.Indirect != nil && b.Indirect(n, target)
-			b.record(n, kind, indirect, values[slot].projection)
+			b.record(n, kind, indirect, values[slot])
 		}
 		// The effect of an operation is separate from its result. In
 		// particular a database read does not return its query text.
@@ -398,6 +488,7 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 			}
 		}
 	}
+	result.opaque = callee == nil && (result.external || receiver.opaque)
 	result.external = result.external || receiver.external
 	result.indirect = result.indirect || receiver.indirect
 	return result
@@ -414,7 +505,8 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	} else {
 		b.addCode(fn)
 	}
-	outer, refs, ret := b.vars, b.refs, b.returned
+	outer, refs, ret, top := b.vars, b.refs, b.returned, b.top
+	b.top = fn.ChildByFieldName("body")
 	b.refs = map[string]string{}
 	b.returned = false
 	b.vars = maps.Clone(outer)
@@ -422,9 +514,15 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	if recv.instance != nil {
 		b.vars["self"] = recv
 	}
+	if param := fn.ChildByFieldName("parameter"); b.callback && param != nil {
+		b.bind(param, possibleValue{}, depth)
+	}
 	params := fn.ChildByFieldName("parameters")
-	for i := uint(0); params != nil && i < params.NamedChildCount() && int(i) < len(values); i++ {
-		val := values[i]
+	for i := uint(0); params != nil && i < params.NamedChildCount() && (int(i) < len(values) || b.callback); i++ {
+		var val possibleValue
+		if int(i) < len(values) {
+			val = values[i]
+		}
 		val.indirect = true
 		b.bind(params.NamedChild(i), val, depth)
 	}
@@ -436,11 +534,12 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	}
 	b.calls--
 	result := b.returned
-	b.vars, b.refs, b.returned = outer, refs, ret
+	b.vars, b.refs, b.returned, b.top = outer, refs, ret, top
 	return result
 }
 
-func (b *openBlock) record(n *sitter.Node, kind string, indirect bool, projection []analysis.Evidence) {
+func (b *openBlock) record(n *sitter.Node, kind string, indirect bool, value possibleValue) {
+	projection := value.projection
 	if b.returnsOnly && n.Kind() != "return_statement" {
 		return
 	}
@@ -457,10 +556,11 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool, projectio
 			}
 		}
 	}
+	opaqueReturn := n.Kind() == "return_statement" && value.opaque
 	if len(b.seen[key]) != 0 {
 		for _, i := range b.seen[key] {
 			u := &b.report.Uses[i]
-			if u.Completeness != nil && len(u.Completeness.Blockers) > 0 && !u.OpenCall() {
+			if !opaqueReturn && u.Completeness != nil && len(u.Completeness.Blockers) > 0 && !u.OpenCall() {
 				code := append(b.excerpts(), projection...)
 				if u.CanAskOperation(code) {
 					u.OperationSource = code
@@ -481,12 +581,29 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool, projectio
 	if !indirect || !b.returnsOnly && n.Kind() == "return_statement" && len(b.code) > 1 {
 		return
 	}
+	// A standalone function can already own this exact operation. Never
+	// copy another invocation's bindings into that record.
+	site := operationAt(kind, sink.Span)
+	if b.recorded[site] {
+		return
+	}
 	gap := analysis.Gap{Kind: analysis.OpenCall, Detail: "An input may affect this operation. The binding and value transfer require review.", At: sink.Span}
 	u := analysis.CandidateUse{EntryID: b.ctx.EntryID, InvocationContextID: b.ctx.ID, Kind: kind, Sink: sink,
 		ID:   SnapshotID("candidate", sink, b.ctx.ID, analysis.OpenCall+":"+kind),
 		Gaps: []analysis.Gap{gap}, Dependencies: []analysis.Dependency{},
 		Completeness: &analysis.Completeness{ClaimKind: analysis.OpenCall, Blockers: []analysis.Gap{gap}},
 		Assessment:   analysis.Assessment{Status: "not_run"}}
+	if opaqueReturn {
+		// A call's argument does not establish what that call renders.
+		// Keep the possible use visible, but require the missing output
+		// evidence before asking a question about its effect.
+		limit := analysis.Gap{Kind: "output_unresolved", Detail: "The returned value depends on a call whose output is not established.", At: sink.Span}
+		u.Gaps = append(u.Gaps, limit)
+		u.Completeness.Blockers = append(u.Completeness.Blockers, limit)
+	}
+	if b.entry.HTTP != nil {
+		u.InputFacts = &analysis.InputFacts{Version: 1, Acquisition: "http", Framework: b.entry.HTTP.Framework, Binding: b.entry.Location, Values: []analysis.InputValueFact{}, Gaps: slices.Concat(b.entry.Gaps, u.Gaps)}
+	}
 	code := append(b.excerpts(), projection...)
 	u.Completeness.Evidence = map[string][]analysis.Evidence{analysis.OpenCall: code}
 	b.seen[key] = []int{len(b.report.Uses)}

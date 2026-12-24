@@ -357,7 +357,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		f.Protection = a.Reason
 		if a.Status == "completed" && a.QuestionVersion == analysispacks.OpenCallProtocol && a.Answers[analysispacks.OpenQuestion] == "unsafe_flow" && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
 			f.RecordType, f.Status = "finding", "confirmed_vulnerability"
-			f.Title = "Unsafe request input at " + displayLabel(strings.TrimSuffix(u.Kind, "_candidate"))
+			f.Title = typeLabel(analysis.PrimaryType(&u, f)) + " from request input"
 			f.Summary = a.Reason
 		}
 	}

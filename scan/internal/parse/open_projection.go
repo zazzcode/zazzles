@@ -223,8 +223,20 @@ func (b *openBlock) bindProjection(lhs *sitter.Node, v possibleValue, depth int)
 		}
 		values[m.key] = m.value
 	}
+	stmt := bindingStatement(lhs.Parent())
+	if stmt == nil {
+		return false
+	}
+	next := stmt.NextNamedSibling()
+	for next != nil && (next.Kind() == "empty_statement" || next.Kind() == "comment") {
+		next = next.NextNamedSibling()
+	}
+	if next == nil {
+		return false
+	}
 	for _, m := range left {
 		part := v
+		part.selection = next
 		selected := values[m.key]
 		if selected != nil {
 			if arg, ok := args[b.text(selected)]; ok && simpleName(selected) {
@@ -237,7 +249,7 @@ func (b *openBlock) bindProjection(lhs *sitter.Node, v possibleValue, depth int)
 				selected = arg.actual
 			}
 			if b.literal(selected) && !b.vars[b.text(m.value)].external {
-				part = possibleValue{target: selected, indirect: true}
+				part.fixed = true
 			}
 		}
 		b.bind(m.value, part, depth+1)
@@ -304,4 +316,42 @@ func (b *openBlock) returnedMembers(call *sitter.Node) (*sitter.Node, map[string
 		bindings[b.text(p)] = openArgument{p, a}
 	}
 	return ret.NamedChild(0), bindings
+}
+
+// freshRead accepts only a use in the next statement. An earlier argument,
+// expression or receiver that can execute code invalidates the selection.
+// The surrounding walk continues with the original possible input.
+func (b *openBlock) freshRead(n, statement *sitter.Node) bool {
+	if n.StartByte() < statement.StartByte() || n.EndByte() > statement.EndByte() {
+		return false
+	}
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "binary_expression", "binary_operator", "argument", "arguments", "argument_list",
+			"call_expression", "function_call_expression", "call", "assignment_expression", "assignment",
+			"expression_statement", "echo_statement", "return_statement":
+		default:
+			return false
+		}
+		for i := uint(0); i < p.NamedChildCount(); i++ {
+			c := p.NamedChild(i)
+			if c.StartByte() >= n.StartByte() || c.EndByte() > n.StartByte() {
+				break
+			}
+			if simpleName(c) || b.literal(c) || c.Kind() == "name" || c.Kind() == "comment" {
+				continue
+			}
+			if c.Kind() == "argument" && c.NamedChildCount() == 1 && simpleName(c.NamedChild(0)) {
+				continue
+			}
+			if c.Kind() == "member_expression" && simpleName(c.ChildByFieldName("object")) && SameNode(c, p.ChildByFieldName("function")) {
+				continue
+			}
+			return false
+		}
+		if SameNode(p, statement) {
+			return true
+		}
+	}
+	return false
 }

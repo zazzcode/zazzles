@@ -24,6 +24,8 @@ Then read `publisher_advisories` in `findings.json`:
 | `nothing_to_ask` | No package is proven to be public. Look up none, and list them as not checked. |
 | Any other, or no such object | Do the steps below for every package. |
 
+Where `state` is not `done`, first read [when the check could not finish](#when-the-check-could-not-finish).
+
 Audit counts these advisories in its totals. Where `advisories[].publisher_only` is
 `true`, name the publisher as the source in the PR.
 
@@ -40,16 +42,20 @@ it, with this command. Never print its value.
 printenv ZAZZLES_AUDIT_GITHUB_TOKEN | grep -q . && echo set || echo "not set"
 ```
 
+Take the first case that applies.
+
 - **GitHub refused the token:** an entry in `not_checked` has the reason `no_access` and the cause
   `HTTP 401`. The token is invalid or expired. Say this in the PR's
   [overview](behavior.md#start-with-the-overview): the team has to renew or remove it. This is never a
   clean result. Do the steps below for what is left.
-- **The check stopped at GitHub's limit** (`state` is `rate_limited`), and the command says `set`:
-  after the limit is over, at most an hour, run the same audit again into a new folder. It goes on from
-  the shared cache. If it stops again, do the steps below.
-- **The same, and the command says `not set`:** do the steps below. Name the variable once in the
-  overview, as something that the team can set up for a complete check: a GitHub token for public
-  repositories, without any permission. The Zazzles install guide has the steps.
+- **The check stopped at a rate limit** (`state` is `rate_limited`), and the command says `set`:
+  after the limit is over, at most an hour, run the same audit again, on the same commit, into a new
+  folder. It goes on from the shared cache. Use the new capture in place of the first one; at the
+  baseline, do this before you build on the first. If it stops again, do the steps below.
+- **The check stopped at a rate limit, and the command says `not set`:** do the steps below. Name the
+  variable once in the overview, as something that the team can set up for a complete check: a GitHub
+  token for public repositories, without any permission. Link the
+  [setup steps](https://github.com/zazzcode/zazzles/blob/stage/docs/agent/installing.md#optional-a-github-token-for-publisher-advisories).
 
 Never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`, or
 any other token that you find, into the variable.

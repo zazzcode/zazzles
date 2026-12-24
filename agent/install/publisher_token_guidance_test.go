@@ -19,8 +19,11 @@ func TestInstallPublisherToken(t *testing.T) {
 			assertPhrases(t, "publisher-advisories.md", card,
 				tokenCheck, "never print its value",
 				"`no_access` and the cause `http 401`", "this is never a clean result",
-				"`state` is `rate_limited`), and the command says `set`", "run the same audit again into a new folder. it goes on from the shared cache",
+				"`state` is `rate_limited`), and the command says `set`", "run the same audit again, on the same commit, into a new folder. it goes on from the shared cache",
 				"the command says `not set`:** do the steps below. name the variable once in the overview", "without any permission",
+				"first read [when the check could not finish](#when-the-check-could-not-finish)", "take the first case that applies",
+				"use the new capture in place of the first one", "if it stops again, do the steps below",
+				"the team has to renew or remove it", "docs/agent/installing.md#optional-a-github-token-for-publisher-advisories",
 				"never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`",
 				"do not compare the count of an audit whose check stopped early", "with the count of another audit",
 				`gh api --hostname github.com --paginate`)
@@ -44,7 +47,7 @@ func TestGuideSetsUpPublisherToken(t *testing.T) {
 		"60 requests an hour without a token", "[5,000 with one", "sends the token only to `api.github.com` and never prints or saves it",
 		"does not read `gh_token` or `github_token`", "fine-grained tokens", "add no permission", "an expiry date",
 		"allow public repositories only", "outside the project", tokenCheck, "**renew it**", "**remove it.**",
-		"### claude code in the desktop app", "### codex", "### ci", "${{ secrets.zazzles_audit_github_token }}")
+		"### claude code in the desktop app", "### codex", "### ci", "| another agent |", "add the check of step 3 before the audit command", "${{ secrets.zazzles_audit_github_token }}")
 	assertOrder(t, "installing.md", flat(guide), "1. **create the token.**", "2. **save it outside the project",
 		"3. **check it from inside the agent's own shell.**", "4. **renew it**", "5. **remove it.**")
 	const link = "installing.md#optional-a-github-token-for-publisher-advisories"

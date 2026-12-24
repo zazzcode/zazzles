@@ -276,7 +276,8 @@ an issue or a command.
    |---|---|
    | Claude Code or Codex CLI, started in a terminal | [Export it in your shell](#in-a-terminal) |
    | Claude Code in the desktop app | [Save it in the app](#claude-code-in-the-desktop-app) |
-   | Codex desktop app | [Put it in Codex's configuration](#codex) |
+   | Codex in the ChatGPT desktop app | [Put it in Codex's configuration](#codex) |
+   | Another agent | [Export it in the shell](#in-a-terminal) that starts the agent, or use the agent's own way to set variables |
    | CI | [Use the secret store](#ci) |
 
 3. **Check it from inside the agent's own shell.** A variable that is set in your terminal is not
@@ -292,8 +293,8 @@ an issue or a command.
    `--publisher-advisories` added to your Audit command. `set` does not show that GitHub accepts the
    token. The report of the next check shows that.
 4. **Renew it** before it expires, and when GitHub refuses it: the report says that GitHub gave no
-   access and `findings.json` shows `HTTP 401`. Create a new token as in step 1, replace the saved value in the same place, restart the agent and check. Then delete the old token
-   on GitHub.
+   access and `findings.json` shows `HTTP 401`. Create a new token as in step 1, replace the saved
+   value in the same place, restart the agent and check. Then delete the old token on GitHub.
 5. **Remove it.** Delete the token on GitHub, then delete the line or the entry that you added, and
    restart the agent and your terminal. The check then answers `not set`.
 
@@ -303,7 +304,7 @@ name and your request limit.
 
 ### In a terminal
 
-For one terminal window, with nothing saved on disk: run these lines in `bash` or `zsh`, paste the
+For one terminal window, with nothing saved on disk: run this line in `bash` or `zsh`, paste the
 token when asked (it is not shown), and start the agent from the same window.
 
 ```sh
@@ -325,9 +326,10 @@ share that file.
 Claude's [desktop guide ↗](https://code.claude.com/docs/en/desktop#environment-variables-in-local-sessions)
 describes these ways. Use one, then start a new session and check.
 
-- **Local environment editor.** In the environment selector, select the gear icon of your own
-  computer, add a line `ZAZZLES_AUDIT_GITHUB_TOKEN=` followed by the token, and save. The app stores
-  it encrypted on your computer. Where there is no gear icon, the app has no such editor.
+- **Local environment editor.** In the environment selector, hover over the entry of your own
+  computer and select the gear icon that appears. Add a line `ZAZZLES_AUDIT_GITHUB_TOKEN=` followed
+  by the token, and save. The app stores it encrypted on your computer. If no gear icon appears when
+  you hover, use one of the ways below.
 - **Saved local environment.** Create or edit a local environment and add the same line under
   **Environment variables**. Only sessions that you start from that environment get it.
 - **Your user settings.** Add it to the `env` key of `~/.claude/settings.json`, as
@@ -345,7 +347,7 @@ yours.
 ### Codex
 
 Start Codex CLI from a terminal that [exports the variable](#in-a-terminal). OpenAI's documentation
-does not say whether the desktop app reads your shell profile, so check. If the check says `not set`,
+does not say whether the ChatGPT desktop app reads your shell profile, so check. If the check says `not set`,
 add the token to your own `~/.codex/config.toml`
 ([shell environment policy ↗](https://learn.chatgpt.com/docs/config-file/config-advanced#shell-environment-policy)):
 
@@ -369,8 +371,11 @@ env:
   ZAZZLES_AUDIT_GITHUB_TOKEN: ${{ secrets.ZAZZLES_AUDIT_GITHUB_TOKEN }}
 ```
 
-A workflow that has no access to the secret, such as one for a pull request from a fork, runs without
-the token. Renew and remove the token as above, in the secret store.
+In the step that runs Audit, add the check of step 3 before the Audit command. On `not set`, check
+the name of the secret and that this step gets it. A workflow that has no access to the secret, such
+as one for a
+[pull request from a fork ↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
+runs without the token. Renew and remove the token as above, in the secret store.
 
 ## Update, roll back and remove
 

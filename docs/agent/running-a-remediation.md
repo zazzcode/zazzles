@@ -112,8 +112,9 @@ Audit's sources can lack an advisory that a project has published only in its ow
 repository. At the baseline, for each target and on the final head, also
 [look up the publishers' advisories](../../agent/assets/remediate/references/publisher-advisories.md)
 for every installed package. Report which sources show zero, and on which date.
-A [GitHub token](installing.md#optional-a-github-token-for-publisher-advisories) lets Audit's own
-check with the publishers finish.
+With `--publisher-advisories`, [Audit makes this check itself](../audit/reference/rules/advisories.md#publishers-own-advisories).
+A [GitHub token](installing.md#optional-a-github-token-for-publisher-advisories) helps that check to
+finish.
 
 Compare the recorded actions with the native preview and targeted trial.
 Record decisions and unresolved work in the draft. Preserve signed inputs.

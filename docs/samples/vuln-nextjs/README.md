@@ -28,7 +28,7 @@ The files of the earlier reports are kept as test data: [application](../../../s
 
 ## Full application scan
 
-The lab at `aeae20a` has 77 known vulnerabilities in code: the 13 of `f5d47de`, 57 MongoDB cases and 7 cookie settings. 111 examples are labelled safe.
+The lab at `aeae20a` has 77 known vulnerabilities in code: the 13 of `f5d47de`, 57 MongoDB cases and 7 cookie settings. 109 examples are labelled safe.
 
 - **Detected: 68 of 77.** All 13 older ones and 55 of the 57 MongoDB cases. 54 are reported in the route file itself, and 14 only in shared code that the route calls.
 - **Not detected:** the 7 cookie settings `COOKIE-001` to `COOKIE-007`, and `MONGO-002` and `MONGO-051`, which are not Confirmed.
@@ -184,15 +184,15 @@ On the lab at `aeae20a`, with 77 known vulnerabilities:
 | --- | ---: | ---: | ---: | ---: | --- |
 | Semgrep CE | 12 | 9 | 31 | 23 | [Results](semgrep/20261224-balanced-rules-02/results.json) · [Provenance](semgrep/20261224-balanced-rules-02/metadata.json) |
 | OpenGrep | 12 | 9 | 32 | 23 | [Results](opengrep/20261224-balanced-rules-02/results.json) · [Provenance](opengrep/20261224-balanced-rules-02/metadata.json) |
-| Bearer | 11 | 8 | 24 | 22 | [Results](bearer/20261224-balanced-rules-02/results.json) · [Provenance](bearer/20261224-balanced-rules-02/metadata.json) |
-| CodeQL, out of the box | 10 | 0 | 16 | 16 | [Results](codeql/20261224-security-extended-01/results.json) · [Provenance](codeql/20261224-security-extended-01/metadata.json) |
+| Bearer | 11 | 6 | 24 | 22 | [Results](bearer/20261224-balanced-rules-02/results.json) · [Provenance](bearer/20261224-balanced-rules-02/metadata.json) |
+| CodeQL, out of the box | 11 | 0 | 16 | 16 | [Results](codeql/20261224-security-extended-01/results.json) · [Provenance](codeql/20261224-security-extended-01/metadata.json) |
 | CodeQL, tuned | 6 | 2 | 49 | 43 | [Results](codeql/20261224-tuned-01/results.json) · [Provenance](codeql/20261224-tuned-01/metadata.json) |
 
 Semgrep CE, OpenGrep and Bearer ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison. Tuned CodeQL is counted without the rules that the comparison
 switches off, which leaves 28 places. [Setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
 [every place with its verdict](../../../.zazz/evaluation/vuln-nextjs-places-20261224.json)
 
-- **Tuned CodeQL finds 4 fewer than CodeQL out of the box** because of the switched-off rules. They report the file read, the outgoing request and two MongoDB cases here, and with them it finds 10 too. They were switched off because they were
+- **Tuned CodeQL finds 5 fewer than CodeQL out of the box** because of the switched-off rules. They report the file read, the outgoing request and three MongoDB cases here, and with them it finds 11 too. They were switched off because they were
   mostly wrong on the other applications.
 - **MongoDB:** the other scanners detect 1 to 3 of the 57.
 

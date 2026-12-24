@@ -10,7 +10,7 @@ out of scanned source and model requests ([reference policy](../../docs/samples/
 | OSS OopsSec Store | `2d530ef` | 13 | [Guide](oss-oopssec-store-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
 | DVWA | `a1978a2` | 11 | [Guide](dvwa-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
 | VulnerableSymfony | `086f81f` | 30 | [Guide](vuln-symfony-detection-guide.md), [cases.json](recall-gap-inventory/cases.json) |
-| vuln-nextjs | `aeae20a` | 77 | [Key in the application](https://github.com/zazzcode/vuln-nextjs/blob/aeae20a12b7fd100f96c43a4cdd86e374bec613c/tests/expected-scanner-findings.json), one file for each row and no line; 111 safe controls. Until 2026-12-24 `f5d47de`, with 13 rows and 16 safe controls |
+| vuln-nextjs | `aeae20a` | 77 | [Key in the application](https://github.com/zazzcode/vuln-nextjs/blob/aeae20a12b7fd100f96c43a4cdd86e374bec613c/tests/expected-scanner-findings.json), one file for each row and no line; 109 safe controls. Until 2026-12-24 `f5d47de`, with 13 rows and 16 safe controls |
 | ThreatByte | `ede28f2` | 5 | [Cases](../../docs/samples/ThreatByte/cases.json), written for Code Scan; the rows `bound` and `encoded` are safe |
 | capital | `70c0bfd` | 21 | [Guide](capital-detection-guide.md), [key](capital-key.json) |
 | vulnapp-python | `700c477` | 55 | [Guide](vulnapp-python-detection-guide.md), [key](vulnapp-python-key.json) |

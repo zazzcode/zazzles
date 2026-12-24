@@ -183,11 +183,12 @@ TypeScript. By name, 72 are about Express, 43 about Flask and 9 about React. Bea
 - **Nothing was lost:** no error record from Semgrep CE or OpenGrep, and no failed file from Bearer.
 - **Discarded:** a first Bearer run, because it got a wrong list of rules to skip. No result of it was used.
 - **Two rule names were added to the [matcher](match-scanner-results.py):** `template-unescaped-with-safe` is cross-site scripting, and `B608` is SQL injection. No earlier number changes.
-- **CodeQL:** not run on ThreatByte, because there is no public copy of ours to run it in.
+- **CodeQL on ThreatByte** ran on GitHub in our public copy, branch `codeql-comparison` ([run](https://github.com/zazzcode/ThreatByte/actions/runs/51642095830)), with the two setups of [CodeQL](#codeql). None of the 14 switched-off rules
+  reported anything there.
 
 **vuln-nextjs again, at `aeae20a`.** The same day all three ran on the current version of the lab, with the same rule files, options and versions. CodeQL ran there too, on GitHub in the lab's own repository, branch `codeql-comparison-main`
 ([run](https://github.com/zazzcode/vuln-nextjs/actions/runs/51639768587)), with the two setups of [CodeQL](#codeql). For the tuned count the 14 rules of [the list](balanced-rules-20261223.json) are left out afterwards. The saved results
-hold them all.
+hold them all. OpenGrep has four records there which say that its search between files stopped at a depth of three, one for each of four rules. Semgrep CE has none.
 
 ## Files and rules that were lost
 

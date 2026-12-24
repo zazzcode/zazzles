@@ -8,10 +8,9 @@ route file for each row and no line. The places are in vuln-nextjs-places-202612
 Code Scan report is the published one in docs/samples/vuln-nextjs/.
 
 A row is detected when a scanner reports its weakness in its route file and the reader called that
-report real. Code Scan often reports the query in a shared file, once for each route that reaches it.
-Such a record counts for its route: it detects a known row, and it is a false positive when the key
-calls the route safe. No other scanner reported a database query in a shared file.
-A false positive is a place where every claim of the scanner is false, or such a record on a safe route.
+report real. A report in a shared file counts for the route that reaches it: for Code Scan the route
+of the record, for another scanner the routes that the places file names. A false positive is a place
+where every claim of the scanner is false, or a Code Scan record in a shared file whose route is safe.
 """
 import collections
 import json
@@ -41,7 +40,8 @@ def main():
                 false[s].append(p['place'])
             for c in claims:
                 if c['verdict'] == 'real':
-                    detected[s] |= {r['id'] for r in known[p['place'].rsplit(':', 1)[0]] if c['claim'].startswith(CLAIMS[r['cwe']])}
+                    files = [p['place'].rsplit(':', 1)[0]] + c.get('routes', [])
+                    detected[s] |= {r['id'] for f in files for r in known[f] if c['claim'].startswith(CLAIMS[r['cwe']])}
     own_file = len(detected['code_scan'])
     report = json.load(open(f'{HERE}/../../docs/samples/vuln-nextjs/findings.json'))
     uses, entries = {u['id']: u for u in report['uses']}, {e['id']: e for e in report['entries']}

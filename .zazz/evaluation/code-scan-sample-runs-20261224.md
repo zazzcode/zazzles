@@ -4,7 +4,7 @@
 [Scanner comparison](../../docs/scan/scanner-comparison.md) · [Earlier sample runs](gemini-sample-runs-20261127.md)
 
 One judged run on each of the seven sample targets whose published report was older than the scanner on `stage`, and one on [capital](#capital), which had no published report. The reports are on the
-[public sample page](https://zazzcode.github.io/zazzles/), together with those of the six applications of 2026-12-23. No scanner code changed.
+[public sample page](https://zazzcode.github.io/zazzles/samples.html), together with those of the six applications of 2026-12-23. No scanner code changed.
 
 ## What was in scope
 
@@ -26,6 +26,8 @@ One judged run on each of the seven sample targets whose published report was ol
 | vuln-nextjs | `f5d47de` | 40 | 57 | 13 | 0 | 0 | 9 | 35 | 13 of 13 | 27 |
 | vuln-nextjs, prototype pollution fixtures | `f5d47de` | 26 | 65 | 14 | 0 | 0 | 2 | 49 | 14 of 15 | 21 |
 | **Total** |  | **150** | **291** | **63** | **2** | **3** | **58** | **165** |  | **160** |
+
+The published report of vuln-nextjs is no longer the one of this table. It is the scan of the [current version](#vuln-nextjs-at-its-current-version).
 
 A count with offline stand-in answers, before the first paid request, gave 159 to 162. No request failed.
 
@@ -116,16 +118,19 @@ Semgrep CE, OpenGrep and Bearer ran on both on 2026-12-24, with the balanced rul
 | ThreatByte | Semgrep CE | 38 | 31 | 3 of 5 | 15 | 10 | 6 | `TB-XSS-04`, `TB-OUT-01` |
 | ThreatByte | OpenGrep | 49 | 40 | 3 of 5 | 16 | 10 | 14 | `TB-XSS-04`, `TB-OUT-01` |
 | ThreatByte | Bearer | 8 | 7 | 1 of 5 | 3 | 2 | 2 | `TB-XSS-01`, `TB-XSS-02`, `TB-XSS-04`, `TB-OUT-01` |
+| ThreatByte | CodeQL, out of the box | 9 | 9 | 1 of 5 | 4 | 3 | 2 | `TB-XSS-01`, `TB-XSS-02`, `TB-XSS-04`, `TB-OUT-01` |
+| ThreatByte | CodeQL, tuned | 68 | 43 | 3 of 5 | 3 | 7 | 33 | `TB-XSS-04`, `TB-OUT-01` |
 
 - **Every place outside the keys was read in the source** by an agent that was not told which scanner reported it. The lead checked every false one. [Every place with its verdict](added-scanner-places-20261224.json)
 - **One place that the key calls safe counts as real:** `pages/secure/ssrf.js:26` of vuln-nextjs. Its check compares the address with the `Host` header, which the client can set. Code Scan has it in Review. The lab needs a fix there.
 - **Older numbers:** Semgrep CE and Bearer had 7 (3) and 7 (4) on vuln-nextjs in November, with fewer rules. On ThreatByte they had been run on 2026-11-01 and never scored.
 - **The key of ThreatByte is short.** It holds only kinds that Code Scan checks, so ThreatByte is not in the total for Python. [With a wider key](#threatbyte-with-a-wider-key)
-- **CodeQL did not run** on ThreatByte. It runs on GitHub in public copies of the applications, and there is none for it. On vuln-nextjs it ran at the [current version](#vuln-nextjs-at-its-current-version).
+- **CodeQL on ThreatByte** ran later that day in our [public copy](https://github.com/zazzcode/ThreatByte). A second agent (Opus 5.6) read 14 of its claims without knowing the scanner, and the verdicts of the first reading were kept for the others.
+  It reports XSS where a template is rendered, and two such reports count for the known rows in those templates. On vuln-nextjs it ran at the [current version](#vuln-nextjs-at-its-current-version).
 
 ### vuln-nextjs at its current version
 
-The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 57 MongoDB cases and 7 cookie settings to the 13 known vulnerabilities, so there are 77, and 111 examples labelled safe. The published report is this one.
+The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 57 MongoDB cases and 7 cookie settings to the 13 known vulnerabilities, so there are 77, and 109 examples labelled safe. The published report is this one.
 
 **Code Scan:** same scanner and model, 168 requests, none failed. 196 entries and 447 records: 73 Vulnerable, 2 Poor practice, 35 Protected, 337 in Review. With it, all runs of this page took 349 requests.
 
@@ -134,19 +139,21 @@ The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 
 | Code Scan | 73 | 66 | 68 of 77 | 3 | 64 | 0 |
 | Semgrep CE | 31 | 23 | 12 of 77 | 9 | 12 | 2 |
 | OpenGrep | 32 | 23 | 12 of 77 | 9 | 12 | 2 |
-| Bearer | 24 | 22 | 11 of 77 | 8 | 12 | 2 |
-| CodeQL, out of the box | 16 | 16 | 10 of 77 | 0 | 13 | 3 |
-| CodeQL, tuned, without the 14 switched-off rules | 49 with them | 28 | 6 of 77 | 2 | 10 | 16 |
+| Bearer | 24 | 22 | 11 of 77 | 6 | 14 | 2 |
+| CodeQL, out of the box | 16 | 16 | 11 of 77 | 0 | 14 | 2 |
+| CodeQL, tuned, without the 14 switched-off rules | 49 with them | 28 | 6 of 77 | 2 | 8 | 18 |
 
 - **Which ones:** the [script](score-vuln-nextjs.py) prints every row and false positive from [every place with its verdict](vuln-nextjs-places-20261224.json).
-- **How it is counted:** the key names a route file and no line, so a row is detected when its weakness is reported in that file and the reader called the report real. A Code Scan record in a shared file counts for the route that
-  reaches it. Without these records Code Scan has 54. The same rule adds its third false positive: `lib/workshop/queries.js:4` is real for unsafe routes and false for the safe `workshop/desk/load.js`, so 2 of its 66 places are
+- **How it is counted:** the key names a route file and no line, so a row is detected when its weakness is reported in that file and the reader called the report real. A report in a shared file counts for the route that
+  reaches it. Without this Code Scan has 54 and CodeQL out of the box 10. The same rule adds its third false positive: `lib/workshop/queries.js:4` is real for unsafe routes and false for the safe `workshop/desk/load.js`, so 2 of its 66 places are
   false for every route.
 - **Code Scan misses** the 7 cookie settings, for which it made no record, and `MONGO-002` and `MONGO-051`, which it recorded and did not confirm.
 - **This is not a neutral test.** The MongoDB cases were read while the MongoDB support was built ([results 19](detection-generalization-results/19.md)).
-- **Tuned CodeQL** has `js/path-injection`, `js/request-forgery`, `js/remote-property-injection` and `js/incomplete-sanitization` switched off. They report four known vulnerabilities here, so with them it detects 10.
+- **Tuned CodeQL** has `js/path-injection`, `js/request-forgery`, `js/remote-property-injection` and `js/incomplete-sanitization` switched off. They report five known vulnerabilities here, so with them it detects 11.
 - **The reader** was an agent (Opus 5.6) that was not told which scanner made a claim. It broke two rules of its brief: it ran one small function on two sample addresses, and it saw two files of the lab with sample inputs. Those files do not
   say which example is safe.
+- **Changed after the reading:** a review of the pull request found five verdicts that did not fit our own rules, and the lead changed them. Two passwords that Bearer reports count as real, as in Juice Shop. A CodeQL report in
+  `lib/query-tree.cjs:16` counts as real for `MONGO-006`. Two reports of a CodeQL rule that names no weakness count as true without an attack. Bearer had 8 false positives before, and CodeQL out of the box 10 detections.
 - **Labels to fix in the lab:** `pages/api/workshop/people/finder.js` and `pages/secure/ssrf.js` are labelled safe and are not, and neither is `pages/secure/redirect.js`. A report on the first two is counted as real.
 - **The prototype pollution fixtures** did not change between the two versions, so their result, 14 of 15, still holds. They are not in the 77.
 

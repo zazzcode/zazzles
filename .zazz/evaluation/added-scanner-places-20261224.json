@@ -1,5 +1,5 @@
 {
- "about": "What Semgrep CE, OpenGrep and Bearer reported with the balanced rules on vuln-nextjs and ThreatByte in the runs of 2026-12-24, scored by the rules in comparison-results.md. detects lists the known rows that a place finds. Every place outside the key was judged against the source by a reader that did not know the scanner. verdict: real; practice, the statement is true but no attack follows; false, the weakness cannot occur. A place is false only when every claim there is false. pages/secure/ssrf.js:26 of vuln-nextjs is a safe control of the key and still real: its check trusts the Host header of the client.",
+ "about": "What Semgrep CE, OpenGrep and Bearer reported with the balanced rules on vuln-nextjs at f5d47de and on ThreatByte in the runs of 2026-12-24, and CodeQL on ThreatByte out of the box and tuned, scored by the rules in comparison-results.md. detects lists the known rows that a place finds. Every place outside the key was judged against the source by a reader that did not know the scanner. verdict: real; practice, the statement is true but no attack follows; false, the weakness cannot occur. A place is false only when every claim there is false. pages/secure/ssrf.js:26 of vuln-nextjs is a safe control of the key and still real: its check trusts the Host header of the client. CodeQL reports cross-site scripting at the line that renders a template. server/routes.py:143 and :152 count for the known rows in those templates, TB-XSS-01 and TB-XSS-02.",
  "applications": {
   "vuln-nextjs": {
    "semgrep": {
@@ -2120,6 +2120,946 @@
         "verdict": "real",
         "reason": "The weak MD5 hash protects real user passwords, and the dashboard SQL injection gives an attacker the hashes to crack.",
         "proof": "server/routes.py:403"
+       }
+      ]
+     }
+    ]
+   },
+   "codeql": {
+    "known": 5,
+    "detected": 1,
+    "false_positives": 4,
+    "places": 9,
+    "places_real": 3,
+    "places_practice": 2,
+    "detected_rows": [
+     "TB-SQL-01"
+    ],
+    "missed_rows": [
+     "TB-XSS-01",
+     "TB-XSS-02",
+     "TB-XSS-04",
+     "TB-OUT-01"
+    ],
+    "reported": [
+     {
+      "place": "db/create_dummy_data.py:8",
+      "rules": [
+       "py/weak-sensitive-data-hashing"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/weak-sensitive-data-hashing",
+        "verdict": "practice",
+        "reason": "Only prepares test data."
+       }
+      ]
+     },
+     {
+      "place": "run.py:10",
+      "rules": [
+       "py/flask-debug"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/flask-debug",
+        "verdict": "practice",
+        "reason": "Debug is on, but this start listens on 127.0.0.1 only, and the Dockerfile starts the application in another way without debug."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:138",
+      "rules": [
+       "py/sql-injection"
+      ],
+      "verdict": "real",
+      "detects": [
+       "TB-SQL-01"
+      ],
+      "readings": [
+       {
+        "rule": "py/sql-injection",
+        "verdict": "real",
+        "reason": "The known SQL injection."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:256",
+      "rules": [
+       "py/url-redirection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/url-redirection",
+        "verdict": "false",
+        "reason": "request.url is the address of the page itself, so the redirect stays on this site."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:260",
+      "rules": [
+       "py/url-redirection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/url-redirection",
+        "verdict": "false",
+        "reason": "request.url is the address of the page itself, so the redirect stays on this site."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:264",
+      "rules": [
+       "py/path-injection"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "real",
+        "reason": "The file name of the client is joined to the folder without a check."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:363",
+      "rules": [
+       "py/path-injection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name must be one that the database holds for this user."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:364",
+      "rules": [
+       "py/path-injection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name must be one that the database holds for this user."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:403",
+      "rules": [
+       "py/weak-sensitive-data-hashing"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/weak-sensitive-data-hashing",
+        "verdict": "real",
+        "reason": "Passwords are stored as plain MD5."
+       }
+      ]
+     }
+    ]
+   },
+   "codeql_tuned": {
+    "known": 5,
+    "detected": 3,
+    "false_positives": 3,
+    "places": 43,
+    "places_real": 7,
+    "places_practice": 33,
+    "detected_rows": [
+     "TB-SQL-01",
+     "TB-XSS-01",
+     "TB-XSS-02"
+    ],
+    "missed_rows": [
+     "TB-XSS-04",
+     "TB-OUT-01"
+    ],
+    "reported": [
+     {
+      "place": "db/create_dummy_data.py:8",
+      "rules": [
+       "githubsecuritylab/weak-cryptographic-algorithm",
+       "py/weak-sensitive-data-hashing"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/weak-cryptographic-algorithm",
+        "verdict": "practice",
+        "reason": "Only prepares test data."
+       },
+       {
+        "rule": "py/weak-sensitive-data-hashing",
+        "verdict": "practice",
+        "reason": "Only prepares test data."
+       }
+      ]
+     },
+     {
+      "place": "run.py:10",
+      "rules": [
+       "py/flask-debug"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/flask-debug",
+        "verdict": "practice",
+        "reason": "Debug is on, but this start listens on 127.0.0.1 only, and the Dockerfile starts the application in another way without debug."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:124",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:127",
+      "rules": [
+       "py/possible-timing-attack-against-hash",
+       "py/timing-attack-against-hash"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/possible-timing-attack-against-hash",
+        "verdict": "practice",
+        "reason": "The comparison is not constant in time, but the difference is too small to measure through a request."
+       },
+       {
+        "rule": "py/timing-attack-against-hash",
+        "verdict": "practice",
+        "reason": "The comparison is not constant in time, but the difference is too small to measure through a request."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:130",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:133",
+      "rules": [
+       "githubsecuritylab/hardcoded-credentials"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/hardcoded-credentials",
+        "verdict": "real",
+        "reason": "The same literal secret as at line 94."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:139",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:168",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:207",
+      "rules": [
+       "githubsecuritylab/audit/sql-injection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/sql-injection",
+        "verdict": "false",
+        "reason": "Only column names from fixed lists are put into the text, and the values are bound."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:229",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:232",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:284",
+      "rules": [
+       "py/path-injection",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name is a number that the server sets."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:288",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/api/v1/api_v1.py:94",
+      "rules": [
+       "githubsecuritylab/hardcoded-credentials",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/hardcoded-credentials",
+        "verdict": "real",
+        "reason": "The secret is a literal in server/config.py:7 and also signs the session cookie, so a person who read the source can forge a session."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:106",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:113",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:138",
+      "rules": [
+       "githubsecuritylab/audit/sql-injection",
+       "githubsecuritylab/audit/sql-injection-heuristic",
+       "py/sql-injection",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "real",
+      "detects": [
+       "TB-SQL-01"
+      ],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/sql-injection",
+        "verdict": "real",
+        "reason": "The known SQL injection."
+       },
+       {
+        "rule": "githubsecuritylab/audit/sql-injection-heuristic",
+        "verdict": "real",
+        "reason": "The known SQL injection."
+       },
+       {
+        "rule": "py/sql-injection",
+        "verdict": "real",
+        "reason": "The known SQL injection."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:140",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:143",
+      "rules": [
+       "githubsecuritylab/audit/xss-jinja2",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "real",
+      "detects": [
+       "TB-XSS-01"
+      ],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/xss-jinja2",
+        "verdict": "real",
+        "reason": "The search text is printed with | safe at client/templates/dashboard.html:64."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:152",
+      "rules": [
+       "githubsecuritylab/audit/xss-jinja2",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "real",
+      "detects": [
+       "TB-XSS-02"
+      ],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/xss-jinja2",
+        "verdict": "real",
+        "reason": "The stored country is printed with | safe at client/templates/profile.html:41."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:168",
+      "rules": [
+       "githubsecuritylab/audit/xss-jinja2",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/xss-jinja2",
+        "verdict": "false",
+        "reason": "The template escapes every value."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:217",
+      "rules": [
+       "py/path-injection"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name is a number that the server computes."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:234",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:256",
+      "rules": [
+       "py/untrusted-data-to-external-api",
+       "py/url-redirection"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       },
+       {
+        "rule": "py/url-redirection",
+        "verdict": "false",
+        "reason": "request.url is the address of the page itself, so the redirect stays on this site."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:260",
+      "rules": [
+       "py/untrusted-data-to-external-api",
+       "py/url-redirection"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       },
+       {
+        "rule": "py/url-redirection",
+        "verdict": "false",
+        "reason": "request.url is the address of the page itself, so the redirect stays on this site."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:264",
+      "rules": [
+       "py/path-injection"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "real",
+        "reason": "The file name of the client is joined to the folder without a check."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:275",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:298",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:302",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:309",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:330",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:334",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:356",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:363",
+      "rules": [
+       "py/path-injection",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name must be one that the database holds for this user."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:364",
+      "rules": [
+       "py/path-injection",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/path-injection",
+        "verdict": "false",
+        "reason": "The file name must be one that the database holds for this user."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:365",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:384",
+      "rules": [
+       "githubsecuritylab/audit/xss-jinja2",
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/audit/xss-jinja2",
+        "verdict": "false",
+        "reason": "The template uses neither of the two values that this line passes."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:403",
+      "rules": [
+       "githubsecuritylab/weak-cryptographic-algorithm",
+       "py/untrusted-data-to-external-api",
+       "py/weak-sensitive-data-hashing"
+      ],
+      "verdict": "real",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "githubsecuritylab/weak-cryptographic-algorithm",
+        "verdict": "real",
+        "reason": "Passwords are stored as plain MD5."
+       },
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       },
+       {
+        "rule": "py/weak-sensitive-data-hashing",
+        "verdict": "real",
+        "reason": "Passwords are stored as plain MD5."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:46",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:50",
+      "rules": [
+       "py/possible-timing-attack-against-hash",
+       "py/timing-attack-against-hash"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/possible-timing-attack-against-hash",
+        "verdict": "practice",
+        "reason": "The comparison is not constant in time, but the difference is too small to measure through a request."
+       },
+       {
+        "rule": "py/timing-attack-against-hash",
+        "verdict": "practice",
+        "reason": "The comparison is not constant in time, but the difference is too small to measure through a request."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:55",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:89",
+      "rules": [
+       "py/possible-timing-attack-sensitive-info",
+       "py/timing-attack-sensitive-info"
+      ],
+      "verdict": "false",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/possible-timing-attack-sensitive-info",
+        "verdict": "false",
+        "reason": "Both values come from the same request, so there is no secret to learn."
+       },
+       {
+        "rule": "py/timing-attack-sensitive-info",
+        "verdict": "false",
+        "reason": "Both values come from the same request, so there is no secret to learn."
+       }
+      ]
+     },
+     {
+      "place": "server/routes.py:99",
+      "rules": [
+       "py/untrusted-data-to-external-api"
+      ],
+      "verdict": "practice",
+      "detects": [],
+      "readings": [
+       {
+        "rule": "py/untrusted-data-to-external-api",
+        "verdict": "practice",
+        "reason": "Outside data does reach a library call, and the rule names no weakness."
        }
       ]
      }

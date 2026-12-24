@@ -95,18 +95,28 @@ ADDED_SCANNERS = {
         'rules': WIDE['bearer']['rules'] + '; without the 11 rules switched off in .zazz/evaluation/balanced-rules-20261223.json',
         'options': WIDE['bearer']['options'] + TESTS, 'date': '2026-12-24', 'runs': ['bearer-20261224-balanced']},
 }
-# The current vuln-nextjs, with CodeQL too. Its earlier revision stays above.
-CURRENT = {'vuln-nextjs': ('aeae20a12b7fd100f96c43a4cdd86e374bec613c', 'vuln-nextjs-main')}
-CURRENT_REPO = '; run on GitHub in https://github.com/zazzcode/vuln-nextjs, branch codeql-comparison-main'
-CURRENT_SCANNERS = {f'{tool}/20261224-balanced-rules-02': ADDED_SCANNERS[f'{tool}/20261224-balanced-rules-01'] | {
-    'runs': [f'{tool}-20261224-main-balanced']} for tool in ('semgrep', 'opengrep', 'bearer')} | {
-    'codeql/20261224-security-extended-01': SCANNERS['codeql/20261222-security-extended-01'] | {
-        'options': 'default setup, default threat model, no path exclusions' + CURRENT_REPO, 'date': '2026-12-24',
-        'setups': [(None, 'codeql-20261224-main-1')], 'note': CODEQL_NOTE + 'codeql-20261224-main-1/.'},
-    'codeql/20261224-tuned-01': SCANNERS['codeql/20261222-tuned-01'] | {
-        'options': 'local threat model; synthetics.yml leaves out test folders' + CURRENT_REPO, 'date': '2026-12-24',
-        'setups': [('synthetics', 'codeql-20261224-main-2-tuned'), ('audit', 'codeql-20261224-main-3-audit')],
-        'note': CODEQL_NOTE + 'codeql-20261224-main-2-tuned/ and codeql-20261224-main-3-audit/.'},
+
+
+def codeql(repository, runs):
+    """The two CodeQL setups of 2026-12-22, run again on 2026-12-24 in another repository."""
+    where, names = f'; run on GitHub in https://github.com/zazzcode/{repository}', [f'codeql-20261224-{r}' for r in runs]
+    plain, tuned = SCANNERS['codeql/20261222-security-extended-01'], SCANNERS['codeql/20261222-tuned-01']
+    return {
+        'codeql/20261224-security-extended-01': plain | {
+            'options': 'default setup, default threat model, no path exclusions' + where, 'date': '2026-12-24',
+            'setups': [(None, names[0])], 'note': CODEQL_NOTE + f'{names[0]}/.'},
+        'codeql/20261224-tuned-01': tuned | {
+            'options': 'local threat model; synthetics.yml leaves out test folders' + where, 'date': '2026-12-24',
+            'setups': [('synthetics', names[1]), ('audit', names[2])], 'note': CODEQL_NOTE + f'{names[1]}/ and {names[2]}/.'}}
+
+
+# Later runs of 2026-12-24: the current vuln-nextjs with every scanner, and CodeQL on ThreatByte.
+LATER = {
+    'vuln-nextjs': (('aeae20a12b7fd100f96c43a4cdd86e374bec613c', 'vuln-nextjs-main'), {
+        f'{tool}/20261224-balanced-rules-02': ADDED_SCANNERS[f'{tool}/20261224-balanced-rules-01'] | {
+            'runs': [f'{tool}-20261224-main-balanced']} for tool in ('semgrep', 'opengrep', 'bearer')}
+        | codeql('vuln-nextjs, branch codeql-comparison-main', ('main-1', 'main-2-tuned', 'main-3-audit'))),
+    'ThreatByte': (ADDED['ThreatByte'], codeql('ThreatByte, branch codeql-comparison', ('1', '2-tuned', '3-audit'))),
 }
 
 
@@ -157,7 +167,9 @@ def codeql_rows(run, setup):
 
 def build(root, app, folder):
     """Return the two files of one copy as text."""
-    spec, (revision, checkout) = (SCANNERS | ADDED_SCANNERS | CURRENT_SCANNERS)[folder], (CURRENT if folder in CURRENT_SCANNERS else APPS | ADDED)[app]
+    pin, later = LATER.get(app, (None, {}))
+    spec = (SCANNERS | ADDED_SCANNERS | later)[folder]
+    revision, checkout = pin if folder in later else (APPS | ADDED)[app]
     meta = {'tool': spec.get('tool', 'CodeQL')}
     raw, rows, errors = hashlib.sha256(), [], None
     if 'setups' in spec:
@@ -210,7 +222,7 @@ def main(argv):
     files = different = 0
     copies = [(app, folder) for app in APPS for folder in SCANNERS if not (app in PHP and folder.startswith('codeql/'))]
     copies += [(app, folder) for app in ADDED for folder in ADDED_SCANNERS]
-    copies += [(app, folder) for app in CURRENT for folder in CURRENT_SCANNERS]
+    copies += [(app, folder) for app, (_, later) in LATER.items() for folder in later]
     for app, folder in copies:
         for name, text in build(root, app, folder).items():
             target = samples / app / folder / name

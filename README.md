@@ -126,7 +126,7 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/samples.html).
 [Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
 [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
@@ -245,7 +245,7 @@ source into a tracker that more people can read. A coding agent can read
 [one entry or finding](docs/agent/code-scan-evidence.md) of a saved report instead of the whole report.
 [Interpreting results](docs/scan/interpreting-results.md) ·
 [Compare two runs](docs/agent/code-scan-evidence.md#compare-two-saved-runs) ·
-[Hosted samples](https://zazzcode.github.io/zazzles/) ·
+[Hosted samples](https://zazzcode.github.io/zazzles/samples.html) ·
 [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
 
 ### How Code Scan differs from traditional SAST

@@ -10,6 +10,16 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+func enclosingPythonCallable(root *sitter.Node, src []byte, start, end uint) (*sitter.Node, string) {
+	fn, label, ok, _ := parse.EnclosingCallable(root, start, end, func(n *sitter.Node) (parse.Callable, bool) {
+		return pyCallable(n, src)
+	}, nil)
+	if !ok {
+		return nil, label
+	}
+	return fn, label
+}
+
 // TestOperationFunctionPython names the callable around the first sink() of
 // each source by Python's syntax: the label and the exact bytes of the
 // callable, or no function. A lambda without a name has its bytes and no
@@ -66,11 +76,9 @@ func TestOperationFunctionPython(t *testing.T) {
 			tree := parser.Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
-				return pyCallable(n, src)
-			}, nil)
+			fn, label := enclosingPythonCallable(tree.RootNode(), src, uint(start), uint(start+len("sink()")))
 			got := ""
-			if ok {
+			if fn != nil {
 				got = c.src[fn.StartByte():fn.EndByte()]
 			}
 			if label != c.label || got != c.fn {
@@ -132,11 +140,9 @@ func TestReturnedFunctionReference(t *testing.T) {
 			tree := parser.Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
-				return pyCallable(n, src)
-			}, nil)
+			fn, label := enclosingPythonCallable(tree.RootNode(), src, uint(start), uint(start+len("sink()")))
 			got := ""
-			if ok {
+			if fn != nil {
 				got = c.src[fn.StartByte():fn.EndByte()]
 			}
 			if label != c.label || got != c.fn {

@@ -14,9 +14,8 @@ File names below were read on `origin/stage` at `85ba6329`. Where the code has m
 
 ## What an analyzer is
 
-An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
-not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
-analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
+An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. A
+producer uses the language reader and any relevant framework or library connector to supply facts to the analyzer ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
 that share a pack and a policy. `--only-family` accepts its CLI name from `FamilySlugForKind`: the family name, except
 `input-validation` for the family `validation`.
 
@@ -78,8 +77,7 @@ SSRF through `curl` (branch 4) is the case: it is a new contract on `ssrf`.
 
 An operation and its facts MUST have one neutral definition and one Go type. A language package binds its syntax to them. No
 question, policy, recommendation or strategy may branch on a language, framework, driver or package
-([one rule for every language](scan-design.md#one-rule-for-every-language)). A fact that the policy needs is recorded by the
-adapter.
+([one rule for every language](scan-design.md#one-rule-for-every-language)). A producer records each fact the policy needs.
 
 #### Not desired ❌
 
@@ -87,13 +85,16 @@ adapter.
 } else if use.EntryFacts != nil && use.EntryFacts.HTTP != nil && use.EntryFacts.HTTP.Framework == "express" {
 	auth = analysis.AccessNone // an Express entry with no stored access record
 }
-// scan/internal/judge/authorization.go at 85ba6329, still there: the policy fills in what the adapter did not record.
-// Remove it with the next change that lets the adapter record the missing access.
+// scan/internal/judge/authorization.go at 85ba6329, still there: the policy fills in what the producer did not record.
+// Remove it with the next change that lets the producer record the missing access.
 ```
 
-### Adapters bind, they do not judge
+### Separate syntax answers from evidence and policy
 
-An adapter proves which operation a call is, which value reaches which operand and which controls are on the way. It MUST NOT
+A [Language Module](../architecture/README.md#capabilities-of-a-language-package) owns the reader.
+A Language Adapter answers syntax questions for one shared function. Its table MUST stay free of
+framework names, record construction and policy. A connector can resolve a library operation.
+A producer records which value reaches which operand and which controls are on the way. It MUST NOT
 leave out a record because a control looks sufficient. A guard is evidence for the model.
 
 ### A new language leaves every other request unchanged

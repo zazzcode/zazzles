@@ -70,7 +70,11 @@ Assignment Analyzer**. Name it after its weakness. "Injection Analyzer" alone is
 | --- | --- |
 | Analyzer | The capability for one weakness: finding, interpreting, judging and reporting. Not a Go package and not an engine |
 | Shared engine | Parsing, entries, value flow, guards, requests and reports, used by all analyzers |
-| Language or framework adapter | Supplies facts to the analyzers. It is not an analyzer |
+| Language Module | Existing language package with a tested set of capabilities |
+| Runner | Function the pipeline invokes for analysis or route listing |
+| Language Adapter | Syntax answers for one shared function |
+| Connector | Recognizes a framework, driver or library in the project |
+| Producer | Writes the evidence record for an analyzer |
 | Analysis pack, component | The versioned knowledge of an analyzer, and one selectable part of it |
 | Family | The registration of an analyzer, or of a few that share a pack and a policy |
 | Entry | A place where an application can be entered |
@@ -112,7 +116,7 @@ Without `--judge`, records keep `not_run`. Evidence, scanner rules and export st
 
 ## The way of a scan
 
-1. Tree-sitter reads syntax. The language adapters resolve names and follow values, calls and checks as far as their bounds allow.
+1. Tree-sitter reads syntax. The language packages resolve names and follow values, calls and checks as far as their bounds allow.
 2. The model answers closed questions about that evidence. It adds no facts.
 3. Go checks the answers against the evidence and decides the status.
 4. The report keeps evidence, answers and decision apart, so each can be checked.
@@ -160,16 +164,33 @@ There is no cache between runs, no second reviewer and no gate on severity.
 ## Language adapters and the shared core
 
 `scan/internal/parse` is the core that the languages share. Despite its name it does more than parsing. It holds only what at
-least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its functions with one line each.
+least two language packages, `Assemble` or `pipeline` need, and `core_api.go` lists its functions with one line each.
 
 - `langjs` owns JavaScript and TypeScript: module resolution, Express, Fastify, Hapi and Next.js, browser code, GraphQL and gRPC,
   libraries and templates.
 - `langpy` owns Python: its web frameworks, DB-API, validation, logging, HTTP clients and templates. It imports `langjs` for one
   purpose: scripts inside templates (`AnalyzeInlineScripts`).
 - `langphp` owns PHP and Symfony: entries, includes, service wiring, Twig, and the deployment files through `deployconf`.
-- **Directions of import.** Adapters import `parse`. `parse` imports no adapter, and no adapter imports `pipeline`. Shared records
+- **Directions of import.** Language packages import `parse`. `parse` imports no language package, and no language package imports `pipeline`. Shared records
   contain no Tree-sitter node and nothing of a provider.
 - A file extension that `lang` knows is not support for the language. Go and Java files are recognized and have no runner.
+
+### Capabilities of a language package
+
+The [module tests](../../scan/internal/pipeline/language_modules_test.go) check which runners execute, configuration inputs and source locations. A full scan retains its JavaScript base even in a Python-only tree. An explicit Python entry can delegate an embedded script to the JavaScript reader. A PHP project can supply routes through configuration alone. Keep analysis and route selection separate.
+
+Each module gives the shared core small tables of syntax answers in `adapter_*.go`. The [test inventory](../../scan/internal/parse/adapter_list_test.go) checks the four questions. JS and TS share one package but have separate grammar tests. The component guard also recognizes updates and shadowing declarations.
+
+| Shared question | JS and TS | Python | PHP |
+| --- | --- | --- | --- |
+| Which guards apply here? | `GuardForms` | `GuardForms` | Shared binding unimplemented |
+| Which declaration binds a name? | `BindingForms` | `BindingForms` | Shared binding unimplemented |
+| Is a callable returned as a value? | `ReturnForms` | `ReturnForms` | `ReturnForms` |
+| What runs inside an unread call? | `UnreadCallForms` | `UnreadCallForms` | Shared binding unimplemented |
+
+PHP has assignments, guards and indirect calls. Its local readers do not supply those three shared tables. Registration facts also depend on project relationships and stay in the reader.
+
+For a new language, start with a package that can parse its inputs and preserve their locations. Exercise the appropriate runners and both result readers. For each shared question, provide the grammar answers and examples with the form present, absent and obscured, or document what remains unsupported. Add framework knowledge in a connector and verify that existing reports and requests remain stable. See the [offline comparison](../evaluation/language-modules-offline.md). There is no runtime module registry.
 
 <a id="shared-language-and-framework-layers"></a>
 
@@ -179,11 +200,11 @@ Put a rule into the most widely shared layer that can state it correctly:
 
 | Layer | Owns | Shared by |
 | --- | --- | --- |
-| Framework adapter | Entries, registration, request inputs, rendering and redirects of one framework | One framework |
+| Framework connector | Entries, registration, request inputs, rendering and redirects of one framework | One framework |
 | Language | Value flow, guards, stored values, operations of libraries | Every framework in the language |
 | Claims, policy, report | Roles, blockers, questions, status, views | All languages |
 
-Next.js is an adapter on the JavaScript layer, not an analyzer. So a rule about flow or a library holds for Express and Next.js
+The Next.js connector uses the JavaScript reader. So a rule about flow or a library holds for Express and Next.js
 alike, unless it depends on something that only one framework has. A rule in one language has no effect in another until that
 language has its own binding and tests.
 
@@ -201,7 +222,7 @@ language has its own binding and tests.
 | `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension |
 | `scan/internal/pipeline` | One walk, choice and order of runners, checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
-| `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
+| `scan/internal/langjs`, `langpy`, `langphp` | Language Modules with analysis and route runners |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |
 | `scan/internal/guidelines` | Embedded guidance for each language and family, and the notes of fact codes |

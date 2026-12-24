@@ -85,6 +85,32 @@ go run ./tools/mdlint -base "$BASE"
 go run ./tools/prsize -base "$BASE"
 ```
 
+## Second draft · Make four existing syntax contracts explicit
+
+The [Language Adapter proposal](../../proposals/language-adapters.md#how-to-get-there) supplies steps 1–4. Keep layout A in the current packages. A Language Module is a language package with tested capabilities. No new runtime type, global registry or selection change.
+
+### Review scope
+
+- Update this contract, the [architecture index](../../architecture/README.md) and the [analyzer](../../standards/analyzers.md) and [code structure](../../standards/code-structure.md) standards.
+- In `scan/internal/parse` change the form type names in `guard_climb.go`, `command_guards.go`, `core_api.go` and `operation_function.go`. Add `adapter_list_test.go` for inventory and ownership.
+- In `scan/internal/langjs` and `langpy`, extract or rename the four tables to `adapter_guards.go`, `adapter_bindings.go`, `adapter_returns.go` and `adapter_unread_calls.go`. Their sources are `guard_lang.go`, `log_content.go`, `operation_function.go`, `unread_calls.go` and the JS variant in `path_component.go`. Keep project lookup, connector knowledge and resolution in ordinary package files. Preserve Python exit behavior in a separate connector file. Update `guard_climb_test.go` where needed.
+- In `langphp` extract only `adapter_returns.go` from `operation_function.go`. Update `operation_function_test.go` in PHP and Python to share the enclosing-callable helper. Add `adapter_test.go` in each of the three packages.
+- Estimate 36 changed files including renames and deletions. This is one behavior-preserving draft against the reviewed offline parent. No registration, producer, framework policy, report or dependency change.
+
+### Acceptance and execution
+
+7. Start with `TestSameFactEveryLanguage` in each package. Exercise the shared readers with real parsed programs for positive, absent and ambiguous or deferred forms, including typed TS and the JS component variant. Identify PHP’s three missing shared bindings with syntax witnesses. Treat constructor calls and explicit exits separately when recording Python behavior.
+8. Make the inventory test fail on the current names and locations first. Use `GuardForms` and `ReturnForms` alongside `BindingForms` and `UnreadCallForms`. `TestAdapterList` checks construction and shared field consumption. `TestAdaptersSpeakGrammar` checks grammar literals and package boundaries. Grammar answers carry no policy. Explain any limits of the static checks.
+9. Keep the previous layer’s issue ledger and baseline outputs unchanged. Rerun all 64, variants, isolation, reader, request, written-ways and architecture checks and changed packages. Compare matched offline bundles. Test performance on fixed synthetic inputs before any claim about cost. Leave the whole-call pilot and route optimizations out of this change.
+
+Run these checks in addition to the unchanged baseline. Compare the sorted panel rows with the offline parent. The static checks cover Go declarations, direct field selections, syntax literals, policy imports and direct record literals. They cannot determine what an arbitrary callback does. The real syntax tests exercise those callbacks. A successful PHP witness establishes syntax only.
+
+```sh
+go test -count=1 ./scan/internal/parse ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp
+go test -race -count=1 -run '^Test(SameFactEveryLanguage|Adapter.*|UnreadCall.*|GuardClimb.*|ReturnedFunctionReference)$' ./scan/internal/parse ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp
+go vet ./scan/internal/parse ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp
+```
+
 ## Agent implementation rules
 
 Read the current contract and local run log first. Work only in the assigned checkout and owned files. Keep the product revision fixed through measurement. Run the smallest relevant failing test before widening checks. After three failures of one test or two formatting failures, recheck the premise and record the cause. Stop the affected step on a scope conflict or an unavailable required input. Continue independent work. Record commands, failed attempts, revisions, decisions, counts and outstanding risks in the ignored local run log under `.zazz/ephemeral/`.
@@ -111,3 +137,5 @@ Which failures repeat in new forms, and which belong to a language reader? Use t
 | 2026-12-24 | Review 2 | Map each criterion to its checks. Reject a single use shared by repeated calls, missing or swapped bindings across both transfers, and changed raw or final outcomes on unexpected operations. |
 | 2026-12-24 | Review 3 | Compare complete A3 project-call and handover collections by definition, role and site independently of operations. `TestLanguageModuleRelationships` exercises duplicates, invented calls, omissions, kind changes and reordering. |
 | 2026-12-24 | Review 4 | `TestLanguageModuleRuntimeHandover` checks duplicate and lost relationships. Compare project calls and handovers for every observed definition. The four additional PHP differences bring the panel to 41. |
+| 2026-12-24 | Module contract | Freeze observed answers and move the four syntax tables without changing production behavior. Parent `9c0229f85` has 41 differences. |
+| 2026-12-24 | Module implementation | The existing Python reader counts a constructed HTTPException as an exit. The baseline records that behavior separately from raising an exception. Changing a guard needs its own comparison. |

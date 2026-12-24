@@ -6,35 +6,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// guardLang returns the guard engine adapter for a JavaScript or TypeScript module.
-func (m *sourceModule) guardLang() parse.GuardLang {
-	return parse.GuardLang{
-		Src:      m.src,
-		Blocks:   map[string]bool{"statement_block": true, "program": true},
-		Function: func(n *sitter.Node) bool { return isFunction(n) || n.Kind() == "function_declaration" },
-		Exits:    m.jsAlwaysExits,
-		Binding: func(n *sitter.Node) (*sitter.Node, *sitter.Node) {
-			if n.Kind() != "variable_declarator" {
-				return nil, nil
-			}
-			id, v := n.ChildByFieldName("name"), n.ChildByFieldName("value")
-			if id == nil || id.Kind() != "identifier" {
-				return nil, nil
-			}
-			return id, v
-		},
-		Writes: func(n *sitter.Node) []*sitter.Node {
-			switch n.Kind() {
-			case "assignment_expression", "augmented_assignment_expression":
-				if left := n.ChildByFieldName("left"); left != nil {
-					return []*sitter.Node{left}
-				}
-			}
-			return nil
-		},
-	}
-}
-
 // jsAlwaysExits reports a statement that cannot fall through: a return, a
 // throw, a process.exit call on the Node global, a block containing one, or an
 // if/else whose every branch exits.

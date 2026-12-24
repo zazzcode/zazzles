@@ -21,7 +21,7 @@ func CommandGuardEvidenceKind(site GuardSite) string {
 // language: the call's own dominating and enclosing controls and, for a call
 // inside a local helper, the controls its call sites have in common.
 type CommandGuardScan struct {
-	lang   GuardLang
+	lang   GuardForms
 	call   *sitter.Node
 	Scope  *sitter.Node
 	helper *sitter.Node
@@ -29,7 +29,7 @@ type CommandGuardScan struct {
 }
 
 // NewCommandGuardScan starts a guard scan for one sink call, with helperSites listing the call sites of an enclosing helper.
-func NewCommandGuardScan(lang GuardLang, call *sitter.Node, helperSites func(*sitter.Node) []*sitter.Node) *CommandGuardScan {
+func NewCommandGuardScan(lang GuardForms, call *sitter.Node, helperSites func(*sitter.Node) []*sitter.Node) *CommandGuardScan {
 	g := &CommandGuardScan{lang: lang, call: call, Scope: lang.Scope(call)}
 	g.helper = lang.Climb(call, func(GuardSite) {})
 	g.sites = helperSites(g.helper)

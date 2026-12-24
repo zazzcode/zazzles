@@ -11,7 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-func guardSiteLabel(l parse.GuardLang, g parse.GuardSite) string {
+func guardSiteLabel(l parse.GuardForms, g parse.GuardSite) string {
 	polarity := "enforces"
 	if g.Polarity != parse.GuardEnforcesWhenTrue {
 		polarity = "rejects"

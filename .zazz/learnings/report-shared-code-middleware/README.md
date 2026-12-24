@@ -70,6 +70,7 @@ weakness.
 | [The weak line, not the function](the-weak-line.md) | Why even a right list would mislead, and what later steps must correct |
 | [Facts, not promises](facts-not-promises.md) | Three sentences that were false although the saved data was right |
 | [Say what was read](say-what-was-read.md) | Closed lists instead of exceptions, in three languages |
+| [What the scans showed](what-the-scans-showed.md) | Six applications: what was found, which lines get lost, functions that the framework calls, and shared code in an answer key |
 | [How the work was checked](how-it-was-checked.md) | Reviews, costs, our own mistakes, and the list of pull requests |
 
 For users: [shared code](../../../docs/scan/how-it-works/shared-code.md), [middleware](../../../docs/scan/how-it-works/middleware.md) and

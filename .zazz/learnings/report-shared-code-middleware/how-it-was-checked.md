@@ -1,6 +1,6 @@
 # How the work was checked
 
-[Middleware and shared code](README.md) · Before: [Say what was read](say-what-was-read.md)
+[Middleware and shared code](README.md) · Before: [What the scans showed](what-the-scans-showed.md)
 
 **Finding (2026-12-23).** Tests written by the author passed almost every time. What found the faults was a reviewer who had not
 written the code and who wrote new programs to break it. The lead's own instructions caused some of the faults.

@@ -32,6 +32,25 @@
 # skill against real code; design and preference standards record decisions that
 # are already made, with their sources. Each is appended here as it lands.
 standards:
+  - file: design-principles.md
+    applies_to:
+      paths:
+        - cmd/
+        - scan/
+        - audit/
+        - agent/
+        - internal/
+        - tools/
+        - docs/
+        - .zazz/
+        - .agents/skills/
+      activities:
+        - every task, at the start of every session
+        - designing, planning, building or reviewing anything
+        - writing the brief of an agent that designs, builds or reviews
+    purpose: >-
+      The principles behind every design, change and review, on one short page.
+
   - file: scan-design.md
     applies_to:
       paths:

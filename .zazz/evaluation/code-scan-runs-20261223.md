@@ -84,7 +84,8 @@ check leaves CORS out. Input validation counts as no check too, because its reco
   exposure. In no language does it have one for hardcoded secrets, login flaws, token checks, race conditions or business rules.
 - **The model said "vulnerable" for 9 of the 17 that were sent and not confirmed.** Code Scan did not confirm them because its own evidence was
   incomplete or did not agree with the answer.
-  Eight stand in Review and one is a Poor practice. What accepting such answers would add in false positives was not measured.
+  Eight stand in Review and one is a Poor practice. What accepting such answers would add in false positives is in
+  [when our rules overrule the model](../learnings/detection-generalization/overruled-answers.md).
 - **On vuln-django-play-plus the framework is the most frequent gap.** Of its 46 records that need more evidence, 38 say that Code Scan does not know the framework
   of the route (`framework_unknown`).
 - **12 are the weakness of the key, confirmed at another line.** The key names the line where the value is built, and Code Scan reports the call that uses it, more than three

@@ -20,22 +20,70 @@ Read the [evaluation protocol](../../proposals/language-modules/evaluation.md), 
 
 | Draft and branch | Base | Paths and estimate | Boundary and state after integration |
 | --- | --- | --- | --- |
-| Offline baseline · `scan-astra-shared-tests` | `scan-astra-shared-code` | Contract, evaluation, CLI comparator and journey, pipeline, judge and Agent tests. Nine counted and 11 fixtures | AC1–6. Default gate compares reviewed losses. Strict diagnostics report gaps. Product stays unchanged |
+| Offline baseline · `scan-astra-shared-tests` | `scan-astra-shared-code` | Offline files below. 11 counted and 11 fixtures | AC1–6. Default gate compares reviewed losses. Strict diagnostics report gaps. Product stays unchanged |
 | Module contract · `scan-astra-modules` | `scan-astra-shared-tests` | Language and parse packages, architecture and standards. Estimate 36 counted, no fixtures | Existing syntax capabilities have tests. All offline outputs stay unchanged |
 | Python example · `scan-astra-python-selection` | `scan-astra-modules` | One measured capability in Python and its regressions. Estimate ten counted and one issue list | Require positive and negative cases, no lost finding or transferred protection. Earlier drafts work independently |
 
 Each draft targets its immediate parent until that parent lands. Review the evaluator in the first draft. Keep it fixed during the later comparisons.
 
+The offline draft adds only these files. The contract and evaluator belong to this draft.
+
+| New paths | Purpose |
+| --- | --- |
+| `.zazz/specifications/scan/language-modules.md`, `.zazz/evaluation/language-modules-offline.md` | Contract, commands, results and limits |
+| `scan/cli/language_modules_test.go`, `scan/cli/language_modules_{compare,source,bindings,mutations,cards}_test.go` | Panel and variants, comparison, source evidence, parameter bindings, fault injection and card counts |
+| `scan/cli/testdata/language-modules/[AB]-{js,ts,py,php}.txt` | Frozen programs and source expectations |
+| `scan/cli/testdata/language-modules/variants-[AB].txt`, `scan/cli/testdata/language-modules/issues.txt` | Independent follow-ups and reviewed panel differences |
+| `scan/internal/pipeline/language_modules_test.go`, `scan/internal/judge/language_modules_test.go` | Runner isolation and request recording |
+| `agent/internal/codescan/language_modules_test.go` | Bundle and reader checks |
+
 No new public flags, runtime descriptors, persistent events, saved fields, paid calls, golden updates or detection changes in the first draft. Do not add a language or change the decision protocol. Record the precise files and gates of later changes here before starting each.
 
 ## Acceptance and test strategy
 
-1. **Comparator.** Start with a failing test that swaps two callers' controls and results at fixed totals. Require both locations. Also reject missing, unexpected and duplicate observations, changed request bytes, unequal inputs and unknown treated as absent. Reordering equivalent observations MUST pass.
-2. **Source.** Run the four pairs per author in each of JS, TS, Python and PHP through the CLI. Compare caller, definition, handover, operation, invocation, input and controls. Identify unsupported cases and missing diagnostics. Report all differences, first difference, core and extension separately.
-3. **Readers.** Independently group recorded operations. Verify membership, counts, outcomes, saved and computed cards, repeated scans with reordered input, and the existing report and repair reader checks. Exercise bundle validation and coverage rules.
-4. **Isolation.** Observe selected and called runners, configuration-only routes and embedded code. Record offline request bodies and distinguish measured calls from preview. Measure fresh processes separately. Keep these probes outside the panel.
-5. **Evidence.** Run the unchanged architecture, shared code and written ways suites uncached. Report per-language totals, disagreements, limitations, independent follow-ups and missing capabilities alongside observed gaps. The panel cannot estimate coverage of absent checks.
-6. **Delivery.** Format changed Go files, run scoped tests and vet, check links, size and whitespace, resolve review findings and check CI. Leave stacked drafts for human review.
+Run the [offline commands](../../evaluation/language-modules-offline.md#method) from the repository root. The first runs all `TestLanguageModule` tests for criteria 1–5. The second deliberately fails on each unresolved panel case.
+
+1. **Comparator.** Start with a failing test that swaps two callers' controls and results at fixed totals. Require both locations. Also reject missing, unexpected and duplicate observations, changed request bytes, unequal inputs and unknown treated as absent. Reordering equivalent observations MUST pass. Verify with `TestLanguageModuleComparator`, `TestLanguageModuleSourceMutations` and `TestLanguageModuleRequestMultiplicity`.
+2. **Source.** Run the four pairs per author in each of JS, TS, Python and PHP through the CLI. Compare caller, definition, handover, operation, invocation, input and controls. Identify unsupported cases and missing diagnostics. Match each call to a distinct use and check each input’s parameter at both transfers. Check raw and final outcomes even for extra operations. Report all differences, first difference, core and extension separately. Run `TestLanguageModules` in both modes and check `TestLanguageModuleBindings`, `TestLanguageModuleSourceMutations`, `TestLanguageModuleProjection`, `TestLanguageModuleHandover` and `TestLanguageModuleDispatch`.
+3. **Readers.** Independently group recorded operations. Verify membership, counts, outcomes, saved and computed cards, repeated scans with reordered input, and the existing report and repair reader checks. Exercise bundle validation and coverage rules. Verify with `TestLanguageModules`, `TestLanguageModuleCardCounts`, `TestLanguageModulesReaders` and the baseline command below.
+4. **Isolation.** Observe selected and called runners, configuration-only routes and embedded code. Record offline request bodies and distinguish measured calls from preview. Measure fresh processes separately. Keep these probes outside the panel. Run `TestLanguageModulesIsolation` and `TestLanguageModulesRequests`. Use the [isolation protocol](../../proposals/language-modules/evaluation.md#a-separate-check-for-module-isolation) and the two fresh processes below.
+5. **Evidence.** Run the unchanged architecture, shared code and written ways suites uncached. Report per-language totals, disagreements, limitations, independent follow-ups and missing capabilities alongside observed gaps. The panel cannot estimate coverage of absent checks. Compare `TestLanguageModules` and `TestLanguageModuleVariants` with the [results](../../evaluation/language-modules-offline.md#results-after-correction) and run the baseline command below.
+6. **Delivery.** Format changed Go files, run scoped tests and vet, check links, size and whitespace, resolve review findings and check CI. Leave stacked drafts for human review. Run the offline gate above and the delivery checks below. Confirm the paths against the scope table. Check the [review record](../../standards/pr-process.md#review-passes-run-in-series) and CI for the same head.
+
+**Fresh processes for 4**
+
+Compare route reader hits in the two coverage profiles. For package initialization use the test binary’s Go initialization trace. Coverage alone cannot measure startup cost.
+
+```sh
+profiles=$(mktemp -d)
+go test -count=1 -run '^TestLanguageModulesIsolation$/^Express$' -coverprofile="$profiles/full.out" -coverpkg=./scan/internal/langpy,./scan/internal/langphp ./scan/internal/pipeline
+go test -count=1 -run '^TestExpressLoginGolden$' -coverprofile="$profiles/routes.out" -coverpkg=./scan/internal/langpy,./scan/internal/langphp ./scan/internal/pipeline
+```
+
+**Baseline for 3 and 5**
+
+```sh
+go test -count=1 -run '^Test(ArchitectureBaseline|Shared.*|ReadSharedCode.*|SavedSharedCode.*|SARIFSharedCode.*|ScanConsoleSharedCode.*|Card.*|WrittenWays.*|Coverage.*|Registration.*)$' ./scan/cli ./scan/internal/analysis ./scan/internal/report ./agent/internal/codescan ./scan/internal/judge
+```
+
+**Delivery for 6**
+
+```sh
+gofmt -l scan/cli/language_modules*_test.go scan/internal/{pipeline,judge}/language_modules_test.go agent/internal/codescan/language_modules_test.go
+go test -count=1 ./scan/cli ./scan/internal/pipeline ./scan/internal/judge ./agent/internal/codescan
+go test -race -count=1 -run '^TestLanguageModule' ./scan/cli ./scan/internal/pipeline ./scan/internal/judge ./agent/internal/codescan
+go vet ./scan/cli ./scan/internal/pipeline ./scan/internal/judge ./agent/internal/codescan
+go test -count=1 ./tools/docguard
+```
+
+After committing, set `BASE` to the pinned parent tip and run these checks.
+
+```sh
+git diff --name-only "$BASE" HEAD
+git diff --check "$BASE" HEAD
+go run ./tools/mdlint -base "$BASE"
+go run ./tools/prsize -base "$BASE"
+```
 
 ## Agent implementation rules
 
@@ -60,3 +108,4 @@ Which failures repeat in new forms, and which belong to a language reader? Use t
 | 2026-12-24 | Initial test contract | Owner approved 64 scenarios and staged implementation. The updated parent includes page calls. |
 | 2026-12-24 | [Offline results](../../evaluation/language-modules-offline.md) | Both sessions reproduced 42 exact programs and the same 37 differences. Separate follow-ups repeated 15 of 17 losses. |
 | 2026-12-24 | Review 1 | Correct Python source and PHP projection. Check missing and duplicate function operations, independent counts, gap relevance and transport multiplicity. Pin the base and owner for each slice. |
+| 2026-12-24 | Review 2 | Map each criterion to its checks. Reject a single use shared by repeated calls, missing or swapped bindings across both transfers, and changed raw or final outcomes on unexpected operations. |

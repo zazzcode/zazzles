@@ -46,7 +46,54 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 			got = append(got, moduleFact{"1.invented route", moduleCaller(e)})
 		}
 	}
+	// Classify every observed operation exactly once. Records outside
+	// the expected route set still have assessment and result obligations.
+	byRow := map[moduleRow][]analysis.CandidateUse{}
+	want = append(want, moduleFunctionFacts(c)...)
 	seen := map[string]bool{}
+	for _, u := range r.Uses {
+		if u.Kind != "sql_query_candidate" {
+			continue
+		}
+		e := entries[u.EntryID]
+		key := moduleCaller(e) + " " + moduleAt(u.Sink.Span)
+		if seen[u.ID] || u.ID == "" {
+			got = append(got, moduleFact{"2.invalid ID " + key, u.ID})
+		}
+		seen[u.ID] = true
+		v := invocations[u.InvocationContextID]
+		if v.ID == "" || v.EntryID != e.ID {
+			got = append(got, moduleFact{"3.invocation " + key, "missing or wrong caller"})
+		}
+		// All fixtures build SQL text, which remains Poor practice
+		// even without a decision and even with a numeric conversion.
+		want = append(want, moduleFact{"6.raw " + key, "not_run"}, moduleFact{"6.outcome " + key, "poor_practice"})
+		got = append(got, moduleFact{"6.raw " + key, u.Assessment.Status}, moduleFact{"6.outcome " + key, status[u.ID]})
+		if strings.HasPrefix(c.name, "B3") {
+			for _, err := range moduleBindingErrors(c, u) {
+				got = append(got, moduleFact{"4.binding " + key, err})
+			}
+		}
+		if e.Function != nil && len(e.Function.HandedOver) > 0 {
+			fn := functions[u.FunctionID]
+			got = append(got, moduleFact{"3.function " + key, fn.Name + "@" + moduleAt(fn.Span)})
+			continue
+		}
+		var matches []moduleRow
+		for _, row := range c.rows {
+			if row.relation != "handover" && moduleCaller(e) == row.entry && moduleAt(u.Sink.Span) == row.sink && moduleCall(u, row.call) {
+				matches = append(matches, row)
+			}
+		}
+		switch len(matches) {
+		case 0:
+			got = append(got, moduleFact{"2.unexpected " + key, u.Kind})
+		case 1:
+			byRow[matches[0]] = append(byRow[matches[0]], u)
+		default:
+			got = append(got, moduleFact{"2.ambiguous " + key, fmt.Sprint(len(matches))})
+		}
+	}
 	for _, row := range c.rows {
 		key := row.entry + " " + row.call + " " + row.sink
 		compare := func(kind, expected, actual string) {
@@ -94,18 +141,7 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 			compare("2.handover", "true", fmt.Sprint(slices.ContainsFunc(e.Function.HandedOver, func(x analysis.Evidence) bool { return moduleAt(x.Span) == row.call })))
 			continue
 		}
-		var uses []analysis.CandidateUse
-		for _, u := range r.Uses {
-			if u.EntryID != e.ID || moduleAt(u.Sink.Span) != row.sink || u.Kind != "sql_query_candidate" {
-				continue
-			}
-			// Distinguish two calls in one route to the same operation.
-			if strings.HasPrefix(c.name, "A1b") && !moduleCall(u, row.call) {
-				continue
-			}
-			uses = append(uses, u)
-			seen[u.ID] = true
-		}
+		uses := byRow[row]
 		if row.relation == "unresolved" {
 			compare("2.dispatch", "unresolved", moduleDispatch(r, e, row.call, uses))
 			continue
@@ -124,9 +160,6 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		for _, u := range uses {
 			f := functions[u.FunctionID]
 			compare("2.definition", row.name+"@"+row.definition, f.Name+"@"+moduleAt(f.Span))
-			compare("2.call", "true", fmt.Sprint(moduleCall(u, row.call)))
-			v := invocations[u.InvocationContextID]
-			compare("3.invocation", "true", fmt.Sprint(v.EntryID == e.ID && v.ID != ""))
 			input, control, binding, returned := moduleFlow(u)
 			compare("4.input", row.input, input)
 			compare("4.parameter", "true", fmt.Sprint(binding))
@@ -134,27 +167,7 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 				compare("4.return", "true", fmt.Sprint(returned))
 			}
 			compare("5.control", row.control, control)
-			// Every primary fixture builds SQL text. This is a structural
-			// finding even without a decision. A conversion cannot erase it.
-			compare("6.raw", "not_run", u.Assessment.Status)
-			compare("6.outcome", "poor_practice", status[u.ID])
 		}
-	}
-	// Existing function uses have their own identity. They are never
-	// evidence that a runtime-selected call reached this function.
-	want = append(want, moduleFunctionFacts(c)...)
-	for _, u := range r.Uses {
-		if u.Kind != "sql_query_candidate" || seen[u.ID] {
-			continue
-		}
-		e := entries[u.EntryID]
-		if e.Function != nil && len(e.Function.HandedOver) > 0 {
-			fn := functions[u.FunctionID]
-			got = append(got, moduleFact{"3.function " + moduleCaller(e) + " " + moduleAt(u.Sink.Span),
-				fmt.Sprintf("%s@%s %s %s %t", fn.Name, moduleAt(fn.Span), u.Assessment.Status, status[u.ID], invocations[u.InvocationContextID].EntryID == e.ID)})
-			continue
-		}
-		got = append(got, moduleFact{"2.unexpected " + moduleCaller(e) + " " + moduleAt(u.Sink.Span), u.Kind})
 	}
 	return moduleDifferences(want, got)
 }
@@ -280,7 +293,7 @@ func moduleFunctionFacts(c moduleCase) []moduleFact {
 	if (c.name == "A3b" && strings.Contains(row.sink, ".php:")) || c.name == "A4b-php" {
 		return nil
 	}
-	return []moduleFact{{"3.function @" + row.name + " " + row.sink, row.name + "@" + row.definition + " not_run poor_practice true"}}
+	return []moduleFact{{"3.function @" + row.name + " " + row.sink, row.name + "@" + row.definition}}
 }
 
 // A projection of a local collection later in the trace is not a request
@@ -297,7 +310,7 @@ func TestLanguageModuleProjection(t *testing.T) {
 // Keep these mutations on the real reader boundary. A correctly regrouped
 // card alone cannot show the disappearance of a function-entry operation.
 func TestLanguageModuleHandover(t *testing.T) {
-	for _, c := range readModuleCases(t, "A-py", []string{"A1a", "A1b", "A2a", "A2b", "A3a", "A3b", "A4a", "A4b"}) {
+	for _, c := range readModuleCases(t, "A-py", moduleCaseNames("A")) {
 		if c.name != "A3b" && c.name != "A4b" {
 			continue
 		}

@@ -11,7 +11,7 @@ import (
 )
 
 func TestLanguageModuleCardCounts(t *testing.T) {
-	cases := readModuleCases(t, "B-py", []string{"B1a", "B1b", "B2a", "B2b", "B3a", "B3b", "B4a", "B4b"})
+	cases := readModuleCases(t, "B-py", moduleCaseNames("B"))
 	r := scanModule(t, cases[2], false)
 	status := moduleStatuses(r)
 	counts := moduleOperationCounts(r.Uses, status)

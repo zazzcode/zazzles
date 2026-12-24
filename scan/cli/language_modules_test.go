@@ -116,10 +116,7 @@ func scanModule(t *testing.T, c moduleCase, reverse bool) *analysis.AnalysisRepo
 func TestLanguageModules(t *testing.T) {
 	for _, set := range []string{"A", "B"} {
 		t.Run(set, func(t *testing.T) {
-			var names []string
-			for i := range 8 {
-				names = append(names, fmt.Sprintf("%s%d%c", set, i/2+1, 'a'+i%2))
-			}
+			names := moduleCaseNames(set)
 			for _, lang := range []string{"js", "ts", "py", "php"} {
 				t.Run(lang, func(t *testing.T) { runModuleCases(t, set+"-"+lang, names) })
 			}
@@ -191,4 +188,12 @@ func moduleIssues(t *testing.T, archive string, names []string) map[string][]str
 		issues[name] = append(issues[name], issue)
 	}
 	return issues
+}
+
+func moduleCaseNames(set string) []string {
+	var names []string
+	for i := range 8 {
+		names = append(names, fmt.Sprintf("%s%d%c", set, i/2+1, 'a'+i%2))
+	}
+	return names
 }

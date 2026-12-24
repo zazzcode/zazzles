@@ -1142,6 +1142,7 @@ def show():
 == weak html/object_runs
 < request.args["x"]
 > return '<b>' + self.q + '</b>'
+> return Job(request.args["x"]).go()
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect

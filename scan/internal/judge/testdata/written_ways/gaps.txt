@@ -101,7 +101,7 @@ python weak command/dict_set: no record
 python weak command/star_args: no record
 python weak command/walrus: no record
 python weak html/dict_set: no record
-python weak html/object_runs: the record stands at another line
+python weak html/object_runs: the request lacks the code
 python weak html/walrus: no record
 python weak path/alias: no record
 python weak path/dict_set: no record

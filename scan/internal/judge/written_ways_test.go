@@ -29,8 +29,8 @@ var (
 // writtenWay is one small program: one weakness, or harmless code, written in one ordinary way.
 type writtenWay struct {
 	name, group, kind string
-	// source is the value from outside, calls the dangerous call (or the places where its record
-	// may stand), handedOver the line that hands a middleware over.
+	// source is the value from outside, calls the dangerous call, and after it another line where its
+	// record may stand, handedOver the line that hands a middleware over.
 	source, handedOver string
 	calls              []string
 	program            string
@@ -181,11 +181,11 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 		text := requestText(body)
 		for _, call := range w.calls {
 			switch {
-			case !w.within(call, u.Sink.Span):
-			case !strings.Contains(text, w.source) || !strings.Contains(text, call):
+			case !w.at(call, u.Sink.Span, true):
+			case !strings.Contains(text, w.source) || !strings.Contains(text, w.calls[0]):
 				missing = "the request lacks the code"
 			case w.handedOver != "" && !w.listed(r, u.EntryID):
-				return "the line that hands it over is not listed", true, nil
+				missing = "the line that hands it over is not listed"
 			default:
 				return "", true, nil
 			}
@@ -194,10 +194,11 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 	return missing, true, nil
 }
 
-// within reports whether a text of the program starts in a span.
-func (w writtenWay) within(text string, at analysis.Span) bool {
+// at reports whether a span stands at the line of a text of the program: a record on that line
+// alone, a route or a registered function from that line on.
+func (w writtenWay) at(text string, span analysis.Span, alone bool) bool {
 	for i, line := range strings.Split(w.program, "\n") {
-		if strings.Contains(line, text) && at.StartLine <= i+1 && i+1 <= at.EndLine {
+		if strings.Contains(line, text) && span.StartLine == i+1 && (!alone || span.EndLine == i+1) {
 			return true
 		}
 	}
@@ -208,12 +209,12 @@ func (w writtenWay) within(text string, at analysis.Span) bool {
 // line of a registered function, or as the place of the route that the record stands under.
 func (w writtenWay) listed(r *analysis.AnalysisReport, entry string) bool {
 	for _, e := range r.Entries {
-		if e.ID == entry && e.Kind != "function" && w.within(w.handedOver, e.Location.Span) {
+		if e.ID == entry && e.Kind != "function" && w.at(w.handedOver, e.Location.Span, false) {
 			return true
 		}
 	}
 	return r.SharedCode != nil && slices.ContainsFunc(r.SharedCode.Registrations, func(reg analysis.Registration) bool {
-		return w.within(w.handedOver, reg.Site.Span)
+		return w.at(w.handedOver, reg.Site.Span, false)
 	})
 }
 

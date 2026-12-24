@@ -42,7 +42,7 @@ at once.
 
 **A record is not yet a question.** The test goes one step further than the count above and looks at the request that the model would get. 494 of
 the 583 have a record at the dangerous call whose request holds that call and the value from outside. 68 have no record. For 20 the scanner sends
-nothing, because it holds the outcome for fixed. For one the record stands at another line.
+nothing, because it holds the outcome for fixed. For one the request lacks the code that matters.
 
 ## Another tool as a yardstick
 

@@ -115,7 +115,8 @@ A list of harmless functions, methods or operators is the version that failed.
 
 - A map that is filled line by line, copied, logged, or handed to another function first. The rule does not look at what the line does, so a harmless one counts too.
 - A map that a helper returns, `show('list', context(q))`.
-- A whole part of the request that something else in its owner names too. In Python `request` belongs to the file, so `show('list', request.form)` is held when another route of the file uses `request.form`.
+- A whole part of the request that something else in its owner names too. An imported `request` in Python and `$_GET` in PHP belong to the file, so `show('list', request.form)` is held when another route of the file uses `request.form`. `req.body` in JavaScript belongs to the handler, so a callback that hands
+  it over is held when the handler reads `req.body.id` first.
 - `{ ...req.query, n: 'all' }` with a template that uses `n`: which of the names the request has is not known.
 
 An application whose render calls all look like this gives Review findings and no Confirmed ones. The remaining forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544), the values of earlier calls in

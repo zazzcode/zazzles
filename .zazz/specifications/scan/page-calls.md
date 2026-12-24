@@ -102,7 +102,8 @@ Stored values (step 3). Finding the template folder from the names in the other 
     - code that changes a variable without naming it: a file that is included first, `extract`, `$$name`, `$GLOBALS` and a reference (`&$q`) in PHP, `exec`, `locals()` and `globals()` in Python, `eval`;
     - a part of the request under another name: `const { body } = req; body.q = 'x'`, `req['body'].q = 'x'`, `clean(req)`, or a call around the part, `show('list', array_filter($_POST))`;
     - an object or a list under a name when the code does not write it as a map: `const user = req.body.user; user.q = 'x'; show('user', { user })`. The rule takes it for a text;
-    - the result of the call that names the page inside of a larger expression: `const v = ok ? view('list', { q }) : null; v.with('q', 'x')`;
+    - the result of the call that names the page inside of a larger expression: `const v = ok ? view('list', { q }) : null; v.with('q', 'x')`,
+      or a result that is assigned in another way than with `=`, or to two variables: `v ??= view('list', { q })`, `with view('list', q=q) as v`, `v = w = view('list', q=q)`;
     - a name that one call hands over twice, `show('list', { q }, { q: 'x' })`, or writes with an escape, `{ q, "\x71": 'x' }`.
 
     What the rule costs is in the results. Weak forms that it holds are in [issue 544](https://github.com/zazzcode/zazzles/issues/544); values that are set earlier are the work of

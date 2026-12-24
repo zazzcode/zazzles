@@ -157,7 +157,8 @@ db.find(1, () => page(res, 'list', req.body))   // one mention in this function,
 ```
 
 The fix was to count in the function that owns the variable, which the rule for maps did already. No condition was added. **That is the difference to the lists before it: the counterexample showed a wrong scope and not a missing case.**
-It has a price in Python, where a file owns the imported `request`: `request.form` in one route holds back another route that hands it over whole.
+It has a price in each language. A file owns the imported `request` of Python and the `$_GET` of PHP, so `request.form` in one route holds back another route that hands it over whole. In JavaScript the handler is the owner, and
+a harmless `req.body.id` before the callback holds back the `req.body` in it.
 
 | | List of exceptions | List of harmless lines | Counting mentions |
 | --- | --- | --- | --- |
@@ -222,6 +223,7 @@ The next design keeps the split of work and records taint per name: each program
 | Late afternoon | Review 7 breaks the rule for maps. The owner decides to turn it around | [Review 7](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8010154697) |
 | Evening | Review 8 breaks the list of harmless lines. The owner decides to simplify | [Review 8](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8014041351) |
 | 2026-12-24 | Review 9 finds that a request part is counted in the wrong function. The scope is changed, the rule stays | [Review 9](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8034081785) |
+| 2026-12-24 | Review 10 finds no new hole in the rule. Only texts are corrected | [Review 10](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8037231234) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

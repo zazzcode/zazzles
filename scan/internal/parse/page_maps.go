@@ -95,7 +95,8 @@ func (m *PageMaps) mentions(c MapCode, name string, any *sitter.Node) []mention 
 }
 
 // variable returns the mentions of the variable at n in the function that owns it, with the functions inside
-// of that one. Another variable of the same name in there counts too: that can only hold a finding back.
+// of that one. Another variable of the same name in there counts too, which holds a finding back. One that a
+// block of JavaScript declares makes the function around the block the owner: `alone` can then miss a mention.
 func (m *PageMaps) variable(c MapCode, n *sitter.Node) (all []mention, owner stretch) {
 	all = m.mentions(c, c.Mention(n).Name, n)
 	i := slices.IndexFunc(all, func(v mention) bool { return v.at.Id() == n.Id() })

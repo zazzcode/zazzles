@@ -138,6 +138,10 @@ runs, in its README, Dockerfile, scripts or CI, and that uses an upgraded packag
 For example, a schema command of the project can, with the new version, also delete
 tables that the application does not know. The PR warns about that first.
 
+A command of the project stays where it is. Write its warning and "not tried"
+with the things that the team must know in the [overview](#start-with-the-overview).
+Change the command only when the upgrade needs it.
+
 These points ask you to run no command and to set up no extra environment. The
 tests that other steps ask for stay as they are.
 

@@ -112,7 +112,9 @@ versions.
    [behavior and delivery](behavior.md): what proves that an attack is stopped, what
    to do when it cannot be tested, new limits, and the start of the application.
    For each upgrade, also
-   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
+   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version),
+   and check the [commands for the team](behavior.md#commands-that-you-give-the-team),
+   those of the project too.
 5. For Python and Composer, use the steps in
    [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`.
    For npm, pnpm and Yarn, run `outcome REPO BEFORE.json AFTER.json` on both inventory

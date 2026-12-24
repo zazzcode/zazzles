@@ -32,17 +32,19 @@ func TestInstallCommandAndWarningRules(t *testing.T) {
 				"in full what the new version changed about that command, not only the headings",
 				"warn** clearly, before the command, if it can delete or change data", "a backup step and a preview step",
 				`write "not tried"** if you did not run the command`,
-				"run no command and to set up no extra environment")
+				"run no command and to set up no extra environment",
+				"a command of the project stays where it is", "[overview](#start-with-the-overview)", "change the command only when the upgrade needs it")
 			assertOrder(t, "Commands", flat(commands), "1. **leave it out**", "2. **read**", "3. **warn**", "4. **write")
 			assertPhrases(t, "PR body", section("behavior.md", "## PR body"), "[commands](#commands-that-you-give-the-team)")
 
 			assertPhrases(t, "strategy.md", read("strategy.md"),
 				"read what each critical or high advisory is about",
-				"the new version can also only add a warning or documentation",
+				"sometimes the new version only adds a warning or documentation",
 				"check whether the application still does the unsafe thing",
 				"if it is still unsafe, do not call the advisory fixed", "[required follow-up](behavior.md#required-follow-up)")
 			assertPhrases(t, "The loop", section("dependencies.md", "## The loop"),
-				"before you count a critical or high advisory as fixed", "(strategy.md#choose-a-dependency-upgrade)", "only adds a warning")
+				"before you count a critical or high advisory as fixed", "(strategy.md#choose-a-dependency-upgrade)", "only adds a warning",
+				"check the [commands for the team](behavior.md#commands-that-you-give-the-team), those of the project too")
 
 			assertPhrases(t, "Checklist", section("stack.md", "## Publish and maintain"),
 				"every command, update step and undo step in the pr",
@@ -63,6 +65,6 @@ func TestGuideNamesCommandAndWarningRules(t *testing.T) {
 	}
 	assertPhrases(t, "checking-an-upgrade.md", string(text),
 		"each command in your readme, dockerfile, scripts or ci that uses an upgraded package",
-		`it writes "not tried"`, "the reviewer of the draft checks the same four points",
+		`it writes "not tried"`, "both stand in the overview at the top", "changes such a command only when the upgrade needs it", "the reviewer of the draft checks the same four points",
 		"the new version only adds a warning or documentation, and your application still does the unsafe thing")
 }

@@ -51,7 +51,8 @@ on real data.
 also deletes tables that the application does not know.
 
 **In the pull request.** A warning stands before a command that can delete or change data. A command that
-was not run is marked "not tried".
+was not run is marked "not tried". For a command that your project already has, both stand in the overview
+at the top. The agent changes such a command only when the upgrade needs it.
 
 **Can you change it?** No. The agent does not have to run these commands, and it sets up no extra
 environment for them.

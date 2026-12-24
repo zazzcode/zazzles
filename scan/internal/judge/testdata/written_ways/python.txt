@@ -1,0 +1,5192 @@
+# Programs of TestWrittenWays (written_ways_test.go). Weak on purpose: do not run them on a server.
+# == group weakness/way, then what a request to the model has to hold: < the value from outside, > the dangerous
+# call, or the HTML that is returned (a second one: the record may stand there instead). @ is the line that hands a
+# middleware over.
+== weak code/alias
+< request.args["x"]
+> go(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/alias")
+def show():
+    go = eval
+    t = 'f(' + request.args["x"] + ')'
+    go(t)
+    return "ok"
+== weak code/append
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/append")
+def show():
+    t = 'f('
+    t += request.args["x"]
+    t += ')'
+    eval(t)
+    return "ok"
+== weak code/base
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/base")
+def show():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+== weak code/declared_first
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/declared_first")
+def show():
+    t: str
+    t = 'f(' + request.args["x"] + ')'
+    eval(t)
+    return "ok"
+== weak code/default
+< request.args.get("x")
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/default")
+def show():
+    v = request.args.get("x") or "a"
+    eval('f(' + v + ')')
+    return "ok"
+== weak code/dict
+< request.args["x"]
+> eval('f(' + d["q"] + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/dict")
+def show():
+    d = {"q": request.args["x"]}
+    eval('f(' + d["q"] + ')')
+    return "ok"
+== weak code/dict_set
+< request.args["x"]
+> eval('f(' + d["q"] + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    eval('f(' + d["q"] + ')')
+    return "ok"
+== weak code/early_exit
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    eval('f(' + v + ')')
+    return "ok"
+== weak code/format
+< request.args["x"]
+> eval('f({})'.format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/format")
+def show():
+    v = request.args["x"]
+    eval('f({})'.format(v))
+    return "ok"
+== weak code/helper_builds
+< request.args["x"]
+> eval(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return 'f(' + v + ')'
+@app.route("/code/helper_builds")
+def show():
+    eval(build(request.args["x"]))
+    return "ok"
+== weak code/helper_calls
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    eval(t)
+@app.route("/code/helper_calls")
+def show():
+    return run('f(' + request.args["x"] + ')')
+== weak code/helper_gives_source
+< request.args[n]
+> eval('f(' + param("x") + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/code/helper_gives_source")
+def show():
+    eval('f(' + param("x") + ')')
+    return "ok"
+== weak code/inline
+< request.args["x"]
+> eval('f(' + request.args["x"] + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/inline")
+def show():
+    eval('f(' + request.args["x"] + ')')
+    return "ok"
+== weak code/inner_function
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/inner_function")
+def show():
+    def inner(v):
+        eval('f(' + v + ')')
+    return inner(request.args["x"])
+== weak code/interpolation
+< request.args["x"]
+> eval(f"f({v})")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/interpolation")
+def show():
+    v = request.args["x"]
+    eval(f"f({v})")
+    return "ok"
+== weak code/join
+< request.args["x"]
+> eval("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/join")
+def show():
+    v = request.args["x"]
+    parts = ['f(', v, ')']
+    eval("".join(parts))
+    return "ok"
+== weak code/list_append
+< request.args["x"]
+> eval("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/list_append")
+def show():
+    parts = []
+    parts.append('f(')
+    parts.append(request.args["x"])
+    parts.append(')')
+    eval("".join(parts))
+    return "ok"
+== weak code/loop
+< request.args.getlist("x")
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/loop")
+def show():
+    for v in request.args.getlist("x"):
+        eval('f(' + v + ')')
+    return "ok"
+== weak code/object_field
+< request.args["x"]
+> eval(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return 'f(' + self.q + ')'
+@app.route("/code/object_field")
+def show():
+    j = Job(request.args["x"])
+    eval(j.text())
+    return "ok"
+== weak code/object_runs
+< request.args["x"]
+> eval('f(' + self.q + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        eval('f(' + self.q + ')')
+@app.route("/code/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak code/percent
+< request.args["x"]
+> eval('f(%s)' % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/percent")
+def show():
+    v = request.args["x"]
+    eval('f(%s)' % v)
+    return "ok"
+== weak code/set_none_first
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/set_none_first")
+def show():
+    t = None
+    t = 'f(' + request.args["x"] + ')'
+    eval(t)
+    return "ok"
+== weak code/star_args
+< request.args["x"]
+> eval(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/star_args")
+def show():
+    args = ['f(' + request.args["x"] + ')']
+    eval(*args)
+    return "ok"
+== weak code/text_constant
+< request.args["x"]
+> eval(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = 'f(%s)'
+@app.route("/code/text_constant")
+def show():
+    v = request.args["x"]
+    eval(TPL % v)
+    return "ok"
+== weak code/trim
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/trim")
+def show():
+    v = request.args["x"].strip()
+    eval('f(' + v + ')')
+    return "ok"
+== weak code/try
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    eval('f(' + v + ')')
+    return "ok"
+== weak code/tuple
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    eval('f(' + v + ')')
+    return "ok"
+== weak code/walrus
+< request.args["x"]
+> eval('f(' + v + ')')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/walrus")
+def show():
+    if (v := request.args["x"]):
+        eval('f(' + v + ')')
+    return "ok"
+== weak code/with
+< request.args["x"]
+> eval(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/code/with")
+def show():
+    with lock:
+        t = 'f(' + request.args["x"] + ')'
+    eval(t)
+    return "ok"
+== weak command/alias
+< request.args["x"]
+> go(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/alias")
+def show():
+    go = os.system
+    t = 'ls ' + request.args["x"] + ''
+    go(t)
+    return "ok"
+== weak command/append
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/append")
+def show():
+    t = 'ls '
+    t += request.args["x"]
+    t += ''
+    os.system(t)
+    return "ok"
+== weak command/base
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/base")
+def show():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+== weak command/declared_first
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/declared_first")
+def show():
+    t: str
+    t = 'ls ' + request.args["x"] + ''
+    os.system(t)
+    return "ok"
+== weak command/default
+< request.args.get("x")
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/default")
+def show():
+    v = request.args.get("x") or "a"
+    os.system('ls ' + v + '')
+    return "ok"
+== weak command/dict
+< request.args["x"]
+> os.system('ls ' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/dict")
+def show():
+    d = {"q": request.args["x"]}
+    os.system('ls ' + d["q"] + '')
+    return "ok"
+== weak command/dict_set
+< request.args["x"]
+> os.system('ls ' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    os.system('ls ' + d["q"] + '')
+    return "ok"
+== weak command/early_exit
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    os.system('ls ' + v + '')
+    return "ok"
+== weak command/format
+< request.args["x"]
+> os.system('ls {}'.format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/format")
+def show():
+    v = request.args["x"]
+    os.system('ls {}'.format(v))
+    return "ok"
+== weak command/helper_builds
+< request.args["x"]
+> os.system(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return 'ls ' + v + ''
+@app.route("/command/helper_builds")
+def show():
+    os.system(build(request.args["x"]))
+    return "ok"
+== weak command/helper_calls
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    os.system(t)
+@app.route("/command/helper_calls")
+def show():
+    return run('ls ' + request.args["x"] + '')
+== weak command/helper_gives_source
+< request.args[n]
+> os.system('ls ' + param("x") + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/command/helper_gives_source")
+def show():
+    os.system('ls ' + param("x") + '')
+    return "ok"
+== weak command/import_from
+< request.args["x"]
+> system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from os import system
+@app.route("/command/import_from")
+def show():
+    t = 'ls ' + request.args["x"] + ''
+    system(t)
+    return "ok"
+== weak command/inline
+< request.args["x"]
+> os.system('ls ' + request.args["x"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/inline")
+def show():
+    os.system('ls ' + request.args["x"] + '')
+    return "ok"
+== weak command/inner_function
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/inner_function")
+def show():
+    def inner(v):
+        os.system('ls ' + v + '')
+    return inner(request.args["x"])
+== weak command/interpolation
+< request.args["x"]
+> os.system(f"ls {v}")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/interpolation")
+def show():
+    v = request.args["x"]
+    os.system(f"ls {v}")
+    return "ok"
+== weak command/join
+< request.args["x"]
+> os.system("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/join")
+def show():
+    v = request.args["x"]
+    parts = ['ls ', v, '']
+    os.system("".join(parts))
+    return "ok"
+== weak command/list_append
+< request.args["x"]
+> os.system("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/list_append")
+def show():
+    parts = []
+    parts.append('ls ')
+    parts.append(request.args["x"])
+    parts.append('')
+    os.system("".join(parts))
+    return "ok"
+== weak command/loop
+< request.args.getlist("x")
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/loop")
+def show():
+    for v in request.args.getlist("x"):
+        os.system('ls ' + v + '')
+    return "ok"
+== weak command/object_field
+< request.args["x"]
+> os.system(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return 'ls ' + self.q + ''
+@app.route("/command/object_field")
+def show():
+    j = Job(request.args["x"])
+    os.system(j.text())
+    return "ok"
+== weak command/object_runs
+< request.args["x"]
+> os.system('ls ' + self.q + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        os.system('ls ' + self.q + '')
+@app.route("/command/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak command/percent
+< request.args["x"]
+> os.system('ls %s' % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/percent")
+def show():
+    v = request.args["x"]
+    os.system('ls %s' % v)
+    return "ok"
+== weak command/set_none_first
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/set_none_first")
+def show():
+    t = None
+    t = 'ls ' + request.args["x"] + ''
+    os.system(t)
+    return "ok"
+== weak command/star_args
+< request.args["x"]
+> os.system(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/star_args")
+def show():
+    args = ['ls ' + request.args["x"] + '']
+    os.system(*args)
+    return "ok"
+== weak command/text_constant
+< request.args["x"]
+> os.system(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = 'ls %s'
+@app.route("/command/text_constant")
+def show():
+    v = request.args["x"]
+    os.system(TPL % v)
+    return "ok"
+== weak command/trim
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/trim")
+def show():
+    v = request.args["x"].strip()
+    os.system('ls ' + v + '')
+    return "ok"
+== weak command/try
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    os.system('ls ' + v + '')
+    return "ok"
+== weak command/tuple
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    os.system('ls ' + v + '')
+    return "ok"
+== weak command/walrus
+< request.args["x"]
+> os.system('ls ' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/walrus")
+def show():
+    if (v := request.args["x"]):
+        os.system('ls ' + v + '')
+    return "ok"
+== weak command/with
+< request.args["x"]
+> os.system(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/command/with")
+def show():
+    with lock:
+        t = 'ls ' + request.args["x"] + ''
+    os.system(t)
+    return "ok"
+== weak html/append
+< request.args["x"]
+> return t
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/append")
+def show():
+    t = '<b>'
+    t += request.args["x"]
+    t += '</b>'
+    return t
+== weak html/base
+< request.args["x"]
+> return t
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/base")
+def show():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+== weak html/declared_first
+< request.args["x"]
+> return t
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/declared_first")
+def show():
+    t: str
+    t = '<b>' + request.args["x"] + '</b>'
+    return t
+== weak html/default
+< request.args.get("x")
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/default")
+def show():
+    v = request.args.get("x") or "a"
+    return '<b>' + v + '</b>'
+== weak html/dict
+< request.args["x"]
+> return '<b>' + d["q"] + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/dict")
+def show():
+    d = {"q": request.args["x"]}
+    return '<b>' + d["q"] + '</b>'
+== weak html/dict_set
+< request.args["x"]
+> return '<b>' + d["q"] + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    return '<b>' + d["q"] + '</b>'
+== weak html/early_exit
+< request.args["x"]
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    return '<b>' + v + '</b>'
+== weak html/format
+< request.args["x"]
+> return '<b>{}</b>'.format(v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/format")
+def show():
+    v = request.args["x"]
+    return '<b>{}</b>'.format(v)
+== weak html/helper_builds
+< request.args["x"]
+> return build(request.args["x"])
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return '<b>' + v + '</b>'
+@app.route("/html/helper_builds")
+def show():
+    return build(request.args["x"])
+== weak html/helper_calls
+< request.args["x"]
+> return t
+> return run('<b>' + request.args["x"] + '</b>')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    return t
+@app.route("/html/helper_calls")
+def show():
+    return run('<b>' + request.args["x"] + '</b>')
+== weak html/helper_gives_source
+< request.args[n]
+> return '<b>' + param("x") + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/html/helper_gives_source")
+def show():
+    return '<b>' + param("x") + '</b>'
+== weak html/inline
+< request.args["x"]
+> return '<b>' + request.args["x"] + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/inline")
+def show():
+    return '<b>' + request.args["x"] + '</b>'
+== weak html/inner_function
+< request.args["x"]
+> return '<b>' + v + '</b>'
+> return inner(request.args["x"])
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/inner_function")
+def show():
+    def inner(v):
+        return '<b>' + v + '</b>'
+    return inner(request.args["x"])
+== weak html/interpolation
+< request.args["x"]
+> return f"<b>{v}</b>"
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/interpolation")
+def show():
+    v = request.args["x"]
+    return f"<b>{v}</b>"
+== weak html/join
+< request.args["x"]
+> return "".join(parts)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/join")
+def show():
+    v = request.args["x"]
+    parts = ['<b>', v, '</b>']
+    return "".join(parts)
+== weak html/list_append
+< request.args["x"]
+> return "".join(parts)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/list_append")
+def show():
+    parts = []
+    parts.append('<b>')
+    parts.append(request.args["x"])
+    parts.append('</b>')
+    return "".join(parts)
+== weak html/loop
+< request.args.getlist("x")
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/loop")
+def show():
+    for v in request.args.getlist("x"):
+        return '<b>' + v + '</b>'
+    return "ok"
+== weak html/object_field
+< request.args["x"]
+> return j.text()
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return '<b>' + self.q + '</b>'
+@app.route("/html/object_field")
+def show():
+    j = Job(request.args["x"])
+    return j.text()
+== weak html/object_runs
+< request.args["x"]
+> return '<b>' + self.q + '</b>'
+> return Job(request.args["x"]).go()
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        return '<b>' + self.q + '</b>'
+@app.route("/html/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak html/percent
+< request.args["x"]
+> return '<b>%s</b>' % v
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/percent")
+def show():
+    v = request.args["x"]
+    return '<b>%s</b>' % v
+== weak html/set_none_first
+< request.args["x"]
+> return t
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/set_none_first")
+def show():
+    t = None
+    t = '<b>' + request.args["x"] + '</b>'
+    return t
+== weak html/text_constant
+< request.args["x"]
+> return TPL % v
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = '<b>%s</b>'
+@app.route("/html/text_constant")
+def show():
+    v = request.args["x"]
+    return TPL % v
+== weak html/trim
+< request.args["x"]
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/trim")
+def show():
+    v = request.args["x"].strip()
+    return '<b>' + v + '</b>'
+== weak html/try
+< request.args["x"]
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    return '<b>' + v + '</b>'
+== weak html/tuple
+< request.args["x"]
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    return '<b>' + v + '</b>'
+== weak html/walrus
+< request.args["x"]
+> return '<b>' + v + '</b>'
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/walrus")
+def show():
+    if (v := request.args["x"]):
+        return '<b>' + v + '</b>'
+    return "ok"
+== weak html/with
+< request.args["x"]
+> return t
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/html/with")
+def show():
+    with lock:
+        t = '<b>' + request.args["x"] + '</b>'
+    return t
+== weak path/alias
+< request.args["x"]
+> go(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/alias")
+def show():
+    go = open
+    t = '/data/' + request.args["x"] + ''
+    print(go(t).read())
+    return "ok"
+== weak path/append
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/append")
+def show():
+    t = '/data/'
+    t += request.args["x"]
+    t += ''
+    print(open(t).read())
+    return "ok"
+== weak path/base
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/base")
+def show():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+== weak path/declared_first
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/declared_first")
+def show():
+    t: str
+    t = '/data/' + request.args["x"] + ''
+    print(open(t).read())
+    return "ok"
+== weak path/default
+< request.args.get("x")
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/default")
+def show():
+    v = request.args.get("x") or "a"
+    print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/dict
+< request.args["x"]
+> open('/data/' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/dict")
+def show():
+    d = {"q": request.args["x"]}
+    print(open('/data/' + d["q"] + '').read())
+    return "ok"
+== weak path/dict_set
+< request.args["x"]
+> open('/data/' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    print(open('/data/' + d["q"] + '').read())
+    return "ok"
+== weak path/early_exit
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/format
+< request.args["x"]
+> open('/data/{}'.format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/format")
+def show():
+    v = request.args["x"]
+    print(open('/data/{}'.format(v)).read())
+    return "ok"
+== weak path/helper_builds
+< request.args["x"]
+> open(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return '/data/' + v + ''
+@app.route("/path/helper_builds")
+def show():
+    print(open(build(request.args["x"])).read())
+    return "ok"
+== weak path/helper_calls
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    print(open(t).read())
+@app.route("/path/helper_calls")
+def show():
+    return run('/data/' + request.args["x"] + '')
+== weak path/helper_gives_source
+< request.args[n]
+> open('/data/' + param("x") + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/path/helper_gives_source")
+def show():
+    print(open('/data/' + param("x") + '').read())
+    return "ok"
+== weak path/inline
+< request.args["x"]
+> open('/data/' + request.args["x"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/inline")
+def show():
+    print(open('/data/' + request.args["x"] + '').read())
+    return "ok"
+== weak path/inner_function
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/inner_function")
+def show():
+    def inner(v):
+        print(open('/data/' + v + '').read())
+    return inner(request.args["x"])
+== weak path/interpolation
+< request.args["x"]
+> open(f"/data/{v}")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/interpolation")
+def show():
+    v = request.args["x"]
+    print(open(f"/data/{v}").read())
+    return "ok"
+== weak path/join
+< request.args["x"]
+> open("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/join")
+def show():
+    v = request.args["x"]
+    parts = ['/data/', v, '']
+    print(open("".join(parts)).read())
+    return "ok"
+== weak path/list_append
+< request.args["x"]
+> open("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/list_append")
+def show():
+    parts = []
+    parts.append('/data/')
+    parts.append(request.args["x"])
+    parts.append('')
+    print(open("".join(parts)).read())
+    return "ok"
+== weak path/loop
+< request.args.getlist("x")
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/loop")
+def show():
+    for v in request.args.getlist("x"):
+        print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/object_field
+< request.args["x"]
+> open(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return '/data/' + self.q + ''
+@app.route("/path/object_field")
+def show():
+    j = Job(request.args["x"])
+    print(open(j.text()).read())
+    return "ok"
+== weak path/object_runs
+< request.args["x"]
+> open('/data/' + self.q + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        print(open('/data/' + self.q + '').read())
+@app.route("/path/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak path/percent
+< request.args["x"]
+> open('/data/%s' % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/percent")
+def show():
+    v = request.args["x"]
+    print(open('/data/%s' % v).read())
+    return "ok"
+== weak path/set_none_first
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/set_none_first")
+def show():
+    t = None
+    t = '/data/' + request.args["x"] + ''
+    print(open(t).read())
+    return "ok"
+== weak path/star_args
+< request.args["x"]
+> open(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/star_args")
+def show():
+    args = ['/data/' + request.args["x"] + '']
+    print(open(*args).read())
+    return "ok"
+== weak path/text_constant
+< request.args["x"]
+> open(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = '/data/%s'
+@app.route("/path/text_constant")
+def show():
+    v = request.args["x"]
+    print(open(TPL % v).read())
+    return "ok"
+== weak path/trim
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/trim")
+def show():
+    v = request.args["x"].strip()
+    print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/try
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/tuple
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/walrus
+< request.args["x"]
+> open('/data/' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/walrus")
+def show():
+    if (v := request.args["x"]):
+        print(open('/data/' + v + '').read())
+    return "ok"
+== weak path/with
+< request.args["x"]
+> open(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/path/with")
+def show():
+    with lock:
+        t = '/data/' + request.args["x"] + ''
+    print(open(t).read())
+    return "ok"
+== weak redirect/alias
+< request.args["x"]
+> go(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/alias")
+def show():
+    go = redirect
+    t = '//' + request.args["x"] + ''
+    return go(t)
+== weak redirect/append
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/append")
+def show():
+    t = '//'
+    t += request.args["x"]
+    t += ''
+    return redirect(t)
+== weak redirect/base
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/base")
+def show():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+== weak redirect/declared_first
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/declared_first")
+def show():
+    t: str
+    t = '//' + request.args["x"] + ''
+    return redirect(t)
+== weak redirect/default
+< request.args.get("x")
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/default")
+def show():
+    v = request.args.get("x") or "a"
+    return redirect('//' + v + '')
+== weak redirect/dict
+< request.args["x"]
+> redirect('//' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/dict")
+def show():
+    d = {"q": request.args["x"]}
+    return redirect('//' + d["q"] + '')
+== weak redirect/dict_set
+< request.args["x"]
+> redirect('//' + d["q"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    return redirect('//' + d["q"] + '')
+== weak redirect/early_exit
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    return redirect('//' + v + '')
+== weak redirect/format
+< request.args["x"]
+> redirect('//{}'.format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/format")
+def show():
+    v = request.args["x"]
+    return redirect('//{}'.format(v))
+== weak redirect/helper_builds
+< request.args["x"]
+> redirect(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return '//' + v + ''
+@app.route("/redirect/helper_builds")
+def show():
+    return redirect(build(request.args["x"]))
+== weak redirect/helper_calls
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    return redirect(t)
+@app.route("/redirect/helper_calls")
+def show():
+    return run('//' + request.args["x"] + '')
+== weak redirect/helper_gives_source
+< request.args[n]
+> redirect('//' + param("x") + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/redirect/helper_gives_source")
+def show():
+    return redirect('//' + param("x") + '')
+== weak redirect/import_from
+< request.args["x"]
+> flask.redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import flask
+@app.route("/redirect/import_from")
+def show():
+    t = '//' + request.args["x"] + ''
+    return flask.redirect(t)
+== weak redirect/inline
+< request.args["x"]
+> redirect('//' + request.args["x"] + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/inline")
+def show():
+    return redirect('//' + request.args["x"] + '')
+== weak redirect/inner_function
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/inner_function")
+def show():
+    def inner(v):
+        return redirect('//' + v + '')
+    return inner(request.args["x"])
+== weak redirect/interpolation
+< request.args["x"]
+> redirect(f"//{v}")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/interpolation")
+def show():
+    v = request.args["x"]
+    return redirect(f"//{v}")
+== weak redirect/join
+< request.args["x"]
+> redirect("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/join")
+def show():
+    v = request.args["x"]
+    parts = ['//', v, '']
+    return redirect("".join(parts))
+== weak redirect/list_append
+< request.args["x"]
+> redirect("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/list_append")
+def show():
+    parts = []
+    parts.append('//')
+    parts.append(request.args["x"])
+    parts.append('')
+    return redirect("".join(parts))
+== weak redirect/loop
+< request.args.getlist("x")
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/loop")
+def show():
+    for v in request.args.getlist("x"):
+        return redirect('//' + v + '')
+    return "ok"
+== weak redirect/object_field
+< request.args["x"]
+> redirect(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return '//' + self.q + ''
+@app.route("/redirect/object_field")
+def show():
+    j = Job(request.args["x"])
+    return redirect(j.text())
+== weak redirect/object_runs
+< request.args["x"]
+> redirect('//' + self.q + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        return redirect('//' + self.q + '')
+@app.route("/redirect/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak redirect/percent
+< request.args["x"]
+> redirect('//%s' % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/percent")
+def show():
+    v = request.args["x"]
+    return redirect('//%s' % v)
+== weak redirect/set_none_first
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/set_none_first")
+def show():
+    t = None
+    t = '//' + request.args["x"] + ''
+    return redirect(t)
+== weak redirect/star_args
+< request.args["x"]
+> redirect(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/star_args")
+def show():
+    args = ['//' + request.args["x"] + '']
+    return redirect(*args)
+== weak redirect/text_constant
+< request.args["x"]
+> redirect(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = '//%s'
+@app.route("/redirect/text_constant")
+def show():
+    v = request.args["x"]
+    return redirect(TPL % v)
+== weak redirect/trim
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/trim")
+def show():
+    v = request.args["x"].strip()
+    return redirect('//' + v + '')
+== weak redirect/try
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    return redirect('//' + v + '')
+== weak redirect/tuple
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    return redirect('//' + v + '')
+== weak redirect/walrus
+< request.args["x"]
+> redirect('//' + v + '')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/walrus")
+def show():
+    if (v := request.args["x"]):
+        return redirect('//' + v + '')
+    return "ok"
+== weak redirect/with
+< request.args["x"]
+> redirect(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/redirect/with")
+def show():
+    with lock:
+        t = '//' + request.args["x"] + ''
+    return redirect(t)
+== weak sql/append
+< request.args["x"]
+> db.cursor().execute(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/append")
+def show():
+    t = "SELECT * FROM t WHERE a='"
+    t += request.args["x"]
+    t += "'"
+    db.cursor().execute(t)
+    return "ok"
+== weak sql/base
+< request.args["x"]
+> db.cursor().execute(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/base")
+def show():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+== weak sql/declared_first
+< request.args["x"]
+> db.cursor().execute(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/declared_first")
+def show():
+    t: str
+    t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+    db.cursor().execute(t)
+    return "ok"
+== weak sql/default
+< request.args.get("x")
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/default")
+def show():
+    v = request.args.get("x") or "a"
+    db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/dict
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/dict")
+def show():
+    d = {"q": request.args["x"]}
+    db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
+    return "ok"
+== weak sql/dict_set
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
+    return "ok"
+== weak sql/early_exit
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/format
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='{}'".format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/format")
+def show():
+    v = request.args["x"]
+    db.cursor().execute("SELECT * FROM t WHERE a='{}'".format(v))
+    return "ok"
+== weak sql/helper_builds
+< request.args["x"]
+> db.cursor().execute(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return "SELECT * FROM t WHERE a='" + v + "'"
+@app.route("/sql/helper_builds")
+def show():
+    db.cursor().execute(build(request.args["x"]))
+    return "ok"
+== weak sql/helper_calls
+< request.args["x"]
+> db.cursor().execute(t)
+> return run("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    db.cursor().execute(t)
+@app.route("/sql/helper_calls")
+def show():
+    return run("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+== weak sql/helper_gives_source
+< request.args[n]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + param("x") + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/sql/helper_gives_source")
+def show():
+    db.cursor().execute("SELECT * FROM t WHERE a='" + param("x") + "'")
+    return "ok"
+== weak sql/inline
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/inline")
+def show():
+    db.cursor().execute("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+    return "ok"
+== weak sql/inner_function
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/inner_function")
+def show():
+    def inner(v):
+        db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return inner(request.args["x"])
+== weak sql/interpolation
+< request.args["x"]
+> db.cursor().execute(f"SELECT * FROM t WHERE a='{v}'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/interpolation")
+def show():
+    v = request.args["x"]
+    db.cursor().execute(f"SELECT * FROM t WHERE a='{v}'")
+    return "ok"
+== weak sql/join
+< request.args["x"]
+> db.cursor().execute("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/join")
+def show():
+    v = request.args["x"]
+    parts = ["SELECT * FROM t WHERE a='", v, "'"]
+    db.cursor().execute("".join(parts))
+    return "ok"
+== weak sql/list_append
+< request.args["x"]
+> db.cursor().execute("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/list_append")
+def show():
+    parts = []
+    parts.append("SELECT * FROM t WHERE a='")
+    parts.append(request.args["x"])
+    parts.append("'")
+    db.cursor().execute("".join(parts))
+    return "ok"
+== weak sql/loop
+< request.args.getlist("x")
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/loop")
+def show():
+    for v in request.args.getlist("x"):
+        db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/object_field
+< request.args["x"]
+> db.cursor().execute(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return "SELECT * FROM t WHERE a='" + self.q + "'"
+@app.route("/sql/object_field")
+def show():
+    j = Job(request.args["x"])
+    db.cursor().execute(j.text())
+    return "ok"
+== weak sql/object_runs
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + self.q + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        db.cursor().execute("SELECT * FROM t WHERE a='" + self.q + "'")
+@app.route("/sql/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak sql/percent
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='%s'" % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/percent")
+def show():
+    v = request.args["x"]
+    db.cursor().execute("SELECT * FROM t WHERE a='%s'" % v)
+    return "ok"
+== weak sql/set_none_first
+< request.args["x"]
+> db.cursor().execute(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/set_none_first")
+def show():
+    t = None
+    t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+    db.cursor().execute(t)
+    return "ok"
+== weak sql/star_args
+< request.args["x"]
+> db.cursor().execute(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/star_args")
+def show():
+    args = ["SELECT * FROM t WHERE a='" + request.args["x"] + "'"]
+    db.cursor().execute(*args)
+    return "ok"
+== weak sql/text_constant
+< request.args["x"]
+> db.cursor().execute(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = "SELECT * FROM t WHERE a='%s'"
+@app.route("/sql/text_constant")
+def show():
+    v = request.args["x"]
+    db.cursor().execute(TPL % v)
+    return "ok"
+== weak sql/trim
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/trim")
+def show():
+    v = request.args["x"].strip()
+    db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/try
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/tuple
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/walrus
+< request.args["x"]
+> db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/walrus")
+def show():
+    if (v := request.args["x"]):
+        db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
+    return "ok"
+== weak sql/with
+< request.args["x"]
+> db.cursor().execute(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/sql/with")
+def show():
+    with lock:
+        t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+    db.cursor().execute(t)
+    return "ok"
+== weak ssrf/alias
+< request.args["x"]
+> go(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/alias")
+def show():
+    go = requests.get
+    t = 'http://' + request.args["x"] + '/a'
+    go(t)
+    return "ok"
+== weak ssrf/append
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/append")
+def show():
+    t = 'http://'
+    t += request.args["x"]
+    t += '/a'
+    requests.get(t)
+    return "ok"
+== weak ssrf/base
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/base")
+def show():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+== weak ssrf/declared_first
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/declared_first")
+def show():
+    t: str
+    t = 'http://' + request.args["x"] + '/a'
+    requests.get(t)
+    return "ok"
+== weak ssrf/default
+< request.args.get("x")
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/default")
+def show():
+    v = request.args.get("x") or "a"
+    requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/dict
+< request.args["x"]
+> requests.get('http://' + d["q"] + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/dict")
+def show():
+    d = {"q": request.args["x"]}
+    requests.get('http://' + d["q"] + '/a')
+    return "ok"
+== weak ssrf/dict_set
+< request.args["x"]
+> requests.get('http://' + d["q"] + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/dict_set")
+def show():
+    d = {}
+    d["q"] = request.args["x"]
+    requests.get('http://' + d["q"] + '/a')
+    return "ok"
+== weak ssrf/early_exit
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/early_exit")
+def show():
+    v = request.args["x"]
+    if not v:
+        return "no"
+    requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/format
+< request.args["x"]
+> requests.get('http://{}/a'.format(v))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/format")
+def show():
+    v = request.args["x"]
+    requests.get('http://{}/a'.format(v))
+    return "ok"
+== weak ssrf/helper_builds
+< request.args["x"]
+> requests.get(build(request.args["x"]))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def build(v):
+    return 'http://' + v + '/a'
+@app.route("/ssrf/helper_builds")
+def show():
+    requests.get(build(request.args["x"]))
+    return "ok"
+== weak ssrf/helper_calls
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def run(t):
+    requests.get(t)
+@app.route("/ssrf/helper_calls")
+def show():
+    return run('http://' + request.args["x"] + '/a')
+== weak ssrf/helper_gives_source
+< request.args[n]
+> requests.get('http://' + param("x") + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def param(n):
+    return request.args[n]
+@app.route("/ssrf/helper_gives_source")
+def show():
+    requests.get('http://' + param("x") + '/a')
+    return "ok"
+== weak ssrf/import_from
+< request.args["x"]
+> get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from requests import get
+@app.route("/ssrf/import_from")
+def show():
+    t = 'http://' + request.args["x"] + '/a'
+    get(t)
+    return "ok"
+== weak ssrf/inline
+< request.args["x"]
+> requests.get('http://' + request.args["x"] + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/inline")
+def show():
+    requests.get('http://' + request.args["x"] + '/a')
+    return "ok"
+== weak ssrf/inner_function
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/inner_function")
+def show():
+    def inner(v):
+        requests.get('http://' + v + '/a')
+    return inner(request.args["x"])
+== weak ssrf/interpolation
+< request.args["x"]
+> requests.get(f"http://{v}/a")
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/interpolation")
+def show():
+    v = request.args["x"]
+    requests.get(f"http://{v}/a")
+    return "ok"
+== weak ssrf/join
+< request.args["x"]
+> requests.get("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/join")
+def show():
+    v = request.args["x"]
+    parts = ['http://', v, '/a']
+    requests.get("".join(parts))
+    return "ok"
+== weak ssrf/list_append
+< request.args["x"]
+> requests.get("".join(parts))
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/list_append")
+def show():
+    parts = []
+    parts.append('http://')
+    parts.append(request.args["x"])
+    parts.append('/a')
+    requests.get("".join(parts))
+    return "ok"
+== weak ssrf/loop
+< request.args.getlist("x")
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/loop")
+def show():
+    for v in request.args.getlist("x"):
+        requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/object_field
+< request.args["x"]
+> requests.get(j.text())
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def text(self):
+        return 'http://' + self.q + '/a'
+@app.route("/ssrf/object_field")
+def show():
+    j = Job(request.args["x"])
+    requests.get(j.text())
+    return "ok"
+== weak ssrf/object_runs
+< request.args["x"]
+> requests.get('http://' + self.q + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+class Job:
+    def __init__(self, q):
+        self.q = q
+    def go(self):
+        requests.get('http://' + self.q + '/a')
+@app.route("/ssrf/object_runs")
+def show():
+    return Job(request.args["x"]).go()
+== weak ssrf/percent
+< request.args["x"]
+> requests.get('http://%s/a' % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/percent")
+def show():
+    v = request.args["x"]
+    requests.get('http://%s/a' % v)
+    return "ok"
+== weak ssrf/set_none_first
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/set_none_first")
+def show():
+    t = None
+    t = 'http://' + request.args["x"] + '/a'
+    requests.get(t)
+    return "ok"
+== weak ssrf/star_args
+< request.args["x"]
+> requests.get(*args)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/star_args")
+def show():
+    args = ['http://' + request.args["x"] + '/a']
+    requests.get(*args)
+    return "ok"
+== weak ssrf/text_constant
+< request.args["x"]
+> requests.get(TPL % v)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+TPL = 'http://%s/a'
+@app.route("/ssrf/text_constant")
+def show():
+    v = request.args["x"]
+    requests.get(TPL % v)
+    return "ok"
+== weak ssrf/trim
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/trim")
+def show():
+    v = request.args["x"].strip()
+    requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/try
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/try")
+def show():
+    try:
+        v = request.args["x"]
+    except KeyError:
+        v = "a"
+    requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/tuple
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/tuple")
+def show():
+    n, v = 1, request.args["x"]
+    requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/walrus
+< request.args["x"]
+> requests.get('http://' + v + '/a')
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/walrus")
+def show():
+    if (v := request.args["x"]):
+        requests.get('http://' + v + '/a')
+    return "ok"
+== weak ssrf/with
+< request.args["x"]
+> requests.get(t)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.route("/ssrf/with")
+def show():
+    with lock:
+        t = 'http://' + request.args["x"] + '/a'
+    requests.get(t)
+    return "ok"
+== harmless code/allowed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/allowed')
+def show():
+    v = request.args['x']
+    if v not in ('a', 'b'):
+        return 'no'
+    t = v
+    eval(t)
+    return 'ok'
+== harmless code/fixed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/fixed')
+def show():
+    v = request.args['x']
+    t = 'ok'
+    eval(t)
+    return 'ok'
+== harmless code/helper_ignores
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/helper_ignores')
+def show():
+    t = ignore(request.args['x'])
+    eval(t)
+    return 'ok'
+== harmless code/helper_other_arg
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/helper_other_arg')
+def show():
+    t = pick(request.args['x'], 'ok')
+    eval(t)
+    return 'ok'
+== harmless code/length
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/length')
+def show():
+    t = 'n' + str(len(request.args['x']))
+    eval(t)
+    return 'ok'
+== harmless code/lookup
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/lookup')
+def show():
+    t = {'a': 'x', 'b': 'y'}.get(request.args['x'], 'z')
+    eval(t)
+    return 'ok'
+== harmless code/number
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/number')
+def show():
+    t = 'n' + str(int(request.args['x']))
+    eval(t)
+    return 'ok'
+== harmless code/other_field
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/other_field')
+def show():
+    o = Box()
+    o.a = request.args['x']
+    o.b = 'ok'
+    t = o.b
+    eval(t)
+    return 'ok'
+== harmless code/other_key
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/other_key')
+def show():
+    d = {}
+    d['a'] = request.args['x']
+    d['b'] = 'ok'
+    t = d['b']
+    eval(t)
+    return 'ok'
+== harmless code/other_tuple
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/other_tuple')
+def show():
+    a, t = request.args['x'], 'ok'
+    eval(t)
+    return 'ok'
+== harmless code/overwritten
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/overwritten')
+def show():
+    t = request.args['x']
+    t = 'ok'
+    eval(t)
+    return 'ok'
+== harmless code/ternary
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/code/ternary')
+def show():
+    t = 'a' if request.args['x'] == '1' else 'b'
+    eval(t)
+    return 'ok'
+== harmless command/allowed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/allowed')
+def show():
+    v = request.args['x']
+    if v not in ('a', 'b'):
+        return 'no'
+    t = v
+    os.system(t)
+    return 'ok'
+== harmless command/fixed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/fixed')
+def show():
+    v = request.args['x']
+    t = 'ok'
+    os.system(t)
+    return 'ok'
+== harmless command/helper_ignores
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/helper_ignores')
+def show():
+    t = ignore(request.args['x'])
+    os.system(t)
+    return 'ok'
+== harmless command/helper_other_arg
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/helper_other_arg')
+def show():
+    t = pick(request.args['x'], 'ok')
+    os.system(t)
+    return 'ok'
+== harmless command/length
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/length')
+def show():
+    t = 'n' + str(len(request.args['x']))
+    os.system(t)
+    return 'ok'
+== harmless command/lookup
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/lookup')
+def show():
+    t = {'a': 'x', 'b': 'y'}.get(request.args['x'], 'z')
+    os.system(t)
+    return 'ok'
+== harmless command/number
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/number')
+def show():
+    t = 'n' + str(int(request.args['x']))
+    os.system(t)
+    return 'ok'
+== harmless command/other_field
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/other_field')
+def show():
+    o = Box()
+    o.a = request.args['x']
+    o.b = 'ok'
+    t = o.b
+    os.system(t)
+    return 'ok'
+== harmless command/other_key
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/other_key')
+def show():
+    d = {}
+    d['a'] = request.args['x']
+    d['b'] = 'ok'
+    t = d['b']
+    os.system(t)
+    return 'ok'
+== harmless command/other_tuple
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/other_tuple')
+def show():
+    a, t = request.args['x'], 'ok'
+    os.system(t)
+    return 'ok'
+== harmless command/overwritten
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/overwritten')
+def show():
+    t = request.args['x']
+    t = 'ok'
+    os.system(t)
+    return 'ok'
+== harmless command/ternary
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/command/ternary')
+def show():
+    t = 'a' if request.args['x'] == '1' else 'b'
+    os.system(t)
+    return 'ok'
+== harmless path/allowed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/allowed')
+def show():
+    v = request.args['x']
+    if v not in ('a', 'b'):
+        return 'no'
+    t = v
+    open(t).read()
+    return 'ok'
+== harmless path/fixed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/fixed')
+def show():
+    v = request.args['x']
+    t = 'ok'
+    open(t).read()
+    return 'ok'
+== harmless path/helper_ignores
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/helper_ignores')
+def show():
+    t = ignore(request.args['x'])
+    open(t).read()
+    return 'ok'
+== harmless path/helper_other_arg
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/helper_other_arg')
+def show():
+    t = pick(request.args['x'], 'ok')
+    open(t).read()
+    return 'ok'
+== harmless path/length
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/length')
+def show():
+    t = 'n' + str(len(request.args['x']))
+    open(t).read()
+    return 'ok'
+== harmless path/lookup
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/lookup')
+def show():
+    t = {'a': 'x', 'b': 'y'}.get(request.args['x'], 'z')
+    open(t).read()
+    return 'ok'
+== harmless path/number
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/number')
+def show():
+    t = 'n' + str(int(request.args['x']))
+    open(t).read()
+    return 'ok'
+== harmless path/other_field
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/other_field')
+def show():
+    o = Box()
+    o.a = request.args['x']
+    o.b = 'ok'
+    t = o.b
+    open(t).read()
+    return 'ok'
+== harmless path/other_key
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/other_key')
+def show():
+    d = {}
+    d['a'] = request.args['x']
+    d['b'] = 'ok'
+    t = d['b']
+    open(t).read()
+    return 'ok'
+== harmless path/other_tuple
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/other_tuple')
+def show():
+    a, t = request.args['x'], 'ok'
+    open(t).read()
+    return 'ok'
+== harmless path/overwritten
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/overwritten')
+def show():
+    t = request.args['x']
+    t = 'ok'
+    open(t).read()
+    return 'ok'
+== harmless path/ternary
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/path/ternary')
+def show():
+    t = 'a' if request.args['x'] == '1' else 'b'
+    open(t).read()
+    return 'ok'
+== harmless sql/allowed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/allowed')
+def show():
+    v = request.args['x']
+    if v not in ('a', 'b'):
+        return 'no'
+    t = v
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/fixed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/fixed')
+def show():
+    v = request.args['x']
+    t = 'ok'
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/helper_ignores
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/helper_ignores')
+def show():
+    t = ignore(request.args['x'])
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/helper_other_arg
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/helper_other_arg')
+def show():
+    t = pick(request.args['x'], 'ok')
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/length
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/length')
+def show():
+    t = 'n' + str(len(request.args['x']))
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/lookup
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/lookup')
+def show():
+    t = {'a': 'x', 'b': 'y'}.get(request.args['x'], 'z')
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/number
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/number')
+def show():
+    t = 'n' + str(int(request.args['x']))
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/other_field
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/other_field')
+def show():
+    o = Box()
+    o.a = request.args['x']
+    o.b = 'ok'
+    t = o.b
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/other_key
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/other_key')
+def show():
+    d = {}
+    d['a'] = request.args['x']
+    d['b'] = 'ok'
+    t = d['b']
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/other_tuple
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/other_tuple')
+def show():
+    a, t = request.args['x'], 'ok'
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/overwritten
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/overwritten')
+def show():
+    t = request.args['x']
+    t = 'ok'
+    db.cursor().execute(t)
+    return 'ok'
+== harmless sql/ternary
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/sql/ternary')
+def show():
+    t = 'a' if request.args['x'] == '1' else 'b'
+    db.cursor().execute(t)
+    return 'ok'
+== harmless ssrf/allowed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/allowed')
+def show():
+    v = request.args['x']
+    if v not in ('a', 'b'):
+        return 'no'
+    t = v
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/fixed
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/fixed')
+def show():
+    v = request.args['x']
+    t = 'ok'
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/helper_ignores
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/helper_ignores')
+def show():
+    t = ignore(request.args['x'])
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/helper_other_arg
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/helper_other_arg')
+def show():
+    t = pick(request.args['x'], 'ok')
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/length
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/length')
+def show():
+    t = 'n' + str(len(request.args['x']))
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/lookup
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/lookup')
+def show():
+    t = {'a': 'x', 'b': 'y'}.get(request.args['x'], 'z')
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/number
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/number')
+def show():
+    t = 'n' + str(int(request.args['x']))
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/other_field
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/other_field')
+def show():
+    o = Box()
+    o.a = request.args['x']
+    o.b = 'ok'
+    t = o.b
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/other_key
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/other_key')
+def show():
+    d = {}
+    d['a'] = request.args['x']
+    d['b'] = 'ok'
+    t = d['b']
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/other_tuple
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/other_tuple')
+def show():
+    a, t = request.args['x'], 'ok'
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/overwritten
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/overwritten')
+def show():
+    t = request.args['x']
+    t = 'ok'
+    requests.get(t)
+    return 'ok'
+== harmless ssrf/ternary
+--
+import os, requests, sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('a.db')
+class Box:
+    pass
+def pick(a, b):
+    return b
+def ignore(a):
+    return 'ok'
+@app.route('/ssrf/ternary')
+def show():
+    t = 'a' if request.args['x'] == '1' else 'b'
+    requests.get(t)
+    return 'ok'
+== middleware code/after
+< request.args["x"]
+> eval(t)
+@ @app.after_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.after_request
+def audit(response):
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return response
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/app_before
+< request.args["x"]
+> eval(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/blueprint
+< request.args["x"]
+> eval(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/call
+< request.args["x"]
+> eval(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/decorator
+< request.args["x"]
+> eval(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/factory
+< request.args["x"]
+> eval(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = 'f(' + v + ')'
+        eval(t)
+        return "ok"
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/list_append
+< request.args["x"]
+> eval(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'f(' + v + ')'
+    eval(t)
+    return "ok"
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware code/wrapper
+< request.args["x"]
+> eval(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = 'f(' + v + ')'
+        eval(t)
+        return "ok"
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/after
+< request.args["x"]
+> os.system(t)
+@ @app.after_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.after_request
+def audit(response):
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return response
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/app_before
+< request.args["x"]
+> os.system(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/blueprint
+< request.args["x"]
+> os.system(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/call
+< request.args["x"]
+> os.system(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/decorator
+< request.args["x"]
+> os.system(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/factory
+< request.args["x"]
+> os.system(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = 'ls ' + v + ''
+        os.system(t)
+        return "ok"
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/list_append
+< request.args["x"]
+> os.system(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'ls ' + v + ''
+    os.system(t)
+    return "ok"
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware command/wrapper
+< request.args["x"]
+> os.system(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = 'ls ' + v + ''
+        os.system(t)
+        return "ok"
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/app_before
+< request.args["x"]
+> return t
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/blueprint
+< request.args["x"]
+> return t
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/call
+< request.args["x"]
+> return t
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/decorator
+< request.args["x"]
+> return t
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/factory
+< request.args["x"]
+> return t
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = '<b>' + v + '</b>'
+        return t
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/list_append
+< request.args["x"]
+> return t
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '<b>' + v + '</b>'
+    return t
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware html/wrapper
+< request.args["x"]
+> return t
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = '<b>' + v + '</b>'
+        return t
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/after
+< request.args["x"]
+> open(t)
+@ @app.after_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.after_request
+def audit(response):
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return response
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/app_before
+< request.args["x"]
+> open(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/blueprint
+< request.args["x"]
+> open(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/call
+< request.args["x"]
+> open(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/decorator
+< request.args["x"]
+> open(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/factory
+< request.args["x"]
+> open(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = '/data/' + v + ''
+        print(open(t).read())
+        return "ok"
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/list_append
+< request.args["x"]
+> open(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '/data/' + v + ''
+    print(open(t).read())
+    return "ok"
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware path/wrapper
+< request.args["x"]
+> open(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = '/data/' + v + ''
+        print(open(t).read())
+        return "ok"
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/app_before
+< request.args["x"]
+> redirect(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/blueprint
+< request.args["x"]
+> redirect(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/call
+< request.args["x"]
+> redirect(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/decorator
+< request.args["x"]
+> redirect(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/factory
+< request.args["x"]
+> redirect(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = '//' + v + ''
+        return redirect(t)
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/list_append
+< request.args["x"]
+> redirect(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = '//' + v + ''
+    return redirect(t)
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware redirect/wrapper
+< request.args["x"]
+> redirect(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = '//' + v + ''
+        return redirect(t)
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/after
+< request.args["x"]
+> db.cursor().execute(t)
+@ @app.after_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.after_request
+def audit(response):
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return response
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/app_before
+< request.args["x"]
+> db.cursor().execute(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/blueprint
+< request.args["x"]
+> db.cursor().execute(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/call
+< request.args["x"]
+> db.cursor().execute(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/decorator
+< request.args["x"]
+> db.cursor().execute(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/factory
+< request.args["x"]
+> db.cursor().execute(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = "SELECT * FROM t WHERE a='" + v + "'"
+        db.cursor().execute(t)
+        return "ok"
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/list_append
+< request.args["x"]
+> db.cursor().execute(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = "SELECT * FROM t WHERE a='" + v + "'"
+    db.cursor().execute(t)
+    return "ok"
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware sql/wrapper
+< request.args["x"]
+> db.cursor().execute(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = "SELECT * FROM t WHERE a='" + v + "'"
+        db.cursor().execute(t)
+        return "ok"
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/after
+< request.args["x"]
+> requests.get(t)
+@ @app.after_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.after_request
+def audit(response):
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return response
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/app_before
+< request.args["x"]
+> requests.get(t)
+@ @bp.before_app_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_app_request
+def audit():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/blueprint
+< request.args["x"]
+> requests.get(t)
+@ @bp.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+from flask import Blueprint
+bp = Blueprint('b', __name__)
+@bp.before_request
+def audit():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+app.register_blueprint(bp)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/call
+< request.args["x"]
+> requests.get(t)
+@ app.before_request(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+app.before_request(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/decorator
+< request.args["x"]
+> requests.get(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+@app.before_request
+def audit():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/factory
+< request.args["x"]
+> requests.get(t)
+@ @app.before_request
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def setup(app):
+    @app.before_request
+    def audit():
+        v = request.args["x"]
+        t = 'http://' + v + '/a'
+        requests.get(t)
+        return "ok"
+setup(app)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/list_append
+< request.args["x"]
+> requests.get(t)
+@ app.before_request_funcs.setdefault(None, []).append(audit)
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+def audit():
+    v = request.args["x"]
+    t = 'http://' + v + '/a'
+    requests.get(t)
+    return "ok"
+app.before_request_funcs.setdefault(None, []).append(audit)
+@app.route('/ok')
+def ok():
+    return 'ok'
+== middleware ssrf/wrapper
+< request.args["x"]
+> requests.get(t)
+@ @guard
+--
+import os, requests, sqlite3, threading
+from flask import Flask, request, redirect
+app = Flask(__name__)
+db = sqlite3.connect("a.db")
+lock = threading.Lock()
+import functools
+def guard(f):
+    @functools.wraps(f)
+    def inner(*a, **k):
+        v = request.args["x"]
+        t = 'http://' + v + '/a'
+        requests.get(t)
+        return "ok"
+        return f(*a, **k)
+    return inner
+@app.route('/g')
+@guard
+def g():
+    return 'g'
+@app.route('/ok')
+def ok():
+    return 'ok'

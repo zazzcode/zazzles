@@ -25,7 +25,7 @@ keep the rest.
 
 ## The number
 
-Seven weaknesses, each written in 27 to 29 ordinary ways, in three languages. A free scan of all of them takes seconds.
+Seven weaknesses, each written in 25 to 30 ordinary ways, in three languages. A free scan of all of them takes seconds.
 
 | | Python | PHP | JavaScript | All |
 |---|---:|---:|---:|---:|
@@ -39,6 +39,10 @@ Seven forms cause 58 of the 68 losses: a function under a second name, such as `
 unpacking or renaming (12, PHP and JavaScript); `:=` (7) and `d["k"] = v` (7), both Python; a list filled step by step (7, six of them
 JavaScript); a class method that runs the call (7) and a loop (6), both JavaScript. In its language, a form is lost for almost every weakness
 at once.
+
+**A record is not yet a question.** The test goes one step further than the count above and looks at the request that the model would get. 494 of
+the 583 have a record at the dangerous call whose request holds that call and the value from outside. 68 have no record. For 20 the scanner sends
+nothing, because it holds the outcome for fixed. For one the request lacks the code that matters.
 
 ## Another tool as a yardstick
 
@@ -72,5 +76,4 @@ This is also why the rule for HTML that a function returns was
 - **The 920 calls come from a rough list,** and the OpenGrep numbers from one run, with rules by the same agent. Nobody repeated either.
 - **Not covered:** functions that no route calls, values that pass through several files, and weaknesses without a dangerous call, such as a missing
   check of the owner.
-- The programs are not in the repository. Their generators are in [issue 605](https://github.com/zazzcode/zazzles/issues/605). Making them a
-  test is the first proposed step.
+- **The programs are a test now:** `TestWrittenWays` in `scan/internal/judge`, with the list of what is missing in `testdata/written_ways/gaps.txt`.

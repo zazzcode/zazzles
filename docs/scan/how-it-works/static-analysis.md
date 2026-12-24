@@ -122,8 +122,9 @@ app.get('/find', async (req, res) => {
 })
 ```
 
+The page is the file `web/list.mst`:
+
 ```html
-<!-- web/list.mst -->
 <p>Results for {{{ q }}}</p>
 ```
 

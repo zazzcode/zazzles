@@ -80,8 +80,13 @@ Written before step 2 is built, and refined in its pull request.
 
 As for page calls: at least 60 % of the weak places Confirmed, at most 10 % of the safe places Confirmed, no weak place Protected. Each step has a sealed set of its own, written on 2026-12-24 by an author (Claude Opus) who did not see the scanner and
 before any code of this contract was measured: `pagecalls-unseen-a-20261224` for step 1 and `pagecalls-unseen-b-20261224` for step 2, each with 24 weak places. Each set is opened once, for the final build of its step, and `stage` is measured beside it.
-A place counts by the rules of [the first sealed set](page-calls.md#2-goals-fixed-before-the-first-measurement-of-a-test-set), with one addition that is fixed here: a finding also counts when it stands at the statement that hands the values over (column `values`), because a decorator or a class only names the page. The
-script that counts was written before either set was opened (SHA-256 `c1e8298d602b369916ae44649a7d85ce5e29de5cfc395e1495dd7c8ea0b18396`), and gives the same result as the old one on both runs of the first set.
+A place counts by the rules of [the first sealed set](page-calls.md#2-goals-fixed-before-the-first-measurement-of-a-test-set), with two additions. They were fixed here before either set was opened, and hold for weak and safe places alike.
+When no finding stands at the page or at the call, a finding counts
+
+1. at the statement that hands the values over (column `values`), because a decorator or a class only names the page, or
+2. in the file of the call, when it shows the page of the place. In `const html = show({ q }); res.send(html)` the finding stands at `send`.
+
+The script that counts has the SHA-256 `ceec3730854d146a26a7d99e61d143ac10ab42b439684e5d2087e7cdf98bc420`.
 
 | Set | Weak | Safe | SHA-256 of the labels | SHA-256 of the code |
 | --- | --- | --- | --- | --- |
@@ -106,4 +111,28 @@ All paid requests use `gemini-decision-1`, one scan at a time, and are counted.
 
 ## 5. Results
 
-Not measured yet.
+### Step 1, open test sets
+
+These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests.
+
+| Set | Weak places Confirmed | Safe places Confirmed | Before this step |
+| --- | --- | --- | --- |
+| First (`template-first-app`) | 19 of 23 | 2 of 29 | the same |
+| Second (`template-second-app`) | 19 of 23 | 1 of 29 | the same |
+| Opened sealed set of page calls | 18 of 24 | 0 of 32 | 13 of 24, 0 of 32 |
+
+The opened set is counted here by the two additions above. By its own rules it is 14 of 24, and 11 before. Of the six that are left, three are the Django classes of step 2, two are values that an earlier call set, and one is an answer of the model that was not sure enough.
+
+### Step 1, sample applications without the model
+
+| 34 sample applications, against the merged build | |
+| --- | --- |
+| Records before | 6,167 |
+| Lost or changed | 0 |
+| New | 13, all in one Django project that keeps the names of its pages in constants (`render(request, ENTRY, {...})`) |
+| New and held in Review, not sent | 8 |
+| Requests of the other records | the same bytes |
+
+### Step 1, sealed set A
+
+Not measured yet. It is opened once, for the final build.

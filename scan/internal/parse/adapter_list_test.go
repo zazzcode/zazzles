@@ -69,6 +69,9 @@ func TestAdapterList(t *testing.T) {
 		built := map[string][]string{}
 		for _, file := range adapterSources(t, fs, filepath.Join("..", module)) {
 			path := filepath.Base(fs.Position(file.Pos()).Filename)
+			for _, misplaced := range misplacedForms(file, module, path) {
+				t.Errorf("%s/%s: unexpected parse reference %s", module, path, misplaced)
+			}
 			if module == "langjs" {
 				for _, decl := range file.Decls {
 					if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == "componentBindingLanguage" && path != adapterFiles["GuardForms"] {
@@ -89,15 +92,9 @@ func TestAdapterList(t *testing.T) {
 			})
 		}
 		for _, name := range slices.Sorted(maps.Keys(adapterFiles)) {
-			path := adapterFiles[name]
-			want := []string{path}
-			// PHP has all three syntax forms. Its local readers do not yet
-			// implement the shared tables. See langphp.TestSameFactEveryLanguage.
-			if module == "langphp" {
-				switch name {
-				case "GuardForms", "BindingForms", "UnreadCallForms":
-					want = nil
-				}
+			var want []string
+			if path := adapterLocation(module, name); path != "" {
+				want = []string{path}
 			}
 			if !slices.Equal(built[name], want) {
 				t.Errorf("%s.%s: constructors in %v, want %v", module, name, built[name], want)
@@ -269,4 +266,72 @@ var field = "name"
 	if got := adapterViolations(file, moduleGrammars["langpy"]); !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
+}
+
+func TestAdapterLocations(t *testing.T) {
+	for _, tc := range []struct {
+		module, path, src string
+		want              int
+	}{
+		{"langphp", "reader.go", "var forms p.UnreadCallForms; func read(){ p.ReadUnreadCalls(out,forms) }", 1},
+		{"langphp", "adapter_unread_calls.go", "type F = p.UnreadCallForms", 1},
+		{"langphp", "adapter_returns.go", "var forms = &p.ReturnForms{}", 0},
+		{"langjs", "reader.go", "var forms p.GuardForms", 1},
+		{"langjs", "adapter_guards.go", "func g() p.GuardForms { return p.GuardForms{} }", 0},
+	} {
+		src := `package demo
+import p "github.com/zazzcode/zazzles/scan/internal/parse"
+` + tc.src
+		file, err := parser.ParseFile(token.NewFileSet(), tc.path, src, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := misplacedForms(file, tc.module, tc.path); len(got) != tc.want {
+			t.Errorf("%s/%s: %v, want %d violations", tc.module, tc.path, got, tc.want)
+		}
+	}
+}
+
+// PHP has all three syntax forms, but its readers do not yet use
+// the shared tables. See langphp.TestSameFactEveryLanguage.
+func adapterLocation(module, name string) string {
+	if module == "langphp" {
+		switch name {
+		case "GuardForms", "BindingForms", "UnreadCallForms":
+			return ""
+		}
+	}
+	return adapterFiles[name]
+}
+
+// Check references as well as literals. A typed variable can be filled
+// field by field without ever constructing a composite literal.
+func misplacedForms(file *ast.File, module, path string) []string {
+	var issues []string
+	for _, imp := range file.Imports {
+		if imported, _ := strconv.Unquote(imp.Path.Value); imported != "github.com/zazzcode/zazzles/scan/internal/parse" {
+			continue
+		}
+		alias := "parse"
+		if imp.Name != nil {
+			alias = imp.Name.Name
+		}
+		if alias == "." {
+			issues = append(issues, "dot import")
+			continue
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			pkg, ok := sel.X.(*ast.Ident)
+			name := sel.Sel.Name
+			if ok && pkg.Name == alias && adapterFiles[name] != "" && adapterLocation(module, name) != path {
+				issues = append(issues, name)
+			}
+			return true
+		})
+	}
+	return issues
 }

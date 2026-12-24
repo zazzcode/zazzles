@@ -23,6 +23,10 @@ func TestCommandGuardContract(t *testing.T) {
 		{"item.match(imgRegex)", "regex_match", "contains a match"},
 		{"in_array($cmd, $allowed)", "allow_list", "strict=true"},
 		{"ALLOWED.includes(tool)", "allow_list", "SameValueZero"},
+		{"line.includes('git')", "contains_literal", "says nothing about the other characters"},
+		{"if (line.includes(\";\")) return;", "contains_literal", "accepts every text without it"},
+		{"line.includes(`;`)", "contains_literal", "anywhere in a text"},
+		{"ALLOWED.includes(\n  tool)", "allow_list", "SameValueZero"},
 		{"intval($count) > 0", "integer_cast", "digits"},
 	} {
 		contracts := GuardContracts(guarded(tt.text))
@@ -33,6 +37,16 @@ func TestCommandGuardContract(t *testing.T) {
 		if !strings.Contains(text, tt.guard+" at a.php:4") {
 			t.Fatalf("%s: rendered contract %q", tt.text, text)
 		}
+	}
+	// A test for a literal is no allow-list of the value; both may stand in one condition.
+	if c := GuardContracts(guarded("line.includes('git')")); len(c) != 1 {
+		t.Fatalf("want the literal's contract only: %+v", c)
+	}
+	if c := GuardContracts(guarded("line.includes('git') && ALLOWED.includes(line)")); len(c) != 2 {
+		t.Fatalf("want both contracts: %+v", c)
+	}
+	if got := GuardContractMember(guarded("line.includes('git')"), "line.includes"); got != "contains_literal" {
+		t.Fatalf("member described by %q", got)
 	}
 	if c := GuardContracts(guarded("valid_octets($octet)")); len(c) != 0 {
 		t.Fatalf("an unrecognised control has no contract: %+v", c)

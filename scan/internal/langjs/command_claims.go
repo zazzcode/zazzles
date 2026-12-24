@@ -58,9 +58,11 @@ func (s *moduleSet) assembleCommandClaims(report *analysis.AnalysisReport) {
 		finish: func(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardIndex []int) {
 			s.recordRegexCaptures(u)
 			finishCommandPaths(u, c, guards, guardIndex, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) })
-			parse.ApplyCaptureRule(u, c, u.Command.Paths, func(p analysis.CommandPath) bool {
+			shell := func(p analysis.CommandPath) bool {
 				return p.Operand == analysis.CommandSlotShell || u.Command.JoinedShellText
-			})
+			}
+			parse.ApplyCaptureRule(u, c, u.Command.Paths, shell)
+			parse.ApplyPartTestRule(u, c, u.Command.Paths, shell, s.controlNode, jsPartTest)
 		},
 		contract: func(u *analysis.CandidateUse) *analysis.APIModel {
 			return analysispacks.CommandContract(u.Command.ContractID)

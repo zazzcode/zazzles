@@ -122,6 +122,7 @@ Specifications live in [`scan/`](scan/).
 | 78.16 | [A finding with an unread helper function is sent to the decision model](scan/unread-helper-functions.md) | Findings held back by an unread helper are judged, and a redirect to the request's own path is told from one that the sender steers | 2026-12-22 | In work |
 | 78.17 | [A finding whose page output was not read is sent to the decision model](scan/unread-page-output.md) | Findings held back because the scanner did not read what a page does with a value are judged with the source of the page | 2026-12-22 | In work |
 | 78.18 | [A call that names a page is recorded, and the decision model says whether it renders](scan/page-calls.md) | A page output is found although no reader knows the call that renders the page, in every language | 2026-12-23 | In work |
+| 123 | [Checks that read only a part of a text](scan/partial-text-checks.md) | A command injection behind a "starts with", "ends with" or "contains" check can become Confirmed | 2026-12-24 | In review |
 
 ### Planned
 

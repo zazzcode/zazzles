@@ -52,7 +52,8 @@ evidence validation checks those answers against the source facts before classif
   only guards every caller shares apply. The contents of a module-level allow-list that a guard tests
   are supplied as evidence so the model can judge the guard.
 - Guard adequacy is the model's call. For each recognised guard on a guarded path (`is_numeric`,
-  `ctype_digit`, integer casts, anchored and unanchored regular expressions, allow-list membership)
+  `ctype_digit`, integer casts, anchored and unanchored regular expressions, allow-list membership,
+  JavaScript `includes` with a literal)
   the request carries a short source-backed contract of the values the guard accepts, with its edge
   cases (for example PHP 8 `is_numeric` accepts trailing whitespace; PCRE `$` matches before a final
   newline). The guard-bypass question asks whether a value passes every guard and still adds command
@@ -76,6 +77,26 @@ evidence validation checks those answers against the source facts before classif
   guarded; `explicit_alphabet` and `unknown` captures stay guarded, and the guard contract states the
   classification so the model judges adequacy against the listed alphabet. Executable and argument
   facets, and the path and SQL families, do not apply the rule yet.
+- A check that reads only a part of a text says nothing about the rest. `line.startsWith('git ')` also
+  accepts `git status; rm -rf /`. So a shell path is raw, as it is without the check, when **every**
+  control on it consists only of such tests of its value, beside presence and runtime-type tests. The
+  value that is tested must be the one that the path carries.
+
+  | Test | JavaScript, TypeScript | Python | PHP |
+  |---|---|---|---|
+  | Beginning | `startsWith` | `startswith` | Never recorded as a guard |
+  | End | `endsWith` | `endswith` | Never recorded as a guard |
+  | Contains, when the code needs it to be true | `includes` | `x in text` | Never recorded as a guard |
+
+  - Any other control on the path keeps it guarded: a full list, a pattern, a length test, a validator
+    that the scanner does not know.
+  - Rejecting a text because it contains something is a deny-list and stays guarded, because several of
+    them can cover the shell's characters.
+  - Other ways to read a part, such as `indexOf`, `slice`, `[:3]`, `find` and `split(...)[0]`, are not
+    read as such a test. A vulnerable answer beside them stays Review.
+  - The scanner records no control for a helper that throws, a `switch` that rejects other values, a
+    replacement that removes characters, or `list.index(value)` in a `try`. Beside a part test these
+    paths are raw, and the model has to see the protection in the source.
 - A bypass must name the chain it bypasses. With two or more guarded paths the model cites one
   (`bypass-citation-v2`) and the scanner verifies the citation like any other chain. When the record
   has exactly one guarded path and that chain has no scanner gap, every verified citation would be

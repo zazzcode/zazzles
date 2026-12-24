@@ -39,7 +39,9 @@ var guardSemantics = []struct {
 		"A regular expression anchored at both ends accepts only strings its pattern matches as a whole. Edge cases: in PCRE (preg_match) and Python re, $ also matches before a final newline unless the D modifier is set (PCRE) or fullmatch/\\Z is used (Python); a multiline m flag makes ^ and $ match at line breaks; JavaScript $ without the m flag matches only at the end. The accepted set is exactly the pattern's language under those rules."},
 	{"regex_match", regexp.MustCompile(`\.match\s*\(|\.test\s*\(|\bpreg_match\s*\(|\bre\.(search|match)\s*\(|\.search\s*\(`),
 		"A regular-expression match that is not anchored at both ends accepts every string that contains a match of the pattern somewhere (Python re.match anchors only at the start); characters before or after the matched part, including shell syntax, are not checked. A capture group taken from the match holds only what the group's own sub-pattern allows."},
-	{"allow_list", regexp.MustCompile(`\bin_array\s*\(|\.includes\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
+	{"contains_literal", regexp.MustCompile("\\.includes\\s*\\(\\s*(?:['\"`]|$)"),
+		"JavaScript x.includes('literal') asks whether x contains that literal: anywhere in a text, or as a member of a list. On a text it says nothing about the other characters: a check that requires the literal accepts every text around it, and a check that rejects it accepts every text without it."},
+	{"allow_list", regexp.MustCompile("\\.includes\\s*\\(\\s*(?:[^'\"`\\s]|$)" + `|\bin_array\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
 		"Allow-list membership accepts only values equal to a listed member. PHP in_array without strict=true compares loosely (since PHP 8.0 a numeric string compares numerically, so '1.0' equals 1); Python 'in' on a literal tuple/list/set and JavaScript Array.prototype.includes compare exactly (includes uses SameValueZero). The accepted set is the listed literals under that comparison."},
 }
 

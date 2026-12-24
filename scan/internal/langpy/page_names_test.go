@@ -28,8 +28,12 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"one of two names":           {"PAGE = 'list.pt' if BASE else 'mail.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
 		"a key out of a call":        {"", "o = show.page(show.key('list'), q=ARG); keep(o)", "show.page(show.key('list'), q=ARG) | web/list.pt |"},
 		"another name in a call":     {"", "o = show.page(show.swap('list.pt', 'mail'), q=ARG); keep(o)", ""},
-		"or a fixed name":            {"PAGE = BASE or 'list.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
-		"a text that is filled":      {"", "o = show.page(BASE % 'list.pt', q=ARG); keep(o)", ""},
+		"or a fixed name":            {"PAGE = BASE or 'list.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", "show.page(PAGE, q=ARG) | web/list.pt | app.py BASE or 'list.pt'"},
+		"or a fixed name, direct":    {"", "o = show.page(BASE or 'list.pt', q=ARG); keep(o)", "show.page(BASE or 'list.pt', q=ARG) | web/list.pt |"},
+		"a key of the request":       {"", "o = show.page(pick(), q=request.args.get('mail.pt')); keep(o)", ""},
+		"a key in a variable":        {"", "q = request.args.get('mail.pt'); o = show.page(pick(), q=q); keep(o)", ""},
+		"a default of the request":   {"", "o = show.page(request.args.get('view', 'mail.pt'), q=ARG); keep(o)", ""},
+		"of another function":        {"from names import *\ndef setup():\n    PAGE = 'list.pt'\n    return PAGE\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
 		"a field of a class":         {"from names import PAGE\nclass Config:\n    PAGE = 'list.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
 		"beside a field":             {"PAGE = 'list.pt'\nclass Config:\n    PAGE = 'mail.pt'\n", "o = show.page(PAGE, q=ARG); keep(o)", "show.page(PAGE, q=ARG) | web/list.pt | app.py 'list.pt'"},
 		"or a name of a module":      {"PAGE = 'list.pt'\nfrom names import PAGE\n", "o = show.page(PAGE, q=ARG); keep(o)", ""},
@@ -77,6 +81,14 @@ func TestHelperOnTheWayIsShown(t *testing.T) {
 		if len(uses) != 1 || !strings.Contains(shownText(uses[0], "helper_definition"), "n.replace('list', 'safe')") || !strings.Contains(shownText(uses[0], parse.PageNameCallKind), "other('list.pt')") {
 			t.Errorf("%s: %d records without the helper or its call", body, len(uses))
 		}
+	}
+}
+
+// TestOnlyTheWayToThePage: the call that gives the value is no part of the way.
+func TestOnlyTheWayToThePage(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": strings.Replace(pageApp("made_up", "o = show.page(PAGE, q=ARG, title=show.text('hello')); keep(o); return ''"), "@app", "PAGE = 'list.pt'\n@app", 1)})
+	if len(uses) != 1 || shownText(uses[0], parse.PageNameCallKind) != "" {
+		t.Errorf("%d records, or one with a call that names no page", len(uses))
 	}
 }
 

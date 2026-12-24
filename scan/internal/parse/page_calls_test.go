@@ -67,12 +67,44 @@ func TestCalledPage(t *testing.T) {
 				tt.top = "."
 			}
 			pages, in, texts := pagesOf(t, files), PageSearch{From: tt.from, Top: tt.top}, strings.Split(tt.texts, "|")
-			page, ok := pages.Called(in, texts, nil)
+			page, ok := pages.Called(in, CallNames{Texts: texts}, nil)
 			got := strings.TrimSpace(page.Page.Span.File + " " + page.Folder)
 			if got != tt.want || ok != (tt.want != "") || pages.NamesPage(in, texts) != ok {
 				t.Errorf("%q %v, want %q", got, ok, tt.want)
 			}
 		})
+	}
+}
+
+// TestGuessedPage: a style sheet, a program and a text can look like a page without tags or with marks of its own. Such a
+// file is a page only when the call names no other one, in any of its texts.
+func TestGuessedPage(t *testing.T) {
+	page, marks := "<p>{{ q }}</p>", "<p>[[q]]</p>"
+	style, code := "gap = 10px\nul\n  li\n    margin gap\n", "main = ->\n  form = document.forms[0]\n  if form\n    a = 1\n"
+	for name, tt := range map[string]struct {
+		files map[string]string
+		names CallNames
+		want  string
+	}{
+		"beside a style sheet":    {map[string]string{"web/card.mst": page, "css/card.styl": style}, CallNames{Texts: []string{"card"}}, "web/card.mst"},
+		"beside a program":        {map[string]string{"web/card.mst": page, "src/card.coffee": code}, CallNames{Texts: []string{"card"}}, "web/card.mst"},
+		"beside marks":            {map[string]string{"web/card.mst": page, "docs/card.html": marks}, CallNames{Texts: []string{"card"}}, "web/card.mst"},
+		"in another text":         {map[string]string{"web/card.mst": page, "css/main.styl": style}, CallNames{Texts: []string{"main", "card"}}, "web/card.mst"},
+		"in the options":          {map[string]string{"web/card.mst": page, "css/main.styl": style}, CallNames{Texts: []string{"main"}, Options: []string{"card"}}, "web/card.mst"},
+		"alone":                   {map[string]string{"web/card.pug": "ul\n  li= q\n"}, CallNames{Texts: []string{"card"}}, "web/card.pug"},
+		"marks alone":             {map[string]string{"web/card.html": marks}, CallNames{Texts: []string{"card"}}, "web/card.html"},
+		"two of them":             {map[string]string{"web/card.html": marks, "old/card.pug": "ul\n  li= q\n"}, CallNames{Texts: []string{"card"}}, ""},
+		"followed before options": {map[string]string{"web/card.mst": page, "web/main.mst": page}, CallNames{Followed: []PageName{{Text: "card"}}, Options: []string{"main"}}, "web/card.mst"},
+		"in the call before both": {map[string]string{"web/card.mst": page, "web/main.mst": page}, CallNames{Texts: []string{"main"}, Followed: []PageName{{Text: "card"}}}, "web/main.mst"},
+	} {
+		pages, in := pagesOf(t, tt.files), PageSearch{From: "a.x", Top: "."}
+		if other, ok := pages.Called(in, tt.names, []string{"other"}); ok && other.Page.Text == marks {
+			t.Errorf("%s: a page with marks for another value", name)
+		}
+		got, _ := pages.Called(in, tt.names, []string{"q"})
+		if got.Page.Span.File != tt.want {
+			t.Errorf("%s: %q, want %q", name, got.Page.Span.File, tt.want)
+		}
 	}
 }
 
@@ -84,7 +116,7 @@ func TestCalledPageOfManyFiles(t *testing.T) {
 	}
 	files["web/index.mst"] = "<p>{{ q }}</p>"
 	pages := pagesOf(t, files)
-	if _, ok := pages.Called(PageSearch{From: "a.x", Top: "."}, []string{"index"}, nil); ok || len(pages.markup) > 0 {
+	if _, ok := pages.Called(PageSearch{From: "a.x", Top: "."}, CallNames{Texts: []string{"index"}}, nil); ok || len(pages.markup) > 0 {
 		t.Errorf("%v, %d files read", ok, len(pages.markup))
 	}
 }
@@ -93,7 +125,7 @@ func TestCalledPageOfManyFiles(t *testing.T) {
 func TestPartWithFoldersByDots(t *testing.T) {
 	pages := pagesOf(t, map[string]string{"web/songs/show.blade.php": "@extends('layouts.app')\n<p>{!! $q !!}</p>", "web/layouts/app.blade.php": "<body>{!! $title !!}</body>"})
 	in := PageSearch{From: "app.x", Top: "."}
-	page, ok := pages.Called(in, []string{"songs.show"}, nil)
+	page, ok := pages.Called(in, CallNames{Texts: []string{"songs.show"}}, nil)
 	if !ok {
 		t.Fatal("no page")
 	}

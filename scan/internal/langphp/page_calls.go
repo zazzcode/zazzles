@@ -56,7 +56,11 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	texts := f.pageTexts(phpField(n, "arguments"))
 	var handed []pageHanded
 	var given [][]pageHanded
+	var fromOutside []*sitter.Node
 	for i, a := range nodes {
+		if phpTextFromOutside(values[i]) {
+			fromOutside = append(fromOutside, a)
+		}
 		if _, ok := phpStringLiteral(f.module, a); !ok && !phpIsClosure(a) && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue(a, values[i])...)
 			given = append(given, f.settle(a, []pageHanded{{Value: values[i]}}, true))
@@ -68,14 +72,14 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		return // the reader knows the call, and it is no render
 	}
 	object, key, since := f.pageObject(n)
-	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) || slices.ContainsFunc(values, phpTextFromOutside)
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) || len(fromOutside) > 0
 	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
-		page, ok = f.calledPage(phpField(n, "arguments"), parse.ValueNames(handed))
+		page, ok = f.calledPage(phpField(n, "arguments"), parse.ValueNames(handed), fromOutside...)
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
@@ -363,7 +367,7 @@ func phpPageTexts(m *phpModule, args *sitter.Node) (out [2][]string) {
 // phpPageText is a fixed text, or the path that code puts together: __DIR__ . '/web/list.tpl'.
 func phpPageText(m *phpModule, n *sitter.Node) string {
 	text, ok := phpStringLiteral(m, n)
-	if !ok && n.Kind() == "binary_expression" && phpText(m, phpField(n, "operator")) == "." {
+	if !ok && n.Kind() == "binary_expression" { // __DIR__ . '/list.tpl', and $name ?? 'list.tpl'
 		if text, ok = phpStringLiteral(m, phpField(n, "right")); ok {
 			text = parse.JoinedPage([]string{text})
 		}
@@ -380,23 +384,14 @@ func (s *phpSet) pageFinder() *parse.PageTemplates {
 
 // calledPage is the page that the arguments of a call name: by a text, or by a variable or another call that
 // gives the text. values are the names of what the call hands over.
-func (f *phpFlow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
-	pages := f.set.pageFinder()
+func (f *phpFlow) calledPage(args *sitter.Node, values []string, fromOutside ...*sitter.Node) (parse.CalledPage, bool) {
+	pages, texts := f.set.pageFinder(), f.pageTexts(args)
 	in := parse.PageSearch{From: f.module.file, Top: pages.Application(f.module.file)}
-	texts := f.pageTexts(args)
-	if page, ok := pages.Called(in, texts[0], values); ok {
-		return page, true
-	}
 	var nodes []*sitter.Node
 	for _, a := range phpArguments(f.module, args) {
 		nodes = append(nodes, a.value)
 	}
-	followed, way := f.set.pageMaps.Follow(f.nameCode(), nodes)
-	if page, ok := pages.Called(in, followed, values); ok {
-		page.Way = way
-		return page, true
-	}
-	return pages.Called(in, texts[1], values)
+	return pages.Called(in, parse.CallNames{Texts: texts[0], Followed: f.set.pageMaps.Follow(f.nameCode(), nodes, fromOutside), Options: texts[1]}, values)
 }
 
 // namesPage reports arguments with a text that names a page of the project.

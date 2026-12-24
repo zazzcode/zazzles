@@ -111,10 +111,11 @@ func JoinedPage(parts []string) string {
 	return text
 }
 
-// CanNamePage reports a text for which the project has a file of that name. It opens no file, so a reader can ask
+// CanNamePage reports a call for whose texts the project has a file of that name. It opens no file, so a reader can ask
 // it before it looks for the folder of the application.
-func (p *PageTemplates) CanNamePage(texts []string) bool {
-	return slices.ContainsFunc(texts, func(text string) bool {
+func (p *PageTemplates) CanNamePage(names CallNames) bool {
+	lists := names.all()
+	return slices.ContainsFunc(slices.Concat(lists[:]...), func(text string) bool {
 		return slices.ContainsFunc(PageNames(text), func(name string) bool { return len(p.filesNamed(name)) > 0 })
 	})
 }
@@ -138,28 +139,62 @@ func (p CalledPage) Writes(texts []string) bool {
 // NamesPage reports texts that name one page. It keeps no source, so a reader can ask it for
 // every call of a project.
 func (p *PageTemplates) NamesPage(in PageSearch, texts []string) bool {
-	file, _ := p.calledFile(in, texts, nil)
+	file, _ := p.calledFile(in, texts, nil, true)
 	return file != ""
 }
 
-// Called returns the one page that the texts of a call name. The file of the call is no page of
-// its own call, and a file without markup is none. Two texts that each name a page give nothing:
-// the source of the wrong page would answer the question about this one. values are the names of what the call
-// hands over: a page with marks of its own is known by them (BetweenMarks).
-func (p *PageTemplates) Called(in PageSearch, texts, values []string) (CalledPage, bool) {
-	file, name := p.calledFile(in, texts, values)
-	if file == "" {
-		return CalledPage{}, false
-	}
-	page, ok := p.texts.ReadBounded(file, maxPageTemplate)
-	return CalledPage{Search: in, Page: page, Folder: PageFolder(file, name)}, ok
+// CallNames are the texts that can name the page of a call. The first list with a page counts: a page that stands in
+// the call is meant before one that a variable names, and the options come last ({ layout: 'main' }).
+type CallNames struct {
+	Texts    []string
+	Followed []PageName
+	Options  []string
 }
 
-func (p *PageTemplates) calledFile(in PageSearch, texts, values []string) (file, name string) {
+func (n CallNames) all() (lists [3][]string) {
+	lists[0], lists[2] = n.Texts, n.Options
+	for _, f := range n.Followed {
+		lists[1] = append(lists[1], f.Text)
+	}
+	return lists
+}
+
+// Called returns the one page that a call names. The file of the call is no page of
+// its own call, and a file without markup is none. Two texts of a list that each name a page give nothing:
+// the source of the wrong page would answer the question about this one. values are the names of what the call
+// hands over: a page with marks of its own is known by them (BetweenMarks).
+//
+// A page without tags or without known marks is a guess: a style sheet can look like one. So these count only when
+// the call names no other page, and what was found without them stays found.
+func (p *PageTemplates) Called(in PageSearch, names CallNames, values []string) (CalledPage, bool) {
+	for _, guess := range []bool{false, true} {
+		for i, texts := range names.all() {
+			file, name := p.calledFile(in, texts, values, guess)
+			if file == "" {
+				continue
+			}
+			page, ok := p.texts.ReadBounded(file, maxPageTemplate)
+			out := CalledPage{Search: in, Page: page, Folder: PageFolder(file, name)}
+			for _, f := range names.Followed {
+				if at, _ := p.calledFile(in, []string{f.Text}, values, guess); i == 1 && at == file {
+					out.Way.join(f.Way)
+				}
+			}
+			return out, ok
+		}
+	}
+	return CalledPage{}, false
+}
+
+func (p *PageTemplates) calledFile(in PageSearch, texts, values []string, guess bool) (file, name string) {
 	for _, text := range texts {
 		for _, candidate := range PageNames(text) {
 			files := slices.DeleteFunc(slices.Clone(p.calledFiles(in, candidate)), func(f string) bool {
-				return f == in.From || !strings.HasSuffix("/"+f, "/"+strings.TrimPrefix(path.Clean("/"+candidate), "/")) && !p.hasPlace(f, values)
+				look := p.look(f)
+				whole := strings.HasSuffix("/"+f, "/"+strings.TrimPrefix(path.Clean("/"+candidate), "/"))
+				// A call that does not give the extension needs a page that writes a value: 'settings' is a key before it
+				// is the file settings.xml.
+				return f == in.From || look.indented && !guess || !whole && !look.sign && !(guess && p.hasMarks(f, values))
 			})
 			if len(files) == 0 {
 				continue
@@ -272,9 +307,9 @@ func elementLines(text string) bool {
 	return false
 }
 
-type pageLook struct{ markup, sign bool }
+type pageLook struct{ markup, indented, sign bool }
 
-// look says whether a file has markup or a template tag outside of code, and a sign, which is a place that
+// look says whether a file has markup or a template tag outside of code, or is an indented page, and a sign, which is a place that
 // writes a value. A file of code alone, a list of words and a file of data are no pages, whatever their names
 // are. The file is read once and not kept.
 func (p *PageTemplates) look(file string) pageLook {
@@ -285,7 +320,7 @@ func (p *PageTemplates) look(file string) pageLook {
 			tag := templateTag.MatchString(rest)
 			look = pageLook{markup: tag || pageMarkup.MatchString(rest), sign: tag || pageSign.MatchString(pageBlock.ReplaceAllString(e.Text, ""))}
 			if !look.markup && elementLines(rest) {
-				look = pageLook{markup: true, sign: look.sign || valueTag.MatchString(rest)}
+				look = pageLook{markup: true, indented: true, sign: look.sign || valueTag.MatchString(rest)}
 			}
 		}
 		if p.markup == nil {
@@ -296,17 +331,22 @@ func (p *PageTemplates) look(file string) pageLook {
 	return look
 }
 
-// hasPlace reports a page that writes a value. A call that does not give the extension needs one: 'settings' is a
-// key before it is the file settings.xml.
-func (p *PageTemplates) hasPlace(file string, values []string) bool {
-	if p.look(file).sign {
-		return true
-	}
-	if len(values) == 0 {
-		return false
-	}
-	e, ok := p.texts.peekBounded(file, maxPageTemplate)
-	return ok && BetweenMarks(pageBlock.ReplaceAllString(e.Text, ""), values)
+// hasMarks reports a page that has one of the values between marks of its own.
+func (p *PageTemplates) hasMarks(file string, values []string) bool {
+	return slices.ContainsFunc(values, func(name string) bool {
+		key := file + "\x00" + name
+		has, known := p.marks[key]
+		if !known {
+			if e, ok := p.texts.peekBounded(file, maxPageTemplate); ok && strings.Contains(e.Text, name) {
+				has = BetweenMarks(pageBlock.ReplaceAllString(e.Text, ""), []string{name})
+			}
+			if p.marks == nil {
+				p.marks = map[string]bool{}
+			}
+			p.marks[key] = has
+		}
+		return has
+	})
 }
 
 // PageUses reports that a shown part of a page uses the name under which a value is handed over.

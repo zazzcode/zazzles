@@ -28,6 +28,7 @@ type PageTemplates struct {
 	called map[pageKey][]string   // the answers of calledFiles
 	stems  map[string][]string    // the files by their last name, with each number of extensions
 	markup map[string]pageLook    // the answers of look
+	marks  map[string]bool        // the answers of hasMarks
 	// declares has the folders that declare the packages of an application.
 	declares map[string]bool
 }
@@ -322,7 +323,7 @@ func (p *PageTemplates) part(in PageSearch, folder, beside, name string) (analys
 		if !ok && !strings.Contains(name, "/") {
 			// layouts.main is layouts/main.blade.php: folders by dots, and two extensions.
 			var found CalledPage
-			if found, ok = p.Called(in, []string{name}, nil); ok {
+			if found, ok = p.Called(in, CallNames{Texts: []string{name}}, nil); ok {
 				e = found.Page
 			}
 		}

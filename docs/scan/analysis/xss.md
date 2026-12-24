@@ -55,7 +55,7 @@ view.set('q', req.query.q); view.show('list')
 ```
 
 The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
-(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, the texts of another call in the arguments, or the call that made the function which is called now.
+(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, the texts of another call in the arguments, or the call that made the function which is called now. An argument that carries a value of the request is not followed.
 
 ```js
 const show = compile(viewFile('list.pug'))

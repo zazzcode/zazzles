@@ -57,6 +57,12 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	texts := f.pageTexts(args)
 	var handed []pageHanded
 	var given [][]pageHanded
+	var fromRequest []*sitter.Node
+	for i, a := range slices.Concat(nodes, kwNodes) {
+		if a != nil && fromOutside(slices.Concat(values, kwValues)[i]) {
+			fromRequest = append(fromRequest, a)
+		}
+	}
 	for i, a := range nodes {
 		if _, ok := pyLiteral(f.module, a); !ok && a.Kind() != "keyword_argument" && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue("", a, values[i])...)
@@ -71,14 +77,14 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	}
 	p := pagePlace{at: n}
 	object, key, since := f.pageObject(fn)
-	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) || slices.ContainsFunc(append(slices.Clone(values), kwValues...), fromOutside)
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) || len(fromRequest) > 0
 	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
-		page, ok = f.calledPage(args, parse.ValueNames(handed))
+		page, ok = f.calledPage(args, parse.ValueNames(handed), fromRequest...)
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
@@ -473,10 +479,8 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_operator":
-		if op := pyText(m, a.ChildByFieldName("operator")); op == "+" || op == "/" {
-			add(a.ChildByFieldName("right"))
-		}
+	case "binary_operator", "boolean_operator": // ROOT / 'list.html', and name or 'list.html'
+		add(a.ChildByFieldName("right"))
 	case "call":
 		if name := pyText(m, a.ChildByFieldName("function")); name == "join" || strings.HasSuffix(name, ".join") {
 			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
@@ -487,20 +491,12 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 	return parse.JoinedPage(parts)
 }
 
-// calledPage is the page that the arguments of a call name: by a text, or by a variable or another call that
-// gives the text. values are the names of what the call hands over.
-func (f *pythonFlow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
+// calledPage is the page that the arguments of a call name. values are the names of what the call hands over, and
+// fromRequest the arguments with a value of the request, which name no page.
+func (f *pythonFlow) calledPage(args *sitter.Node, values []string, fromRequest ...*sitter.Node) (parse.CalledPage, bool) {
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
 	texts := f.pageTexts(args)
-	if page, ok := f.set.pages.Called(in, texts[0], values); ok {
-		return page, true
-	}
-	followed, way := f.set.pageMaps.Follow(f.nameCode(), pyValues(args))
-	if page, ok := f.set.pages.Called(in, followed, values); ok {
-		page.Way = way
-		return page, true
-	}
-	return f.set.pages.Called(in, texts[1], values)
+	return f.set.pages.Called(in, parse.CallNames{Texts: texts[0], Followed: f.set.pageMaps.Follow(f.nameCode(), pyValues(args), fromRequest), Options: texts[1]}, values)
 }
 
 // namesPage reports arguments with a text that names a page of the project.
@@ -510,8 +506,9 @@ func (s *pythonSet) namesPage(m *pythonModule, args *sitter.Node) bool {
 	if s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1]) {
 		return true
 	}
-	followed, _ := s.pageMaps.Follow((&pythonFlow{set: s, module: m}).nameCode(), pyValues(args))
-	return s.pages.NamesPage(in, followed)
+	return slices.ContainsFunc(s.pageMaps.Follow((&pythonFlow{set: s, module: m}).nameCode(), pyValues(args), nil), func(n parse.PageName) bool {
+		return s.pages.NamesPage(in, []string{n.Text})
+	})
 }
 
 // pageObject is the object that a method is called on, the key of what is set on it, and where its

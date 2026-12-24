@@ -25,9 +25,11 @@ import (
 // The request shows each place on the way with the code of each function of the project (Way), and the model
 // says whether the code renders the page.
 //
+// name || 'list.pug' counts as list.pug. The page is shown on one path, and a weakness on one path is one.
+//
 // What the reader of a new language (Java and Go are planned) has to do: write a NameCode, which is a MapCode
-// with two more functions. Look for the page in the texts of the call first, and with Follow only when these name
-// none. Ask Only for what made a function that is called by the name of a variable. Give MadeWith the calls that
+// with two more functions. Give PageTemplates.Called the texts of the call, what Follow finds, and the texts of the
+// options. Ask Only for what made a function that is called by the name of a variable. Give MadeWith the calls that
 // name a page outside of a function, so that the functions that use the variable are read.
 
 // NameCode is what the reader of a language says about texts and calls.
@@ -40,23 +42,27 @@ type NameCode struct {
 	Call func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool)
 }
 
-// maxNameSteps bounds the variables and the calls between a call and the name of its page.
+// maxNameSteps bounds the way between a call and the name of its page. A call is one step, and a variable is two: itself
+// and its value.
 const maxNameSteps = 8
 
 // Only returns the one value that the code gives a variable, or nil: when there are two, or when it comes from
-// somewhere else, as for a parameter.
+// somewhere else, as for a parameter or for a variable that belongs to another function.
 func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 	if n = c.Inner(n); n == nil || c.Mention(n).Name == "" {
 		return nil
 	}
 	all, _ := m.variable(c, n)
 	var gives []mention
+	var here stretch
 	for _, v := range all {
-		if (v.Gives || v.Rebinds) && v.at.Id() != n.Id() {
+		if v.at.Id() == n.Id() {
+			here = v.fn
+		} else if v.Gives || v.Rebinds {
 			gives = append(gives, v)
 		}
 	}
-	if len(gives) != 1 {
+	if len(gives) != 1 || gives[0].Declares && !gives[0].fn.has(here) {
 		return nil
 	}
 	return gives[0].Value
@@ -65,55 +71,72 @@ func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 // Way is what leads from a call to the name of its page: the values of the variables, and the other calls.
 type Way struct{ Values, Calls []*sitter.Node }
 
-// Follow returns the texts that arguments get from a variable or from another call, and the way to them. A call
-// that is not of the language counts only when it gets nothing but such texts: show('list.html', data) in the
-// arguments of another call shows a page of its own.
-func (m *PageMaps) Follow(c NameCode, arguments []*sitter.Node) (texts []string, way Way) {
-	add := func(list []*sitter.Node, n *sitter.Node) []*sitter.Node {
-		if slices.ContainsFunc(list, func(o *sitter.Node) bool { return o.Id() == n.Id() }) {
-			return list
-		}
-		return append(list, n)
-	}
-	// follow reports that n is made of fixed texts. It adds them to texts, and else it adds nothing.
+// PageName is a text that can name the page of a call, with the way to it when it does not stand in the call.
+type PageName struct {
+	Text string
+	Way  Way
+}
+
+// Follow returns the texts that arguments get from a variable or from another call. A call that is not of the
+// language counts only when it gets nothing but such texts: show('list.html', data) in the arguments of another
+// call shows a page of its own. handed are the arguments that carry a value of the request. They are what the page
+// gets, and a text in them is a key: 'q' in request.args.get('q').
+func (m *PageMaps) Follow(c NameCode, arguments, handed []*sitter.Node) (names []PageName) {
+	// follow reports that n is made of fixed texts. It adds them to names, and else it adds nothing.
 	var follow func(n *sitter.Node, steps int) bool
 	follow = func(n *sitter.Node, steps int) bool {
 		if n = c.Inner(n); n == nil || steps == 0 {
 			return false
 		}
 		if text, ok := c.Text(n); ok {
-			texts = append(texts, text)
+			names = append(names, PageName{Text: text})
 			return true
 		}
+		before := len(names)
 		if given := m.Only(c.MapCode, n); given != nil {
-			if !follow(given, steps-1) {
-				return false
+			ok := follow(given, steps-1)
+			for i := range names[before:] {
+				way := &names[before+i].Way
+				way.Values = append(way.Values, given)
 			}
-			way.Values = add(way.Values, given)
-			return true
+			return ok
 		}
 		on, inside, fixed, ok := c.Call(n)
 		if !ok {
 			return false
 		}
-		before, wayBefore := len(texts), way
 		follow(on, steps-1)
 		for _, a := range inside {
 			if !follow(a, steps-1) && !fixed {
-				texts, way = texts[:before], wayBefore
+				names = names[:before]
 				return false
 			}
 		}
-		if len(texts) == before {
-			return false
+		for i := range names[before:] {
+			way := &names[before+i].Way
+			way.Calls = append(way.Calls, n)
 		}
-		way.Calls = add(way.Calls, n)
-		return true
+		return len(names) > before
 	}
 	for _, a := range arguments {
-		follow(a, maxNameSteps)
+		if !slices.ContainsFunc(handed, func(h *sitter.Node) bool { return h.Id() == a.Id() }) {
+			follow(a, maxNameSteps)
+		}
 	}
-	return texts, way
+	return names
+}
+
+// join adds the places of another way that this one does not have.
+func (w *Way) join(o Way) {
+	add := func(list *[]*sitter.Node, more []*sitter.Node) {
+		for _, n := range more {
+			if !slices.ContainsFunc(*list, func(k *sitter.Node) bool { return k.Id() == n.Id() }) {
+				*list = append(*list, n)
+			}
+		}
+	}
+	add(&w.Values, o.Values)
+	add(&w.Calls, o.Calls)
 }
 
 // MadeWith returns the places that mention the variable which gets the result of this call, also through the

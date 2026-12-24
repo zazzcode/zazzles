@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"bytes"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -64,13 +65,28 @@ func phpInner(n *sitter.Node) *sitter.Node {
 
 func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	p := n.Parent()
-	if name, ok := phpStringLiteral(f.module, n); ok && p != nil && p.Kind() == "argument" && f.isCompact(p.Parent().Parent()) {
-		return parse.Mention{Name: name} // compact('q') is ['q' => $q]
+	if name, ok := phpStringLiteral(f.module, n); ok && p != nil && p.Kind() == "argument" {
+		switch call := p.Parent().Parent(); {
+		case f.isCompact(call):
+			return parse.Mention{Name: name} // compact('q') is ['q' => $q]
+		case f.callName(call) == "define" && phpArgs(call)[0].Id() == n.Id() && len(phpArgs(call)) > 1:
+			return parse.Mention{Name: phpConstant + name, Gives: true, Value: phpArgs(call)[1]}
+		}
 	}
 	if p == nil {
 		return parse.Mention{}
 	}
 	assigned := p.Kind() == "assignment_expression" && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id()
+	if n.Kind() == "name" && p.Kind() != "variable_name" { // PAGE after const PAGE = 'list.tpl'
+		out := parse.Mention{Name: phpConstant + phpText(f.module, n)}
+		if p.Kind() == "const_element" && p.NamedChild(0).Id() == n.Id() {
+			if p.Parent().Parent().Kind() == "declaration_list" {
+				return parse.Mention{} // of a class
+			}
+			out.Gives, out.Value = true, p.NamedChild(1)
+		}
+		return out
+	}
 	if n.Kind() != "variable_name" {
 		if assigned {
 			return parse.Mention{Value: phpField(p, "right")}
@@ -85,11 +101,36 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 		strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
 		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id(), kind == "pair" && p.Parent().Kind() == "foreach_statement":
 		out.Gives = true
-	case kind == "argument", kind == "by_ref", kind == "reference_assignment_expression":
-		out.Rebinds = true // choose($page) can take it by reference
+	case kind == "by_ref", kind == "reference_assignment_expression", kind == "argument" && f.set.takesReference(f.callName(p.Parent().Parent())):
+		out.Rebinds = true
 	}
 	out.Declares = out.Gives
 	return out
+}
+
+// phpConstant stands before the name of a constant, which is another name than that of a variable.
+const phpConstant = "const "
+
+// takesReference reports the name of a function or a method of the project that takes a parameter by reference, as in
+// function choose(&$page), so that it can give the variable of the call another value.
+func (s *phpSet) takesReference(name string) bool {
+	if s.byReference == nil {
+		s.byReference = map[string]bool{}
+		for _, m := range s.modules {
+			if !bytes.Contains(m.src, []byte("&")) {
+				continue
+			}
+			phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
+				if n.Kind() != "reference_modifier" {
+					return
+				}
+				if name := phpField(n.Parent().Parent().Parent(), "name"); name != nil {
+					s.byReference[phpText(m, name)] = true
+				}
+			})
+		}
+	}
+	return s.byReference[name[strings.LastIndexByte(name, '\\')+1:]]
 }
 
 func (f *phpFlow) isCompact(call *sitter.Node) bool {

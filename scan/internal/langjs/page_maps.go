@@ -54,6 +54,9 @@ func (f *flow) nameCode() parse.NameCode {
 			if callee.Kind() == "member_expression" {
 				on = callee.ChildByFieldName("object")
 			}
+			if on != nil && f.request != "" && on.Utf8Text(f.module.src) == f.request {
+				return nil, nil, false, false // req.get('list') reads a header, which the reader does not count as a request value
+			}
 			return on, namedChildren(n.ChildByFieldName("arguments")), f.languageCallee(callee), true
 		},
 	}

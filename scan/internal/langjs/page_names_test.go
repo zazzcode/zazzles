@@ -34,8 +34,13 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"a part that is not read":    {"", "show(res, show.file(show.base(), 'list.mst'), { q: req.query.q })", ""},
 		"another name in a call":     {"", "show(res, show.swap('list.mst', 'mail'), { q: req.query.q })", ""},
 		"a joined name changed":      {"const page=require('path').join('web', 'list.mst');", "show(res, page.replace('list', 'mail'), { q: req.query.q })", ""},
-		"or a fixed name":            {"const page=process.env.A || 'list.mst';", "show(res, page, { q: req.query.q })", ""},
-		"or a fixed name, direct":    {"", "show(res, req.query.p || 'list.mst', { q: req.query.q })", ""},
+		"or a fixed name":            {"const page=process.env.A || 'list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js process.env.A || 'list.mst'"},
+		"or a fixed name, direct":    {"", "show(res, process.env.A || 'list.mst', { q: req.query.q })", "show(res, process.env.A || 'list.mst', { q: req.query.q }) | web/list.mst |"},
+		"a key of the request":       {"", "show(res, pick(), { q: req.query.q }, req.get('mail.mst'))", ""},
+		"a key in a variable":        {"", "const lang=req.get('mail.mst'); show(res, pick(), { q: req.query.q }, lang)", ""},
+		"a parameter of the query":   {"", "show(res, pick(), { q: req.query.q }, req.query.get('mail.mst'))", ""},
+		"of another function":        {"function a() { const page='list.mst'; return page }", "show(res, page, { q: req.query.q })", ""},
+		"set by another function":    {"function init() { page='list.mst' }", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
 		"a function of the name":     {"var list=show.make('list.mst'); function list(d) { return show.raw(d) }", "const o = list({ q: req.query.q }); keep(o)", ""},
 		"or a name of a module":      {"import { page } from './names'; var page='list.mst';", "show(res, page, { q: req.query.q })", ""},
 		"a module on the way":        {"const at=require('./web/mail.mst');", "show(res, at.file('list.mst'), { q: req.query.q })", "show(res, at.file('list.mst'), { q: req.query.q }) | web/list.mst |"},
@@ -68,6 +73,19 @@ func TestHelperOnTheWayIsShown(t *testing.T) {
 			"app.js": strings.ReplaceAll(strings.Replace(pageApp(body), "\napp.get", "const {other}=require('./names');"+before+"\napp.get", 1), "PACKAGE", "made-up-pages")})
 		if len(uses) != 1 || !strings.Contains(shown(uses[0], "helper_definition"), "n.replace('list','safe')") || !strings.Contains(shown(uses[0], parse.PageNameCallKind), "other('list.mst')") {
 			t.Errorf("%s: %d records without the helper or its call", body, len(uses))
+		}
+		if len(uses) == 1 && strings.Count(shown(uses[0], "helper_definition"), "n.replace(") != 1 {
+			t.Errorf("%s: the helper is shown again", body)
+		}
+	}
+}
+
+// TestOnlyTheWayToThePage: another call in the arguments is no part of the way.
+func TestOnlyTheWayToThePage(t *testing.T) {
+	for _, body := range []string{"const page='list.mst'; show(res, page, { q: req.query.q }, show.text('hello'), req.get('lang'))", "show(res, 'list.mst', { q: req.query.q }, show.text('list.mst'))"} {
+		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "app.js": strings.ReplaceAll(pageApp(body), "PACKAGE", "made-up-pages")})
+		if len(uses) != 1 || shown(uses[0], parse.PageNameCallKind) != "" {
+			t.Errorf("%s: %d records, or one with a call that names no page", body, len(uses))
 		}
 	}
 }

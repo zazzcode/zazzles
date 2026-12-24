@@ -38,8 +38,12 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	texts := f.pageTexts(args)
 	var handed []pageHanded
 	var given [][]pageHanded
+	var fromOutside []*sitter.Node
 	for i, v := range values {
 		a := args.NamedChild(uint(i))
+		if len(v.deps) > 0 {
+			fromOutside = append(fromOutside, a)
+		}
 		if _, ok := stringLiteral(a, f.module.src); !ok && !isFunction(a) && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue(a, v)...)
 			given = append(given, f.settle(a, []pageHanded{{Value: v}}, true))
@@ -54,14 +58,14 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		return
 	}
 	object, key, since := f.pageObject(fn)
-	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) || slices.ContainsFunc(values, func(v value) bool { return len(v.deps) > 0 })
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) || len(fromOutside) > 0
 	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
-		page, ok = f.calledPage(args, parse.ValueNames(handed))
+		page, ok = f.calledPage(args, parse.ValueNames(handed), fromOutside...)
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
@@ -330,7 +334,10 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 	for _, call := range page.Way.Calls {
 		extra = append(extra, f.module.evidence(parse.PageNameCallKind, call))
 		if hm, helper := s.resolveCall(f.module, call); hm != nil && helper != nil {
-			extra = append(extra, hm.evidence("helper_definition", helper))
+			shown := hm.evidence("helper_definition", helper)
+			if !slices.ContainsFunc(f.context, func(e analysis.Evidence) bool { return e.Kind == shown.Kind && e.Span == shown.Span }) {
+				extra = append(extra, shown)
+			}
 		}
 	}
 	before := len(f.uses)
@@ -414,10 +421,8 @@ func (f *flow) pageText(a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_expression": // name || 'list.ejs' is one of two names
-		if op := a.ChildByFieldName("operator"); op != nil && op.Utf8Text(f.module.src) == "+" {
-			add(a.ChildByFieldName("right"))
-		}
+	case "binary_expression": // root + '/list.ejs', and name || 'list.ejs'
+		add(a.ChildByFieldName("right"))
 	case "call_expression":
 		if fn := a.ChildByFieldName("function"); fn != nil && f.languageCallee(fn) {
 			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
@@ -428,26 +433,15 @@ func (f *flow) pageText(a *sitter.Node) string {
 	return parse.JoinedPage(parts)
 }
 
-// calledPage is the page that the arguments of a call name: by a text, or by a variable or another call that
-// gives the text. values are the names of what the call hands over.
-func (f *flow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
-	pages := f.set.pageFinder()
-	find := func(texts []string, way parse.Way) (parse.CalledPage, bool) {
-		if !pages.CanNamePage(texts) {
-			return parse.CalledPage{}, false // the package of the file is not read for it
-		}
-		page, ok := pages.Called(parse.PageSearch{From: f.module.file, Top: f.set.packageDir(f.module.file)}, texts, values)
-		page.Way = way
-		return page, ok
+// calledPage is the page that the arguments of a call name. values are the names of what the call hands over, and
+// fromOutside the arguments with a value of the request, which name no page.
+func (f *flow) calledPage(args *sitter.Node, values []string, fromOutside ...*sitter.Node) (parse.CalledPage, bool) {
+	pages, texts := f.set.pageFinder(), f.pageTexts(args)
+	names := parse.CallNames{Texts: texts[0], Followed: f.set.pageMaps.Follow(f.nameCode(), namedChildren(args), fromOutside), Options: texts[1]}
+	if !pages.CanNamePage(names) {
+		return parse.CalledPage{}, false // the package of the file is not read for it
 	}
-	texts := f.pageTexts(args)
-	if page, ok := find(texts[0], parse.Way{}); ok {
-		return page, true
-	}
-	if page, ok := find(f.set.pageMaps.Follow(f.nameCode(), namedChildren(args))); ok {
-		return page, true
-	}
-	return find(texts[1], parse.Way{})
+	return pages.Called(parse.PageSearch{From: f.module.file, Top: f.set.packageDir(f.module.file)}, names, values)
 }
 
 // showsPageIn reports a callback that names a page, as in db.find(id, (err, row) => pages.show(res, 'list', { q })).

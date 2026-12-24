@@ -116,7 +116,7 @@ func PageNameQuestion(instructions string, choices []map[string]string) (string,
 			c["description"] += " Or the calls of page_name_goes_through turn the name into the name of another file, so that this code renders another page than render_output shows."
 		}
 	}
-	return instructions + " The scanner took the file from a text inside of the calls of page_name_goes_through. First follow that text through them, with the code of the functions that the source shows. A call that adds a folder or an extension, or that finds, reads, loads or compiles the file, keeps it. A call that replaces the name or a part of it gives another file.", choices
+	return instructions + " The scanner took the file from a text inside of the calls of page_name_goes_through. First follow that text through them, with the code of the functions that the source shows. A call that adds a folder or an extension, or that finds, reads, loads or compiles the file, keeps it. A call that replaces the name or a part of it, or that uses it as a key to look something up, gives another file. When the code of a function is not shown, go by its name.", choices
 }
 
 // IsNamedOperation reports the answer that says that the code is the operation of the

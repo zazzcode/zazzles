@@ -1,5 +1,3 @@
-<!-- DO NOT CHANGE THE FORMAT OR LAYOUT OF THIS FILE. -->
-
 # Zazzles terminal cheat sheet
 
 > **Do not change the format or layout of this file.** People copy commands from it. Every command has its own

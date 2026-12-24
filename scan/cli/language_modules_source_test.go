@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -38,10 +39,7 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 	for _, f := range r.Functions {
 		functions[f.ID] = f
 	}
-	status := map[string]string{}
-	for _, f := range r.Findings {
-		status[f.UseID] = f.Status
-	}
+	status := moduleStatuses(r)
 	var want, got []moduleFact
 	for _, e := range r.Entries {
 		if e.HTTP != nil && e.HTTP.Method != "" && !slices.ContainsFunc(c.rows, func(row moduleRow) bool { return row.entry == moduleCaller(e) }) {
@@ -57,7 +55,7 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		}
 		var callers []analysis.EntryPoint
 		for _, e := range r.Entries {
-			if moduleCaller(e) == row.entry {
+			if moduleCaller(e) == row.entry && (e.Function != nil || e.HTTP != nil) {
 				callers = append(callers, e)
 			}
 		}
@@ -80,6 +78,10 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 		e := callers[0]
 		compare("1.origin", row.origin, moduleAt(e.Location.Span))
 		if row.relation == "handover" {
+			if e.Function == nil {
+				compare("2.kind", "function", e.Kind)
+				continue
+			}
 			var projects []string
 			for _, p := range e.Function.ProjectCalls {
 				projects = append(projects, moduleAt(p.Span))
@@ -138,14 +140,18 @@ func moduleSource(c moduleCase, r *analysis.AnalysisReport) []string {
 			compare("6.outcome", "poor_practice", status[u.ID])
 		}
 	}
+	// Existing function uses have their own identity. They are never
+	// evidence that a runtime-selected call reached this function.
+	want = append(want, moduleFunctionFacts(c)...)
 	for _, u := range r.Uses {
 		if u.Kind != "sql_query_candidate" || seen[u.ID] {
 			continue
 		}
 		e := entries[u.EntryID]
-		// A handover in the runtime choice also creates a function
-		// entry. Its operation says nothing about the third route.
-		if e.Function != nil && (strings.HasPrefix(c.name, "A3b") || strings.HasPrefix(c.name, "A4b")) && len(e.Function.HandedOver) > 0 {
+		if e.Function != nil && len(e.Function.HandedOver) > 0 {
+			fn := functions[u.FunctionID]
+			got = append(got, moduleFact{"3.function " + moduleCaller(e) + " " + moduleAt(u.Sink.Span),
+				fmt.Sprintf("%s@%s %s %s %t", fn.Name, moduleAt(fn.Span), u.Assessment.Status, status[u.ID], invocations[u.InvocationContextID].EntryID == e.ID)})
 			continue
 		}
 		got = append(got, moduleFact{"2.unexpected " + moduleCaller(e) + " " + moduleAt(u.Sink.Span), u.Kind})
@@ -163,7 +169,18 @@ func moduleDispatch(r *analysis.AnalysisReport, e analysis.EntryPoint, loc strin
 	if len(uses) > 0 {
 		return "followed"
 	}
-	at := func(g analysis.Gap) bool { return moduleAt(g.At) == loc }
+	at := func(g analysis.Gap) bool {
+		switch g.Kind {
+		case "dispatch_unresolved", "dynamic_dispatch", "python_dispatch_unresolved":
+			return moduleAt(g.At) == loc
+		}
+		return false
+	}
+	for _, u := range r.Uses {
+		if u.EntryID == e.ID && slices.ContainsFunc(u.Gaps, at) {
+			return "unresolved"
+		}
+	}
 	if slices.ContainsFunc(e.Gaps, at) || slices.ContainsFunc(r.Gaps, at) {
 		return "unresolved"
 	}
@@ -188,7 +205,10 @@ func moduleFlow(u analysis.CandidateUse) (string, string, bool, bool) {
 		for _, x := range d.Transfers {
 			switch x.Kind {
 			case "field_projection":
-				if project == "" {
+				// Only a projection around the request source can name
+				// that input. Later projections can select a returned member.
+				origin := d.Source.Span
+				if project == "" && x.Span.File == origin.File && x.Span.StartByte <= origin.StartByte && x.Span.EndByte >= origin.EndByte {
 					project = x.Text
 				}
 			case "call_argument_dependency":
@@ -247,4 +267,82 @@ func moduleRegistered(r *analysis.AnalysisReport, row moduleRow) bool {
 		}
 	}
 	return false
+}
+
+// Preserve the function-entry operations already supported separately from
+// the source question of whether each handover was recognized at all.
+// The bare PHP string registration and conditional PHP variant have none.
+func moduleFunctionFacts(c moduleCase) []moduleFact {
+	if !strings.HasPrefix(c.name, "A3b") && !strings.HasPrefix(c.name, "A4b") {
+		return nil
+	}
+	row := c.rows[0]
+	if (c.name == "A3b" && strings.Contains(row.sink, ".php:")) || c.name == "A4b-php" {
+		return nil
+	}
+	return []moduleFact{{"3.function @" + row.name + " " + row.sink, row.name + "@" + row.definition + " not_run poor_practice true"}}
+}
+
+// A projection of a local collection later in the trace is not a request
+// field. The input can already have its full name in the source expression.
+func TestLanguageModuleProjection(t *testing.T) {
+	source := analysis.Evidence{Text: "$_GET['rear']", Span: analysis.Span{File: "one.php", StartByte: 5, EndByte: 18}}
+	field := analysis.Evidence{Kind: "field_projection", Text: "arrange($a, $b)[$slot]", Span: analysis.Span{File: "store.php", StartByte: 0, EndByte: 25}}
+	u := analysis.CandidateUse{Dependencies: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{field}}}}
+	if input, _, _, _ := moduleFlow(u); input != "rear" {
+		t.Errorf("request field changed to %q", input)
+	}
+}
+
+// Keep these mutations on the real reader boundary. A correctly regrouped
+// card alone cannot show the disappearance of a function-entry operation.
+func TestLanguageModuleHandover(t *testing.T) {
+	for _, c := range readModuleCases(t, "A-py", []string{"A1a", "A1b", "A2a", "A2b", "A3a", "A3b", "A4a", "A4b"}) {
+		if c.name != "A3b" && c.name != "A4b" {
+			continue
+		}
+		t.Run(c.name, func(t *testing.T) {
+			r := scanModule(t, c, false)
+			for _, e := range r.Entries {
+				if e.Function == nil {
+					continue
+				}
+				for i, u := range r.Uses {
+					if u.EntryID != e.ID || u.Kind != "sql_query_candidate" {
+						continue
+					}
+					for name, changed := range map[string][]analysis.CandidateUse{
+						"lost": slices.Delete(slices.Clone(r.Uses), i, i+1), "extra": append(slices.Clone(r.Uses), u),
+					} {
+						altered := *r
+						altered.Uses = changed
+						if !slices.ContainsFunc(moduleSource(c, &altered), func(d string) bool { return strings.HasPrefix(d, "3.function ") }) {
+							t.Errorf("missed %s function use", name)
+						}
+					}
+					return
+				}
+			}
+			t.Fatal("no function use")
+		})
+	}
+}
+
+func TestLanguageModuleDispatch(t *testing.T) {
+	e := analysis.EntryPoint{ID: "third"}
+	g := analysis.Gap{Kind: "input_validation_unresolved", At: analysis.Span{File: "app.py", StartLine: 9}}
+	r := &analysis.AnalysisReport{Gaps: []analysis.Gap{g}}
+	if got := moduleDispatch(r, e, "app.py:9", nil); got != "silent" {
+		t.Errorf("unrelated gap credited: %s", got)
+	}
+	g.Kind = "python_dispatch_unresolved"
+	r.Uses = []analysis.CandidateUse{{EntryID: e.ID, Gaps: []analysis.Gap{g}}}
+	r.Gaps = nil
+	if got := moduleDispatch(r, e, "app.py:9", nil); got != "unresolved" {
+		t.Errorf("missed dispatch gap: %s", got)
+	}
+	r.Uses[0].EntryID = "another"
+	if got := moduleDispatch(r, e, "app.py:9", nil); got != "silent" {
+		t.Errorf("another entry's gap credited: %s", got)
+	}
 }

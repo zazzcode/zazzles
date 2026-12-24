@@ -15,6 +15,35 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
+func TestLanguageModuleRequestMultiplicity(t *testing.T) {
+	a, b := []byte("A"), []byte("B")
+	sent := [][]byte{a, b}
+	if sameModuleRequests(map[string][]byte{"first": a, "second": a}, sent) {
+		t.Error("one sent body matched two traces")
+	}
+	if !sameModuleRequests(map[string][]byte{"first": b, "second": a}, sent) {
+		t.Error("reordered bodies should match")
+	}
+}
+
+func sameModuleRequests(traces map[string][]byte, sent [][]byte) bool {
+	if len(traces) != len(sent) {
+		return false
+	}
+	remaining := make(map[string]int, len(sent))
+	for _, body := range sent {
+		remaining[string(body)]++
+	}
+	for _, body := range traces {
+		key := string(body)
+		if remaining[key] == 0 {
+			return false
+		}
+		remaining[key]--
+	}
+	return true
+}
+
 func TestLanguageModulesRequests(t *testing.T) {
 	js := `import express from 'express';
 import {Sequelize} from 'sequelize';
@@ -136,9 +165,12 @@ func recordLanguageModuleRequests(t *testing.T, root, operation string) map[stri
 	if bytes.Equal(provider.sent[0], provider.sent[1]) {
 		t.Log("identical request bodies for both callers")
 	}
+	if !sameModuleRequests(bodies, provider.sent) {
+		t.Fatal("trace and transport bodies differ")
+	}
 	for id, body := range bodies {
-		if !bytes.Equal(previews[id], body) || !slices.ContainsFunc(provider.sent, func(sent []byte) bool { return bytes.Equal(sent, body) }) {
-			t.Errorf("preview, trace or transport differs for %s", id)
+		if !bytes.Equal(previews[id], body) {
+			t.Errorf("preview and trace differ for %s", id)
 		}
 		var value any
 		if err := json.Unmarshal(body, &value); err != nil {

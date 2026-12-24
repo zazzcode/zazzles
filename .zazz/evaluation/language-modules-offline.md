@@ -6,7 +6,9 @@
 
 The [contract](../specifications/scan/language-modules.md) and [eight pairs](../proposals/language-modules/evaluation.md) define this test. Product revision `d47affbb3` includes stage through `11049c07c`. The initial run used Go 1.27.3 on darwin/arm64. No application or model ran. The [CLI test](../../scan/cli/language_modules_test.go) analyzes temporary files, validates the published bundle and reads the saved JSON. A repeat reverses file creation order and checks the complete parsed report including IDs. This tests ordering stability under that perturbation. An inventory can sort the files again.
 
-Two separate implementation sessions using GPT-6.2 Sol each froze 32 programs before measurement, A with 84 relationship rows and B with 80. The authors shared the protocol and prior research. Each ran their own set before exchange. No inputs changed. Both authors then ran the same exchanged test files with shuffled tests, one with GOMAXPROCS set to 1 and the other to 4. Their 81 sorted observations were byte-identical, including the 17 follow-ups, with no unresolved author disagreement. The programs are now seen. Reproduce the initial freeze with `shasum -a 256 scan/cli/testdata/language-modules/[AB]-*.txt | shasum -a 256` from the root. The digest is `3fd7afe2d0ec03e54cdb63f28b485e8a8e993d321ed0b6b17727fc2d0d1482d1`.
+Two separate implementation sessions using GPT-6.2 Sol each froze 32 programs before measurement, A with 84 relationship rows and B with 80. The authors shared the protocol and prior research. Each ran their own set before exchange. Both authors then ran the same exchanged test files with shuffled tests, one with GOMAXPROCS set to 1 and the other to 4. Their 81 sorted observations were byte-identical, including the 17 follow-ups, with no unresolved author disagreement. The programs are now seen. The [initial freeze](https://github.com/zazzcode/zazzles/tree/090d37a9a3cde066d63c4a052128629839a8753c/scan/cli/testdata/language-modules) used `shasum -a 256 scan/cli/testdata/language-modules/[AB]-*.txt | shasum -a 256` from the root. The initial digest was `3fd7afe2d0ec03e54cdb63f28b485e8a8e993d321ed0b6b17727fc2d0d1482d1`.
+
+**Correction after review.** The original eight Python A cases concatenated an integer directly with text. That branch would fail before the operation. We kept the original bytes and results at the linked revision, converted the value with `str(value)` in all nine helper definitions and froze the files again. The same digest command now gives `ef46534fed7256a556a15ce471e23b4cfe277eced5259ce93f9a12c467c623ad`. Source expectations stayed fixed. An independent check of the PHP records also showed that the comparator had mistaken a later array projection for a request field in both B3 programs and the variant. The corrected reader requires a projection to enclose the request source. Both fields were recorded. These corrections leave the program and discrepancy counts unchanged.
 
 The first comparator reported 202 differences in A and 254 in B. These totals include harness errors. The corrected comparison uses PHP file entry paths, both call and parameter evidence vocabularies, named Python parameters and the actual structural rule for string-built SQL. It distinguishes a path without a conversion from one with it. A handler body as a whole supplies no control. A conversion in the evidence shows its source location only. For example, JavaScript may still describe the transfer as unknown. A Python type check does not prove a framework ran a range check. Raw assessments stay unjudged. String-built SQL is Poor practice even for numeric inputs. These tests cannot establish real-world precision.
 
@@ -19,7 +21,7 @@ ZAZZLES_MODULE_STRICT=1 go test -count=1 -run '^TestLanguageModules$' ./scan/cli
 
 The second command deliberately fails on every remaining source discrepancy. The environment setting exists only in test code.
 
-## Original results
+## Results after correction
 
 Each cell shows **a / b**. A tick means the member matched. A letter identifies its first difference. The descriptions cover all subsequent differences too.
 
@@ -31,7 +33,7 @@ Each cell shows **a / b**. A tick means the member matched. A letter identifies 
 | A4 runtime choice | ✓ / U | ✓ / U | ✓ / U | ✓ / U |
 | B1 outside control | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | B2 second operation | E / ✓ | E / ✓ | ✓ / ✓ | E / ✓ |
-| B3 returned member | V / V | V / V | V / V | K / K |
+| B3 returned member | V / V | V / V | V / V | V / V |
 | B4 partial control | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | Exact programs | 11/16 | 11/16 | 12/16 | 8/16 |
 | Differences | 8 | 8 | 6 | 15 |
@@ -44,7 +46,7 @@ The 48 core programs had 30 matches. The 16 extension programs had 12. Of 144 ex
 - **D** means both PHP aliases lost the direct call. A function entry appeared at each definition instead, one in a and two in b. Equal names alone do not show that the card reader merged them.
 - **H** means PHP did not record the function entry for the callback. Both direct callers remained. JS and TS recorded the app registration. Python recorded the handover without a saved registration row. The control evidence and the identity of the object owning a route are separate.
 - **U** means no local dispatch diagnostic for the third entry. The first two calls remained. **E** means a second operation appeared for the caller passing false.
-- **V** means both input fields reached the recorded operation for each caller, even after reversing the selection. **K** means PHP selected the key parameter as input instead of the chosen value. Both members have two discrepancies each.
+- **V** means both input fields reached the recorded operation for each caller, even after reversing the selection. Both members have two discrepancies each.
 
 ### Independent variants
 

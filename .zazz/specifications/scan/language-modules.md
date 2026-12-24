@@ -18,11 +18,13 @@ Read the [evaluation protocol](../../proposals/language-modules/evaluation.md), 
 
 ## Scope and review shape
 
-| Draft | Paths and estimated files | Dependency and limit |
-| --- | --- | --- |
-| Offline baseline | This contract, evaluation results, tests in `scan/cli`, eight archives and supporting data in `scan/cli/testdata/language-modules`, tests in `scan/internal/pipeline`, `scan/internal/judge` and `agent/internal/codescan` (about 20 files) | Proposal. Test code and documentation only |
-| Module contract | Language and parsing packages, architecture and analyzer guidance (under 30 files) | Green baseline. Preserve observable behavior and existing package boundaries |
-| Python example | One measured capability and its regressions (under 15 files) | Green module checks. Bound the change by positive and negative evidence |
+| Draft and branch | Base | Paths and estimate | Boundary and state after integration |
+| --- | --- | --- | --- |
+| Offline baseline · `scan-astra-shared-tests` | `scan-astra-shared-code` | Contract, evaluation, CLI comparator and journey, pipeline, judge and Agent tests. Nine counted and 11 fixtures | AC1–6. Default gate compares reviewed losses. Strict diagnostics report gaps. Product stays unchanged |
+| Module contract · `scan-astra-modules` | `scan-astra-shared-tests` | Language and parse packages, architecture and standards. Estimate 36 counted, no fixtures | Existing syntax capabilities have tests. All offline outputs stay unchanged |
+| Python example · `scan-astra-python-selection` | `scan-astra-modules` | One measured capability in Python and its regressions. Estimate ten counted and one issue list | Require positive and negative cases, no lost finding or transferred protection. Earlier drafts work independently |
+
+Each draft targets its immediate parent until that parent lands. Review the evaluator in the first draft. Keep it fixed during the later comparisons.
 
 No new public flags, runtime descriptors, persistent events, saved fields, paid calls, golden updates or detection changes in the first draft. Do not add a language or change the decision protocol. Record the precise files and gates of later changes here before starting each.
 
@@ -57,3 +59,4 @@ Which failures repeat in new forms, and which belong to a language reader? Use t
 | --- | --- | --- |
 | 2026-12-24 | Initial test contract | Owner approved 64 scenarios and staged implementation. The updated parent includes page calls. |
 | 2026-12-24 | [Offline results](../../evaluation/language-modules-offline.md) | Both sessions reproduced 42 exact programs and the same 37 differences. Separate follow-ups repeated 15 of 17 losses. |
+| 2026-12-24 | Review 1 | Correct Python source and PHP projection. Check missing and duplicate function operations, independent counts, gap relevance and transport multiplicity. Pin the base and owner for each slice. |

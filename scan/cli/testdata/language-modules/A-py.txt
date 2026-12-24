@@ -20,7 +20,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A1b
 /one app.py:5 app.py:7 read store.py:4 store.py:5 name - reach
 /one app.py:5 app.py:8 read store.py:4 store.py:5 shelf app.py:8 reach
@@ -39,7 +39,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A2a
 /one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
 /two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
@@ -63,7 +63,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A2b
 /one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
 /one app.py:6 app.py:8 read archive.py:4 archive.py:5 - - absent
@@ -89,13 +89,13 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 -- archive.py --
 import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A3a
 /one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
 /two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
@@ -119,7 +119,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A3b
 /one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
 /two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
@@ -145,7 +145,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A4a
 /one app.py:5 app.py:7 read store.py:4 store.py:5 name - reach
 /two app.py:10 app.py:12 read store.py:4 store.py:5 shelf app.py:12 reach
@@ -174,7 +174,7 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
 == A4b
 /one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
 /two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
@@ -204,4 +204,4 @@ import sqlite3
 db = sqlite3.connect('items.db')
 
 def read(value):
-    return db.execute("SELECT * FROM items WHERE name = '" + value + "'")
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")

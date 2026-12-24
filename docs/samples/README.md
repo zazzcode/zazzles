@@ -2,7 +2,8 @@
 
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
-Zazzles runs Dependency Audit on nine applications and Code Scan on seven of them. Code Scan
+Zazzles runs Dependency Audit on eight applications. Code Scan runs on six of them and on DVWA, which
+has [no Audit sample](dependency-audit/README.md#dvwa-is-a-code-scan-sample-only). Code Scan
 reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet.
 vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only. Start with
 juice-shop to follow changes across two projects. Use capital to compare a
@@ -17,7 +18,7 @@ an HTML view and the separate CycloneDX JSON. Both include packages without repo
 | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](dependency-audit/vuln-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](dependency-audit/ThreatByte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
 | [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
-| [DVWA](https://github.com/digininja/DVWA) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](dependency-audit/DVWA/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
+| [DVWA](https://github.com/digininja/DVWA) | — | — | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
 | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | — | — |
 | [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](dependency-audit/vuln-yarn-berry/sbom.cdx.json) | — | — |
 | [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](dependency-audit/vuln-yarn-classic/sbom.cdx.json) | — | — |
@@ -67,7 +68,7 @@ inconclusive result. A remediation run needs a complete baseline.
 ## Refresh the saved views
 
 The [Audit gallery](dependency-audit/README.md#provenance) documents offline regeneration.
-Run `python3 docs/samples/inventory.py` to rebuild the nine inventory pages from the saved
+Run `python3 docs/samples/inventory.py` to rebuild the eight inventory pages from the saved
 SBOMs. Add `--check` to compare without writing.
 For Code Scan, build Scan and use `python3 docs/samples/refresh.py --scan ./bin/scan`.
 Add `--sample ThreatByte` to update one app. This reads saved JSON and writes HTML and

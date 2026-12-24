@@ -154,15 +154,17 @@ weaknesses in your own code to their number and kind.
 
 **What the agent does.** Before its final message, it checks five things. Each pull request has a passed
 review of its latest version, or says "Not reviewed by another agent". Each review is saved word for word.
-A final audit of the last version is saved. No published branch was replaced. The last pull request shows
-the final state of the whole run. It does what is missing without asking.
+A final audit of the last version is saved. With several drafts, one commit that holds them all is checked
+too. No published branch was replaced by a rewrite or a forced push. The last pull request shows the final
+state of the whole run. The agent does what is missing without asking, within its other limits.
 
 **Why.** A run can be long and can continue in a new session. A step near the end is then easily lost.
 
 **Example.** The agent changes a draft after its review. The check finds that the latest version has no
 review, and the agent asks for one.
 
-**In the pull request.** If the agent cannot do one of the five things, the draft says so. The list and the
+**In the pull request.** If the agent cannot do one of the five things, the draft says so under "Not fixed,
+and why". An example is a review that still finds problems after the last round. The list and the
 proof for each point, such as the reviewed commit, are in the agent's private records of the run.
 
 **Can you change it?** You can ask for more checks in your project's instructions.

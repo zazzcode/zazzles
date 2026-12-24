@@ -5,6 +5,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -17,26 +18,37 @@ func TestInstallClosingCheck(t *testing.T) {
 	for _, dir := range []string{skillDir, guidesDir} {
 		t.Run(dir, func(t *testing.T) {
 			skill := readFixture(t, target, dir+"/SKILL.md")
-			order := section(t, skill, "The order of a run")
+			order := guidanceSection(t, "SKILL.md", skill, "The order of a run")
 			assertOrder(t, "the order of a run", flat(order),
 				"1. step 0.",
 				"start that record with the list [before your final message](#before-your-final-message)",
 				"9. check the list [before your final message](#before-your-final-message)")
-			list := section(t, skill, "Before your final message")
+			list := guidanceSection(t, "SKILL.md", skill, "Before your final message")
 			assertPhrases(t, "Before your final message", list,
 				"copy this list into the work record in `.zazzles/runs/` at the start of the run",
 				"a new session goes on with the copy that is there", "update it as each pull request is finished",
 				"a point is done only with its proof beside it", "the reviewed commit", "the name of the saved review report", "the audit folder",
-				"if something is missing, do it without asking. if you cannot, say so in the pull request")
+				"if something is missing, do it without asking, within the limits of the cards. if you cannot",
+				"after the [last review round]", "or a forced push", `say so in the pull request, under "not fixed, and why"`)
 			assertOrder(t, "Before your final message", flat(list),
 				"1. every pull request has a [passed review of its latest version]", `or says "not reviewed by another agent"`,
 				"2. each review is [saved in full, word for word]",
-				"3. a [final audit]", "of the last version is saved",
-				"4. no branch that was already [published]", "was replaced",
+				"3. a [final audit]", "of the last version is saved", "with several drafts, also audit [one commit that holds them all]",
+				"4. no branch that was already [published]", "was replaced", "by a rewrite or a forced push", "proof: the commits that you pushed are still in it",
 				"5. the last pull request shows the [final state of the whole run]")
 			links := regexp.MustCompile(`\]\((references/[^)#]+)#([^)]+)\)`).FindAllStringSubmatch(list, -1)
-			if len(links) != 5 {
-				t.Fatalf("the list has %d links to rules, want 5", len(links))
+			var targets []string
+			for _, link := range links {
+				targets = append(targets, strings.TrimPrefix(link[1], "references/")+"#"+link[2])
+			}
+			want := []string{
+				"stack.md#publish-and-maintain", "stack.md#publish-and-maintain",
+				"dependencies.md#the-loop", "stack.md#integrate-the-drafts",
+				"stack.md#publish-and-maintain", "behavior.md#start-with-the-overview",
+				"stack.md#publish-and-maintain", "behavior.md#start-with-the-overview",
+			}
+			if !slices.Equal(targets, want) {
+				t.Fatalf("the list links %v, want %v", targets, want)
 			}
 			for _, link := range links {
 				card := readFixture(t, target, path.Join(dir, link[1]))
@@ -61,16 +73,5 @@ func TestGuideNamesClosingCheck(t *testing.T) {
 	assertPhrases(t, "README.md", read("README.md"), "(shared/pull-requests.md#check-the-whole-run-before-the-last-message)")
 	assertPhrases(t, "pull-requests.md", read("shared/pull-requests.md"), "## check the whole run before the last message",
 		`or says "not reviewed by another agent"`, "saved word for word", "a final audit of the last version",
-		"no published branch was replaced", "the final state of the whole run")
-}
-
-// section returns the text under one second-level heading.
-func section(t *testing.T, text, heading string) string {
-	t.Helper()
-	_, rest, found := strings.Cut(text, "\n## "+heading+"\n")
-	if !found {
-		t.Fatalf("missing section %q", heading)
-	}
-	body, _, _ := strings.Cut(rest, "\n## ")
-	return body
+		"no published branch was replaced by a rewrite or a forced push", "within its other limits", "the final state of the whole run")
 }

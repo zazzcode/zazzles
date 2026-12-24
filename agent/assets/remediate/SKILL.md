@@ -87,11 +87,16 @@ or the audit folder.
 1. Every pull request has a [passed review of its latest version](references/stack.md#publish-and-maintain),
    or says "Not reviewed by another agent".
 2. Each review is [saved in full, word for word](references/stack.md#publish-and-maintain).
-3. A [final audit](references/dependencies.md#run-audit) of the last version is saved.
-4. No branch that was already [published](references/stack.md#publish-and-maintain) was replaced.
+3. A [final audit](references/dependencies.md#the-loop) of the last version is saved. With several
+   drafts, also audit [one commit that holds them all](references/stack.md#integrate-the-drafts).
+4. No branch that was already [published](references/stack.md#publish-and-maintain) was replaced,
+   by a rewrite or a forced push. Proof: the commits that you pushed are still in it.
 5. The last pull request shows the [final state of the whole run](references/behavior.md#start-with-the-overview).
 
-If something is missing, do it without asking. If you cannot, say so in the pull request.
+If something is missing, do it without asking, within the limits of the cards. If you cannot, for
+example after the [last review round](references/stack.md#publish-and-maintain) or a forced push,
+say so in the pull request, under "Not fixed, and why" of its
+[overview](references/behavior.md#start-with-the-overview).
 
 ## Read the project's rules
 

@@ -15,7 +15,11 @@ run, or after a new session, an agent can end without one of them. The installed
 - The list has five points: each pull request has a passed review of its latest version or says "Not reviewed by
   another agent"; each review is saved in full, word for word; a final audit of the last version is saved; no published
   branch was replaced; the last pull request shows the final state of the whole run.
-- If something is missing, the agent does it without asking. If it cannot, it says so in the pull request.
+- If something is missing, the agent does it without asking, within the limits of the cards: no review round after the
+  last one and no forced push to repair a branch. If it cannot, it says so in the pull request, under "Not fixed, and
+  why" of the overview. A run without a pull request puts the overview where the card says.
+- With several drafts, the final audit also covers one commit that holds them all.
+- A published branch is replaced by a rewrite or a forced push. The proof is that the pushed commits are still in it.
 - The agent copies the list into its work record at the start of the run and updates it as pull requests are finished.
   A point is done only with its proof beside it, such as the reviewed commit, the saved review report or the audit folder.
 - Each point links the rule that it repeats. The list adds no new rule about reviews, audits or branches.
@@ -33,7 +37,7 @@ end of a run.
 1. Both installed copies hold the list with the five points in order, the rule for a missing point, the copy into the
    work record and the proof rule. `TestInstallClosingCheck`.
 2. The order of a run leads to the list at its start and at its end. `TestInstallClosingCheck`.
-3. Each link of the list reaches a heading of an installed card. `TestInstallClosingCheck`.
+3. The list links the expected rules, and each link reaches a heading of an installed card. `TestInstallClosingCheck`.
 4. The user rules name the check. `TestGuideNamesClosingCheck`.
 
 Shown only by the next run: its work record holds the list with a proof beside each point, and its pull requests say

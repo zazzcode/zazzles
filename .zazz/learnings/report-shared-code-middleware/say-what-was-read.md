@@ -1,6 +1,6 @@
 # Say what was read, not what was missed
 
-[Middleware and shared code](README.md) · Before: [Facts, not promises](facts-not-promises.md) · Next: [How the work was checked](how-it-was-checked.md)
+[Middleware and shared code](README.md) · Before: [Facts, not promises](facts-not-promises.md) · Next: [What the scans showed](what-the-scans-showed.md)
 
 **Finding (2026-12-23).** A rule that lists dangerous forms is wrong for the form that is not on the list. A rule that lists what
 was read is careful for everything else. The second kind is better, but it is not finished by being written: its own list must be

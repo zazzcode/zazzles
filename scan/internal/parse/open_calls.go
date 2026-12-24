@@ -104,6 +104,7 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 		} else {
 			b.addCode(body)
 		}
+		b.top = body
 		b.eval(body, 0)
 		if b.remaining <= 0 {
 			r.Gaps = append(r.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Additional operation search stopped at its syntax or call limit", At: def.Span})
@@ -174,6 +175,10 @@ type openBlock struct {
 	remaining, calls      int
 	returned, returnsOnly bool
 	refs                  map[string]string
+	// top is the body being read. A binding below it is conditional or
+	// repeated, and cannot remove a possible input.
+	top   *sitter.Node
+	merge bool
 }
 
 func (b *openBlock) addCode(n *sitter.Node) {
@@ -200,6 +205,9 @@ func (b *openBlock) bind(lhs *sitter.Node, v possibleValue, depth int) {
 		b.bind(lhs.ChildByFieldName("value"), v, depth+1)
 	case "identifier", "variable_name", "shorthand_property_identifier_pattern", "member_expression", "attribute", "member_access_expression", "subscript", "subscript_expression":
 		name := b.text(lhs)
+		if old := b.vars[name]; b.merge && old.external && !v.external {
+			v.external, v.indirect = true, true
+		}
 		b.vars[name] = v
 		if ref := b.refs[name]; ref != "" {
 			v.indirect = true
@@ -243,7 +251,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		if v, ok := b.vars[b.text(n)]; ok {
 			return v
 		}
-	case "variable_declarator", "assignment", "assignment_expression", "named_expression", "reference_assignment_expression", "for_in_statement", "for_statement":
+	case "variable_declarator", "assignment", "assignment_expression", "augmented_assignment", "augmented_assignment_expression", "named_expression", "reference_assignment_expression", "for_in_statement", "for_statement":
 		left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
 		if right == nil {
 			left, right = n.ChildByFieldName("name"), n.ChildByFieldName("value")
@@ -256,7 +264,14 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 			if left.Kind() != "identifier" && left.Kind() != "variable_name" || n.Parent() != nil && n.Parent().Kind() != "expression_statement" && n.Parent().Kind() != "lexical_declaration" && n.Parent().Kind() != "variable_declaration" {
 				v.indirect = true
 			}
+			update := strings.HasPrefix(n.Kind(), "augmented_")
+			if update {
+				old := b.eval(left, depth+1)
+				v.external, v.indirect = v.external || old.external, true
+			}
+			b.merge = update || !b.unconditional(n)
 			b.bind(left, v, depth)
+			b.merge = false
 			if n.Kind() == "reference_assignment_expression" {
 				l, r := b.text(left), b.text(right)
 				b.refs[l], b.refs[r] = r, l
@@ -299,6 +314,19 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 	return v
 }
 
+// unconditional reports whether a binding is a statement of the body being
+// read itself, so that it runs once on every path through that body.
+func (b *openBlock) unconditional(n *sitter.Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "expression_statement", "lexical_declaration", "variable_declaration":
+			continue
+		}
+		return b.top != nil && SameNode(p, b.top)
+	}
+	return false
+}
+
 func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
 	if fn == nil {
@@ -334,6 +362,15 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 	callee := b.defs[b.text(target)]
 	if isDefinition(target) {
 		callee = target
+	}
+	// A function handed to code that is not read here may be called by it.
+	// Read its body with the bindings it closes over. Its parameters stay unknown.
+	if callee == nil {
+		for _, v := range values {
+			if v.target != nil && isDefinition(v.target) && v.target.ChildByFieldName("body") != nil && v.target.Kind() != "class_declaration" && v.target.Kind() != "class_definition" {
+				b.invoke(v.target, possibleValue{}, nil, depth)
+			}
+		}
 	}
 	if callee != nil && (callee.Kind() == "class_declaration" || callee.Kind() == "class_definition") {
 		b.addCode(callee)
@@ -400,7 +437,8 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	} else {
 		b.addCode(fn)
 	}
-	outer, refs, ret := b.vars, b.refs, b.returned
+	outer, refs, ret, top := b.vars, b.refs, b.returned, b.top
+	b.top = fn.ChildByFieldName("body")
 	b.refs = map[string]string{}
 	b.returned = false
 	b.vars = maps.Clone(outer)
@@ -422,7 +460,7 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	}
 	b.calls--
 	result := b.returned
-	b.vars, b.refs, b.returned = outer, refs, ret
+	b.vars, b.refs, b.returned, b.top = outer, refs, ret, top
 	return result
 }
 

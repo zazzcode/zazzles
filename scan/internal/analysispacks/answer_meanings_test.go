@@ -12,6 +12,7 @@ import (
 // registeredQuestionVersions are the question versions the scanner sends:
 // the family protocols and the protocols chosen per record.
 var registeredQuestionVersions = []string{
+	OpenCallProtocol,
 	AccountProtocol, AuthorizationProtocol, ParticipationAuthorizationProtocol, ResponseDisclosureProtocol,
 	CodeProtocol, CommandProtocol, ConfigurationProtocol, DirectoryDisclosureProtocol, DeserializationProtocol,
 	DocumentOperationProtocol, ExposureProtocol, RenderedDocumentProtocol, LoggingProtocol, ConfiguredLoggingProtocol,

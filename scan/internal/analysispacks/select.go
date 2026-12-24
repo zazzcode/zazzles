@@ -18,6 +18,9 @@ func Select(use analysis.CandidateUse) (*analysis.ComponentSelection, error) {
 	if err := Validate(); err != nil {
 		return nil, err
 	}
+	if use.OpenCall() {
+		return openSelection(use)
+	}
 	return embedded.selectUse(use)
 }
 

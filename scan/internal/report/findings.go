@@ -353,7 +353,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		f.Title = "Possible request-controlled operation"
 		f.Summary = "The scanner found a possible input path. Review the operation and its surrounding code."
 		f.Protection = a.Reason
-		if a.Status == "completed" && a.QuestionVersion == analysis.OpenCallProtocol && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
+		if a.Status == "completed" && a.QuestionVersion == analysispacks.OpenCallProtocol && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
 			f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 			f.Title = "Unsafe request input at " + displayLabel(strings.TrimSuffix(u.Kind, "_candidate"))
 			f.Summary = a.Reason

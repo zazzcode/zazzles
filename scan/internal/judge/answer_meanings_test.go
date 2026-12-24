@@ -38,6 +38,7 @@ func TestAnswerMeaningsMatchRequests(t *testing.T) {
 		uses = append(uses, r.Uses...)
 	}
 	uses = append(uses, selectedHelperUses(t)...)
+	uses = append(uses, openExample(t))
 	c, err := New("openai", "fixture-model", "synthetic-test-key")
 	if err != nil {
 		t.Fatal(err)

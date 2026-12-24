@@ -449,9 +449,11 @@ func (b *openBlock) record(n *sitter.Node, kind string) {
 		Gaps: []analysis.Gap{gap}, Dependencies: []analysis.Dependency{},
 		Completeness: &analysis.Completeness{ClaimKind: analysis.OpenCall, Blockers: []analysis.Gap{gap}},
 		Assessment:   analysis.Assessment{Status: "not_run"}}
+	var code []analysis.Evidence
 	for _, c := range slices.Concat(b.imports, b.code) {
-		u.Context = append(u.Context, b.Evidence("operation_source", c))
+		code = append(code, b.Evidence("operation_source", c))
 	}
+	u.Completeness.Evidence = map[string][]analysis.Evidence{analysis.OpenCall: code}
 	b.seen[key] = []int{len(b.report.Uses)}
 	b.report.Uses = append(b.report.Uses, u)
 }

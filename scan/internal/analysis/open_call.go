@@ -7,5 +7,3 @@ const OpenCall = "open_call"
 func (u CandidateUse) OpenCall() bool {
 	return u.Completeness != nil && u.Completeness.ClaimKind == OpenCall
 }
-
-const OpenCallProtocol = "open-call-v1"

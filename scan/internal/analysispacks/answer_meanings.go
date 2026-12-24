@@ -68,6 +68,7 @@ func meaningSources() ([]meaningSource, error) {
 	participation := ParticipationAuthorizationQuestion()
 	out = append(out,
 		with(ConfiguredLoggingProtocol, claims["logging"], ConfiguredLoggingQuestions(), ConfiguredLoggingChoices),
+		with(OpenCallProtocol, meaningSource{}, []Question{OpenQuestionDefinition()}, OpenChoices),
 		with(DocumentOperationProtocol, claims["nosql"], DocumentOperationQuestions(), DocumentOperationChoices),
 		with(SQLTextOperationProtocol, claims["sql"], SQLTextOperationQuestions(), SQLTextOperationChoices),
 		with(MassAssignmentProtocolV2, claims["mass-assignment"], MassAssignmentQuestionsV2(), nil),

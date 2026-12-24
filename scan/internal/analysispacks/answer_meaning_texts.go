@@ -34,6 +34,7 @@ var generalFormQuestions = map[string]string{
 // question name, or by "version question" where a name asks something else
 // under one version.
 var writtenQuestionAsks = map[string]string{
+	OpenQuestion: "Can request input cause the stated effect at this operation?",
 	// Account security.
 	"response_difference":  "Can a caller tell the found response of an account lookup from the not-found response?",
 	"existence_disclosure": "Does that difference tell a caller with no login whether an account exists for the value sent?",
@@ -237,6 +238,7 @@ var writtenAnswerMeanings = map[string]string{
 // definition each question's display text was checked against. A person sets
 // it after rereading the texts; no tool rewrites it.
 var reviewedDefinitions = map[string]string{
+	"open-call-v1 input_effect":                              "14b7bf910875e51b",
 	"account-components-v2 existence_disclosure":             "ed70329f2407ece9",
 	"account-components-v2 hash_strength":                    "f0ba2b4bab3b4382",
 	"account-components-v2 password_input":                   "4789ea7a370607e0",

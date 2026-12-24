@@ -38,6 +38,9 @@ func ForUse(use analysis.CandidateUse) (*Material, error) {
 	if !reflect.DeepEqual(current, use.Components) {
 		return nil, fmt.Errorf("%s component selection is stale or conflicts with candidate facts", family.Label)
 	}
+	if use.OpenCall() {
+		return &Material{Selection: current, Questions: []Question{OpenQuestionDefinition()}, Choices: map[string][]map[string]string{OpenQuestion: OpenChoices(OpenQuestion)}}, nil
+	}
 	m, err := embedded.material(family, current)
 	if err != nil {
 		return nil, err

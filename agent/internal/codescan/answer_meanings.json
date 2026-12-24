@@ -635,6 +635,17 @@
         }
       }
     },
+    "open-call-v1": {
+      "input_effect": {
+        "asks": "Can request input cause the stated effect at this operation?",
+        "general_form": false,
+        "answers": {
+          "no_flow": "This is another operation, the input does not reach that operand, or the effect is prevented.",
+          "unclear": "The supplied source does not settle the operation, input path, checks or effect.",
+          "unsafe_flow": "The code shows this operation, the input reaching the relevant operand and the stated effect possible on a reachable path despite any checks, conversions or escaping."
+        }
+      }
+    },
     "path-components-v3": {
       "containment_control": {
         "asks": "Which enforced containment, if any, protects the path operand?",

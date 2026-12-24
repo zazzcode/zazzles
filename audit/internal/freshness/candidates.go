@@ -33,6 +33,9 @@ type CandidateSnapshot struct {
 	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
 	// PublisherStatus holds what Packagist said about each locked public Composer package.
 	PublisherStatus map[string]PublisherStatus `json:"publisher_status,omitempty"`
+	// TargetRequirements holds what recommended PyPI releases require, by TargetKey. It is nil when
+	// no recommended release was considered, as in bundles of older builds.
+	TargetRequirements map[string]TargetRequirements `json:"target_requirements,omitzero"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -123,6 +126,9 @@ type CandidateClient struct {
 	// publisher holds the abandonment of each Packagist document the evaluation read, so
 	// ReadPublisherStatus does not request it again.
 	publisher map[string]PublisherStatus
+	// targets and targetTime are what ReadTargetRequirements used of its two limits.
+	targets    int
+	targetTime time.Duration
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -362,6 +368,11 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 		if !model.IsComposerPackage(name) || status.Reason != "" && (status.Abandoned || status.Replacement != "") ||
 			!status.Abandoned && status.Replacement != "" || status.Replacement != model.CleanText(status.Replacement) ||
 			!slices.Contains(publisherStatusReasons, status.Reason) {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for key, target := range snapshot.TargetRequirements {
+		if !validTargetRequirements(key, target) {
 			return CandidateSnapshot{}, invalid
 		}
 	}

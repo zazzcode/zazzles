@@ -70,6 +70,26 @@ complete one.
 
 ## Audit, change and verify
 
+### See which other pins have to move
+
+Before you change a pin in a requirements file or `Pipfile.lock`, read the section "Python pins that
+have to move with a recommended release" in `digest.md`. All entries are in
+`projects[].requires_moves` of `findings.json`. Audit writes them only with `--remediation-facts`.
+
+- `moves` without a `reason`: change that pin in the same step, to a version inside `range`. Compare
+  the range with the pin's own recommended version too: it can be outside. Then take the lowest safe
+  version that satisfies both.
+- `moves` with a `reason`, or `status` `partial` or `unknown`: Audit could not decide. Read the
+  requirements of the release yourself, for the project's Python version and platform.
+- Nothing listed at all: it was not collected, or the project has another lockfile. That does not mean
+  that nothing has to move.
+
+The list is what PyPI states for the release. It does not find an installed package whose own
+requirements exclude the new version, and it does not name packages that the file does not list. Only a
+clean install and `python -m pip check` show both.
+
+### Steps
+
 1. Inventory interpreters, platforms, indexes, active markers, extras, groups,
    constraints, includes, hashes and lock producer. Use Audit with
    `--ecosystems python`. Supported locks take precedence over requirements.

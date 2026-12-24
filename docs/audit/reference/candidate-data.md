@@ -261,6 +261,12 @@ expires when offline. A package entry records `repository`, the packument's `rep
 `project_urls` (PyPI) or `source.url` (Packagist), only when it is an `https` URL with a host
 and no user information, query or fragment, at most 200 bytes, with `git+` and `.git` removed.
 
+For Python, `target_requirements` holds what PyPI states that each recommended release requires, by
+`name@version`: `fetched` and the sorted `requirements`, or a `reason` why they are unknown. Audit
+reads them after the recommendations are made, and no recommendation uses them. They supply
+[the pins that have to move](rules/ecosystems.md#pins-that-have-to-move). The field is absent when no
+such release was considered, as in bundles of older builds.
+
 ## Replay and registry provenance
 
 Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and

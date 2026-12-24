@@ -146,6 +146,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	writeMemberTables(&b, h, -1)
 	writeSelectionCopies(&b, h, 24)
 	writeSupport(&b, h, c)
+	writeNeeds(&b, h.Needs, c.support)
 	for _, v := range views {
 		writeActionTable(&b, v, c)
 		writeCommands(&b, v, c)

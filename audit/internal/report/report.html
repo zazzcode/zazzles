@@ -100,6 +100,10 @@
 {{with supportProjects .Projects}}<p class="sub">{{supportIntro}} <code>findings.json</code>.</p>
 {{range .}}<h3><code>{{.Dir}}</code> <small>{{.Ecosystem}}</small></h3><p class="sub">{{.Basis}}</p>{{if .Lines}}<ul>{{$lines := .Lines}}{{range $i, $line := .Lines}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $lines) listCap) "more package"}}</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .Lines) listCap}}</details>{{end}}{{end}}{{with .Rest}}<p>{{.}}</p>{{end}}
 {{end}}{{else}}<p>{{supportNotRecorded}}</p>{{end}}</section>
+{{with needsProjects .Projects}}<section class="scope" id="python-pins" data-section="python-pins"><h2>Python pins that have to move with a recommended release</h2><p class="sub">{{needsIntro}}</p>
+{{range .}}<h3><code>{{.Dir}}</code></h3>{{template "needsList" .Moves}}{{template "needsList" .Unknown}}{{with .Free}}<p>No listed pin has to move for: {{range $i, $line := .}}{{if $i}}, {{end}}{{$line}}{{end}}.</p>{{end}}
+{{end}}</section>
+{{end -}}
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}
 {{with .CandidateReport}}{{range planningBlocks .}}{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}{{end}}
@@ -156,7 +160,7 @@
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p>{{$needs := capNeeds .Needs}}<ul>{{range $needs.Shown}}{{template "needItem" .}}{{end}}</ul>{{with $needs.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "needItem" .}}{{end}}</ul></details>{{end}}
 {{else}}{{with $.EvidenceUnwritten}}<p>Evidence not written: <code>{{.}}</code>. The sections that are never cut exceed the <code>evidence.json</code> file cap; <code>audit query evidence</code> reports the same limit.</p>{{else}}<p>No run evidence was built for this bundle.</p>{{end}}{{end}}</section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li>{{if needsProjects .Projects}}<li><a href="#python-pins">Python pins to move</a></li>{{end}}<li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 {{with .CandidateReport}}{{$labels := recommendationLabels .}}{{range planningBlocks .}}{{$rt := .Runtime}}{{with .Plan}}<details id="{{planAnchor .Ecosystem .Project}}"><summary>Consolidated plan · {{.Project}} ({{.Ecosystem}})</summary><p>{{planSummaryLine .}}</p>
@@ -328,6 +332,7 @@
 </details>
 {{end -}}
 {{define "overviewRow"}}{{$p := .P}}<tr><td><a href="#project-{{.I}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if $p.HasAuditResult}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if $p.HasAuditResult}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end -}}
+{{define "needsList"}}{{if .}}<ul>{{range $i, $line := .}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $) listCap) "more release"}}</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}{{end -}}
 {{define "publisherMark"}}{{with .}} · <a href="{{.URL}}">{{.Mark}}</a>{{end}}{{end -}}
 {{define "publisherNames"}}{{range $i, $n := .}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}{{end -}}
 {{define "publisherCheck"}}<h3 id="publisher-check">Publisher advisories</h3><p>{{.Verdict}}</p>{{if .Asked}}<p>{{.Condition}}</p>

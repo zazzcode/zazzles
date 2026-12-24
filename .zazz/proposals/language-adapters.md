@@ -23,7 +23,7 @@ The shared function is in `scan/internal/parse` and knows no language. It asks, 
 
 | Table in `parse` | What the shared function does | JavaScript, TypeScript | Python | PHP |
 |---|---|---|---|---|
-| `GuardLang` (`guard_climb.go`) | Finds the conditions around a call | `langjs/guard_lang.go` | `langpy/guard_lang.go` | None |
+| `GuardLang` (`guard_climb.go`) | Finds the conditions around a call | `langjs/guard_lang.go`, and a second version in `langjs/path_component.go` | `langpy/guard_lang.go` | None |
 | `BindingForms` (`bindings.go`) | Finds where a name gets a value | `langjs/log_content.go` | `langpy/log_content.go` | None |
 | `ReturnGrammar` (`operation_function.go`) | Says whether a function is the returned value | `langjs/operation_function.go` | `langpy/operation_function.go` | `langphp/operation_function.go` |
 | `UnreadCallForms` (`unread_calls.go`) | Shows the code of a call that was not followed | `langjs/unread_calls.go` | `langpy/unread_calls.go` | None |
@@ -137,7 +137,7 @@ A gives "side by side" in another way: the same file name in three packages, and
 | What goes wrong | The test that fails |
 |---|---|
 | **An adapter is missing** | `TestAdapterList`. Every exported type in `parse` whose name ends in `Forms` is an adapter type and needs a row. "Built" needs an `adapter_*.go` file of that package that fills the type. "No such form" needs a reason |
-| **An adapter returns nothing** | The fixture table. Each "built" cell has a weak, a safe and an unclear program. The weak one must give the fact. One program has a form that hides something (a spread): it must give a gap, not silence |
+| **An adapter returns nothing** | The test programs. Each "built" cell has three: one with the form, which must give the answer; one without it; and one that hides a part, such as a spread, which must give "not read" and not silence |
 | **It names a framework** | `TestAdaptersSpeakGrammar`. Every string in an `adapter_*.go` file must be a node kind or a field name of that grammar; for JavaScript, of the JavaScript or the TypeScript grammar. Import paths are left out. The Tree-sitter binding can answer this (`Language.IdForNodeKind`, `FieldIdForName`). Names that the language itself defines, such as `process.exit`, stand in one short list in the test. The fixtures also use invented package names, [as the parity contract asks](../specifications/scan/detection-parity/contract.md#3-tests) |
 | **It judges** | The same test reads the file with `go/ast`: no import of `analysispacks`, `judge` or `report`, and no `analysis.CandidateUse`, `Gap` or `Assessment` is built. Tests that read Go source exist (`internal/scanmeaning/owners_test.go`) |
 | **It differs from the other languages** | `TestSameFactEveryLanguage`. The same small program in each language gives the same neutral answer, apart from file and position |
@@ -197,8 +197,8 @@ Each step is one small pull request and leaves `stage` working. `TestArchitectur
 | Step | What | Changes behavior? |
 |---:|---|---|
 | 1 | Words: the architecture page, the analyzer standard and code structure take the meanings above | No, documents |
-| 2 | The four get their file names and one ending. `guard_lang.go` becomes `adapter_guards.go`, `GuardLang` becomes `GuardForms`, `ReturnGrammar` becomes `ReturnForms`. Tables inside larger files are cut out, such as `pyBindingForms` from `log_content.go` | No, moved and renamed code |
-| 3 | `TestAdapterList` with the four rows. Somebody reads PHP and fills its three empty cells: "no such form" with a reason, or "not built" | No |
+| 2 | The four get their file names and one ending. `guard_lang.go` becomes `adapter_guards.go`, `GuardLang` becomes `GuardForms`, `ReturnGrammar` becomes `ReturnForms`. Tables inside larger files are cut out, such as `pyBindingForms` from `log_content.go` and `componentBindingLanguage` from `path_component.go` | No, moved and renamed code |
+| 3 | `TestAdapterList` with the four rows, and the test programs with `TestSameFactEveryLanguage` for them. Somebody reads PHP and fills its three empty cells: "no such form" with a reason, or "not built" | No |
 | 4 | `TestAdaptersSpeakGrammar`. It will find names in today's files: `flask.abort` and `fastapi.HTTPException` in `langpy/guard_lang.go` (`pythonExitCalls`). They move to a connector table that is handed in | No, if done right. The baseline decides |
 | 5 | The first new adapter: `CallArgumentForms`, in three languages at once, with 10a | Yes, as 10a specifies: saved rows only |
 | 6 | The first shared producer: cookie flags by specification 22. `cookieSettings` and the array form of `sourceCookies` are removed only when the records are equal, as [the contract already plans](../specifications/scan/detection-parity/contract.md#9-exceptions-and-replaced-code) | Yes, with its own paid check |

@@ -6,7 +6,7 @@
 
 1. **Close the Python gap by binding checks that exist or are specified,** before inventing new ones. 89 of the 138 Python weaknesses that have no check fit one of these.
 2. **Build them on [Language Adapters](language-adapters.md),** the one pattern for language-specific parts in every language.
-3. **Start with two steps, then measure:** [arguments of a call](#the-order), then settings. Of 20 known Python weaknesses of these two kinds, [8 to 10 can become Confirmed](#what-the-first-two-steps-can-reach).
+3. **Start with two steps, then measure:** [arguments of a call](#the-order), then settings. Of 20 known Python weaknesses of these two kinds, [8 or 9 can become Confirmed](#what-the-first-two-steps-can-reach).
 4. **Decide separately about checks that no plan has,** above all secrets in the code, which you put out of scope on 2026-12-15.
 
 ## The gap
@@ -91,7 +91,7 @@ Smallest and firmest first. Each step ends in a usable state, and you can stop a
 | Step | What | Python rows, at most | Needs first | Paid requests, at most |
 |---:|---|---:|---|---:|
 | 1 | **Arguments of a call** (10a, then 10b), in three languages | 10, and 3 in JavaScript | [Issue 328](https://github.com/zazzcode/zazzles/issues/328), still open. Steps 1 to 4 of [Language Adapters](language-adapters.md#how-to-get-there), if you approve them | 250 |
-| 2 | **Settings** in code and in deployment files | 10 | The fix [S11](../specifications/scan/detection-parity/standalone-fixes.md#s11-deployment-files-read-in-every-project). The plan also names 16 | 60 |
+| 2 | **Settings** in code and in deployment files | 10 | Step 1, and the fix [S11](../specifications/scan/detection-parity/standalone-fixes.md#s11-deployment-files-read-in-every-project). The plan also names 16 | 60 |
 | | **Stop and measure,** see below | | Your word on the scan | About 160 |
 | 3 | **Meaning of stored fields,** then password storage and responses | 16 | Issue 445. The plan also names 14 and 15 | 140 |
 | 4 | **Fields that the request may write** | 9 | Step 3. The plan also names 15 and the result of [17](../specifications/scan/detection-parity/package-2-records-and-access/17-experiment-access-and-fields.md) | 120 |
@@ -104,8 +104,8 @@ The caps of steps 1 to 6 come from the specifications. The number for the measur
 new code that follows values before 03a. To go first, each needs a smaller version: *Python at the level that JavaScript and PHP have today*, and what depends on the missing parts stays Review. That version is written and
 reviewed before it is built. Step 1 does not belong to that plan and is not held up by it.
 
-**One weakness, one owner.** A cookie without flags and `debug=True` could be found by both of the first two steps. A setting that is **written down** (`debug=True`, `httponly=False`) belongs to step 2, in a call or in a file. A
-setting that is **missing** in a call belongs to step 1. Step 1 leaves out a line that step 2 owns.
+**One weakness, one owner.** A cookie without flags and `debug=True` could be found by both of the first two steps. Step 1 saves
+every such call and knows no setting by name. When step 2 is built, a cookie flag or a debug mode that it reports gets no second finding for the same claim at that line. Other claims of that line stay, such as a flag that is missing.
 
 ### What the first two steps can reach
 
@@ -116,10 +116,11 @@ I compared the 20 known places with the text of specifications 10 and 22:
 | 5 | Step 1 saves them, and they can become Confirmed: a request value goes into the call |
 | 3 | Step 2 saves them, and they can become Confirmed if its specification allows that for Python as it is for PHP today: debug mode is switched on |
 | 3 | Step 1 saves them, as Poor practice or Review at most: cookies without flags |
-| 2 | Unclear: options given where a class is registered, and a setting with a default from the environment |
-| 7 | **Not reached:** a connection without certificate checks that no request value enters, response headers that are assigned, settings of the framework other than debug mode |
+| 1 | Unclear whether step 1 saves it, and Review or Poor practice at most: options given where a class is registered |
+| 1 | Unclear, and Confirmed is possible: a setting with a default from the environment |
+| 7 | **Not reached:** connections without certificate checks that no request value enters (2), response headers that are assigned (2), a debug mode that only the environment switches on, an open list of hosts, and a cookie setting that is missing in a settings file |
 
-So 8 to 10 can become Confirmed. Whether the specifications should also reach some of the 7 is decided when each is prepared, by a general rule and not for these places.
+So 8 or 9 can become Confirmed. Whether the specifications should also reach some of the 7 is decided when each is prepared, by a general rule and not for these places.
 
 ### Stop and measure, after step 2
 

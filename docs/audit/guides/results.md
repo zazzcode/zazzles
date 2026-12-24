@@ -145,10 +145,12 @@ Counts of copies and their table appear only when Audit found affected copies, a
 scope you requested. `report.html` names the projects that its counts of affected, covered and
 remaining instances do not include.
 
-"No known advisories found." covers the packages that Audit checked. When a recorded limit leaves
-some unchecked, the text names it: "Not checked: the packages that the listed ones bring in, if the
-requirements files do not list them." With several, it names the most important one and how many more
-**Limits** in the run conditions gives. [Limits](../reference/rules/evidence.md#limits)
+"No known advisories found." covers the packages that Audit checked. It does not cover
+[GitHub Actions or container images](../README.md#known-limitations), apart from the findings of an
+image report. When a recorded limit leaves some packages unchecked, the text names it: "Not checked:
+the packages that the listed ones bring in, if the requirements files do not list them." With several,
+it names the most important one and how many more **Limits** in the run conditions gives.
+[Limits](../reference/rules/evidence.md#limits)
 
 Each project has an ordered table of direct dependencies that reach affected
 copies, a `runtime-prerequisite` row when the runtime must move, and sets of

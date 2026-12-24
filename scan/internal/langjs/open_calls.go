@@ -1,9 +1,10 @@
 package langjs
 
 import (
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
-	"strings"
 )
 
 func (s *moduleSet) openSource(file string) parse.OpenSource {

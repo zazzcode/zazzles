@@ -1,13 +1,15 @@
 package judge
 
 import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 	"github.com/zazzcode/zazzles/scan/internal/report"
-	"os"
-	"path/filepath"
-	"testing"
 )
 
 func openExample(t *testing.T) analysis.CandidateUse {
@@ -94,5 +96,52 @@ func TestOperationRequiresCompleteSourceAndFixedOutcome(t *testing.T) {
 	}
 	if u.Completeness.Blockers[0].Kind != "callee_by_name" {
 		t.Fatal("lost the original limit")
+	}
+}
+
+func TestOpenReturnNeedsOutsideOrigin(t *testing.T) {
+	dir := t.TempDir()
+	code := `from flask import Flask, request
+app = Flask(__name__)
+def response():
+    return request.args["value"]
+app.before_request(response)
+@app.route("/")
+def home():
+    return "home"
+`
+	if err := os.WriteFile(filepath.Join(dir, "app.py"), []byte(code), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for origin, want := range map[string]string{"outside": "confirmed_vulnerability", "cannot_tell": "needs_evidence"} {
+		r, err := pipeline.Analyze(dir, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := New("openai", "fixture-model", "key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := fixedAnswerStub(t, map[string]string{analysispacks.OpenQuestion: "unsafe_flow", originQuestion: origin})
+		c.endpoint, c.http = server.URL, server.Client()
+		c.AssessScheduled(context.Background(), r, ScheduleOptions{Limit: 10})
+		server.Close()
+		report.Enrich(r)
+		count := 0
+		for i, u := range r.Uses {
+			if !u.OpenCall() {
+				continue
+			}
+			count++
+			if u.Sink.Span.StartLine != 4 || analysis.FunctionOriginAnswer(u.Assessment) != origin || r.Findings[i].Status != want {
+				t.Fatalf("origin %s, line %d, status %s, reason %s", origin, u.Sink.Span.StartLine, r.Findings[i].Status, u.Assessment.Reason)
+			}
+		}
+		if count != 1 {
+			t.Fatalf("got %d operations, want one", count)
+		}
+		if err := analysis.ValidateSaved(r); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

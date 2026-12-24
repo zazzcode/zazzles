@@ -21,8 +21,8 @@ type OpenSource struct {
 }
 
 type callSiteKey struct {
-	entry, kind string
-	at          int
+	entry, kind, file string
+	at                int
 }
 
 // FindOpenCalls checks the variable operands of calls against the records of
@@ -54,7 +54,7 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 	}
 	seen := map[callSiteKey][]int{}
 	for i, u := range r.Uses {
-		k := callSiteKey{u.EntryID, u.Kind, u.Sink.Span.StartByte}
+		k := callSiteKey{u.EntryID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte}
 		seen[k] = append(seen[k], i)
 		if u.Kind == "outbound_http_candidate" && slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "request_path_in_internal_url" }) {
 			k.kind = "ssrf_candidate"
@@ -78,7 +78,7 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 			if src.Root == nil || src.Root.HasError() {
 				continue
 			}
-			f = &openFile{OpenSource: src, defs: map[string]*sitter.Node{}, seen: seen, report: r}
+			f = &openFile{OpenSource: src, file: file, defs: map[string]*sitter.Node{}, seen: seen, report: r}
 			files[file] = f
 			f.index()
 		}
@@ -112,6 +112,7 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 }
 
 type openFile struct {
+	file string
 	OpenSource
 	report  *analysis.AnalysisReport
 	defs    map[string]*sitter.Node
@@ -356,7 +357,7 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 	}
 	if callee != nil && callee.ChildByFieldName("body") != nil {
 		// The outer call may itself be the recorded operation.
-		if len(b.seen[callSiteKey{b.ctx.EntryID, "sql_query_candidate", int(n.StartByte())}]) > 0 {
+		if len(b.seen[callSiteKey{b.ctx.EntryID, "sql_query_candidate", b.file, int(n.StartByte())}]) > 0 {
 			return possibleValue{}
 		}
 		result.external = b.invoke(callee, receiver, values, depth)
@@ -390,7 +391,9 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 
 func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibleValue, depth int) bool {
 	if b.calls >= 4 {
-		return true
+		// A search limit provides no evidence for an input.
+		b.remaining = 0
+		return false
 	}
 	if recv.instance != nil {
 		b.code = append(b.code, fn)
@@ -428,7 +431,7 @@ func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
 		return
 	}
 	sink := b.Evidence("possible_operation", n)
-	key := callSiteKey{b.ctx.EntryID, kind, sink.Span.StartByte}
+	key := callSiteKey{b.ctx.EntryID, kind, sink.Span.File, sink.Span.StartByte}
 	// Some readers record the operand of a statement as the sink.
 	if n.Kind() == "return_statement" || n.Kind() == "echo_statement" {
 		for i := uint(0); i < n.NamedChildCount(); i++ {

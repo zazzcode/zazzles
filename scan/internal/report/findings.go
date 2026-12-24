@@ -349,11 +349,13 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	// The last step that sets the status. The folds, counts and exports read it
 	// later.
 	classifyExposure(u, &f)
-	if u.OpenCall() {
+	// Keep an independent construction warning when the operation
+	// answer leaves the input path open.
+	if u.OpenCall() && (f.Status != "poor_practice" || a.FindingStatus == "confirmed_vulnerability") {
 		f.Title = "Possible request-controlled operation"
 		f.Summary = "The scanner found a possible input path. Review the operation and its surrounding code."
 		f.Protection = a.Reason
-		if a.Status == "completed" && a.QuestionVersion == analysispacks.OpenCallProtocol && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
+		if a.Status == "completed" && a.QuestionVersion == analysispacks.OpenCallProtocol && a.Answers[analysispacks.OpenQuestion] == "unsafe_flow" && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 {
 			f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 			f.Title = "Unsafe request input at " + displayLabel(strings.TrimSuffix(u.Kind, "_candidate"))
 			f.Summary = a.Reason

@@ -1,9 +1,10 @@
 package langphp
 
 import (
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
-	"strings"
 )
 
 func (s *phpSet) openSource(file string) parse.OpenSource {

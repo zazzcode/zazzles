@@ -139,7 +139,7 @@ only show that nothing broke. Each set by itself: at least 14 weak places Confir
 | --- | --- |
 | First open set (`template-first-app`), once | 28 |
 | Second open set (`template-second-app`), once | 25 |
-| Closed set, the final build once and the build before this change once | counted by a free run when the build is final, and added here before the paid run |
+| Closed set, the final build once and `stage` without this change once | 16 and 6, counted by a free run of the final build on 2026-12-24, before the paid run |
 
 An open set is judged again only when a review changes its records or its requests; every such run is added to the count in the results.
 

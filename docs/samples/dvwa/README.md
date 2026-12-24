@@ -25,7 +25,7 @@ A full scan of DVWA at `a1978a2` with the scanner on `stage` at `676776b3d` and 
 - **Exposed:** `phpinfo.php:8` and `dvwa/includes/dvwaPage.inc.php:388`.
 - Records in Review are not findings: Code Scan did not decide them.
 - **Shared code and middleware:** 5 cards with 5 places in functions that two or more entries reach.
-- **Usage:** 380 requests, 3,219,658 input tokens, no failures. 52 records were not sent to the model.
+- **Usage:** 380 requests, 3,262,693 input tokens, no failures. 52 records were not sent to the model.
 
 ## Previous report (2026-11-27, Google Gemini)
 

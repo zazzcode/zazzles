@@ -13,7 +13,7 @@ A full scan of the [application](https://github.com/trottomv/python-insecure-app
 
 - **Answer key:** all 3 expected positives of the [case list](cases.json) are found, in two records at `app/main.py:41`: XSS and template injection. The previous report had only the XSS.
 - **Review:** the missing check of the `name` field.
-- **Usage:** 2 requests, 7,257 input tokens, no failures. 1 records were not sent to the model.
+- **Usage:** 2 requests, 7,257 input tokens, no failures. 1 record was not sent to the model.
 
 ## Previous report (2026-11-19, gpt-6-luna)
 

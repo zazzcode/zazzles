@@ -12,7 +12,9 @@ A full scan of the [application](https://github.com/ryanmcmorrowsnyk/vulnerable-
 | 20 | 29 | 9 | 0 | 0 | 0 | 20 | 0 |
 
 - **Answer key:** all 7 keyed positives are Vulnerable. No keyed control is a finding.
-- **New outside the key:** the session cookie without `secure` (`src/server.ts:40`) and without `httpOnly` (`:41`). We read the source: both are real.
+- **New:** the session cookie without `secure` (`src/server.ts:40`) and without `httpOnly` (`:41`). We read the source: both are real. They are `TS-SESSION-01` of the
+  [detection guide](../../../.zazz/evaluation/vulnerable-typescript-app-detection-guide.md), not among the 7 counted.
+- **Lost:** the password in a log at `src/server.ts:74` was Vulnerable in the previous report and is in Review now. It is `TS-LOG-01` of the guide, also not among the 7.
 - Records in Review are not findings: Code Scan did not decide them.
 - **Usage:** 10 requests, 36,427 input tokens, no failures. 19 records were not sent to the model.
 

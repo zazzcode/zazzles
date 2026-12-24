@@ -86,10 +86,11 @@ func proseMarkdown(file string) bool {
 var savedScannerResults = []string{"bearer", "codeql", "opengrep", "semgrep"}
 
 // unreadData reports whether file is a sample page or saved data that no Go test
-// reads, so it can take the documentation-only lane. Code Scan's own saved reports
-// (docs/samples/<application>/findings.json and its neighbors), the Dependency Audit
-// gallery, the schemas under docs and the folders below .zazz/evaluation are test
-// inputs and stay on the Go lane.
+// reads, so it can take the documentation-only lane. The Dependency Audit gallery,
+// the schemas under docs and the folders below .zazz/evaluation are test inputs and
+// stay on the Go lane. Code Scan's own saved reports (docs/samples/<application>/findings.json
+// and its neighbors) stay there too, by choice: the tests read their own copies in
+// scan/testdata/saved-reports.
 // TestUnreadDataIsNotRead holds this to the paths that tests name.
 func unreadData(file string) bool {
 	ext := strings.ToLower(path.Ext(file))

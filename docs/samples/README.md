@@ -3,9 +3,9 @@
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
 This page has eleven applications with a full row, and six more with a Code Scan report only. Dependency Audit runs on eight
-of the eleven. Code Scan runs on four of those eight, and on DVWA, vulnapp-python and
+of the eleven. Code Scan runs on five of those eight, and on DVWA, vulnapp-python and
 vuln-django-play-plus. DVWA has [no Audit sample](dependency-audit/README.md#dvwa-is-a-code-scan-sample-only).
-capital and Damn-Vulnerable-GraphQL-Application have no Code Scan report.
+Damn-Vulnerable-GraphQL-Application has no Code Scan report.
 vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only. Start with
 juice-shop to follow changes across two projects. Use capital to compare a
 recommendation with an unresolved assessment. Select an app’s name to open its home repository.
@@ -18,7 +18,7 @@ an HTML view and the separate CycloneDX JSON. Both include packages without repo
 | [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/inventory.html) · [JSON](dependency-audit/vuln-nextjs/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) · [Notes](vuln-nextjs/README.md) | [JSON](vuln-nextjs/findings.json) · [SARIF](vuln-nextjs/findings.sarif) |
 | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](dependency-audit/vuln-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](dependency-audit/ThreatByte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
-| [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
+| [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/capital/findings.html) · [Notes](capital/README.md) | [JSON](capital/findings.json) · [SARIF](capital/findings.sarif) |
 | [DVWA](https://github.com/digininja/DVWA) | — | — | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | — | — | [Report](https://zazzcode.github.io/zazzles/vulnapp-python/findings.html) · [Notes](vulnapp-python/README.md) | [JSON](vulnapp-python/findings.json) · [SARIF](vulnapp-python/findings.sarif) |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | — | — | [Report](https://zazzcode.github.io/zazzles/vuln-django-play-plus/findings.html) · [Notes](vuln-django-play-plus/README.md) | [JSON](vuln-django-play-plus/findings.json.gz) · [SARIF](vuln-django-play-plus/findings.sarif.gz) |
@@ -69,6 +69,13 @@ every result, with all rules on. The comparison leaves out [test files and the n
 | [benchmark-python](benchmark-python/README.md) | [2292](benchmark-python/semgrep/20261222-wide-rules-01/results.json) | [2488](benchmark-python/opengrep/20261222-wide-rules-01/results.json) | [449](benchmark-python/bearer/20261222-extended-rules-01/results.json) | [319](benchmark-python/codeql/20261222-security-extended-01/results.json) | [2353](benchmark-python/codeql/20261222-tuned-01/results.json) |
 
 The numbers are result counts, not scores: one weakness can have several results, and a result can be wrong.
+
+On 2026-12-24 three of the scanners ran on two more applications, with the balanced rules of the comparison only. So these counts are not comparable with those above.
+
+| Application | Semgrep CE | OpenGrep | Bearer |
+| --- | --- | --- | --- |
+| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [25](vuln-nextjs/semgrep/20261224-balanced-rules-01/results.json) | [26](vuln-nextjs/opengrep/20261224-balanced-rules-01/results.json) | [19](vuln-nextjs/bearer/20261224-balanced-rules-01/results.json) |
+| [ThreatByte](ThreatByte/README.md#results-of-other-scanners-2026-12-24) | [38](ThreatByte/semgrep/20261224-balanced-rules-01/results.json) | [49](ThreatByte/opengrep/20261224-balanced-rules-01/results.json) | [8](ThreatByte/bearer/20261224-balanced-rules-01/results.json) |
 
 ## Verify a sample finding
 

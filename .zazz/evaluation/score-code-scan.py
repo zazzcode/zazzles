@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Score saved Code Scan reports against the answer keys of the scanner comparison.
 
-  score-code-scan.py RUNS SOURCES PLACES.json OUT.json
+  score-code-scan.py RUNS SOURCES PLACES.json OUT.json [APPLICATION...]
 
 RUNS holds <application>/**/findings.json of one judged run, SOURCES the scanned
-folders (the key of vuln-django-play-plus is inside its folder). The counting
+folders (the keys of vuln-django-play-plus and vuln-nextjs are inside theirs).
+Without a name it scores the six applications of 2026-12-23. The counting
 rules are those of comparison-results.md: same file, same class of weakness, and
 within three lines when the row has a line. A record belongs to the nearest row,
 a safe one included. Rows that share one line are told apart by the entry. Only a
@@ -20,6 +21,7 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,9 +41,10 @@ CLASS_CWE = {'authorization': 862, 'enumeration': 204, 'recovery': 640, 'upload'
              'logging': 532, 'pollution': 1321, 'redirect': 601, 'deserialization': 502, 'mass-assignment': 915, 'ssrf': 918,
              'path': 22, 'command': 78, 'xss': 79, 'sql': 89, 'nosql': 943}
 CONFIG_CWES = {489, 614, 942, 1004, 1021, 1188, 311, 319}
-PYTHON = {'vulnapp-python', 'vuln-django-play-plus'}
+PYTHON = {'vulnapp-python', 'vuln-django-play-plus', 'capital', 'ThreatByte'}
 PYTHON_CWES = {22, 78, 79, 88, 89, 95, 434, 502, 532, 601, 918, 1336}
 ORDER = ['real', 'practice', 'false']
+READ = 'read'
 # Generated routes of Juice Shop share server.ts:529: the entry tells the rows apart.
 ENTRY = {'JS-MASS-01': 'POST /api/Users', 'JS-AUTHZ-01': 'PUT /api/Products', 'JS-AUTHZ-04': 'PUT /api/Hints',
          'JS-MASS-02': 'POST /api/Feedbacks', 'JS-MASS-03': 'POST /api/Complaints', 'JS-MASS-04': 'POST /api/Recycles',
@@ -67,10 +70,20 @@ def key(app, sources):
         return [{'id': f"{r['id']}/{r['role']}", 'known': bool(r['expectedFinding']), 'cwe': r['cwe'], 'class': r['class'],
                  'at': [(r['source'], r.get('line'))], 'what': r.get('symbol')} for r in d['sources']
                 if r['scanner'] == 'SAST']
-    if app == 'vulnapp-python':
-        d = json.load(open(f'{HERE}/vulnapp-python-key.json'))
+    if app in ('vulnapp-python', 'capital'):
+        d = json.load(open(f'{HERE}/{app}-key.json'))
         return [{'id': r['id'], 'known': g == 'rows', 'class': r['class'], 'cwe': r.get('cwe'), 'at': [split(a) for a in r['anchors']],
                  'what': r.get('what') or r.get('why_safe')} for g in ('rows', 'safe_controls') for r in d[g]]
+    if app == 'vuln-nextjs':  # one row for each file, without a line
+        d = json.load(open(f'{sources}/{app}/tests/expected-scanner-findings.json'))
+        names = {n: c for c, n in CLASS_CWE.items()} | {95: 'code'}
+        return [{'id': r['id'], 'known': r['expectedFinding'], 'class': names[cwe.numbers(r['cwe']).pop()], 'cwe': r['cwe'],
+                 'at': [(r['source'], None)], 'what': r['cwe']} for r in d['sources'] if r['scanner'] == 'SAST']
+    if app == 'ThreatByte':
+        d = json.load(open(f'{HERE}/../../docs/samples/ThreatByte/cases.json'))
+        known, safe = {'construction', 'raw_xss', 'candidate'}, {'bound', 'encoded'}
+        return [{'id': r['id'], 'known': r['expect'] in known, 'class': matcher.KIND_CLASS[r['kind']], 'cwe': f"CWE-{CLASS_CWE[matcher.KIND_CLASS[r['kind']]]}",
+                 'at': [(r['file'], r['line'])], 'what': r['kind']} for r in d['cases'] if r['expect'] in known | safe]
     out = []
     for r in json.load(open(f'{HERE}/recall-gap-inventory/cases.json'))['cases']:
         if r['app'] == app and r.get('kind') and r['expect'] in matcher.POSITIVE | matcher.SAFE:
@@ -167,7 +180,7 @@ def judge(detects, safe, saved, read):
     if safe:
         return 'false', 'key', {'reason': 'The answer key lists it as safe.', 'proof': ''}
     before = 'review 2026-12-22'
-    for verdicts, basis, kinds in ((saved, before, ['real']), (read, 'read 2026-12-23', ORDER), (saved, before, ORDER)):
+    for verdicts, basis, kinds in ((saved, before, ['real']), (read, READ, ORDER), (saved, before, ORDER)):
         for kind in kinds:
             for v in verdicts:
                 if v['verdict'] == kind:
@@ -177,6 +190,7 @@ def judge(detects, safe, saved, read):
 
 def main():
     runs, sources, places_file, out = sys.argv[1:5]
+    day = re.sub(r'.*(\d{4})(\d\d)(\d\d).*', r'read \1-\2-\3', os.path.basename(places_file))
     saved, read = collections.defaultdict(list), collections.defaultdict(list)
     for app, items in json.load(open(f'{HERE}/false-positive-review-20261222.json'))['apps'].items():
         for v in items:
@@ -186,7 +200,7 @@ def main():
     for v in json.load(open(places_file))['claims']:
         read[v['app'], v['place']].append(v)
     result = {}
-    for app in APPS:
+    for app in sys.argv[5:] or APPS:
         rows, recs = key(app, sources), list(records(sorted(glob.glob(f'{runs}/{app}/**/findings.json', recursive=True))[-1]))
         hit, places = collections.defaultdict(list), collections.defaultdict(lambda: {'records': 0, 'classes': set(), 'detects': set(), 'safe': set()})
         for r in recs:
@@ -213,7 +227,7 @@ def main():
         listed = []
         for p, x in sorted(places.items()):
             verdict, basis, why = judge(x['detects'], x['safe'], [v for c in sorted(x['classes']) for v in saved[app, p, c]], read[app, p])
-            listed.append({'place': p, 'classes': sorted(x['classes']), 'records': x['records'], 'verdict': verdict, 'basis': basis,
+            listed.append({'place': p, 'classes': sorted(x['classes']), 'records': x['records'], 'verdict': verdict, 'basis': day if basis == READ else basis,
                            'detects': sorted(x['detects']), 'reason': why['reason'], 'proof': why['proof']})
         n = collections.Counter(p['verdict'] for p in listed)
         assert not n['none'], [p for p in listed if p['verdict'] == 'none']

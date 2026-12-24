@@ -1,0 +1,30 @@
+{
+  "tool": "Semgrep Community Edition",
+  "version": "1.183.0",
+  "rules": "1592 community security rules: Semgrep public registry (https://semgrep.dev/c/r/all, 2026-12-22) plus elttam 24426856, kondukto-io e5d44652, patched-codes 1118d798 and gitlab sast-rules 33f1b38c, without the 37 rules (32 names) switched off in .zazz/evaluation/balanced-rules-20261223.json: 1555 rules; SHA-256 of the rule file: e7b5257e5a1893e358329765e6bb3f6a2ec95aee0c77d47deef64d14ee49d9ac",
+  "options": "--oss-only --metrics=off --x-ignore-semgrepignore-files --timeout 30 --timeout-threshold 0 --max-target-bytes 0; excludes node_modules, vendor, .github, dist, build, var, .next, test-results, *.min.js, frontend/src/assets/private/three.js; also excludes tests: test, tests, __tests__, cypress, e2e, testing, *.spec.*, *.test.*, test_*.py, *_test.py, conftest.py",
+  "date": "2026-12-24",
+  "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
+  "results": 38,
+  "distinct_locations": 31,
+  "error_records": 0,
+  "results_sha256": "509c62ee35e683d890797e20bedef958a7f803b35b81fcfd1433214e402ac46a",
+  "raw_results_sha256": "7ff23f92b36d02b60274dc8a88a8e1ca7626c1a9d6bd7be2b39fbef4b114e099",
+  "by_rule": {
+    "python_flask_rule-flask-tainted-sql-string": 13,
+    "django-no-csrf-token": 3,
+    "missing-integrity": 3,
+    "B303-1": 2,
+    "B608": 2,
+    "insecure-hash-algorithm-md5": 2,
+    "md5-used-as-password": 2,
+    "missing-user": 2,
+    "python_flask_rule-flask-open-redirect": 2,
+    "tainted-sql-string": 2,
+    "template-unescaped-with-safe": 2,
+    "B113": 1,
+    "sql-injection-db-cursor-execute": 1,
+    "use-distroless-base-image": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only, with paths relative to the sample root. Rule messages and source excerpts are left out. Raw output, with SARIF, is under <TEST_FINDINGS>/ThreatByte/semgrep-20261224-balanced/."
+}

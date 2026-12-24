@@ -1,4 +1,4 @@
-"""Write the saved copies of the 2026-12-22 scanner runs from the raw output.
+"""Write the saved copies of the scanner runs of 2026-12-22 and 2026-12-24 from the raw output.
 
     python3 .zazz/evaluation/write-sample-copies.py RAW_ROOT [--check]
 
@@ -25,6 +25,11 @@ APPS = {
     'vuln-django-play-plus': ('70ea2995ae4769b014f699d011e0c97520bc84ca', 'source'),
     'benchmark-python': ('f1291485808b66e20ddb6b01b10dc71b3df8c8ba', 'source'),
 }
+# Applications that got these scanners on 2026-12-24, with the balanced rules only.
+ADDED = {
+    'vuln-nextjs': ('f5d47de3b684f532141b8b4127060189c236dfd6', 'vuln-nextjs'),
+    'ThreatByte': ('ede28f27e7e5061866a67b19b6088df4dd11c569', 'ThreatByte'),
+}
 PHP = {'dvwa', 'vuln-symfony'}
 SCANNED_SOURCE = {
     'vuln-django-play-plus': 'export made with scripts/export_scan_source.py, committed as '
@@ -34,6 +39,10 @@ EXCLUDES = ('; excludes node_modules, vendor, .github, dist, build, var, .next, 
             'frontend/src/assets/private/three.js')
 RULES = ('1592 community security rules: Semgrep public registry (https://semgrep.dev/c/r/all, 2026-12-22) plus '
          'elttam 24426856, kondukto-io e5d44652, patched-codes 1118d798 and gitlab sast-rules 33f1b38c')
+TESTS = ('; also excludes tests: test, tests, __tests__, cypress, e2e, testing, *.spec.*, *.test.*, test_*.py, *_test.py, '
+         'conftest.py')
+BALANCED = (', without the 37 rules (32 names) switched off in .zazz/evaluation/balanced-rules-20261223.json: 1555 rules; '
+            'SHA-256 of the rule file: ')
 NOTE = ('Curated copy: rule, severity, CWE and place only, with paths relative to the sample root. Rule messages and '
         'source excerpts are left out. Raw output, with SARIF, is under <TEST_FINDINGS>/{app}/{run}/.')
 CODEQL_NOTE = 'Curated copy: rule, severity, CWE and place only. Raw SARIF is under <TEST_FINDINGS>/{app}/'
@@ -72,6 +81,19 @@ SCANNERS = {
         'options': 'local threat model; synthetics.yml leaves out test folders' + CODEQL_REPO,
         'setups': [('synthetics', 'codeql-20261222-2-tuned'), ('audit', 'codeql-20261222-3-audit')],
         'note': CODEQL_NOTE + 'codeql-20261222-2-tuned/ and codeql-20261222-3-audit/.'},
+}
+WIDE = {tool: SCANNERS[f'{tool}/20261222-{name}-rules-01'] for tool, name in (('semgrep', 'wide'), ('opengrep', 'wide'), ('bearer', 'extended'))}
+ADDED_SCANNERS = {
+    'semgrep/20261224-balanced-rules-01': WIDE['semgrep'] | {
+        'rules': RULES + BALANCED + 'e7b5257e5a1893e358329765e6bb3f6a2ec95aee0c77d47deef64d14ee49d9ac',
+        'options': WIDE['semgrep']['options'] + TESTS, 'date': '2026-12-24', 'runs': ['semgrep-20261224-balanced']},
+    'opengrep/20261224-balanced-rules-01': WIDE['opengrep'] | {
+        'rules': RULES + BALANCED + '1d7eec7fb3a3f76cca4bfed0084eedf22322fa98b20350a5082e58dfce16f5ca, with taint_interfile set on '
+                 'its 190 taint rules',
+        'options': WIDE['opengrep']['options'] + TESTS, 'date': '2026-12-24', 'runs': ['opengrep-20261224-balanced']},
+    'bearer/20261224-balanced-rules-01': WIDE['bearer'] | {
+        'rules': WIDE['bearer']['rules'] + '; without the 11 rules switched off in .zazz/evaluation/balanced-rules-20261223.json',
+        'options': WIDE['bearer']['options'] + TESTS, 'date': '2026-12-24', 'runs': ['bearer-20261224-balanced']},
 }
 
 
@@ -122,7 +144,7 @@ def codeql_rows(run, setup):
 
 def build(root, app, folder):
     """Return the two files of one copy as text."""
-    spec, (revision, checkout) = SCANNERS[folder], APPS[app]
+    spec, (revision, checkout) = (SCANNERS | ADDED_SCANNERS)[folder], (APPS | ADDED)[app]
     meta = {'tool': spec.get('tool', 'CodeQL')}
     raw, rows, errors = hashlib.sha256(), [], None
     if 'setups' in spec:
@@ -152,7 +174,7 @@ def build(root, app, folder):
         meta['version'], note = spec['version'], NOTE.format(app=app, run=run)
     rows.sort(key=lambda x: (x['path'], x['line'], x['rule']))
     results = '{"results": [\n' + ',\n'.join(json.dumps(x) for x in rows) + '\n]}\n'
-    meta.update({'rules': spec['rules'], 'options': spec['options'].format(app=app), 'date': '2026-12-22',
+    meta.update({'rules': spec['rules'], 'options': spec['options'].format(app=app), 'date': spec.get('date', '2026-12-22'),
                  'target_revision': revision, 'results': len(rows),
                  'distinct_locations': len({(x['path'], x['line']) for x in rows})})
     if errors is not None:
@@ -173,20 +195,19 @@ def main(argv):
         raise SystemExit(__doc__)
     root, samples = pathlib.Path(paths[0]), pathlib.Path(__file__).resolve().parents[2] / 'docs' / 'samples'
     files = different = 0
-    for app in APPS:
-        for folder in SCANNERS:
-            if app in PHP and folder.startswith('codeql/'):
-                continue
-            for name, text in build(root, app, folder).items():
-                target = samples / app / folder / name
-                files += 1
-                if check:
-                    if not target.is_file() or target.read_text() != text:
-                        different += 1
-                        print('differs:', target.relative_to(samples))
-                else:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(text)
+    copies = [(app, folder) for app in APPS for folder in SCANNERS if not (app in PHP and folder.startswith('codeql/'))]
+    copies += [(app, folder) for app in ADDED for folder in ADDED_SCANNERS]
+    for app, folder in copies:
+        for name, text in build(root, app, folder).items():
+            target = samples / app / folder / name
+            files += 1
+            if check:
+                if not target.is_file() or target.read_text() != text:
+                    different += 1
+                    print('differs:', target.relative_to(samples))
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text)
     print(f'{files} files, {different} different' if check else f'{files} files written')
     return 1 if different else 0
 

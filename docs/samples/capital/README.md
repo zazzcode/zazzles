@@ -1,12 +1,28 @@
 # c{api}tal sample
 
-[All samples](../README.md) · [Scanner comparison](../../scan/scanner-comparison.md#runs-of-2026-12-22) ·
+[All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/capital/findings.html) · [JSON](findings.json) · [SARIF](findings.sarif) · [Provenance](metadata.json) · [Scanner comparison](../../scan/scanner-comparison.md#runs-of-2026-12-22) ·
 [Run record](../../../.zazz/evaluation/scanner-runs-20261222.md)
 
 [c{api}tal](https://github.com/Checkmarx/capital) is a vulnerable blog API by Checkmarx, built with FastAPI and React. The scans are of
-revision `70c0bfd`. Its licence is AGPL-3.0. The [Dependency Audit](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) has a separate report.
+revision `70c0bfd`. Its licence is [AGPL-3.0](UPSTREAM-LICENSE.txt); the source lines in the report stay under it. The [Dependency Audit](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) has a separate report.
 
-There is no Code Scan report for this application yet.
+## Current report (2026-12-24, Google Gemini)
+
+A full scan of capital at `70c0bfd` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run.
+[Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md#capital) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 41 | 94 | 2 | 0 | 5 | 13 | 74 | 0 |
+
+- **Answer key: none of the 21 known vulnerabilities is detected.** For 20 of them Code Scan has no check in Python, such as access control, login rules and secrets in the code.
+- **The command injection `CAP-08`** has a record in Review. The model called the shell text vulnerable, but Code Scan does not know what the check `startswith("uptime")` in front of it means.
+- **Both Vulnerable records are false:** `app/db/migrations/versions/fdf8821871d7.py:237` and `:249`. These statements insert only fixed text from the same file.
+- **This was the first scan.** Code Scan was not developed on this application, so the result is a fairer test than those of the other samples.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Shared code and middleware:** 1 card with 1 place in a function that two or more entries reach.
+- **Usage:** 21 requests, 87,772 input tokens, no failures. 73 records were not sent to the model.
 
 ## Known vulnerabilities
 

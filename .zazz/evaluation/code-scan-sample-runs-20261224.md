@@ -1,9 +1,9 @@
-# Code Scan on seven sample targets: 2026-12-24
+# Code Scan on eight sample targets: 2026-12-24
 
 [Sample reports](../../docs/samples/README.md) · [The six applications of 2026-12-23](code-scan-runs-20261223.md) ·
 [Scanner comparison](../../docs/scan/scanner-comparison.md) · [Earlier sample runs](gemini-sample-runs-20261127.md)
 
-One judged run on each of the seven sample targets whose published report was older than the scanner on `stage`. The reports are on the
+One judged run on each of the seven sample targets whose published report was older than the scanner on `stage`, and the first run on [capital](#capital). The reports are on the
 [public sample page](https://zazzcode.github.io/zazzles/), together with those of the six applications of 2026-12-23. No scanner code changed.
 
 ## What was in scope
@@ -11,7 +11,7 @@ One judged run on each of the seven sample targets whose published report was ol
 - **Goal:** every Code Scan report on the page comes from the current scanner, or its row gives the older date and the reason.
 - **Scanner:** `stage` at `676776b3d`, the build of 2026-12-23. The code in `scan/` and `internal/` was the same on `stage` on 2026-12-24.
 - **Model:** Google Gemini `gemini-decision-1`. Every record that can be judged was judged.
-- **Not run:** VulnPy. Its last scan needed 656 requests, four times as many as all seven here, so its report of 2026-11-27 stays, with that date.
+- **Not run:** VulnPy. Its last scan needed 656 requests, more than three times as many as all eight here, so its report of 2026-11-27 stays, with that date.
 - **Accepted when:** every number on the page is in a saved file, no published file has a local path, and two reviews and CI are done.
 
 ## Results
@@ -53,14 +53,84 @@ The lead read the source at these places. Nothing was run.
 ## What changed against the earlier reports
 
 - **Python insecure app:** the template injection at `app/main.py:41` is new. All 3 expected positives are found.
-- **ThreatByte:** the two uploads are Poor practice now, and the path traversal at one of them is new.
+- **ThreatByte:** two more records, both open redirect in Review, at `server/routes.py:256` and `:260`.
+- **Vulnerable TypeScript app, one real finding lost:** the password in a log at `src/server.ts:74` was Vulnerable and is in Review now. It is `TS-LOG-01` of the
+  [guide](vulnerable-typescript-app-detection-guide.md), not one of the 7 counted. The session cookie at `:40` and `:41` is new, and is `TS-SESSION-01` there.
+- **vuln-nextjs:** the safe control `pages/secure/ssrf.js:26` went from Protected to Review.
 - **Prototype pollution fixtures:** the safe `guarded.ts` is Protected now, and the safe `deny-path.ts` went from Protected to Review.
 - **The earlier reports of most of these targets** used OpenAI `gpt-6-luna`, so a difference can come from the model or from the scanner.
+
+## Three applications in the scanner comparison
+
+[capital](#capital) was scanned for the first time. vuln-nextjs and ThreatByte have an answer key too, so they joined the [comparison](../../docs/scan/scanner-comparison.md) with it. All three are
+counted like the six of 2026-12-23: only a Confirmed record counts, at most three lines from the row. [Every row and place](code-scan-found-20261224.json) · [script](score-code-scan.py)
+
+| Application | Known | Detected | False positives | Confirmed places | Records | Confirmed | Poor practice | Protected | Review | Requests |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| capital | 21 | 0 | 2 | 2 | 94 | 2 | 5 | 13 | 74 | 21 |
+| vuln-nextjs | 13 | 13 | 0 | 13 | 57 | 13 | 0 | 9 | 35 | 27 |
+| ThreatByte | 5 | 5 | 0 | 6 | 66 | 6 | 3 | 44 | 13 | 62 |
+
+With these three, the nine applications have 863 records in Review. 725 were never sent to the model, and 550 of those are about input validation or outgoing requests, server-side request forgery
+included. The record of 2026-12-23 counts 451 without that kind, and it would be 454 with it.
+
+### capital
+
+**Code Scan was not developed on it.** The [plan for final checks](../specifications/scan/detection-parity/90-final-validation.md) held it back, so nobody had scanned it with Code Scan or read it for development. Its
+[key](capital-key.json) is of 2026-12-22, two days older than the scan, and by an agent without a scanner result. So this is the fairest test in the comparison, and the result is bad: **0 of 21, with 2 false positives.** The
+application is known now. The next test of this kind needs another one. No rule was changed because of what this scan shows.
+
+**20 of the 21 are of a kind that has no check in Python:**
+
+| Kind | Known weaknesses |
+|---|---|
+| Access to records and routes | `CAP-01`, `CAP-05`, `CAP-11`, `CAP-12` |
+| Login and passwords | `CAP-02`, `CAP-18`, `CAP-19` |
+| Card data in a response, a token in browser storage | `CAP-03`, `CAP-20` |
+| No upper limit for a list | `CAP-04` |
+| Fields that the request may write | `CAP-06` |
+| Settings and containers | `CAP-07`, `CAP-13`, `CAP-21` |
+| An old login version that never checks the password | `CAP-09` |
+| Security events that nobody records | `CAP-10` |
+| Secrets in the code | `CAP-14`, `CAP-15`, `CAP-16` |
+| Account enumeration | `CAP-17` |
+
+**One was recorded and not confirmed: the command injection `CAP-08`** at `app/api/routes/debug.py:19`. The code runs a text of the client in a shell when it starts with `uptime`, so `uptime; id` passes. The model answered that the
+shell text is vulnerable and that it does not know what the check means. Code Scan's table of such checks has no entry for a test of how a text begins, so the record stays in Review. The table is the same for every language.
+
+**Both confirmed places are false:** SQL text built by formatting at `app/db/migrations/versions/fdf8821871d7.py:237` and `:249`. The functions get only fixed text from the same file, while the server starts. The key lists the place as
+safe (`CAP-S04`), and the blind reader came to the same answer.
+
+### Other scanners on vuln-nextjs and ThreatByte
+
+Semgrep CE, OpenGrep and Bearer ran on both on 2026-12-24, with the balanced rules of the comparison. [Setup](scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte)
+
+| Application | Scanner | Results | Places | Detected | False | Real | True, no attack | Missed |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| vuln-nextjs | Semgrep CE | 25 | 17 | 10 of 13 | 5 | 10 | 2 | `FS-001`, `REDIR-001`, `SSRF-001` |
+| vuln-nextjs | OpenGrep | 26 | 17 | 10 of 13 | 5 | 10 | 2 | `FS-001`, `REDIR-001`, `SSRF-001` |
+| vuln-nextjs | Bearer | 19 | 17 | 10 of 13 | 4 | 11 | 2 | `FS-001`, `JS-001`, `REDIR-001` |
+| ThreatByte | Semgrep CE | 38 | 31 | 3 of 5 | 15 | 10 | 6 | `TB-XSS-04`, `TB-OUT-01` |
+| ThreatByte | OpenGrep | 49 | 40 | 3 of 5 | 16 | 10 | 14 | `TB-XSS-04`, `TB-OUT-01` |
+| ThreatByte | Bearer | 8 | 7 | 1 of 5 | 3 | 2 | 2 | `TB-XSS-01`, `TB-XSS-02`, `TB-XSS-04`, `TB-OUT-01` |
+
+- **Every place outside the keys was read in the source** by an agent that was not told which scanner reported it. The lead checked every false one. [Every place with its verdict](added-scanner-places-20261224.json)
+- **One place that the key calls safe counts as real:** `pages/secure/ssrf.js:26` of vuln-nextjs. Its check compares the address with the `Host` header, which the client can set. Code Scan has it in Review. The lab needs a fix there.
+- **Older numbers:** Semgrep CE and Bearer had 7 (3) and 7 (4) on vuln-nextjs in November, with fewer rules. On ThreatByte they had been run on 2026-11-01 and never scored.
+- **CodeQL did not run** on these two. It runs on GitHub in public copies of the applications, and there is none for them.
+
+### BenchmarkPython
+
+Not run. A count with offline stand-in answers gives **175 requests**. The owner decides whether it runs.
 
 ## The earlier reports are test data now
 
 20 Go test files in `scan/` and `agent/` read the published reports of November and December 3, and expect their exact records. The eleven files they need moved, unchanged, to
 [`scan/testdata/saved-reports/`](../../scan/testdata/saved-reports). Only the paths in the tests changed. So a new report on the page no longer changes a test.
+
+## One large pull request
+
+The reports, the move of the test data and the page land together: with new reports and the old test paths, 20 test files fail. So the pull request is larger than the [size limit](../standards/pr-process.md), and says so in its text.
 
 ## Limits
 
@@ -70,3 +140,4 @@ The lead read the source at these places. Nothing was run.
 | Agent | Role | Model |
 |---|---|---|
 | Lead | Runs, scoring, source reading, this page | Opus 5.6 |
+| Two blind readers | 4 claims of Code Scan, then 57 and 8 claims of the other scanners | Opus 5.6 |

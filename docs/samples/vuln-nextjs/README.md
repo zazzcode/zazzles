@@ -163,6 +163,22 @@ recorded guard. `preferences-known.ts` is safe behind a lookup the scanner does 
 The patched pins (Lodash 4.17.21, `dset` 3.1.4, `merge-deep` 3.0.3) are separate lab projects,
 because one lockfile resolves one version. Their Lodash calls have no record in an offline scan.
 
+## Results of other scanners (2026-12-24)
+
+| Scanner | Known found | False positives | Results | Distinct places | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Semgrep CE | 10 | 5 | 25 | 17 | [Results](semgrep/20261224-balanced-rules-01/results.json) · [Provenance](semgrep/20261224-balanced-rules-01/metadata.json) |
+| OpenGrep | 10 | 5 | 26 | 17 | [Results](opengrep/20261224-balanced-rules-01/results.json) · [Provenance](opengrep/20261224-balanced-rules-01/metadata.json) |
+| Bearer | 10 | 4 | 19 | 17 | [Results](bearer/20261224-balanced-rules-01/results.json) · [Provenance](bearer/20261224-balanced-rules-01/metadata.json) |
+
+They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
+[setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
+[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json). CodeQL did not run on this application.
+
+- **Missed:** Semgrep CE and OpenGrep miss the file read, the outgoing request and the open redirect. Bearer misses the file read, the open redirect and the code injection at `pages/vulnerable/eval-injection.js`.
+- **One safe control is not safe:** `pages/secure/ssrf.js:26`, which Bearer reports. Its check trusts the `Host` header, which the client can set. So it does not count as a false positive.
+- **Older results** of November, with fewer rules: 7 of 13 for Semgrep CE and for Bearer. [Comparison](../../../.zazz/evaluation/scanner-comparison.md#vuln-nextjs)
+
 ## Living expectations and limits
 
 For the full application scan, the source of truth is the lab’s

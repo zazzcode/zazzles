@@ -12,7 +12,7 @@
   "model": "gemini-decision-1",
   "provider_requests": 30,
   "completed_assessments": 29,
-  "input_tokens": 201671,
+  "input_tokens": 211971,
   "entries": 133,
   "published_records": 131,
   "outcomes": {

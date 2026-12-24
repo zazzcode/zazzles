@@ -24,7 +24,7 @@ A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-st
 - **Exposed:** the logs at `app/api/auth/login/route.ts:16` and `app/api/gift-cards/route.ts:74`.
 - Records in Review are not findings: Code Scan did not decide them.
 - **Shared code and middleware:** 6 cards with 10 places in functions that two or more entries reach.
-- **Usage:** 30 requests, 201,671 input tokens, no failures. 100 records were not sent to the model.
+- **Usage:** 30 requests, 211,971 input tokens, no failures. 100 records were not sent to the model.
 
 ## Previous report (2026-11-27, Google Gemini)
 

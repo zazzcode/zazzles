@@ -4,14 +4,13 @@ last_updated_at: 2026-12-24
 
 # Design principles
 
-These principles hold for every design, change and review in Zazzles. Every agent reads this page at the start of every session, so it is short. Each
-principle links the standard that has the details (owner direction, 2026-12-24). The brief of an agent that designs, builds or reviews names this page as
+These principles hold for every design, change and review in Zazzles. Each principle links the standard that has the details (owner direction, 2026-12-24). The brief of an agent that designs, builds or reviews names this page as
 required reading.
 
 ## 1. General before specific
 
 - You MUST look for the rule that covers the whole pattern before you write code for one case, one sample application, one library or one framework.
-- A name of a library or framework MAY add precision. A result MUST NOT depend on it.
+- A name of a library or framework MAY add precision. Finding the weakness MUST NOT depend on it.
 - Specific code is the last step, and the specification says why the general steps do not do it.
 
 Details: [the general rule first](general-detection.md#frameworks-and-libraries-the-general-rule-first) and [the order of decisions](general-detection.md#when-something-is-not-detected).
@@ -24,7 +23,8 @@ Details: [the general rule first](general-detection.md#frameworks-and-libraries-
 - A Language Adapter is added only when the shared code cannot read the form. Say in the specification which form that is.
 - An adapter MAY have its own algorithm to read a form. Its result has the same type and the same meaning in every language.
 
-The proposed structure is in [Language Adapters](../proposals/language-adapters.md). Until it is approved, this section is the rule.
+The proposed structure is in [Language Adapters](../proposals/language-adapters.md). Until it is approved, this section is the rule. Older pages call the whole package of a language
+a "language adapter"; that use ends with the proposal.
 
 ## 3. Elegant before complex
 
@@ -44,9 +44,9 @@ You MUST NOT ship a fragile algorithm or a fragile architecture. It is fragile w
 | It needs a list of all the ways in which code can do something, and each review finds one more | Accept only the forms that are known and read, or ask the model a closed question |
 | The same code, written in another ordinary way, gives another result | Find the property that both ways share, and test both |
 | It concludes something from code that it did not read | Say what was read, and leave the rest open |
-| It works on the sample that it was written for | Test it with other names and other shapes |
+| It was tested only on the sample that it was written for | Test it with other names and other shapes |
 | A change in one place breaks another place without a failing test | Make the connection visible in one type or one table, and test it |
-| Its time grows with the number of paths or copies | Set a limit, and say what happens there |
+| Its time grows with the number of paths or copies | Change the walk so that it does not, set a limit, and say what happens there |
 
 **Stop rule.** When a third review finds one more form of the same problem, do not repair that form. Change the approach
 ([review passes](pr-process.md#review-passes-run-in-series)).

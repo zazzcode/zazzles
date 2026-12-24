@@ -32,7 +32,6 @@
 # skill against real code; design and preference standards record decisions that
 # are already made, with their sources. Each is appended here as it lands.
 standards:
-  # Always loaded, whatever the task: AGENTS.md names it, and CLAUDE.md includes it.
   - file: design-principles.md
     applies_to:
       paths:

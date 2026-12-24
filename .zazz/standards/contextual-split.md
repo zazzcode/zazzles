@@ -60,7 +60,7 @@ The [README](README.md#types) gives each file one type. The map below groups the
 
 ### Design and project preferences
 
-- `design-principles.md`: the principles behind every design. The only standard that is loaded in every session.
+- `design-principles.md`: the principles behind every design.
 - `scan-design.md`: rules across weakness families for how Code Scan is designed. Go establishes facts and the decision model
   judges, facts are true of their lines, recall first, how experiments are measured, and saved records as contracts.
 - [HTML reports](html-reports.md) governs the shared look, navigation, detail views, evidence and offline

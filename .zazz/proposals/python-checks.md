@@ -4,10 +4,10 @@
 
 ## Decision requested
 
-1. **Close the Python gap by binding checks that exist or are specified,** before inventing new ones. 89 of the 138 Python weaknesses that have no check need no new idea.
+1. **Close the Python gap by binding checks that exist or are specified,** before inventing new ones. 89 of the 138 Python weaknesses that have no check fit one of these.
 2. **Build them on [Language Adapters](language-adapters.md),** the one pattern for language-specific parts in every language.
-3. **Start with two steps, then measure:** [arguments of a call](#the-order), then settings. Together they aim at 20 known Python weaknesses and 3 in JavaScript.
-4. **Decide separately about checks that no plan has,** above all secrets in the code. On 2026-12-15 you put those out of scope.
+3. **Start with two steps, then measure:** [arguments of a call](#the-order), then settings. Of 20 known Python weaknesses of these two kinds, [8 to 10 can become Confirmed](#what-the-first-two-steps-can-reach).
+4. **Decide separately about checks that no plan has,** above all secrets in the code, which you put out of scope on 2026-12-15.
 
 ## The gap
 
@@ -39,7 +39,7 @@ in our own Django lab, which lists most weaknesses twice, in two ways of writing
 | B | Arguments of a call: certificate checks off, token algorithms, XML entities, any origin | 10 | 5 | Shared code [10](../specifications/report-shared-code-middleware/10-call-options.md) |
 | B | Change from another site (CSRF) | 5 | 4 | Shared code [12](../specifications/report-shared-code-middleware/12-cross-site-change.md) |
 | B | No limit on login attempts | 2 | 0 | Shared code [13](../specifications/report-shared-code-middleware/13-login-attempts.md), Poor practice only |
-| C | Secrets in the code or in deployment files | 13 | 3 | None |
+| C | Secrets in the code or in deployment files | 13 | 3 | [Issue 426](https://github.com/zazzcode/zazzles/issues/426), no specification |
 | C | Missing or weak check of a token, signature or session | 10 | 1 | None |
 | C | The request picks the fields of a query | 8 | 7 | None |
 | C | Text for logs, tables or format strings | 6 | 2 | None |
@@ -88,27 +88,44 @@ its adapters, and no new question, status or repair advice.
 
 Smallest and firmest first. Each step ends in a usable state, and you can stop after any of them.
 
-| Step | What | Python rows, at most | Needs | Paid requests, at most |
+| Step | What | Python rows, at most | Needs first | Paid requests, at most |
 |---:|---|---:|---|---:|
-| 1 | **Arguments of a call** (10a, then 10b), in three languages | 10, and 3 in JavaScript | Step 07 is merged. [Issue 328](https://github.com/zazzcode/zazzles/issues/328) is still open and comes first. So do steps 1 to 4 of [Language Adapters](language-adapters.md#how-to-get-there), if you approve them | 250 |
-| 2 | **Settings** in code and in deployment files | 10 | Step 1, and the open fix [S11](../specifications/scan/detection-parity/standalone-fixes.md#s11-deployment-files-read-in-every-project) | 60 |
+| 1 | **Arguments of a call** (10a, then 10b), in three languages | 10, and 3 in JavaScript | [Issue 328](https://github.com/zazzcode/zazzles/issues/328), still open. Steps 1 to 4 of [Language Adapters](language-adapters.md#how-to-get-there), if you approve them | 250 |
+| 2 | **Settings** in code and in deployment files | 10 | The fix [S11](../specifications/scan/detection-parity/standalone-fixes.md#s11-deployment-files-read-in-every-project). The plan also names 16 | 60 |
 | | **Stop and measure,** see below | | Your word on the scan | About 160 |
-| 3 | **Meaning of stored fields,** then password storage and responses | 16 | Issue 445 | 140 |
-| 4 | **Fields that the request may write** | 9 | Step 3 | 120 |
+| 3 | **Meaning of stored fields,** then password storage and responses | 16 | Issue 445. The plan also names 14 and 15 | 140 |
+| 4 | **Fields that the request may write** | 9 | Step 3. The plan also names 15 and the result of [17](../specifications/scan/detection-parity/package-2-records-and-access/17-experiment-access-and-fields.md) | 120 |
 | 5 | **Cross-site change and login attempts** | 7 | Steps 1 and 3 | 100 |
-| 6 | **Access and account flows** | 37 | Step 3, and first the paid experiment [17](../specifications/scan/detection-parity/package-2-records-and-access/17-experiment-access-and-fields.md) (490 requests) | 290 and the experiment |
+| 6 | **Access and account flows** | 37 | Step 3, and first the paid experiment 17 (490 requests) | 290 and the experiment |
 
 The caps of steps 1 to 6 come from the specifications. The number for the measurement is what the two Python applications took on 2026-12-23. New records will add to it.
 
-**One claim, one owner.** Steps 1 and 2 overlap in the present specifications: a cookie without flags and `debug=True` are an argument of a call *and* a setting. This proposal gives a value **in a call** to step 1 and a value that is
-**assigned or stands in a file** to step 2. The same weakness must not appear twice. A few rows move from step 2 to step 1 with this
-rule; the sum of 20 stays.
+**Steps 2 to 4 and 6 need shorter specifications.** The parity plan builds them on packages 1 and 2, above all on specification 15, and its [contract](../specifications/scan/detection-parity/contract.md#2-performance) allows no
+new code that follows values before 03a. To go first, each needs a smaller version: *Python at the level that JavaScript and PHP have today*, and what depends on the missing parts stays Review. That version is written and
+reviewed before it is built. Step 1 does not belong to that plan and is not held up by it.
+
+**One weakness, one owner.** A cookie without flags and `debug=True` could be found by both of the first two steps. A setting that is **written down** (`debug=True`, `httponly=False`) belongs to step 2, in a call or in a file. A
+setting that is **missing** in a call belongs to step 1. Step 1 leaves out a line that step 2 owns.
+
+### What the first two steps can reach
+
+I compared the 20 known places with the text of specifications 10 and 22:
+
+| Python places | Result |
+|---:|---|
+| 5 | Step 1 saves them, and they can become Confirmed: a request value goes into the call |
+| 3 | Step 2 saves them, and they can become Confirmed if its specification allows that for Python as it is for PHP today: debug mode is switched on |
+| 3 | Step 1 saves them, as Poor practice or Review at most: cookies without flags |
+| 2 | Unclear: options given where a class is registered, and a setting with a default from the environment |
+| 7 | **Not reached:** a connection without certificate checks that no request value enters, response headers that are assigned, settings of the framework other than debug mode |
+
+So 8 to 10 can become Confirmed. Whether the specifications should also reach some of the 7 is decided when each is prepared, by a general rule and not for these places.
 
 ### Stop and measure, after step 2
 
-Written down now, before anything is built:
+Written down before anything is built:
 
-- **Go on when** at least 10 of the 20 rows are Confirmed, at least 9 of 10 new Confirmed places are real, and no finding of 2026-12-23 is lost.
+- **Go on when** at least 6 of the 8 places that can become Confirmed are Confirmed, at least 9 of the 11 clear places have a record, at least 9 of 10 new Confirmed places are real, and no finding of 2026-12-23 is lost.
 - **Otherwise** find out whether the reading or the question failed, and decide with you before step 3.
 - **Also scan Python code that nobody used during development.** Our lab cannot show how well this works elsewhere. Which application, and what it may cost, is your decision.
 
@@ -117,7 +134,7 @@ The people or agents who build these parts do not get the answer keys. This prop
 ## What this changes in existing plans
 
 - **[Detection parity](../specifications/scan/detection-parity/README.md)** keeps its specifications. Its order changes: the Python families are in package 3, behind packages 1 and 2. JavaScript and PHP have these checks without those
-  packages, so Python can get them at the same level first. What is general in packages 1 and 2 still comes later and replaces code. Its paid checks name `gpt-6-luna` and need the standard model of today, Gemini.
+  packages, so Python can get them at the same level first, with the shorter specifications named above. What is general in packages 1 and 2 still comes later and replaces code. Its paid checks name `gpt-6-luna` and need the standard model of today, Gemini.
 - **[Shared code, steps 10, 12 and 13](../specifications/report-shared-code-middleware/README.md)** keep their specifications. You wanted 13 right after 07. This proposal puts 10 first because 10 brings more Python rows. If you want 13 first, only the order changes.
 - **[Draft pull request 616](https://github.com/zazzcode/zazzles/pull/616)** changes how open calls reach the model. Step 1 starts from `stage` and compares its files with that draft first.
 
@@ -141,6 +158,6 @@ The people or agents who build these parts do not get the answer keys. This prop
 
 | # | Decision | Recommendation |
 |---:|---|---|
-| 1 | Bind the existing and specified checks for Python first, in the order above | Yes |
+| 1 | Bind the existing and specified checks for Python first, in the order above, with shorter specifications ahead of packages 1 and 2 | Yes |
 | 2 | Start with step 1 and approve its paid check of at most 250 requests when 10b is ready | Yes |
-| 3 | Group C, which you put out of scope on 2026-12-15 | Reopen **secrets in the code** only: 13 Python rows and 3 in JavaScript, the largest row of group C. Decide on the rest after step 2 |
+| 3 | Group C, which has no plan. Secrets in the code were put out of scope on 2026-12-15 | Reopen **secrets in the code** only: 13 Python rows and 3 in JavaScript, the largest row of group C. Decide on the rest after step 2 |

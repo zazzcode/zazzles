@@ -20,11 +20,12 @@ func TestInstallPublisherToken(t *testing.T) {
 				tokenCheck, "never print its value",
 				"`no_access` and the cause `http 401`", "this is never a clean result",
 				"`state` is `rate_limited`), and the command says `set`", "run the same audit again, on the same commit, into a new folder. it goes on from the shared cache",
-				"the command says `not set`:** do the steps below. name the variable once in the overview", "without any permission",
+				"the command says `not set`:** do the steps below for what is left. name the variable once in the overview", "without any permission",
 				"first read [when the check could not finish](#when-the-check-could-not-finish)", "take the first case that applies",
 				"use the new capture in place of the first one", "if it stops again, do the steps below",
 				"the team has to renew or remove it", "docs/agent/installing.md#optional-a-github-token-for-publisher-advisories",
-				"never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`",
+				"never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`", "or any other token that you find, into the variable",
+				"| `rate_limited` | first read [when the check could not finish]", "only for what is left, as for `partial`",
 				"do not compare the count of an audit whose check stopped early", "with the count of another audit",
 				`gh api --hostname github.com --paginate`)
 			assertOrder(t, "publisher-advisories.md", flat(card), "## let audit look first", "### when the check could not finish", "## steps")
@@ -45,7 +46,7 @@ func TestGuideSetsUpPublisherToken(t *testing.T) {
 	guide := read("agent/installing.md")
 	assertPhrases(t, "installing.md", guide,
 		"60 requests an hour without a token", "[5,000 with one", "sends the token only to `api.github.com` and never prints or saves it",
-		"does not read `gh_token` or `github_token`", "fine-grained tokens", "add no permission", "an expiry date",
+		"does not read `gh_token` or `github_token`", "a person does these steps, not an agent", "fine-grained tokens", "add no permission", "an expiry date",
 		"allow public repositories only", "outside the project", tokenCheck, "**renew it**", "**remove it.**",
 		"### claude code in the desktop app", "### codex", "### ci", "| another agent |", "add the check of step 3 before the audit command", "${{ secrets.zazzles_audit_github_token }}")
 	assertOrder(t, "installing.md", flat(guide), "1. **create the token.**", "2. **save it outside the project",

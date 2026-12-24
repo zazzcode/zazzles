@@ -16,11 +16,14 @@ instructions; the login of `gh` is not used.
 - The install guide holds the whole setup in numbered steps: create, save outside the project, make it available to the
   agent, check it in the agent's shell without printing it, renew, remove, and CI. Other pages link to it.
 - No text asks for a token with a permission. Audit reads only `ZAZZLES_AUDIT_GITHUB_TOKEN`.
+- A person does the setup, not an agent, and the guide says so.
 - What the guide says about Claude Code, the Codex tools and GitHub is linked to their documentation, or is a command
   that the person checks.
-- When the check stopped at GitHub's limit: variable set, run the same audit again after the limit, into a new folder;
-  not set, do the separate lookup and name the variable once in the overview.
-- A token that GitHub refused (`no_access` with `HTTP 401` in `not_checked`) is reported and is never a clean result.
+- A token that GitHub refused (`no_access` with `HTTP 401` in `not_checked`) comes first. It is reported and is never a
+  clean result.
+- When the check stopped at a rate limit: variable set, run the same audit again after the limit, on the same commit,
+  into a new folder, and use that capture in place of the first; not set, do the separate lookup and name the variable
+  once in the overview, with a link to the setup steps. The separate lookup covers what the check left open.
 - An agent does not create a token, does not ask for one in the chat, and does not pass on the token of a signed-in `gh`
   or another token that it finds.
 - The count of an audit whose check stopped early is not compared with another count.

@@ -255,7 +255,7 @@ missing from the report. Audit works without a token.
 token only to `api.github.com` and never prints or saves it. It does not read `GH_TOKEN` or
 `GITHUB_TOKEN`, and it does not use the login of `gh`.
 
-You do these steps yourself. Never paste the token into a chat with an agent, a file of the project,
+A person does these steps, not an agent. Never paste the token into a chat with an agent, a file of the project,
 an issue or a command.
 
 1. **Create the token.** On GitHub, open your profile picture, then **Settings**, **Developer
@@ -291,7 +291,7 @@ an issue or a command.
    On `not set`, follow the part of step 2 for your agent again, restart it and check again. If it
    stays `not set`, run Audit yourself in a terminal where the variable is set, with
    `--publisher-advisories` added to your Audit command. `set` does not show that GitHub accepts the
-   token. The report of the next check shows that.
+   token. The report of the next audit shows that.
 4. **Renew it** before it expires, and when GitHub refuses it: the report says that GitHub gave no
    access and `findings.json` shows `HTTP 401`. Create a new token as in step 1, replace the saved
    value in the same place, restart the agent and check. Then delete the old token on GitHub.

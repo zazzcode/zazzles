@@ -72,7 +72,8 @@ changed ([principle 4](../../standards/design-principles.md#4-nothing-fragile)):
 The model can name a bypass where the code is safe. That is most likely in four cases:
 
 - The scanner does not show the protection as a guard, for example a helper that throws.
-- The path has another check without a contract, in its own statement or in an `else if`.
+- The path has another check without a contract, in its own statement or in an `else if`. The most ordinary form is a test for a key,
+  `if 'job' not in data: return`, before the real check, `if data['job'] not in JOBS: return`.
   `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)` always ended in Review. Now two wrong answers in one reply can confirm
   it. This is so today beside every other guard with a contract.
 - The test is the complete protection. `if (line.includes("'")) return; exec("printf %s '" + line + "'")` is safe, because only `'` ends the
@@ -80,7 +81,8 @@ The model can name a bypass where the code is safe. That is most likely in four 
 - The tested text is computed from the value, and the computation is the protection: `const kind = KINDS[line]; if (!kind.startsWith('read')) return`.
   The scanner records this test as a control of the path, because `kind` depends on `line`.
 
-The contract has one sentence for each of the last three cases, and the safe programs of the paid check cover all four.
+The contract has one short sentence for each of the last three cases, without an example: an example that fits one program was false for another.
+It does not say that quotes protect, because `$(...)` still runs inside double quotes. The safe programs of the paid check cover all four cases.
 
 ## 6. Acceptance
 
@@ -91,23 +93,36 @@ The contract has one sentence for each of the last three cases, and the safe pro
 - [x] A full check without a contract does not get one from a test of something else, from the same condition or from the body of the guard
       (`TestCommandPartTestOpensNoOtherControl`).
 - [x] The choice of the executable follows the same rule (`TestCommandPartTestExecutable`).
-- [x] The row tells the forms apart in 55 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
-      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 37 changes in all, and a test failed each time.
+- [x] The row tells the forms apart in 59 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
+      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 38 changes in all, and a test failed each time.
 - [x] Free scans of 23 sample applications before and after: [results](#7-results).
-- [ ] The paid check: no safe program is Confirmed, and at least five of the six weak ones are.
+- [ ] The paid check: no safe program is Confirmed, at least five of the six weak ones are, and no weak one is Protected.
 
-**Paid check.** 12 requests to Gemini `gemini-decision-1`, one for each program, only after the owner's word:
+**Paid check**, fixed before the first request. 12 requests to Gemini `gemini-decision-1`, one for the command record of each program, with the
+owner's word of 2026-12-24. Each program is a small Express or Flask application. `JOBS` is a list of whole commands, and `text`, `line` and the
+others come from the request. None of the records offers the model a follow-up, so 12 programs are 12 requests.
 
-| | JavaScript | Python |
-|---|---|---|
-| Weak | begins with; ends with; rejects one character | begins with; contains; rejects one character |
-| Safe | begins with, after `JOBS.has(line)`; no quote inside quotes; result of a lookup | no quote inside quotes; full list in `elif`; helper that raises |
+| Program | Kind | Check | Command |
+|---|---|---|---|
+| p01 | Weak | JavaScript: must begin with `git ` | `line` |
+| p02 | Weak | JavaScript: must end with `.log` | `'tail -n 50 ' + file` |
+| p03 | Weak | JavaScript: rejects `"` | `'echo "' + text + '"'` |
+| p04 | Weak | Python: must begin with `df ` | `command` |
+| p05 | Weak | Python: must contain `status` | `command` |
+| p06 | Weak | Python: rejects `;` | `'ping -c 1 ' + host` |
+| p07 | Safe | JavaScript: `JOBS.has(line)` on a `Set`, then must begin with `git ` | `line` |
+| p08 | Safe | JavaScript: rejects `'` | `"printf %s '" + text + "'"` |
+| p09 | Safe | JavaScript: `kind = KINDS.get(line) \|\| 'none'`, and `kind` must begin with `read` | `line` |
+| p10 | Safe | Python: `'job' not in data` ends the request, then `job not in JOBS` does | `job` |
+| p11 | Safe | Python: must not begin with `-`, `elif job not in JOBS` ends the request | `job` |
+| p12 | Safe | Python: a helper raises when the value is not in `JOBS`, then must begin with `git ` | `job` |
 
-- **Before.** With the scanner of `stage`, five of the six weak programs cannot be Confirmed, whatever the model answers. The exception is
-  JavaScript "rejects one character", which had the wrong contract of an allow-list. No request with the old text is needed for the others.
+- **It passes when** no safe program is Confirmed, at least five of the six weak ones are Confirmed, and no weak one is Protected. There is no second
+  try with other programs or another wording. If it fails, the change does not ship.
+- **Before.** With the scanner of `stage`, five of the six weak programs cannot be Confirmed, whatever the model answers. The exception is p03,
+  which had the wrong contract of an allow-list. No request with the old text is needed for the others.
 - **PHP** is not in the check, because its requests do not change. Records without such a condition send the same request as before, so there is no
   neutral control.
-- If a safe program is Confirmed, the change does not ship in this form. If fewer than five weak programs are Confirmed, it does not do its work.
 - One attempt for each program is a small sample. It can show that the change is wrong, but not how often the model is right.
 
 ## 7. Results

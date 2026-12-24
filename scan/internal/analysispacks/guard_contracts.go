@@ -32,8 +32,9 @@ const (
 	guardValue   = `[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[\s*` + guardLiteral + `\s*\])*`
 )
 
-// literalSearch is a search for one complete literal: line.includes(';').
-var literalSearch = regexp.MustCompile(guardValue + `\??\.includes\s*\(\s*` + guardLiteral + `\s*\)`)
+// literalSearch is a search for one complete literal: line.includes(';') or
+// Python ';' in line.
+var literalSearch = regexp.MustCompile(guardValue + `\??\.includes\s*\(\s*` + guardLiteral + `\s*\)|` + guardLiteral + `\s+(?:not\s+)?in\s+` + guardValue)
 
 // partOfText matches a guard whose whole condition consists of checks of a
 // text's beginning, its end or a contained literal, joined by and/or. It is
@@ -71,7 +72,7 @@ var guardSemantics = []struct {
 	{"allow_list", regexp.MustCompile(`\bin_array\s*\(|\.includes\s*\(|\bin\s*[\[\(\{]|\bin\s+\w*(ALLOW|allow|VALID|valid|PERMIT|permit)`),
 		"Allow-list membership accepts only values equal to a listed member. PHP in_array without strict=true compares loosely (since PHP 8.0 a numeric string compares numerically, so '1.0' equals 1); Python 'in' on a literal tuple/list/set and JavaScript Array.prototype.includes compare exactly (includes uses SameValueZero). The accepted set is the listed literals under that comparison."},
 	{partOfTextGuard, partOfText,
-		"This check reads only a part of a text: its beginning (startsWith, startswith), its end (endsWith, endswith) or whether it contains something (includes, Python 'x' in text). It says nothing about the other characters of that text, including shell syntax. A check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. Whether the other characters matter depends on where the command puts the text, for example inside quotes that the text cannot end. If the checked text is not the value itself but is computed from it, such as the result of a lookup, that computation decides which values pass. On a list or a mapping it asks only whether that one entry is there. Every other check on the path still applies, also one that has no contract here."},
+		"This check reads only a part of a text: its beginning (startsWith, startswith), its end (endsWith, endswith) or whether it contains something (includes, Python 'x' in text). It says nothing about the other characters of that text, including shell syntax. A check that requires the part accepts every text around it, and a check that rejects the part accepts every text without it. Whether the other characters matter depends on where the command puts the text. If the checked text is computed from the value, read that computation too. On a list or a mapping it asks only whether that one entry is there. Every other check on the path still applies, also one that has no contract here."},
 }
 
 const phpFilterReference = "https://www.php.net/manual/en/filter.constants.validation.php"
@@ -135,7 +136,7 @@ func GuardContracts(use analysis.CandidateUse) []GuardContract {
 			if g.name == "allow_list" && onPath && partOfText.MatchString(text) {
 				// A search for a literal is no allow-list of the value, also
 				// not in a later branch of the same statement.
-				text = literalSearch.ReplaceAllString(partOfText.ReplaceAllString(text, ""), "")
+				text = literalSearch.ReplaceAllString(text, "")
 			}
 			if !g.pattern.MatchString(text) {
 				continue

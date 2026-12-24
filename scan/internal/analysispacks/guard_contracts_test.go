@@ -64,6 +64,10 @@ func TestPartOfTextContract(t *testing.T) {
 		{"if (line.includes(';')) { if (req.headers.accept?.includes('json')) return res.json({}); return res.end(); }", "part_of_text"},
 		{"if (line.includes(';')) { return res.end(); } else if (!JOBS.includes('git ' + line)) { return res.end(); }", "allow_list part_of_text"},
 		{"if (line.startsWith('-')) { return res.end(); } else if (!JOBS.includes(`git ${line}`)) { return res.end(); }", "allow_list part_of_text"},
+		{"if allowed.startswith('-'):\n    abort(400)\nelif ';' in allowed:\n    abort(400)", "part_of_text"},
+		{"if ';' in valid_line:\n    abort(400)\nelif '|' not in valid_line:\n    abort(400)", "part_of_text"},
+		{"if line.startswith('-'):\n    abort(400)\nelif line not in ALLOWED:\n    abort(400)", "allow_list part_of_text"},
+		{"if line.startswith('-'):\n    abort(400)\nelif line not in ('git status', 'git fetch'):\n    abort(400)", "allow_list part_of_text"},
 		{"if (';' in checked) { return; }", "part_of_text"},
 		{"';' in valid_line", "part_of_text"},
 		// Forms that are not read, or that can check the whole value.

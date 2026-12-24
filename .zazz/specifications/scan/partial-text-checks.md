@@ -18,7 +18,7 @@ PHP records no guard for such a test. There a vulnerable answer is Confirmed alr
 ## 2. The five questions of the [design principles](../../standards/design-principles.md#before-you-build-five-questions)
 
 1. **Pattern.** A condition reads only a part of a text: its beginning, its end, or whether it contains something. The whole text reaches a
-   shell.
+   shell or chooses the executable.
 2. **Rule.** When the whole condition consists of such tests, the model is told that they say nothing about the other characters. Three
    different cases: begins with (JavaScript), contains (`in`, Python), a deny-list of several characters (both).
 3. **Languages.** One row with one text for JavaScript, TypeScript and Python. PHP has the result without it. No Language Adapter is needed,
@@ -49,14 +49,16 @@ changed ([principle 4](../../standards/design-principles.md#4-nothing-fragile)):
 ## 4. Decisions
 
 - **D-1** The contract `part_of_text` in `scan/internal/analysispacks/guard_contracts.go` states what such a test reads and that it says nothing
-  about the rest. It never says whether the guard is enough.
+  about the rest. It never says whether the guard is enough: that depends on where the command puts the text, and on the computation when the
+  tested text is computed from the value.
 - **D-2** The path stays `guarded`. The policy does not change: Confirmed needs a vulnerable answer, `bypass_identified`, and a path that the
   bypass is bound to.
 - **D-3** The row matches the condition from its start to its end. It accepts `startsWith`, `endsWith`, `includes`, `startswith` and `endswith`
   with complete literals, and Python `'x' in name`, negated or joined by and/or. The tested value is a name, a member or a literal key.
 - **D-4** The contract is given only for a control of a guarded command path. `if (!req.path.startsWith('/jobs')) return` must not open the way to
   Confirmed for another control.
-- **D-5** On such a control, a search for a literal is no allow-list. `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one.
+- **D-5** In a guard that starts with such a condition, a search for a literal is no allow-list, also not in an `else if` or in the body.
+  `JOBS.includes(line)` and `JOBS.includes('git ' + line)` stay one.
 - **Not changed:** the questions, their protocol, the policy, the saved format and the other analyzers. Only a request about a command whose
   guarded path has such a condition changes.
 - **Left as it is:** these weak conditions keep the result that they had, and most of them stay in Review: a test beside anything else in one
@@ -67,14 +69,18 @@ changed ([principle 4](../../standards/design-principles.md#4-nothing-fragile)):
 
 ## 5. Risk
 
-The model can name a bypass where another protection stops it. That is most likely in two cases:
+The model can name a bypass where the code is safe. That is most likely in four cases:
 
 - The scanner does not show the protection as a guard, for example a helper that throws.
-- The path has another check without a contract, in its own statement. `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)`
-  always ended in Review. Now two wrong answers in one reply can confirm it. This is so today beside every other guard with a contract.
+- The path has another check without a contract, in its own statement or in an `else if`.
+  `if (!JOBS.has(line)) return; if (line.startsWith('git ')) exec(line)` always ended in Review. Now two wrong answers in one reply can confirm
+  it. This is so today beside every other guard with a contract.
+- The test is the complete protection. `if (line.includes("'")) return; exec("printf %s '" + line + "'")` is safe, because only `'` ends the
+  quotes.
+- The tested text is computed from the value, and the computation is the protection: `const kind = KINDS[line]; if (!kind.startsWith('read')) return`.
+  The scanner records this test as a control of the path, because `kind` depends on `line`.
 
-The contract therefore ends with "Every other check on the path still applies, also one that has no contract here", and the safe programs of the
-paid check are of these kinds.
+The contract has one sentence for each of the last three cases, and the safe programs of the paid check cover all four.
 
 ## 6. Acceptance
 
@@ -84,8 +90,9 @@ paid check are of these kinds.
       (`TestCommandPartTestBesideProtection`).
 - [x] A full check without a contract does not get one from a test of something else, from the same condition or from the body of the guard
       (`TestCommandPartTestOpensNoOtherControl`).
-- [x] The row tells the forms apart in 49 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
-      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 34 changes in all, and a test failed each time.
+- [x] The choice of the executable follows the same rule (`TestCommandPartTestExecutable`).
+- [x] The row tells the forms apart in 55 conditions (`TestPartOfTextContract`) and is given only for a control of a guarded command path
+      (`TestPartOfTextOnlyOnGuardedPath`). Each part of the change was altered once, 37 changes in all, and a test failed each time.
 - [x] Free scans of 23 sample applications before and after: [results](#7-results).
 - [ ] The paid check: no safe program is Confirmed, and at least five of the six weak ones are.
 
@@ -94,7 +101,7 @@ paid check are of these kinds.
 | | JavaScript | Python |
 |---|---|---|
 | Weak | begins with; ends with; rejects one character | begins with; contains; rejects one character |
-| Safe | begins with, after `JOBS.has(line)`; named result of a full list; lookup table | begins with, after `line in JOBS`; full list in `elif`; helper that raises |
+| Safe | begins with, after `JOBS.has(line)`; no quote inside quotes; result of a lookup | no quote inside quotes; full list in `elif`; helper that raises |
 
 - **Before.** With the scanner of `stage`, five of the six weak programs cannot be Confirmed, whatever the model answers. The exception is
   JavaScript "rejects one character", which had the wrong contract of an allow-list. No request with the old text is needed for the others.

@@ -60,6 +60,12 @@ func TestPartOfTextContract(t *testing.T) {
 		{"if line not in JOBS:\n    print('git' in line)\n    abort(400)", ""},
 		{"if (line.startsWith('-')) { return res.end(); } else if (!JOBS.includes(line)) { return res.end(); }", "allow_list part_of_text"},
 		{"if (line.includes('-')) { return res.end(); } else if (!JOBS.includes(line)) { return res.end(); }", "allow_list part_of_text"},
+		{"if (line.includes(';')) { return res.end(); } else if (line.includes('|')) { return res.end(); }", "part_of_text"},
+		{"if (line.includes(';')) { if (req.headers.accept?.includes('json')) return res.json({}); return res.end(); }", "part_of_text"},
+		{"if (line.includes(';')) { return res.end(); } else if (!JOBS.includes('git ' + line)) { return res.end(); }", "allow_list part_of_text"},
+		{"if (line.startsWith('-')) { return res.end(); } else if (!JOBS.includes(`git ${line}`)) { return res.end(); }", "allow_list part_of_text"},
+		{"if (';' in checked) { return; }", "part_of_text"},
+		{"';' in valid_line", "part_of_text"},
 		// Forms that are not read, or that can check the whole value.
 		{"line.endsWith(suffix)", ""},
 		{"line.startsWith(sign(line))", ""},

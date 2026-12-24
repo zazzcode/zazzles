@@ -143,6 +143,11 @@ func TestCommandPartTestBesideProtection(t *testing.T) {
 		{"py", "helper that raises", "must_be_task(task)\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "index in try", "try:\n    TASKS.index(task)\nexcept ValueError:\n    abort(400)\nif task.startswith('git '):\n    subprocess.run(task, shell=True)"},
 		{"py", "quoted for the shell", "if task.startswith('v'):\n    subprocess.run('git show ' + shlex.quote(task), shell=True)"},
+		{"js", "no quote inside quotes", `if (task.includes("'")) { return res.sendStatus(400); } exec("printf %s '" + task + "'");`},
+		{"py", "no quote inside quotes", "if \"'\" in task:\n    abort(400)\nsubprocess.run(\"printf %s '\" + task + \"'\", shell=True)"},
+		{"js", "result of a lookup", `const kind = { 'git status': 'read', 'git fetch': 'read' }[task] || 'none'; if (!kind.startsWith('read')) return res.end(); exec(task);`},
+		{"py", "result of a full list", "found = 'known' if task in TASKS else 'unknown'\nif found.startswith('un'):\n    abort(400)\nsubprocess.run(task, shell=True)"},
+		{"js", "full list without a contract in else if", `const known = new Set(TASKS); if (task.startsWith('-')) { return res.end(); } else if (!known.has(task)) { return res.end(); } exec(task);`},
 		{"php", "quoted for the shell", `if (str_starts_with($task, 'v')) { shell_exec('git show ' . escapeshellarg($task)); }`},
 	} {
 		t.Run(tt.language+" "+tt.name, func(t *testing.T) {
@@ -168,6 +173,24 @@ func TestCommandPartTestWithoutShell(t *testing.T) {
 	} {
 		if got := partTestStatus(partTestUse(t, language, body), "bypass_identified"); got == "confirmed_vulnerability" {
 			t.Errorf("%s: status %q", language, got)
+		}
+	}
+}
+
+// The choice of the executable has the same rule: a path that begins right can
+// still lead to another program.
+func TestCommandPartTestExecutable(t *testing.T) {
+	for language, body := range map[string]string{
+		"js": `if (task.startsWith('/opt/tools/')) { execFile(task, []); }`,
+		"py": "if task.startswith('/opt/tools/'):\n    subprocess.run([task])",
+	} {
+		use := partTestUse(t, language, body)
+		for bypass, want := range map[string]string{"bypass_identified": "confirmed_vulnerability", "no_bypass": "needs_evidence", "guard_semantics_unknown": "needs_evidence"} {
+			a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.CommandProtocol, Answers: commandAnswers{"shell_syntax_protection": "not_applicable", "executable_control": "unsafe", "argument_control": "not_applicable", "guard_bypass": bypass, "protection_coverage": "incomplete"}}
+			applyCommandPolicy(use, &a)
+			if a.FindingStatus != want {
+				t.Errorf("%s, bypass answer %s: status %q, want %q", language, bypass, a.FindingStatus, want)
+			}
 		}
 	}
 }

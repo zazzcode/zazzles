@@ -13,7 +13,7 @@ func (s *moduleSet) openSource(file string) parse.OpenSource {
 		return parse.OpenSource{}
 	}
 	f := flow{module: m, set: s}
-	return parse.OpenSource{StableFunction: m.stableOpenFunction, Indirect: func(call, fn *sitter.Node) bool {
+	return parse.OpenSource{StableFunction: m.stableOpenFunction, ResponseOperation: m.openResponseOperation, Indirect: func(call, fn *sitter.Node) bool {
 		imp, ok := m.imports[fn.Utf8Text(m.src)]
 		return ok && axiosURLMethods[imp.name]
 	}, Root: m.tree.RootNode(), Source: m.src, Evidence: m.evidence, Operation: func(call, fn *sitter.Node) (string, int) {
@@ -38,11 +38,9 @@ func (s *moduleSet) openSource(file string) parse.OpenSource {
 		}
 		if fn.Kind() == "member_expression" {
 			switch name[strings.LastIndexByte(name, '.')+1:] {
-			case "send", "write", "end":
-				return "xss_candidate", 0
-			case "redirect":
-				return "open_redirect_candidate", 0
 			case "query", "execute", "raw":
+				// A statement can be constructed outside the SQL text reader.
+				// Keep the binding as a question in that case.
 				return "sql_query_candidate", 0
 			}
 		}
@@ -84,4 +82,21 @@ func (m *sourceModule) stableOpenFunction(call, fn *sitter.Node) bool {
 		}
 	}
 	return false
+}
+
+func (m *sourceModule) openResponseOperation(call, fn *sitter.Node) (string, int) {
+	if fn.Kind() != "member_expression" {
+		return "", 0
+	}
+	method := memberName(m, fn)
+	switch method {
+	case "send", "write", "end":
+		return "xss_candidate", 0
+	case "redirect", "location":
+		if args := call.ChildByFieldName("arguments"); method == "redirect" && args != nil && args.NamedChildCount() > 1 && firstArg(args) != nil && firstArg(args).Kind() == "number" {
+			return "open_redirect_candidate", 1
+		}
+		return "open_redirect_candidate", 0
+	}
+	return "", 0
 }

@@ -20,7 +20,8 @@ type OpenSource struct {
 	Indirect  func(call, target *sitter.Node) bool
 	// StableFunction checks language-specific dispatch before a local
 	// return can rule out a possible input or supply binding evidence.
-	StableFunction func(call, definition *sitter.Node) bool
+	StableFunction    func(call, definition *sitter.Node) bool
+	ResponseOperation func(call, target *sitter.Node) (string, int)
 }
 
 type operationSite struct {
@@ -67,7 +68,9 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 	seen := map[callSiteKey][]int{}
 	recorded := map[operationSite]bool{}
 	for i, u := range r.Uses {
-		if entries[u.EntryID].Kind == analysis.FunctionEntryKind {
+		// A standalone record with an unresolved limit can be held
+		// before a request. It must not suppress a separate HTTP path.
+		if entries[u.EntryID].Kind == analysis.FunctionEntryKind && u.Completeness != nil && len(u.Completeness.Blockers) == 0 {
 			recorded[operationAt(u.Kind, u.Sink.Span)] = true
 		}
 		k := callSiteKey{u.EntryID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte}
@@ -118,7 +121,9 @@ func findOpenCalls(r *analysis.AnalysisReport, source func(string) OpenSource, r
 		}
 		b := &openBlock{openFile: f, entry: entry, ctx: ctx, returnsOnly: returns, vars: map[string]possibleValue{}, remaining: 20000, refs: map[string]string{}}
 		for _, input := range ctx.Inputs {
-			if !returns && input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
+			if !returns && input.Role == "http.response" && input.Parameter != "" {
+				b.vars[input.Parameter] = possibleValue{response: true}
+			} else if !returns && input.Origin.Kind == "external" && input.Parameter != "" && strings.HasPrefix(input.Role, "http.") {
 				b.vars[input.Parameter] = possibleValue{external: true}
 			}
 		}
@@ -189,6 +194,7 @@ func (f *openFile) index() {
 // a callable. No operation or protection facts are inferred from this walk.
 type possibleValue struct {
 	external, indirect bool
+	response           bool
 	opaque             bool // An unread call stands between the input and the returned value.
 	target, instance   *sitter.Node
 	projection         []analysis.Evidence
@@ -199,12 +205,13 @@ type possibleValue struct {
 type openBlock struct {
 	entry analysis.EntryPoint
 	*openFile
-	ctx                   analysis.InvocationContext
-	vars                  map[string]possibleValue
-	code                  []*sitter.Node
-	remaining, calls      int
-	returned, returnsOnly bool
-	refs                  map[string]string
+	ctx              analysis.InvocationContext
+	vars             map[string]possibleValue
+	code             []*sitter.Node
+	remaining, calls int
+	returned         possibleValue
+	returnsOnly      bool
+	refs             map[string]string
 	// top is the body being read. A binding below it is conditional or
 	// repeated, and cannot remove a possible input.
 	top      *sitter.Node
@@ -239,6 +246,9 @@ func (b *openBlock) bind(lhs *sitter.Node, v possibleValue, depth int) {
 		b.bind(lhs.ChildByFieldName("value"), v, depth+1)
 	case "identifier", "variable_name", "shorthand_property_identifier_pattern", "member_expression", "attribute", "member_access_expression", "subscript", "subscript_expression":
 		name := b.text(lhs)
+		if b.merge && b.vars[name].response {
+			v.response = true
+		}
 		if old := b.vars[name]; b.merge && old.external {
 			// A branch cannot prove a new binding or a fixed member. The
 			// primary reader still owns ordinary direct transfers.
@@ -358,6 +368,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 				v.projection = part.projection
 			}
 		}
+		v.response = v.response || part.response
 		v.external = v.external || part.external
 		v.indirect = v.indirect || part.indirect
 		v.opaque = v.opaque || part.opaque
@@ -367,7 +378,9 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 		v.indirect = true
 	}
 	if n.Kind() == "return_statement" {
-		b.returned = b.returned || v.external
+		b.returned.external = b.returned.external || v.external
+		b.returned.response = b.returned.response || v.response
+		b.returned.opaque = b.returned.opaque || v.opaque
 	}
 	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
 		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (b.returnsOnly || v.indirect || len(b.code) > 1) && b.calls == 0 {
@@ -388,6 +401,15 @@ func (b *openBlock) unconditional(n *sitter.Node) bool {
 		return b.top != nil && SameNode(p, b.top)
 	}
 	return false
+}
+
+func (b *openBlock) operation(call, target *sitter.Node, response bool) (string, int) {
+	if response && b.ResponseOperation != nil {
+		if kind, slot := b.ResponseOperation(call, target); kind != "" {
+			return kind, slot
+		}
+	}
+	return b.Operation(call, target)
 }
 
 func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
@@ -414,6 +436,7 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 		}
 		v := b.eval(arg, depth+1)
 		values = append(values, v)
+		result.response = result.response || v.response
 		result.external = result.external || v.external
 		result.indirect = result.indirect || v.indirect
 	}
@@ -464,8 +487,11 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 		if len(b.seen[callSiteKey{b.ctx.EntryID, "sql_query_candidate", b.file, int(n.StartByte())}]) > 0 {
 			return possibleValue{}
 		}
-		result.external = b.invoke(callee, receiver, values, depth)
-	} else if kind, slot := b.Operation(n, target); kind != "" {
+		returned := b.invoke(callee, receiver, values, depth)
+		result.external = returned.external
+		result.response = result.response || returned.response
+		result.opaque = returned.opaque
+	} else if kind, slot := b.operation(n, target, receiver.response || b.vars[b.text(fn)].response); kind != "" {
 		// Revisit a transfer the ordinary expression reader cannot
 		// account for, or a callable reached through a different binding.
 		if slot >= 0 && slot < len(values) && values[slot].external {
@@ -488,17 +514,22 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 			}
 		}
 	}
-	result.opaque = callee == nil && (result.external || receiver.opaque)
+	result.opaque = result.opaque || callee == nil && (result.external || receiver.opaque)
+	result.response = result.response || receiver.response
 	result.external = result.external || receiver.external
 	result.indirect = result.indirect || receiver.indirect
 	return result
 }
 
-func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibleValue, depth int) bool {
+func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibleValue, depth int) possibleValue {
 	if b.calls >= 4 {
 		// Treat a deeper call like an opaque transfer. The limit itself
 		// supplies no input, and the caller still has statements to read.
-		return recv.external || slices.ContainsFunc(values, func(v possibleValue) bool { return v.external })
+		return possibleValue{
+			external: recv.external || slices.ContainsFunc(values, func(v possibleValue) bool { return v.external }),
+			response: recv.response || slices.ContainsFunc(values, func(v possibleValue) bool { return v.response }),
+			opaque:   true,
+		}
 	}
 	if recv.instance != nil {
 		b.code = append(b.code, fn)
@@ -508,7 +539,7 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	outer, refs, ret, top := b.vars, b.refs, b.returned, b.top
 	b.top = fn.ChildByFieldName("body")
 	b.refs = map[string]string{}
-	b.returned = false
+	b.returned = possibleValue{}
 	b.vars = maps.Clone(outer)
 	b.vars["this"] = recv
 	if recv.instance != nil {
@@ -530,7 +561,7 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	body := fn.ChildByFieldName("body")
 	v := b.eval(body, depth+1)
 	if fn.Kind() == "arrow_function" && body.Kind() != "statement_block" {
-		b.returned = v.external
+		b.returned = v
 	}
 	b.calls--
 	result := b.returned

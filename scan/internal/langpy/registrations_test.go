@@ -38,3 +38,19 @@ func TestRegistrationFullNames(t *testing.T) {
 		t.Fatalf("got  %q\nwant %q", got, want)
 	}
 }
+
+// TestRegistrationFullNamesDeclarationWithoutAValue is a name with a type and no value
+// (x: str), which binds nothing in Python: a scan of it ended in a panic. It is in no
+// table, and it does not take away the value that the name had.
+func TestRegistrationFullNamesDeclarationWithoutAValue(t *testing.T) {
+	files := map[string]string{
+		"settings.py":            "MIDDLEWARE = ['accounts.middleware.check_token']\nMIDDLEWARE: list[str]\n",
+		"accounts/__init__.py":   "",
+		"accounts/middleware.py": "name: str\n\ndef check_token(request):\n    return request\n",
+	}
+	uses, _ := registrationFactsOf(t, files)
+	want := []string{"settings.py:1 (1) function@accounts/middleware.py:3"}
+	if got := renderTextUses(uses); !slices.Equal(got, want) {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+}

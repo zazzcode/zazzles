@@ -40,6 +40,8 @@ type Header struct {
 	Projects                                       []ProjectHeader
 	// Support has each project's support dates, nil when the bundle did not record any.
 	Support []model.SupportText
+	// Needs has the pins that recommended Python releases need to move, nil when none was collected.
+	Needs []model.NeedsText
 	// Publisher is the check with the packages' own publishers.
 	Publisher PublisherText
 	Selection *Selection
@@ -122,6 +124,9 @@ func newHeader(in Input) Header {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
+			if newPackagesUnchecked(in.Candidates, p) {
+				ph.ReleaseAge += " " + model.NewPackagesUnchecked
+			}
 		}
 		if p.Ecosystem == model.EcosystemYarn && i < len(in.Projects) && in.Projects[i].YarnLock {
 			ph.Commands = yarnCommands(in.Projects[i].YarnLine)
@@ -135,6 +140,7 @@ func newHeader(in Input) Header {
 		h.Projects = append(h.Projects, ph)
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
+	h.Needs = model.NeedsTexts(f.Projects, digestCode)
 	h.Publisher = NewPublisherText(f)
 	if in.Notes != nil {
 		h.Notes = in.Notes(in.Candidates)
@@ -372,6 +378,14 @@ func appliedReleaseAge(candidates []facts.ProjectCandidates, p model.Project) *m
 		}
 	}
 	return nil
+}
+
+// newPackagesUnchecked reports whether the companion records that the age of the project's new
+// packages was not checked.
+func newPackagesUnchecked(candidates []facts.ProjectCandidates, p model.Project) bool {
+	return slices.ContainsFunc(candidates, func(c facts.ProjectCandidates) bool {
+		return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem && c.ReleaseAge != nil && c.ReleaseAge.NewUnchecked
+	})
 }
 
 // digestCode writes a release-age source code as a code span.

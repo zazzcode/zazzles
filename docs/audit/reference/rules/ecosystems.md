@@ -111,6 +111,42 @@ another affected.
 
 See the [findings schema](../../findings-schema.md#python-inputs) for the Python evidence fields.
 
+### Pins that have to move
+
+A recommended release can require newer versions of packages that the same file pins. With
+`--remediation-facts`, Audit names those pins. Example: a file pins `flask==1.0` and `blinker==1.4`,
+and the recommended Flask 3.1.3 requires `blinker>=1.9.0`. The report then lists `blinker`, that range
+and the pinned version. This is information and changes no recommended version.
+
+- **Files:** requirements files and `Pipfile.lock`. Audit compares the pins of one file, with its `-r`
+  includes and `-c` constraints. For `uv.lock`, `poetry.lock`, `pdm.lock` and `pylock.toml` it lists
+  nothing, because the project's own tool resolves those versions together.
+- **Requirements:** the list PyPI states for the release. Audit asks
+  `https://pypi.org/pypi/<name>/<version>/json` once for each recommended release, after all
+  recommendations are made. It saves the answer with the evidence, and a replay uses the saved one.
+- **Limits:** at most 100 of these requests in one run, and two minutes for all of them together. A
+  release beyond a limit is `unknown`.
+- **Only public packages:** Audit asks only when every requirements file of the project shows that the
+  package comes from the public PyPI. An option for another index, an include that was not read or a
+  line continued with a backslash prevents that. The release is then `unknown`.
+- **Conditions:** a requirement such as `importlib-metadata>=3.6.0; python_version < "3.10"` is decided
+  on the project's Python, not on the one that ran the audit. It comes from a version file such as
+  `.python-version`, or else from the lockfile. Audit does not use a Dockerfile or a range such as
+  `>=3.10` for this. The report names the Python version it used: check that it is the one you run. The
+  pin is listed as unknown when the version file and the lockfile differ, when neither names one
+  version or line, or when a condition needs the platform. The extras a pin requests count.
+- **Lines without an exact version:** a line such as `blinker<2` is listed as unknown when the release
+  requires that package in a certain range. Audit does not evaluate a condition on such a line.
+- **Unknown is not free:** a failed or missing answer, or one that cannot be read, is `unknown`. PyPI
+  gives the same empty answer for a release without requirements and for one whose files do not state
+  them, so that is `unknown` too.
+
+Audit does not find an installed package whose own requirements exclude the recommended release. It
+also does not name required packages that the file does not list. Check the changed file with a clean
+install and `python -m pip check`.
+
+[Fields in `findings.json`](../../findings-schema.md#pins-that-have-to-move)
+
 ## PHP
 
 See [PHP setup](../../install-tools.md#php-and-composer), the [Composer workflow](../../how-it-works.md#php-audits),

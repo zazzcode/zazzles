@@ -76,6 +76,22 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		}
 		return result
 	}
+	var undated []string
+	young := false
+	for _, location := range slices.Sorted(maps.Keys(changed)) {
+		if s.projections[location] != nil {
+			continue // The projection judged every package the release brings in.
+		}
+		tooNew, names := s.dependencyAge(location, changed[location].version, changed[location].release)
+		young = young || tooNew
+		undated = append(undated, names...)
+	}
+	if _, held := s.young[s.root.To+"\x00"+rootChoice.version]; young && held {
+		// The held release is now ineligible, like one that is itself too young.
+		return s.planFor(changed)
+	}
+	slices.Sort(undated)
+	result.Actions[0].UndatedDependencies = slices.Compact(undated)
 	for _, location := range slices.Sorted(maps.Keys(changed)) {
 		if location == s.root.To {
 			continue
@@ -529,6 +545,11 @@ func (s *coordinatedSearch) noteResolves(action *RecommendationAction, node Node
 		return
 	}
 	action.ResolvesTo, action.ResolvesStatus = s.resolvesTo(node, action.Selectors)
+	installed := cmp.Or(action.ResolvesTo, action.Target)
+	if installed != node.Version {
+		_, undated := s.dependencyAge(node.Location, installed, s.snapshot(node).Releases[installed])
+		action.UndatedDependencies = append(action.UndatedDependencies, undated...)
+	}
 }
 
 // resolvedTreeVisits bounds the releases one removal check walks through.

@@ -66,6 +66,9 @@ type Project struct {
 	// Support says until when the direct dependencies get security fixes; nil when the bundle did
 	// not record it, which does not mean that they are supported.
 	Support *ProjectSupport `json:"support,omitempty"`
+	// RequiresMoves says which other pins exclude what a recommended Python release requires. Empty
+	// also when it was not collected, which does not mean that nothing has to move.
+	RequiresMoves []TargetNeeds `json:"requires_moves,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`

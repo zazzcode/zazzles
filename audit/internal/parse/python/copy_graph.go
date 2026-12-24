@@ -97,6 +97,8 @@ type ProjectionGraph struct {
 	// without an exact version, such as git sources, which have no Version here, and the pins of
 	// a requirements file with a space before the version ("django == 5.2").
 	Unlisted []FlatEntry
+	// Unread is set for a Pipfile.lock with a pin whose version cannot be read, such as "===1.4".
+	Unread bool
 	// Projects names the project of each pyproject.toml whose declarations the graph has.
 	Projects map[string]string
 }
@@ -234,9 +236,9 @@ func (g *graphReader) readPins(data []byte, public bool, scope string) {
 	g.gap("flat_directness_unknown")
 	for _, r := range pinnedRequirements(data) {
 		version := strings.TrimPrefix(r.Specifier, "==")
-		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras, public)
+		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras, r.ExtraNames, public)
 		if spaced := strings.TrimSpace(version); g.projection && spaced != version && model.IsPythonVersion(spaced) {
-			g.Unlisted = append(g.Unlisted, FlatEntry{Name: r.Name, Version: spaced, Marker: r.Marker, Public: public})
+			g.Unlisted = append(g.Unlisted, FlatEntry{Name: r.Name, Version: spaced, Marker: r.Marker, ExtraNames: r.ExtraNames, Public: public})
 		}
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
@@ -304,7 +306,8 @@ func (g *graphReader) readPipenv(data []byte) {
 			}
 			public := registry && count == 1 && sourcePublic
 			if pinned {
-				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, public)
+				g.Unread = g.Unread || !model.IsPythonVersion(version)
+				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, entry.Extras, public)
 			} else if g.projection && model.PythonPackage(name) != "" {
 				g.Unlisted = append(g.Unlisted, FlatEntry{Name: model.PythonPackage(name), Marker: entry.Markers, Group: group.name, Source: !registry})
 			}
@@ -331,6 +334,7 @@ func (g *graphReader) readPipenv(data []byte) {
 type FlatEntry struct {
 	Location, Name, Version, Marker, Group string
 	Extras, Public                         bool
+	ExtraNames                             []string
 	// Source marks an entry without an exact version that comes from git, a URL or a path.
 	Source bool
 }
@@ -345,14 +349,14 @@ func FlatEntries(input string, data []byte) []FlatEntry {
 	return readGraph(input, data, nil, nil, false, nil, nil, "", true).Flat
 }
 
-func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras, public bool) {
+func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras bool, names []string, public bool) {
 	if !g.projection {
 		return
 	}
 	name = model.PythonPackage(name)
 	if name != "" && model.IsPythonVersion(version) {
 		g.Flat = append(g.Flat, FlatEntry{Location: g.input + "#" + name + "@" + version + variant, Name: name, Version: version,
-			Marker: marker, Group: group, Extras: extras, Public: public})
+			Marker: marker, Group: group, Extras: extras, ExtraNames: names, Public: public})
 	}
 }
 

@@ -116,7 +116,7 @@ func (f *pythonFlow) jinjaFileTemplate(object, name *sitter.Node) (pythonValue, 
 	if loader != nil && loader.Kind() == "identifier" {
 		name := pyText(f.module, loader)
 		pyWalk(f.module.tree.RootNode(), func(c *sitter.Node) {
-			if c.Kind() == "assignment" && pyText(f.module, pyField(c, "left")) == name {
+			if c.Kind() == "assignment" && !declaresOnly(c) && pyText(f.module, pyField(c, "left")) == name {
 				loader = pyField(c, "right")
 			}
 		})

@@ -76,6 +76,8 @@ type projectBuilder struct {
 	// planJoins counts copies that joined a plan action through half 1 of the contradiction
 	// guard. Companions of evaluator 6 and later reconcile the plan's steps, so it stays zero.
 	planJoins int
+	// upgradeRows is the row of each entry of plan.unconfirmed, nil when it has none.
+	upgradeRows []*row
 	// movers is the row that moves each package at each location, from the plan or a chosen
 	// route.
 	movers map[pkgLoc]*row
@@ -150,6 +152,7 @@ func (b *projectBuilder) build() string {
 	b.placeResiduals()
 	b.classify()
 	b.order()
+	b.placeDoubts()
 	b.assignCommands()
 	return ""
 }

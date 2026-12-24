@@ -34,6 +34,8 @@ type row struct {
 	step          bool
 	recs          []string
 	peers         []string
+	// undated holds the new packages the row installs whose publish time is unknown.
+	undated []string
 	// attributed holds the copies whose disposition names this row; clearSet the copies its
 	// own action clears if it were the only action applied.
 	attributed map[string]bool
@@ -54,6 +56,8 @@ type row struct {
 	// ladder rule 1.
 	removed  bool
 	fallback *fallbackRow
+	// doubts say why the row's cleared count is not confirmed.
+	doubts []Doubt
 	// joint is the shown joint recommendation a dependency row is a member of.
 	joint *jointGroup
 }
@@ -226,6 +230,7 @@ func (b *projectBuilder) placePlan() string {
 			r.recs = appendUnique(r.recs, a.Recommendations...)
 		}
 		r.peers = appendUnique(r.peers, a.UnmetPeers...)
+		r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 		if actionRow[a.Location] == nil {
 			actionRow[a.Location] = r
 		}
@@ -235,8 +240,21 @@ func (b *projectBuilder) placePlan() string {
 			b.movers[key] = r
 		}
 	}
+	for _, u := range plan.Unconfirmed {
+		r := actionRow[u.Location]
+		if r == nil && len(u.Recommendations) > 0 {
+			r = b.recommendationRow(u.Recommendations[0], u.Location, plan, actionRow)
+		}
+		b.upgradeRows = append(b.upgradeRows, r)
+	}
 	covered := map[string]bool{}
-	for _, location := range plan.Covered {
+	locations, back := slices.Clone(plan.Covered), b.comesBack()
+	for _, location := range slices.Sorted(maps.Keys(back)) {
+		if !back[location] {
+			locations = append(locations, location)
+		}
+	}
+	for _, location := range locations {
 		covered[location] = true
 		c := b.affected[location]
 		if c == nil || c.cleared != nil || b.placeJointCopy(c) {
@@ -469,6 +487,7 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	if a.Current != "" {
 		r.from[a.Current] = true
 	}
+	r.undated = appendUnique(r.undated, a.UndatedDependencies...)
 	target := a.Target
 	if a.ResolvesTo != "" && (a.Action == "range-refresh" || a.Action == "child-refresh") {
 		target = b.higherOf(target, a.ResolvesTo)

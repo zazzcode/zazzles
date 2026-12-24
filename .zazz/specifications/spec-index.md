@@ -167,8 +167,11 @@ Specifications live in [`audit/`](audit/README.md).
 | 101 | [Audit support dates](audit/28-support-dates.md) | Audit shows until when each installed and proposed version line gets security fixes, or that it is unknown | 2026-12-23 | In work (issue #499) |
 | 89 | [Audit reports say what is open](audit/26-report-open-findings.md) | Reports count the advisories without a plan, and tell a planned, an unaudited and a clean project apart | 2026-12-23 | In review |
 | 114 | [Help, tools that are not used, and the last line](audit/31-tool-lookup-help.md) | `audit --help` works, an installed tool that Audit does not use is explained, and the last line has no false zero | 2026-12-23 | In review |
+| 116 | [Count a copy as cleared only when it does not come back](audit/33-clears-check.md) | A row's `clears` leaves out a copy that a planned upgrade installs again, and says what to check when Audit cannot tell | 2026-12-23 | In review |
+| 119 | [Hold a release whose new dependency is too young](audit/36-young-dependencies.md) | A release that brings in a package younger than the minimum release age is treated as too new itself; an unknown publish time is named | 2026-12-23 | In review |
 | 115 | [PHP record, code spans, Packagist status, Yarn 4 commands](audit/32-small-data-fixes.md) | Both flags read the documented PHP record, code spans are no paths, Packagist gives the current abandonment, and a Yarn 4 lockfile gives the commands | 2026-12-23 | In review |
 | 118 | [Facts beside the plan](audit/35-python-and-age-facts.md) | npm commands keep the release-age limit, and Audit says when a fix can be installed, which Python packages lack a wheel, which floors are too low, and which advisory record covers the version | 2026-12-23 | In review |
+| 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 | 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
 
@@ -203,6 +206,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 110 | [Replace a package that has no safe version](agent/replace-library.md) | Own code for the used part first, then another package, otherwise not fixed | 2026-12-23 | In progress |
 | 111 | [Organize the installed skill and standards](agent/skill-index.md) | One index of all cards, step 0 first, a stronger model when stuck, shorter standards, new preferences | 2026-12-23 | In progress |
 | 113 | [Starter files on an update of the installation](agent/starter-file-updates.md) | The installer renews a starter file that nobody changed and names each file it keeps; the install guide keeps private files out of container images; the message of a full review log says what an unattended agent does | 2026-12-23 | In review |
+| 121 | [Check commands for the team, and advisories that a release only warns about](agent/command-and-warning-checks.md) | Four written checks for each command that the team gets, and a required follow-up when a new version only warns about an advisory | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

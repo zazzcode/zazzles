@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 13
+const recommendationEvaluator = 14
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -315,6 +315,7 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		declarations.Reasons = append(declarations.Reasons, "overrides_incompletely_captured")
 	}
 
+	overridden := b.setsOverrides(index, project)
 	baseline := b.runtimeBaseline(index, project.Ecosystem)
 	for location, node := range graph.Nodes {
 		node.Ecosystem = project.Ecosystem
@@ -324,7 +325,8 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		}
 		node.ReleaseAge = nil
 		if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
-			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime()}
+			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime(),
+				NewUnchecked: overridden}
 		}
 		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == overrides[node.Override.Selector] {
 			override := *node.Override

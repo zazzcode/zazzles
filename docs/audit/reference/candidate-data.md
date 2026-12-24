@@ -146,6 +146,13 @@ pin that blocks the parent's release; a shared declaration's bump has one comman
 manifest it edits; and a Yarn 1 local `file:` range is matched to its lockfile entry after Yarn's
 path rewrite. A version 12 bundle needs `ingest --raw --reevaluate`.
 
+Evaluator version 14 adds `plan.unconfirmed`, the reason `selected_again`, and `clears.unconfirmed`
+with the note `clears_unconfirmed` in the dependency records: a copy that a planned upgrade installs again is no longer counted as
+cleared. It also adds the reason `dependency_too_new` and `actions[].undated_dependencies`, with the note
+`dependency_undated` in the dependency records: a release whose new package can only be met by too new
+versions is held like one that is itself too new. `candidates[].release_age.new_packages_unchecked` says where
+overrides turn that check off. A version 13 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
@@ -153,12 +160,14 @@ adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-gr
 
 | Field | Meaning |
 |---|---|
-| `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default`, `.yarnrc.yml`, `yarn-packagemanager-default`, `yarn-yarnpath-default` or `yarn-lockfile-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
+| `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default`, `.yarnrc.yml`, `yarn-packagemanager-default`, `yarn-yarnpath-default` or `yarn-lockfile-default`. Absent when no minimum applies. Its `minutes` and `source` equal the project's [`release_age_policy.effective`](../findings-schema.md#projects). `new_packages_unchecked: true` says that the age of new packages was not checked, because the project [sets overrides](rules/candidates.md#release-age) |
 | `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
+| `actions[].undated_dependencies`, `next_steps[].undated_dependencies` | New packages the action, or a `refresh` step, installs, as `name version`, whose publish time is unknown, or as `name` when the package's releases could not be read or its range is a tag. Their age is not checked. They do not hold the recommendation |
 | `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
 | `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
 | `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
+| `next_steps[].reason: dependency_too_new:<name> <version> <published>` | The lowest clearing release needs this new package, and no version that fits is old enough yet; this one is old enough first |
 | `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
 
 ## Combined plan
@@ -170,6 +179,7 @@ together and adds these fields; the individual recommendations are unchanged.
 | Field | Meaning |
 |---|---|
 | `plan.reconciled` | Locations, in location order, whose disposition or plan action changed on the combined graph: `location`, `copy`, `name`, `version`, `change` (`covered`, `uncovered` or `retargeted`), `reason` (the clearing rule's reason) and `recommendations` (the picked recommendations whose changed releases select the location). A covered entry whose every selector is a changed controller or intermediate release names the first such recommendation in `moved_by`. An appended or retargeted plan action carries the same `recommendations`. Omitted when empty |
+| `plan.unconfirmed` | Planned releases after which a covered copy must be checked: `location` of the release, `copy` (the copy that can stay at its affected version; absent when any copy could come back), `package` (of that copy, or where the check stopped), `reason` and `recommendations`. The dependency record concerned has `clears.unconfirmed`. Omitted when empty. [Rule](rules/planning.md#copies-that-come-back) |
 | `plan.remaining[].hold` | The combined graph could not answer for the copy, or a plan allowance ran out before it was judged: `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` or `consolidated_identity_ambiguous`. The entry keeps its own reason and has no step; `consolidated_limit` is also a project reason |
 | `next_steps[].remaining_selectors` | Only on `parent-upgrade` and `manifest-edit` steps in `plan.remaining`: the copy's other selectors on the combined graph that exclude every clearing release, so the step alone does not clear the copy |
 
@@ -260,6 +270,12 @@ entry read by a build that captures them; a cached entry without it is fetched a
 expires when offline. A package entry records `repository`, the packument's `repository` (npm),
 `project_urls` (PyPI) or `source.url` (Packagist), only when it is an `https` URL with a host
 and no user information, query or fragment, at most 200 bytes, with `git+` and `.git` removed.
+
+For Python, `target_requirements` holds what PyPI states that each recommended release requires, by
+`name@version`: `fetched` and the sorted `requirements`, or a `reason` why they are unknown. Audit
+reads them after the recommendations are made, and no recommendation uses them. They supply
+[the pins that have to move](rules/ecosystems.md#pins-that-have-to-move). The field is absent when no
+such release was considered, as in bundles of older builds.
 
 ## Replay and registry provenance
 

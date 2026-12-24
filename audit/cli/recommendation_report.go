@@ -86,7 +86,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		})
 		if age := entry.ReleaseAge; age != nil && age.Minutes > 0 {
 			source := &overview.Sources[len(overview.Sources)-1]
-			source.ReleaseAgeMinutes, source.ReleaseAgeSource = age.Minutes, age.Source
+			source.ReleaseAgeMinutes, source.ReleaseAgeSource, source.NewUnchecked = age.Minutes, age.Source, age.NewUnchecked
 		}
 	}
 	if entry.EdgeGaps != nil {
@@ -195,7 +195,7 @@ func actionView(action facts.RecommendationAction) model.CandidateActionSummary 
 	return model.CandidateActionSummary{
 		Action: action.Action, Package: action.Package, Location: action.Location, Current: action.Current,
 		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
-		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers,
+		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers, UndatedDependencies: action.UndatedDependencies,
 	}
 }
 
@@ -227,6 +227,9 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 				text += ", still affected"
 			}
 		}
+		if len(step.UndatedDependencies) > 0 {
+			text += "; publish time unknown: " + strings.Join(step.UndatedDependencies, ", ")
+		}
 		return text + ")"
 	case "manifest-edit":
 		return "edit the declaration so " + at + " admits " + step.Target + " (" + blockers + ")"
@@ -249,6 +252,9 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 				}
 			}
 			return text + ")"
+		}
+		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
+			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
 		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":

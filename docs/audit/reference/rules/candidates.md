@@ -120,7 +120,8 @@ packages are listed and do not hold; a peer whose provider the projection change
 120 seconds of projection fetches in the run), `projection_metadata_incomplete` (a missing or
 incomplete packument, or the projection's own run-wide allowance of 2,000 lookups, separate
 from the capture's), `projection_opaque_dependency`, `projection_selector_unknown` or
-`projection_conflict`. `limits` names `projection_lookups` or `projection_time` when the run
+`projection_conflict`. A stop with `dependency_too_new` holds the release
+as [too new](#release-age). `limits` names `projection_lookups` or `projection_time` when the run
 reached them. Every stop is saved with the candidate inputs, so a raw replay stops at the same
 package. A selected projection is a forecast: it keeps `requires_resolution` and the
 package manager's preview remains the proof. Why: a later line that drops a deprecated
@@ -270,6 +271,27 @@ effective minimum. Without it, a package that the new version needs could come i
 line it replaces `min-release-age` of `.npmrc`; the effective minimum is never shorter. Yarn commands carry no
 limit: Yarn 1 has no such setting, and Yarn 4 reads it from `YARN_NPM_MINIMAL_AGE_GATE` only since 4.10. pnpm
 rows have [no commands](planning.md#pnpm-commands).
+
+The same limit applies to the packages an upgrade brings in. When a release needs a new package,
+and every version that fits is too new, npm, pnpm and Yarn refuse the install under this limit. Audit then treats
+the release as if it were too new itself: it takes an older release, or marks the step
+`upgrade-blocked` with `dependency_too_new`, the package and its publish time. `digest.md` and the report list it
+with the other fixes that are too new, with the time from which that package can be installed. A package that fits
+and is already locked is kept, whatever its age. An optional package never holds a release: npm
+and pnpm leave out one they cannot install. Audit checks the packages a release names, and
+in a [projected tree](#projected-trees) also the packages below them. A [joint upgrade](planning.md#joint-rows) is checked with
+what the run has already read, and a package it has not read is named as below.
+
+New packages are not checked in a project that sets any root override: npm or pnpm `overrides`, or Yarn
+`resolutions`. An override can decide which release is installed, and Audit does not follow every form
+of it. The recommendations then ignore the age of new packages. The run conditions of the report,
+`summary.md` and `digest.md` say it in one line, and `candidates[].release_age` has
+`new_packages_unchecked`. After the upgrade, look up when each new package in the lockfile was
+published. The same applies when the overrides could not be read. [Issue 620](https://github.com/zazzcode/zazzles/issues/620) tracks the exact check.
+
+If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
+package: in `digest.md` beside the upgrade, in the report's note on the action, and in
+`undated_dependencies`.
 
 Every run saves the project declaration in
 [`projects[].release_age_policy`](../../findings-schema.md#projects).

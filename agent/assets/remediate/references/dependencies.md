@@ -112,7 +112,9 @@ versions.
    [behavior and delivery](behavior.md): what proves that an attack is stopped, what
    to do when it cannot be tested, new limits, and the start of the application.
    For each upgrade, also
-   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
+   [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version),
+   and check the [commands for the team](behavior.md#commands-that-you-give-the-team),
+   those of the project too.
 5. For Python and Composer, use the steps in
    [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`.
    For npm, pnpm and Yarn, run `outcome REPO BEFORE.json AFTER.json` on both inventory
@@ -133,6 +135,9 @@ versions.
    [required follow-ups](behavior.md#required-follow-up), verified IDs, regressions,
    residuals, unknowns, unresolved runtime work, recommendation gaps and pending
    decisions.
+   Before you count a critical or high advisory as fixed,
+   [read what it is about](strategy.md#choose-a-dependency-upgrade): a new version
+   that only adds a warning can leave the weakness in place.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.
 

@@ -592,7 +592,7 @@ func (f *pythonStatic) laterAssignmentsOnly(name string) bool {
 	first := true
 	ok := true
 	pyWalk(f.module.tree.RootNode(), func(n *sitter.Node) {
-		if n.Kind() != "assignment" && n.Kind() != "augmented_assignment" {
+		if n.Kind() != "assignment" && n.Kind() != "augmented_assignment" || declaresOnly(n) {
 			return
 		}
 		left := n.ChildByFieldName("left")

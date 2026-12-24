@@ -1,7 +1,6 @@
 # Other entries: GraphQL, gRPC, jobs, tools and functions that nobody calls
 
-[How Code Scan works](../how-it-works.md) · [Entries: routes and frameworks](entries.md) · Next: [Middleware and shared
-code](middleware-and-shared-code.md)
+[How Code Scan works](../how-it-works.md) · [Entries: routes and frameworks](entries.md) · Next: [Shared code](shared-code.md)
 
 Not all data comes in through a web route. This page shows how the scanner finds a dangerous call in a resolver, a message handler, a job or
 a tool for an AI model, and what it misses there. Every example under "How it works" is scanned by a test of the project.

@@ -250,6 +250,12 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 		}
 		// The refreshed child must not introduce an unassessed path to
 		// another affected copy.
+		if s.resolve && !terminalRelease(release) {
+			if young, _ := s.dependencyAge(copy.Location, version, release); young {
+				reason = fallbackReason(reason, dependencyTooNew)
+				continue
+			}
+		}
 		if !terminalRelease(release) && !s.resolvedChild(release) {
 			reason, incomplete = "child_routes_unverified", true
 			continue
@@ -360,6 +366,9 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 		// Rule: the package manager's minimum release age holds releases published too recently.
 		if eligibility, reason := s.releaseAge(node, version, release); eligibility != "eligible" {
 			return eligibility, reason
+		}
+		if _, held := s.young[node.Location+"\x00"+version]; held {
+			return "ineligible", dependencyTooNew
 		}
 	}
 	if eligibility, reason := s.composerRelations(node, version, release); eligibility != "eligible" {

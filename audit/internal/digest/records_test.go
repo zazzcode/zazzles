@@ -60,7 +60,7 @@ func TestRecordTypesMatchSchema(t *testing.T) {
 		reflect.TypeFor[ProjectRef](): "ProjectRef", reflect.TypeFor[Opaque](): "Opaque", reflect.TypeFor[Usage](): "Usage",
 		reflect.TypeFor[Surface](): "Surface", reflect.TypeFor[Counts](): "Counts", reflect.TypeFor[AdvisoryRefs](): "AdvisoryRefs",
 		reflect.TypeFor[Action](): "Action", reflect.TypeFor[Target](): "Target", reflect.TypeFor[CodeChange](): "CodeChange",
-		reflect.TypeFor[Pointer](): "Pointer", reflect.TypeFor[Cleared](): "Cleared", reflect.TypeFor[Left](): "Left",
+		reflect.TypeFor[Pointer](): "Pointer", reflect.TypeFor[Cleared](): "Cleared", reflect.TypeFor[Doubt](): "Doubt", reflect.TypeFor[Left](): "Left",
 		reflect.TypeFor[Alternative](): "Alternative", reflect.TypeFor[ResidualCause](): "ResidualCause",
 		reflect.TypeFor[PackageCount](): "PackageCount", reflect.TypeFor[OwnerRef](): "OwnerRef", reflect.TypeFor[RuntimeMove](): "RuntimeMove",
 		reflect.TypeFor[SetInfo](): "SetInfo", reflect.TypeFor[PackageMove](): "PackageMove", reflect.TypeFor[GroupInfo](): "GroupInfo",

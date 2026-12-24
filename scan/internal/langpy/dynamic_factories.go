@@ -52,7 +52,7 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
-			if c.Kind() == "assignment" {
+			if c.Kind() == "assignment" && !declaresOnly(c) {
 				left := c.ChildByFieldName("left")
 				if !f.bind(left, f.eval(c.ChildByFieldName("right"))) {
 					root := left

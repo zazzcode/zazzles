@@ -76,6 +76,8 @@ func candidateReasonLabel(reason string) string {
 		return "adds no coverage"
 	case "becomes_locked_copy":
 		return "becomes another installed copy once the plan is applied"
+	case "selected_again":
+		return "installed again by a planned upgrade"
 	default:
 		return statusLabel(reason)
 	}
@@ -359,6 +361,9 @@ func actionNote(action model.CandidateActionSummary) string {
 	}
 	if len(action.UnmetPeers) > 0 {
 		notes = append(notes, "unmet peers: "+strings.Join(action.UnmetPeers, "; "))
+	}
+	if len(action.UndatedDependencies) > 0 {
+		notes = append(notes, "publish time unknown: "+strings.Join(action.UndatedDependencies, "; "))
 	}
 	return strings.Join(notes, "; ")
 }

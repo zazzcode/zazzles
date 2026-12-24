@@ -1,6 +1,9 @@
 package facts
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // dependencyTooNew is the reason of a release that needs a new package of which every fitting
 // release is younger than the minimum release age.
@@ -29,40 +32,65 @@ func (s *candidateSearch) holdYoung(location, version string, dependency youngDe
 	return true
 }
 
-// onlyYoung returns the release that is old enough first when a selector admits stable releases
-// of a package and the package's release-age policy holds each of them.
-func (s *coordinatedSearch) onlyYoung(node Node, snapshot ReleaseSnapshot, selector string) (youngDependency, bool) {
-	var first youngDependency
-	var earliest time.Time
-	for _, version := range s.versions(snapshot) {
-		if !s.policy.Stable(version) {
-			continue
+// ageSnapshot reads a package's releases for their age only. Unlike snapshot it adds none of the
+// package's advisories to the search, so the check changes no result unless a release is too young.
+func (s *candidateSearch) ageSnapshot(node Node) ReleaseSnapshot {
+	if saved, ok := s.snapshots[node.Location]; ok {
+		return saved
+	}
+	if saved, ok := s.ageSnapshots[node.Location]; ok || s.source == nil {
+		return saved
+	}
+	snapshot := s.source.Releases(node)
+	if !s.answersFromMemo() {
+		if s.ageSnapshots == nil {
+			s.ageSnapshots = map[string]ReleaseSnapshot{}
 		}
-		if match, known := s.match(version, selector); !known {
-			return youngDependency{}, false
-		} else if !match {
+		s.ageSnapshots[node.Location] = snapshot
+	}
+	return snapshot
+}
+
+// fittingAge judges the releases of a package that a selector admits. young is set when there are
+// some and the package's release-age policy holds each of them; held is then the one that is old
+// enough first. undated names the highest one that is not too young when its publish time is
+// unknown. A prerelease counts only as a release the package manager could still take.
+func (s *coordinatedSearch) fittingAge(node Node, snapshot ReleaseSnapshot, selector string) (held youngDependency, young bool, undated string) {
+	var earliest time.Time
+	other := false
+	for _, version := range slices.Backward(s.versions(snapshot)) {
+		match, known := s.match(version, selector)
+		if !known {
+			return youngDependency{}, false, ""
+		}
+		if !match {
 			continue
 		}
 		release := snapshot.Releases[version]
-		if version == node.Version {
-			return youngDependency{}, false
+		eligibility := "eligible"
+		if version != node.Version {
+			eligibility, _ = s.releaseAge(node, version, release)
 		}
-		if eligibility, _ := s.releaseAge(node, version, release); eligibility != "ineligible" {
-			return youngDependency{}, false
-		}
-		published, _ := time.Parse(time.RFC3339Nano, release.Published)
-		if first.name == "" || published.Before(earliest) {
-			first, earliest = youngDependency{node.Name, version, release.Published}, published
+		stable := s.policy.Stable(version)
+		switch {
+		case eligibility != "ineligible" && stable:
+			if eligibility == unknown {
+				undated = node.Name + " " + version
+			}
+			return youngDependency{}, false, undated
+		case eligibility != "ineligible":
+			other = true
+		case stable:
+			published, _ := time.Parse(time.RFC3339Nano, release.Published)
+			if held.name == "" || !published.After(earliest) {
+				held, earliest = youngDependency{node.Name, version, release.Published}, published
+			}
 		}
 	}
-	return first, first.name != ""
+	return held, held.name != "" && !other, ""
 }
 
-// Rule: a release whose new dependency can only be met by releases that are too young is held
-// as a release that is itself too young: the package manager would refuse the install. A locked
-// copy that fits is kept and has no age. npm and pnpm leave out an optional dependency they
-// cannot install, so that one holds nothing. A dependency whose publish time is unknown is not
-// counted as too young; it is named instead.
+// freshAge judges the age of one dependency of a release the plan installs.
 func (s *coordinatedSearch) freshAge(edge Edge) (held youngDependency, young bool, undated string) {
 	if s.policy == nil || !s.policy.NPM || edge.Kind == "peer" {
 		return held, false, ""
@@ -78,37 +106,32 @@ func (s *coordinatedSearch) freshAge(edge Edge) (held youngDependency, young boo
 	if reason != "" || node.ReleaseAge == nil {
 		return held, false, ""
 	}
-	snapshot := s.snapshot(node)
+	snapshot := s.ageSnapshot(node)
 	if !snapshot.Complete {
-		return held, false, ""
+		return held, false, name
 	}
-	if version, release, ok := s.expectedVersion(name, selector); ok {
-		return held, false, s.undated(node, version, release)
-	}
-	if edge.Kind == "optional" {
-		return held, false, ""
-	}
-	held, young = s.onlyYoung(node, snapshot, selector)
-	return held, young, ""
+	held, young, undated = s.fittingAge(node, snapshot, selector)
+	return held, young && edge.Kind != "optional", undated
 }
 
-// undated names a release whose age cannot be checked because its publish time is unknown, or "".
-func (s *candidateSearch) undated(node Node, version string, release Release) string {
-	if eligibility, _ := s.releaseAge(node, version, release); eligibility == unknown {
-		return node.Name + " " + version
-	}
-	return ""
-}
-
-// childAge checks the dependencies a refreshed child release declares. It holds the release and
-// reports true when one of them is too young, and otherwise lists those without a publish time.
-func (s *coordinatedSearch) childAge(location, version string, release Release) (bool, []string) {
+// Rule: a release whose new dependency can only be met by releases that are too young is held
+// as a release that is itself too young: the package manager would refuse the install. A locked
+// copy that fits is kept and has no age, and a bundled package comes with the release. npm and
+// pnpm leave out an optional dependency they cannot install, so that one holds nothing. A
+// dependency whose publish time is unknown is not counted as too young; it is named instead.
+//
+// dependencyAge checks the dependencies a release at a location declares. It holds the release
+// and reports true when one of them is too young, and otherwise lists those of unknown age.
+func (s *coordinatedSearch) dependencyAge(location, version string, release Release) (bool, []string) {
 	deps, known := releaseDependencies(release)
 	if !known {
 		return false, nil
 	}
 	var undated []string
 	for _, dep := range deps {
+		if slices.Contains(release.Bundled, dep.name) {
+			continue
+		}
 		held, young, name := s.freshAge(Edge{Name: dep.name, Kind: dep.kind, Range: dep.selector})
 		if young {
 			s.holdYoung(location, version, held)
@@ -121,11 +144,24 @@ func (s *coordinatedSearch) childAge(location, version string, release Release) 
 	return false, undated
 }
 
-// childUndated is the second answer of childAge, for a search that resolves dependencies afresh.
+// childUndated lists the dependencies of unknown age of a refreshed child release, for a search
+// that resolves dependencies afresh.
 func (s *coordinatedSearch) childUndated(location, version string, release Release) []string {
 	if !s.resolve || terminalRelease(release) {
 		return nil
 	}
-	_, undated := s.childAge(location, version, release)
+	_, undated := s.dependencyAge(location, version, release)
 	return undated
+}
+
+// markProjectedHolds marks the trials of releases that a projection found held as projected, as
+// they are judged on that tree and a plain trial of them does not see the dependency.
+func (s *coordinatedSearch) markProjectedHolds(trials []RecommendationTrial) {
+	for i := range trials {
+		p := s.projectionMemo[s.root.To+"\x00"+trials[i].Target]
+		if p != nil && p.Stop == dependencyTooNew && !trials[i].Projected {
+			remaining := len(s.members)
+			trials[i].Projected, trials[i].Remaining = true, &remaining
+		}
+	}
 }

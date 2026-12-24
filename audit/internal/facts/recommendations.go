@@ -142,8 +142,9 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 				break
 			}
 			if pass == youngPasses {
+				trials := item.Evaluated
 				item = search.base()
-				item.Reason = "recommendation_limit"
+				item.Reason, item.Evaluated = "recommendation_limit", trials
 				for _, copy := range search.members {
 					item.Remaining = append(item.Remaining, search.copyEvidence(copy, s.selecting(copy.Location), "", item.Reason))
 				}
@@ -151,6 +152,7 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 			}
 			search.budget, search.blocked = recommendationBudget, nil
 		}
+		search.markProjectedHolds(item.Evaluated)
 		search.addNextSteps(&item)
 		search.annotateChanges(&item)
 		item.InstalledDeprecated = s.snapshot(controller).Releases[controller.Version].Deprecated

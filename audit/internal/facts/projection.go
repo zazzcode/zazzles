@@ -43,10 +43,12 @@ func (s *coordinatedSearch) project(version string, release Release) *Projection
 
 // projector is the state of one projection while its work list is resolved.
 type projector struct {
-	s        *coordinatedSearch
-	p        *Projection
-	queue    []projectionItem
-	peers    []projectionPeer
+	s     *coordinatedSearch
+	p     *Projection
+	queue []projectionItem
+	peers []projectionPeer
+	// expanded holds each package version whose dependencies are listed: true when the release
+	// needs it, false when only an optional dependency brings it in.
 	expanded map[string]bool
 	fetched  map[string]bool
 	// Single-version ecosystems keep one version per name and every selector on it.
@@ -174,8 +176,10 @@ func (r *projector) resolveFresh(name, selector string, optional bool) (string, 
 		wanted = append(s.otherSelectors(name, p.reusedAt), r.selectors[name]...)
 	}
 	picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
-	if reason == projectionIncomplete && s.policy.NPM && !optional {
-		if held, young := s.onlyYoung(node, snapshot, selector); young {
+	if reason == projectionIncomplete && s.policy.NPM {
+		if held, young, _ := s.fittingAge(node, snapshot, selector); young && optional {
+			return "", "" // The package manager leaves it out.
+		} else if young {
 			s.holdYoung(s.root.To, p.Target, held)
 			return dependencyTooNew, name
 		}
@@ -186,17 +190,28 @@ func (r *projector) resolveFresh(name, selector string, optional bool) (string, 
 	if r.single {
 		r.chosen[name] = picked
 	}
-	if r.expanded[name+"@"+picked] {
+	key := name + "@" + picked
+	if required, seen := r.expanded[key]; seen {
+		if required || optional {
+			return "", ""
+		}
+		// Reached first as optional only: its own dependencies are required after all.
+		r.expanded[key] = true
+		if deps, known := releaseDependencies(rel); known {
+			r.enqueue(name+" "+picked, rel, deps, false, false)
+		}
 		return "", ""
 	}
-	r.expanded[name+"@"+picked] = true
+	r.expanded[key] = !optional
 	p.Expanded++
 	if p.Expanded > projectionVersions {
 		return projectionLimit, name
 	}
 	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
-	if undated := s.undated(node, picked, rel); s.policy.NPM && undated != "" {
-		p.Undated = append(p.Undated, undated)
+	if s.policy.NPM {
+		if eligibility, _ := s.releaseAge(node, picked, rel); eligibility == unknown {
+			p.Undated = append(p.Undated, name+" "+picked)
+		}
 	}
 	deps, known := releaseDependencies(rel)
 	if !known {

@@ -961,7 +961,7 @@
           }
         },
         "undated_dependencies": {
-          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time.",
+          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time. Only \"name\" when the releases could not be read.",
           "type": "array",
           "items": {
             "type": "string"
@@ -1587,7 +1587,7 @@
           }
         },
         "undated_dependencies": {
-          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time.",
+          "description": "`undated_dependencies` lists new packages, as \"name version\", whose age against the minimum release age is not known because the registry gave no publish time. Only \"name\" when the releases could not be read.",
           "type": "array",
           "items": {
             "type": "string"

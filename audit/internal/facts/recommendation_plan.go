@@ -78,15 +78,15 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 	}
 	var undated []string
 	young := false
-	for _, edge := range resolutions {
-		held, tooNew, name := s.freshAge(edge)
-		if tooNew {
-			young = s.holdYoung(edge.From, changed[edge.From].version, held) || young
-		} else if name != "" {
-			undated = append(undated, name)
+	for _, location := range slices.Sorted(maps.Keys(changed)) {
+		if s.projections[location] != nil {
+			continue // The projection judged every package the release brings in.
 		}
+		tooNew, names := s.dependencyAge(location, changed[location].version, changed[location].release)
+		young = young || tooNew
+		undated = append(undated, names...)
 	}
-	if young {
+	if _, held := s.young[s.root.To+"\x00"+rootChoice.version]; young && held {
 		// The held release is now ineligible, like one that is itself too young.
 		return s.planFor(changed)
 	}

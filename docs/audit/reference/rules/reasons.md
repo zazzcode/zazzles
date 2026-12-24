@@ -210,7 +210,7 @@ remaining copy's reason.
 | `override_unverified` | An override in effect could not be verified, or its range cannot be evaluated against the target. | Read the override; see [overrides](candidates.md#overrides). |
 | `override_removal_requires_resolution` | The target falls outside a verified override's range; the plan adds a `remove-override` action. | Review the override removal and preview the resolution. |
 | `minimum_unknown` | The target clears, but a lower clearing release is not proven absent. | Optional: check lower releases with `audit query release`. |
-| `recommendation_limit` | The controller search spent its 200,000-visit allowance. | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
+| `recommendation_limit` | The controller search spent its 200,000-visit allowance, or started again too often (8 rounds) because of [too new packages](candidates.md#release-age). | Treat the result as unknown; check specific releases with `audit query release`. See [bounds](planning.md#bounds). |
 | `inconclusive_search` | Release checks ended unknown and no metadata reason was recorded. | As in [route results](#route-result-reasons). |
 | `projected_affected` | The projected tree holds an affected version of the copy's package; `target` is that version. | Read the alternatives or the next steps of that version. |
 | `introduces_affected` | An alternative or joint set installs an affected version afresh. | Prefer the selected target; read `projection.introduces`. |

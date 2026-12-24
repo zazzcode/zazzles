@@ -192,6 +192,14 @@ func (s *coordinatedSearch) projectReleases(item Recommendation) Recommendation 
 	// The projection phase has its own visit allowance; when it is spent, projections stop
 	// with projection_limit.
 	s.budget = recommendationBudget
+	// Rule: when a release's projected tree needs a too young package, the next release of its line
+	// is projected instead. The visit allowance bounds this.
+	for held := -1; held != len(s.young); candidates = s.projectionCandidates(item) {
+		held = len(s.young)
+		for _, candidate := range candidates {
+			s.project(candidate.version, candidate.release)
+		}
+	}
 	var results []projectedResult
 	evaluated := slices.Clone(item.Evaluated)
 	for _, candidate := range candidates {

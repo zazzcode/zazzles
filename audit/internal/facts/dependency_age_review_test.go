@@ -1,0 +1,178 @@
+package facts
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// ageCase runs the drops-child fixture, with runner 2.x as the only fix of runner itself when
+// direct is set, and returns runner's recommendation.
+func ageCase(t *testing.T, direct bool, policy VersionPolicy, ages map[string]string, edit func(*projectionEvidence)) Recommendation {
+	t.Helper()
+	graph, project, evidence := loadProjection(t, "drops-child")
+	if direct {
+		project.Libraries = append(project.Libraries, model.Library{Name: "runner", Version: "1.0.0", Scope: "prod",
+			Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<2.0.0"}}})
+	}
+	edit(evidence)
+	withAges(graph, evidence, ages)
+	return recommendationFor(t, evaluateProjection(graph, project, evidence, policy), runnerLoc)
+}
+
+func wantTarget(t *testing.T, rec Recommendation, target, held string) {
+	t.Helper()
+	got := ""
+	if rec.Status == candidateFound {
+		got = rec.Actions[0].Target
+	}
+	if got != target {
+		t.Fatalf("target %q, want %q: %+v", got, target, rec)
+	}
+	if trial, _ := trialFor(rec, held); held != "" && !slices.Contains(trial.Held, "dependency_too_new") {
+		t.Fatalf("%s is not held: %+v", held, trial)
+	}
+}
+
+// An affected child that the new range excludes is a new package too.
+func TestDependencyTooNewAffectedChild(t *testing.T) {
+	rec := ageCase(t, true, projectionPolicy(), map[string]string{"oldhttp 2.0.0": youngDay}, func(e *projectionEvidence) {
+		setRelease(e, "runner", "2.0.0", deps("oldhttp", "^2.0.0", "helper", "^1.0.0"))
+		setRelease(e, "oldhttp", "2.0.0", deps())
+	})
+	wantTarget(t, rec, "", "2.0.0")
+}
+
+// A too young optional package is left out; what follows it, or needs it another way, still counts.
+func TestDependencyTooNewBesideOptional(t *testing.T) {
+	with := func(release Release, optional string) Release {
+		release.OptionalDependencies = map[string]string{optional: "^1.0.0"}
+		return release
+	}
+	for name, edit := range map[string]func(*projectionEvidence){
+		"too young itself": func(e *projectionEvidence) {
+			setRelease(e, "runner", "2.1.0", with(deps("middle", "^1.0.0"), "aopt"))
+			setRelease(e, "middle", "1.0.0", deps("deep", "^1.0.0"))
+			setRelease(e, "aopt", "1.0.0", deps())
+		},
+		"reached as optional first": func(e *projectionEvidence) {
+			setRelease(e, "runner", "2.1.0", with(deps("first", "^1.0.0"), "shared"))
+			setRelease(e, "first", "1.0.0", deps("second", "^1.0.0"))
+			setRelease(e, "second", "1.0.0", deps("shared", "^1.0.0"))
+			setRelease(e, "shared", "1.0.0", deps("deep", "^1.0.0"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, direct := range []bool{false, true} {
+				rec := ageCase(t, direct, projectionPolicy(), map[string]string{"deep 1.0.0": youngDay, "aopt 1.0.0": youngDay}, func(e *projectionEvidence) {
+					edit(e)
+					setRelease(e, "deep", "1.0.0", deps())
+				})
+				wantTarget(t, rec, "2.0.0", "2.1.0")
+			}
+		})
+	}
+}
+
+// A bundled package comes with the release that bundles it, so its age holds nothing.
+func TestDependencyTooNewBundled(t *testing.T) {
+	rec := ageCase(t, false, projectionPolicy(), map[string]string{"newhttp 1.0.0": youngDay, "newhttp 1.2.0": youngDay}, func(e *projectionEvidence) {
+		release := deps("newhttp", "^1.0.0")
+		release.Bundled = []string{"newhttp"}
+		setRelease(e, "oldhttp", "1.0.1", release)
+		delete(e.packages["runner"].Releases, "2.0.0")
+	})
+	entry, _ := copyEntry(rec.Remaining, "node_modules/oldhttp")
+	if entry.Reason == "dependency_too_new" || len(entry.NextSteps) != 1 || entry.NextSteps[0].Action != "refresh" {
+		t.Fatalf("held for a bundled package: %+v", rec)
+	}
+}
+
+// With every release old enough the check changes nothing, also when the packages it reads have
+// advisories the search did not know.
+func TestDependencyAgeChangesNoOtherResult(t *testing.T) {
+	affected := func(e *projectionEvidence, name string) {
+		snapshot := e.packages[name]
+		snapshot.Advisories = []PackageAdvisory{{ID: "GHSA-test-" + name, Affected: []model.OSVAffected{{Ecosystem: "npm", Package: name,
+			Ranges: []model.OSVRange{{Type: "SEMVER", Events: []model.OSVRangeEvent{{Introduced: "0"}, {Fixed: "2.0.0"}}}}}}}}
+		e.packages[name] = snapshot
+	}
+	for name, edit := range map[string]func(*projectionEvidence){
+		"an update inside the ranges": func(e *projectionEvidence) {
+			setRelease(e, "oldhttp", "1.0.1", deps("tinyutil", "^2.0.0", "deep", "1.0.0"))
+			setRelease(e, "deep", "1.0.0", deps())
+			affected(e, "deep")
+		},
+		"an upgrade": func(e *projectionEvidence) {
+			setRelease(e, "runner", "2.0.0", deps("evil", "1.0.0", "helper", "^1.1.0"))
+			setRelease(e, "evil", "1.0.0", deps())
+			affected(e, "evil")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var results [2]string
+			for i, policy := range []bool{false, true} {
+				graph, project, evidence := loadProjection(t, "drops-child")
+				edit(evidence)
+				withAges(graph, evidence, nil)
+				if !policy {
+					for location, node := range graph.Nodes {
+						node.ReleaseAge = nil
+						graph.Nodes[location] = node
+					}
+				}
+				results[i] = string(indented(t, evaluateProjection(graph, project, evidence, projectionPolicy())))
+			}
+			if results[0] != results[1] {
+				t.Fatalf("without a policy:\n%s\nwith one:\n%s", results[0], results[1])
+			}
+		})
+	}
+}
+
+// An old prerelease that the range names can still be installed, so nothing is held.
+func TestDependencyTooNewPrerelease(t *testing.T) {
+	policy := projectionPolicy()
+	policy.Valid = func(string) bool { return true }
+	policy.Stable = func(version string) bool { return version != "1.0.0-rc.1" }
+	match := policy.Match
+	policy.Match = func(version, selector string) (bool, bool) {
+		if selector == "^1.0.0-rc.1" {
+			return version == "1.0.0-rc.1" || version == "1.0.0" || version == "1.2.0", true
+		}
+		return match(version, selector)
+	}
+	rec := ageCase(t, false, policy, map[string]string{"newhttp 1.0.0": youngDay, "newhttp 1.2.0": youngDay}, func(e *projectionEvidence) {
+		setRelease(e, "runner", "2.0.0", deps("newhttp", "^1.0.0-rc.1", "helper", "^1.1.0"))
+		setRelease(e, "newhttp", "1.0.0-rc.1", deps())
+	})
+	if trial, _ := trialFor(rec, "2.0.0"); slices.Contains(trial.Held, "dependency_too_new") {
+		t.Fatalf("held although a prerelease fits: %+v", trial)
+	}
+}
+
+// Many releases of a line can need the same too young package far down; each is passed over.
+func TestDependencyTooNewLongLine(t *testing.T) {
+	rec := ageCase(t, true, projectionPolicy(), map[string]string{"deep 1.0.0": youngDay}, func(e *projectionEvidence) {
+		for i := 1; i <= 20; i++ {
+			setRelease(e, "runner", fmt.Sprintf("2.%d.0", i), deps("middle", "^1.0.0"))
+		}
+		setRelease(e, "middle", "1.0.0", deps("deep", "^1.0.0"))
+		setRelease(e, "deep", "1.0.0", deps())
+	})
+	wantTarget(t, rec, "2.0.0", "2.20.0")
+	if trial, _ := trialFor(rec, "2.20.0"); !trial.Projected || trial.Remaining == nil || *trial.Remaining != 2 {
+		t.Fatalf("trial: %+v", trial)
+	}
+}
+
+// A new package whose metadata could not be read has no known publish time either.
+func TestDependencyAgeUnread(t *testing.T) {
+	rec := ageCase(t, true, projectionPolicy(), nil, func(e *projectionEvidence) { delete(e.packages, "newhttp") })
+	wantTarget(t, rec, "2.0.0", "")
+	if got := rec.Actions[0].UndatedDependencies; !slices.Equal(got, []string{"newhttp"}) {
+		t.Fatalf("undated %q", got)
+	}
+}

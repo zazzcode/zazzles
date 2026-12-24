@@ -271,9 +271,9 @@ the release as if it were too new itself: it takes an older release, or marks th
 and is already locked is kept, whatever its age. An optional package never holds a release: npm
 and pnpm leave out one they cannot install. Audit checks the packages a release names, and
 in a [projected tree](#projected-trees) also the packages below them. A [joint upgrade](planning.md#joint-rows) is checked with
-what the run has already read.
+what the run has already read, and a package it has not read is named as below.
 
-If the publish time of a new package is unknown, Audit does not treat it as too new. It names the
+If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
 package: in `digest.md` beside the upgrade, in the report's note on the action, and in
 `undated_dependencies`.
 

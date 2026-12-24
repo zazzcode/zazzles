@@ -241,7 +241,8 @@ type RecommendationAction struct {
 	// does not satisfy, as "dependent version → peer selector (installed version)".
 	UnmetPeers []string `json:"unmet_peers,omitempty"`
 	// UndatedDependencies lists new packages, as "name version", whose age against the minimum
-	// release age is not known because the registry gave no publish time.
+	// release age is not known because the registry gave no publish time; only
+	// "name" when the package's releases could not be read.
 	UndatedDependencies []string `json:"undated_dependencies,omitempty"`
 }
 

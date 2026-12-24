@@ -251,7 +251,7 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 		// The refreshed child must not introduce an unassessed path to
 		// another affected copy.
 		if s.resolve && !terminalRelease(release) {
-			if young, _ := s.childAge(copy.Location, version, release); young {
+			if young, _ := s.dependencyAge(copy.Location, version, release); young {
 				reason = fallbackReason(reason, dependencyTooNew)
 				continue
 			}

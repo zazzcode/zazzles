@@ -64,7 +64,9 @@ type candidateSearch struct {
 	projectionMemo map[string]*Projection
 	// young holds each release, by location and version, that needs a new dependency of which
 	// every fitting release is too young.
-	young             map[string]youngDependency
+	young map[string]youngDependency
+	// ageSnapshots holds the packages read only to judge the age of their releases.
+	ageSnapshots      map[string]ReleaseSnapshot
 	projectionLookups int
 	projectionLimits  map[string]bool
 	// sorted holds the release list of each snapshot that was sorted, by the address of its

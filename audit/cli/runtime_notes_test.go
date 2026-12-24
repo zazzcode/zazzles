@@ -130,6 +130,13 @@ func TestTooNewNoteExclusion(t *testing.T) {
 	}
 }
 
+// TestQuotedName: a package name in a note cannot end its code span.
+func TestQuotedName(t *testing.T) {
+	if got, want := quoted("zz`[a](b)"), "`zz'[a](b)`"; got != want {
+		t.Errorf("name %q, want %q", got, want)
+	}
+}
+
 // TestWheelNoteVersions: the note reads the installed version when nothing moves it, names the
 // first later release with a wheel, and counts what it could not check.
 func TestWheelNoteVersions(t *testing.T) {

@@ -359,6 +359,10 @@ func TestDigestCommands(t *testing.T) {
 	install, _ := aged.installCommand(&zzA, "1.2.0", ".")
 	refresh, _ := aged.refreshCommand([]string{"zz-b"})
 	override, _ := aged.overrideCommands([][2]string{{"zz-b", "2.0.0"}})
+	scoped, _ := aged.scopedOverrideCommands([]OverrideMove{{Name: "zz-b", From: "1.0.0", To: "2.0.0"}})
+	if len(scoped) < 2 || !strings.HasSuffix(scoped[len(scoped)-1], limit) || strings.Contains(strings.Join(scoped[:len(scoped)-1], ""), "--before") {
+		t.Errorf("scoped override with a limit: %q", scoped)
+	}
 	remove, _ := aged.removeCommand(&zzA, ".")
 	if len(install) != 1 || !strings.Contains(install[0], limit) || len(refresh) != 1 || !strings.Contains(refresh[0], limit) ||
 		len(override) != 2 || strings.Contains(override[0], "--before") || !strings.HasSuffix(override[1], limit) || strings.Contains(strings.Join(remove, ""), "--before") {

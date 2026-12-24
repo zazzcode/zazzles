@@ -154,19 +154,22 @@ Check runtime support before selecting package updates. Verify any required
 runtime move first and keep dependent package actions behind it. Trial changes
 in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
-exact revision. The quick-start bundle above supports planning. Signed
-promotion for locked npm and pnpm requires qualified evidence for both scopes,
-a comparison context and a pinned frozen advisory source. A Yarn project is
-qualified with them; its recommendations are available when its committed
-files show Yarn 1 or Yarn 4 and an ordinary install layout, and held otherwise.
-Python and Composer evidence can inform planning and requires separate
-qualification.
+exact revision. The quick-start bundle above supports planning.
+
+The rules for packages cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects.
+Package work for other Yarn projects is on hold. Upgrades of Python and PHP
+packages need more supervision from you.
+
+The framework also has steps that sign each result. They do not work with an
+ordinary Audit run yet, so the agent reports its result as unsigned.
+[Signed steps today](docs/agent/running-a-remediation.md#signed-steps-and-a-real-capture)
+
 [Runtime prerequisites](docs/agent/running-a-remediation.md#check-runtime-support-before-selecting-packages) ·
 [Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
-An authorized agent can prepare, test and publish draft PRs. Independent review,
-the workflow's signed checks and the owner's approval apply to the exact changes.
+An authorized agent can prepare, test and publish draft PRs. Another agent
+reviews the exact changes, and the owner decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
 [Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)

@@ -26,12 +26,16 @@ A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) a
 | Semgrep CE | 3 | 15 | 38 | 31 | [Results](semgrep/20261224-balanced-rules-01/results.json) · [Provenance](semgrep/20261224-balanced-rules-01/metadata.json) |
 | OpenGrep | 3 | 16 | 49 | 40 | [Results](opengrep/20261224-balanced-rules-01/results.json) · [Provenance](opengrep/20261224-balanced-rules-01/metadata.json) |
 | Bearer | 1 | 3 | 8 | 7 | [Results](bearer/20261224-balanced-rules-01/results.json) · [Provenance](bearer/20261224-balanced-rules-01/metadata.json) |
+| CodeQL, out of the box | 1 | 4 | 9 | 9 | [Results](codeql/20261224-security-extended-01/results.json) · [Provenance](codeql/20261224-security-extended-01/metadata.json) |
+| CodeQL, tuned | 3 | 3 | 68 | 43 | [Results](codeql/20261224-tuned-01/results.json) · [Provenance](codeql/20261224-tuned-01/metadata.json) |
 
 They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
 [setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
-[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json). CodeQL did not run on this application.
+[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json).
+CodeQL ran on GitHub in our [public copy](https://github.com/zazzcode/ThreatByte).
 
 - **Semgrep CE and OpenGrep** find the SQL injection and two of the three XSS cases. They miss the third and the outgoing request to an address of the client. Most of their false positives are database queries that pass their values apart from the text.
+- **CodeQL** finds the SQL injection. Tuned, it also finds two of the three XSS cases. It reports them where the template is rendered and not in the template, and they count.
 - **Older results** of 2026-11-01, with few rules and never scored, stay as `semgrep/baseline.json` and `bearer/baseline.json`.
 
 ## Previous report (2026-11-27, Google Gemini)

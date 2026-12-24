@@ -31,7 +31,7 @@ pre{{background:var(--paper);padding:1rem;border:1px solid var(--line);border-ra
 </head>
 <body>
 <main>
-<nav><a href="../../index.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="{filename}" download>Download original {filename}</a></nav>
 <h1>{escape(title)} · {label}</h1>
@@ -48,7 +48,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="compare without writing")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
-    index = (root / "index.html").read_text(encoding="utf-8")
+    index = (root / "samples.html").read_text(encoding="utf-8")
     for key, (title, _) in APPS.items():
         folder = root / "dependency-audit" / key
         findings = (folder / "findings.json").read_bytes()

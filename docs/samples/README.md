@@ -1,6 +1,6 @@
 # Sample reports
 
-[Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
+[Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/samples.html) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
 This page has eleven applications with a full row, and six more with a Code Scan report only. Dependency Audit runs on eight
 of the eleven. Code Scan runs on five of those eight, and on DVWA, vulnapp-python and
@@ -70,12 +70,12 @@ every result, with all rules on. The comparison leaves out [test files and the n
 
 The numbers are result counts, not scores: one weakness can have several results, and a result can be wrong.
 
-On 2026-12-24 three of the scanners ran on two more applications, with the balanced rules of the comparison only. So these counts are not comparable with those above.
+On 2026-12-24 the scanners ran on two more applications, with the balanced rules of the comparison only. The copies of tuned CodeQL hold every rule. So these counts are not comparable with those above.
 
-| Application | Semgrep CE | OpenGrep | Bearer |
-| --- | --- | --- | --- |
-| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [25](vuln-nextjs/semgrep/20261224-balanced-rules-01/results.json) | [26](vuln-nextjs/opengrep/20261224-balanced-rules-01/results.json) | [19](vuln-nextjs/bearer/20261224-balanced-rules-01/results.json) |
-| [ThreatByte](ThreatByte/README.md#results-of-other-scanners-2026-12-24) | [38](ThreatByte/semgrep/20261224-balanced-rules-01/results.json) | [49](ThreatByte/opengrep/20261224-balanced-rules-01/results.json) | [8](ThreatByte/bearer/20261224-balanced-rules-01/results.json) |
+| Application | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
+| --- | --- | --- | --- | --- | --- |
+| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [31](vuln-nextjs/semgrep/20261224-balanced-rules-02/results.json) | [32](vuln-nextjs/opengrep/20261224-balanced-rules-02/results.json) | [24](vuln-nextjs/bearer/20261224-balanced-rules-02/results.json) | [16](vuln-nextjs/codeql/20261224-security-extended-01/results.json) | [49](vuln-nextjs/codeql/20261224-tuned-01/results.json) |
+| [ThreatByte](ThreatByte/README.md#results-of-other-scanners-2026-12-24) | [38](ThreatByte/semgrep/20261224-balanced-rules-01/results.json) | [49](ThreatByte/opengrep/20261224-balanced-rules-01/results.json) | [8](ThreatByte/bearer/20261224-balanced-rules-01/results.json) | [9](ThreatByte/codeql/20261224-security-extended-01/results.json) | [68](ThreatByte/codeql/20261224-tuned-01/results.json) |
 
 ## Verify a sample finding
 

@@ -81,7 +81,7 @@ td:last-child::before{{content:"Source "}}
 </head>
 <body>
 <main>
-<nav><a href="../../index.html">← All sample reports</a><a href="sbom.cdx.json">CycloneDX JSON</a></nav>
+<nav><a href="../../samples.html">← All sample reports</a><a href="sbom.cdx.json">CycloneDX JSON</a></nav>
 <h1>{escape(title)}</h1>
 <a href="https://github.com/{repo}">Project home</a> · <a href="https://github.com/{repo}/tree/{escape(revision)}">Revision {escape(revision[:7])}</a>
 <aside><strong>Inventory only.</strong> These versions come from saved inputs. They do not establish what is deployed or which components are affected. {audit}</aside>{coverage}
@@ -104,7 +104,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="compare without writing")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
-    index = (root / "index.html").read_text(encoding="utf-8")
+    index = (root / "samples.html").read_text(encoding="utf-8")
     for key, (title, repo) in APPS.items():
         folder = root / "dependency-audit" / key
         page = folder / "inventory.html"

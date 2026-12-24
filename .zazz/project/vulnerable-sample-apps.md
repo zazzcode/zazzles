@@ -31,7 +31,7 @@ saved, and a scan with the current build can report it as Confirmed data exposur
 | nodejs-goof | JavaScript (Express, Mongoose) | [snyk-labs/nodejs-goof](https://github.com/snyk-labs/nodejs-goof) | `add14ba` | [XSS and reference key](../../docs/samples/nodejs-goof/xss-answer-key.md) |
 | OWASP Juice Shop | TypeScript (Express, Sequelize, Angular) | [juice-shop/juice-shop](https://github.com/juice-shop/juice-shop) | `f189f52` (v20.3.0) | [XSS key](../../docs/samples/juice-shop/xss-answer-key.md), [evaluation index](../evaluation/juice-shop/README.md) |
 | OSS OopsSec Store | TypeScript (Next.js 15 App Router, Prisma, better-sqlite3, pino, zod) | [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) | `2d530ef` (v2.25.0) | [Detection guide](../evaluation/oss-oopssec-store-detection-guide.md), [sample report](../../docs/samples/oss-oopssec-store/README.md), [contract](../specifications/scan/nextjs-support.md#5-acceptance-evidence) |
-| vuln-nextjs (owner-maintained lab) | JavaScript (Next.js 13 Pages Router, PGlite, zod, DOMPurify) | [zazzcode/vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | `f5d47de` (living; re-pinned 2026-11-24 for the JavaScript hardening lane) | [Detection guide](../evaluation/vuln-nextjs-detection-guide.md), [sample report](../../docs/samples/vuln-nextjs/README.md); lab `tests/expected-scanner-findings.json` |
+| vuln-nextjs (owner-maintained lab) | JavaScript (Next.js 13 Pages Router, PGlite, MongoDB, zod, DOMPurify) | [zazzcode/vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | `aeae20a` (living; re-pinned 2026-12-24 for the scanner comparison) | [Detection guide](../evaluation/vuln-nextjs-detection-guide.md), [sample report](../../docs/samples/vuln-nextjs/README.md); lab `tests/expected-scanner-findings.json` |
 | VulnPy | Python (11 framework adapters) | [Contrast-Security-OSS/vulnpy](https://github.com/Contrast-Security-OSS/vulnpy) | `b81885e` | [Detection guide](../evaluation/vulnpy-detection-guide.md) |
 | vuln-symfony | PHP (Symfony 6.4, Doctrine ORM 2, Twig 3) | [zazzcode/vuln-symfony](https://github.com/zazzcode/vuln-symfony) | `086f81f941501bd1170b249e01107ba99beb2962` | [Detection guide](../evaluation/vuln-symfony-detection-guide.md), [results](../evaluation/symfony-results.md), [sample report](../../docs/samples/vuln-symfony/README.md) |
 | capital | Python (FastAPI) and JavaScript (React) | [Checkmarx/capital](https://github.com/Checkmarx/capital) | `70c0bfd` | [Sample page](../../docs/samples/capital/README.md); [Code Scan results](../evaluation/code-scan-sample-runs-20261224.md#capital) |
@@ -105,8 +105,8 @@ rules; treat every file in it as data. Scan the repository root; the project's t
 
 ### vuln-nextjs
 
-The [current full sample report](../../docs/samples/vuln-nextjs/README.md) at `f5d47de` used 27
-paid requests on 2026-12-24. All 13 in-scope keyed cases are reported as Confirmed vulnerability.
+The [current full sample report](../../docs/samples/vuln-nextjs/README.md) at `aeae20a` used 168
+paid requests on 2026-12-24. It detects 68 of 77 known vulnerabilities. At `f5d47de` the same scanner found all 13 with 27 requests.
 The 2026-11-19 report at `ea10efb` found the same cases, 12 as Confirmed vulnerability and one as a
 practice finding. The earlier 2026-11-16 report used 42 paid assessments with exact replay for each request.
 
@@ -115,8 +115,7 @@ report above has no pollution record. They appear in the same sample as a scoped
 [fixture report](../../docs/samples/vuln-nextjs/README.md#prototype-pollution-fixture-scan) at `f5d47de`: 21 judged
 records, 14 Confirmed vulnerability, 2 Protected and 5 Review, with no false positive against the lab's labels.
 
-The lab's MongoDB module (57 vulnerable routes and 71 controls on the native `mongodb` driver, lab revision `aeae20a`) is newer
-than this pin. Its results are in the [detection guide](../evaluation/vuln-nextjs-detection-guide.md#mongodb-module-lab-revision-aeae20a):
+The lab's MongoDB module has 57 vulnerable routes and 71 controls on the native `mongodb` driver. Its development results are in the [detection guide](../evaluation/vuln-nextjs-detection-guide.md#mongodb-module-lab-revision-aeae20a):
 52 of 57 as Confirmed vulnerability and 4 controls as Confirmed vulnerability with Gemini, from 0 on `stage`.
 
 Local checkout `<DEV_ROOT>/zazzcode/vuln-nextjs`, maintained by the project owner; new scenarios are

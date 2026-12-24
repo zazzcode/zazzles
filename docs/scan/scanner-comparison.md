@@ -3,8 +3,8 @@
 [Code Scan documentation](README.md) · [Detection capabilities](detection-capabilities.md) · [Sample reports](../samples/README.md) · [Full results](../../.zazz/evaluation/scanner-comparison.md)
 
 Known vulnerabilities that each static scanner detects in applications that are vulnerable on purpose, with its false positives in
-parentheses. The other scanners ran on 2026-12-22, and Code Scan on 2026-12-23. vuln-nextjs and ThreatByte were added on 2026-12-24 for every
-scanner but CodeQL, and Code Scan ran on capital that day.
+parentheses. The other scanners ran on 2026-12-22, and Code Scan on 2026-12-23. The runs on vuln-nextjs and ThreatByte, and the one of Code Scan on capital, are of
+2026-12-24.
 
 <a id="runs-of-2026-12-22"></a>
 
@@ -18,7 +18,7 @@ scanner but CodeQL, and Code Scan ran on capital that day.
 | [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store), [short key](#short-keys) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
 | [DVWA](https://github.com/digininja/DVWA), [short key](#short-keys) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [short key](#short-keys) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
-| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab, [short key](#short-keys) | 13 | 13 (0) | 10 (5) | 10 (5) | 10 (4) | Not run | Not run |
+| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab, [short key](#short-keys) | 77 | 68 (3) | 12 (9) | 12 (9) | 11 (8) | 10 (0) | 6 (2) |
 | [capital](https://github.com/Checkmarx/capital) | 21 | 0 (2) | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte), [short key](#short-keys) | 5 | 5 (0) | 3 (15) | 3 (16) | 1 (3) | Not run | Not run |
@@ -35,16 +35,16 @@ results. For BenchmarkPython both count test cases.
 
 ### What the Code Scan results show
 
-- **On an application that it was not developed on, it detected nothing:** 0 of 21 on capital, with 2 false positives. As far as our records show, capital was kept out of development, so this is
-  the fairest test here. 20 of the 21 are of a kind that it has no check for in Python. The other scanners detect 1 to 4 of the 21, and all of them detect the command injection that Code Scan
-  left in Review.
-- **It is weak on Python:** 62 of 277 in capital, vulnapp-python and vuln-django-play-plus, where the other scanners detect 59 to 91. ThreatByte is left out because of its [short key](#short-keys). After capital,
-  vulnapp-python is the fairest test, 18 of 55, because it was used least to develop Code Scan.
-- **It is strong on the JavaScript and PHP applications:** 110 of 142 detected. Four of these five keys are [short](#short-keys): 66 of 67 there, and 44 of 75 on Juice Shop. It was developed on all five, so expect less on your own code. The same is true for its 5 of 5 on ThreatByte.
-- **It has few false positives:** 19 places in the nine applications. Semgrep CE has 124, OpenGrep 134 and Bearer 128. CodeQL has 73 out of the box and 62 tuned, in five applications.
-- **Most of what it misses, 181 of 247, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
-  hashing and mass assignment. In no language does it look for secrets in the code.
-- **Only confirmed findings are counted.** Its reports also hold 863 records in Review, which it did not decide. 725 of them were not sent to the model, and 550 of those 725 are about input validation or outgoing requests.
+- **JavaScript and PHP:** 165 of 206 detected. Four of these five keys are [short](#short-keys): 121 of 131 there, and 44 of 75 on Juice Shop. Code Scan was developed on all five, and on
+  ThreatByte.
+- **Python support is still being tuned:** 62 of 277 in capital, vulnapp-python and vuln-django-play-plus. The other scanners detect 59 to 91. ThreatByte is left out because of its [short key](#short-keys).
+  Capital was, as far as our records show, not used in development. 20 of its 21 are of a kind that has no Python check yet.
+- **Few false positives:** 22 in the nine applications. Semgrep CE has 128, OpenGrep 138 and Bearer 132. CodeQL has 73 out of the box and 64 tuned, in six applications.
+- **vuln-nextjs, our lab:** 68 of 77. Most of its rows are MongoDB queries, and Code Scan detects 55 of those 57. Its MongoDB support was built with these cases, so this row is not a neutral test. Of the 9 missed, 7
+  are cookie settings.
+- **Where more checks are needed:** 181 of the 256 missed are of a kind that has no check in that language yet. For Python these are, for example, access control, settings, password
+  hashing and mass assignment. Secrets in the code have no check in any language.
+- **Only confirmed findings are counted.** The reports also hold 1,165 records in Review, which Code Scan did not decide. 974 of them were not sent to the model, and 693 of those 974 are about input validation or outgoing requests.
 
 Every row, miss and false positive of Code Scan: [six applications](../../.zazz/evaluation/code-scan-runs-20261223.md), [capital, vuln-nextjs and
 ThreatByte](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#three-applications-in-the-scanner-comparison) · [Its earlier runs](#earlier-runs-with-code-scan)
@@ -53,7 +53,7 @@ ThreatByte](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#three-appli
 
 ### Short answer keys favor Code Scan
 
-The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte hold only kinds of weakness that Code Scan checks. What it cannot find is not in **Known**, so its share looks better than it is. The keys of
+The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte hold only kinds of weakness that Code Scan checks. Other kinds are not in **Known**, so its share is higher there than with a wider key. The keys of
 Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
 
 **ThreatByte shows how much this matters.** All three other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
@@ -68,7 +68,8 @@ With every free rule switched on, the scanners detected a little more and report
 2. **A rule is switched off when it is mostly wrong:** false at three places or more, and at more than twice as many places as it is real.
 
 CodeQL out of the box is left as GitHub sets it up. The rules were chosen on the seven applications of 2026-12-22, and the same set was then used on vuln-nextjs and
-ThreatByte. So those two rows show the setup on applications that it was not tuned on.
+ThreatByte. So those two rows show the setup on applications that it was not tuned on. On vuln-nextjs this
+costs tuned CodeQL 4 of 10 detections: `js/path-injection`, `js/request-forgery`, `js/remote-property-injection` and `js/incomplete-sanitization` are off, and each is right once there.
 
 | The seven applications of 2026-12-22 | All rules | Balanced | Rules switched off |
 |---|---:|---:|---:|
@@ -102,8 +103,12 @@ ThreatByte with the balanced rules, were decided by the same rules:
 
 A place counts once for each scanner, and only when everything that the scanner says about it is false.
 
+**vuln-nextjs is counted a little differently,** because its key names a route file and no line. A known vulnerability counts as detected when the scanner reports it in that file and the reader called
+the report real. Code Scan often reports the database query in a shared file, once for each route that reaches it. Such a record counts for its route, and it is a false positive when the route is safe. That gives it 14 of its 68 and 1 of its 3.
+No other scanner reported a real weakness in a shared file. [Script](../../.zazz/evaluation/score-vuln-nextjs.py)
+
 Every place with its verdict, reason and proof: [seven applications](../../.zazz/evaluation/false-positive-review-20261222.json),
-[vuln-nextjs and ThreatByte](../../.zazz/evaluation/added-scanner-places-20261224.json) ·
+[vuln-nextjs](../../.zazz/evaluation/vuln-nextjs-places-20261224.json), [ThreatByte](../../.zazz/evaluation/added-scanner-places-20261224.json) ·
 [How the review was checked](../../.zazz/evaluation/scanner-runs-20261222.md#false-positive-review)
 
 ### Why the results were false
@@ -132,8 +137,8 @@ Number of false positives in the seven applications of 2026-12-22 with the balan
 
 ### Limits of these runs
 
-- **CodeQL cannot analyze PHP**, so it has no result for DVWA and VulnerableSymfony. It did not run on vuln-nextjs and ThreatByte: it runs on GitHub, in public copies that
-  we made for the others only.
+- **CodeQL cannot analyze PHP**, so it has no result for DVWA and VulnerableSymfony. It did not run on ThreatByte: it runs on GitHub, and there is no
+  public copy of ours for it.
 - **Tuning is not what a new user gets.** [How each scanner was set up](../../.zazz/evaluation/scanner-test-configuration.md),
   with every version, rule source and option.
 - **More rules also give more noise.** With all rules on, Semgrep and OpenGrep each report over 770 results on Juice Shop.

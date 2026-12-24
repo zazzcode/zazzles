@@ -12,7 +12,7 @@ compare results as the lab grows.
 
 | Scan scope | Lab pin and date | HTML | JSON | SARIF | Provenance and results |
 |---|---|---|---|---|---|
-| Full Pages Router app | `f5d47de` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 keyed positives Vulnerable](#full-application-scan) |
+| Full Pages Router app | `aeae20a` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [68 of 77 known vulnerabilities detected](#full-application-scan) |
 | Prototype pollution fixture export | `f5d47de` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
 
 Both scans used the scanner on `stage` at `676776b3d` and Google Gemini `gemini-decision-1`.
@@ -20,7 +20,7 @@ Both scans used the scanner on `stage` at `676776b3d` and Google Gemini `gemini-
 
 | Report | Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Requests | Input tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Full application | 40 | 57 | 13 | 0 | 0 | 9 | 35 | 27 | 126,211 |
+| Full application | 196 | 447 | 73 | 0 | 2 | 35 | 337 | 168 | 440,412 |
 | Prototype pollution fixtures | 26 | 65 | 14 | 0 | 0 | 2 | 49 | 21 | 55,305 |
 
 The files of the earlier reports are kept as test data: [application](../../../scan/testdata/saved-reports/vuln-nextjs/findings.json) ·
@@ -28,10 +28,23 @@ The files of the earlier reports are kept as test data: [application](../../../s
 
 ## Full application scan
 
-- **Answer key:** all 13 keyed positives are Vulnerable. No safe control of the key is a finding.
-- The redirect that the key calls safe, `pages/secure/redirect.js`, is in Review. Its guard lets `/\host` pass, so the control needs a fix in the lab.
-- **Shared code and middleware:** 1 card with 1 place in a function that two or more entries reach.
+The lab at `aeae20a` has 77 known vulnerabilities in code: the 13 of `f5d47de`, 57 MongoDB cases and 7 cookie settings. 111 examples are labelled safe.
+
+- **Detected: 68 of 77.** All 13 older ones and 55 of the 57 MongoDB cases. 54 are reported in the route file itself, and 14 only in shared code that the route calls.
+- **Not detected:** the 7 cookie settings `COOKIE-001` to `COOKIE-007`, and `MONGO-002` and `MONGO-051`, which are not Confirmed.
+- **False positives: 3.** `pages/api/mongo/articles/topic.js:8`, `pages/api/workshop/stats/export.js:7`, and the query at `lib/workshop/queries.js:4` when the safe route `pages/api/workshop/desk/load.js` calls it.
+- **Three examples labelled safe are not safe, and need a fix in the lab.** `pages/api/workshop/people/finder.js` lets the client set the whole filter, and Code Scan confirms it. `pages/secure/redirect.js` lets `/\host` pass, and
+  `pages/secure/ssrf.js` trusts the `Host` header. Both are in Review.
+- **Shared code and middleware:** 9 cards with 9 places in functions that two or more entries reach. 8 of them are Vulnerable.
 - Records in Review are not findings: Code Scan did not decide them.
+
+Code Scan's MongoDB support was built with these cases, so this is not a neutral test.
+[Every place with its verdict](../../../.zazz/evaluation/vuln-nextjs-places-20261224.json) · [script](../../../.zazz/evaluation/score-vuln-nextjs.py)
+
+### Full application scan of `f5d47de` on 2026-12-24
+
+The same scanner and model on the revision before the MongoDB and cookie cases: 40 entries, 57 records, 13 Vulnerable, 9 Protected and 35 in Review, with 27 requests. All 13 known vulnerabilities were Vulnerable, and no
+safe control was a finding.
 
 ### Full application scans of 2026-12-03
 
@@ -165,24 +178,40 @@ because one lockfile resolves one version. Their Lodash calls have no record in 
 
 ## Results of other scanners (2026-12-24)
 
+On the lab at `aeae20a`, with 77 known vulnerabilities:
+
+| Scanner | Known found | False positives | Results | Distinct places | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Semgrep CE | 12 | 9 | 31 | 23 | [Results](semgrep/20261224-balanced-rules-02/results.json) · [Provenance](semgrep/20261224-balanced-rules-02/metadata.json) |
+| OpenGrep | 12 | 9 | 32 | 23 | [Results](opengrep/20261224-balanced-rules-02/results.json) · [Provenance](opengrep/20261224-balanced-rules-02/metadata.json) |
+| Bearer | 11 | 8 | 24 | 22 | [Results](bearer/20261224-balanced-rules-02/results.json) · [Provenance](bearer/20261224-balanced-rules-02/metadata.json) |
+| CodeQL, out of the box | 10 | 0 | 16 | 16 | [Results](codeql/20261224-security-extended-01/results.json) · [Provenance](codeql/20261224-security-extended-01/metadata.json) |
+| CodeQL, tuned | 6 | 2 | 49 | 43 | [Results](codeql/20261224-tuned-01/results.json) · [Provenance](codeql/20261224-tuned-01/metadata.json) |
+
+Semgrep CE, OpenGrep and Bearer ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison. Tuned CodeQL is counted without the rules that the comparison
+switches off, which leaves 28 places. [Setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
+[every place with its verdict](../../../.zazz/evaluation/vuln-nextjs-places-20261224.json)
+
+- **Tuned CodeQL finds 4 fewer than CodeQL out of the box** because of the switched-off rules. They report the file read, the outgoing request and two MongoDB cases here, and with them it finds 10 too. They were switched off because they were
+  mostly wrong on the other applications.
+- **MongoDB:** the other scanners detect 1 to 3 of the 57.
+
+The same day, on the lab at `f5d47de` with 13 known vulnerabilities:
+
 | Scanner | Known found | False positives | Results | Distinct places | Data |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Semgrep CE | 10 | 5 | 25 | 17 | [Results](semgrep/20261224-balanced-rules-01/results.json) · [Provenance](semgrep/20261224-balanced-rules-01/metadata.json) |
 | OpenGrep | 10 | 5 | 26 | 17 | [Results](opengrep/20261224-balanced-rules-01/results.json) · [Provenance](opengrep/20261224-balanced-rules-01/metadata.json) |
 | Bearer | 10 | 4 | 19 | 17 | [Results](bearer/20261224-balanced-rules-01/results.json) · [Provenance](bearer/20261224-balanced-rules-01/metadata.json) |
 
-They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
-[setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
-[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json). CodeQL did not run on this application.
-
-- **Missed:** Semgrep CE and OpenGrep miss the file read, the outgoing request and the open redirect. Bearer misses the file read, the open redirect and the code injection at `pages/vulnerable/eval-injection.js`.
-- **One safe control is not safe:** `pages/secure/ssrf.js:26`, which Bearer reports. Its check trusts the `Host` header, which the client can set. So it does not count as a false positive.
+- **Missed there:** Semgrep CE and OpenGrep miss the file read, the outgoing request and the open redirect. Bearer misses the file read, the open redirect and the code injection at `pages/vulnerable/eval-injection.js`.
+  [Every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json)
 - **Older results** of November, with fewer rules: 7 of 13 for Semgrep CE and for Bearer. [Comparison](../../../.zazz/evaluation/scanner-comparison.md#vuln-nextjs)
 
 ## Living expectations and limits
 
 For the full application scan, the source of truth is the lab’s
-[`tests/expected-scanner-findings.json` at the report pin](https://github.com/zazzcode/vuln-nextjs/blob/f5d47de/tests/expected-scanner-findings.json),
+[`tests/expected-scanner-findings.json` at the report pin](https://github.com/zazzcode/vuln-nextjs/blob/aeae20a/tests/expected-scanner-findings.json),
 generated from `lib/catalog.json`. Re-pin and re-evaluate changed source before publishing new results.
 A safe control applies to the weakness named by its key. The fixture export has its own
 [lab expectations](https://github.com/zazzcode/vuln-nextjs/blob/f5d47de/docs/vulnerabilities/prototype-pollution.md)

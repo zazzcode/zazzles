@@ -63,7 +63,7 @@ The lead read the source at these places. Nothing was run.
 ## Three applications in the scanner comparison
 
 [capital](#capital) had no published result. vuln-nextjs and ThreatByte have an answer key too, so they joined the [comparison](../../docs/scan/scanner-comparison.md) with it. All three are
-counted like the six of 2026-12-23: only a Confirmed record counts, at most three lines from the row. [Every row and place](code-scan-found-20261224.json) · [script](score-code-scan.py)
+counted like the six of 2026-12-23: only a Confirmed record counts, at most three lines from the row. The comparison now shows vuln-nextjs at [its current version](#vuln-nextjs-at-its-current-version), so the row here is history. [Every row and place](code-scan-found-20261224.json) · [script](score-code-scan.py)
 
 | Application | Known | Detected | False positives | Confirmed places | Records | Confirmed | Poor practice | Protected | Review | Requests |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -71,8 +71,9 @@ counted like the six of 2026-12-23: only a Confirmed record counts, at most thre
 | vuln-nextjs | 13 | 13 | 0 | 13 | 57 | 13 | 0 | 9 | 35 | 27 |
 | ThreatByte | 5 | 5 | 0 | 6 | 66 | 6 | 3 | 44 | 13 | 62 |
 
-With these three, the nine applications have 863 records in Review. 725 were never sent to the model, and 550 of those are about input validation or outgoing requests, server-side request forgery
+With these three, the nine applications had 863 records in Review. 725 were never sent to the model, and 550 of those are about input validation or outgoing requests, server-side request forgery
 included. The record of 2026-12-23 counts 451 without that kind, and it would be 454 with it.
+With the current vuln-nextjs the numbers are 1,165, 974 and 693.
 
 ### capital
 
@@ -120,7 +121,34 @@ Semgrep CE, OpenGrep and Bearer ran on both on 2026-12-24, with the balanced rul
 - **One place that the key calls safe counts as real:** `pages/secure/ssrf.js:26` of vuln-nextjs. Its check compares the address with the `Host` header, which the client can set. Code Scan has it in Review. The lab needs a fix there.
 - **Older numbers:** Semgrep CE and Bearer had 7 (3) and 7 (4) on vuln-nextjs in November, with fewer rules. On ThreatByte they had been run on 2026-11-01 and never scored.
 - **The key of ThreatByte is short.** It holds only kinds that Code Scan checks, so ThreatByte is not in the total for Python. [With a wider key](#threatbyte-with-a-wider-key)
-- **CodeQL did not run** on these two. It runs on GitHub in public copies of the applications, and there is none for them.
+- **CodeQL did not run** on ThreatByte. It runs on GitHub in public copies of the applications, and there is none for it. On vuln-nextjs it ran at the [current version](#vuln-nextjs-at-its-current-version).
+
+### vuln-nextjs at its current version
+
+The owner asked for a second comparison on the lab's `main`, `aeae20a`. It adds 57 MongoDB cases and 7 cookie settings to the 13 known vulnerabilities, so there are 77, and 111 examples labelled safe. The published report is this one.
+
+**Code Scan:** same scanner and model, 168 requests, none failed. 196 entries and 447 records: 73 Vulnerable, 2 Poor practice, 35 Protected, 337 in Review. With it, all runs of this page took 349 requests.
+
+| Scanner | Results | Places | Detected | False | Real | True, no attack |
+|---|---:|---:|---:|---:|---:|---:|
+| Code Scan | 73 | 66 | 68 of 77 | 3 | 64 | 0 |
+| Semgrep CE | 31 | 23 | 12 of 77 | 9 | 12 | 2 |
+| OpenGrep | 32 | 23 | 12 of 77 | 9 | 12 | 2 |
+| Bearer | 24 | 22 | 11 of 77 | 8 | 12 | 2 |
+| CodeQL, out of the box | 16 | 16 | 10 of 77 | 0 | 13 | 3 |
+| CodeQL, tuned, without the 14 switched-off rules | 49 with them | 28 | 6 of 77 | 2 | 10 | 16 |
+
+- **Which ones:** the [script](score-vuln-nextjs.py) prints every row and false positive from [every place with its verdict](vuln-nextjs-places-20261224.json).
+- **How it is counted:** the key names a route file and no line, so a row is detected when its weakness is reported in that file and the reader called the report real. A Code Scan record in a shared file counts for the route that
+  reaches it. Without these records Code Scan has 54. The same rule adds its third false positive: `lib/workshop/queries.js:4` is real for unsafe routes and false for the safe `workshop/desk/load.js`, so 2 of its 66 places are
+  false for every route.
+- **Code Scan misses** the 7 cookie settings, for which it made no record, and `MONGO-002` and `MONGO-051`, which it recorded and did not confirm.
+- **This is not a neutral test.** The MongoDB cases were read while the MongoDB support was built ([results 19](detection-generalization-results/19.md)).
+- **Tuned CodeQL** has `js/path-injection`, `js/request-forgery`, `js/remote-property-injection` and `js/incomplete-sanitization` switched off. They report four known vulnerabilities here, so with them it detects 10.
+- **The reader** was an agent (Opus 5.6) that was not told which scanner made a claim. It broke two rules of its brief: it ran one small function on two sample addresses, and it saw two files of the lab with sample inputs. Those files do not
+  say which example is safe.
+- **Labels to fix in the lab:** `pages/api/workshop/people/finder.js` and `pages/secure/ssrf.js` are labelled safe and are not, and neither is `pages/secure/redirect.js`. A report on the first two is counted as real.
+- **The prototype pollution fixtures** did not change between the two versions, so their result, 14 of 15, still holds. They are not in the 77.
 
 ### ThreatByte with a wider key
 

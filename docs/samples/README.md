@@ -74,7 +74,7 @@ On 2026-12-24 three of the scanners ran on two more applications, with the balan
 
 | Application | Semgrep CE | OpenGrep | Bearer |
 | --- | --- | --- | --- |
-| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [25](vuln-nextjs/semgrep/20261224-balanced-rules-01/results.json) | [26](vuln-nextjs/opengrep/20261224-balanced-rules-01/results.json) | [19](vuln-nextjs/bearer/20261224-balanced-rules-01/results.json) |
+| [vuln-nextjs](vuln-nextjs/README.md#results-of-other-scanners-2026-12-24) | [31](vuln-nextjs/semgrep/20261224-balanced-rules-02/results.json) | [32](vuln-nextjs/opengrep/20261224-balanced-rules-02/results.json) | [24](vuln-nextjs/bearer/20261224-balanced-rules-02/results.json) |
 | [ThreatByte](ThreatByte/README.md#results-of-other-scanners-2026-12-24) | [38](ThreatByte/semgrep/20261224-balanced-rules-01/results.json) | [49](ThreatByte/opengrep/20261224-balanced-rules-01/results.json) | [8](ThreatByte/bearer/20261224-balanced-rules-01/results.json) |
 
 ## Verify a sample finding

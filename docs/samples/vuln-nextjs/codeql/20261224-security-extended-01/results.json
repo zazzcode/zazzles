@@ -1,0 +1,18 @@
+{"results": [
+{"rule": "js/remote-property-injection", "severity": "7.5", "path": "lib/query-tree.cjs", "line": 11, "end_line": 11, "cwe": ["CWE-250", "CWE-400"]},
+{"rule": "js/remote-property-injection", "severity": "7.5", "path": "lib/query-tree.cjs", "line": 16, "end_line": 16, "cwe": ["CWE-250", "CWE-400"]},
+{"rule": "js/remote-property-injection", "severity": "7.5", "path": "lib/workshop/shape.js", "line": 6, "end_line": 6, "cwe": ["CWE-250", "CWE-400"]},
+{"rule": "js/remote-property-injection", "severity": "7.5", "path": "pages/api/mongo/directory/resolve.js", "line": 7, "end_line": 7, "cwe": ["CWE-250", "CWE-400"]},
+{"rule": "js/incomplete-sanitization", "severity": "7.8", "path": "pages/api/mongo/invites/accept.js", "line": 7, "end_line": 7, "cwe": ["CWE-20", "CWE-80", "CWE-116"]},
+{"rule": "js/log-injection", "severity": "6.1", "path": "pages/api/vulnerable-exec.js", "line": 17, "end_line": 17, "cwe": ["CWE-117"]},
+{"rule": "js/command-line-injection", "severity": "9.8", "path": "pages/api/vulnerable-exec.js", "line": 21, "end_line": 21, "cwe": ["CWE-78", "CWE-88"]},
+{"rule": "js/log-injection", "severity": "6.1", "path": "pages/api/vulnerable-file-read.js", "line": 17, "end_line": 17, "cwe": ["CWE-117"]},
+{"rule": "js/path-injection", "severity": "7.5", "path": "pages/api/vulnerable-file-read.js", "line": 22, "end_line": 22, "cwe": ["CWE-22", "CWE-23", "CWE-36", "CWE-73", "CWE-99"]},
+{"rule": "js/code-injection", "severity": "9.3", "path": "pages/api/vulnerable-submit.js", "line": 15, "end_line": 20, "cwe": ["CWE-94", "CWE-95", "CWE-79", "CWE-116"]},
+{"rule": "js/regex-injection", "severity": "7.5", "path": "pages/api/workshop/desk/scan.js", "line": 8, "end_line": 8, "cwe": ["CWE-400"]},
+{"rule": "js/request-forgery", "severity": "9.1", "path": "pages/secure/ssrf.js", "line": 26, "end_line": 26, "cwe": ["CWE-918"]},
+{"rule": "js/code-injection", "severity": "9.3", "path": "pages/vulnerable/eval-injection.js", "line": 8, "end_line": 8, "cwe": ["CWE-94", "CWE-95", "CWE-79", "CWE-116"]},
+{"rule": "js/request-forgery", "severity": "9.1", "path": "pages/vulnerable/ssrf.js", "line": 22, "end_line": 22, "cwe": ["CWE-918"]},
+{"rule": "js/xss", "severity": "7.8", "path": "pages/xss/unsafe/reflected.js", "line": 15, "end_line": 15, "cwe": ["CWE-79", "CWE-116"]},
+{"rule": "js/xss", "severity": "7.8", "path": "pages/xss/unsafe/script-context.js", "line": 16, "end_line": 16, "cwe": ["CWE-79", "CWE-116"]}
+]}

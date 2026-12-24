@@ -40,7 +40,7 @@ direction, not the state of every check ([where it stands](../../technical-appro
 | Known libraries and frameworks, where they add precision | The reports |
 
 **What is general today.** Routes and hand-overs are found by the form of the code, in JavaScript, TypeScript, Python and PHP. SQL is recognized
-by its text, whatever the driver.
+by its text, whatever the driver. A page that a call shows is found [by the page file that the call names](#a-page-without-a-known-library).
 
 **What still comes from a list.** Each language needs a reader of its own. Most other dangerous operations and many request inputs and
 protections are recognized by a known library, framework or name, so code that uses another one can give no record.
@@ -108,6 +108,39 @@ The code of the last three rows is in [other entries](other-entries.md#graphql).
 name in the schema and which argument is data from outside, so each parameter counts as such ([other entries](other-entries.md)). One rule for
 each kind and every library is planned ([issue 339](https://github.com/zazzcode/zazzles/issues/339)). How middleware of each kind is found is in
 [middleware by language](middleware-by-language.md#one-example-for-each-kind-of-entry).
+
+<a id="a-page-without-a-known-library"></a>
+
+## A page without a known library
+
+Many weaknesses of the kind cross-site scripting stand in a page and not in the code that shows it. This route uses a package that Code Scan has never heard of:
+
+```js
+const { show } = require('housemade-pages')
+app.get('/find', async (req, res) => {
+  await show(res, 'list', { q: req.query.q })
+})
+```
+
+```html
+<!-- web/list.mst -->
+<p>Results for {{{ q }}}</p>
+```
+
+1. **The scanner finds the call by the page.** `'list'` names exactly one page file of the project, the call hands it a value of the request, and the page uses `q`. No name of a library is needed.
+2. **It shows the model the code and the page, and asks two things:** does this code show that page, and what does the page do with the value? A log or a cache can use the name of a page too, so the first question is needed.
+3. **Only a clear answer gives a Confirmed vulnerability:** the code shows the page, and the page writes the value raw or not escaped enough. No answer to these questions makes the finding Protected.
+
+A value that may have been replaced before the page is shown stays in Review, and [nothing is asked](decision-model.md#when-nothing-is-asked).
+
+**What is still missed or not connected to its page:**
+
+- a page that a class names, such as `template_name` in Django;
+- a page that is named where it is compiled, `const show = pug.compileFile('list.pug')`, and not in the call `show({ q })`;
+- a page with tags of its own, such as `[[q]]`.
+
+On ten applications that were not used to build this, 11 of 24 weak places were Confirmed, 2 before, and none of 32 safe ones (one run with `gemini-decision-1`, 2026-12-24). A finding on a call that shows a weak and a safe value counts as right.
+The rule in full is in the [guide for cross-site scripting](../analysis/xss.md), and more missed forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544).
 
 ## The price of the general rule
 

@@ -167,7 +167,8 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 			}
 		}
 	}
-	// The best request counts: at the dangerous call, with the code that matters.
+	// The best request counts: at the dangerous call, with the code that matters, and for a record
+	// whose outcome the answer can still change.
 	missing = "the record stands at another line"
 	for _, u := range r.Uses {
 		request, ok := requests[u.ID]
@@ -179,9 +180,12 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 			return "", false, err
 		}
 		text := requestText(body)
+		_, fixed := resolutionGate(u)
 		for _, call := range w.calls {
 			switch {
 			case !w.at(call, u.Sink.Span, true):
+			case fixed:
+				missing = "no answer could change the outcome"
 			case !strings.Contains(text, w.source) || !strings.Contains(text, w.calls[0]):
 				missing = "the request lacks the code"
 			case w.handedOver != "" && !w.listed(r, u.EntryID):

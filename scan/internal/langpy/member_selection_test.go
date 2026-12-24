@@ -363,6 +363,35 @@ func TestPythonSelectionOtherModules(t *testing.T) {
 	}
 }
 
+func TestPythonSelectionImport(t *testing.T) {
+	const wrapper = "def read(a, b, key):\n    from store import read\n    read(b, a, key)\n"
+	const forward = "from store import read\n"
+	for _, tc := range []struct {
+		name, module string
+		extra        map[string]string
+	}{
+		{"re-export", "bridge", map[string]string{"bridge.py": forward}},
+		{"shadowed re-export", "bridge", map[string]string{"bridge.py": forward, "bridge/__init__.py": wrapper}},
+		{"package", "store", map[string]string{"store/__init__.py": wrapper}},
+		{"second root", "store", map[string]string{"src/store.py": wrapper}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := tc.extra
+			files["store.py"] = selectionStore
+			files["app.py"] = strings.Replace(selectionApp("'left'", "'right'"), "from store", "from "+tc.module, 1)
+			uses := sqlTextAnalyze(t, pythonFixture(t, files))[7]
+			if len(uses) != 2 {
+				t.Fatalf("want both callers, got %d", len(uses))
+			}
+			for _, u := range uses {
+				if len(u.Dependencies) != 2 {
+					t.Errorf("%s: ambiguous import lost a possible source", u.ID)
+				}
+			}
+		})
+	}
+}
+
 func TestPythonSelectionOtherOperations(t *testing.T) {
 	store := "import logging\n" + strings.Replace(selectionStore, "db.execute('SELECT id FROM items WHERE id = ' + str(value))", "logging.info(value)", 1)
 	app := "from store import read\n" + sqlTextHead + "    read(request.args.get('password'), request.args.get('y'), 'left')\n"

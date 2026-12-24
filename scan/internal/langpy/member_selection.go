@@ -93,6 +93,14 @@ func (f *pythonFlow) directParameters(call *sitter.Node, target *pythonBoundCall
 		return nil
 	}
 	id := pyText(f.module, name)
+	// Both binding readers share an import resolver. Agreement alone
+	// cannot establish which file supplies a re-export.
+	if f.module != target.module {
+		imp, ok := f.module.imports[id]
+		if !ok || imp.name != id || imp.module+".py" != target.module.file || imp.node.Parent().Kind() != "module" {
+			return nil
+		}
+	}
 	if id != pyText(target.module, pyField(fn, "name")) || !f.set.directMemberCalls(target.module, id) {
 		return nil
 	}
@@ -308,6 +316,13 @@ func (s *pythonSet) directMemberNames() map[string]bool {
 		}
 	}
 	for _, m := range s.modules {
+		// A root file must be the only possible provider of its name.
+		// A nested path may supply a package or use another import root.
+		if strings.Contains(m.file, "/") {
+			for _, part := range strings.Split(strings.TrimSuffix(m.file, ".py"), "/") {
+				delete(names, part)
+			}
+		}
 		complete := true
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 			switch n.Kind() {

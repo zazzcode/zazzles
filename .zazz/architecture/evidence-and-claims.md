@@ -127,7 +127,9 @@ This requires direct input reads, a literal selector, a fresh dictionary of para
 use in a single text operand. The call must occupy the entire final executable statement of the entry.
 All dependencies must supply the same request value from the same input container. Mixing sources
 would remove one from the SQL question. A project index rejects indirect uses of either function
-name or their module. It compares spellings conservatively. Even an unrelated use can prevent selection. An incomplete
+name or their module. Across files the caller must import the function directly from a single root file.
+Both binding readers can agree on the wrong target when a package shadows a re-export. A nested file or directory
+with the same name keeps the broader evidence. The index compares spellings conservatively. Even an unrelated use can prevent selection. An incomplete
 parse, wildcard import or non-ASCII identifier also keeps the broader evidence. The index covers parsed project references.
 It cannot establish the behavior of external code or runtime reflection.
 

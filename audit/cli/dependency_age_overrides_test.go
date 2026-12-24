@@ -203,6 +203,13 @@ func TestDependencyAgeOverrideForms(t *testing.T) {
 			env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), adviceTransport(npmRecommendationResponse)
 			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--pnpm-all", input, "--pnpm-prod", input)
 			wantNewUnchecked(t, out, name != "none" && name != "empty")
+			if name == "none" {
+				// A bundle saved without candidates did not read pnpm's overrides.
+				earlier := filepath.Join(dir, "earlier")
+				expect(t, 0, env, "ingest", "--target", target, "--out", earlier, "--sources", "osv", "--pnpm-all", input, "--pnpm-prod", input)
+				expect(t, 0, env, "enrich", "--out", earlier, "--sources", "osv", "--remediation-facts")
+				wantNewUnchecked(t, earlier, true)
+			}
 		})
 	}
 	for name, resolutions := range map[string]string{"none": "", "one": `"resolutions": {"ms": "2.1.2"},`, "under a parent": `"resolutions": {"debug/ms": "2.1.2"},`} {

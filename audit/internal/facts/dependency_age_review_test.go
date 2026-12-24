@@ -2,6 +2,7 @@ package facts
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 
@@ -513,5 +514,56 @@ func TestDependencyAgeRefreshResolvesTo(t *testing.T) {
 	if len(entry.NextSteps) != 1 || entry.NextSteps[0].Target != "1.0.1" || entry.NextSteps[0].ResolvesTo != "2.0.0" ||
 		!slices.Equal(entry.NextSteps[0].UndatedDependencies, []string{"newhttp 1.2.0"}) {
 		t.Fatalf("%+v", entry)
+	}
+}
+
+// A package at which the projection stops because its time is spent is named, not read again.
+// Only runner is affected, so nothing but the projection reads the packages that far down.
+func TestDependencyAgeProjectionTime(t *testing.T) {
+	graph, project, evidence := loadProjection(t, "drops-child")
+	project.Libraries = []model.Library{{Name: "runner", Version: "1.0.0", Scope: "prod",
+		Advisories: []model.Advisory{{IDs: []string{"GHSA-test-runner"}, Affected: "<2.0.0"}}}}
+	setRelease(evidence, "runner", "2.0.0", deps("newhttp", "^1.0.0", "helper", "^1.0.0"))
+	setRelease(evidence, "newhttp", "1.2.0", deps("mid", "^1.0.0"))
+	setRelease(evidence, "mid", "1.0.0", deps("deep", "^1.0.0"))
+	setRelease(evidence, "deep", "1.0.0", deps())
+	evidence.stops["deep"] = ProjectionTime
+	withAges(graph, evidence, nil)
+	rec := recommendationFor(t, evaluateProjection(graph, project, evidence, projectionPolicy()), runnerLoc)
+	if wantTarget(t, rec, "2.0.0", ""); !slices.Equal(rec.Actions[0].UndatedDependencies, []string{"deep"}) {
+		t.Fatalf("undated %q", rec.Actions[0].UndatedDependencies)
+	}
+}
+
+// A range refresh names what the release it resolves to brings in, not what its target would.
+func TestDependencyAgeRangeRefresh(t *testing.T) {
+	graph, project, evidence := loadProjection(t, "drops-child")
+	s := ageSearch(graph, project, evidence, projectionPolicy())
+	s.projectionMemo = map[string]*Projection{runnerLoc + "\x00" + "1.1.0": {Undated: []string{"deep 1.0.0"}},
+		runnerLoc + "\x00" + "3.0.0": {Undated: []string{"other 1.0.0"}}}
+	for resolves, want := range map[string]string{"": "deep 1.0.0", "3.0.0": "other 1.0.0"} {
+		item := Recommendation{Status: candidateFound, Actions: []RecommendationAction{{Action: rangeRefresh, Target: "1.1.0", ResolvesTo: resolves}}}
+		if got := s.selectProjection(item, nil).Actions[0].UndatedDependencies; !slices.Equal(got, []string{want}) {
+			t.Fatalf("resolves to %q: %q, want %q", resolves, got, want)
+		}
+	}
+}
+
+// Without the check, a too young version locked elsewhere is passed over as before.
+func TestDependencyAgeUncheckedLockedCopy(t *testing.T) {
+	for _, unchecked := range []bool{false, true} {
+		graph, project, evidence := loadProjection(t, "drops-child")
+		withAges(graph, evidence, map[string]string{"newhttp 1.2.0": youngDay})
+		s := ageSearch(graph, project, evidence, projectionPolicy())
+		s.graph.byName = maps.Clone(s.graph.byName)
+		s.graph.nodes = maps.Clone(s.graph.nodes)
+		s.graph.nodes["a/newhttp"] = Node{Location: "a/newhttp", Name: "newhttp", Version: "1.2.0", Public: true}
+		s.graph.byName["newhttp"] = []string{"a/newhttp"}
+		node := Node{Name: "newhttp", Version: "0.5.0", Public: true,
+			ReleaseAge: &ReleaseAgePolicy{Minutes: 1440, AssessedAt: ageNow, NewUnchecked: unchecked}}
+		want := map[bool]string{false: "1.2.0", true: "1.0.0"}[unchecked]
+		if got, _, _ := s.projectionVersion(node, evidence.packages["newhttp"], []string{"^1.0.0"}); got != want {
+			t.Fatalf("unchecked %v: %q, want %q", unchecked, got, want)
+		}
 	}
 }

@@ -405,8 +405,9 @@ func (s *coordinatedSearch) selectProjection(item Recommendation, results []proj
 		selectedDistance, selectedCovered = best.distance, len(best.result.Covered)
 	}
 	if best == nil && len(selected.Actions) > 0 {
-		// The projection of a target the plain search chose names what lies deeper in its tree.
-		if p := s.projectionMemo[s.root.To+"\x00"+selected.Actions[0].Target]; p != nil && len(p.Undated) > 0 {
+		// The projection of the release the plain search installs names what lies deeper in its tree.
+		installs := cmp.Or(selected.Actions[0].ResolvesTo, selected.Actions[0].Target)
+		if p := s.projectionMemo[s.root.To+"\x00"+installs]; p != nil && len(p.Undated) > 0 {
 			undated := slices.Sorted(slices.Values(append(slices.Clone(selected.Actions[0].UndatedDependencies), p.Undated...)))
 			selected.Actions = slices.Clone(selected.Actions)
 			selected.Actions[0].UndatedDependencies = slices.Compact(undated)

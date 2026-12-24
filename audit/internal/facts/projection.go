@@ -172,6 +172,7 @@ func (r *projector) resolveFresh(item projectionItem, name, selector string) (st
 	snapshot := s.projectionSnapshot(node)
 	switch {
 	case snapshot.Reason == ProjectionTime:
+		noteUndated()
 		return projectionLimit, name
 	case snapshot.Reason == "registry_ineligible":
 		return projectionOpaque, name

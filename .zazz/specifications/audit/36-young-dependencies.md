@@ -35,7 +35,8 @@ or in that order.
 
 ## Not covered
 
-- Projects with root overrides, see above.
+- Projects with root overrides, see above. Audit does not read pnpm's `resolutions` field; it sees such an
+  override only when the lockfile records it.
 - Composer and Python have no minimum release age in Audit.
 - A target without a projection, such as one whose trial left no question open. Only the packages it names
   itself are checked.

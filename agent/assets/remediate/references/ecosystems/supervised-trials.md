@@ -58,10 +58,6 @@ is only missing from the list proves nothing.
    - `publisher_check_incomplete`: the publisher was not checked on one side. Capture both
      sides with the [flag](../publisher-advisories.md#let-audit-look-first). If the reason
      stays, the advisory stays undecided.
-   - `pin_dropped_by_marker`: the package is still listed, and only its marker leaves it out
-     on the new Python. Remove the pin and capture the trial again.
-   - `audit_python_differs`: pip-audit ran on another Python than the application. Run it on
-     the application's Python and capture both sides again.
    - `binding_unbound`, for a package that you removed or replaced: there is no new
      version to compare. It is fixed when no copy in an affected version is left, in the
      lockfile and in a clean install, and the feature still works. With a list that

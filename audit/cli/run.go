@@ -104,7 +104,6 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
-	b.observed = observed
 	if err := b.selectWorkspaceMembers(target, members); err != nil {
 		return usage(stderr, err.Error())
 	}

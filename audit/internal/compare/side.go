@@ -2,7 +2,6 @@ package compare
 
 import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
-	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // Side is one validated bundle as the CLI loads it. Every field comes from saved bundle bytes.
@@ -56,8 +55,6 @@ type Project struct {
 	EdgesAvailable bool
 	Records        []Record
 	Findings       Evidence
-	// Pins lists every package that the flat Python inputs name, also one whose marker leaves it out.
-	Pins []python.FlatEntry
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
 	// PublisherClear reports that this side checked the publisher of a package and that its

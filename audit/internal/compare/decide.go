@@ -201,7 +201,7 @@ func (b *builder) whyFor(o outcome) []string {
 // project lineage is unproven: a unit that is merely absent after earns no clear, and a clear on a
 // matched unit carries the binding reason.
 func (b *builder) decide(g group, e *entry, inBefore, inAfter bool) outcome {
-	o := b.provenOnPython(g, b.decideBound(g, e, inBefore, inAfter))
+	o := b.decideBound(g, e, inBefore, inAfter)
 	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == BindingBound {
 		return o
 	}

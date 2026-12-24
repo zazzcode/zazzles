@@ -340,9 +340,7 @@ records how Python labels production and development. Live pip-audit records `py
 with interpreter `version`, `platform`, and `machine`. Version can be `unknown` when the
 tool launcher exposes no version information. When only a major and minor version are available,
 the interpreter patch version is unknown. Machine can fall back to Audit's architecture when the
-interpreter executable does not identify it. `measured` is the application's Python from
-`--runtime-evidence`; [markers are read for it](reference/rules/ecosystems.md#python-version-for-markers).
-External ingest records historical coverage
+interpreter executable does not identify it. External ingest records historical coverage
 without assuming the current interpreter ran the saved audit.
 
 Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`

@@ -1,13 +1,11 @@
 package compare
 
 import (
-	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // CompareChain computes the whole stack of a chain. first is the computed comparison from the
@@ -25,15 +23,8 @@ var clearSuffixes = []string{BasisSuffixFrozenSource, BasisSuffixCommonPredicate
 // only the runtime and kept the advisory on the same version, and the second cleared it by version on one
 // runtime. The baseline's own range must clear the successor too.
 func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
-	if b.onlyMeasuredChanged(g) {
-		return b.decidePredicate(g, e, g.before[0].version, g.after[0].version, prec)
-	}
 	if b.first == nil {
-		reasons := []string{ReasonEnvironmentChanged}
-		if !auditedAsInstalled(b.pp.Before.p, g.subject()) || !auditedAsInstalled(b.pp.After.p, g.subject()) {
-			reasons = append(reasons, ReasonAuditPythonDiffers)
-		}
-		return g.inconclusive(reasons...)
+		return g.inconclusive(ReasonEnvironmentChanged)
 	}
 	for _, s := range []*Side{b.first.Pair.Before, b.first.Pair.After, b.second.Pair.After} {
 		if s.DiscoveryUnlocated {
@@ -65,112 +56,6 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 		b.d.reasons = append(b.d.reasons, ReasonDiscoveryIncomplete)
 	}
 	return o
-}
-
-// provenOnPython keeps a cleared or new advisory of a Python project only when the saved pins prove
-// it for the audit tool's Python and for the measured one. One rule holds for every way to write a
-// pin: Audit can place each pin of the package, and its marker gives the same result on every
-// Python involved.
-func (b *builder) provenOnPython(g group, o outcome) outcome {
-	if b.pp.Ecosystem != "python" || strings.Contains(o.basis, BasisPartRuntimeSteps) {
-		// The steps of a chain were each decided by this rule.
-		return o
-	}
-	before, after, name := b.pp.Before.p, b.pp.After.p, g.subject()
-	proven := true
-	switch {
-	case o.result == OutcomeNew:
-		// The baseline must have audited what it installed, or the advisory can be older.
-		proven = auditedAsInstalled(before, name)
-	case o.result == OutcomeCleared && len(g.after) == 0:
-		// The removed pin needs no marker result. What the changed state still lists does.
-		if droppedByMarker(before, after, name) {
-			return g.inconclusive(ReasonPinDroppedByMarker)
-		}
-		proven = auditedAsInstalled(after, name)
-	case o.result == OutcomeCleared:
-		if slices.ContainsFunc(after.Pins, func(pin python.FlatEntry) bool {
-			active, known := python.MarkerActive(pin.Marker, &interpreters(after)[0])
-			return pin.Name == name && (!known || active && pin.Location == "")
-		}) {
-			// Audit cannot place this pin, so the compared version may not be the only one installed.
-			return g.inconclusive(ReasonAfterGraphIncomplete)
-		}
-		all := append(interpreters(before), interpreters(after)...)
-		proven = sameEverywhere(before, name, all) && sameEverywhere(after, name, all)
-	}
-	if !proven {
-		return g.inconclusive(ReasonAuditPythonDiffers)
-	}
-	return o
-}
-
-// onlyMeasuredChanged reports whether the audit tool ran on the same interpreter in both states and
-// every pin of the package holds alike on all Pythons. Then its own version decides, as on one runtime.
-func (b *builder) onlyMeasuredChanged(g group) bool {
-	if b.pp.Ecosystem != "python" {
-		return false
-	}
-	before, after := interpreters(b.pp.Before.p), interpreters(b.pp.After.p)
-	all := append(before, after...)
-	return before[0] == after[0] && model.IsPythonVersion(before[0].Version) &&
-		sameEverywhere(b.pp.Before.p, g.subject(), all) && sameEverywhere(b.pp.After.p, g.subject(), all)
-}
-
-// pythonOf reads the project's saved Python markers. Markers that cannot be read name no Python.
-func pythonOf(p *Project) model.PythonMarkers {
-	var markers model.PythonMarkers
-	if json.Unmarshal([]byte(p.Runtime), &markers) != nil {
-		return model.PythonMarkers{}
-	}
-	return markers
-}
-
-// interpreters are the Python that the audit tool ran on and the one that the application runs on.
-// They are the same without a measured Python.
-func interpreters(p *Project) []model.PythonMarkers {
-	tool := pythonOf(p)
-	application := tool
-	application.Version = cmp.Or(tool.Measured, tool.Version)
-	tool.Measured, application.Measured = "", ""
-	return []model.PythonMarkers{tool, application}
-}
-
-// auditedAsInstalled reports whether the audit tool saw the package as the application installs it.
-func auditedAsInstalled(p *Project, name string) bool {
-	return sameEverywhere(p, name, interpreters(p))
-}
-
-// sameEverywhere reports whether every pin of the package can be placed and has the same known
-// marker result on all the Pythons. A pin that none of them installs needs no place. When all are
-// the same Python, there is nothing to prove.
-func sameEverywhere(p *Project, name string, pythons []model.PythonMarkers) bool {
-	if !slices.ContainsFunc(pythons, func(m model.PythonMarkers) bool { return m != pythons[0] }) {
-		return true
-	}
-	return !slices.ContainsFunc(p.Pins, func(pin python.FlatEntry) bool {
-		if pin.Name != name {
-			return false
-		}
-		first, known := python.MarkerActive(pin.Marker, &pythons[0])
-		return !known || first && pin.Location == "" || slices.ContainsFunc(pythons[1:], func(m model.PythonMarkers) bool {
-			active, known := python.MarkerActive(pin.Marker, &m)
-			return !known || active != first
-		})
-	})
-}
-
-// droppedByMarker reports whether the changed state still lists the package with a marker that no
-// Python there satisfies and that one of the Pythons before did, or could.
-func droppedByMarker(before, after *Project, name string) bool {
-	return slices.ContainsFunc(after.Pins, func(pin python.FlatEntry) bool {
-		off := func(m model.PythonMarkers) bool {
-			active, known := python.MarkerActive(pin.Marker, &m)
-			return known && !active
-		}
-		was, is := interpreters(before), interpreters(after)
-		return pin.Name == name && off(is[0]) && off(is[1]) && !(off(was[0]) && off(was[1]))
-	})
 }
 
 // runtimeOnlyStep returns "" when the first step changed the project's runtime and nothing else

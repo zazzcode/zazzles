@@ -64,14 +64,3 @@ func TestPipAuditReader(t *testing.T) {
 		}
 	}
 }
-
-// TestReported: a report names what it audited by release and what it skipped by name.
-func TestReported(t *testing.T) {
-	audited, skipped, ok := Reported([]byte(`{"dependencies":[{"name":"Zz_Two","version":"1.0","vulns":[]},{"name":"zz-private","skip_reason":"not found on PyPI"}]}`))
-	if !ok || len(audited) != 1 || !audited[ReleaseKey("zz-two", "1.0.0")] || len(skipped) != 1 || !skipped["zz-private"] {
-		t.Errorf("readable %v; audited %v, skipped %v", ok, audited, skipped)
-	}
-	if _, _, ok := Reported([]byte(`{}`)); ok {
-		t.Error("a report without dependencies was read")
-	}
-}

@@ -6,14 +6,11 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
-	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
-	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 )
 
@@ -130,130 +127,6 @@ func TestTooNewNoteExclusion(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("note %q lacks %q", got, want)
 		}
-	}
-}
-
-// TestMeasuredPythonMarkers: --runtime-evidence binds the markers to the application's Python,
-// while pip-audit reads them for its own. A package that only the application installs is named.
-func TestMeasuredPythonMarkers(t *testing.T) {
-	parallel(t)
-	// Nothing here tells whether zz-windows is installed; zz-two has one version per Python.
-	const pins = "flask==3.1.3\ntomli==2.0.1; python_version < '3.11'\nzz-new==1.0.0; python_version >= '3.12'\n" +
-		"zz-windows==1.0.0; platform_system == 'Windows'\nzz-two==1.0.0; python_version < '3.12'\nzz-two == 2.0.0; python_version >= '3.12'\n"
-	const report = `{"dependencies":[{"name":"flask","version":"3.1.3","vulns":[]},{"name":"zz-two","version":"1.0","vulns":[]}],"fixes":[]}`
-	for _, tc := range []struct {
-		name           string
-		versions       []string
-		measured, left string
-	}{
-		{"one release", []string{"3.13.1"}, "3.13.1", "pip-audit ran on Python 3.11.4 and left out packages that the measured Python 3.13.1 installs. They were not audited: zz-new 1.0.0, zz-two 2.0.0"},
-		{"two releases", []string{"3.13.1", "3.10.2"}, "", ""},
-		{"none", nil, "", ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			out := pythonBundleWith(t, "3.11.4", pins, report, func(target string) []string {
-				var args []string
-				for i, version := range tc.versions {
-					record := filepath.Join(dir, fmt.Sprintf("runtime-%d.json", i))
-					put(t, record, fmt.Appendf(nil, `{"schema":"zazzles.audit.runtime-observation/v1","project":".","environment":"env%d","runtime":"python","version":%q}`, i, version))
-					args = append(args, "--runtime-evidence", record)
-				}
-				return args
-			})
-			f := findings(t, out)
-			if got := f.Projects[0].Markers; got.Version != "3.11.4" || got.Measured != tc.measured {
-				t.Fatalf("markers %+v, want measured %q", got, tc.measured)
-			}
-			limits := strings.Join(f.Limits, "\n")
-			if tc.left == "" && strings.Contains(limits, "left out") || tc.left != "" && !slices.Contains(f.Limits, ". (python): "+tc.left) && !slices.Contains(f.Limits, tc.left) {
-				t.Errorf("limits %q, want %q", limits, tc.left)
-			}
-			replay := filepath.Join(t.TempDir(), "replay")
-			expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
-			if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
-				t.Error("raw replay changed findings.json")
-			}
-		})
-	}
-}
-
-// TestLeftOutSeveralInputs: a release that pip-audit audited in one file is not left out because
-// another file lists it for the application's Python only. A skipped package was not audited.
-func TestLeftOutSeveralInputs(t *testing.T) {
-	const audited = `{"dependencies":[{"name":"zz-lib","version":"2.0","vulns":[]},{"name":"zz-skip","skip_reason":"not on PyPI"},{"name":"zz-private","skip_reason":"not on PyPI"}]}`
-	b := bundle{Raw: map[string][]byte{
-		"base.txt": []byte("zz-lib==2.0.0\nzz-skip==1.0.0\nzz-private==1.0.0; python_version >= '3.10'\n"), "base.json": []byte(audited),
-		"dev.txt":  []byte("zz-lib==2.0.0; python_version >= '3.12'\nzz-lib==3.0.0; python_version >= '3.12'\nzz-skip==2.0.0; python_version >= '3.12'\n"),
-		"dev.json": []byte(`{"dependencies":[]}`),
-	}}
-	input := func(name string) pythonRun {
-		return pythonRun{Source: name + ".txt", Snapshot: &model.Input{Path: name + ".txt"}, Pass: &passRun{Input: model.Input{Path: name + ".json"}}}
-	}
-	p := projectRun{Project: model.Project{Markers: &model.PythonMarkers{Version: "3.11", Measured: "3.13.1"}}, Python: []pythonRun{input("base"), input("dev")}}
-	if got, want := b.leftOutForMeasured(p), []string{"zz-lib 3.0.0", "zz-skip 2.0.0"}; !slices.Equal(got, want) {
-		t.Errorf("left out %v, want %v", got, want)
-	}
-}
-
-// TestLeftOutText: a long list is cut with a count, and a name cannot end its code span.
-func TestLeftOutText(t *testing.T) {
-	var names []string
-	for i := range 12 {
-		names = append(names, fmt.Sprintf("zz-%02d 1.0.0", i))
-	}
-	got := leftOutText(&model.PythonMarkers{Version: "3.11.4", Measured: "3.13.1"}, names)
-	if !strings.HasSuffix(got, "zz-09 1.0.0; and 2 more") {
-		t.Errorf("limit %q", got)
-	}
-	if got := quoted("zz`[a](b)"); got != "`zz'[a](b)`" {
-		t.Errorf("quoted %q", got)
-	}
-}
-
-// TestCompareMeasuredPythonBundles: saved bundles carry the pins and both Pythons into the
-// comparison. No case where pip-audit and the application install different things clears a row.
-func TestCompareMeasuredPythonBundles(t *testing.T) {
-	parallel(t)
-	fakeTools(t)
-	const vulnerable = `{"dependencies":[{"name":"requests","version":"2.32.3","vulns":[{"id":"PYSEC-2026-1872","fix_versions":["2.32.4"],"aliases":["CVE-2024-47081"]}]}],"fixes":[]}`
-	const fixed = `{"dependencies":[{"name":"requests","version":"2.32.4","vulns":[]}],"fixes":[]}`
-	const nothing = `{"dependencies":[],"fixes":[]}`
-	const perPython = "requests==2.32.3; python_version < '3.10'\nrequests==2.32.4; python_version >= '3.10'\n"
-	const legacy = "requests==2.32.3; python_version < '3.10'\n"
-	const spaced = "requests == 2.32.3 ; python_version < '3.10'\n"
-	const newOnly = "requests==2.32.4; python_version >= '3.12'\n"
-	const onlyTool, onlyApp = "; python_version < '3.12'\n", "; python_version >= '3.12'\n"
-	const latePatch = "; python_full_version >= '3.11.3' and python_version < '3.12'\n"
-	older := strings.Replace(vulnerable, "2.32.3", "2.32.2", 1)
-	bundle := func(tool, measured, pins, report string) string {
-		record := filepath.Join(t.TempDir(), "runtime.json")
-		put(t, record, fmt.Appendf(nil, `{"schema":"zazzles.audit.runtime-observation/v1","project":".","environment":"app","runtime":"python","version":%q}`, measured))
-		return pythonBundleWith(t, tool, pins, report, func(string) []string { return []string{"--runtime-evidence", record} })
-	}
-	for _, tc := range []struct{ name, before, after, want, reason string }{
-		{"the fix clears", bundle("3.9.2", "3.9.2", "requests==2.32.3\n", vulnerable), bundle("3.9.2", "3.13.1", "requests==2.32.4\n", fixed), "cleared", ""},
-		{"one version per Python", bundle("3.9.2", "3.9.2", perPython, vulnerable), bundle("3.9.2", "3.13.1", perPython, vulnerable), "remaining", ""},
-		{"dropped by its marker", bundle("3.9.2", "3.9.2", legacy, vulnerable), bundle("3.13.1", "3.13.1", legacy, nothing), "inconclusive", compare.ReasonPinDroppedByMarker},
-		{"dropped by its marker, written with spaces", bundle("3.9.2", "3.9.2", spaced, vulnerable), bundle("3.13.1", "3.13.1", spaced, nothing), "inconclusive", compare.ReasonPinDroppedByMarker},
-		{"left out by pip-audit", bundle("3.11.4", "3.13.1", "requests==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", newOnly, nothing), "inconclusive", compare.ReasonAuditPythonDiffers},
-		{"left out by pip-audit, written with spaces", bundle("3.11.4", "3.13.1", "requests==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", strings.Replace(newOnly, "==", " == ", 1), nothing), "inconclusive", compare.ReasonAfterGraphIncomplete},
-		// The audit tool's Python installs these pins and the application's does not.
-		{"only the audit tool installs it, still affected", bundle("3.11.4", "3.13.1", "requests==2.32.2"+onlyTool, older), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
-		{"only the audit tool installs it, no file changed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, nothing), "inconclusive", compare.ReasonAuditPythonDiffers},
-		{"only a later patch of the audit tool's line installs it", bundle("3.11", "3.13.1", "requests==2.32.2"+latePatch, older), bundle("3.11", "3.13.1", "requests==2.32.3"+latePatch, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
-		{"extras, one version per Python", bundle("3.11.4", "3.13.1", "requests[socks]==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", "requests[socks]==2.32.4"+onlyTool+"requests[socks]==2.32.3"+onlyApp, fixed), "inconclusive", ""},
-		{"left out before, then audited", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyApp, nothing), bundle("3.13.1", "3.13.1", "requests==2.32.3"+onlyApp, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, rows, _ := compareStream(t, tc.before, tc.after)
-			rows = slices.DeleteFunc(rows, func(r compare.Row) bool { return r.Kind != compare.KindAdvisory })
-			if len(rows) == 0 || slices.ContainsFunc(rows, func(r compare.Row) bool {
-				return r.Outcome != tc.want || tc.reason != "" && !slices.Contains(r.Reasons, tc.reason)
-			}) {
-				t.Fatalf("rows %+v, want %s %s", rows, tc.want, tc.reason)
-			}
-		})
 	}
 }
 

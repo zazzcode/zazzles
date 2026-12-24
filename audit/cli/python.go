@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"path"
 	"path/filepath"
 	"slices"
@@ -15,7 +14,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/osvscanner"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pipaudit"
-	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -102,7 +100,7 @@ func (b *bundle) runPython(project int, target string, env Env, stderr io.Writer
 			tool = run.CheckTool(env.Context, env.vars, p.Project.Tool.Name, target, dir, "", timeout)
 			checked = true
 			if tool.Supports() {
-				p.Project.Tool.Version, p.Project.Markers = tool.Version, b.withMeasuredPython(p.Project.Dir, tool.Markers)
+				p.Project.Tool.Version, p.Project.Markers = tool.Version, tool.Markers
 				if !tool.Tested {
 					b.projectLimit(*p, p.Project.Tool.Name+" "+tool.Version+" is untested")
 				}
@@ -118,80 +116,6 @@ func (b *bundle) runPython(project int, target string, env Env, stderr io.Writer
 		toolDiagnostic(stderr, result.Stderr)
 		b.savePythonPass(project, index, result)
 	}
-}
-
-// withMeasuredPython adds the application's own Python release to the audit tool's markers, when
-// the runtime evidence names exactly one for the project.
-func (b *bundle) withMeasuredPython(dir string, markers *model.PythonMarkers) *model.PythonMarkers {
-	measured := ""
-	for _, o := range b.observed {
-		if o.Project != dir || o.Runtime != "python" || o.Version == measured {
-			continue
-		}
-		if measured != "" {
-			return markers
-		}
-		measured = o.Version
-	}
-	if markers == nil || measured == "" {
-		return markers
-	}
-	bound := *markers
-	bound.Measured = measured
-	return &bound
-}
-
-// leftOutForMeasured lists the packages that the measured Python installs and that pip-audit left
-// out, because their marker is not known to hold on its own Python. A package whose marker cannot
-// be read for the measured Python is not listed.
-func (b bundle) leftOutForMeasured(p projectRun) []string {
-	markers := p.Project.Markers
-	if markers == nil || markers.Measured == "" {
-		return nil
-	}
-	own := *markers
-	own.Measured = ""
-	// A release that another file lists without a marker was audited there.
-	audited := map[string]bool{}
-	for _, entry := range p.Python {
-		if entry.Pass != nil && entry.Pass.Reason == "" {
-			releases, _, _ := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
-			maps.Copy(audited, releases)
-		}
-	}
-	var out []string
-	for _, entry := range p.Python {
-		if entry.Pass == nil || entry.Pass.Reason != "" || entry.Snapshot == nil {
-			continue
-		}
-		_, skipped, ok := pipaudit.Reported(b.Raw[entry.Pass.Input.Path])
-		if !ok {
-			continue
-		}
-		for _, pin := range python.ListedPins(entry.Source, b.Raw[entry.Snapshot.Path]) {
-			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || pin.Version == "" || skipped[pin.Name] ||
-				audited[pipaudit.ReleaseKey(pin.Name, pin.Version)] {
-				continue
-			}
-			if active, known := python.MarkerActive(pin.Marker, &own); !active || !known {
-				out = append(out, pin.Name+" "+pin.Version)
-			}
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
-// maxLeftOut bounds the packages the limit names; the rest is counted.
-const maxLeftOut = 10
-
-func leftOutText(markers *model.PythonMarkers, names []string) string {
-	text := fmt.Sprintf("pip-audit ran on Python %s and left out packages that the measured Python %s installs. They were not audited: %s",
-		markers.Version, markers.Measured, strings.Join(names[:min(len(names), maxLeftOut)], ", "))
-	if rest := len(names) - maxLeftOut; rest > 0 {
-		text += fmt.Sprintf("; and %d more", rest)
-	}
-	return text
 }
 
 func (b *bundle) ingestPython(project int, target string, bindings, versions map[string]string) {
@@ -270,9 +194,6 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 	if len(skipped) != 0 {
 		limits = append(limits, model.UnauditedLinesText(skipped))
 	}
-	if names := b.leftOutForMeasured(p); len(names) != 0 {
-		limits = append(limits, leftOutText(p.Project.Markers, names))
-	}
 	var err error
 	if len(reasons) != 0 {
 		err = errors.New(strings.Join(reasons, "; "))
@@ -330,8 +251,7 @@ func validPythonRuns(i int, project projectRun, m manifest) bool {
 		return false
 	}
 	if p.Markers != nil && (p.Tool.Name != run.PipAudit ||
-		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath) ||
-		p.Markers.Measured != "" && !model.IsVersion(p.Markers.Measured)) {
+		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath)) {
 		return false
 	}
 	seen := map[string]bool{}

@@ -21,30 +21,6 @@ type dependency struct {
 	} `json:"vulns"`
 }
 
-// Reported lists the releases that the report audited, by ReleaseKey, and the packages it skipped
-// with a reason of its own, by name. ok is false when the report cannot be read.
-func Reported(raw []byte) (audited, skipped map[string]bool, ok bool) {
-	var report struct {
-		Dependencies []dependency `json:"dependencies"`
-	}
-	if json.Unmarshal(raw, &report) != nil || report.Dependencies == nil {
-		return nil, nil, false
-	}
-	audited, skipped = map[string]bool{}, map[string]bool{}
-	for _, d := range report.Dependencies {
-		// A skipped package has no version.
-		if name := model.PythonPackage(d.Name); d.Skip == "" {
-			audited[ReleaseKey(name, d.Version)] = true
-		} else {
-			skipped[name] = true
-		}
-	}
-	return audited, skipped, true
-}
-
-// ReleaseKey is one release of a package, however its version is written.
-func ReleaseKey(name, version string) string { return name + " " + model.PythonVersionKey(version) }
-
 // Read returns valid records even when another dependency could not be audited.
 func Read(raw []byte, scope string) ([]model.Library, error) {
 	var report struct {

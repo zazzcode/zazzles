@@ -21,7 +21,7 @@ func pythonProject(pins string, markers *model.PythonMarkers, records ...Record)
 	p := Project{Dir: ".", Ecosystem: "python", Status: "audited", Members: []string{"."}, Tool: "pip-audit", ToolVersion: "2.9.0",
 		Lock: &Evidence{Path: "raw/projects/0/requirements.txt", SHA256: Sum([]byte(pins))}, LockTarget: "requirements.txt",
 		Passes: []Pass{{Scope: "prod:requirements.txt", Exit: 1, SHA256: strings.Repeat("b", 64)}}, Graph: &g, Records: records,
-		Findings: Evidence{Path: "findings.json", SHA256: strings.Repeat("d", 64)}, Pins: python.ListedPins("requirements.txt", []byte(pins))}
+		Findings: Evidence{Path: "findings.json", SHA256: strings.Repeat("d", 64)}}
 	if markers != nil {
 		data, _ := Canonical(markers)
 		p.Runtime = string(data)

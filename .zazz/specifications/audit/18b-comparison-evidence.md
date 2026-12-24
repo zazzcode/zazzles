@@ -182,8 +182,6 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 | `baseline_incomplete`, `after_graph_incomplete` | `complete_lock_graph` | Resolve the listed graph gaps on that side |
 | `before_unit_unknown`, `after_unit_unknown` | `unit_status` | Resolve the copy's unknown reason |
 | `environment_changed`, `environment_unobserved` | `environment_capture` | Capture runtime and platform on both sides |
-| `audit_python_differs` | `audit_on_application_python` | Run pip-audit on the application's Python in both states, and audit them again |
-| `pin_dropped_by_marker` | `pin_removed` | Remove the pin that only its marker leaves out, and audit again |
 | `first_step_incomplete`, `first_step_detector_changed`, `first_step_scope_changed`, `first_step_packages_changed`, `first_step_advisories_changed` | `runtime_only_step` | Audit right after the runtime change, with the same packages, settings and `--comparison-context` lineage, and pass that folder as `--parent` |
 | `discovery_incomplete` | `complete_discovery` | Make every directory of the target readable, and audit each state again |
 | `second_step_not_cleared` | `second_step_clear` | Inspect the advisory in the immediate comparison |

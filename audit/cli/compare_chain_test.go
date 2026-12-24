@@ -384,12 +384,6 @@ func TestComparisonChainRuntimeStepDiscoveryEdited(t *testing.T) {
 // environment of the given Python version, and returns the bundle.
 func pythonBundle(t *testing.T, python, pins, report string) string {
 	t.Helper()
-	return pythonBundleWith(t, python, pins, report, nil)
-}
-
-// pythonBundleWith is pythonBundle with more arguments of the run.
-func pythonBundleWith(t *testing.T, python, pins, report string, extra func(target string) []string) string {
-	t.Helper()
 	dir := t.TempDir()
 	target, venv := filepath.Join(dir, "target"), filepath.Join(dir, "venv")
 	put(t, filepath.Join(target, "requirements.txt"), []byte(pins))
@@ -404,11 +398,7 @@ func pythonBundleWith(t *testing.T, python, pins, report string, extra func(targ
 	pythonTool(t, "pip-audit", "2.10.1", "", []byte(report), strings.Count(report, `"id"`))
 	tool := filepath.Join(getenv(t, "PATH"), "pip-audit")
 	put(t, tool, bytes.Replace(get(t, tool), []byte("#!/bin/sh\n"), []byte("#!"+interpreter+"\n"), 1))
-	var args []string
-	if extra != nil {
-		args = extra(target)
-	}
-	out := auditTarget(t, target, filepath.Join(dir, "bundle"), "composer", args...)
+	out := auditTarget(t, target, filepath.Join(dir, "bundle"), "composer")
 	if m := findings(t, out).Projects[0].Markers; m == nil || m.Version != python {
 		t.Fatalf("captured markers %+v, want Python %s", m, python)
 	}

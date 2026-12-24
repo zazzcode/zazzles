@@ -77,9 +77,6 @@ type PythonMarkers struct {
 	Version  string `json:"version"`
 	Platform string `json:"platform"`
 	Machine  string `json:"machine"`
-	// Measured is the application's own Python release from --runtime-evidence. Markers are evaluated for it
-	// instead of Version, which is the audit tool's interpreter.
-	Measured string `json:"measured,omitempty"`
 }
 
 // Tool identifies the package manager that provided the evidence.

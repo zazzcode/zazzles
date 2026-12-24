@@ -130,7 +130,8 @@ Not run. A count with offline stand-in answers gives **175 requests**. The owner
 
 ## One large pull request
 
-The reports, the move of the test data and the page land together: with new reports and the old test paths, 20 test files fail. So the pull request is larger than the [size limit](../standards/pr-process.md), and says so in its text.
+The pull request is over the [size limit](../standards/pr-slices.md). 20 of its counted files are the Go tests in which only the path of a saved report changed, and without them it is under the limit. That move could have
+landed alone, before the reports. It stayed in one pull request because the task asked for one, so its text declares a mechanical exception. The owner accepts it by merging, or asks for a split.
 
 ## Limits
 

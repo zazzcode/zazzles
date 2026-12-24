@@ -1,8 +1,8 @@
 # Zazzles
 
 Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes.
-It finds known vulnerabilities in the packages you use, and weaknesses and risky practices in the
-code you wrote. It's free and open source.
+It finds known vulnerabilities in the packages you use, and weaknesses, security code smells and
+poor practices in the code you wrote. It's free and open source.
 
 ## Why use Zazzles with a coding agent?
 
@@ -156,9 +156,7 @@ in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning.
 
-The rules for packages cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects.
-Package work for other Yarn projects is on hold. Upgrades of Python and PHP
-packages need more supervision from you.
+The framework fixes packages in npm, pnpm, Yarn, Python and PHP projects.
 
 The framework also has steps that sign each result. They do not work with an
 ordinary Audit run yet, so the agent reports its result as unsigned.

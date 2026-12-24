@@ -150,14 +150,13 @@ preference or standard can hide a finding or switch off the proof.
 
 ## When these rules do not apply in full
 
-- **Packages.** The rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Work on other pnpm
-  versions and on Python and PHP packages needs supervision: the agent plans, tests and proposes changes
-  as usual, but Zazzles cannot sign the result. Package work for other Yarn projects, such as Yarn 2
-  and 3, and for any other package manager is on hold, and the agent reports that. Read the
-  [coverage limits](../agent/how-it-works.md#coverage-limits).
+- **Packages.** The rules cover npm, pnpm, most Yarn 1 and Yarn 4 projects, Python and PHP. Package work
+  for other Yarn projects, such as Yarn 2 and 3, and for any other package manager is on hold, and the
+  agent reports that. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work
   with an ordinary Audit run yet, so the agent reports its result
-  [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture).
+  [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture). These steps are
+  made for npm, pnpm 11 and Yarn, and do not cover Python and PHP.
 
 The exact instructions that the agent reads are in the
 [installed skill](../../agent/assets/remediate/SKILL.md).

@@ -26,7 +26,7 @@
 <p>For npm, pnpm, Yarn, Python and Composer.</p>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/README.md">Dependency Audit guide</a></p></section>
 <section class="card"><h3>Code Scan</h3>
-<p>Finds weaknesses in your own code, such as SQL injection and cross-site scripting. It reads the code and never runs it.</p>
+<p>Finds weaknesses in your own code, such as SQL injection and cross-site scripting. It also finds security code smells and poor practices, such as a database query built by joining text. It reads the code and never runs it.</p>
 <p>For JavaScript, TypeScript, Python and PHP. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">What it detects</a> differs by language.</p>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/README.md">Code Scan guide</a></p></section>
 <section class="card"><h3>Remediation Framework</h3>
@@ -78,7 +78,7 @@
 <tr><th scope="row">Dependency Audit</th><td>Upgrades old versions of Node.js, Python or PHP first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
 <tr><th scope="row">Code Scan</th><td>Repairs the weak code and checks every place that calls it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
 </tbody></table></div>
-<p>For packages, the rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Upgrades of Python and PHP packages need more supervision from you. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md#when-these-rules-do-not-apply-in-full">Limits</a></p>
+<p>The framework fixes packages in npm, pnpm, Yarn, Python and PHP projects, and code in JavaScript, TypeScript, Python and PHP.</p>
 
 <h2 id="get-started">Get started</h2>
 <p>You need macOS or Linux, Git and Go 1.27.2 or newer. Start with an audit of your packages.</p>
@@ -109,7 +109,7 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 <ul>
 <li>Find more real problems with fewer false alarms than traditional code scanners.</li>
 <li>Find more kinds of missing protection, such as a limit on login attempts.</li>
-<li>Assess the quality of code, and not only its security.</li>
+<li>Check more of the quality of code, such as how easy it is to maintain.</li>
 <li>Cover more languages, frameworks and databases.</li>
 <li>Prove each package fix with signed checks.</li>
 </ul>

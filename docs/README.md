@@ -19,7 +19,7 @@ The tools also work independently.
 | Area | Guide | Availability |
 | --- | --- | --- |
 | Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python and Composer |
-| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Package rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects; Python and PHP packages need more supervision |
+| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Fixes packages in npm, pnpm, Yarn, Python and PHP projects |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |
 

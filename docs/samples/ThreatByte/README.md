@@ -13,7 +13,7 @@ A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) a
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 24 | 66 | 6 | 0 | 3 | 44 | 13 | 0 |
 
-- **Answer key:** all 5 keyed positives are Vulnerable. No keyed control is a finding.
+- **Answer key:** all 5 keyed positives are Vulnerable. No keyed control is a finding. This [key is short](../../scan/scanner-comparison.md#short-keys): it holds only kinds of weakness that Code Scan checks.
 - **Outside the key:** the path traversal at `server/routes.py:264`, where the file name of the client is joined without a check. We read the source: it is real. The previous report had it too.
 - **Changed:** two more records, both open redirect in Review, at `server/routes.py:256` and `:260`.
 - Records in Review are not findings: Code Scan did not decide them.

@@ -119,9 +119,20 @@ Semgrep CE, OpenGrep and Bearer ran on both on 2026-12-24, with the balanced rul
 - **Every place outside the keys was read in the source** by an agent that was not told which scanner reported it. The lead checked every false one. [Every place with its verdict](added-scanner-places-20261224.json)
 - **One place that the key calls safe counts as real:** `pages/secure/ssrf.js:26` of vuln-nextjs. Its check compares the address with the `Host` header, which the client can set. Code Scan has it in Review. The lab needs a fix there.
 - **Older numbers:** Semgrep CE and Bearer had 7 (3) and 7 (4) on vuln-nextjs in November, with fewer rules. On ThreatByte they had been run on 2026-11-01 and never scored.
-- **The key of ThreatByte is short.** It holds only kinds that Code Scan checks. With the wider key of [2026-12-15](application-scans-20261215.md), which has 21 weaknesses and is not published, the reviewer matched the same results by
-  hand: Code Scan 6, Semgrep CE 6, OpenGrep 6, Bearer 3. So ThreatByte is not in the total for Python.
+- **The key of ThreatByte is short.** It holds only kinds that Code Scan checks, so ThreatByte is not in the total for Python. [With a wider key](#threatbyte-with-a-wider-key)
 - **CodeQL did not run** on these two. It runs on GitHub in public copies of the applications, and there is none for them.
+
+### ThreatByte with a wider key
+
+A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is not published. The second and third reviewers matched the results of 2026-12-24 with it by hand:
+
+| Scanner | Detected of 21 | Which |
+|---|---:|---|
+| Code Scan | 6 | The 5 of the short key, and the path traversal at `server/routes.py:264` |
+| Semgrep CE, OpenGrep | 6 each | SQL injection, two XSS, the MD5 password hash, missing protection against cross-site requests, a container that runs as root |
+| Bearer | 3 | SQL injection, the MD5 password hash, debug mode |
+
+The record of 2026-12-15 says 8 of 22 for Code Scan. It also counts two records of Poor practice, and its check added one row to the key.
 
 ### BenchmarkPython
 
@@ -135,7 +146,7 @@ Not run. A count with offline stand-in answers gives **175 requests**. The owner
 ## One large pull request
 
 The pull request is over the [size limit](../standards/pr-slices.md). 20 of its counted files are the Go tests in which only the path of a saved report changed, and without them it is under the limit. That move could have
-landed alone, before the reports. It stayed in one pull request because the task asked for one, so its text declares a mechanical exception. The owner accepts it by merging, or asks for a split.
+landed alone, before the reports. It stayed in one pull request because the task asked for one, so its text declares a mechanical exception. The owner accepted one pull request on 2026-12-24.
 
 ## Limits
 

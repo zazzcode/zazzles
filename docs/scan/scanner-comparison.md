@@ -15,10 +15,10 @@ scanner but CodeQL, and Code Scan ran on capital that day.
 | Application | Known | Zazzles Code Scan | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 44 (5) | 18 (34) | 20 (33) | 11 (21) | 10 (34) | 12 (14) |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
-| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab | 13 | 13 (0) | 10 (5) | 10 (5) | 10 (4) | Not run | Not run |
+| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store), [short key](#short-keys) | 13 | 13 (1) | 3 (12) | 4 (15) | 10 (2) | 0 (3) | 2 (7) |
+| [DVWA](https://github.com/digininja/DVWA), [short key](#short-keys) | 11 | 11 (8) | 6 (14) | 8 (15) | 6 (43) | No PHP | No PHP |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [short key](#short-keys) | 30 | 29 (1) | 8 (6) | 8 (6) | 7 (2) | No PHP | No PHP |
+| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs), our lab, [short key](#short-keys) | 13 | 13 (0) | 10 (5) | 10 (5) | 10 (4) | Not run | Not run |
 | [capital](https://github.com/Checkmarx/capital) | 21 | 0 (2) | 4 (2) | 4 (3) | 1 (7) | 1 (0) | 2 (2) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (5) | 21 (5) | 19 (5) | 21 (7) | 28 (8) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte), [short key](#short-keys) | 5 | 5 (0) | 3 (15) | 3 (16) | 1 (3) | Not run | Not run |
@@ -36,10 +36,11 @@ results. For BenchmarkPython both count test cases.
 ### What the Code Scan results show
 
 - **On an application that it was not developed on, it detected nothing:** 0 of 21 on capital, with 2 false positives. As far as our records show, capital was kept out of development, so this is
-  the fairest test here. 20 of the 21 are of a kind that it has no check for in Python. The other scanners detect 1 to 4 of them.
+  the fairest test here. 20 of the 21 are of a kind that it has no check for in Python. The other scanners detect 1 to 4 of the 21, and all of them detect the command injection that Code Scan
+  left in Review.
 - **It is weak on Python:** 62 of 277 in capital, vulnapp-python and vuln-django-play-plus, where the other scanners detect 59 to 91. ThreatByte is left out because of its [short key](#short-keys). After capital,
   vulnapp-python is the fairest test, 18 of 55, because it was used least to develop Code Scan.
-- **It is strong on the JavaScript and PHP applications:** 110 of 142 detected. It was developed on all five, so expect less on your own code. The same is true for its 5 of 5 on ThreatByte.
+- **It is strong on the JavaScript and PHP applications:** 110 of 142 detected. Four of these five keys are [short](#short-keys): 66 of 67 there, and 44 of 75 on Juice Shop. It was developed on all five, so expect less on your own code. The same is true for its 5 of 5 on ThreatByte.
 - **It has few false positives:** 19 places in the nine applications. Semgrep CE has 124, OpenGrep 134 and Bearer 128. CodeQL has 73 out of the box and 62 tuned, in five applications.
 - **Most of what it misses, 181 of 247, is of a kind that it has no check for in that language.** For Python these are, for example, access control, settings, password
   hashing and mass assignment. In no language does it look for secrets in the code.
@@ -56,7 +57,7 @@ The keys of OopsSec Store, DVWA, VulnerableSymfony, vuln-nextjs and ThreatByte h
 Juice Shop, capital, vulnapp-python and vuln-django-play-plus are wider.
 
 **ThreatByte shows how much this matters.** All three other scanners report its weak password hash, and Semgrep CE and OpenGrep also its missing protection against cross-site requests. Both are real, and neither is among the 5. A wider key of
-2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3.
+2026-12-15 has 21 weaknesses. Matched by hand with it, Code Scan detects 6, Semgrep CE 6, OpenGrep 6 and Bearer 3 ([which ones](../../.zazz/evaluation/code-scan-sample-runs-20261224.md#threatbyte-with-a-wider-key)).
 
 ### How the rules were balanced
 

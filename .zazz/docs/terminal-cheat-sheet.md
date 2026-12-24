@@ -3,7 +3,16 @@
 Commands for work in this repository, by purpose. Load only the section you need. The guide linked in each section
 owns the rules; this page only helps you find the command.
 
-**Update your local `stage` folder from GitHub.** It stops, and changes nothing, if your `stage` has commits of its own:
+**Update your local `stage` folder from GitHub.** It stops, and changes nothing, if your `stage` has commits of its own.
+
+In the repository container, the folder that holds `.bare/` and `stage/`:
+
+```bash
+git -C stage fetch origin
+git -C stage merge --ff-only origin/stage
+```
+
+From any other folder, with the container's absolute path:
 
 ```bash
 git -C "<repo-container>/stage" fetch origin

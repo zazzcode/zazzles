@@ -157,8 +157,9 @@ func TestTooNewNoteDependency(t *testing.T) {
 		if text := string(get(t, filepath.Join(dir, "digest.md"))); strings.Count(text, want) != 1 {
 			t.Errorf("digest.md lacks %q:\n%s", want, text)
 		}
-		if !bytes.Contains(get(t, filepath.Join(dir, "report.html")), []byte("Fixes too new to install")) {
-			t.Error("report.html has no list")
+		page := string(get(t, filepath.Join(dir, "report.html")))
+		if !strings.Contains(page, "Fixes too new to install") || !strings.Contains(page, "<code>zz-run 2.0.0</code> needs <code>zz-new 1.0.0</code>, which was published") {
+			t.Error("report.html does not list the fix")
 		}
 	}
 }

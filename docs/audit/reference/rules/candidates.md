@@ -276,7 +276,8 @@ The same limit applies to the packages an upgrade brings in. When a release need
 and every version that fits is too new, npm, pnpm and Yarn refuse the install under this limit. Audit then treats
 the release as if it were too new itself: it takes an older release, or marks the step
 `upgrade-blocked` with `dependency_too_new`, the package and its publish time. `digest.md` and the report list it
-with the other fixes that are too new, with the time from which that package can be installed. A package that fits
+with the other fixes that are too new, with the time from which that package can be installed. It names one waiting package for each fix; another one
+can hold the fix longer, so run Audit again at that time. A package that fits
 and is already locked is kept, whatever its age. An optional package never holds a release: npm
 and pnpm leave out one they cannot install. Audit checks the packages a release names, and
 in a [projected tree](#projected-trees) also the packages below them. A [joint upgrade](planning.md#joint-rows) is checked with

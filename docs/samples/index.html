@@ -37,21 +37,40 @@
 <h2>How Code Scan decides</h2>
 <ol>
 <li><strong>The scanner collects facts.</strong> It follows input from outside to a dangerous operation, such as a database query, and records the checks on the way and what it could not follow.</li>
-<li><strong>An AI model answers questions about them,</strong> each with a fixed set of answers. For example: does this check stop an attack here?</li>
+<li><strong>An inexpensive Decision Model answers questions about them,</strong> each with a fixed set of answers. For example: does this check stop an attack here? <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/decision-models.md">What a Decision Model is</a></li>
 <li><strong>The scanner sets the result.</strong> A question that stays open becomes “Review”. It never counts as safe.</li>
 </ol>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
 
 <h2>From a finding to a fix</h2>
-<p><strong>Work through your security backlog, not just add to it.</strong> The Remediation Framework takes each finding all the way to your approval:</p>
+<p><strong>Work through your security backlog, not just add to it.</strong> The Remediation Framework goes from a list of findings to pull requests that wait for your approval:</p>
+<svg class="flow" viewBox="0 0 960 270" role="img" aria-labelledby="flow-title">
+<title id="flow-title">Find, fix and test, open a draft, review, your approval. Between review and approval is a loop: when the review finds problems, they are fixed and the new version is reviewed again.</title>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="loop" x="588" y="8" width="196" height="254" rx="14"/>
+<text class="label" x="686" y="27">Review and fix loop</text>
+<g><rect x="2" y="40" width="140" height="66" rx="8"/><text x="72" y="69">Find</text><text class="who" x="72" y="90">Audit and Code Scan</text></g>
+<path class="go" d="M146 73H190" marker-end="url(#tip)"/>
+<g><rect x="196" y="40" width="152" height="66" rx="8"/><text x="272" y="69">Fix and test</text><text class="who" x="272" y="90">your coding agent</text></g>
+<path class="go" d="M352 73H396" marker-end="url(#tip)"/>
+<g><rect x="402" y="40" width="136" height="66" rx="8"/><text x="470" y="69">Open a draft</text><text class="who" x="470" y="90">pull request</text></g>
+<path class="go" d="M542 73H598" marker-end="url(#tip)"/>
+<g><rect x="604" y="40" width="164" height="66" rx="8"/><text x="686" y="69">Review</text><text class="who" x="686" y="90">another agent</text></g>
+<path class="go" d="M772 73H816" marker-end="url(#tip)"/>
+<g class="you"><rect x="822" y="40" width="136" height="66" rx="8"/><text x="890" y="69">You approve</text><text class="who" x="890" y="90">and merge</text></g>
+<path class="go" d="M730 110V180" marker-end="url(#tip)"/>
+<path class="go" d="M642 184V114" marker-end="url(#tip)"/>
+<text class="label" x="686" y="142">problems?</text><text class="label" x="686" y="160">next round</text>
+<g><rect x="604" y="186" width="164" height="66" rx="8"/><text x="686" y="215">Fix the problems</text><text class="who" x="686" y="236">reviewer or first agent</text></g>
+</svg>
 <ol>
 <li><strong>Find.</strong> Dependency Audit and Code Scan list the findings.</li>
 <li><strong>Fix and test.</strong> Your coding agent fixes them and adds the tests that are missing.</li>
 <li><strong>Open a draft.</strong> The agent opens a small draft pull request for each part of the work.</li>
-<li><strong>Review and improve.</strong> Another agent reviews the draft. The first agent fixes what the review finds, and the new version is reviewed again.</li>
+<li><strong>Review and fix, in a loop.</strong> Another agent reviews the draft. The reviewer or the first agent fixes the problems. Then an agent that did not make those fixes reviews the new version.</li>
 <li><strong>Approve.</strong> Once the review passes, the pull request waits for you. You decide what to merge.</li>
 </ol>
-<p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md">Rules for pull requests</a></p>
+<p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md#have-every-change-reviewed">How the review loop works</a></p>
 <p>Both kinds of findings follow these steps, and each has rules of its own:</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found by</th><th scope="col">What the agent does</th><th scope="col">How the fix is checked</th></tr></thead>
@@ -76,7 +95,7 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
   --no-input --remediation-facts</code></pre>
 <p>Then open <code>report.html</code> in the results folder. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/README.md#first-steps">Your first audit</a></p>
 <h3>3. Scan your code</h3>
-<p>Code Scan also needs a C compiler. It can ask an AI model to judge what it found. That sends parts of your source to the provider, and the provider charges for it. Without a model nothing is sent, and more results stay open for you to review.</p>
+<p>Code Scan also needs a C compiler. It can ask a Decision Model to judge what it found. That sends parts of your source to the provider, and the provider charges for it. Without a model nothing is sent, and more results stay open for you to review.</p>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/getting-started.md">Set up Code Scan</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/decision-models.md">Choose a model</a></p>
 <h3>4. Fix what was found</h3>
 <p>Install the Remediation Framework in your application’s repository, and let your coding agent follow it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/agent/installing.md">Install it step by step</a></p>

@@ -169,8 +169,8 @@ ordinary Audit run yet, so the agent reports its result as unsigned.
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
 An authorized agent fixes a finding, adds the tests that are missing and opens a
-draft pull request. Another agent reviews the draft, the first agent fixes what the
-review finds, and the new version is reviewed again. Once the review passes, the pull
+draft pull request. Another agent reviews the draft, problems are fixed, and
+the new version is reviewed again. Once the review passes, the pull
 request waits for the owner, who approves it and decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
 [Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·

@@ -2,6 +2,8 @@
 
 **Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built. Every statement about the code was read on the branch `python-checks-proposal`; what is only an opinion says so.
 
+See [Language Modules for Code Scan](language-modules/README.md) for the proposed unit of execution. One module can supply several of the small syntax tables described here.
+
 ## Decision requested
 
 1. **A Language Adapter is a small part, not a whole language.** It is the table of functions through which one language answers the syntax questions of one shared function.

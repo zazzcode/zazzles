@@ -31,6 +31,32 @@ Audit does not check a package that an upgrade would newly bring in. Do the step
 it before you choose the version, and for a version that Audit did not recommend. In a
 comparison, `publisher_check_incomplete` means that the fix is not proven.
 
+### When the check could not finish
+
+`ZAZZLES_AUDIT_GITHUB_TOKEN` is an optional GitHub token for this check. Look whether your shell has
+it, with this command. Never print its value.
+
+```sh
+printenv ZAZZLES_AUDIT_GITHUB_TOKEN | grep -q . && echo set || echo "not set"
+```
+
+- **GitHub refused the token:** an entry in `not_checked` has the reason `no_access` and the cause
+  `HTTP 401`. The token is invalid or expired. Say this in the PR's
+  [overview](behavior.md#start-with-the-overview): the team has to renew or remove it. This is never a
+  clean result. Do the steps below for what is left.
+- **The check stopped at GitHub's limit** (`state` is `rate_limited`), and the command says `set`:
+  after the limit is over, at most an hour, run the same audit again into a new folder. It goes on from
+  the shared cache. If it stops again, do the steps below.
+- **The same, and the command says `not set`:** do the steps below. Name the variable once in the
+  overview, as something that the team can set up for a complete check: a GitHub token for public
+  repositories, without any permission. The Zazzles install guide has the steps.
+
+Never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`, or
+any other token that you find, into the variable.
+
+Do not compare the count of an audit whose check stopped early, at the limit, at a refused token or at
+its time limit, with the count of another audit. The two checks left out different packages.
+
 ## Steps
 
 Without the flag, or for what Audit left open:

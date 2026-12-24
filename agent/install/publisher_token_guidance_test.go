@@ -1,0 +1,54 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+const tokenCheck = `printenv zazzles_audit_github_token | grep -q . && echo set || echo "not set"`
+
+// TestInstallPublisherToken holds what the agent does when the publisher check
+// could not finish, and what it never does with a token, in both copies.
+func TestInstallPublisherToken(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	for _, dir := range []string{skillDir, guidesDir} {
+		t.Run(dir, func(t *testing.T) {
+			card := readFixture(t, target, dir+"/references/publisher-advisories.md")
+			assertPhrases(t, "publisher-advisories.md", card,
+				tokenCheck, "never print its value",
+				"`no_access` and the cause `http 401`", "this is never a clean result",
+				"`state` is `rate_limited`), and the command says `set`", "run the same audit again into a new folder. it goes on from the shared cache",
+				"the command says `not set`:** do the steps below. name the variable once in the overview", "without any permission",
+				"never create a token, never ask for one in the chat, and never put the token of a signed-in `gh`",
+				"do not compare the count of an audit whose check stopped early", "with the count of another audit",
+				`gh api --hostname github.com --paginate`)
+			assertOrder(t, "publisher-advisories.md", flat(card), "## let audit look first", "### when the check could not finish", "## steps")
+		})
+	}
+}
+
+// TestGuideSetsUpPublisherToken holds the setup of the optional token in the
+// install guide, and the pages that lead to it.
+func TestGuideSetsUpPublisherToken(t *testing.T) {
+	read := func(name string) string {
+		text, err := os.ReadFile(filepath.Join("..", "..", "docs", filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	guide := read("agent/installing.md")
+	assertPhrases(t, "installing.md", guide,
+		"60 requests an hour without a token", "[5,000 with one", "sends the token only to `api.github.com` and never prints or saves it",
+		"does not read `gh_token` or `github_token`", "fine-grained tokens", "add no permission", "an expiry date",
+		"allow public repositories only", "outside the project", tokenCheck, "**renew it**", "**remove it.**",
+		"### claude code in the desktop app", "### codex", "### ci", "${{ secrets.zazzles_audit_github_token }}")
+	assertOrder(t, "installing.md", flat(guide), "1. **create the token.**", "2. **save it outside the project",
+		"3. **check it from inside the agent's own shell.**", "4. **renew it**", "5. **remove it.**")
+	const link = "installing.md#optional-a-github-token-for-publisher-advisories"
+	for _, page := range []string{"audit/advisory-sources.md", "audit/reference/rules/advisories.md", "agent/running-a-remediation.md"} {
+		assertPhrases(t, page, read(page), link)
+	}
+}

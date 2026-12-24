@@ -73,8 +73,9 @@ With `--scope prod`, Audit does not read development requirements files. If only
 private index, use the default scope, or run without the flag.
 
 **What we recommend.** Use the flag when you plan updates, and again after them. Read the undecided
-advisories yourself. For more than about 60 repositories, set `ZAZZLES_AUDIT_GITHUB_TOKEN` to a GitHub
-token without any permission: GitHub answers 60 requests an hour without a token and 5,000 with one.
+advisories yourself. For more than about 60 repositories,
+[set up `ZAZZLES_AUDIT_GITHUB_TOKEN`](../../../agent/installing.md#optional-a-github-token-for-publisher-advisories),
+a GitHub token without any permission: GitHub answers 60 requests an hour without a token and 5,000 with one.
 
 **Why.** The publisher knows first. Naming what was not checked keeps a short list from looking like a
 clean one.

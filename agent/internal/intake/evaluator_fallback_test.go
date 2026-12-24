@@ -47,8 +47,8 @@ func evaluatorFixtureRequest(t *testing.T, bundle Bundle) Request {
 }
 
 func adjustEvaluator(companion, manifest []byte, version string) ([]byte, []byte) {
-	return bytes.Replace(companion, []byte(`"candidate_evaluation_version":13`), []byte(`"candidate_evaluation_version":`+version), 1),
-		bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 13`), []byte(`"candidate_evaluation_version": `+version), 1)
+	return bytes.Replace(companion, []byte(`"candidate_evaluation_version":14`), []byte(`"candidate_evaluation_version":`+version), 1),
+		bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 14`), []byte(`"candidate_evaluation_version": `+version), 1)
 }
 
 func TestInspectEvaluatorFallbackEvidence(t *testing.T) {
@@ -57,8 +57,8 @@ func TestInspectEvaluatorFallbackEvidence(t *testing.T) {
 	for _, c := range []struct{ version, reason, recovery string }{
 		{"10", "candidate_evaluator_outdated:10", "reevaluate_copy"},
 		{"11", "candidate_evaluator_outdated:11", "reevaluate_copy"},
-		{"12", "candidate_evaluator_outdated:12", "reevaluate_copy"},
-		{"14", "candidate_evaluator_newer:14", "recapture"},
+		{"13", "candidate_evaluator_outdated:13", "reevaluate_copy"},
+		{"15", "candidate_evaluator_newer:15", "recapture"},
 	} {
 		t.Run(c.version, func(t *testing.T) {
 			bundle := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
@@ -212,7 +212,7 @@ func TestIntakeEvaluatorRecovery(t *testing.T) {
 	recovered := check(reevaluateFixture(t, request))
 	for _, scope := range recovered.Coverage {
 		r := scope.RecommendationEvidence
-		if r.Evaluator != 13 || (r.Status != "available" && r.Status != "partial") ||
+		if r.Evaluator != 14 || (r.Status != "available" && r.Status != "partial") ||
 			slices.Contains(r.Reasons, "candidate_evaluator_outdated:10") {
 			t.Errorf("recovered %s evidence %+v", scope.Scope, r)
 		}
@@ -282,19 +282,19 @@ func nodeFloorCompanion(t *testing.T, edit func(companion, manifest []byte) ([]b
 // bundle from another evaluator.
 func TestIntakeNewerEvaluator(t *testing.T) {
 	bundle := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
-		return bytes.Replace(companion, []byte(`"candidate_evaluation_version":13`), []byte(`"candidate_evaluation_version":14`), 1),
-			bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 13`), []byte(`"candidate_evaluation_version": 14`), 1)
+		return bytes.Replace(companion, []byte(`"candidate_evaluation_version":14`), []byte(`"candidate_evaluation_version":15`), 1),
+			bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 14`), []byte(`"candidate_evaluation_version": 15`), 1)
 	})
 	saved, err := loadCapture(bundle)
 	if err != nil {
-		t.Fatalf("intake refused the evaluator-14 bundle: %v", err)
+		t.Fatalf("intake refused the evaluator-15 bundle: %v", err)
 	}
 	if len(saved.reports) != 1 {
 		t.Fatalf("projects %d", len(saved.reports))
 	}
 	for id := range saved.reports {
 		r := saved.recommendations(id, true)
-		if r.Status != "missing" || r.Recovery != "recapture" || !slices.Equal(r.Reasons, []string{"candidate_evaluator_newer:14"}) ||
+		if r.Status != "missing" || r.Recovery != "recapture" || !slices.Equal(r.Reasons, []string{"candidate_evaluator_newer:15"}) ||
 			r.Recommendations != nil || r.Plan != nil || r.Runtime != nil {
 			t.Errorf("newer evidence %+v", r)
 		}

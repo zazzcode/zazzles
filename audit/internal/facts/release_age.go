@@ -18,6 +18,9 @@ type ReleaseAgePolicy struct {
 	FloorMinutes int
 	Exclude      []string
 	AssessedAt   time.Time
+	// NewUnchecked turns the check of new packages off: the project sets overrides, which decide
+	// what is installed.
+	NewUnchecked bool
 }
 
 // excluded reports whether an exclusion entry (a name, a name glob, or name@version[||version])

@@ -44,6 +44,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 	for _, r := range b.rows {
 		rec := b.rowRecord(r)
 		rec.OtherMembers = r.outsideMembers
+		addDoubts(&rec, append([]*row{r}, r.members...)...)
+		addUndated(&rec, append([]*row{r}, r.members...)...)
 		runtimeOrder[r.id] = r.position
 		out = append(out, rec)
 	}
@@ -72,6 +74,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 	for _, id := range slices.Sorted(maps.Keys(b.packages)) {
 		rec := b.packageRecord(b.packages[id])
 		rec.OtherMembers = b.packages[id].outsideMembers
+		addDoubts(&rec, b.packages[id])
+		addUndated(&rec, b.packages[id])
 		out = append(out, rec)
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.groups)) {
@@ -116,7 +120,7 @@ func (b *projectBuilder) addSupport(records []Record) {
 
 var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteInstallScriptUnknown, NoteNoWithinLineCandidate,
 	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected,
-	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept}
+	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept, NoteClearsUnconfirmed, NoteDependencyUndated}
 
 func sortedNotes(notes []string) []string {
 	slices.SortFunc(notes, func(x, y string) int { return slices.Index(noteOrder, x) - slices.Index(noteOrder, y) })

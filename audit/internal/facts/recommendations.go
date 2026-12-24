@@ -133,8 +133,26 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 			item.Remaining = append(item.Remaining, search.copyEvidence(copy, s.selecting(copy.Location), "", item.Reason))
 		}
 	} else {
-		item = search.choose()
-		item = search.projectReleases(item)
+		// Rule: a projection can find a release whose new dependency is too young after the
+		// search chose it. The search then starts again without that release.
+		for pass := 1; ; pass++ {
+			held := len(s.young)
+			item = search.projectReleases(search.choose())
+			if len(s.young) == held {
+				break
+			}
+			if pass == youngPasses {
+				trials := item.Evaluated
+				item = search.base()
+				item.Reason, item.Evaluated = "recommendation_limit", trials
+				for _, copy := range search.members {
+					item.Remaining = append(item.Remaining, search.copyEvidence(copy, s.selecting(copy.Location), "", item.Reason))
+				}
+				break
+			}
+			search.budget, search.blocked = recommendationBudget, nil
+		}
+		search.markProjectedHolds(item.Evaluated)
 		search.addNextSteps(&item)
 		search.annotateChanges(&item)
 		item.InstalledDeprecated = s.snapshot(controller).Releases[controller.Version].Deprecated

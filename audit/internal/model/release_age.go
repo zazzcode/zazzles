@@ -117,3 +117,7 @@ func releaseAgeMinutes(v ReleaseAgeValue) string {
 	}
 	return strconv.Itoa(n) + " minutes"
 }
+
+// NewPackagesUnchecked is the sentence that follows a project's release-age condition when the
+// age of new packages was not checked, because the project sets overrides or may set them.
+const NewPackagesUnchecked = "Age of new packages: not checked, because the project sets overrides or they could not be read; look up when each was published."

@@ -150,6 +150,8 @@ records the PHP SQL operand facts (PR #52) and contract-free SQL records (PR #56
 - **New Confirmed location:** `dvwa/includes/DBMS/PGSQL.php:66`, the setup insert, builds
   `$_SERVER['PHP_SELF']` into the statement. `PHP_SELF` carries request-chosen path text, so it
   is real. Read in this session; not independently reviewed.
+  The [review of 2026-12-23](code-scan-runs-20261223.md#every-false-positive) calls it false: the only include of the file is commented out.
+  It also calls `config/packages/security.yaml:5` of VulnerableSymfony false: no code asks for that hasher.
 
 <a id="threatbyte"></a>
 

@@ -493,5 +493,10 @@ func (s CandidateSnapshot) EligibleAt(assessedAt time.Time, maxAge time.Duration
 			return false
 		}
 	}
+	for _, target := range s.TargetRequirements {
+		if !eligible(target.Fetched) {
+			return false
+		}
+	}
 	return !assessedAt.IsZero() && maxAge >= 0
 }

@@ -39,6 +39,7 @@ func (s *coordinatedSearch) projectedTrial(version string, release Release) Reco
 	}
 	if len(result.Actions) > 0 {
 		result.Actions[0].UnmetPeers = p.UnmetPeers
+		result.Actions[0].UndatedDependencies = p.Undated
 	}
 	if p.Partial {
 		// Rule: a projection whose advisory coverage is partial clears nothing, because
@@ -191,6 +192,14 @@ func (s *coordinatedSearch) projectReleases(item Recommendation) Recommendation 
 	// The projection phase has its own visit allowance; when it is spent, projections stop
 	// with projection_limit.
 	s.budget = recommendationBudget
+	// Rule: when a release's projected tree needs a too young package, the next release of its line
+	// is projected instead. The visit allowance bounds this.
+	for held := -1; checksNew(s.graph.nodes[s.root.To]) && held != len(s.young); candidates = s.projectionCandidates(item) {
+		held = len(s.young)
+		for _, candidate := range candidates {
+			s.project(candidate.version, candidate.release)
+		}
+	}
 	var results []projectedResult
 	evaluated := slices.Clone(item.Evaluated)
 	for _, candidate := range candidates {
@@ -232,8 +241,22 @@ func (s *coordinatedSearch) projectionCandidates(item Recommendation) []projecti
 		add(line.version, line.distance, false)
 	}
 	for _, alternative := range item.Alternatives {
-		if alternative.Kind == "minimum" && s.projectionEligible(node, snapshot, alternative.Target) {
-			add(alternative.Target, s.lineDistance(node, snapshot, alternative.Target), true)
+		if alternative.Kind != "minimum" {
+			continue
+		}
+		target := alternative.Target
+		if _, held := s.young[s.root.To+"\x00"+target]; held {
+			// The next eligible release above a held minimum may be the minimum instead.
+			target = ""
+			for _, version := range s.versions(snapshot) {
+				if s.policy.Stable(version) && s.policy.Compare(alternative.Target, version) < 0 && s.projectionEligible(node, snapshot, version) {
+					target = version
+					break
+				}
+			}
+		}
+		if target != "" && s.projectionEligible(node, snapshot, target) {
+			add(target, s.lineDistance(node, snapshot, target), true)
 		}
 	}
 	return out
@@ -380,6 +403,15 @@ func (s *coordinatedSearch) selectProjection(item Recommendation, results []proj
 		}
 		selected.Projection = best.result.projection.companion()
 		selectedDistance, selectedCovered = best.distance, len(best.result.Covered)
+	}
+	if best == nil && len(selected.Actions) > 0 {
+		// The projection of the release the plain search installs names what lies deeper in its tree.
+		installs := cmp.Or(selected.Actions[0].ResolvesTo, selected.Actions[0].Target)
+		if p := s.projectionMemo[s.root.To+"\x00"+installs]; p != nil && len(p.Undated) > 0 {
+			undated := slices.Sorted(slices.Values(append(slices.Clone(selected.Actions[0].UndatedDependencies), p.Undated...)))
+			selected.Actions = slices.Clone(selected.Actions)
+			selected.Actions[0].UndatedDependencies = slices.Compact(undated)
+		}
 	}
 	selected.Alternatives = s.projectedAlternatives(selected, results, best, selectedDistance, selectedCovered)
 	// Rule: an alternative for a release whose trial is projected states that trial's figures,

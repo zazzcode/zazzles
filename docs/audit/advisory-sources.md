@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md) · [Enrichment rules](reference/rules/advisories.md#advisory-enrichment)
 
-[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [npm metadata](#optional-npm-package-metadata)
+[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [GitHub token](#setup-github-token) · [npm metadata](#optional-npm-package-metadata)
 
 ## Network activity
 
@@ -12,7 +12,7 @@
 | Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
 | `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. |
 | `--package-freshness` | Eligible public names go to the npm registry. |
-| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. |
+| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. For Python, one more PyPI request [for each recommended release](reference/rules/ecosystems.md#pins-that-have-to-move), at most 100 in a run. |
 | `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |
 | `report`, `ingest --raw`, `query` or `compare` | These use saved evidence without contacting the network. |
 
@@ -86,6 +86,14 @@ prints one line with the estimate, `ceil(lookups / 5) * 30` seconds, before it s
 or pass `--sources osv,kev,epss` to skip NVD. NVD entries stay in the shared cache for 168 hours, so
 a later audit that week repeats only the lookups for new CVEs. `cache.sources` in
 `raw/run.json` records `keyed` for NVD.
+
+## Setup: GitHub token
+
+`--publisher-advisories` asks `api.github.com`, which answers 60 requests an hour without a token and
+5,000 with one. The token is optional and needs no permission. Audit reads it only from
+`ZAZZLES_AUDIT_GITHUB_TOKEN`. The install guide has the
+[full setup](../agent/installing.md#optional-a-github-token-for-publisher-advisories): create it, save
+it, check it without printing it, renew it, remove it, and CI.
 
 ## Optional npm package metadata
 

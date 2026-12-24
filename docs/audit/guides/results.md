@@ -145,10 +145,12 @@ Counts of copies and their table appear only when Audit found affected copies, a
 scope you requested. `report.html` names the projects that its counts of affected, covered and
 remaining instances do not include.
 
-"No known advisories found." covers the packages that Audit checked. When a recorded limit leaves
-some unchecked, the text names it: "Not checked: the packages that the listed ones bring in, if the
-requirements files do not list them." With several, it names the most important one and how many more
-**Limits** in the run conditions gives. [Limits](../reference/rules/evidence.md#limits)
+"No known advisories found." covers the packages that Audit checked. It does not cover
+[GitHub Actions or container images](../README.md#known-limitations), apart from the findings of an
+image report. When a recorded limit leaves some packages unchecked, the text names it: "Not checked:
+the packages that the listed ones bring in, if the requirements files do not list them." With several,
+it names the most important one and how many more **Limits** in the run conditions gives.
+[Limits](../reference/rules/evidence.md#limits)
 
 Each project has an ordered table of direct dependencies that reach affected
 copies, a `runtime-prerequisite` row when the runtime must move, and sets of
@@ -159,7 +161,7 @@ one target and, when available, a [verified command](#read-action-commands).
 | Column | How to read the forecast |
 |---|---|
 | `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
-| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. |
+| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. A `?`, as in `2?`, means the count is not confirmed: the row's entry says which package to check after the step. |
 | `Open` | Copies still affected immediately after this row in the printed order. |
 | `Leaves` | Copies attributed to this row that remain after the entire plan. See **Needs a decision** for the remaining instances. |
 

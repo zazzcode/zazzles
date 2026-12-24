@@ -2,6 +2,7 @@ package report
 
 import (
 	"html/template"
+	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -26,13 +27,18 @@ func releaseAgeLines(projects []model.Project, candidates *model.CandidateOvervi
 		if !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
-		applied := appliedReleaseAge(p, candidates)
+		applied, unchecked := appliedReleaseAge(p, candidates), ""
+		if candidates != nil && slices.ContainsFunc(candidates.Sources, func(s model.CandidateProjectSources) bool {
+			return s.Project == p.Dir && s.Ecosystem == p.Ecosystem && s.NewUnchecked
+		}) {
+			unchecked = " " + model.NewPackagesUnchecked
+		}
 		lines = append(lines, releaseAgeLine{
 			Labels: []releaseAgeLabel{{Dir: p.Dir, Ecosystem: p.Ecosystem}},
 			HTML: template.HTML(model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, func(code string) string {
 				return "<code>" + template.HTMLEscapeString(code) + "</code>"
-			})),
-			Markdown: model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, digest.CodeSpan),
+			}) + unchecked),
+			Markdown: model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, digest.CodeSpan) + unchecked,
 		})
 	}
 	if len(lines) < 2 {

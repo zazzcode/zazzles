@@ -2216,6 +2216,13 @@
           "description": "Until when the direct dependencies get security fixes. Absent when the bundle did not record it, which does not mean that they are supported.",
           "$ref": "#/$defs/ProjectSupport"
         },
+        "requires_moves": {
+          "description": "Python only: for each recommended release of a pin in a requirements file or Pipfile.lock, the other pins that exclude what it requires. Absent when it was not collected, which does not mean that no pin has to move.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TargetNeeds"
+          }
+        },
         "release_age_policy": {
           "description": "The captured release-age policy of an npm or pnpm project: the declared setting, Audit's floor and the effective minimum. Omitted when the declaration was not captured.",
           "$ref": "#/$defs/ReleaseAgePolicy"
@@ -2247,6 +2254,124 @@
         "inputs",
         "counts",
         "libraries"
+      ],
+      "additionalProperties": false
+    },
+    "TargetNeeds": {
+      "description": "TargetNeeds says which pins of a Python input exclude what a recommended release requires, by the list that PyPI states for the release. It is information and changes no recommendation. An installed package whose own requirements exclude the release is not found by it.",
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "description": "The requirements files or Pipfile.lock that pin the package this way.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "package": {
+          "description": "The package with the recommended release.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The pinned version.",
+          "type": "string"
+        },
+        "extras": {
+          "description": "The extras the pin requests; what they require counts too.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target": {
+          "description": "The recommended release: the record's own fix or the plan's target.",
+          "type": "string"
+        },
+        "python": {
+          "description": "The project's Python version or line on which the conditions were decided. Absent when it is unknown.",
+          "type": "string"
+        },
+        "status": {
+          "description": "known: every requirement was compared. partial: some could not be. unknown: the requirements are not known. Only known without moves says that no listed pin has to move.",
+          "type": "string",
+          "enum": [
+            "known",
+            "partial",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the requirements are unknown, or input_incomplete when the input has a line whose package, version or condition Audit cannot read for certain.",
+          "type": "string",
+          "enum": [
+            "not_public",
+            "target_limit",
+            "target_time",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout",
+            "input_incomplete"
+          ]
+        },
+        "moves": {
+          "description": "The requirements that a pin excludes, or that could not be decided.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NeedsMove"
+          }
+        }
+      },
+      "required": [
+        "inputs",
+        "package",
+        "version",
+        "target",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "NeedsMove": {
+      "description": "NeedsMove is one requirement of a recommended release that a pin excludes, or that could not be decided.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The required package.",
+          "type": "string"
+        },
+        "range": {
+          "description": "The versions the release accepts.",
+          "type": "string"
+        },
+        "pinned": {
+          "description": "The exact version in the input. Absent when the line has none.",
+          "type": "string"
+        },
+        "constraint": {
+          "description": "The constraints file that holds the pin. Absent when the input itself holds it.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The condition PyPI states for the requirement.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it is unknown whether the pin has to move. Absent when it has to.",
+          "type": "string",
+          "enum": [
+            "condition_unknown",
+            "pin_condition_unknown",
+            "no_exact_version",
+            "not_comparable"
+          ]
+        }
+      },
+      "required": [
+        "package",
+        "range"
       ],
       "additionalProperties": false
     },

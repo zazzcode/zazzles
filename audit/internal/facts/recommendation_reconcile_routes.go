@@ -121,7 +121,7 @@ func (r *reconciler) retarget(copy Copy, entry RecommendationCopy, selected []Ed
 			continue
 		}
 		a.Target, a.Selectors = target, selected
-		a.ResolvesTo, a.ResolvesStatus = "", ""
+		a.ResolvesTo, a.ResolvesStatus, a.UndatedDependencies = "", "", nil
 		r.noteResolves(&a.RecommendationAction, node)
 		r.retargets[a.Location] = installed(a.RecommendationAction)
 		a.ChangeSize = r.changeSize(a.Current, a.Target)
@@ -149,6 +149,9 @@ func (r *reconciler) sameLineTarget(copy Copy, node Node, old string, selected [
 			continue
 		}
 		if !terminalRelease(release) && !r.resolvedChild(release) || r.overrideChange(node, version) != "" {
+			continue
+		}
+		if young, _ := r.dependencyAge(node.Location, version, release); young {
 			continue
 		}
 		return version

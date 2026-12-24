@@ -300,6 +300,23 @@ in the target.
 | `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
 | `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
+### Pins that have to move
+
+`projects[].requires_moves` lists, for each recommended release of a pin in a Python requirements file
+or `Pipfile.lock`, the other pins that exclude what the release requires. It needs
+`--remediation-facts`. When it is absent, it was not collected. That does not mean that no pin has to
+move. [How Audit compares the pins](reference/rules/ecosystems.md#pins-that-have-to-move)
+
+| Field | Meaning |
+|---|---|
+| `inputs` | The files that pin the package this way |
+| `package`, `version`, `extras`, `target` | The pin with its requested extras, and the recommended release: the record's own fix or the plan's target |
+| `python` | The project's Python version or line on which conditions were decided. Absent when it is unknown |
+| `status` | `known`: every requirement was compared. `partial`: some could not be. `unknown`: the requirements of the release are not known. Only `known` without `moves` says that no listed pin has to move |
+| `reason` | Why the requirements are unknown: `not_public`, `target_limit`, `target_time`, `requirements_not_stated`, `requirements_unreadable`, `release_identity_unverified` or a `metadata_` reason. With `partial`, `input_incomplete`: the file has a line whose package, version or condition Audit cannot read for certain |
+| `moves` | One row for each requirement that a pin excludes: `package`, `range`, `pinned`, and `constraint` when a constraints file holds the pin. `marker` is the condition PyPI states |
+| `moves[].reason` | Why it is unknown whether the pin has to move: `condition_unknown`, `pin_condition_unknown`, `no_exact_version` or `not_comparable`. Absent when it has to |
+
 ### Support dates
 
 `projects[].support` says until when each direct dependency's version line gets security fixes that

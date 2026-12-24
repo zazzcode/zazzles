@@ -46,7 +46,9 @@ Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
 Node.js, Python and PHP runtime lifecycle evidence from repository declarations
 and supplied observations. Check project coverage and unresolved evidence before
-acting on the totals. [Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
+acting on the totals. Audit does not check GitHub Actions or scan container images
+([known limitations](docs/audit/README.md#known-limitations)).
+[Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
 
 ### Run Dependency Audit
 

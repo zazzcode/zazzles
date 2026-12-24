@@ -61,7 +61,12 @@ type candidateSearch struct {
 	// projectionMemo holds each (controller, release) projection of the run; projectionLookups
 	// counts the packages outside the lock read through the projection allowance, and
 	// projectionLimits names the run-wide projection limits a lookup reached.
-	projectionMemo    map[string]*Projection
+	projectionMemo map[string]*Projection
+	// young holds each release, by location and version, that needs a new dependency of which
+	// every fitting release is too young.
+	young map[string]youngDependency
+	// ageSnapshots holds the packages read only to judge the age of their releases.
+	ageSnapshots      map[string]ReleaseSnapshot
 	projectionLookups int
 	projectionLimits  map[string]bool
 	// sorted holds the release list of each snapshot that was sorted, by the address of its

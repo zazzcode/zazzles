@@ -84,6 +84,12 @@ const (
 	// NoteIntroducesAffected marks a row chosen over, or offering, a projected release that
 	// introduces affected package versions.
 	NoteIntroducesAffected = "introduces_affected"
+	// NoteClearsUnconfirmed marks a row whose cleared count must be checked; clears.unconfirmed
+	// says what.
+	NoteClearsUnconfirmed = "clears_unconfirmed"
+	// NoteDependencyUndated marks a row that installs a new package without a publish time;
+	// ecosystem_detail.undated_dependencies names it.
+	NoteDependencyUndated = "dependency_undated"
 )
 
 // Builder reason codes.

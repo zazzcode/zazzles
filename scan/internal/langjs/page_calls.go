@@ -78,15 +78,16 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	}
 	var shown *sitter.Node // the object of a page that this call is on
 	if object != nil {
-		if made := f.madeBy(object); made != nil {
+		if made := f.madeBy(object, parse.ValueNames(set)); made != nil {
 			if of, found := f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(set)); found && (!ok || of.Writes(texts[0])) {
 				p.named, page, ok, handed = made, of, true, set
 				shown = object
 			}
 		}
-	} else if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), fn)); made != nil && !ok {
+	} else if !ok {
 		// show({ q }) after const show = compile('list.pug'). Each call of the function makes a page of its own.
-		if page, ok = f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(handed)); ok {
+		if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), fn), parse.ValueNames(handed)); made != nil {
+			page, ok = f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(handed))
 			p.named = made
 		}
 	}
@@ -335,7 +336,7 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 		extra = append(extra, f.module.evidence(parse.PageNameCallKind, call))
 		if hm, helper := s.resolveCall(f.module, call); hm != nil && helper != nil {
 			shown := hm.evidence("helper_definition", helper)
-			if !slices.ContainsFunc(f.context, func(e analysis.Evidence) bool { return e.Kind == shown.Kind && e.Span == shown.Span }) {
+			if !parse.InContext(f.context, shown) {
 				extra = append(extra, shown)
 			}
 		}
@@ -421,8 +422,10 @@ func (f *flow) pageText(a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_expression": // root + '/list.ejs', and name || 'list.ejs'
-		add(a.ChildByFieldName("right"))
+	case "binary_expression": // root + '/list.ejs'
+		if jsDefault(a, f.module.src) == nil {
+			add(a.ChildByFieldName("right"))
+		}
 	case "call_expression":
 		if fn := a.ChildByFieldName("function"); fn != nil && f.languageCallee(fn) {
 			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
@@ -495,7 +498,7 @@ func (f *flow) objectKey(object *sitter.Node) string {
 }
 
 // madeBy is the call that made an object: the object itself, or what its only declaration gives it. In load('list').with('q', q) that is load('list').
-func (f *flow) madeBy(object *sitter.Node) *sitter.Node {
+func (f *flow) madeBy(object *sitter.Node, values []string) *sitter.Node {
 	if object.Kind() == "identifier" {
 		given := f.given(object)
 		if len(given) != 1 {
@@ -503,11 +506,11 @@ func (f *flow) madeBy(object *sitter.Node) *sitter.Node {
 		}
 		object = given[0]
 	}
-	return f.madeFrom(object)
+	return f.madeFrom(object, values)
 }
 
-// madeFrom is the call in a value that names a page, or else the first one.
-func (f *flow) madeFrom(object *sitter.Node) *sitter.Node {
+// madeFrom is the call in a value that names a page, or else the first one. values are the names of what the page gets.
+func (f *flow) madeFrom(object *sitter.Node, values []string) *sitter.Node {
 	for object = jsInner(object); object != nil; object = jsInner(object) {
 		switch object.Kind() {
 		case "call_expression":
@@ -515,7 +518,7 @@ func (f *flow) madeFrom(object *sitter.Node) *sitter.Node {
 			if fn != nil && (fn.Kind() == "import" || fn.Utf8Text(f.module.src) == "require") {
 				return nil // require('./user') is the module user.js, and no use of the page user.html
 			}
-			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), nil); ok || fn == nil || fn.Kind() != "member_expression" {
+			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), values); ok || fn == nil || fn.Kind() != "member_expression" {
 				return object
 			}
 			object = fn.ChildByFieldName("object") // load('list').with('a', a).with('b', b)

@@ -58,9 +58,10 @@ itself, as in `html.replace('[[q]]', q)`.
 The rules of [page calls](page-calls.md#1-rules) stay. These are added:
 
 1. **The texts of the call come first.** Only when they name no page, a name is followed, and after that the options of the call count (`{ layout: 'main' }`). An argument that carries a value of the request is not followed: `'q'` in `request.args.get('q')` is a key.
+   Only one that falls back to a file with its extension is: `request.args.get('view') or 'list.html'`. It comes after the plain texts too, so a default in another argument does not take the place of the page.
 2. **A variable is followed when the code gives it exactly one value**, in the function that owns it and the functions inside. A parameter has none, and a variable of another function is another variable. With two values nobody can say which page is meant, so none is.
-   A function, a class or an import of the same name is another meaning. So is a PHP variable that a function of the project takes by reference. A field of a Python class is no variable.
-   `name || 'list.pug'` counts as `list.pug`: that page is shown on one path, and a weakness on one path is one.
+   A function, a class or an import of the same name is another meaning. So is `name += 'x'`, and so is a PHP variable that stands alone in the arguments of another call, because the function can take it by reference: `choose($page)`. A field of a Python class is no variable.
+   A value counts as the one that it falls back to: `name || 'list.pug'` and `??`, `or` in Python, `??` and `?:` in PHP. That page is shown on one path, and a weakness on one path is one.
 3. **Of another call on the way, all fixed texts count**, as if they stood in the page call itself, and exactly one may name a page. `replace('list', 'mail', page)` gives nothing when both are pages. A call that is not of the language and gets any other value is left alone:
    `show('list.html', data)` in the arguments of another call shows a page of its own.
 4. **The model sees the way, and the scanner does not judge it.** What a function does with a name is not decided by a list of harmless functions, because such a list has no end. Each value on the way is in the request with the kind `page_call`, each call that gets the name with the kind `page_name_call`, and each function of the project among them with its code.
@@ -70,15 +71,16 @@ The rules of [page calls](page-calls.md#1-rules) stay. These are added:
 5. **A function that a variable holds** gets its page from the call that made it. Each call of it makes a new page, so nothing that stands elsewhere can change its values, and the function may be called as often as the code likes. An object keeps what is set on it, so rule 14 of page calls stays for it.
 6. **A page without tags** is a file in which one element of HTML stands inside of another: a line that starts with an element, and directly below it one that is further in, as in Pug, Haml and Slim. The elements are those of the HTML standard. Settings, messages and lists have such words too, and not inside of each other. A style sheet or a program can still look like one. So a page without tags, and one with marks of its own (rule 7), count only when the call names no other page. What was found without these two rules stays found.
 7. **Marks of its own.** When a call leaves out the extension, the page needs a place that writes a value. Such a place is also the name of a handed value between marks: `[[q]]`, `<<q>>`, `%q%`, `$q$`, `#q#`, `@q@`. Nothing stands between the mark and the name but a sign, as in `[[+q]]`, and no letter outside.
-8. **A function without a route** is read when it uses the name of a page, or what such a call made for the whole file, after all others, as in rule 12 of page calls. Only Python needs this for what the file made: the JavaScript reader reads every function, and a PHP function does
-   not see the variables of its file.
+8. **A function without a route** is read when it uses the name of a page, or what such a call made for the whole file, after all others, as in rule 12 of page calls. This holds for a name in a constant or in a variable of the function too. Only Python needs it for what the file made: the JavaScript reader reads every function, and a PHP function does not see the variables of its file.
 
 ### Known limits of step 1
 
 - Code that gives a variable a value without naming it: `extract`, `$$name` and `include` in PHP, `from names import *`, `globals()` and `setattr` in Python, as for [the values](page-calls.md#1-rules).
+- PHP: a name in a variable that another call gets before the page, as in `log($page); show($page, …)`. Three reviews found three ways to take a variable by reference (a function, a closure, a function of the language), so the scanner no longer looks for them.
+- PHP: a function that uses a variable of its file without `global` gets the page of that variable. Such code runs with a warning only.
 - A key of an object whose type the reader does not know, as in `settings.lookup('theme')` when the project has a page `theme`. The added question tells it.
 - A function on the way that is not shown, because a package has it, or it is a method of an object, or it is called by the shown one. The model goes by its name.
-- `res.render(page, { q })` of Express with the name in a constant: the reader of known renders records it, without the page. That reader has rules of its own.
+- `res.render(page, { q })` of Express with the name in a constant, or `res.render(name || 'list.ejs', { q })`: the reader of known renders records it, without the page. That reader has rules of its own.
 - An indented page where no element stands directly below another one and further in: `p!= q` alone, classes in place of elements (`.row`), or a loop, a condition or a comment between the two. Layouts are recognized more often than small pages.
 - `[[title]]` counts as a place for a value `title`, and it can be a link of a wiki.
 - A call that makes something else out of a page, such as a schema or a logger, and is then called with a value: the first question to the model tells it.
@@ -129,7 +131,7 @@ All paid requests use `gemini-decision-1`, one scan at a time, and are counted.
 
 ### Step 1, open test sets
 
-These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests. The run was repeated after each review with the changed rules, and the numbers are the same.
+These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests. The run was repeated after the first and the second review, with the same numbers. The third review changed no request of these sets, so it was not repeated.
 
 | Set | Weak places Confirmed | Safe places Confirmed | Before this step |
 | --- | --- | --- | --- |

@@ -1,6 +1,7 @@
 package parse
 
 import (
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,7 +29,7 @@ import (
 // name || 'list.pug' counts as list.pug. The page is shown on one path, and a weakness on one path is one.
 //
 // What the reader of a new language (Java and Go are planned) has to do: write a NameCode, which is a MapCode
-// with two more functions. Give PageTemplates.Called the texts of the call, what Follow finds, and the texts of the
+// with three more functions. Give PageTemplates.Called the texts of the call, what Follow finds, and the texts of the
 // options. Ask Only for what made a function that is called by the name of a variable. Give MadeWith the calls that
 // name a page outside of a function, so that the functions that use the variable are read.
 
@@ -37,13 +38,14 @@ type NameCode struct {
 	MapCode
 	// Text is a fixed text, or a path that code puts together from fixed parts (JoinedPage).
 	Text func(n *sitter.Node) (string, bool)
+	// Default is what a value falls back to, or nil: 'list.pug' in name || 'list.pug'.
+	Default func(n *sitter.Node) *sitter.Node
 	// Call are the parts of a call: what it is called on, or nil, and its arguments. fixed reports a function of
 	// the language or of its standard library, such as path.join and open.
 	Call func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool)
 }
 
-// maxNameSteps bounds the way between a call and the name of its page. A call is one step, and a variable is two: itself
-// and its value.
+// maxNameSteps bounds the way between a call and the name of its page. Each variable and each call is one step.
 const maxNameSteps = 8
 
 // Only returns the one value that the code gives a variable, or nil: when there are two, or when it comes from
@@ -53,16 +55,14 @@ func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 		return nil
 	}
 	all, _ := m.variable(c, n)
+	at := slices.IndexFunc(all, func(v mention) bool { return v.at.Id() == n.Id() })
 	var gives []mention
-	var here stretch
-	for _, v := range all {
-		if v.at.Id() == n.Id() {
-			here = v.fn
-		} else if v.Gives || v.Rebinds {
+	for i, v := range all {
+		if i != at && (v.Gives || v.Rebinds) && !(v.Declares && !v.fn.has(all[at].fn)) {
 			gives = append(gives, v)
 		}
 	}
-	if len(gives) != 1 || gives[0].Declares && !gives[0].fn.has(here) {
+	if len(gives) != 1 {
 		return nil
 	}
 	return gives[0].Value
@@ -80,7 +80,8 @@ type PageName struct {
 // Follow returns the texts that arguments get from a variable or from another call. A call that is not of the
 // language counts only when it gets nothing but such texts: show('list.html', data) in the arguments of another
 // call shows a page of its own. handed are the arguments that carry a value of the request. They are what the page
-// gets, and a text in them is a key: 'q' in request.args.get('q').
+// gets, and a text in them is a key: 'q' in request.args.get('q'). Only one that falls back to a file is followed:
+// request.args.get('view') or 'list.html'.
 func (m *PageMaps) Follow(c NameCode, arguments, handed []*sitter.Node) (names []PageName) {
 	// follow reports that n is made of fixed texts. It adds them to names, and else it adds nothing.
 	var follow func(n *sitter.Node, steps int) bool
@@ -92,12 +93,15 @@ func (m *PageMaps) Follow(c NameCode, arguments, handed []*sitter.Node) (names [
 			names = append(names, PageName{Text: text})
 			return true
 		}
+		if other := c.Default(n); other != nil {
+			return follow(other, steps-1)
+		}
 		before := len(names)
 		if given := m.Only(c.MapCode, n); given != nil {
 			ok := follow(given, steps-1)
 			for i := range names[before:] {
 				way := &names[before+i].Way
-				way.Values = append(way.Values, given)
+				way.Values = append(way.Values, given.Parent()) // page = 'list.pug'
 			}
 			return ok
 		}
@@ -118,8 +122,15 @@ func (m *PageMaps) Follow(c NameCode, arguments, handed []*sitter.Node) (names [
 		}
 		return len(names) > before
 	}
+	file := func(n *sitter.Node) bool {
+		if n = c.Default(c.Inner(n)); n == nil {
+			return false
+		}
+		text, _ := c.Text(n)
+		return path.Ext(text) != ""
+	}
 	for _, a := range arguments {
-		if !slices.ContainsFunc(handed, func(h *sitter.Node) bool { return h.Id() == a.Id() }) {
+		if file(a) || !slices.ContainsFunc(handed, func(h *sitter.Node) bool { return h.Id() == a.Id() }) {
 			follow(a, maxNameSteps)
 		}
 	}

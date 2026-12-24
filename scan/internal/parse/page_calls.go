@@ -143,6 +143,11 @@ func (p *PageTemplates) NamesPage(in PageSearch, texts []string) bool {
 	return file != ""
 }
 
+// InContext reports evidence that a record has already.
+func InContext(context []analysis.Evidence, e analysis.Evidence) bool {
+	return slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span })
+}
+
 // CallNames are the texts that can name the page of a call. The first list with a page counts: a page that stands in
 // the call is meant before one that a variable names, and the options come last ({ layout: 'main' }).
 type CallNames struct {
@@ -175,9 +180,11 @@ func (p *PageTemplates) Called(in PageSearch, names CallNames, values []string) 
 			}
 			page, ok := p.texts.ReadBounded(file, maxPageTemplate)
 			out := CalledPage{Search: in, Page: page, Folder: PageFolder(file, name)}
-			for _, f := range names.Followed {
-				if at, _ := p.calledFile(in, []string{f.Text}, values, guess); i == 1 && at == file {
-					out.Way.join(f.Way)
+			if i == 1 {
+				for _, f := range names.Followed {
+					if at, _ := p.calledFile(in, []string{f.Text}, values, guess); at == file {
+						out.Way.join(f.Way)
+					}
 				}
 			}
 			return out, ok

@@ -46,6 +46,7 @@ func (f *flow) nameCode() parse.NameCode {
 			text := f.pageText(n)
 			return text, text != "" && !module(calleeOf(n))
 		},
+		Default: func(n *sitter.Node) *sitter.Node { return jsDefault(n, f.module.src) },
 		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
 			callee := calleeOf(n)
 			if n.Kind() != "call_expression" && n.Kind() != "new_expression" || callee == nil || module(callee) {
@@ -60,6 +61,16 @@ func (f *flow) nameCode() parse.NameCode {
 			return on, namedChildren(n.ChildByFieldName("arguments")), f.languageCallee(callee), true
 		},
 	}
+}
+
+// jsDefault is b in a || b and a ?? b, or nil.
+func jsDefault(n *sitter.Node, src []byte) *sitter.Node {
+	if n != nil && n.Kind() == "binary_expression" {
+		if op := n.ChildByFieldName("operator").Utf8Text(src); op == "||" || op == "??" {
+			return n.ChildByFieldName("right")
+		}
+	}
+	return nil
 }
 
 func jsInner(n *sitter.Node) *sitter.Node {
@@ -97,9 +108,7 @@ func jsMention(n *sitter.Node, src []byte) parse.Mention {
 		out.Gives, out.Declares, out.Value = true, true, p.ChildByFieldName("value")
 	case kind == "assignment_expression" && is("left"):
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
-	case kind == "augmented_assignment_expression" && is("left"):
-		out.Gives = true
-	case (kind == "function_declaration" || kind == "class_declaration") && is("name"), strings.HasPrefix(kind, "import_"):
+	case kind == "augmented_assignment_expression" && is("left"), (kind == "function_declaration" || kind == "class_declaration") && is("name"), strings.HasPrefix(kind, "import_"):
 		out.Rebinds = true
 	case strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "_parameter"), kind == "formal_parameters", aFunction(p) && is("parameter"),
 		kind == "catch_clause", kind == "for_in_statement" && is("left"):

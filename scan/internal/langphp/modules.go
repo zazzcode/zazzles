@@ -75,13 +75,12 @@ type phpSet struct {
 	classWords map[uintptr][]string
 	// pages finds the pages that calls name; pageSets has the values set for them, and
 	// pageSetups what sets them up (page_calls.go, page_templates.go).
-	pages       *parse.PageTemplates
-	pageSets    parse.PageSets[phpValue]
-	called      map[string]*phpCalledNames // by file
-	given       parse.ScopeValues          // what made the objects of page calls
-	pageMaps    parse.PageMaps             // what the code does to the arrays that pages get
-	byReference map[string]bool            // functions and methods with a parameter by reference (takesReference)
-	pageSetups  map[bool]*pageSetup
+	pages      *parse.PageTemplates
+	pageSets   parse.PageSets[phpValue]
+	called     map[string]*phpCalledNames // by file
+	given      parse.ScopeValues          // what made the objects of page calls
+	pageMaps   parse.PageMaps             // what the code does to the arrays that pages get
+	pageSetups map[bool]*pageSetup
 	// objects numbers created objects.
 	objects int
 	// functions indexes function declarations and `use function` imports.

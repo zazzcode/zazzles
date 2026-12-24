@@ -39,6 +39,12 @@ func (f *pythonFlow) nameCode() parse.NameCode {
 	return parse.NameCode{
 		MapCode: f.mapCode(),
 		Text:    func(n *sitter.Node) (string, bool) { text := pyPageText(f.module, n); return text, text != "" },
+		Default: func(n *sitter.Node) *sitter.Node { // name or 'list.html'
+			if n != nil && n.Kind() == "boolean_operator" && n.ChildByFieldName("operator").Kind() == "or" {
+				return n.ChildByFieldName("right")
+			}
+			return nil
+		},
 		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
 			if n.Kind() != "call" {
 				return nil, nil, false, false
@@ -100,9 +106,9 @@ func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 	switch {
 	case kind == "assignment" && is("left"):
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
-	case (kind == "function_definition" || kind == "class_definition") && is("name"), kind == "delete_statement", kind == "aliased_import", kind == "dotted_name" && strings.HasPrefix(p.Parent().Kind(), "import_"):
+	case (kind == "function_definition" || kind == "class_definition") && is("name"), kind == "delete_statement", kind == "global_statement", kind == "nonlocal_statement", kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), kind == "aliased_import", kind == "dotted_name" && strings.HasPrefix(p.Parent().Kind(), "import_"):
 		out.Rebinds = true
-	case kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
+	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
 		kind == "pattern_list", kind == "as_pattern_target", (kind == "for_statement" || kind == "for_in_clause") && is("left"):
 		out.Gives = true
 	}

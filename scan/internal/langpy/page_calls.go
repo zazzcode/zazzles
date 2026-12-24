@@ -97,15 +97,16 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	}
 	var shown *sitter.Node // the object of a page that this call is on
 	if object != nil {
-		if made := f.madeBy(object); made != nil {
+		if made := f.madeBy(object, parse.ValueNames(set)); made != nil {
 			if of, found := f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(set)); found && (!ok || of.Writes(texts[0])) {
 				p.named, page, ok, handed = made, of, true, set
 				shown = object
 			}
 		}
-	} else if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), fn)); made != nil && !ok {
+	} else if !ok {
 		// show(q=q) after show = compile('list.pt'). Each call of the function makes a page of its own.
-		if page, ok = f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(handed)); ok {
+		if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), fn), parse.ValueNames(handed)); made != nil {
+			page, ok = f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(handed))
 			p.named = made
 		}
 	}
@@ -479,7 +480,7 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_operator", "boolean_operator": // ROOT / 'list.html', and name or 'list.html'
+	case "binary_operator": // ROOT / 'list.html'
 		add(a.ChildByFieldName("right"))
 	case "call":
 		if name := pyText(m, a.ChildByFieldName("function")); name == "join" || strings.HasSuffix(name, ".join") {
@@ -547,7 +548,7 @@ func (f *pythonFlow) setElement(at, left *sitter.Node, v pythonValue) {
 }
 
 // madeBy is the call that made an object: the object itself, or what its only assignment gives it. In load('list').put('q', q) that is load('list').
-func (f *pythonFlow) madeBy(object *sitter.Node) *sitter.Node {
+func (f *pythonFlow) madeBy(object *sitter.Node, values []string) *sitter.Node {
 	if object.Kind() == "identifier" {
 		given := f.given(object)
 		if len(given) != 1 {
@@ -555,18 +556,18 @@ func (f *pythonFlow) madeBy(object *sitter.Node) *sitter.Node {
 		}
 		object = given[0]
 	}
-	return f.madeFrom(object)
+	return f.madeFrom(object, values)
 }
 
-// madeFrom is the call in a value that names a page, or else the first one.
-func (f *pythonFlow) madeFrom(object *sitter.Node) *sitter.Node {
+// madeFrom is the call in a value that names a page, or else the first one. values are the names of what the page gets.
+func (f *pythonFlow) madeFrom(object *sitter.Node, values []string) *sitter.Node {
 	for object != nil {
 		switch object.Kind() {
 		case "await", "parenthesized_expression":
 			object = object.NamedChild(0)
 		case "call":
 			fn := object.ChildByFieldName("function")
-			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), nil); ok || fn == nil || fn.Kind() != "attribute" {
+			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), values); ok || fn == nil || fn.Kind() != "attribute" {
 				return object
 			}
 			object = fn.ChildByFieldName("object") // load('list').put('a', a).put('b', b)

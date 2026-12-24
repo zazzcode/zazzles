@@ -19,8 +19,8 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"made from the source":       {"const fs=require('fs');const list=show.make(fs.readFileSync(require('path').join(__dirname,'web','list.mst'),'utf8'));", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make(fs.readFileSync(require('path').join(__dirname,'web','list.mst'),'utf8'))"},
 		"used by two handlers":       {"const list=show.make('list.mst');app.get('/o',(req,res)=>res.end(list({})));", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make('list.mst')"},
 		"a whole part":               {"const list=show.make('list.mst');", "const o = list(req.query); keep(o)", "list(req.query) | web/list.mst | app.js show.make('list.mst')"},
-		"a constant":                 {"const page='list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
-		"a constant without ending":  {"const page='list';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list'"},
+		"a constant":                 {"const page='list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js page='list.mst'"},
+		"a constant without ending":  {"const page='list';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js page='list'"},
 		"a helper in the call":       {helper, "show(res, at('list.mst'), { q: req.query.q })", "show(res, at('list.mst'), { q: req.query.q }) | web/list.mst |"},
 		"an object on the way":       {"", "show(res, show.file('list.mst').text('utf8'), { q: req.query.q })", "show(res, show.file('list.mst').text('utf8'), { q: req.query.q }) | web/list.mst |"},
 		"two texts and a constant":   {"const page='list.mst';", "show(res, 'list.mst', 'mail.mst', page, { q: req.query.q })", ""},
@@ -34,18 +34,24 @@ func TestPageNamedElsewhere(t *testing.T) {
 		"a part that is not read":    {"", "show(res, show.file(show.base(), 'list.mst'), { q: req.query.q })", ""},
 		"another name in a call":     {"", "show(res, show.swap('list.mst', 'mail'), { q: req.query.q })", ""},
 		"a joined name changed":      {"const page=require('path').join('web', 'list.mst');", "show(res, page.replace('list', 'mail'), { q: req.query.q })", ""},
-		"or a fixed name":            {"const page=process.env.A || 'list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js process.env.A || 'list.mst'"},
+		"or a fixed name":            {"const page=process.env.A || 'list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js page=process.env.A || 'list.mst'"},
 		"or a fixed name, direct":    {"", "show(res, process.env.A || 'list.mst', { q: req.query.q })", "show(res, process.env.A || 'list.mst', { q: req.query.q }) | web/list.mst |"},
 		"a key of the request":       {"", "show(res, pick(), { q: req.query.q }, req.get('mail.mst'))", ""},
 		"a key in a variable":        {"", "const lang=req.get('mail.mst'); show(res, pick(), { q: req.query.q }, lang)", ""},
 		"a parameter of the query":   {"", "show(res, pick(), { q: req.query.q }, req.query.get('mail.mst'))", ""},
+		"a function has its own":     {"const page='list.mst'; function a() { const page='mail.mst'; return page }", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js page='list.mst'"},
+		"beside another default":     {"", "show(res, 'list.mst', { q: req.query.q }, process.env.B || 'mail.mst')", "show(res, 'list.mst', { q: req.query.q }, process.env.B || 'mail.mst') | web/list.mst |"},
+		"beside another ??":          {"", "show(res, 'list.mst', { q: req.query.q }, process.env.B ?? 'mail.mst')", "show(res, 'list.mst', { q: req.query.q }, process.env.B ?? 'mail.mst') | web/list.mst |"},
+		"the request or a file":      {"", "show(res, req.query.v ?? 'list.mst', { q: req.query.q })", "show(res, req.query.v ?? 'list.mst', { q: req.query.q }) | web/list.mst |"},
+		"the request or a word":      {"", "show(res, pick(), { q: req.query.q }, req.query.v || 'list')", ""},
+		"or a name without ending":   {"", "show(res, process.env.A || 'list', { q: req.query.q })", "show(res, process.env.A || 'list', { q: req.query.q }) | web/list.mst |"},
 		"of another function":        {"function a() { const page='list.mst'; return page }", "show(res, page, { q: req.query.q })", ""},
-		"set by another function":    {"function init() { page='list.mst' }", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
+		"set by another function":    {"function init() { page='list.mst' }", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js page='list.mst'"},
 		"a function of the name":     {"var list=show.make('list.mst'); function list(d) { return show.raw(d) }", "const o = list({ q: req.query.q }); keep(o)", ""},
 		"or a name of a module":      {"import { page } from './names'; var page='list.mst';", "show(res, page, { q: req.query.q })", ""},
 		"a module on the way":        {"const at=require('./web/mail.mst');", "show(res, at.file('list.mst'), { q: req.query.q })", "show(res, at.file('list.mst'), { q: req.query.q }) | web/list.mst |"},
-		"one place, named two times": {"const page='list.mst';", "show(res, page, show.file(page), { q: req.query.q })", "show(res, page, show.file(page), { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
-		"options after a constant":   {"const page='list.mst';", "show(res, page, { layout: 'mail.mst', q: req.query.q })", "show(res, page, { layout: 'mail.mst', q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
+		"one place, named two times": {"const page='list.mst';", "show(res, page, show.file(page), { q: req.query.q })", "show(res, page, show.file(page), { q: req.query.q }) | web/list.mst | app.js page='list.mst'"},
+		"options after a constant":   {"const page='list.mst';", "show(res, page, { layout: 'mail.mst', q: req.query.q })", "show(res, page, { layout: 'mail.mst', q: req.query.q }) | web/list.mst | app.js page='list.mst'"},
 		"a call with other values":   {"", "show(res, show.log('list.mst', req.ip), { q: req.query.q })", ""},
 		"a module":                   {"const list=require('./web/list.mst');", "const o = list({ q: req.query.q }); keep(o)", ""},
 		"a name the page never has":  {"const list=show.make('list.mst');", "const o = list({ other: req.query.q }); keep(o)", ""},
@@ -96,6 +102,16 @@ func TestNameThroughACallInAnOutput(t *testing.T) {
 		"app.js": strings.ReplaceAll(pageApp("res.type('html').send(show(show.other('list.mst'), { q: req.query.q }))"), "PACKAGE", "made-up-pages")})
 	if len(uses) != 1 || !strings.Contains(shown(uses[0], parse.PageNameCallKind), "show.other('list.mst')") {
 		t.Errorf("%d records without the call", len(uses))
+	}
+}
+
+// TestMadePageWithMarks: the page that a method made is found by the marks of its own.
+func TestMadePageWithMarks(t *testing.T) {
+	for _, body := range []string{"const t=show.make('card'); const o=t({ q: req.query.q }); keep(o)", "const o=show.load('card').fill({ q: req.query.q }); keep(o)"} {
+		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/card.html": "<div><p>[[q]]</p></div>", "app.js": strings.ReplaceAll(pageApp(body), "PACKAGE", "made-up-pages")})
+		if len(got) != 1 {
+			t.Errorf("%s: %q", body, got)
+		}
 	}
 }
 

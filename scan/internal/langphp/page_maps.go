@@ -1,7 +1,6 @@
 package langphp
 
 import (
-	"bytes"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -38,6 +37,7 @@ func (f *phpFlow) nameCode() parse.NameCode {
 	return parse.NameCode{
 		MapCode: f.mapCode(),
 		Text:    func(n *sitter.Node) (string, bool) { text := phpPageText(f.module, n); return text, text != "" },
+		Default: func(n *sitter.Node) *sitter.Node { return phpDefault(f.module, n) },
 		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
 			switch n.Kind() {
 			case "function_call_expression":
@@ -54,6 +54,18 @@ func (f *phpFlow) nameCode() parse.NameCode {
 			return phpField(n, "object"), arguments, fixed, true
 		},
 	}
+}
+
+// phpDefault is $b in $a ?? $b and $a ?: $b, or nil. In PHP, $a || $b is true or false.
+func phpDefault(m *phpModule, n *sitter.Node) *sitter.Node {
+	switch {
+	case n == nil:
+	case n.Kind() == "binary_expression" && phpText(m, phpField(n, "operator")) == "??":
+		return phpField(n, "right")
+	case n.Kind() == "conditional_expression" && phpField(n, "body") == nil:
+		return phpField(n, "alternative")
+	}
+	return nil
 }
 
 func phpInner(n *sitter.Node) *sitter.Node {
@@ -97,12 +109,12 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	switch kind := p.Kind(); {
 	case assigned:
 		out.Gives, out.Value = true, phpField(p, "right")
-	case (kind == "augmented_assignment_expression" || kind == "reference_assignment_expression") && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id(),
-		strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
-		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id(), kind == "pair" && p.Parent().Kind() == "foreach_statement":
+	case strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
+		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id():
 		out.Gives = true
-	case kind == "by_ref", kind == "reference_assignment_expression", kind == "argument" && f.set.takesReference(f.callName(p.Parent().Parent())):
-		out.Rebinds = true
+	case kind == "augmented_assignment_expression", kind == "reference_assignment_expression", kind == "by_ref", kind == "global_declaration", kind == "argument",
+		kind == "pair" && p.Parent().Kind() == "foreach_statement":
+		out.Rebinds = true // choose($page) can take it by reference, and which functions do is not always in the project
 	}
 	out.Declares = out.Gives
 	return out
@@ -110,28 +122,6 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 
 // phpConstant stands before the name of a constant, which is another name than that of a variable.
 const phpConstant = "const "
-
-// takesReference reports the name of a function or a method of the project that takes a parameter by reference, as in
-// function choose(&$page), so that it can give the variable of the call another value.
-func (s *phpSet) takesReference(name string) bool {
-	if s.byReference == nil {
-		s.byReference = map[string]bool{}
-		for _, m := range s.modules {
-			if !bytes.Contains(m.src, []byte("&")) {
-				continue
-			}
-			phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
-				if n.Kind() != "reference_modifier" {
-					return
-				}
-				if name := phpField(n.Parent().Parent().Parent(), "name"); name != nil {
-					s.byReference[phpText(m, name)] = true
-				}
-			})
-		}
-	}
-	return s.byReference[name[strings.LastIndexByte(name, '\\')+1:]]
-}
 
 func (f *phpFlow) isCompact(call *sitter.Node) bool {
 	return call != nil && call.Kind() == "function_call_expression" && f.callName(call) == "compact" && f.builtin("compact")

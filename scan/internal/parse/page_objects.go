@@ -155,7 +155,7 @@ func showPage(out, call *analysis.CandidateUse) {
 		shown = append(shown, named)
 	}
 	for _, e := range shown {
-		if slices.Contains(pageOf, e.Kind) && !slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span }) {
+		if slices.Contains(pageOf, e.Kind) && !InContext(context, e) {
 			context = append(context, e)
 		}
 	}

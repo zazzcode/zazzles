@@ -8,36 +8,40 @@
 
 Read the [previous attempts](../../learnings/tried-and-dropped.md), [shared-code research](../../learnings/report-shared-code-middleware/README.md), [general detection experiments](../../learnings/detection-generalization/README.md) and [held-back findings](../../learnings/held-back-findings/README.md). Record which prior result motivates each assertion, its limits and what evidence could change the conclusion. Compare the [adapter proposal](../language-adapters.md) with the [existing reporting contracts](../../specifications/report-shared-code-middleware/README.md).
 
-## Six pairs in four languages
+## Eight pairs in four languages
 
-Two authors each develop three pairs independently. Each pair has two contrasting programs in each of JavaScript, TypeScript, Python and PHP. That gives **24 programs per author, 12 per language and 48 total**. JS and TS share a module, so the four columns exercise three implementations. Use native TypeScript syntax. Change one material fact in each pair and use operations the scanner already recognizes.
+Two authors each develop four pairs independently. Each pair has two contrasting programs in each of JavaScript, TypeScript, Python and PHP. That gives **32 programs per author, 16 per language and 64 total**. JS and TS share a module, so the four columns exercise three implementations. Use native TypeScript syntax. Change one material fact in each pair and use operations the scanner already recognizes.
 
 | Set | Pair | What changes between the two programs | What to check |
 | --- | --- | --- | --- |
 | A | 1. Caller identity | Two distinct entries call the helper, then one entry calls twice | Only distinct followed entries count toward a shared card |
 | A | 2. Definition identity | Two aliases of one definition, then two definitions with equal names in separate files | Preserve the first group and keep the second separate |
-| A | 3. Call or registration | Two calls, then one call and one handover | A handover supplies no second caller or invented route |
-| B | 1. Control scope | Move a control from the first caller to the second | Its evidence follows the correct caller |
+| A | 3. Call or registration | Two route callers, then both plus a handover | Keep both callers. Check the function entry, handover evidence and any eligible saved row separately. Never invent a route |
+| A | 4. Unread call | A third direct call becomes a runtime-selected call | Separate proven reach, proven non-reach and unresolved dispatch. Count missing diagnostics |
+| B | 1. Control scope | Move an external control between callers, including a decorator or default parameter in Python | Its evidence follows the correct caller |
 | B | 2. Operation coverage | One caller reaches the second operation, then both do | Each operation has the right caller results, including absence |
 | B | 3. Returned values | Reverse which member each caller selects from the return of a helper inside the common function | Retain the right input and binding at the common operation |
+| B | 4. Partial control | A check covers all paths, then only one | Keep the uncovered path distinct. Never clear the claim on partial coverage |
+
+Report the original A1–A3 and B1–B3 as a 48-program core with the revised assertions. Show A4 and B4 as a 16-program extension.
 
 1. Pin the product revision, offline runner, environment and result format. Each author writes an expected table from source before execution. Include entry, definition, call or handover, operation, control, expected result or absence and supporting locations.
-2. Freeze sources and expectations independently. Exchange manifest digests and counts. Each author runs their own 24 before seeing the other results. Keep unsupported cases in the denominator and mark the limitation.
-3. Exchange both sets and verify the digests. Each author reruns all 48 on the same test revision. Preserve disagreements and any corrected expectations alongside the originals. The two observations of a program still count as one case. Once exchanged, these programs no longer qualify as unseen.
-4. Publish a six-row, four-column comparison. Each cell identifies both members and the first difference from expectation. Report both authors’ results, unresolved disagreements and totals out of 12 per language. Keep diagnostics reproducible without turning a known defect into the expected answer.
+2. Freeze sources and expectations independently. Exchange manifest digests and counts. Each author runs their own 32 before seeing the other results. Keep unsupported cases in the denominator and mark the limitation.
+3. Exchange both sets and verify the digests. Each author reruns all 64 on the same test revision. Preserve disagreements and any corrected expectations alongside the originals. The two observations of a program still count as one case. Once exchanged, these programs no longer qualify as unseen.
+4. Publish a eight-row, four-column comparison. Each cell identifies both members and every difference from expectation, marking the first. Report both authors’ results, unresolved disagreements and totals out of 16 per language. Keep diagnostics reproducible without turning a known defect into the expected answer.
 
 ## What to score
 
 - **Discovery.** Compare the manually identified calls, definitions and handovers with the recorded ones. Count missing and invented relationships separately.
-- **Analysis.** Compare the input, invocation, operation and controls. Distinguish a missing analyzer, a missing syntax fact and missing context. A harmless request and a false confirmation are different measurements.
+- **Analysis.** Compare the input, invocation, operation and controls. Distinguish a missing analyzer, a missing syntax fact and missing context. First prove that swapping two callers’ controls and outcomes with identical totals fails the comparison. A harmless request and a false confirmation are different measurements.
 - **Presentation.** Derive expected groups a second time using only the relationships the scanner actually recorded. Check false merges, splits, duplicate callers, wrong results and missing rows. Compare saved and computed cards. Check each report format and the repair reader against the fields it promises.
-- **Stability.** Repeat on identical inputs with different enumeration order. Check IDs, caller order and evidence. Record fixture or harness errors separately from product failures.
+- **Stability.** Validate a full bundle through `--validate-run`, Agent import and coverage comparison. Repeat on identical inputs with different enumeration order. Check IDs, caller order and evidence. Record fixture or harness errors separately from product failures.
 
 Keep the [written-ways test](../../../scan/internal/judge/written_ways_test.go) and existing [shared-code tests](../../../scan/cli/shared_code_test.go) as separate baselines. A pass against a saved gap list can coexist with missing cases. Do not update those lists during measurement. Do not run application code or contact a model.
 
 ## A separate check for module isolation
 
-A correct card does not reveal whether the scanner invoked unrelated readers. Measure selection, calls, startup and outputs independently using the [pipeline tests](../../../scan/internal/pipeline/pipeline_test.go) and [route fixtures](../../../scan/internal/pipeline/routes_test.go). These probes are outside the 48.
+A correct card does not reveal whether the scanner invoked unrelated readers. Measure selection, calls, startup and outputs independently using the [pipeline tests](../../../scan/internal/pipeline/pipeline_test.go) and [route fixtures](../../../scan/internal/pipeline/routes_test.go). These probes are outside the 64.
 
 | Probe | Record | What would block a change |
 | --- | --- | --- |
@@ -58,7 +62,11 @@ For a concrete baseline, run the pipeline’s Express fixture through the existi
 | Correct records produce a wrong caller table | Inspect grouping or the saved-result reader |
 | A caller key disagrees with a correct operation location | Report the evaluation mismatch separately |
 | Evidence is complete but interpreting the operation is difficult | Propose the bounded offline comparison in [the middleware study](shared-code-and-middleware.md#where-a-decision-model-might-help) |
-| Correct output requires unrelated module work | Separate shared setup and test a common selection plan |
+| A reader has no relevant inputs for this mode | Test a narrow exclusion against source and configuration inputs |
 | No repeated gap or measurable cost | Keep the current structure and document remaining uncertainty |
 
-For each recommendation, cite cases, an alternative explanation, cost, risk and a counterexample. Preserve disagreements between reviewers. Choose the next change by demonstrated impact. Keep the [Python roadmap](../python-checks.md) separate from these totals. Missing check families need their own evidence.
+For each failing cell the other author writes one fresh variant without inspecting the implementation of that form. Count a repeated gap only if it loses the same fact. Keep these variants outside the 64. Investigate the language reader first for one implementation, or the shared contract for two or more. Verify the cause at the boundary. JS and TS share a reader.
+
+Rank a wrong Protected above silent loss, then a visible gap. Report per-language silent losses, request count and bytes, every lost fact, false merges and splits, limits and unresolved disagreements. Any lost existing detection or transferred protection blocks a change, regardless of totals. Compare time, peak memory and size under [the performance contract](../../specifications/report-shared-code-middleware/00-performance.md).
+
+Rank repeated gaps alongside [known misses by cause](../../evaluation/code-scan-runs-20261223.md#why-226-known-weaknesses-are-missed). The panel uses recognized operations and cannot reveal the 161 missing-check cases among 226 misses. Keep the [Python roadmap](../python-checks.md) separate from test scores. For each proposed repair cite cases, competing explanations, benefit, cost, risk and a counterexample. Reconsider the approach when a third review finds another form of the same problem.

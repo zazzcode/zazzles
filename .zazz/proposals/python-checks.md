@@ -2,7 +2,7 @@
 
 **Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built.
 
-The [Language Modules proposal](language-modules/README.md) explains where these readers would run. Its [48-case study](language-modules/evaluation.md) measures caller evidence separately from the missing check families counted here.
+The [Language Modules proposal](language-modules/README.md) explains where these readers would run. Its [64-case study](language-modules/evaluation.md) measures caller evidence separately from the missing check families counted here.
 
 ## Decision requested
 

@@ -2,7 +2,7 @@
 
 **Proposal · 24 December 2026.** Give each supported language a clear place to handle its own syntax and execution semantics. Let one pipeline select the work a project needs. Keep the meaning of evidence, the security decision and the report consistent across languages.
 
-**First decision.** Start with the [48 shared-code scenarios and separate isolation checks](evaluation.md). Use the results to choose the smallest useful change. This proposal changes no scanner behavior. It does not authorize a rewrite, model calls or a change to Dependency Audit.
+**Owner direction.** Start with [64 shared-code scenarios and separate isolation checks](evaluation.md). Plan the call-argument pilot before any wider reorganization. This proposal changes no scanner behavior. It does not authorize a rewrite, model calls or a change to Dependency Audit.
 
 | Read next | Decision it informs |
 | --- | --- |
@@ -16,9 +16,9 @@
 Suppose a project contains JavaScript and TypeScript handlers, two callers of a shared helper and one callback registered with a server. The proposed pipeline takes these steps.
 
 1. Walk the project once. Record the file inventory, explicit entry if supplied, configuration inputs, exclusions and requested mode.
-2. Select the JS/TS module. It resolves the imports, definitions, call sites and callback arguments. Python and PHP do no analysis, route discovery or language-specific setup for this project.
+2. Select the JS/TS module. It resolves the imports, definitions, call sites and callback arguments. Full analysis skips the Python and PHP runners. Route listing currently calls both. Initialization is separate.
 3. The module supplies the forms its language uses. A shared reader can ask which expression is a returned value. A module can resolve that expression using its own scope and binding rules. A connector can add evidence about a documented framework convention.
-4. The shared engine keeps the two invocations distinct. It records the registration line separately. It asks an existing family question only when the evidence and policy allow it.
+4. The shared engine keeps the two invocations distinct. It keeps eligible registration evidence separate from invocations. It asks an existing family question only when the evidence and policy allow it.
 5. The report shows one repair location for the shared helper with each caller’s result. Registering the callback does not place it on either route. If the callback has a finding, show the evidence the scanner actually has.
 
 A mixed project legitimately needs more work. A Python template may contain JavaScript. The Python reader can request analysis of the embedded script and preserve its original source location without starting a second repository walk.
@@ -43,7 +43,7 @@ Project inventory + requested mode + entry
     per-caller results, shared cards and exports
 ```
 
-A **Language Module** is the unit the pipeline selects. Initially each module is implemented by an existing language package. A **Language Adapter** is a smaller component inside that module. It answers the syntax questions of one shared function. A module can contain several adapters. There is no new plugin loader, package hierarchy or extra pass over the source.
+A **Language Module** is an existing language package with a tested set of capabilities. Its analysis and route functions are runners. A **Language Adapter** is a smaller component inside that module. It answers the syntax questions of one shared function. A module can contain several adapters. There is no new plugin loader, package hierarchy or extra pass over the source.
 
 | Owner | Responsibility | Where this belongs today |
 | --- | --- | --- |
@@ -55,46 +55,46 @@ A **Language Module** is the unit the pipeline selects. Initially each module is
 
 A Python-specific algorithm is appropriate when Python determines the meaning of a binding. Put it in the Python module. If the shared engine needs one syntax answer, expose that answer through an adapter. A second grammar may support the same fact by a different algorithm. Both answers need the same meaning and evidence. A framework name, a confidence threshold and a decision to suppress a record have no place in a syntax adapter.
 
-## How the pipeline would choose work
+## What a module delivers
 
-Today [Inventory.Runners](../../../scan/internal/parse/inventory.go) uses a Go switch for explicit entries. Full scans always invoke the JS/TS runner because it owns the base report. The [analysis pipeline](../../../scan/internal/pipeline/pipeline.go) checks the selected slots. [Route listing](../../../scan/internal/pipeline/routes.go) calls all three readers. The adapter proposal leaves that scheduling behavior intact.
+For each supported entry and form, test four obligations.
 
-The first design to test is a small extension of the existing fixed runner slots. Associate each module’s analysis and route functions with one applicability decision. Build a plan once for the requested mode. The following is illustrative Go, with abbreviated types.
+1. For each followed operation supply the definition, invocation, input, caller, controls and source locations.
+2. For an observed outside value entering an unread call, account for the location and reason. Begin with a test-only count. Saving or displaying new gaps needs a separate contract.
+3. Preserve handover evidence where the entry and registration contracts provide it. A handed-over function can itself be a recorded entry. Its registration assigns no route.
+4. Identify unsupported forms, unread files and work limits within the declared scope. A missing record cannot establish that everything was read.
 
-```go
-type module struct {
-    applies func(scope) bool
-    analyze runFunc
-    routes  routeFunc
-}
+Use equivalent small programs to compare neutral answers across languages. A supported capability needs positive, negative and unclear examples. List each unimplemented capability separately from forms that the language lacks and instances the reader could not read. A known gap counts against coverage.
 
-for _, m := range modules {
-    if m.applies(request) {
-        selected = append(selected, m)
-    }
-}
-```
+## Which work runs
 
-The pipeline owns the ordered list and calls the selected function for the requested mode. The module owns the facts that make its capabilities applicable. Existing inventory checks may suffice. Add a callback only when the selection needs more information than a language flag. Keep the current worker cap, merge order and deterministic error order. Adapters do not register themselves or select runners.
+Keep one executable and the fixed pipeline slots. [Inventory.Runners](../../../scan/internal/parse/inventory.go) already selects analysis. [Routes](../../../scan/internal/pipeline/routes.go) calls every reader. Reuse inventory facts for safe route exclusions. Add no module type or applicability registry until a second need is measured.
 
-| Input | Proposed selection | Evidence to preserve |
+| Input | Behavior to preserve | Check before narrowing work |
 | --- | --- | --- |
-| Node.js with JS or TS only | JS/TS for analysis and routes | No Python or PHP reader calls or eager language tables |
-| Python only or PHP only | Corresponding module, with shared setup outside JS/TS | The same base report, settings, exclusions and findings |
-| Explicit entry in a mixed tree | Entry’s module and any proven embedded work within scope | Needed dependencies remain visible without widening the entry scan |
-| Multiple languages | Relevant modules in stable order | One inventory, stable IDs, file ownership and independent results |
-| Embedded scripts | Host module requests the relevant script reader for the source span | Original location, no duplicate whole-project scan |
-| Configuration only, unsupported files or incomplete inventory | Preserve applicable configuration readers and coverage limits | An empty selection cannot silently mean full coverage |
+| JS or TS only | Only JS/TS full analysis runs | Measure route calls separately from package initialization |
+| Python or PHP only | Full analysis includes the JS/TS base report, even without JS source | Keep the empty base, limitations, manifest and coverage comparison |
+| Explicit registration file | Only its runner is selected | Preserve dependencies and any embedded work |
+| Mixed tree | Stable JS/TS, Python, PHP assembly and error order | Preserve worker limits, IDs, exclusions and results |
+| Embedded scripts | Python can invoke the JS reader inside its own run | Check source spans and duplicate reads. PHP has no equivalent delegation today |
+| Configuration or no source | An empty full scan still has a valid base. PHP consumes the project configuration and deployment lists when selected | Preserve configuration-defined routes and gaps even without PHP source. Cross-project deployment detection belongs to [S11](../../specifications/scan/detection-parity/standalone-fixes.md) |
 
-**Three levels of isolation need separate tests.** A package can be compiled into the binary, initialize lookup tables at startup and still skip its analysis runner. First verify dispatch for analysis and route listing. Next measure and defer avoidable startup work in unselected modules. Keep one executable by default. If excluding unrelated package code from the binary becomes a requirement, evaluate separate builds, transitive imports and mixed-project support as a separate decision.
+The [Scan validator](../../../scan/internal/report/run_inputs.go#L495-L505), [Agent validator](../../../agent/internal/codescan/wire_scope.go#L161-L186) and [coverage policy](../../../agent/internal/codescan/coverage_policy.go#L52-L85) depend on this runner contract.
+Route mode has its own inputs. A Composer manifest and [route YAML](../../../scan/internal/langphp/symfony_routes.go#L33-L93) can yield a route and a missing-controller gap even when no PHP file exists. A filter based only on source extensions could lose them.
+
+The [review](https://github.com/zazzcode/zazzles/pull/627#issuecomment-8039895712) measured about 0.26 ms and 0.7 MB for Python and PHP initialization together on one machine. Leave initialization alone. Evaluate binary separation only if a distribution requirement emerges.
 
 ## Sequence and limits
 
-1. **Measure first.** Record the failures, including examples that already work. Keep the existing implementation as the baseline. A defect in grouping or answer-key attribution can be addressed without a new adapter.
-2. **Separate scheduling from detection.** If isolated execution is warranted, first characterize base-report ownership and configuration-only behavior. Move common setup to a shared owner before removing any runner dependency. Compare reports, routes, gaps and prospective request bytes from identical inputs. Revert a selection change that loses evidence.
-3. **Choose one missing fact.** Try the [existing adapter tables](../language-adapters.md#how-to-get-there) first. A new table needs the [adapter justification](../language-adapters.md#the-test-is-an-adapter-needed) and matched examples. Compare the proposed call-argument work with the strongest measured gap. Avoid moving unrelated producers.
-4. **Review the next decision.** Keep a change only if its mechanism explains the observed differences and the controls still pass. If each review finds another spelling of the same defect, revisit the question under the [design principles](../../standards/design-principles.md). Treat file moves and unrelated cleanup as separate work.
+**Goal of the first new check.** Find weaknesses caused by options given to a call or left out. A library call may create a registered value, receive request data, or set a response value. [Contract 10](../../specifications/report-shared-code-middleware/10-call-options.md) defines the exact three places. Go names no library or option.
 
-**Dependency Audit stays independent.** Its [usage scan](../../../docs/audit/guides/recommendations.md#usage-scan) looks for references to dependencies across code, scripts and configuration. A literal module name and its location might support shared test examples. A reference cannot establish reachability, and missing references cannot dismiss an advisory. The [Audit design](../../architecture/sca-design.md) requires a standalone standard-library build with CGO disabled and no imports from Scan or Agent. Reuse the pattern or test cases first. A separate Audit study would need to show a common fact and equivalent semantics before sharing implementation.
+1. Measure callers, controls, handovers and isolation first. Compare missing capabilities separately. The programs locate gaps. They do not decide whether to build the pilot.
+2. Prepare [adapter steps 1–4](../language-adapters.md#how-to-get-there). Explain the three unused PHP bindings. Check the existing producers without rewriting them. A small route selection change can proceed separately if it preserves all evidence. Measure unread calls before proposing any new output.
+3. Check the [series prerequisites](../../specifications/report-shared-code-middleware/README.md#pull-requests), including [issue 328](https://github.com/zazzcode/zazzles/issues/328). Planning 10a before a wider refactor leaves the order relative to step 13 to the owner.
+4. **10a** tests one shared collector and small syntax adapters in all three packages. First count against the hand inventory, volume, size and time limits. Stop on a failed gate. Only after a pass save whole calls and argument definitions under a new rule with both readers. No new finding, page change or request.
+5. **10b** asks Gemini Decision 1 a closed question about each saved call. Only an eligible complete input path can give a Confirmed vulnerability. Review and Poor practice remain distinct. The separate paid test needs owner approval and has a proposed ceiling of 250 requests. Choose an unused Python application before judging generalization.
+6. Compare the pilot with its parent. Require measured evidence before reorganizing the packages. A new analyzer for a missing check and a repair to caller discovery solve different problems.
 
-The [proposal index](../proposals.imdex.md) tracks the decision. The [existing architecture](../../architecture/README.md) and [shared-code contracts](../../specifications/report-shared-code-middleware/README.md) continue to govern current behavior.
+**Dependency Audit stays independent.** Its [usage hints](../../../docs/audit/guides/recommendations.md#usage-scan) cannot establish reachability or dismiss an advisory. Share import examples first. Preserve the [standalone standard-library build](../../architecture/sca-design.md) without Scan or Agent imports.
+
+The [proposal index](../proposals.imdex.md) tracks the decision. The [existing architecture](../../architecture/README.md) and [shared-code contracts](../../specifications/report-shared-code-middleware/README.md) govern current behavior.

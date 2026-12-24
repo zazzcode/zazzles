@@ -11,7 +11,9 @@ Imagine two handlers call `store(value)`. The first passes a checked value. The 
 | Operation in the helper | First entry | Second entry | Registration line |
 | --- | --- | --- | --- |
 | First operation | Preserve the control and its scope | Evaluate the second input independently | Evidence of a handover |
-| Second operation | No recorded result | Preserve this caller’s evidence | No additional caller established |
+| Second operation | No recorded result | Preserve this caller’s evidence | No route established by this line |
+
+Count route callers and function entries separately. A handover can give the helper a function entry with recorded uses of its own. In that case two routes plus the function entry can make three callers. The handover itself establishes no invocation. An untied line without an object can remain only in the function entry’s `handed_over` evidence. [Registration selection](../../../scan/internal/parse/registrations.go#L298-L327) can discard it before the saved row or counter. Check both representations.
 
 The [existing card contract](../../specifications/report-shared-code-middleware/03-shared-cards.md) groups a function reached from two or more distinct recorded entries. Keep both operation rows and each caller’s own result. Two calls from one entry still count as one entry. A missing result cannot establish safety. A control gets credit only when the applicable analyzer establishes it for that operation and invocation.
 
@@ -43,7 +45,7 @@ A middleware function can itself call shared code. Include its entry among calle
 
 ## Where a decision model might help
 
-The proposed next experiment is conditional on the matrix showing a judgment problem. Start with a known operation and one invocation. Consider a helper that returns its two arguments in reverse order. Compare callers selecting different members and a version with a later overwrite. Give the reader the actual arguments, parameter bindings, returned expressions, selection, later writes, controls and operation. If these are missing, establish the facts first. A longer prompt cannot recover an unseen caller.
+A separate experiment about caller evidence is conditional on the matrix showing a judgment problem. Start with a known operation and one invocation. Consider a helper that returns its two arguments in reverse order. Compare callers selecting different members and a version with a later overwrite. Give the reader the actual arguments, parameter bindings, returned expressions, selection, later writes, controls and operation. If these are missing, establish the facts first. A longer prompt cannot recover an unseen caller.
 
 | Alternative | Question to test offline | Failure to record |
 | --- | --- | --- |
@@ -55,4 +57,4 @@ Compare the alternatives separately with an offline recording transport. Keep th
 
 Measure source completeness, correct invocation, missed operations, harmless requests, duplicates and bytes. Offline recording cannot establish Gemini accuracy. Any live comparison requires a separate decision, a fresh held-out set, a budget including repeats and retries, and the [request version and measurement rules](../../standards/decision-model-requests.md). Preserve the original questions and production defaults.
 
-A function with no known operation poses a different problem. The [behavior study](../../learnings/detection-generalization/middleware-behavior-questions.md) found 19 of 21 held-out weaknesses but made a wrong claim on 8 of 39 functions. Keep [that proposed work](../../specifications/report-shared-code-middleware/14-middleware-behavior.md) separate and limited to Review. The 48 shared-code cases cannot establish its accuracy.
+A function with no known operation poses a different problem. The [behavior study](../../learnings/detection-generalization/middleware-behavior-questions.md) found 19 of 21 held-out weaknesses but made a wrong claim on 8 of 39 functions. Keep [that proposed work](../../specifications/report-shared-code-middleware/14-middleware-behavior.md) separate and limited to Review. The 64 shared-code cases cannot establish its accuracy.

@@ -91,11 +91,11 @@ The [Language Adapter proposal](../../proposals/language-adapters.md#how-to-get-
 
 ### Review scope
 
-- Update this contract, the [architecture index](../../architecture/README.md) and the [analyzer](../../standards/analyzers.md) and [code structure](../../standards/code-structure.md) standards.
+- Update this contract, the [architecture index](../../architecture/README.md), the [saved results guide](../../architecture/saved-results.md) and the [analyzer](../../standards/analyzers.md) and [code structure](../../standards/code-structure.md) standards.
 - In `scan/internal/parse` change the form type names in `guard_climb.go`, `command_guards.go`, `core_api.go` and `operation_function.go`. Add `adapter_list_test.go` for inventory and ownership.
 - In `scan/internal/langjs` and `langpy`, extract or rename the four tables to `adapter_guards.go`, `adapter_bindings.go`, `adapter_returns.go` and `adapter_unread_calls.go`. Their sources are `guard_lang.go`, `log_content.go`, `operation_function.go`, `unread_calls.go` and the JS variant in `path_component.go`. Keep project lookup, connector knowledge and resolution in ordinary package files. Preserve Python exit behavior in a separate connector file. Update `guard_climb_test.go` where needed.
 - In `langphp` extract only `adapter_returns.go` from `operation_function.go`. Update `operation_function_test.go` in PHP and Python to share the enclosing-callable helper. Add `adapter_test.go` in each of the three packages.
-- Estimate 36 changed files including renames and deletions. This is one behavior-preserving draft against the reviewed offline parent. No registration, producer, framework policy, report or dependency change.
+- The original estimate was 36 changed files including renames and deletions. Correcting the renamed type in the saved results guide brings the count to 37. This is one behavior-preserving draft against the reviewed offline parent. No registration, producer, framework policy, report or dependency change.
 
 ### Acceptance and execution
 

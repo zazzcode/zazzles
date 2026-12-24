@@ -304,7 +304,7 @@ entry of `function_entries.go`; no rule ties the two.
   without a name ends the climb and has a row with its own range, labelled by its file and line as its function entry is
   (`analysis.UnnamedFunctionLabel`), so that two operations of one inline middleware stand on one card. One that the
   adapter reads as returned by the callable around it (`parse.Callable.Returned`, set by the one walk `parse.Returned` from the
-  adapter's grammar table, `parse.ReturnGrammar`) is named after its factory: the climb goes on to that
+  adapter's grammar table, `parse.ReturnForms`) is named after its factory: the climb goes on to that
   factory only for a label, `function returned by` the nearest labelled factory (`analysis.ReturnedFunctionLabel`), and the row
   keeps the returned callable's own range. There is no list of library methods or of call forms: a callable without a name of
   its own in a call's arguments never counts as the function around the call, whatever the call is; a function expression with its own name keeps it there.

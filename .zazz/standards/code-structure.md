@@ -23,8 +23,8 @@ Rules:
 - Shared analysis records and provenance MUST live in `scan/internal/analysis`, independent of
   Tree-sitter and HTTP. `parse` is the core used by two or more language packages,
   `Assemble` or `pipeline`. Each [Language Module](../architecture/README.md#capabilities-of-a-language-package)
-  owns its reader, bounded flow and evidence assembly. Its runners are functions. Put syntax
-  answers to a shared function in `adapter_*.go` and its `*Forms` type in `parse`.
+  owns its reader, bounded flow and evidence assembly. Its runners are functions. Put [syntax answers](analyzers.md#separate-syntax-answers-from-evidence-and-policy)
+  to a shared function in `adapter_*.go` and its `*Forms` type in `parse`.
   Framework or library names belong in connectors. Python delegates embedded script analysis
   to JavaScript and retains the host location. `judge` owns
   model transport and claim gates. `walk` MUST remain independent of those stages. Future

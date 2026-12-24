@@ -97,6 +97,27 @@ framework names, record construction and policy. A connector can resolve a libra
 A producer records which value reaches which operand and which controls are on the way. It MUST NOT
 leave out a record because a control looks sufficient. A guard is evidence for the model.
 
+#### Desired ✅
+
+```go
+// scan/internal/langpy/adapter_guards.go supplies the callback.
+Exits: f.pyAlwaysExits,
+```
+
+The [guard reader](../../scan/internal/langpy/guard_lang.go) resolves the call in its scope.
+The [connector](../../scan/internal/langpy/connector_exits.go) owns the list of qualified names.
+This separation lets a maintainer correct a library rule without changing Python syntax.
+
+#### Not desired ❌
+
+```go
+// scan/internal/langpy/guard_lang.go at 9c0229f85 kept library names beside the syntax table.
+var pythonExitCalls = map[string]bool{"flask.abort": true, "werkzeug.exceptions.abort": true, "sys.exit": true, "fastapi.HTTPException": true}
+```
+
+[The previous placement](https://github.com/zazzcode/zazzles/blob/9c0229f8540ff99fe324f1820f6901e21df28043/scan/internal/langpy/guard_lang.go#L50)
+mixed two concerns. Moving the list preserves its behavior. Constructing an exception alone does not raise it.
+
 ### A new language leaves every other request unchanged
 
 A language gets its own components: its guidance, its contracts and its own copy of an input component. Adding it MUST NOT change

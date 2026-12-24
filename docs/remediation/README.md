@@ -101,10 +101,11 @@ Each group follows the order in which things happen.
 | [Wait a day before using a new release](audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release) | A fix that is younger than 24 hours gets a draft of its own with a warning. |
 | [Replace a package that has no safe version](audit/choosing-an-upgrade.md#replace-a-package-that-has-no-safe-version) | Your own code first if the used part is small, then another package. Otherwise it is listed as not fixed. |
 | [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
+| [Check each command that it gives you](audit/checking-an-upgrade.md#check-each-command-that-it-gives-you) | A command gets a warning if it can change data, and "not tried" if it was not run. |
 | [Start the application](audit/checking-an-upgrade.md#start-the-application) | After a framework upgrade, the agent starts the application as a developer does. |
 | [Accept proof by version for upgrades only](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) | When an attack cannot be tested, the loaded version is checked instead. |
 | [Run Audit again before calling it fixed](audit/checking-an-upgrade.md#run-audit-again-before-calling-it-fixed) | A missing advisory alone proves nothing. |
-| [Report what an upgrade does not fix](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) | An unsafe use of a package stays open as a required follow-up. |
+| [Report what an upgrade does not fix](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) | An unsafe use stays open as a required follow-up, also when the new version only adds a warning. |
 
 ### Your own code
 

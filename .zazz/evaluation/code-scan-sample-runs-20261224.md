@@ -132,7 +132,7 @@ A key of [2026-12-15](application-scans-20261215.md) has 21 weaknesses. It is no
 | Semgrep CE, OpenGrep | 6 each | SQL injection, two XSS, the MD5 password hash, missing protection against cross-site requests, a container that runs as root |
 | Bearer | 3 | SQL injection, the MD5 password hash, debug mode |
 
-The record of 2026-12-15 says 8 of 22 for Code Scan. It also counts two records of Poor practice, and its check added one row to the key.
+The record of 2026-12-15 says 8 of 22 for Code Scan: 5 Confirmed and 3 records of Poor practice, which are not counted here. One of the three, the DOM XSS, is Vulnerable now. The check of that record added one row to the key.
 
 ### BenchmarkPython
 
@@ -157,3 +157,4 @@ landed alone, before the reports. It stayed in one pull request because the task
 |---|---|---|
 | Lead | Runs, scoring, source reading, this page | Opus 5.6 |
 | Two blind readers | 4 claims of Code Scan, then 57 and 8 claims of the other scanners | Opus 5.6 |
+| Reviewers, one for each pass | Reviews of the pull request, one after the other. The second and third also matched ThreatByte with the wider key | Opus 5.6 |

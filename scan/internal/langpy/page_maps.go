@@ -34,6 +34,30 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 	}
 }
 
+// nameCode says what a text and a call look like, for the rule in parse/page_names.go.
+func (f *pythonFlow) nameCode() parse.NameCode {
+	return parse.NameCode{
+		MapCode: f.mapCode(),
+		Text:    func(n *sitter.Node) (string, bool) { text := pyPageText(f.module, n); return text, text != "" },
+		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
+			if n.Kind() != "call" {
+				return nil, nil, false, false
+			}
+			for _, a := range pyNamed(n.ChildByFieldName("arguments")) {
+				if a.Kind() == "keyword_argument" {
+					a = a.ChildByFieldName("value")
+				}
+				arguments = append(arguments, a)
+			}
+			callee := n.ChildByFieldName("function")
+			if callee.Kind() == "attribute" {
+				on = callee.ChildByFieldName("object")
+			}
+			return on, arguments, f.ofLanguage(callee, maxPageMakers), true
+		},
+	}
+}
+
 func pyNamed(n *sitter.Node) (out []*sitter.Node) {
 	for _, c := range parse.Children(n) {
 		if c.Kind() != "comment" {
@@ -71,7 +95,7 @@ func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 	switch {
 	case kind == "assignment" && is("left"):
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
-	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
+	case kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
 		kind == "pattern_list", kind == "as_pattern_target", (kind == "for_statement" || kind == "for_in_clause") && is("left"):
 		out.Gives = true
 	}

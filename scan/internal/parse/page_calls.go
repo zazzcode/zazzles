@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -120,6 +121,8 @@ type CalledPage struct {
 	Search PageSearch
 	Page   analysis.Evidence
 	Folder string // the template folder in which the page has its name
+	// Through are the values of the variables that lead to the name (PageMaps.Follow), which the model has to see.
+	Through []*sitter.Node
 }
 
 // Writes reports a call whose one fixed text is a name that this page uses: with('user', user) on the
@@ -131,15 +134,16 @@ func (p CalledPage) Writes(texts []string) bool {
 // NamesPage reports texts that name one page. It keeps no source, so a reader can ask it for
 // every call of a project.
 func (p *PageTemplates) NamesPage(in PageSearch, texts []string) bool {
-	file, _ := p.calledFile(in, texts)
+	file, _ := p.calledFile(in, texts, nil)
 	return file != ""
 }
 
 // Called returns the one page that the texts of a call name. The file of the call is no page of
 // its own call, and a file without markup is none. Two texts that each name a page give nothing:
-// the source of the wrong page would answer the question about this one.
-func (p *PageTemplates) Called(in PageSearch, texts []string) (CalledPage, bool) {
-	file, name := p.calledFile(in, texts)
+// the source of the wrong page would answer the question about this one. values are the names of what the call
+// hands over: a page with marks of its own is known by them (BetweenMarks).
+func (p *PageTemplates) Called(in PageSearch, texts, values []string) (CalledPage, bool) {
+	file, name := p.calledFile(in, texts, values)
 	if file == "" {
 		return CalledPage{}, false
 	}
@@ -147,10 +151,12 @@ func (p *PageTemplates) Called(in PageSearch, texts []string) (CalledPage, bool)
 	return CalledPage{Search: in, Page: page, Folder: PageFolder(file, name)}, ok
 }
 
-func (p *PageTemplates) calledFile(in PageSearch, texts []string) (file, name string) {
+func (p *PageTemplates) calledFile(in PageSearch, texts, values []string) (file, name string) {
 	for _, text := range texts {
 		for _, candidate := range PageNames(text) {
-			files := slices.DeleteFunc(slices.Clone(p.calledFiles(in, candidate)), func(f string) bool { return f == in.From })
+			files := slices.DeleteFunc(slices.Clone(p.calledFiles(in, candidate)), func(f string) bool {
+				return f == in.From || !strings.HasSuffix("/"+f, "/"+strings.TrimPrefix(path.Clean("/"+candidate), "/")) && !p.hasPlace(f, values)
+			})
 			if len(files) == 0 {
 				continue
 			}
@@ -167,7 +173,7 @@ func (p *PageTemplates) calledFile(in PageSearch, texts []string) (file, name st
 
 // calledFiles lists the pages of the application that a name can mean. Only the text of the call
 // says that it is a page, so the name counts with all extensions of the file (songs/show is
-// songs/show.blade.php), and the file has to look like a page.
+// songs/show.blade.php), and the file has to have the markup of a page.
 func (p *PageTemplates) calledFiles(in PageSearch, name string) []string {
 	key := pageKey{in.Top, "", name, TestFile(in.From)}
 	if known, ok := p.called[key]; ok {
@@ -183,7 +189,7 @@ func (p *PageTemplates) calledFiles(in PageSearch, name string) []string {
 	}
 	if len(fits) <= maxPageCandidates { // a name of so many files means no one of them
 		for _, file := range fits {
-			if p.isPage(file, strings.HasSuffix("/"+file, "/"+name)) {
+			if p.look(file).markup {
 				pages = append(pages, file)
 			}
 		}
@@ -235,26 +241,61 @@ var pageBlock = regexp.MustCompile(`(?is)<style\b.*?</style>|<script\b.*?</scrip
 // attribute of an engine such as tal:content.
 var pageSign = regexp.MustCompile(`\{[^\s{}][^{}\n]*\}|<\?|<[^<>]*\s[\w-]+:[\w-]+\s*=`)
 
+// elementLine is a line of an indented page, which has no tags: its first word is an element of HTML, as in
+// Pug, Slim and Haml (%p). The words are those of the HTML standard, so no engine is named. A line that opens a
+// block belongs to a style sheet.
+var elementLine = regexp.MustCompile(`(?m)^[ \t]*%?(html|head|body|title|meta|link|base|main|header|footer|nav|section|article|aside|address|h[1-6]|p|div|span|a|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th|form|fieldset|legend|label|input|button|select|option|textarea|img|figure|figcaption|iframe|pre|blockquote|code|strong|em|b|i|small|br|hr|script|style)(?:[.#(=!][^\n]*|[ \t][^\n]*)?$`)
+
+// elementLines reports an indented page: lines with two different elements, or code.
+func elementLines(text string) bool {
+	first := ""
+	for _, m := range elementLine.FindAllStringSubmatch(text, -1) {
+		if line := strings.TrimSpace(m[0]); strings.HasSuffix(line, "{") || strings.HasSuffix(line, ",") || strings.HasSuffix(line, ";") {
+			continue
+		}
+		if first != "" && first != m[1] {
+			return true
+		}
+		first = m[1]
+	}
+	return false
+}
+
 type pageLook struct{ markup, sign bool }
 
-// isPage reports a file with markup or a template tag outside of code. A file of code alone, a
-// list of words and a file of data are no pages, whatever their names are. When the call does not
-// give the extension (whole), the file also needs a place that writes a value: 'settings' is a key
-// before it is the file settings.xml. The file is read once and not kept.
-func (p *PageTemplates) isPage(file string, whole bool) bool {
+// look says whether a file has markup or a template tag outside of code, and a sign, which is a place that
+// writes a value. A file of code alone, a list of words and a file of data are no pages, whatever their names
+// are. The file is read once and not kept.
+func (p *PageTemplates) look(file string) pageLook {
 	look, known := p.markup[file]
 	if !known {
 		if e, ok := p.texts.peekBounded(file, maxPageTemplate); ok {
 			rest := codeBlock.ReplaceAllString(e.Text, "")
 			tag := templateTag.MatchString(rest)
 			look = pageLook{markup: tag || pageMarkup.MatchString(rest), sign: tag || pageSign.MatchString(pageBlock.ReplaceAllString(e.Text, ""))}
+			if !look.markup && elementLines(rest) {
+				look = pageLook{markup: true, sign: look.sign || valueTag.MatchString(rest)}
+			}
 		}
 		if p.markup == nil {
 			p.markup = map[string]pageLook{}
 		}
 		p.markup[file] = look
 	}
-	return look.markup && (whole || look.sign)
+	return look
+}
+
+// hasPlace reports a page that writes a value. A call that does not give the extension needs one: 'settings' is a
+// key before it is the file settings.xml.
+func (p *PageTemplates) hasPlace(file string, values []string) bool {
+	if p.look(file).sign {
+		return true
+	}
+	if len(values) == 0 {
+		return false
+	}
+	e, ok := p.texts.peekBounded(file, maxPageTemplate)
+	return ok && BetweenMarks(pageBlock.ReplaceAllString(e.Text, ""), values)
 }
 
 // PageUses reports that a shown part of a page uses the name under which a value is handed over.
@@ -352,6 +393,16 @@ type PageValue[V any] struct {
 
 	Unsettled bool
 	Beside    []string
+}
+
+// ValueNames are the names of values.
+func ValueNames[V any](handed []PageValue[V]) (names []string) {
+	for _, h := range handed {
+		if h.Name != "" {
+			names = append(names, h.Name)
+		}
+	}
+	return names
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that

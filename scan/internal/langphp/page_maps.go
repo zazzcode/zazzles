@@ -32,6 +32,29 @@ func (f *phpFlow) mapCode() parse.MapCode {
 	}
 }
 
+// nameCode says what a text and a call look like, for the rule in parse/page_names.go.
+func (f *phpFlow) nameCode() parse.NameCode {
+	return parse.NameCode{
+		MapCode: f.mapCode(),
+		Text:    func(n *sitter.Node) (string, bool) { text := phpPageText(f.module, n); return text, text != "" },
+		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
+			switch n.Kind() {
+			case "function_call_expression":
+				name := f.callName(n)
+				fixed = phpBuiltinFunction(name) && f.builtin(strings.TrimPrefix(name, `\`))
+			case "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+				fixed = f.languageObject(n, maxPageMakers)
+			default:
+				return nil, nil, false, false
+			}
+			for _, a := range phpArguments(f.module, phpField(n, "arguments")) {
+				arguments = append(arguments, a.value)
+			}
+			return phpField(n, "object"), arguments, fixed, true
+		},
+	}
+}
+
 func phpInner(n *sitter.Node) *sitter.Node {
 	for n != nil && n.Kind() == "parenthesized_expression" && n.NamedChildCount() == 1 {
 		n = n.NamedChild(0)
@@ -58,7 +81,8 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	switch kind := p.Kind(); {
 	case assigned:
 		out.Gives, out.Value = true, phpField(p, "right")
-	case strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
+	case (kind == "augmented_assignment_expression" || kind == "reference_assignment_expression") && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id(),
+		strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
 		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id():
 		out.Gives = true
 	}

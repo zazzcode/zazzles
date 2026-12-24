@@ -1,0 +1,75 @@
+package langjs
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// TestPageNamedElsewhere: the call does not name its page, and the one place that does is followed (parse/page_names.go).
+// before stands in the file, body in the handler. %s is the package.
+func TestPageNamedElsewhere(t *testing.T) {
+	const helper = "const at=(n)=>require('path').join(__dirname,'web',n);"
+	for name, tt := range map[string]struct{ before, body, want string }{
+		"a made function":            {"const list=show.make('list.mst');", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make('list.mst')"},
+		"named by a project helper":  {helper + "const list=show.make(at('list.mst'));", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make(at('list.mst'))"},
+		"made from the source":       {"const fs=require('fs');const list=show.make(fs.readFileSync(require('path').join(__dirname,'web','list.mst'),'utf8'));", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make(fs.readFileSync(require('path').join(__dirname,'web','list.mst'),'utf8'))"},
+		"used by two handlers":       {"const list=show.make('list.mst');app.get('/o',(req,res)=>res.end(list({})));", "const o = list({ q: req.query.q }); keep(o)", "list({ q: req.query.q }) | web/list.mst | app.js show.make('list.mst')"},
+		"a whole part":               {"const list=show.make('list.mst');", "const o = list(req.query); keep(o)", "list(req.query) | web/list.mst | app.js show.make('list.mst')"},
+		"a constant":                 {"const page='list.mst';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list.mst'"},
+		"a constant without ending":  {"const page='list';", "show(res, page, { q: req.query.q })", "show(res, page, { q: req.query.q }) | web/list.mst | app.js 'list'"},
+		"a helper in the call":       {helper, "show(res, at('list.mst'), { q: req.query.q })", "show(res, at('list.mst'), { q: req.query.q }) | web/list.mst |"},
+		"an object on the way":       {"", "show(res, show.file('list.mst').text('utf8'), { q: req.query.q })", "show(res, show.file('list.mst').text('utf8'), { q: req.query.q }) | web/list.mst |"},
+		"two texts and a constant":   {"const page='list.mst';", "show(res, 'list.mst', 'mail.mst', page, { q: req.query.q })", ""},
+		"two pages in a variable":    {"let list=show.make('list.mst');list=show.make('mail.mst');", "const o = list({ q: req.query.q }); keep(o)", ""},
+		"another value later":        {"let page='list.mst';", "page='mail.mst'; show(res, page, { q: req.query.q })", ""},
+		"a text that is changed":     {"let page='list.mst';", "page += '.old'; show(res, page, { q: req.query.q })", ""},
+		"another text made of it":    {"const page='list.mst';", "show(res, page.replace('list', 'mail'), { q: req.query.q })", ""},
+		"a parameter of the name":    {"const list=show.make('list.mst');", "const run=(list)=>{ const o = list({ q: req.query.q }); keep(o) }; run(show)", ""},
+		"one of two names":           {"const page=process.env.A?'list.mst':'mail.mst';", "show(res, page, { q: req.query.q })", ""},
+		"a key out of a call":        {"", "show(res, show.key('list'), { q: req.query.q })", ""},
+		"a call with other values":   {"", "show(res, show.log('list.mst', req.ip), { q: req.query.q })", ""},
+		"a module":                   {"const list=require('./web/list.mst');", "const o = list({ q: req.query.q }); keep(o)", ""},
+		"a name the page never has":  {"const list=show.make('list.mst');", "const o = list({ other: req.query.q }); keep(o)", ""},
+		"the text of the call first": {"const page='mail.mst';", "show(res, 'list.mst', page, { q: req.query.q })", "show(res, 'list.mst', page, { q: req.query.q }) | web/list.mst |"},
+	} {
+		for _, pkg := range []string{"pug", "handlebars", "made-up-pages"} {
+			got, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>", "web/mail.mst": "<p>{{{ q }}}</p>",
+				"app.js": strings.ReplaceAll(strings.Replace(pageApp(tt.body), "\napp.get", tt.before+"\napp.get", 1), "PACKAGE", pkg)})
+			if strings.Join(got, "\n") != tt.want {
+				t.Errorf("%s/%s: %q, want %q", name, pkg, got, tt.want)
+			}
+			for _, u := range uses {
+				if pageHeld(u) {
+					t.Errorf("%s/%s: held", name, pkg)
+				}
+			}
+		}
+	}
+}
+
+// TestPageWithoutKnownMarks: a page without tags, and pages with marks of their own.
+func TestPageWithoutKnownMarks(t *testing.T) {
+	for file, tt := range map[string]struct{ page, text, want string }{
+		"web/list.pug":  {"html\n  body\n    h1 List\n    p!= q\n", "list.pug", "web/list.pug"},
+		"web/list.slim": {"html\n  body\n    p == q\n", "list.slim", "web/list.slim"},
+		"web/list.haml": {"%html\n  %body\n    %p!= q\n", "list", "web/list.haml"},
+		"web/list.html": {"<p>[[q]]</p>", "list", "web/list.html"},
+		"web/list.htm":  {"<p>%q%</p>", "list", "web/list.htm"},
+		"web/list.tpl":  {"<p>q</p><input name=\"q\">", "list", ""},
+		"web/list.txt":  {"title of the list\nq\n", "list.txt", ""},
+		"web/list.css":  {"body {\n  color: q;\n}\np .q {\n}\n", "list.css", ""},
+	} {
+		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", file: tt.page, "app.js": strings.ReplaceAll(pageApp("show(res, '"+tt.text+"', { q: req.query.q })"), "PACKAGE", "made-up-pages")})
+		if found := strings.Join(got, "\n"); tt.want == "" && found != "" || !strings.Contains(found, tt.want) {
+			t.Errorf("%s: %q, want %q", file, found, tt.want)
+		}
+	}
+}
+
+// pageHeld reports a record that stays in Review because its page may have another value.
+func pageHeld(u analysis.CandidateUse) bool {
+	return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageValueUnresolved })
+}

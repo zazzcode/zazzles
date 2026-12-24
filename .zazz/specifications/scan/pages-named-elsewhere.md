@@ -1,0 +1,109 @@
+# A page is found when its name does not stand in the call
+
+Held-back findings · follows [page calls](page-calls.md) · contract 2026-12-24 · [issue 291](https://github.com/zazzcode/zazzles/issues/291), forms from [issue 544](https://github.com/zazzcode/zazzles/issues/544).
+The project owner is the deliverable owner and approved both steps on 2026-12-24. One draft pull request to `stage` for each step. Human merge only.
+
+## 0. Capability
+
+### Why we need this
+
+The [sealed set of page calls](page-calls.md#4-results) was missed with 11 of 24 weak places Confirmed. Eight of the thirteen misses have one cause in common: the scanner knows the page and the call, and does not
+connect them.
+
+```js
+const show = compile(viewFile('list.pug'));     // the name stands where the function is made
+res.send(show({ q: req.query.q }));             // this call names no page
+```
+
+```python
+class Search(Page):
+    page = 'list.html'                          # the class names the page
+    def values(self):
+        data = super().values()
+        data['q'] = request.args.get('q')       # the map is filled line by line
+        return data
+```
+
+And a page can have marks that no known engine has:
+
+```html
+<p>[[q]]</p>
+```
+
+Small projects with made-up packages show the first form in JavaScript, Python and PHP, and the second in Python and PHP. So it is no matter of one framework or of one language.
+
+### What changes
+
+| Step | What | Weak places of the opened set |
+| --- | --- | --- |
+| 1 | The name of a page is followed back to the one place that gives it. A page is recognized by its HTML also without tags, and by the names of the values also without known marks | 5 |
+| 2 | A class can name the page of its methods. A map that is filled line by line counts as certain when it can be counted | 3 |
+
+### The five questions
+
+1. **Which pattern?** A page and the values that it gets are named in two places.
+2. **Which rule, and which three cases?** A name is followed when the code gives it exactly once: a made function, a name in a constant, a name inside of another call.
+3. **Every language?** Yes. The rules are in `parse/page_names.go`, `page_calls.go` and `page_maps.go`. A reader only says what a text, a call and a class look like. In Go,
+   `template.Must(template.ParseFiles("list.html"))` followed by `Execute` is the usual form, so the rule is needed there too.
+4. **What is the simplest version?** Step 1 alone. It loses the pages that a class names. A list of compile functions (`compileFile`, `get_template`) would be shorter and would miss the next package.
+5. **How does it fail?** Nothing is connected, and the finding is as before. A wrong page needs a name that exactly one file has, and the model is asked whether the code renders that file.
+
+### Not in this contract
+
+A function that another file makes and exports, a page function on an object (`this.show = compile(…)`), values that an earlier call set ([issue 593](https://github.com/zazzcode/zazzles/issues/593)), and a page whose source the code changes
+itself, as in `html.replace('[[q]]', q)`.
+
+## 1. Rules of step 1
+
+The rules of [page calls](page-calls.md#1-rules) stay. These are added:
+
+1. **The texts of the call come first.** Only when they name no page, a name is followed.
+2. **A variable is followed when the code gives it exactly one value**, in the function that owns it and the functions inside. A parameter has none. With two values nobody can say which page is meant, so none is.
+3. **Another call is followed when it can only turn a name into something else:** a function of the language, such as `path.join` and `open`, or a call that gets nothing but fixed names, such as `viewFile('list.pug')`. Its text needs the extension of a file, and no other text may stand before it: `replace('list', 'mail', page)` makes another name.
+   `show('list.html', data)` in the arguments of another call shows a page of its own.
+4. **A function that a variable holds** gets its page from the call that made it. Each call of it makes a new page, so nothing that stands elsewhere can change its values, and the function may be called as often as the code likes. An object keeps what is set on it, so rule 14 of page calls stays for it.
+5. **A page without tags** is a file in which lines start with two different elements of HTML, as in Pug, Haml and Slim. The elements are those of the HTML standard. A line that opens a block belongs to a style sheet.
+6. **Marks of its own.** When a call leaves out the extension, the page needs a place that writes a value. Such a place is also the name of a handed value between marks: `[[q]]`, `%q%`. Quotes and the signs of a text or an address are no marks.
+7. **The model sees the way.** Each place that a name was followed through is in the request with the kind `page_call`.
+8. **A function without a route** is read when it uses what a call with the name of a page made for the whole file, after all others, as in rule 12 of page calls. Only Python needs this: the JavaScript reader reads every function, and a PHP function does
+   not see the variables of its file.
+
+## 2. Rules of step 2
+
+Written before step 2 is built, and refined in its pull request.
+
+1. **A field of the class names the page** when its fixed text names exactly one. It stands for the methods of this class, like a decorator for its function. Two fields that name two pages name none.
+2. **The values are what a method returns** as a map, and rule 14 of page calls decides whether they are certain.
+3. **A map that is filled line by line is certain** when every mention is one of these: the one place that gives the variable its map, lines that write one fixed key each, no key twice, and the one place that hands it over. Any other mention holds it, as before.
+
+## 3. Goals, fixed before the measurement
+
+As for page calls: at least 60 % of the weak places Confirmed, at most 10 % of the safe places Confirmed, no weak place Protected. Each step has a sealed set of its own, written on 2026-12-24 by an author (Claude Opus) who did not see the scanner and
+before any code of this contract was measured: `pagecalls-unseen-a-20261224` for step 1 and `pagecalls-unseen-b-20261224` for step 2, each with 24 weak places. Each set is opened once, for the final build of its step, and `stage` is measured beside it.
+A place counts by the rules of [the first sealed set](page-calls.md#2-goals-fixed-before-the-first-measurement-of-a-test-set), with one addition that is fixed here: a finding also counts when it stands at the statement that hands the values over (column `values`), because a decorator or a class only names the page. The
+script that counts was written before either set was opened (SHA-256 `c1e8298d602b369916ae44649a7d85ce5e29de5cfc395e1495dd7c8ea0b18396`), and gives the same result as the old one on both runs of the first set.
+
+| Set | Weak | Safe | SHA-256 of the labels | SHA-256 of the code |
+| --- | --- | --- | --- | --- |
+| A, step 1 | 24 | 31 | `46350c3f892805281812097f3ea345b2b6fee4d563bfcbc598a7dce411c7394a` | `d72c44be0ea532716564161ab7f0844346059b88d21faf2b41808df283a77a86` |
+| B, step 2 | 24 | 30 | `2b0ec9e0491698b531b63a04ef1958e9b874a390bcfdb96f97d0a5cdfb8386af` | `b94e301b97ccac1fcd2b5dcf437fb9d9d1a4d3c1888b9fb2490992b7d37adf0d` |
+
+The author has a small doubt about one label of set A (A32). It is recorded here before the measurement, and the label stays.
+
+The three open sets show that nothing broke: no fewer weak places Confirmed than before, no more safe ones.
+
+All paid requests use `gemini-decision-1`, one scan at a time, and are counted.
+
+## 4. Acceptance
+
+| # | Proof |
+| --- | --- |
+| 1 | What is followed and what is not, and what a page is (`parse/page_names_test.go`, `page_calls_test.go`) |
+| 2 | Each form in each reader, on three packages, one of them made up |
+| 3 | The sample applications lose no record, and the requests of the other records keep their bytes (free comparison) |
+| 4 | Step 2: the ways to replace a value (`TestEveryChange`) stay held together with a map that is filled line by line |
+| 5 | Each condition is removed once and a test fails |
+
+## 5. Results
+
+Not measured yet.

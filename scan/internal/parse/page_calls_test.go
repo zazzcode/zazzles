@@ -67,7 +67,7 @@ func TestCalledPage(t *testing.T) {
 				tt.top = "."
 			}
 			pages, in, texts := pagesOf(t, files), PageSearch{From: tt.from, Top: tt.top}, strings.Split(tt.texts, "|")
-			page, ok := pages.Called(in, texts)
+			page, ok := pages.Called(in, texts, nil)
 			got := strings.TrimSpace(page.Page.Span.File + " " + page.Folder)
 			if got != tt.want || ok != (tt.want != "") || pages.NamesPage(in, texts) != ok {
 				t.Errorf("%q %v, want %q", got, ok, tt.want)
@@ -84,7 +84,7 @@ func TestCalledPageOfManyFiles(t *testing.T) {
 	}
 	files["web/index.mst"] = "<p>{{ q }}</p>"
 	pages := pagesOf(t, files)
-	if _, ok := pages.Called(PageSearch{From: "a.x", Top: "."}, []string{"index"}); ok || len(pages.markup) > 0 {
+	if _, ok := pages.Called(PageSearch{From: "a.x", Top: "."}, []string{"index"}, nil); ok || len(pages.markup) > 0 {
 		t.Errorf("%v, %d files read", ok, len(pages.markup))
 	}
 }
@@ -93,7 +93,7 @@ func TestCalledPageOfManyFiles(t *testing.T) {
 func TestPartWithFoldersByDots(t *testing.T) {
 	pages := pagesOf(t, map[string]string{"web/songs/show.blade.php": "@extends('layouts.app')\n<p>{!! $q !!}</p>", "web/layouts/app.blade.php": "<body>{!! $title !!}</body>"})
 	in := PageSearch{From: "app.x", Top: "."}
-	page, ok := pages.Called(in, []string{"songs.show"})
+	page, ok := pages.Called(in, []string{"songs.show"}, nil)
 	if !ok {
 		t.Fatal("no page")
 	}

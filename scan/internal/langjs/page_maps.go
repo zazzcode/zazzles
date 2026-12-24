@@ -35,6 +35,24 @@ func (f *flow) mapCode() parse.MapCode {
 	}
 }
 
+// nameCode says what a text and a call look like, for the rule in parse/page_names.go.
+func (f *flow) nameCode() parse.NameCode {
+	return parse.NameCode{
+		MapCode: f.mapCode(),
+		Text:    func(n *sitter.Node) (string, bool) { text := f.pageText(n); return text, text != "" },
+		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
+			callee := calleeOf(n)
+			if n.Kind() != "call_expression" && n.Kind() != "new_expression" || callee == nil {
+				return nil, nil, false, false
+			}
+			if callee.Kind() == "member_expression" {
+				on = callee.ChildByFieldName("object")
+			}
+			return on, namedChildren(n.ChildByFieldName("arguments")), f.languageCallee(callee), true
+		},
+	}
+}
+
 func jsInner(n *sitter.Node) *sitter.Node {
 	for n = unwrapTS(n); n != nil && n.Kind() == "await_expression"; {
 		n = unwrapTS(n.NamedChild(0))
@@ -70,6 +88,8 @@ func jsMention(n *sitter.Node, src []byte) parse.Mention {
 		out.Gives, out.Declares, out.Value = true, true, p.ChildByFieldName("value")
 	case kind == "assignment_expression" && is("left"):
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
+	case kind == "augmented_assignment_expression" && is("left"):
+		out.Gives = true
 	case strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "_parameter"), kind == "formal_parameters", aFunction(p) && is("parameter"),
 		kind == "catch_clause", kind == "for_in_statement" && is("left"):
 		out.Gives, out.Declares = true, true

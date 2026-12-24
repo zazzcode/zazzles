@@ -18,6 +18,7 @@ import (
 //	render('permit', ['zone' => $zone])                   a function of the project or a package
 //	$page->assign('name', $name); $page->display('card.tpl');   values set first on the object
 //	view('songs.show')->with('verse', $verse)             the page named first
+//	$show = make(file('list.tpl')); $show(['q' => $q])    the same, and the page is a function then
 //	#[Page('list.twig')] ... return ['q' => $q];          an attribute has the name
 //	$this->render('list.html.twig', ['q' => $q])          a render that the reader knows, for the
 //	                                                      values that no output it read writes
@@ -74,7 +75,7 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
-		page, ok = f.calledPage(texts)
+		page, ok = f.calledPage(phpField(n, "arguments"), parse.ValueNames(handed))
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
@@ -90,10 +91,15 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	var shown *sitter.Node // the object of a page that this call is on
 	if object != nil {
 		if made := f.madeBy(object); made != nil {
-			if of, found := f.calledPage(f.pageTexts(phpField(made, "arguments"))); found && (!ok || of.Writes(texts[0])) {
+			if of, found := f.calledPage(phpField(made, "arguments"), parse.ValueNames(set)); found && (!ok || of.Writes(texts[0])) {
 				p.named, page, ok, handed = made, of, true, set
 				shown = object
 			}
+		}
+	} else if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), phpField(n, "function"))); made != nil && !ok {
+		// $show(['q' => $q]) after $show = compile('list.tpl'). Each call of the function makes a page of its own.
+		if page, ok = f.calledPage(phpField(made, "arguments"), parse.ValueNames(handed)); ok {
+			p.named = made
 		}
 	}
 	if ok {
@@ -159,15 +165,16 @@ func (f *phpFlow) pageReturn(expr *sitter.Node, v phpValue, start int) {
 		}
 		var named *sitter.Node
 		var page parse.CalledPage
+		handed := f.handedValue(expr, v)
 		phpWalk(fn.NamedChild(i), func(n *sitter.Node) {
 			if n.Kind() == "attribute" && named == nil {
-				if found, ok := f.calledPage(f.pageTexts(phpField(n, "parameters"))); ok {
+				if found, ok := f.calledPage(phpField(n, "parameters"), parse.ValueNames(handed)); ok {
 					named, page = n, found
 				}
 			}
 		})
 		if named != nil {
-			f.recordPage(pagePlace{at: expr, named: named}, page, f.handedValue(expr, v), start)
+			f.recordPage(pagePlace{at: expr, named: named}, page, handed, start)
 			return
 		}
 	}
@@ -185,14 +192,11 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) {
 		return
 	}
-	var names []string
-	for _, h := range handed {
-		if h.Name != "" {
-			names = append(names, h.Name)
-		}
-	}
 	m := f.module
-	shown := f.set.pageFinder().Source(page.Search, page.Folder, page.Page, names)
+	shown := f.set.pageFinder().Source(page.Search, page.Folder, page.Page, parse.ValueNames(handed))
+	for _, n := range page.Through {
+		shown = append(shown, m.evidence(parse.PageCallKind, n))
+	}
 	span := parse.Span(m.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, shown, p.known)
 	if whole {
@@ -339,14 +343,8 @@ func (f *phpFlow) pageTexts(args *sitter.Node) [2][]string { return phpPageTexts
 
 func phpPageTexts(m *phpModule, args *sitter.Node) (out [2][]string) {
 	for _, a := range phpArguments(m, args) {
-		if text, ok := phpStringLiteral(m, a.value); ok {
+		if text := phpPageText(m, a.value); text != "" {
 			out[0] = append(out[0], text)
-		} else if a.value.Kind() == "binary_expression" { // __DIR__ . '/web/list.tpl'
-			if text, ok := phpStringLiteral(m, phpField(a.value, "right")); ok {
-				if joined := parse.JoinedPage([]string{text}); joined != "" {
-					out[0] = append(out[0], joined)
-				}
-			}
 		}
 		for i := uint(0); a.value.Kind() == "array_creation_expression" && i < a.value.NamedChildCount(); i++ {
 			if e := a.value.NamedChild(i); e.NamedChildCount() == 2 {
@@ -359,6 +357,17 @@ func phpPageTexts(m *phpModule, args *sitter.Node) (out [2][]string) {
 	return out
 }
 
+// phpPageText is a fixed text, or the path that code puts together: __DIR__ . '/web/list.tpl'.
+func phpPageText(m *phpModule, n *sitter.Node) string {
+	text, ok := phpStringLiteral(m, n)
+	if !ok && n.Kind() == "binary_expression" {
+		if text, ok = phpStringLiteral(m, phpField(n, "right")); ok {
+			text = parse.JoinedPage([]string{text})
+		}
+	}
+	return text
+}
+
 func (s *phpSet) pageFinder() *parse.PageTemplates {
 	if s.pages == nil {
 		s.pages = parse.NewPageTemplates(parse.NewObservedTextSources(s.root, s.acquisition, "template"), s.acquisition)
@@ -366,15 +375,24 @@ func (s *phpSet) pageFinder() *parse.PageTemplates {
 	return s.pages
 }
 
-func (f *phpFlow) calledPage(texts [2][]string) (parse.CalledPage, bool) {
+// calledPage is the page that the arguments of a call name: by a text, or by a variable or another call that
+// gives the text. values are the names of what the call hands over.
+func (f *phpFlow) calledPage(args *sitter.Node, values []string) (parse.CalledPage, bool) {
 	pages := f.set.pageFinder()
 	in := parse.PageSearch{From: f.module.file, Top: pages.Application(f.module.file)}
-	for _, list := range texts {
-		if page, ok := pages.Called(in, list); ok {
+	for _, list := range f.pageTexts(args) {
+		if page, ok := pages.Called(in, list, values); ok {
 			return page, true
 		}
 	}
-	return parse.CalledPage{}, false
+	var nodes []*sitter.Node
+	for _, a := range phpArguments(f.module, args) {
+		nodes = append(nodes, a.value)
+	}
+	texts, through := f.set.pageMaps.Follow(f.nameCode(), nodes)
+	page, ok := pages.Called(in, texts, values)
+	page.Through = through
+	return page, ok
 }
 
 // namesPage reports arguments with a text that names a page of the project.
@@ -438,12 +456,17 @@ func (f *phpFlow) madeBy(object *sitter.Node) *sitter.Node {
 		}
 		object = given[0]
 	}
+	return f.madeFrom(object)
+}
+
+// madeFrom is the call in a value that names a page, or else the first one.
+func (f *phpFlow) madeFrom(object *sitter.Node) *sitter.Node {
 	for object != nil {
 		switch object.Kind() {
 		case "parenthesized_expression":
 			object = object.NamedChild(0)
 		case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
-			if _, ok := f.calledPage(f.pageTexts(phpField(object, "arguments"))); ok || phpField(object, "object") == nil {
+			if _, ok := f.calledPage(phpField(object, "arguments"), nil); ok || phpField(object, "object") == nil {
 				return object
 			}
 			object = phpField(object, "object") // view('list')->with('a', $a)->with('b', $b)

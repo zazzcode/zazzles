@@ -17,3 +17,19 @@ operation families and registration evidence measured by TestWrittenWays.
 
 Model accuracy, cost on applications and unseen programs still need independent
 evaluation before release. No paid calls, merge or release in this experiment.
+
+## Precision follow-up
+
+At 56d757efd the additional operation walk reaches all supplied weak examples,
+but it gives every member of a collection the same possible origin. Preserve the
+identity of a selected member through a local return. Discard a possible input
+only for a known fixed member. Incomplete mappings must retain the broader
+possibility. Preserve existing traced records, gates and questions.
+
+For a direct local call with a single literal collection return and a known
+selection, show the actual argument, formal parameter, returned expression and
+destination binding as source spans. This optional evidence has its own wire
+version. It must not assert that the origin is external or that the use is
+unsafe. Keep the decision and choices unchanged. Check every changed request
+on the measured panels, using the owner's later authorization for a bounded
+Gemini Decision 1 verification. Use replay for identical requests. No merge.

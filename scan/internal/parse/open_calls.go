@@ -189,6 +189,9 @@ func (b *openBlock) bind(lhs *sitter.Node, v possibleValue, depth int) {
 	if lhs == nil || depth > 128 {
 		return
 	}
+	if v.external && b.bindProjection(lhs, v, depth) {
+		return
+	}
 	switch lhs.Kind() {
 	case "assignment_pattern", "object_assignment_pattern":
 		// A default has a second possible origin. Do not assign a value to

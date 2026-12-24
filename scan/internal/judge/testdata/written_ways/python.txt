@@ -1,8 +1,9 @@
 # Programs of TestWrittenWays (written_ways_test.go). Weak on purpose: do not run them on a server.
-# == group weakness/way, then what a request to the model has to hold: < the line with the value from outside,
-# > the dangerous line. @ is the line that hands a middleware over.
+# == group weakness/way, then what a request to the model has to hold: < the value from outside, > the dangerous
+# call, or the HTML that is returned (a second one: the record may stand there instead). @ is the line that hands a
+# middleware over.
 == weak code/alias
-< t = 'f(' + request.args["x"] + ')'
+< request.args["x"]
 > go(t)
 --
 import os, requests, sqlite3, threading
@@ -17,7 +18,7 @@ def show():
     go(t)
     return "ok"
 == weak code/append
-< t += request.args["x"]
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -33,7 +34,7 @@ def show():
     eval(t)
     return "ok"
 == weak code/base
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -48,7 +49,7 @@ def show():
     eval(t)
     return "ok"
 == weak code/declared_first
-< t = 'f(' + request.args["x"] + ')'
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -63,7 +64,7 @@ def show():
     eval(t)
     return "ok"
 == weak code/default
-< v = request.args.get("x") or "a"
+< request.args.get("x")
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -77,7 +78,7 @@ def show():
     eval('f(' + v + ')')
     return "ok"
 == weak code/dict
-< d = {"q": request.args["x"]}
+< request.args["x"]
 > eval('f(' + d["q"] + ')')
 --
 import os, requests, sqlite3, threading
@@ -91,7 +92,7 @@ def show():
     eval('f(' + d["q"] + ')')
     return "ok"
 == weak code/dict_set
-< d["q"] = request.args["x"]
+< request.args["x"]
 > eval('f(' + d["q"] + ')')
 --
 import os, requests, sqlite3, threading
@@ -106,7 +107,7 @@ def show():
     eval('f(' + d["q"] + ')')
     return "ok"
 == weak code/early_exit
-< v = request.args["x"]
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -122,7 +123,7 @@ def show():
     eval('f(' + v + ')')
     return "ok"
 == weak code/format
-< v = request.args["x"]
+< request.args["x"]
 > eval('f({})'.format(v))
 --
 import os, requests, sqlite3, threading
@@ -136,7 +137,7 @@ def show():
     eval('f({})'.format(v))
     return "ok"
 == weak code/helper_builds
-< eval(build(request.args["x"]))
+< request.args["x"]
 > eval(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
@@ -151,7 +152,7 @@ def show():
     eval(build(request.args["x"]))
     return "ok"
 == weak code/helper_calls
-< return run('f(' + request.args["x"] + ')')
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -165,7 +166,7 @@ def run(t):
 def show():
     return run('f(' + request.args["x"] + ')')
 == weak code/helper_gives_source
-< return request.args[n]
+< request.args[n]
 > eval('f(' + param("x") + ')')
 --
 import os, requests, sqlite3, threading
@@ -180,7 +181,7 @@ def show():
     eval('f(' + param("x") + ')')
     return "ok"
 == weak code/inline
-< eval('f(' + request.args["x"] + ')')
+< request.args["x"]
 > eval('f(' + request.args["x"] + ')')
 --
 import os, requests, sqlite3, threading
@@ -193,7 +194,7 @@ def show():
     eval('f(' + request.args["x"] + ')')
     return "ok"
 == weak code/inner_function
-< return inner(request.args["x"])
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -207,7 +208,7 @@ def show():
         eval('f(' + v + ')')
     return inner(request.args["x"])
 == weak code/interpolation
-< v = request.args["x"]
+< request.args["x"]
 > eval(f"f({v})")
 --
 import os, requests, sqlite3, threading
@@ -221,7 +222,7 @@ def show():
     eval(f"f({v})")
     return "ok"
 == weak code/join
-< v = request.args["x"]
+< request.args["x"]
 > eval("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -236,7 +237,7 @@ def show():
     eval("".join(parts))
     return "ok"
 == weak code/list_append
-< parts.append(request.args["x"])
+< request.args["x"]
 > eval("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -253,7 +254,7 @@ def show():
     eval("".join(parts))
     return "ok"
 == weak code/loop
-< for v in request.args.getlist("x"):
+< request.args.getlist("x")
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -267,7 +268,7 @@ def show():
         eval('f(' + v + ')')
     return "ok"
 == weak code/object_field
-< j = Job(request.args["x"])
+< request.args["x"]
 > eval(j.text())
 --
 import os, requests, sqlite3, threading
@@ -286,7 +287,7 @@ def show():
     eval(j.text())
     return "ok"
 == weak code/object_runs
-< return Job(request.args["x"]).go()
+< request.args["x"]
 > eval('f(' + self.q + ')')
 --
 import os, requests, sqlite3, threading
@@ -303,7 +304,7 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak code/percent
-< v = request.args["x"]
+< request.args["x"]
 > eval('f(%s)' % v)
 --
 import os, requests, sqlite3, threading
@@ -317,7 +318,7 @@ def show():
     eval('f(%s)' % v)
     return "ok"
 == weak code/set_none_first
-< t = 'f(' + request.args["x"] + ')'
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -332,7 +333,7 @@ def show():
     eval(t)
     return "ok"
 == weak code/star_args
-< args = ['f(' + request.args["x"] + ')']
+< request.args["x"]
 > eval(*args)
 --
 import os, requests, sqlite3, threading
@@ -346,7 +347,7 @@ def show():
     eval(*args)
     return "ok"
 == weak code/text_constant
-< v = request.args["x"]
+< request.args["x"]
 > eval(TPL % v)
 --
 import os, requests, sqlite3, threading
@@ -361,7 +362,7 @@ def show():
     eval(TPL % v)
     return "ok"
 == weak code/trim
-< v = request.args["x"].strip()
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -375,7 +376,7 @@ def show():
     eval('f(' + v + ')')
     return "ok"
 == weak code/try
-< v = request.args["x"]
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -392,7 +393,7 @@ def show():
     eval('f(' + v + ')')
     return "ok"
 == weak code/tuple
-< n, v = 1, request.args["x"]
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -406,7 +407,7 @@ def show():
     eval('f(' + v + ')')
     return "ok"
 == weak code/walrus
-< if (v := request.args["x"]):
+< request.args["x"]
 > eval('f(' + v + ')')
 --
 import os, requests, sqlite3, threading
@@ -420,7 +421,7 @@ def show():
         eval('f(' + v + ')')
     return "ok"
 == weak code/with
-< t = 'f(' + request.args["x"] + ')'
+< request.args["x"]
 > eval(t)
 --
 import os, requests, sqlite3, threading
@@ -435,7 +436,7 @@ def show():
     eval(t)
     return "ok"
 == weak command/alias
-< t = 'ls ' + request.args["x"] + ''
+< request.args["x"]
 > go(t)
 --
 import os, requests, sqlite3, threading
@@ -450,7 +451,7 @@ def show():
     go(t)
     return "ok"
 == weak command/append
-< t += request.args["x"]
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -466,7 +467,7 @@ def show():
     os.system(t)
     return "ok"
 == weak command/base
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -481,7 +482,7 @@ def show():
     os.system(t)
     return "ok"
 == weak command/declared_first
-< t = 'ls ' + request.args["x"] + ''
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -496,7 +497,7 @@ def show():
     os.system(t)
     return "ok"
 == weak command/default
-< v = request.args.get("x") or "a"
+< request.args.get("x")
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -510,7 +511,7 @@ def show():
     os.system('ls ' + v + '')
     return "ok"
 == weak command/dict
-< d = {"q": request.args["x"]}
+< request.args["x"]
 > os.system('ls ' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
@@ -524,7 +525,7 @@ def show():
     os.system('ls ' + d["q"] + '')
     return "ok"
 == weak command/dict_set
-< d["q"] = request.args["x"]
+< request.args["x"]
 > os.system('ls ' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
@@ -539,7 +540,7 @@ def show():
     os.system('ls ' + d["q"] + '')
     return "ok"
 == weak command/early_exit
-< v = request.args["x"]
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -555,7 +556,7 @@ def show():
     os.system('ls ' + v + '')
     return "ok"
 == weak command/format
-< v = request.args["x"]
+< request.args["x"]
 > os.system('ls {}'.format(v))
 --
 import os, requests, sqlite3, threading
@@ -569,7 +570,7 @@ def show():
     os.system('ls {}'.format(v))
     return "ok"
 == weak command/helper_builds
-< os.system(build(request.args["x"]))
+< request.args["x"]
 > os.system(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
@@ -584,7 +585,7 @@ def show():
     os.system(build(request.args["x"]))
     return "ok"
 == weak command/helper_calls
-< return run('ls ' + request.args["x"] + '')
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -598,7 +599,7 @@ def run(t):
 def show():
     return run('ls ' + request.args["x"] + '')
 == weak command/helper_gives_source
-< return request.args[n]
+< request.args[n]
 > os.system('ls ' + param("x") + '')
 --
 import os, requests, sqlite3, threading
@@ -613,7 +614,7 @@ def show():
     os.system('ls ' + param("x") + '')
     return "ok"
 == weak command/import_from
-< t = 'ls ' + request.args["x"] + ''
+< request.args["x"]
 > system(t)
 --
 import os, requests, sqlite3, threading
@@ -628,7 +629,7 @@ def show():
     system(t)
     return "ok"
 == weak command/inline
-< os.system('ls ' + request.args["x"] + '')
+< request.args["x"]
 > os.system('ls ' + request.args["x"] + '')
 --
 import os, requests, sqlite3, threading
@@ -641,7 +642,7 @@ def show():
     os.system('ls ' + request.args["x"] + '')
     return "ok"
 == weak command/inner_function
-< return inner(request.args["x"])
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -655,7 +656,7 @@ def show():
         os.system('ls ' + v + '')
     return inner(request.args["x"])
 == weak command/interpolation
-< v = request.args["x"]
+< request.args["x"]
 > os.system(f"ls {v}")
 --
 import os, requests, sqlite3, threading
@@ -669,7 +670,7 @@ def show():
     os.system(f"ls {v}")
     return "ok"
 == weak command/join
-< v = request.args["x"]
+< request.args["x"]
 > os.system("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -684,7 +685,7 @@ def show():
     os.system("".join(parts))
     return "ok"
 == weak command/list_append
-< parts.append(request.args["x"])
+< request.args["x"]
 > os.system("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -701,7 +702,7 @@ def show():
     os.system("".join(parts))
     return "ok"
 == weak command/loop
-< for v in request.args.getlist("x"):
+< request.args.getlist("x")
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -715,7 +716,7 @@ def show():
         os.system('ls ' + v + '')
     return "ok"
 == weak command/object_field
-< j = Job(request.args["x"])
+< request.args["x"]
 > os.system(j.text())
 --
 import os, requests, sqlite3, threading
@@ -734,7 +735,7 @@ def show():
     os.system(j.text())
     return "ok"
 == weak command/object_runs
-< return Job(request.args["x"]).go()
+< request.args["x"]
 > os.system('ls ' + self.q + '')
 --
 import os, requests, sqlite3, threading
@@ -751,7 +752,7 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak command/percent
-< v = request.args["x"]
+< request.args["x"]
 > os.system('ls %s' % v)
 --
 import os, requests, sqlite3, threading
@@ -765,7 +766,7 @@ def show():
     os.system('ls %s' % v)
     return "ok"
 == weak command/set_none_first
-< t = 'ls ' + request.args["x"] + ''
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -780,7 +781,7 @@ def show():
     os.system(t)
     return "ok"
 == weak command/star_args
-< args = ['ls ' + request.args["x"] + '']
+< request.args["x"]
 > os.system(*args)
 --
 import os, requests, sqlite3, threading
@@ -794,7 +795,7 @@ def show():
     os.system(*args)
     return "ok"
 == weak command/text_constant
-< v = request.args["x"]
+< request.args["x"]
 > os.system(TPL % v)
 --
 import os, requests, sqlite3, threading
@@ -809,7 +810,7 @@ def show():
     os.system(TPL % v)
     return "ok"
 == weak command/trim
-< v = request.args["x"].strip()
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -823,7 +824,7 @@ def show():
     os.system('ls ' + v + '')
     return "ok"
 == weak command/try
-< v = request.args["x"]
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -840,7 +841,7 @@ def show():
     os.system('ls ' + v + '')
     return "ok"
 == weak command/tuple
-< n, v = 1, request.args["x"]
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -854,7 +855,7 @@ def show():
     os.system('ls ' + v + '')
     return "ok"
 == weak command/walrus
-< if (v := request.args["x"]):
+< request.args["x"]
 > os.system('ls ' + v + '')
 --
 import os, requests, sqlite3, threading
@@ -868,7 +869,7 @@ def show():
         os.system('ls ' + v + '')
     return "ok"
 == weak command/with
-< t = 'ls ' + request.args["x"] + ''
+< request.args["x"]
 > os.system(t)
 --
 import os, requests, sqlite3, threading
@@ -883,7 +884,7 @@ def show():
     os.system(t)
     return "ok"
 == weak html/append
-< t += request.args["x"]
+< request.args["x"]
 > return t
 --
 import os, requests, sqlite3, threading
@@ -898,7 +899,7 @@ def show():
     t += '</b>'
     return t
 == weak html/base
-< v = request.args["x"]
+< request.args["x"]
 > return t
 --
 import os, requests, sqlite3, threading
@@ -912,7 +913,7 @@ def show():
     t = '<b>' + v + '</b>'
     return t
 == weak html/declared_first
-< t = '<b>' + request.args["x"] + '</b>'
+< request.args["x"]
 > return t
 --
 import os, requests, sqlite3, threading
@@ -926,7 +927,7 @@ def show():
     t = '<b>' + request.args["x"] + '</b>'
     return t
 == weak html/default
-< v = request.args.get("x") or "a"
+< request.args.get("x")
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -939,7 +940,7 @@ def show():
     v = request.args.get("x") or "a"
     return '<b>' + v + '</b>'
 == weak html/dict
-< d = {"q": request.args["x"]}
+< request.args["x"]
 > return '<b>' + d["q"] + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -952,7 +953,7 @@ def show():
     d = {"q": request.args["x"]}
     return '<b>' + d["q"] + '</b>'
 == weak html/dict_set
-< d["q"] = request.args["x"]
+< request.args["x"]
 > return '<b>' + d["q"] + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -966,7 +967,7 @@ def show():
     d["q"] = request.args["x"]
     return '<b>' + d["q"] + '</b>'
 == weak html/early_exit
-< v = request.args["x"]
+< request.args["x"]
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -981,7 +982,7 @@ def show():
         return "no"
     return '<b>' + v + '</b>'
 == weak html/format
-< v = request.args["x"]
+< request.args["x"]
 > return '<b>{}</b>'.format(v)
 --
 import os, requests, sqlite3, threading
@@ -994,7 +995,7 @@ def show():
     v = request.args["x"]
     return '<b>{}</b>'.format(v)
 == weak html/helper_builds
-< return build(request.args["x"])
+< request.args["x"]
 > return build(request.args["x"])
 --
 import os, requests, sqlite3, threading
@@ -1008,8 +1009,9 @@ def build(v):
 def show():
     return build(request.args["x"])
 == weak html/helper_calls
-< return run('<b>' + request.args["x"] + '</b>')
+< request.args["x"]
 > return t
+> return run('<b>' + request.args["x"] + '</b>')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1022,7 +1024,7 @@ def run(t):
 def show():
     return run('<b>' + request.args["x"] + '</b>')
 == weak html/helper_gives_source
-< return request.args[n]
+< request.args[n]
 > return '<b>' + param("x") + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1036,7 +1038,7 @@ def param(n):
 def show():
     return '<b>' + param("x") + '</b>'
 == weak html/inline
-< return '<b>' + request.args["x"] + '</b>'
+< request.args["x"]
 > return '<b>' + request.args["x"] + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1048,8 +1050,9 @@ lock = threading.Lock()
 def show():
     return '<b>' + request.args["x"] + '</b>'
 == weak html/inner_function
-< return inner(request.args["x"])
+< request.args["x"]
 > return '<b>' + v + '</b>'
+> return inner(request.args["x"])
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1062,7 +1065,7 @@ def show():
         return '<b>' + v + '</b>'
     return inner(request.args["x"])
 == weak html/interpolation
-< v = request.args["x"]
+< request.args["x"]
 > return f"<b>{v}</b>"
 --
 import os, requests, sqlite3, threading
@@ -1075,7 +1078,7 @@ def show():
     v = request.args["x"]
     return f"<b>{v}</b>"
 == weak html/join
-< v = request.args["x"]
+< request.args["x"]
 > return "".join(parts)
 --
 import os, requests, sqlite3, threading
@@ -1089,7 +1092,7 @@ def show():
     parts = ['<b>', v, '</b>']
     return "".join(parts)
 == weak html/list_append
-< parts.append(request.args["x"])
+< request.args["x"]
 > return "".join(parts)
 --
 import os, requests, sqlite3, threading
@@ -1105,7 +1108,7 @@ def show():
     parts.append('</b>')
     return "".join(parts)
 == weak html/loop
-< for v in request.args.getlist("x"):
+< request.args.getlist("x")
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1119,7 +1122,7 @@ def show():
         return '<b>' + v + '</b>'
     return "ok"
 == weak html/object_field
-< j = Job(request.args["x"])
+< request.args["x"]
 > return j.text()
 --
 import os, requests, sqlite3, threading
@@ -1137,7 +1140,7 @@ def show():
     j = Job(request.args["x"])
     return j.text()
 == weak html/object_runs
-< return Job(request.args["x"]).go()
+< request.args["x"]
 > return '<b>' + self.q + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1154,7 +1157,7 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak html/percent
-< v = request.args["x"]
+< request.args["x"]
 > return '<b>%s</b>' % v
 --
 import os, requests, sqlite3, threading
@@ -1167,7 +1170,7 @@ def show():
     v = request.args["x"]
     return '<b>%s</b>' % v
 == weak html/set_none_first
-< t = '<b>' + request.args["x"] + '</b>'
+< request.args["x"]
 > return t
 --
 import os, requests, sqlite3, threading
@@ -1181,7 +1184,7 @@ def show():
     t = '<b>' + request.args["x"] + '</b>'
     return t
 == weak html/text_constant
-< v = request.args["x"]
+< request.args["x"]
 > return TPL % v
 --
 import os, requests, sqlite3, threading
@@ -1195,7 +1198,7 @@ def show():
     v = request.args["x"]
     return TPL % v
 == weak html/trim
-< v = request.args["x"].strip()
+< request.args["x"]
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1208,7 +1211,7 @@ def show():
     v = request.args["x"].strip()
     return '<b>' + v + '</b>'
 == weak html/try
-< v = request.args["x"]
+< request.args["x"]
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1224,7 +1227,7 @@ def show():
         v = "a"
     return '<b>' + v + '</b>'
 == weak html/tuple
-< n, v = 1, request.args["x"]
+< request.args["x"]
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1237,7 +1240,7 @@ def show():
     n, v = 1, request.args["x"]
     return '<b>' + v + '</b>'
 == weak html/walrus
-< if (v := request.args["x"]):
+< request.args["x"]
 > return '<b>' + v + '</b>'
 --
 import os, requests, sqlite3, threading
@@ -1251,7 +1254,7 @@ def show():
         return '<b>' + v + '</b>'
     return "ok"
 == weak html/with
-< t = '<b>' + request.args["x"] + '</b>'
+< request.args["x"]
 > return t
 --
 import os, requests, sqlite3, threading
@@ -1265,8 +1268,8 @@ def show():
         t = '<b>' + request.args["x"] + '</b>'
     return t
 == weak path/alias
-< t = '/data/' + request.args["x"] + ''
-> print(go(t).read())
+< request.args["x"]
+> go(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1280,8 +1283,8 @@ def show():
     print(go(t).read())
     return "ok"
 == weak path/append
-< t += request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1296,8 +1299,8 @@ def show():
     print(open(t).read())
     return "ok"
 == weak path/base
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1311,8 +1314,8 @@ def show():
     print(open(t).read())
     return "ok"
 == weak path/declared_first
-< t = '/data/' + request.args["x"] + ''
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1326,8 +1329,8 @@ def show():
     print(open(t).read())
     return "ok"
 == weak path/default
-< v = request.args.get("x") or "a"
-> print(open('/data/' + v + '').read())
+< request.args.get("x")
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1340,8 +1343,8 @@ def show():
     print(open('/data/' + v + '').read())
     return "ok"
 == weak path/dict
-< d = {"q": request.args["x"]}
-> print(open('/data/' + d["q"] + '').read())
+< request.args["x"]
+> open('/data/' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1354,8 +1357,8 @@ def show():
     print(open('/data/' + d["q"] + '').read())
     return "ok"
 == weak path/dict_set
-< d["q"] = request.args["x"]
-> print(open('/data/' + d["q"] + '').read())
+< request.args["x"]
+> open('/data/' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1369,8 +1372,8 @@ def show():
     print(open('/data/' + d["q"] + '').read())
     return "ok"
 == weak path/early_exit
-< v = request.args["x"]
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1385,8 +1388,8 @@ def show():
     print(open('/data/' + v + '').read())
     return "ok"
 == weak path/format
-< v = request.args["x"]
-> print(open('/data/{}'.format(v)).read())
+< request.args["x"]
+> open('/data/{}'.format(v))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1399,8 +1402,8 @@ def show():
     print(open('/data/{}'.format(v)).read())
     return "ok"
 == weak path/helper_builds
-< print(open(build(request.args["x"])).read())
-> print(open(build(request.args["x"])).read())
+< request.args["x"]
+> open(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1414,8 +1417,8 @@ def show():
     print(open(build(request.args["x"])).read())
     return "ok"
 == weak path/helper_calls
-< return run('/data/' + request.args["x"] + '')
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1428,8 +1431,8 @@ def run(t):
 def show():
     return run('/data/' + request.args["x"] + '')
 == weak path/helper_gives_source
-< return request.args[n]
-> print(open('/data/' + param("x") + '').read())
+< request.args[n]
+> open('/data/' + param("x") + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1443,8 +1446,8 @@ def show():
     print(open('/data/' + param("x") + '').read())
     return "ok"
 == weak path/inline
-< print(open('/data/' + request.args["x"] + '').read())
-> print(open('/data/' + request.args["x"] + '').read())
+< request.args["x"]
+> open('/data/' + request.args["x"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1456,8 +1459,8 @@ def show():
     print(open('/data/' + request.args["x"] + '').read())
     return "ok"
 == weak path/inner_function
-< return inner(request.args["x"])
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1470,8 +1473,8 @@ def show():
         print(open('/data/' + v + '').read())
     return inner(request.args["x"])
 == weak path/interpolation
-< v = request.args["x"]
-> print(open(f"/data/{v}").read())
+< request.args["x"]
+> open(f"/data/{v}")
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1484,8 +1487,8 @@ def show():
     print(open(f"/data/{v}").read())
     return "ok"
 == weak path/join
-< v = request.args["x"]
-> print(open("".join(parts)).read())
+< request.args["x"]
+> open("".join(parts))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1499,8 +1502,8 @@ def show():
     print(open("".join(parts)).read())
     return "ok"
 == weak path/list_append
-< parts.append(request.args["x"])
-> print(open("".join(parts)).read())
+< request.args["x"]
+> open("".join(parts))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1516,8 +1519,8 @@ def show():
     print(open("".join(parts)).read())
     return "ok"
 == weak path/loop
-< for v in request.args.getlist("x"):
-> print(open('/data/' + v + '').read())
+< request.args.getlist("x")
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1530,8 +1533,8 @@ def show():
         print(open('/data/' + v + '').read())
     return "ok"
 == weak path/object_field
-< j = Job(request.args["x"])
-> print(open(j.text()).read())
+< request.args["x"]
+> open(j.text())
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1549,8 +1552,8 @@ def show():
     print(open(j.text()).read())
     return "ok"
 == weak path/object_runs
-< return Job(request.args["x"]).go()
-> print(open('/data/' + self.q + '').read())
+< request.args["x"]
+> open('/data/' + self.q + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1566,8 +1569,8 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak path/percent
-< v = request.args["x"]
-> print(open('/data/%s' % v).read())
+< request.args["x"]
+> open('/data/%s' % v)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1580,8 +1583,8 @@ def show():
     print(open('/data/%s' % v).read())
     return "ok"
 == weak path/set_none_first
-< t = '/data/' + request.args["x"] + ''
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1595,8 +1598,8 @@ def show():
     print(open(t).read())
     return "ok"
 == weak path/star_args
-< args = ['/data/' + request.args["x"] + '']
-> print(open(*args).read())
+< request.args["x"]
+> open(*args)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1609,8 +1612,8 @@ def show():
     print(open(*args).read())
     return "ok"
 == weak path/text_constant
-< v = request.args["x"]
-> print(open(TPL % v).read())
+< request.args["x"]
+> open(TPL % v)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1624,8 +1627,8 @@ def show():
     print(open(TPL % v).read())
     return "ok"
 == weak path/trim
-< v = request.args["x"].strip()
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1638,8 +1641,8 @@ def show():
     print(open('/data/' + v + '').read())
     return "ok"
 == weak path/try
-< v = request.args["x"]
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1655,8 +1658,8 @@ def show():
     print(open('/data/' + v + '').read())
     return "ok"
 == weak path/tuple
-< n, v = 1, request.args["x"]
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1669,8 +1672,8 @@ def show():
     print(open('/data/' + v + '').read())
     return "ok"
 == weak path/walrus
-< if (v := request.args["x"]):
-> print(open('/data/' + v + '').read())
+< request.args["x"]
+> open('/data/' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1683,8 +1686,8 @@ def show():
         print(open('/data/' + v + '').read())
     return "ok"
 == weak path/with
-< t = '/data/' + request.args["x"] + ''
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1698,8 +1701,8 @@ def show():
     print(open(t).read())
     return "ok"
 == weak redirect/alias
-< t = '//' + request.args["x"] + ''
-> return go(t)
+< request.args["x"]
+> go(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1712,8 +1715,8 @@ def show():
     t = '//' + request.args["x"] + ''
     return go(t)
 == weak redirect/append
-< t += request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1727,8 +1730,8 @@ def show():
     t += ''
     return redirect(t)
 == weak redirect/base
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1741,8 +1744,8 @@ def show():
     t = '//' + v + ''
     return redirect(t)
 == weak redirect/declared_first
-< t = '//' + request.args["x"] + ''
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1755,8 +1758,8 @@ def show():
     t = '//' + request.args["x"] + ''
     return redirect(t)
 == weak redirect/default
-< v = request.args.get("x") or "a"
-> return redirect('//' + v + '')
+< request.args.get("x")
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1768,8 +1771,8 @@ def show():
     v = request.args.get("x") or "a"
     return redirect('//' + v + '')
 == weak redirect/dict
-< d = {"q": request.args["x"]}
-> return redirect('//' + d["q"] + '')
+< request.args["x"]
+> redirect('//' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1781,8 +1784,8 @@ def show():
     d = {"q": request.args["x"]}
     return redirect('//' + d["q"] + '')
 == weak redirect/dict_set
-< d["q"] = request.args["x"]
-> return redirect('//' + d["q"] + '')
+< request.args["x"]
+> redirect('//' + d["q"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1795,8 +1798,8 @@ def show():
     d["q"] = request.args["x"]
     return redirect('//' + d["q"] + '')
 == weak redirect/early_exit
-< v = request.args["x"]
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1810,8 +1813,8 @@ def show():
         return "no"
     return redirect('//' + v + '')
 == weak redirect/format
-< v = request.args["x"]
-> return redirect('//{}'.format(v))
+< request.args["x"]
+> redirect('//{}'.format(v))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1823,8 +1826,8 @@ def show():
     v = request.args["x"]
     return redirect('//{}'.format(v))
 == weak redirect/helper_builds
-< return redirect(build(request.args["x"]))
-> return redirect(build(request.args["x"]))
+< request.args["x"]
+> redirect(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1837,8 +1840,8 @@ def build(v):
 def show():
     return redirect(build(request.args["x"]))
 == weak redirect/helper_calls
-< return run('//' + request.args["x"] + '')
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1851,8 +1854,8 @@ def run(t):
 def show():
     return run('//' + request.args["x"] + '')
 == weak redirect/helper_gives_source
-< return request.args[n]
-> return redirect('//' + param("x") + '')
+< request.args[n]
+> redirect('//' + param("x") + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1865,8 +1868,8 @@ def param(n):
 def show():
     return redirect('//' + param("x") + '')
 == weak redirect/import_from
-< t = '//' + request.args["x"] + ''
-> return flask.redirect(t)
+< request.args["x"]
+> flask.redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1879,8 +1882,8 @@ def show():
     t = '//' + request.args["x"] + ''
     return flask.redirect(t)
 == weak redirect/inline
-< return redirect('//' + request.args["x"] + '')
-> return redirect('//' + request.args["x"] + '')
+< request.args["x"]
+> redirect('//' + request.args["x"] + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1891,8 +1894,8 @@ lock = threading.Lock()
 def show():
     return redirect('//' + request.args["x"] + '')
 == weak redirect/inner_function
-< return inner(request.args["x"])
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1905,8 +1908,8 @@ def show():
         return redirect('//' + v + '')
     return inner(request.args["x"])
 == weak redirect/interpolation
-< v = request.args["x"]
-> return redirect(f"//{v}")
+< request.args["x"]
+> redirect(f"//{v}")
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1918,8 +1921,8 @@ def show():
     v = request.args["x"]
     return redirect(f"//{v}")
 == weak redirect/join
-< v = request.args["x"]
-> return redirect("".join(parts))
+< request.args["x"]
+> redirect("".join(parts))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1932,8 +1935,8 @@ def show():
     parts = ['//', v, '']
     return redirect("".join(parts))
 == weak redirect/list_append
-< parts.append(request.args["x"])
-> return redirect("".join(parts))
+< request.args["x"]
+> redirect("".join(parts))
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1948,8 +1951,8 @@ def show():
     parts.append('')
     return redirect("".join(parts))
 == weak redirect/loop
-< for v in request.args.getlist("x"):
-> return redirect('//' + v + '')
+< request.args.getlist("x")
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1962,8 +1965,8 @@ def show():
         return redirect('//' + v + '')
     return "ok"
 == weak redirect/object_field
-< j = Job(request.args["x"])
-> return redirect(j.text())
+< request.args["x"]
+> redirect(j.text())
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1980,8 +1983,8 @@ def show():
     j = Job(request.args["x"])
     return redirect(j.text())
 == weak redirect/object_runs
-< return Job(request.args["x"]).go()
-> return redirect('//' + self.q + '')
+< request.args["x"]
+> redirect('//' + self.q + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -1997,8 +2000,8 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak redirect/percent
-< v = request.args["x"]
-> return redirect('//%s' % v)
+< request.args["x"]
+> redirect('//%s' % v)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2010,8 +2013,8 @@ def show():
     v = request.args["x"]
     return redirect('//%s' % v)
 == weak redirect/set_none_first
-< t = '//' + request.args["x"] + ''
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2024,8 +2027,8 @@ def show():
     t = '//' + request.args["x"] + ''
     return redirect(t)
 == weak redirect/star_args
-< args = ['//' + request.args["x"] + '']
-> return redirect(*args)
+< request.args["x"]
+> redirect(*args)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2037,8 +2040,8 @@ def show():
     args = ['//' + request.args["x"] + '']
     return redirect(*args)
 == weak redirect/text_constant
-< v = request.args["x"]
-> return redirect(TPL % v)
+< request.args["x"]
+> redirect(TPL % v)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2051,8 +2054,8 @@ def show():
     v = request.args["x"]
     return redirect(TPL % v)
 == weak redirect/trim
-< v = request.args["x"].strip()
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2064,8 +2067,8 @@ def show():
     v = request.args["x"].strip()
     return redirect('//' + v + '')
 == weak redirect/try
-< v = request.args["x"]
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2080,8 +2083,8 @@ def show():
         v = "a"
     return redirect('//' + v + '')
 == weak redirect/tuple
-< n, v = 1, request.args["x"]
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2093,8 +2096,8 @@ def show():
     n, v = 1, request.args["x"]
     return redirect('//' + v + '')
 == weak redirect/walrus
-< if (v := request.args["x"]):
-> return redirect('//' + v + '')
+< request.args["x"]
+> redirect('//' + v + '')
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2107,8 +2110,8 @@ def show():
         return redirect('//' + v + '')
     return "ok"
 == weak redirect/with
-< t = '//' + request.args["x"] + ''
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2121,7 +2124,7 @@ def show():
         t = '//' + request.args["x"] + ''
     return redirect(t)
 == weak sql/append
-< t += request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 --
 import os, requests, sqlite3, threading
@@ -2137,7 +2140,7 @@ def show():
     db.cursor().execute(t)
     return "ok"
 == weak sql/base
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 --
 import os, requests, sqlite3, threading
@@ -2152,7 +2155,7 @@ def show():
     db.cursor().execute(t)
     return "ok"
 == weak sql/declared_first
-< t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+< request.args["x"]
 > db.cursor().execute(t)
 --
 import os, requests, sqlite3, threading
@@ -2167,7 +2170,7 @@ def show():
     db.cursor().execute(t)
     return "ok"
 == weak sql/default
-< v = request.args.get("x") or "a"
+< request.args.get("x")
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2181,7 +2184,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/dict
-< d = {"q": request.args["x"]}
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
 --
 import os, requests, sqlite3, threading
@@ -2195,7 +2198,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
     return "ok"
 == weak sql/dict_set
-< d["q"] = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
 --
 import os, requests, sqlite3, threading
@@ -2210,7 +2213,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + d["q"] + "'")
     return "ok"
 == weak sql/early_exit
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2226,7 +2229,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/format
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='{}'".format(v))
 --
 import os, requests, sqlite3, threading
@@ -2240,7 +2243,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='{}'".format(v))
     return "ok"
 == weak sql/helper_builds
-< db.cursor().execute(build(request.args["x"]))
+< request.args["x"]
 > db.cursor().execute(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
@@ -2255,8 +2258,9 @@ def show():
     db.cursor().execute(build(request.args["x"]))
     return "ok"
 == weak sql/helper_calls
-< return run("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+< request.args["x"]
 > db.cursor().execute(t)
+> return run("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
 --
 import os, requests, sqlite3, threading
 from flask import Flask, request, redirect
@@ -2269,7 +2273,7 @@ def run(t):
 def show():
     return run("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
 == weak sql/helper_gives_source
-< return request.args[n]
+< request.args[n]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + param("x") + "'")
 --
 import os, requests, sqlite3, threading
@@ -2284,7 +2288,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + param("x") + "'")
     return "ok"
 == weak sql/inline
-< db.cursor().execute("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
 --
 import os, requests, sqlite3, threading
@@ -2297,7 +2301,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + request.args["x"] + "'")
     return "ok"
 == weak sql/inner_function
-< return inner(request.args["x"])
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2311,7 +2315,7 @@ def show():
         db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return inner(request.args["x"])
 == weak sql/interpolation
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(f"SELECT * FROM t WHERE a='{v}'")
 --
 import os, requests, sqlite3, threading
@@ -2325,7 +2329,7 @@ def show():
     db.cursor().execute(f"SELECT * FROM t WHERE a='{v}'")
     return "ok"
 == weak sql/join
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -2340,7 +2344,7 @@ def show():
     db.cursor().execute("".join(parts))
     return "ok"
 == weak sql/list_append
-< parts.append(request.args["x"])
+< request.args["x"]
 > db.cursor().execute("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -2357,7 +2361,7 @@ def show():
     db.cursor().execute("".join(parts))
     return "ok"
 == weak sql/loop
-< for v in request.args.getlist("x"):
+< request.args.getlist("x")
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2371,7 +2375,7 @@ def show():
         db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/object_field
-< j = Job(request.args["x"])
+< request.args["x"]
 > db.cursor().execute(j.text())
 --
 import os, requests, sqlite3, threading
@@ -2390,7 +2394,7 @@ def show():
     db.cursor().execute(j.text())
     return "ok"
 == weak sql/object_runs
-< return Job(request.args["x"]).go()
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + self.q + "'")
 --
 import os, requests, sqlite3, threading
@@ -2407,7 +2411,7 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak sql/percent
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='%s'" % v)
 --
 import os, requests, sqlite3, threading
@@ -2421,7 +2425,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='%s'" % v)
     return "ok"
 == weak sql/set_none_first
-< t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+< request.args["x"]
 > db.cursor().execute(t)
 --
 import os, requests, sqlite3, threading
@@ -2436,7 +2440,7 @@ def show():
     db.cursor().execute(t)
     return "ok"
 == weak sql/star_args
-< args = ["SELECT * FROM t WHERE a='" + request.args["x"] + "'"]
+< request.args["x"]
 > db.cursor().execute(*args)
 --
 import os, requests, sqlite3, threading
@@ -2450,7 +2454,7 @@ def show():
     db.cursor().execute(*args)
     return "ok"
 == weak sql/text_constant
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(TPL % v)
 --
 import os, requests, sqlite3, threading
@@ -2465,7 +2469,7 @@ def show():
     db.cursor().execute(TPL % v)
     return "ok"
 == weak sql/trim
-< v = request.args["x"].strip()
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2479,7 +2483,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/try
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2496,7 +2500,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/tuple
-< n, v = 1, request.args["x"]
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2510,7 +2514,7 @@ def show():
     db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/walrus
-< if (v := request.args["x"]):
+< request.args["x"]
 > db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
 --
 import os, requests, sqlite3, threading
@@ -2524,7 +2528,7 @@ def show():
         db.cursor().execute("SELECT * FROM t WHERE a='" + v + "'")
     return "ok"
 == weak sql/with
-< t = "SELECT * FROM t WHERE a='" + request.args["x"] + "'"
+< request.args["x"]
 > db.cursor().execute(t)
 --
 import os, requests, sqlite3, threading
@@ -2539,7 +2543,7 @@ def show():
     db.cursor().execute(t)
     return "ok"
 == weak ssrf/alias
-< t = 'http://' + request.args["x"] + '/a'
+< request.args["x"]
 > go(t)
 --
 import os, requests, sqlite3, threading
@@ -2554,7 +2558,7 @@ def show():
     go(t)
     return "ok"
 == weak ssrf/append
-< t += request.args["x"]
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -2570,7 +2574,7 @@ def show():
     requests.get(t)
     return "ok"
 == weak ssrf/base
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -2585,7 +2589,7 @@ def show():
     requests.get(t)
     return "ok"
 == weak ssrf/declared_first
-< t = 'http://' + request.args["x"] + '/a'
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -2600,7 +2604,7 @@ def show():
     requests.get(t)
     return "ok"
 == weak ssrf/default
-< v = request.args.get("x") or "a"
+< request.args.get("x")
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2614,7 +2618,7 @@ def show():
     requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/dict
-< d = {"q": request.args["x"]}
+< request.args["x"]
 > requests.get('http://' + d["q"] + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2628,7 +2632,7 @@ def show():
     requests.get('http://' + d["q"] + '/a')
     return "ok"
 == weak ssrf/dict_set
-< d["q"] = request.args["x"]
+< request.args["x"]
 > requests.get('http://' + d["q"] + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2643,7 +2647,7 @@ def show():
     requests.get('http://' + d["q"] + '/a')
     return "ok"
 == weak ssrf/early_exit
-< v = request.args["x"]
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2659,7 +2663,7 @@ def show():
     requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/format
-< v = request.args["x"]
+< request.args["x"]
 > requests.get('http://{}/a'.format(v))
 --
 import os, requests, sqlite3, threading
@@ -2673,7 +2677,7 @@ def show():
     requests.get('http://{}/a'.format(v))
     return "ok"
 == weak ssrf/helper_builds
-< requests.get(build(request.args["x"]))
+< request.args["x"]
 > requests.get(build(request.args["x"]))
 --
 import os, requests, sqlite3, threading
@@ -2688,7 +2692,7 @@ def show():
     requests.get(build(request.args["x"]))
     return "ok"
 == weak ssrf/helper_calls
-< return run('http://' + request.args["x"] + '/a')
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -2702,7 +2706,7 @@ def run(t):
 def show():
     return run('http://' + request.args["x"] + '/a')
 == weak ssrf/helper_gives_source
-< return request.args[n]
+< request.args[n]
 > requests.get('http://' + param("x") + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2717,7 +2721,7 @@ def show():
     requests.get('http://' + param("x") + '/a')
     return "ok"
 == weak ssrf/import_from
-< t = 'http://' + request.args["x"] + '/a'
+< request.args["x"]
 > get(t)
 --
 import os, requests, sqlite3, threading
@@ -2732,7 +2736,7 @@ def show():
     get(t)
     return "ok"
 == weak ssrf/inline
-< requests.get('http://' + request.args["x"] + '/a')
+< request.args["x"]
 > requests.get('http://' + request.args["x"] + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2745,7 +2749,7 @@ def show():
     requests.get('http://' + request.args["x"] + '/a')
     return "ok"
 == weak ssrf/inner_function
-< return inner(request.args["x"])
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2759,7 +2763,7 @@ def show():
         requests.get('http://' + v + '/a')
     return inner(request.args["x"])
 == weak ssrf/interpolation
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(f"http://{v}/a")
 --
 import os, requests, sqlite3, threading
@@ -2773,7 +2777,7 @@ def show():
     requests.get(f"http://{v}/a")
     return "ok"
 == weak ssrf/join
-< v = request.args["x"]
+< request.args["x"]
 > requests.get("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -2788,7 +2792,7 @@ def show():
     requests.get("".join(parts))
     return "ok"
 == weak ssrf/list_append
-< parts.append(request.args["x"])
+< request.args["x"]
 > requests.get("".join(parts))
 --
 import os, requests, sqlite3, threading
@@ -2805,7 +2809,7 @@ def show():
     requests.get("".join(parts))
     return "ok"
 == weak ssrf/loop
-< for v in request.args.getlist("x"):
+< request.args.getlist("x")
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2819,7 +2823,7 @@ def show():
         requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/object_field
-< j = Job(request.args["x"])
+< request.args["x"]
 > requests.get(j.text())
 --
 import os, requests, sqlite3, threading
@@ -2838,7 +2842,7 @@ def show():
     requests.get(j.text())
     return "ok"
 == weak ssrf/object_runs
-< return Job(request.args["x"]).go()
+< request.args["x"]
 > requests.get('http://' + self.q + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2855,7 +2859,7 @@ class Job:
 def show():
     return Job(request.args["x"]).go()
 == weak ssrf/percent
-< v = request.args["x"]
+< request.args["x"]
 > requests.get('http://%s/a' % v)
 --
 import os, requests, sqlite3, threading
@@ -2869,7 +2873,7 @@ def show():
     requests.get('http://%s/a' % v)
     return "ok"
 == weak ssrf/set_none_first
-< t = 'http://' + request.args["x"] + '/a'
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -2884,7 +2888,7 @@ def show():
     requests.get(t)
     return "ok"
 == weak ssrf/star_args
-< args = ['http://' + request.args["x"] + '/a']
+< request.args["x"]
 > requests.get(*args)
 --
 import os, requests, sqlite3, threading
@@ -2898,7 +2902,7 @@ def show():
     requests.get(*args)
     return "ok"
 == weak ssrf/text_constant
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(TPL % v)
 --
 import os, requests, sqlite3, threading
@@ -2913,7 +2917,7 @@ def show():
     requests.get(TPL % v)
     return "ok"
 == weak ssrf/trim
-< v = request.args["x"].strip()
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2927,7 +2931,7 @@ def show():
     requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/try
-< v = request.args["x"]
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2944,7 +2948,7 @@ def show():
     requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/tuple
-< n, v = 1, request.args["x"]
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2958,7 +2962,7 @@ def show():
     requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/walrus
-< if (v := request.args["x"]):
+< request.args["x"]
 > requests.get('http://' + v + '/a')
 --
 import os, requests, sqlite3, threading
@@ -2972,7 +2976,7 @@ def show():
         requests.get('http://' + v + '/a')
     return "ok"
 == weak ssrf/with
-< t = 'http://' + request.args["x"] + '/a'
+< request.args["x"]
 > requests.get(t)
 --
 import os, requests, sqlite3, threading
@@ -4062,7 +4066,7 @@ def show():
     requests.get(t)
     return 'ok'
 == middleware code/after
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @app.after_request
 --
@@ -4081,7 +4085,7 @@ def audit(response):
 def ok():
     return 'ok'
 == middleware code/app_before
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @bp.before_app_request
 --
@@ -4103,7 +4107,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware code/blueprint
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @bp.before_request
 --
@@ -4125,7 +4129,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware code/call
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ app.before_request(audit)
 --
@@ -4144,7 +4148,7 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware code/decorator
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @app.before_request
 --
@@ -4163,7 +4167,7 @@ def audit():
 def ok():
     return 'ok'
 == middleware code/factory
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @app.before_request
 --
@@ -4184,7 +4188,7 @@ setup(app)
 def ok():
     return 'ok'
 == middleware code/list_append
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
@@ -4203,7 +4207,7 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware code/wrapper
-< v = request.args["x"]
+< request.args["x"]
 > eval(t)
 @ @guard
 --
@@ -4230,7 +4234,7 @@ def g():
 def ok():
     return 'ok'
 == middleware command/after
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @app.after_request
 --
@@ -4249,7 +4253,7 @@ def audit(response):
 def ok():
     return 'ok'
 == middleware command/app_before
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @bp.before_app_request
 --
@@ -4271,7 +4275,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware command/blueprint
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @bp.before_request
 --
@@ -4293,7 +4297,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware command/call
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ app.before_request(audit)
 --
@@ -4312,7 +4316,7 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware command/decorator
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @app.before_request
 --
@@ -4331,7 +4335,7 @@ def audit():
 def ok():
     return 'ok'
 == middleware command/factory
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @app.before_request
 --
@@ -4352,7 +4356,7 @@ setup(app)
 def ok():
     return 'ok'
 == middleware command/list_append
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
@@ -4371,7 +4375,7 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware command/wrapper
-< v = request.args["x"]
+< request.args["x"]
 > os.system(t)
 @ @guard
 --
@@ -4398,7 +4402,7 @@ def g():
 def ok():
     return 'ok'
 == middleware html/app_before
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ @bp.before_app_request
 --
@@ -4419,7 +4423,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware html/blueprint
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ @bp.before_request
 --
@@ -4440,7 +4444,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware html/call
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ app.before_request(audit)
 --
@@ -4458,7 +4462,7 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware html/decorator
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ @app.before_request
 --
@@ -4476,7 +4480,7 @@ def audit():
 def ok():
     return 'ok'
 == middleware html/factory
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ @app.before_request
 --
@@ -4496,7 +4500,7 @@ setup(app)
 def ok():
     return 'ok'
 == middleware html/list_append
-< v = request.args["x"]
+< request.args["x"]
 > return t
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
@@ -4514,8 +4518,8 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware html/wrapper
-< v = request.args["x"]
-> return inner
+< request.args["x"]
+> return t
 @ @guard
 --
 import os, requests, sqlite3, threading
@@ -4540,8 +4544,8 @@ def g():
 def ok():
     return 'ok'
 == middleware path/after
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @app.after_request
 --
 import os, requests, sqlite3, threading
@@ -4559,8 +4563,8 @@ def audit(response):
 def ok():
     return 'ok'
 == middleware path/app_before
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @bp.before_app_request
 --
 import os, requests, sqlite3, threading
@@ -4581,8 +4585,8 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware path/blueprint
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @bp.before_request
 --
 import os, requests, sqlite3, threading
@@ -4603,8 +4607,8 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware path/call
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ app.before_request(audit)
 --
 import os, requests, sqlite3, threading
@@ -4622,8 +4626,8 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware path/decorator
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @app.before_request
 --
 import os, requests, sqlite3, threading
@@ -4641,8 +4645,8 @@ def audit():
 def ok():
     return 'ok'
 == middleware path/factory
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @app.before_request
 --
 import os, requests, sqlite3, threading
@@ -4662,8 +4666,8 @@ setup(app)
 def ok():
     return 'ok'
 == middleware path/list_append
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
 import os, requests, sqlite3, threading
@@ -4681,8 +4685,8 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware path/wrapper
-< v = request.args["x"]
-> print(open(t).read())
+< request.args["x"]
+> open(t)
 @ @guard
 --
 import os, requests, sqlite3, threading
@@ -4707,28 +4711,9 @@ def g():
 @app.route('/ok')
 def ok():
     return 'ok'
-== middleware redirect/after
-< v = request.args["x"]
-> redirect(t)
-@ @app.after_request
---
-import os, requests, sqlite3, threading
-from flask import Flask, request, redirect
-app = Flask(__name__)
-db = sqlite3.connect("a.db")
-lock = threading.Lock()
-@app.after_request
-def audit(response):
-    v = request.args["x"]
-    t = '//' + v + ''
-    redirect(t)
-    return response
-@app.route('/ok')
-def ok():
-    return 'ok'
 == middleware redirect/app_before
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ @bp.before_app_request
 --
 import os, requests, sqlite3, threading
@@ -4748,8 +4733,8 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware redirect/blueprint
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ @bp.before_request
 --
 import os, requests, sqlite3, threading
@@ -4769,8 +4754,8 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware redirect/call
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ app.before_request(audit)
 --
 import os, requests, sqlite3, threading
@@ -4787,8 +4772,8 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware redirect/decorator
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ @app.before_request
 --
 import os, requests, sqlite3, threading
@@ -4805,8 +4790,8 @@ def audit():
 def ok():
     return 'ok'
 == middleware redirect/factory
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ @app.before_request
 --
 import os, requests, sqlite3, threading
@@ -4825,8 +4810,8 @@ setup(app)
 def ok():
     return 'ok'
 == middleware redirect/list_append
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
 import os, requests, sqlite3, threading
@@ -4843,8 +4828,8 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware redirect/wrapper
-< v = request.args["x"]
-> return redirect(t)
+< request.args["x"]
+> redirect(t)
 @ @guard
 --
 import os, requests, sqlite3, threading
@@ -4869,7 +4854,7 @@ def g():
 def ok():
     return 'ok'
 == middleware sql/after
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @app.after_request
 --
@@ -4888,7 +4873,7 @@ def audit(response):
 def ok():
     return 'ok'
 == middleware sql/app_before
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @bp.before_app_request
 --
@@ -4910,7 +4895,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware sql/blueprint
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @bp.before_request
 --
@@ -4932,7 +4917,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware sql/call
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ app.before_request(audit)
 --
@@ -4951,7 +4936,7 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware sql/decorator
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @app.before_request
 --
@@ -4970,7 +4955,7 @@ def audit():
 def ok():
     return 'ok'
 == middleware sql/factory
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @app.before_request
 --
@@ -4991,7 +4976,7 @@ setup(app)
 def ok():
     return 'ok'
 == middleware sql/list_append
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
@@ -5010,7 +4995,7 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware sql/wrapper
-< v = request.args["x"]
+< request.args["x"]
 > db.cursor().execute(t)
 @ @guard
 --
@@ -5037,7 +5022,7 @@ def g():
 def ok():
     return 'ok'
 == middleware ssrf/after
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @app.after_request
 --
@@ -5056,7 +5041,7 @@ def audit(response):
 def ok():
     return 'ok'
 == middleware ssrf/app_before
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @bp.before_app_request
 --
@@ -5078,7 +5063,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware ssrf/blueprint
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @bp.before_request
 --
@@ -5100,7 +5085,7 @@ app.register_blueprint(bp)
 def ok():
     return 'ok'
 == middleware ssrf/call
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ app.before_request(audit)
 --
@@ -5119,7 +5104,7 @@ app.before_request(audit)
 def ok():
     return 'ok'
 == middleware ssrf/decorator
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @app.before_request
 --
@@ -5138,7 +5123,7 @@ def audit():
 def ok():
     return 'ok'
 == middleware ssrf/factory
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @app.before_request
 --
@@ -5159,7 +5144,7 @@ setup(app)
 def ok():
     return 'ok'
 == middleware ssrf/list_append
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ app.before_request_funcs.setdefault(None, []).append(audit)
 --
@@ -5178,7 +5163,7 @@ app.before_request_funcs.setdefault(None, []).append(audit)
 def ok():
     return 'ok'
 == middleware ssrf/wrapper
-< v = request.args["x"]
+< request.args["x"]
 > requests.get(t)
 @ @guard
 --

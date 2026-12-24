@@ -25,7 +25,7 @@ keep the rest.
 
 ## The number
 
-Seven weaknesses, each written in 27 to 29 ordinary ways, in three languages. A free scan of all of them takes seconds.
+Seven weaknesses, each written in 25 to 30 ordinary ways, in three languages. A free scan of all of them takes seconds.
 
 | | Python | PHP | JavaScript | All |
 |---|---:|---:|---:|---:|
@@ -40,9 +40,9 @@ unpacking or renaming (12, PHP and JavaScript); `:=` (7) and `d["k"] = v` (7), b
 JavaScript); a class method that runs the call (7) and a loop (6), both JavaScript. In its language, a form is lost for almost every weakness
 at once.
 
-**A record is not yet a question.** The test goes one step further than the count above and looks at the request that the model would get. 482 of
-the 583 send one that holds both the line with the value from outside and the dangerous line. 68 have no record, for 20 the scanner sends
-nothing because it holds the outcome for fixed, and for 13 the request lacks one of the two lines.
+**A record is not yet a question.** The test goes one step further than the count above and looks at the request that the model would get. 494 of
+the 583 have a record at the dangerous call whose request holds that call and the value from outside. 68 have no record. For 20 the scanner sends
+nothing, because it holds the outcome for fixed. For one the record stands at another line.
 
 ## Another tool as a yardstick
 

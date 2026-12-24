@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"flag"
-	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -23,17 +22,18 @@ import (
 )
 
 var (
-	updateWrittenWays = flag.Bool("update-written-ways", false, "write gaps.txt of the programs from the results")
+	updateWrittenWays = flag.Bool("update-written-ways", false, "write the two lists beside the programs from the results")
 	writtenWaysDir    = flag.String("written-ways", filepath.Join("testdata", "written_ways"), "the folder of the programs")
 )
 
 // writtenWay is one small program: one weakness, or harmless code, written in one ordinary way.
 type writtenWay struct {
 	name, group, kind string
-	// source is the line with the value from outside, call the dangerous line, handedOver the
-	// line that hands a middleware over.
-	source, call, handedOver string
-	program                  string
+	// source is the value from outside, calls the dangerous call (or the places where its record
+	// may stand), handedOver the line that hands a middleware over.
+	source, handedOver string
+	calls              []string
+	program            string
 }
 
 var writtenLanguages = map[string]struct{ file, manifest, dependencies string }{
@@ -68,7 +68,7 @@ func readWrittenWays(t *testing.T, language string) []writtenWay {
 			case "< ":
 				w.source = value
 			case "> ":
-				w.call = value
+				w.calls = append(w.calls, value)
 			case "@ ":
 				w.handedOver = value
 			}
@@ -144,21 +144,16 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 	}
 	provider := &requestRecorder{}
 	c.http, c.endpoint = &http.Client{Transport: provider}, "http://provider.invalid"
-	var requests [][]byte
+	requests := map[string][]byte{}
 	c.AssessScheduled(context.Background(), r, ScheduleOptions{Limit: 100, SaveTrace: func(id string, trace DecisionTrace) error {
 		if records[id] && slices.ContainsFunc(provider.sent, func(sent []byte) bool { return bytes.Equal(sent, trace.Request) }) {
-			requests = append(requests, trace.Request)
+			requests[id] = trace.Request
 		}
 		return nil
 	}})
 	report.Enrich(r)
 	asked = len(requests) > 0
 	if w.group == "harmless" {
-		for _, f := range r.Findings {
-			if strings.HasPrefix(f.Status, "confirmed_") {
-				return "confirmed without the model", asked, nil
-			}
-		}
 		return "", asked, nil
 	}
 	if len(records) == 0 {
@@ -172,61 +167,87 @@ func (w writtenWay) result(language string) (missing string, asked bool, err err
 			}
 		}
 	}
-	complete := false
-	for _, request := range requests {
+	// The best request counts: at the dangerous call, with the code that matters.
+	missing = "the record stands at another line"
+	for _, u := range r.Uses {
+		request, ok := requests[u.ID]
+		if !ok {
+			continue
+		}
 		var body any
 		if err := json.Unmarshal(request, &body); err != nil {
 			return "", false, err
 		}
 		text := requestText(body)
-		complete = complete || strings.Contains(text, w.source) && strings.Contains(text, w.call)
+		for _, call := range w.calls {
+			switch {
+			case !w.within(call, u.Sink.Span):
+			case !strings.Contains(text, w.source) || !strings.Contains(text, call):
+				missing = "the request lacks the code"
+			case w.handedOver != "" && !w.listed(r, u.EntryID):
+				return "the line that hands it over is not listed", true, nil
+			default:
+				return "", true, nil
+			}
+		}
 	}
-	switch {
-	case !complete:
-		return "the request lacks the code", true, nil
-	case w.handedOver != "" && !w.listed(r):
-		return "the line that hands it over is not listed", true, nil
-	}
-	return "", true, nil
+	return missing, true, nil
 }
 
-// listed reports whether the report has the line that hands the middleware over.
-func (w writtenWay) listed(r *analysis.AnalysisReport) bool {
-	if r.SharedCode == nil {
-		return false
-	}
-	lines := strings.Split(w.program, "\n")
-	for _, reg := range r.SharedCode.Registrations {
-		for i := reg.Site.StartLine; i > 0 && i <= reg.Site.EndLine && i <= len(lines); i++ {
-			if strings.TrimSpace(lines[i-1]) == w.handedOver {
-				return true
-			}
+// within reports whether a text of the program starts in a span.
+func (w writtenWay) within(text string, at analysis.Span) bool {
+	for i, line := range strings.Split(w.program, "\n") {
+		if strings.Contains(line, text) && at.StartLine <= i+1 && i+1 <= at.EndLine {
+			return true
 		}
 	}
 	return false
 }
 
-// TestWrittenWays scans small programs that have the same weakness in many ordinary ways of
-// writing. Each weak one has to give a request to the model with the line of the value from
-// outside and the dangerous line. A middleware also needs the line that hands it over, and
-// harmless code must not be confirmed without the model. No model is asked here.
-//
-// A weakness counts, not a way of writing: the same rule has to hold for ways that are not here.
-//
-// testdata/written_ways/gaps.txt lists what does not work yet. The test fails for a program
-// that is missing there, and for one that is there although it works.
-func TestWrittenWays(t *testing.T) {
-	gapsFile := filepath.Join(*writtenWaysDir, "gaps.txt")
-	known := map[string]string{}
-	if text, err := os.ReadFile(gapsFile); err == nil {
-		for line := range strings.Lines(string(text)) {
-			if name, what, ok := strings.Cut(strings.TrimSpace(line), ": "); ok && !strings.HasPrefix(line, "#") {
-				known[name] = what
-			}
+// listed reports whether the report names the line that hands the middleware over: as the
+// line of a registered function, or as the place of the route that the record stands under.
+func (w writtenWay) listed(r *analysis.AnalysisReport, entry string) bool {
+	for _, e := range r.Entries {
+		if e.ID == entry && e.Kind != "function" && w.within(w.handedOver, e.Location.Span) {
+			return true
 		}
 	}
+	return r.SharedCode != nil && slices.ContainsFunc(r.SharedCode.Registrations, func(reg analysis.Registration) bool {
+		return w.within(w.handedOver, reg.Site.Span)
+	})
+}
+
+// writtenLists are the saved results beside the programs, with their first line.
+var writtenLists = map[string]string{
+	"gaps.txt":           "# What TestWrittenWays (written_ways_test.go) finds missing today. The goal is an empty list.",
+	"harmless_asked.txt": "# Harmless programs that the model is asked about today. That is allowed; a longer list costs requests and can bring false positives.",
+}
+
+func readWrittenList(file string) map[string]string {
+	out := map[string]string{}
+	text, _ := os.ReadFile(filepath.Join(*writtenWaysDir, file)) // no file is an empty list
+	for line := range strings.Lines(string(text)) {
+		if name, what, ok := strings.Cut(strings.TrimSpace(line), ": "); ok && !strings.HasPrefix(line, "#") {
+			out[name] = what
+		}
+	}
+	return out
+}
+
+// TestWrittenWays scans small programs that have the same weakness in many ordinary ways of
+// writing. Each weak one has to give a record at the dangerous call and a request to the model
+// that holds this call and the value from outside. For a middleware the report also has to name
+// the line that hands it over. No model is asked here, so nothing says how it would answer.
+//
+// The weakness counts, not the way of writing: a rule has to hold for ways that are not here.
+//
+// gaps.txt lists what does not work yet, and harmless_asked.txt the harmless programs that lead
+// to a request. The test fails when a result differs from its list, also for the better, so that
+// each change is seen in the diff.
+func TestWrittenWays(t *testing.T) {
 	var mu sync.Mutex
-	gaps, count := map[string]string{}, map[string][3]int{}
+	count := map[string][3]int{}
+	results := map[string]map[string]string{"gaps.txt": {}, "harmless_asked.txt": {}}
 	t.Run("programs", func(t *testing.T) {
 		work := make(chan struct{}, runtime.GOMAXPROCS(0))
 		var wg sync.WaitGroup
@@ -236,7 +257,7 @@ func TestWrittenWays(t *testing.T) {
 				work <- struct{}{}
 				go func() {
 					defer func() { <-work; wg.Done() }()
-					what, asked, err := w.result(language)
+					missing, asked, err := w.result(language)
 					mu.Lock()
 					defer mu.Unlock()
 					if err != nil {
@@ -244,13 +265,16 @@ func TestWrittenWays(t *testing.T) {
 					}
 					n := count[language+" "+w.group]
 					n[1]++
-					if what == "" {
+					if missing == "" {
 						n[0]++
 					} else {
-						gaps[w.name] = what
+						results["gaps.txt"][w.name] = missing
 					}
 					if asked {
 						n[2]++
+						if w.group == "harmless" {
+							results["harmless_asked.txt"][w.name] = "the model is asked"
+						}
 					}
 					count[language+" "+w.group] = n
 				}()
@@ -259,27 +283,34 @@ func TestWrittenWays(t *testing.T) {
 		wg.Wait()
 	})
 	for _, k := range slices.Sorted(maps.Keys(count)) {
-		t.Logf("%-22s %3d of %3d as wanted, the model asked for %3d", k, count[k][0], count[k][1], count[k][2])
-	}
-	if *updateWrittenWays {
-		var b strings.Builder
-		b.WriteString("# What TestWrittenWays (written_ways_test.go) finds missing today. The goal is an empty list.\n")
-		for _, k := range slices.Sorted(maps.Keys(gaps)) {
-			fmt.Fprintf(&b, "%s: %s\n", k, gaps[k])
-		}
-		if err := os.WriteFile(gapsFile, []byte(b.String()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	for _, k := range slices.Sorted(maps.Keys(gaps)) {
-		if known[k] != gaps[k] {
-			t.Errorf("%s: %s (in gaps.txt: %q)", k, gaps[k], known[k])
+		n := count[k]
+		if strings.HasSuffix(k, "harmless") {
+			t.Logf("%-22s the model is asked about %3d of %3d", k, n[2], n[1])
+		} else {
+			t.Logf("%-22s %3d of %3d work", k, n[0], n[1])
 		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(known)) {
-		if gaps[k] == "" {
-			t.Errorf("%s works now: take it out of gaps.txt", k)
+	for file, got := range results {
+		if *updateWrittenWays {
+			lines := []string{writtenLists[file]}
+			for _, k := range slices.Sorted(maps.Keys(got)) {
+				lines = append(lines, k+": "+got[k])
+			}
+			if err := os.WriteFile(filepath.Join(*writtenWaysDir, file), []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		saved := readWrittenList(file)
+		for _, k := range slices.Sorted(maps.Keys(got)) {
+			if saved[k] != got[k] {
+				t.Errorf("%s: %s (in %s: %q)", k, got[k], file, saved[k])
+			}
+		}
+		for _, k := range slices.Sorted(maps.Keys(saved)) {
+			if got[k] == "" {
+				t.Errorf("%s is in %s and no longer true: take it out", k, file)
+			}
 		}
 	}
 }

@@ -84,8 +84,8 @@ The tools also work independently.
   It has GitHub Actions and cron examples.
 - [Dependency Audit CI and exit codes](audit/README.md#ci-and-exit-codes) covers severity gates
   and artifacts. [Code Scan CI/CD reports](scan/ci.md) covers source report artifacts.
-- [Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs) describes verification,
-  independent review and owner approval on the latest head.
+- [From a fix to the owner's approval](agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) describes the fix, its
+  tests, the review by another agent, the fixes and the next review, until the owner approves.
 
 <a id="shared-project-guides"></a>
 

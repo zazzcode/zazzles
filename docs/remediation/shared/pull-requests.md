@@ -57,23 +57,23 @@ open.
 
 ## Have every change reviewed
 
-**What the agent does.** Every draft goes through a loop of review and fixes:
+**What the agent does.** Every pull request goes through a loop of review and fixes:
 
-1. Another agent, which did not write the change, reviews the exact draft and its evidence.
+1. Another agent, which did not write the change, reviews the exact change and its evidence.
 2. If the review finds problems, they are fixed and the checks run again. Often the reviewer makes the
    fixes, but the first agent can do it too.
 3. The new version is reviewed again. Nobody reviews their own fixes, so if the reviewer made them, another
    agent does the next review.
 4. The loop ends when a review of the final version passes. The pull request then waits for your approval.
 
-After four rounds that still find problems, the agent stops work on that draft and lists them.
+After four rounds that still find problems, the agent stops work on that pull request and lists them.
 
 **Why.** The author of a change easily misses its mistakes.
 
 **Example.** The reviewer finds a route without a test. The reviewer adds the test and runs the checks
 again. Another agent then reviews the new version.
 
-**In the pull request.** A new draft can still be waiting for its review. Open checks and problems are
+**In the pull request.** A new pull request can still be waiting for its review. Open checks and problems are
 listed. If no other agent could review it, the draft says so. The review reports are kept with the agent's private records of the run, so ask for them if you want
 to read them.
 
@@ -131,7 +131,7 @@ marks a draft ready, turns on automatic merging, merges or closes a pull request
 **Can you change it?** You can be stricter, for example with a rule that you approve the plan before the
 agent writes code. No setting lets the agent merge.
 
-[Work in draft PRs](../../agent/running-a-remediation.md#work-in-draft-prs) ·
+[From a fix to the owner's approval](../../agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/stack.md#publish-and-maintain)
 
 ## Say what is fixed, what is not and why

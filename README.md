@@ -168,11 +168,11 @@ ordinary Audit run yet, so the agent reports its result as unsigned.
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
 An authorized agent fixes a finding, adds the tests that are missing and opens a
-draft pull request. Another agent reviews the draft, problems are fixed, and
-the new version is reviewed again. Once the review passes, the pull
-request waits for the owner, who approves it and decides what to merge.
+pull request. Another agent reviews it, problems are fixed, and the new version is
+reviewed again. Once the review passes, the pull request waits for the owner, who
+approves it and decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
-[Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
+[From a fix to the owner's approval](docs/agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 
 ## Code Scan
@@ -303,7 +303,7 @@ scheduler, and a person starts remediation, and approves and merges every review
 changed since the last run, compare two kept Audit folders with
 `audit compare --before <previous run>/audit --after <this run>/audit`.
 [Run in CI or on a schedule](docs/automation.md) · [Compare two saved audits](docs/audit/query.md#compare-two-saved-audits) ·
-[Work in draft PRs](docs/agent/running-a-remediation.md#work-in-draft-prs)
+[From a fix to the owner's approval](docs/agent/running-a-remediation.md#from-a-fix-to-the-owners-approval)
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>

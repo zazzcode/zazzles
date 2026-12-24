@@ -3,8 +3,8 @@
 [Zazzles documentation](../README.md) · [Install and run it](../agent/README.md) · [Audit rules](../audit/rules.md)
 
 The remediation agent is your own coding agent, working with the `remediate` skill that Zazzles
-installs in your project. It fixes what Zazzles found, adds the tests that are missing and opens a draft
-pull request. Another agent reviews the draft. Problems are fixed, and the new version is reviewed again. Once
+installs in your project. It fixes what Zazzles found, adds the tests that are missing and opens a
+pull request. Another agent reviews it. Problems are fixed, and the new version is reviewed again. Once
 the review passes, the pull request waits for your approval. You decide what is merged.
 
 These pages explain its rules: what it does, why, what you see in a pull request and what you can
@@ -27,8 +27,8 @@ apply to both.
 2. It makes your tests work and then fixes runtimes and packages. This comes before your own code,
    because an upgrade can change the code that a finding is in.
 3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
-4. It proves each change with tests and opens a draft pull request for it.
-5. Another agent reviews the draft. Problems are fixed, and the new version is reviewed again
+4. It proves each change with tests and opens a pull request for it, first marked as a draft.
+5. Another agent reviews it. Problems are fixed, and the new version is reviewed again
    ([how the review loop works](shared/pull-requests.md#have-every-change-reviewed)).
 6. Once the review passes, the pull request waits for you. It says what is fixed, what is still open and why.
    You approve and merge it.

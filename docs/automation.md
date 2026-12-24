@@ -21,9 +21,10 @@ when an advisory reaches that level. Code Scan (`scan --analyze --judge …`) fi
 the source reached from each entry (a route or handler it supports) and asks a decision model, the
 judge, about each one; one such question is an assessment. It has no gate: its exit code says
 whether the run finished, not what it found. Remediation is not automated: a person starts the
-coding agent, the agent fixes the findings in draft pull requests, another agent
-reviews them until the review passes, and a person approves and merges them.
-[Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs)
+coding agent. The agent fixes the findings, tests the fixes and opens pull requests. Another agent
+reviews them, problems are fixed and the new version is reviewed again until the review passes. Then a
+person approves and merges them.
+[From a fix to the owner's approval](agent/running-a-remediation.md#from-a-fix-to-the-owners-approval)
 
 When you run both, run Audit first. If dependency work follows, scan the source again on the commit
 that includes it.

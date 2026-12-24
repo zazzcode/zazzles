@@ -1,0 +1,45 @@
+{
+ "about": "Places that Code Scan confirmed outside the answer keys of capital and ThreatByte in the runs of 2026-12-24, judged against the source by a reader that did not know the scanner. Nothing was run. verdict: real, practice (true, but no attack follows) or false (the weakness cannot occur).",
+ "claims": [
+  {
+   "app": "capital",
+   "place": "app/db/migrations/versions/fdf8821871d7.py:237",
+   "claim": "SQL injection: input from outside changes the SQL statement",
+   "verdict": "false",
+   "reason": "The statement is built by string formatting, but the function is called only from upgrade() in the same file, and every one of those calls passes fixed text written in the source (lines 267-316). main.py runs this migration at startup, before the web server starts, so no request or stored value reaches it.",
+   "proof": "app/db/migrations/versions/fdf8821871d7.py:267",
+   "sure": "high",
+   "note": "Unsafe way to write SQL, harmless with these values. The API's queries.create_new_article is a different function: an aiosql query from the .sql files, not this one."
+  },
+  {
+   "app": "capital",
+   "place": "app/db/migrations/versions/fdf8821871d7.py:249",
+   "claim": "SQL injection: input from outside changes the SQL statement",
+   "verdict": "false",
+   "reason": "The statement is built by string formatting, but the function has only two calls, both in upgrade() (lines 310-311), and both pass fixed text. The migration runs at startup from main.py:8, before the web server starts, so no outside value reaches it.",
+   "proof": "app/db/migrations/versions/fdf8821871d7.py:310",
+   "sure": "high",
+   "note": "Unsafe way to write SQL, harmless with these values. The API's queries.create_new_comment is a different function: an aiosql query from the .sql files, not this one."
+  },
+  {
+   "app": "ThreatByte",
+   "place": "server/routes.py:264",
+   "claim": "Path traversal: the client chooses a path outside the upload folder for the written file",
+   "verdict": "real",
+   "reason": "From the application's source: the raw file.filename goes into os.path.join(UPLOAD_FOLDER, filename) and then file.save, with no secure_filename, basename or folder check, so '../x' or an absolute path leaves the folder; any account that signs up can write or overwrite files the process may write. From my knowledge of the library, not checked in its source: Werkzeug 3.0.6 (pinned) only parses and unquotes the multipart filename and does not remove directories, and FileStorage.save opens the given path as it is.",
+   "proof": "server/routes.py:262",
+   "sure": "high",
+   "note": "Needs a login, but /signup is open. The client must send the filename itself (for example with curl), because browsers normally send only the base name. The target directory must exist."
+  },
+  {
+   "app": "ThreatByte",
+   "place": "server/api/v1/api_v1.py:254",
+   "claim": "Server-side request forgery: the client chooses the destination of the request",
+   "verdict": "real",
+   "reason": "picture_url comes from the JSON body and goes unchanged to requests.get; there is no check of scheme, host or address and no login on this route. An attacker makes the server call any http(s) address it can reach, including internal ones.",
+   "proof": "server/api/v1/api_v1.py:250",
+   "sure": "high",
+   "note": "Mostly blind: status and connection errors come back (lines 296-298). A response with an image content type is saved as the named user's profile picture and can be read at /uploads/profile_pictures/<id>.png. The username is also not checked, so anyone can replace another user's picture."
+  }
+ ]
+}

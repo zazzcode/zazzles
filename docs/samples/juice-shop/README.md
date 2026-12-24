@@ -14,7 +14,22 @@
 [CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
 [what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
 
-## Current report (2026-12-03, Google Gemini)
+## Current report (2026-12-23, Google Gemini)
+
+A full scan of [Juice Shop](https://github.com/juice-shop/juice-shop) at `f189f52` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 231 | 379 | 51 | 5 | 2 | 5 | 309 | 7 |
+
+- **Answer key:** 44 of 75 known vulnerabilities detected, with 5 false positives. Only a Vulnerable or Exposed record counts. The earlier reports counted `JS-CODE-02`, a Poor practice, and so had 45. [Every false positive](../../../.zazz/evaluation/code-scan-runs-20261223.md#every-false-positive)
+- **Exposed:** the log at `server.ts:366`, the metrics at `routes/metrics.ts:92` (two entries), `server.ts:710`, and the photo wall at `routes/memory.ts:25`, which the earlier report had as Vulnerable.
+- Records in Review are not findings: Code Scan did not decide them.
+- **Shared code and middleware:** 8 cards with 16 places in functions that two or more entries reach.
+- **Usage:** 96 requests, 470,359 input tokens, no failures. 284 records were not sent to the model.
+
+## Previous report (2026-12-03, Google Gemini)
 
 Code Scan analyzed Juice Shop `f189f52` with scanner `8034c7c1`. The report combines
 fresh Gemini decisions for insecure configuration and information exposure with exact replay
@@ -44,10 +59,7 @@ OpenAPI document. Select **Show Not applicable results** to inspect those record
 
 [Provider outcomes and source review](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns) · [Provenance](metadata.json)
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/juice-shop/findings.json).
 
 ## Previous report (2026-11-27, Google Gemini, owner references and listed-directory references)
 

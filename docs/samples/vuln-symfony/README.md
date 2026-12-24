@@ -26,7 +26,23 @@ do not use them commercially, and share adaptations under the same terms. The fu
 [UPSTREAM-LICENSE.txt](UPSTREAM-LICENSE.txt). The excerpts are unchanged apart from the
 scanner's selection of lines. Secureaks does not endorse this project or this report.
 
-## Current report (2026-11-27, Google Gemini)
+## Current report (2026-12-23, Google Gemini)
+
+A full scan of VulnerableSymfony at `086f81f` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 34 | 84 | 54 | 1 | 1 | 25 | 3 | 0 |
+
+- **Answer key:** 29 of 30 known vulnerabilities detected, with 1 false positive. Only a Vulnerable or Exposed record counts. The stored XSS in `templates/blog/post.html.twig:37` (`SYM-XSS-03`) is Poor practice and does not count. [Every false positive](../../../.zazz/evaluation/code-scan-runs-20261223.md#every-false-positive)
+- **Exposed:** `public/info.php:2`.
+- **Review:** one unsafe deserialization, one XSS and one path traversal record.
+- **An example of shared code:** `UserPref::getFromCookie()` in `src/Services/UserPref.php:36` unserializes the cookie `USER_PREF`. 12 entries reach it. 11 records are Vulnerable, and the one of `/reset` is in Review.
+- **Shared code and middleware:** 2 cards with 2 places in functions that two or more entries reach.
+- **Usage:** 84 requests, 355,633 input tokens, no failures. 0 records were not sent to the model.
+
+## Previous report (2026-11-27, Google Gemini)
 
 A full scan of revision `086f81f` with scanner `81d4731` (`stage` through PR #56) and Google
 Gemini `gemini-decision-1` produced 84 records across 34 entries. The report presents
@@ -64,10 +80,7 @@ Gemini `gemini-decision-1` produced 84 records across 34 entries. The report pre
 
 A record can carry more than one type, so the columns add up to more than the record counts.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/vuln-symfony/findings.json).
 
 ## Previous report (2026-11-23, gpt-6-luna)
 
@@ -112,7 +125,7 @@ A record can carry more than one type, so the columns add up to more than the re
   reads only `APP_ENV` and `APP_DEBUG` from an environment file, and no other value from it
   is in this report.
 - Voters, custom authenticators, Symfony Form types and serializer groups are not modeled.
-- The seven Review records are five stored XSS, one path traversal and one deserialization
-  record that lack evidence the claim needs. Each one states its gap.
+- The three Review records are one XSS, one path traversal and one deserialization record that
+  lack evidence the claim needs. Each one states its gap.
 
 See [Symfony coverage](../../scan/detection-capabilities/symfony.md) for the full list.

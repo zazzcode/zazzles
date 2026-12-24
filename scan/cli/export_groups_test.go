@@ -10,7 +10,7 @@ import (
 )
 
 func TestSavedReportGroupEligibility(t *testing.T) {
-	catalog, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	catalog, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestSavedReportGroupEligibility(t *testing.T) {
 		})
 	}
 	t.Run("original OopsSec Store", func(t *testing.T) {
-		raw, err := os.ReadFile("../../docs/samples/oss-oopssec-store/findings.json")
+		raw, err := os.ReadFile("../testdata/saved-reports/oss-oopssec-store/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +128,7 @@ func marshalSavedGroupFixture(t *testing.T, r *analysis.AnalysisReport) []byte {
 }
 
 func TestSavedOutboundProofEnums(t *testing.T) {
-	catalog, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	catalog, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestSavedOutboundProofEnums(t *testing.T) {
 }
 
 func TestSavedRegeneratedLogProtection(t *testing.T) {
-	catalog, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	catalog, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

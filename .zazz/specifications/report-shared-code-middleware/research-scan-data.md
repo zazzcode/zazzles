@@ -26,7 +26,7 @@ the places they touch, including unselected members. `encodePacket` writes the r
 
 ### A shared function
 
-In the [published Juice Shop run](../../../docs/samples/juice-shop/findings.json),
+In the [saved Juice Shop run](../../../scan/testdata/saved-reports/juice-shop/findings.json),
 `lib/webhook.ts` has 70 uses at line 18 and 42 at line 40. Each span has 42 distinct entry IDs.
 Selecting `GET /.well-known/security.txt` returns four items at 18 and one at 40.
 
@@ -42,7 +42,7 @@ each invocation or whether unrecorded callers exist.
 
 ### A setting
 
-In the [published Symfony run](../../../docs/samples/vuln-symfony/findings.json),
+In the [saved Symfony run](../../../scan/testdata/saved-reports/vuln-symfony/findings.json),
 `langphp/configuration_symfony.go`, `emitFramework`, supplies `csrf_disabled`, `false`,
 `project` and the setting at line 4. `langphp/configuration.go`, `emitConfig`, stores
 `configuration`, a setting sink and completeness evidence for the setting and its scope.

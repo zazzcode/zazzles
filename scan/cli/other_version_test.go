@@ -16,7 +16,7 @@ import (
 // stdout, and on stderr exactly the message that names the version found.
 // The report is not changed.
 func TestExportOtherVersion(t *testing.T) {
-	current, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	current, err := os.ReadFile("../testdata/saved-reports/python-insecure-app/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

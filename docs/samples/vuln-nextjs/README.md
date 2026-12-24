@@ -12,19 +12,32 @@ compare results as the lab grows.
 
 | Scan scope | Lab pin and date | HTML | JSON | SARIF | Provenance and results |
 |---|---|---|---|---|---|
-| Full Pages Router app | `f5d47de` · 2026-12-03 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 keyed positives Vulnerable](#full-application-scan) |
-| Prototype pollution fixture export | `8d26f52` · 2026-11-21 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
+| Full Pages Router app | `f5d47de` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 keyed positives Vulnerable](#full-application-scan) |
+| Prototype pollution fixture export | `f5d47de` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+Both scans used the scanner on `stage` at `676776b3d` and Google Gemini `gemini-decision-1`.
+[Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md)
+
+| Report | Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Requests | Input tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full application | 40 | 57 | 13 | 0 | 0 | 9 | 35 | 27 | 126,211 |
+| Prototype pollution fixtures | 26 | 65 | 14 | 0 | 0 | 2 | 49 | 21 | 55,305 |
+
+The files of the earlier reports are kept as test data: [application](../../../scan/testdata/saved-reports/vuln-nextjs/findings.json) ·
+[fixtures](../../../scan/testdata/saved-reports/vuln-nextjs/reports/prototype-pollution/findings.json).
 
 ## Full application scan
 
+- **Answer key:** all 13 keyed positives are Vulnerable. No safe control of the key is a finding.
+- The redirect that the key calls safe, `pages/secure/redirect.js`, is in Review. Its guard lets `/\host` pass, so the control needs a fix in the lab.
+- **Shared code and middleware:** 1 card with 1 place in a function that two or more entries reach.
+- Records in Review are not findings: Code Scan did not decide them.
+
+### Full application scans of 2026-12-03
+
 Both paid reruns of lab revision `f5d47de` used scanner `b07fe54b` on 2026-12-03.
 Each ran all analyzers with that day's scanner defaults and produced 54 records across 37 entries.
-The published sample uses Gemini.
+The sample published then used Gemini.
 
 | Decision model | Keyed positives Vulnerable | Poor practice | Protected | Review | Requests | Input tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -91,9 +104,7 @@ Metadata records the original JSON hash and assessment usage.
 
 ## Prototype pollution fixture scan
 
-The 2026-11-21 judged scan used the lab’s CWE-1321 fixture export at `8d26f52`, OpenAI
-`gpt-6-luna` and scanner `6006eaa`. The same scan on 2026-11-20 at `d68fec6` produced a
-byte-identical report. The fixtures are TypeScript text files in the lab.
+The scan of 2026-12-24 read the lab's CWE-1321 fixture export at `f5d47de`. The fixtures are TypeScript text files in the lab.
 Its export command writes them as one Next.js 13 project with a lockfile that pins Lodash 4.17.4,
 `dset` 3.1.3 and `merge-deep` 3.0.2:
 
@@ -104,11 +115,10 @@ node scripts/export-prototype-pollution-fixtures.mjs --combined
 These are static source judgments. The lab separately confirms each fixture's label by running
 it in Node with its payload.
 
-- 24 entries, 63 analysis records: **14 Vulnerable, 47 Review, 2 Protected**.
-- 19 prototype pollution records, all assessed: 19 requests, 48,693 input tokens, no provider
-  failures. All 19 saved traces replay with the same request digest and outcome. The 37 input-validation and 7 rendering-flow records are observations with no claim
-  to send, and stay in Review.
 - No false positive and no false Protected against the lab's ground truth.
+- 21 records of prototype pollution were sent to the model. The other 44 are observations with no claim to send, and stay in Review.
+- **Changed since the report of 2026-11-21** (`gpt-6-luna`, lab `8d26f52`): the safe `guarded.ts` is now Protected and was in Review. The safe `deny-path.ts` is now in
+  Review and was Protected. Two more records, both in Review, are for functions without a name: `app/api/flags/route.ts:7` and `lib/tiny-merge.ts:4`.
 
 ### Prototype pollution records against the ground truth
 
@@ -129,17 +139,16 @@ it in Node with its payload.
 | `app/api/profile/route.ts`, bracket-flattened keys | Yes | Raw | Confirmed vulnerability |
 | `app/api/flags/route.ts`, `reduce` merge | Yes | Raw | Confirmed vulnerability |
 | `pages/api/set-path-compared.ts`, comparison without a type test | Yes | Review | Review |
-| `pages/api/deny-path.ts`, whole-path deny-list | No | Guarded | Protected |
+| `pages/api/deny-path.ts`, whole-path deny-list | No | Guarded | Review |
 | `pages/api/set-path-checked.ts`, type test and deny-list | No | Guarded | Protected |
-| `pages/api/guarded.ts`, per-level key guard | No | Guarded | Review |
+| `pages/api/guarded.ts`, per-level key guard | No | Guarded | Protected |
 | `pages/api/preferences-known.ts`, write behind a `Map` lookup | No | Review | Review |
 
 Fourteen of the fifteen exploitable sources with a record are Confirmed vulnerability records. The fifteenth,
 `set-path-compared.ts`, stays in Review: its guard compares array parts without a type test, the
-scanner does not credit it, and it does not claim the bypass either. `guarded.ts` is safe and
-stays in Review because the model answered that coverage was incomplete with low confidence
-(0.49 against 0.31), which contradicts the recorded guard. `preferences-known.ts` is safe behind
-a lookup the scanner does not read.
+scanner does not credit it, and it does not claim the bypass either. `deny-path.ts` is safe and
+stays in Review because the model answered that the guard does not cover every path, which contradicts the
+recorded guard. `preferences-known.ts` is safe behind a lookup the scanner does not read.
 
 ### Sources without a record
 
@@ -154,13 +163,29 @@ a lookup the scanner does not read.
 The patched pins (Lodash 4.17.21, `dset` 3.1.4, `merge-deep` 3.0.3) are separate lab projects,
 because one lockfile resolves one version. Their Lodash calls have no record in an offline scan.
 
+## Results of other scanners (2026-12-24)
+
+| Scanner | Known found | False positives | Results | Distinct places | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Semgrep CE | 10 | 5 | 25 | 17 | [Results](semgrep/20261224-balanced-rules-01/results.json) · [Provenance](semgrep/20261224-balanced-rules-01/metadata.json) |
+| OpenGrep | 10 | 5 | 26 | 17 | [Results](opengrep/20261224-balanced-rules-01/results.json) · [Provenance](opengrep/20261224-balanced-rules-01/metadata.json) |
+| Bearer | 10 | 4 | 19 | 17 | [Results](bearer/20261224-balanced-rules-01/results.json) · [Provenance](bearer/20261224-balanced-rules-01/metadata.json) |
+
+They ran with the [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced) of the scanner comparison:
+[setup](../../../.zazz/evaluation/scanner-test-configuration.md#runs-of-2026-12-24-on-vuln-nextjs-and-threatbyte) ·
+[every place with its verdict](../../../.zazz/evaluation/added-scanner-places-20261224.json). CodeQL did not run on this application.
+
+- **Missed:** Semgrep CE and OpenGrep miss the file read, the outgoing request and the open redirect. Bearer misses the file read, the open redirect and the code injection at `pages/vulnerable/eval-injection.js`.
+- **One safe control is not safe:** `pages/secure/ssrf.js:26`, which Bearer reports. Its check trusts the `Host` header, which the client can set. So it does not count as a false positive.
+- **Older results** of November, with fewer rules: 7 of 13 for Semgrep CE and for Bearer. [Comparison](../../../.zazz/evaluation/scanner-comparison.md#vuln-nextjs)
+
 ## Living expectations and limits
 
 For the full application scan, the source of truth is the lab’s
-[`tests/expected-scanner-findings.json` at the report pin](https://github.com/zazzcode/vuln-nextjs/blob/ea10efb/tests/expected-scanner-findings.json),
+[`tests/expected-scanner-findings.json` at the report pin](https://github.com/zazzcode/vuln-nextjs/blob/f5d47de/tests/expected-scanner-findings.json),
 generated from `lib/catalog.json`. Re-pin and re-evaluate changed source before publishing new results.
 A safe control applies to the weakness named by its key. The fixture export has its own
-[lab expectations](https://github.com/zazzcode/vuln-nextjs/blob/8d26f52/docs/vulnerabilities/prototype-pollution.md)
+[lab expectations](https://github.com/zazzcode/vuln-nextjs/blob/f5d47de/docs/vulnerabilities/prototype-pollution.md)
 and [prototype pollution coverage limits](../../scan/detection-capabilities/prototype-pollution.md).
 
 Dependency auditing for `SCA-001` is outside the scored cases. The nested React2Shell App Router

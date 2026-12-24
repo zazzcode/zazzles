@@ -110,15 +110,18 @@ class Input(unittest.TestCase):
         self.assertEqual([line for _, line in at], [388])
 
     def test_the_keys_have_the_published_sizes(self):
-        sizes = {'juice-shop': 75, 'oss-oopssec-store': 13, 'dvwa': 11, 'vuln-symfony': 30, 'vulnapp-python': 55}
+        sizes = {'juice-shop': 75, 'oss-oopssec-store': 13, 'dvwa': 11, 'vuln-symfony': 30, 'vulnapp-python': 55, 'capital': 21, 'ThreatByte': 5}
         for app, known in sizes.items():
             self.assertEqual(sum(r['known'] for r in scorer.key(app, '')), known, app)
 
 
 class SavedResult(unittest.TestCase):
     def test_counts_agree_with_the_saved_lists(self):
-        with open(os.path.join(HERE, 'code-scan-found-20261223.json')) as f:
-            saved = json.load(f)
+        saved = {}
+        for day in ('20261223', '20261224'):
+            with open(os.path.join(HERE, f'code-scan-found-{day}.json')) as f:
+                saved |= json.load(f)
+        self.assertEqual(len(saved), 9)
         for app, r in saved.items():
             self.assertEqual(r['known'], len(r['detected_rows']) + len(r['missed_rows']), app)
             self.assertEqual(r['detected'], len(r['detected_rows']), app)

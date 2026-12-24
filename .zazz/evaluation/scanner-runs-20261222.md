@@ -22,7 +22,7 @@ Counted with the existing [rules](comparison-results.md#counting-rules).
 | [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 (1) | 5 (160) | 6 (151) | 11 (160) | 0 (3) | 2 (54) |
 | [DVWA](https://github.com/digininja/DVWA) | 11 | 11 (8) | 6 (101) | 8 (103) | 6 (48) | No PHP | No PHP |
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 29 (1) | 8 (25) | 8 (25) | 7 (2) | No PHP | No PHP |
-| [capital](https://github.com/Checkmarx/capital) | 21 | Not run | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
+| [capital](https://github.com/Checkmarx/capital) | 21 | [0 (2)](code-scan-sample-runs-20261224.md#capital) | 4 (32) | 4 (32) | 1 (25) | 1 (0) | 2 (21) |
 | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | 55 | 18 (0) | 21 (8) | 21 (8) | 19 (5) | 21 (7) | 28 (9) |
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | 44 (2) | 63 (96) | 68 (103) | 39 (46) | 42 (29) | 49 (31) |
 | [OWASP BenchmarkPython](#owasp-benchmarkpython), generated test cases | 452 | Not run | 197 (110) | 197 (111) | 206 (31) | 114 (156) | 256 (184) |

@@ -2,7 +2,20 @@
 
 [Samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/python-insecure-app/findings.html) · [JSON](findings.json) · [SARIF](findings.sarif)
 
-## Current report (rebuilt 2026-11-19)
+## Current report (2026-12-24, Google Gemini)
+
+A full scan of the [application](https://github.com/trottomv/python-insecure-app) at `b188493` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+
+- **Answer key:** all 3 expected positives of the [case list](cases.json) are found, in two records at `app/main.py:41`: XSS and template injection. The previous report had only the XSS.
+- **Review:** the missing check of the `name` field.
+- **Usage:** 2 requests, 7,257 input tokens, no failures. 1 record was not sent to the model.
+
+## Previous report (2026-11-19, gpt-6-luna)
 
 Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the model-assisted evidence resolution
 scanner (`df540c3`, [results](../../../.zazz/evaluation/model-resolution-results.md)). The reference checkout stayed clean. These are static
@@ -13,10 +26,7 @@ source judgments, not runtime exploit confirmation.
 - **Answer key:** 1 of 2 expected positives found, 1 Review; no keyed control is a finding.
 - The HTML construction is a Confirmed vulnerability. The name-field validation defect is not sent: undecidable validation records stay Review.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/python-insecure-app/findings.json).
 
 ## Previous report (rebuilt 2026-11-15)
 

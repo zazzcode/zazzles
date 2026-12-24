@@ -186,7 +186,7 @@ func testHistoricalCoverageProjections(t *testing.T) {
 		{"vulnerable-typescript-app", "ee37c75a27f98045b7a4cea0e9f307542c71d7f39cff65b2118cea9fcee141ce", 27, 27, 0, 27},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join("..", "..", "docs", "samples", sample.name, "findings.json"))
+			raw, err := os.ReadFile(filepath.Join("..", "testdata", "saved-reports", sample.name, "findings.json"))
 			if err != nil {
 				t.Fatal(err)
 			}

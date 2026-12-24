@@ -1,0 +1,680 @@
+{
+ "capital": {
+  "known": 21,
+  "detected": 0,
+  "false_positives": 2,
+  "places_confirmed": 2,
+  "places_real": 0,
+  "places_practice": 0,
+  "records": {
+   "review": 74,
+   "protected": 13,
+   "poor_practice": 5,
+   "confirmed": 2
+  },
+  "missed_by_cause": {
+   "no check for the kind": 20,
+   "recorded, not confirmed": 1
+  },
+  "detected_rows": [],
+  "missed_rows": [
+   {
+    "id": "CAP-01",
+    "at": [
+     "app/api/routes/comments.py:77",
+     "app/api/routes/comments.py:72",
+     "app/api/routes/comments.py:67",
+     "app/db/queries/sql/comments.sql:40"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-02",
+    "at": [
+     "app/api/routes/authentication.py:38",
+     "app/api/routes/authentication.py:22",
+     "app/db/migrations/versions/fdf8821871d7.py:265",
+     "app/db/migrations/versions/fdf8821871d7.py:293"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-03",
+    "at": [
+     "app/api/routes/profiles.py:30",
+     "app/api/routes/profiles.py:26",
+     "app/models/domain/profiles.py:13",
+     "app/models/schemas/profiles.py:7"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-04",
+    "at": [
+     "app/api/dependencies/articles.py:25",
+     "app/models/schemas/articles.py:42",
+     "app/db/repositories/articles.py:199",
+     "app/api/routes/articles/articles_common.py:28"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-05",
+    "at": [
+     "app/api/routes/admin.py:16",
+     "app/api/routes/admin.py:14"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-06",
+    "at": [
+     "app/api/routes/users.py:59",
+     "app/models/schemas/users.py:24",
+     "app/db/repositories/users.py:74",
+     "app/db/repositories/users.py:61"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-07",
+    "at": [
+     "docker-compose.yml:26",
+     "docker-compose.yml:29",
+     "redis/Dockerfile:4"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-08",
+    "at": [
+     "app/api/routes/debug.py:19",
+     "app/api/routes/debug.py:46",
+     "app/api/routes/debug.py:43",
+     "app/api/routes/debug.py:18"
+    ],
+    "cause": "recorded, not confirmed",
+    "recorded_at": [
+     "app/api/routes/debug.py:19 review"
+    ]
+   },
+   {
+    "id": "CAP-09",
+    "at": [
+     "app/api/routes/authentication_old.py:28",
+     "app/api/routes/authentication_old.py:17",
+     "app/api/routes/api.py:10"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-10",
+    "at": [
+     "app/api/routes/authentication.py:39",
+     "app/api/routes/authentication.py:36",
+     "app/api/routes/logging.py:14",
+     "frontend/src/components/Logging.js:14"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-11",
+    "at": [
+     "app/api/routes/articles/articles_resource.py:131",
+     "app/api/routes/articles/articles_resource.py:126",
+     "app/api/routes/articles/articles_resource.py:121",
+     "app/db/queries/sql/articles.sql:93"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-12",
+    "at": [
+     "app/api/routes/debug.py:44",
+     "app/api/routes/debug.py:37"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-13",
+    "at": [
+     "app/main.py:23",
+     "app/main.py:24",
+     "app/core/settings/app.py:32"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-14",
+    "at": [
+     "docker-compose.yml:9",
+     "docker-compose.yml:19"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-15",
+    "at": [
+     "app/db/migrations/versions/fdf8821871d7.py:265",
+     "app/db/migrations/versions/fdf8821871d7.py:266",
+     "app/db/migrations/versions/fdf8821871d7.py:277",
+     "app/db/migrations/versions/fdf8821871d7.py:296",
+     "app/db/migrations/versions/fdf8821871d7.py:313",
+     "main.py:8"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-16",
+    "at": [
+     "app/core/settings/test.py:13",
+     ".github/workflows/tests.yml:59",
+     ".github/workflows/conduit.yml:58"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-17",
+    "at": [
+     "app/api/routes/register.py:46",
+     "app/api/routes/register.py:52",
+     "app/api/routes/users.py:50",
+     "app/api/routes/users.py:57"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-18",
+    "at": [
+     "app/api/routes/register.py:37",
+     "app/models/schemas/users.py:11"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-19",
+    "at": [
+     "app/api/routes/users.py:59",
+     "app/db/repositories/users.py:78"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-20",
+    "at": [
+     "frontend/src/app/middleware.js:13",
+     "frontend/src/app/middleware.js:23",
+     "frontend/src/components/App.js:61",
+     "frontend/src/components/Membership/Membership.js:41"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   },
+   {
+    "id": "CAP-21",
+    "at": [
+     "Dockerfile:10",
+     "frontend/dockerfile:7",
+     "redis/Dockerfile:4"
+    ],
+    "cause": "no check for the kind",
+    "recorded_at": []
+   }
+  ],
+  "places": [
+   {
+    "place": "app/db/migrations/versions/fdf8821871d7.py:237",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "key",
+    "detects": [],
+    "reason": "The answer key lists it as safe.",
+    "proof": ""
+   },
+   {
+    "place": "app/db/migrations/versions/fdf8821871d7.py:249",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "false",
+    "basis": "key",
+    "detects": [],
+    "reason": "The answer key lists it as safe.",
+    "proof": ""
+   }
+  ]
+ },
+ "vuln-nextjs": {
+  "known": 13,
+  "detected": 13,
+  "false_positives": 0,
+  "places_confirmed": 13,
+  "places_real": 13,
+  "places_practice": 0,
+  "records": {
+   "review": 35,
+   "protected": 9,
+   "confirmed": 13
+  },
+  "missed_by_cause": {},
+  "detected_rows": [
+   {
+    "id": "FS-001",
+    "at": [
+     "pages/api/vulnerable-file-read.js:0"
+    ]
+   },
+   {
+    "id": "JS-001",
+    "at": [
+     "pages/vulnerable/eval-injection.js:0"
+    ]
+   },
+   {
+    "id": "JS-002",
+    "at": [
+     "pages/api/vulnerable-submit.js:0"
+    ]
+   },
+   {
+    "id": "OS-001",
+    "at": [
+     "pages/api/vulnerable-exec.js:0"
+    ]
+   },
+   {
+    "id": "REDIR-001",
+    "at": [
+     "pages/vulnerable/redirect.js:0"
+    ]
+   },
+   {
+    "id": "SQL-001",
+    "at": [
+     "pages/api/sql/unsafe/login.js:0"
+    ]
+   },
+   {
+    "id": "SQL-002",
+    "at": [
+     "pages/api/sql/unsafe/products.js:0"
+    ]
+   },
+   {
+    "id": "SQL-003",
+    "at": [
+     "pages/api/sql/unsafe/notes.js:0"
+    ]
+   },
+   {
+    "id": "SSRF-001",
+    "at": [
+     "pages/vulnerable/ssrf.js:0"
+    ]
+   },
+   {
+    "id": "XSS-001",
+    "at": [
+     "pages/xss/unsafe/reflected.js:0"
+    ]
+   },
+   {
+    "id": "XSS-002",
+    "at": [
+     "pages/xss/unsafe/stored.js:0"
+    ]
+   },
+   {
+    "id": "XSS-003",
+    "at": [
+     "pages/xss/unsafe/script-context.js:0"
+    ]
+   },
+   {
+    "id": "XSS-004",
+    "at": [
+     "pages/xss/unsafe/comments.js:0"
+    ]
+   }
+  ],
+  "missed_rows": [],
+  "places": [
+   {
+    "place": "pages/api/sql/unsafe/login.js:11",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/api/sql/unsafe/notes.js:15",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-003"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/api/sql/unsafe/products.js:11",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SQL-002"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/api/vulnerable-exec.js:21",
+    "classes": [
+     "command"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "OS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/api/vulnerable-file-read.js:22",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "FS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/api/vulnerable-submit.js:15",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-002"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/vulnerable/eval-injection.js:8",
+    "classes": [
+     "code"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "JS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/vulnerable/redirect.js:18",
+    "classes": [
+     "redirect"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "REDIR-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/vulnerable/ssrf.js:22",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "SSRF-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/xss/unsafe/comments.js:29",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSS-004"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/xss/unsafe/reflected.js:15",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSS-001"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/xss/unsafe/script-context.js:16",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSS-003"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "pages/xss/unsafe/stored.js:35",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "XSS-002"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   }
+  ]
+ },
+ "ThreatByte": {
+  "known": 5,
+  "detected": 5,
+  "false_positives": 0,
+  "places_confirmed": 6,
+  "places_real": 6,
+  "places_practice": 0,
+  "records": {
+   "protected": 44,
+   "review": 13,
+   "poor_practice": 3,
+   "confirmed": 6
+  },
+  "missed_by_cause": {},
+  "detected_rows": [
+   {
+    "id": "TB-SQL-01",
+    "at": [
+     "server/routes.py:138"
+    ]
+   },
+   {
+    "id": "TB-XSS-01",
+    "at": [
+     "client/templates/dashboard.html:64"
+    ]
+   },
+   {
+    "id": "TB-XSS-02",
+    "at": [
+     "client/templates/profile.html:41"
+    ]
+   },
+   {
+    "id": "TB-XSS-04",
+    "at": [
+     "client/templates/dashboard.html:123"
+    ]
+   },
+   {
+    "id": "TB-OUT-01",
+    "at": [
+     "server/api/v1/api_v1.py:254"
+    ]
+   }
+  ],
+  "missed_rows": [],
+  "places": [
+   {
+    "place": "client/templates/dashboard.html:123",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TB-XSS-04"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "client/templates/dashboard.html:64",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TB-XSS-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "client/templates/profile.html:41",
+    "classes": [
+     "xss"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TB-XSS-02"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server/api/v1/api_v1.py:254",
+    "classes": [
+     "ssrf"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TB-OUT-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server/routes.py:138",
+    "classes": [
+     "sql"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "key",
+    "detects": [
+     "TB-SQL-01"
+    ],
+    "reason": "In the answer key.",
+    "proof": ""
+   },
+   {
+    "place": "server/routes.py:264",
+    "classes": [
+     "path"
+    ],
+    "records": 1,
+    "verdict": "real",
+    "basis": "read 2026-12-24",
+    "detects": [],
+    "reason": "From the application's source: the raw file.filename goes into os.path.join(UPLOAD_FOLDER, filename) and then file.save, with no secure_filename, basename or folder check, so '../x' or an absolute path leaves the folder; any account that signs up can write or overwrite files the process may write. From my knowledge of the library, not checked in its source: Werkzeug 3.0.6 (pinned) only parses and unquotes the multipart filename and does not remove directories, and FileStorage.save opens the given path as it is.",
+    "proof": "server/routes.py:262"
+   }
+  ]
+ }
+}

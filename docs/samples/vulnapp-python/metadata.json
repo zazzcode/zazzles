@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-23",
+  "target_revision": "700c477dd9ce5997a1e891dfc112487ae5027a57",
+  "upstream": "https://github.com/AquilaX-AI/vulnapp-python",
+  "source_run": "run-2181047944",
+  "source_json_sha256": "4673e7871a6ee07c79b602ff0659a16e170cc9a2c0acd176532b529cbf391948",
+  "published_json_sha256": "f3e05a322372fb3990d8dac12cf332912a1013f400e8fb04885832eaef3960f2",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "provider_requests": 45,
+  "completed_assessments": 44,
+  "input_tokens": 149927,
+  "entries": 72,
+  "published_records": 157,
+  "outcomes": {
+    "confirmed_vulnerability": 20,
+    "needs_evidence": 18,
+    "poor_practice": 1,
+    "protected_for_claim": 5
+  },
+  "report_statuses": {
+    "confirmed_vulnerability": 20,
+    "needs_evidence": 10,
+    "needs_review": 113,
+    "poor_practice": 9,
+    "protected_for_claim": 5
+  },
+  "shared_code": {
+    "places": 1,
+    "cards": 1,
+    "problems_on_cards": 1,
+    "problems_to_check_in_report": 150
+  },
+  "not_run": 113,
+  "failed": 0,
+  "answer_key": {
+    "expected": 55,
+    "found": 18,
+    "false_positive_places": 0,
+    "counting_rule": "Only a Confirmed record counts, at most three lines from the row",
+    "rows": "../../../.zazz/evaluation/code-scan-found-20261223.json"
+  },
+  "runtime_confirmation": "none; static source judgments only",
+  "results": "../../../.zazz/evaluation/code-scan-runs-20261223.md"
+}

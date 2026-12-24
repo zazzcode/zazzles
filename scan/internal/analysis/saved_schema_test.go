@@ -19,8 +19,8 @@ import (
 )
 
 func TestSavedReportSchema(t *testing.T) {
-	const samples = "../../../docs/samples"
-	const pythonSample = "../../../docs/samples/python-insecure-app/findings.json"
+	const samples = "../../testdata/saved-reports"
+	const pythonSample = "../../testdata/saved-reports/python-insecure-app/findings.json"
 	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
 	checkSchemaKeywords(t, schema, defs)

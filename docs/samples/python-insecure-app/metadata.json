@@ -1,44 +1,85 @@
 {
-  "date": "2026-11-19",
+  "date": "2026-12-24",
   "target_revision": "b188493768ca2c1ef003e08148fb2e4577219c36",
-  "source_run": "run-415226149",
-  "source_json_sha256": "8cd50ab314ab678619d3767cd7136c1602a42cbe27d034ff17429bf3a5166404",
-  "scanner_revision": "model-evidence-resolution df540c3",
-  "evaluation_mode": "fresh gpt-6-luna scan: all analyzers, default judge limit",
-  "provider": "openai",
-  "model": "gpt-6-luna",
-  "provider_requests": 1,
-  "assessment_requests": 1,
-  "follow_ups_sent": 0,
-  "completed_assessments": 1,
-  "derived_assessments": 0,
-  "input_tokens": 4520,
+  "source_run": "run-2715448522",
+  "source_json_sha256": "3a6966fcd0072d4506d7eeedad240b184acfed928fada0db41f34e1ba189d84c",
+  "published_json_sha256": "285ebba362019ba8337b8b8ad81c894a446a403d8d3e02c0975e8340cbdaab69",
+  "scanner_revision": "stage 676776b3d",
+  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "provider_requests": 2,
+  "completed_assessments": 2,
+  "input_tokens": 7257,
   "entries": 1,
-  "published_records": 2,
-  "records_not_sent_blocker_unresolvable": 0,
+  "published_records": 3,
   "outcomes": {
-    "confirmed_vulnerability": 1
+    "confirmed_vulnerability": 2
+  },
+  "report_statuses": {
+    "confirmed_vulnerability": 2,
+    "needs_review": 1
+  },
+  "shared_code": {
+    "places": 0,
+    "cards": 0,
+    "problems_on_cards": 0,
+    "problems_to_check_in_report": 3
   },
   "not_run": 1,
   "failed": 0,
   "answer_key": {
-    "expected": 2,
-    "found": 1,
-    "review": 1,
+    "expected": 3,
+    "found": 3,
+    "found_as_practice": 0,
+    "review": 0,
     "control_false_positives": 0
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/model-resolution-results.md",
+  "results": "../../../.zazz/evaluation/code-scan-sample-runs-20261224.md",
   "previous": {
-    "date": "2026-11-15",
-    "scanner_revision": "python-input-refactor (shared Python acquisition; see owning PR and verification contract)",
-    "provider_requests": 2,
-    "input_tokens": 7067,
+    "date": "2026-11-19",
+    "target_revision": "b188493768ca2c1ef003e08148fb2e4577219c36",
+    "source_run": "run-415226149",
+    "source_json_sha256": "8cd50ab314ab678619d3767cd7136c1602a42cbe27d034ff17429bf3a5166404",
+    "scanner_revision": "model-evidence-resolution df540c3",
+    "evaluation_mode": "fresh gpt-6-luna scan: all analyzers, default judge limit",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "provider_requests": 1,
+    "assessment_requests": 1,
+    "follow_ups_sent": 0,
+    "completed_assessments": 1,
+    "derived_assessments": 0,
+    "input_tokens": 4520,
+    "entries": 1,
     "published_records": 2,
+    "records_not_sent_blocker_unresolvable": 0,
     "outcomes": {
-      "confirmed_vulnerability": 1,
-      "needs_evidence": 1
+      "confirmed_vulnerability": 1
+    },
+    "not_run": 1,
+    "failed": 0,
+    "answer_key": {
+      "expected": 2,
+      "found": 1,
+      "review": 1,
+      "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "results": "../../../.zazz/evaluation/model-resolution-results.md",
+    "previous": {
+      "date": "2026-11-15",
+      "scanner_revision": "python-input-refactor (shared Python acquisition; see owning PR and verification contract)",
+      "provider_requests": 2,
+      "input_tokens": 7067,
+      "published_records": 2,
+      "outcomes": {
+        "confirmed_vulnerability": 1,
+        "needs_evidence": 1
+      }
     }
   }
 }

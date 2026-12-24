@@ -11,7 +11,7 @@ import (
 )
 
 func TestSavedReportReferences(t *testing.T) {
-	file, err := os.ReadFile("../../../docs/samples/vuln-symfony/findings.json")
+	file, err := os.ReadFile("../../testdata/saved-reports/vuln-symfony/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestSavedWireBounds(t *testing.T) {
 }
 
 func TestSavedDirectionalRelated(t *testing.T) {
-	data, err := os.ReadFile("../../../docs/samples/vuln-symfony/findings.json")
+	data, err := os.ReadFile("../../testdata/saved-reports/vuln-symfony/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestSavedDirectionalRelated(t *testing.T) {
 }
 
 func TestSavedProtectionEvidence(t *testing.T) {
-	raw, err := os.ReadFile("../../../docs/samples/vuln-symfony/findings.json")
+	raw, err := os.ReadFile("../../testdata/saved-reports/vuln-symfony/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

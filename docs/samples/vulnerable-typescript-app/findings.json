@@ -36,7 +36,7 @@
       "id": "command-injection",
       "label": "Command Injection",
       "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
-      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
       "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
       "coverage": "bounded Node child_process and Python os/subprocess analysis"
     },
@@ -44,7 +44,7 @@
       "id": "path-traversal",
       "label": "Path Traversal",
       "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
-      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
       "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
       "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
     },
@@ -68,7 +68,7 @@
       "id": "server-side-request-forgery",
       "label": "Server-Side Request Forgery",
       "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
-      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
       "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
       "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
     },
@@ -135,6 +135,14 @@
       "interpretation": "The write and its controls are evaluated for each recorded key operand path.",
       "remediation": "Use a patched library and restrict key traversal at every level.",
       "coverage": "bounded JS/TS prototype writes"
+    },
+    {
+      "id": "insecure-configuration",
+      "label": "Insecure Configuration",
+      "description": "A framework or deployment setting weakens the application in a way the joined facts make concrete (CWE-548, CWE-352, CWE-1004, CWE-614, CWE-489, CWE-98, CWE-732, CWE-269).",
+      "interpretation": "The record holds one setting, its scope and the application facts it joins. The scanner does not decide that the setting is a defect. A hardened value is not recorded.",
+      "remediation": "Change the setting, or keep the joined condition from applying: disable directory listing where uploads are stored, keep CSRF protection on for state-changing entries, mark the session cookie HttpOnly and Secure, and do not run a writable project file from a privileged schedule.",
+      "coverage": "bounded framework and deployment configuration analysis"
     }
   ],
   "presentation_version": 7,
@@ -147,27 +155,82 @@
       "use_id": "candidate:v1:e7784c886eb1e43f8f4b5f6942a28fde1e5572beaf11d367faf3fa5a1e81f5a6",
       "entry_id": "entry:v1:5e98b68ea5735609d3baedb8c75ac8615aac63dbeea2bab0bbc40bf781e63fea",
       "invocation_context_id": "invocation:v1:39b10430df62efa1789ffd5849e48858b2bafe5813aa78e54e2d7a2366a0ea8a",
-      "record_type": "finding",
-      "status": "confirmed_vulnerability",
-      "title": "Sensitive data written to logs, supported by source analysis",
-      "summary": "The supplied source and logging-specific assessment establish that credential or personal-data content reaches log output without effective redaction. Remove it from the log or log a non-revealing fact instead.",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Possible sensitive data in a log entry",
+      "summary": "A verified logging call receives a request value whose field name or container suggests credentials or personal data, or that passes through an unresolved transformation. Confirm what the value contains and whether redaction applies before changing behavior. A field name is a hint, not proof.",
       "input_validation": "Field validation is reported separately; it does not change what this log line contains.",
-      "use_protection": "Logging evidence: request body field password has a credential field-name hint and its content is written to the log. Assessed logging exposure: vulnerable (data class credential, content yes, redaction no). Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation.",
+      "use_protection": "Logging evidence: request body field username has a personal-data field-name hint and its content is written to the log; request body field password has a credential field-name hint and its content is written to the log. Assessed logging exposure: vulnerable (data class Inconclusive, content yes, redaction no). Exposure answer is not supported by consistent data-class, content and redaction answers, or contradicts the scanner's non-content facts.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Keep credential and personal-data content out of logs",
+        "title": "Resolve the specific claim blockers",
         "actions": [
-          "Change the observed operation at src/server.ts:74: console.log('Query:', query)",
-          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
-          "Remove the value from the log entry, or log a non-revealing fact (presence, length, match result, or a non-reversible identifier) instead.",
-          "Log an allowlist of fields rather than whole request bodies, queries, or header sets. Never log Authorization or Cookie header values.",
-          "If redaction is required, apply a verified redaction before the logger call or in the logger's configuration, and test that emitted lines no longer contain the value.",
-          "Do not send credentials in URL query strings; access logs, proxies, and browser history record URLs. Use a request body or header instead."
+          "Investigate the operation at src/server.ts:74: console.log('Query:', query). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: Exposure answer is not supported by consistent data-class, content and redaction answers, or contradicts the scanner's non-content facts."
         ],
-        "illustrative_example": "// Illustrative: log a fact about the credential, not the credential.\nconsole.info('login attempt', { username, passwordProvided: typeof password === 'string' && password.length > 0 });",
-        "example_status": "illustrative_template; not a verified application patch"
+        "example_status": "no patch proposed while the claim is inconclusive"
       },
-      "assessment_state": "completed"
+      "strategy": {
+        "primary": "keep-secrets-out-of-output",
+        "also": [],
+        "established": false,
+        "basis": "answer",
+        "matched": {
+          "log_exposure": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "log_destination_unresolved",
+          "detail": "logger transports, levels, formats and redaction configuration are not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 74,
+            "end_line": 74,
+            "start_byte": 2467,
+            "end_byte": 2495
+          }
+        },
+        {
+          "kind": "log_sensitive_field_hint",
+          "detail": "request body field password has a credential field-name hint and its content is written to the log",
+          "source": "scanner",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 74,
+            "end_line": 74,
+            "start_byte": 2467,
+            "end_byte": 2495
+          }
+        },
+        {
+          "kind": "log_sensitive_field_hint",
+          "detail": "request body field username has a personal-data field-name hint and its content is written to the log",
+          "source": "scanner",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 74,
+            "end_line": 74,
+            "start_byte": 2467,
+            "end_byte": 2495
+          }
+        },
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 69,
+            "end_line": 84,
+            "start_byte": 2186,
+            "end_byte": 2935
+          }
+        }
+      ]
     },
     {
       "type_ids": [
@@ -194,6 +257,14 @@
           "Resolve validation_evidence_missing at src/server.ts:70: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -260,7 +331,7 @@
       "title": "Command injection supported by source analysis",
       "summary": "A request-derived value reaches shell command text of child_process.exec with no established constraint. This is a static source judgment under the declared posix assumption, not runtime exploitation or independent Findings Review. Remediate the process operand named by the evidence; shell syntax, executable and arguments are separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass Not applicable to this claim, coverage incomplete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
+      "use_protection": "Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass Not applicable to this claim, coverage complete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The execution assumption is posix; unresolved sibling paths, if any, remain separate blocking or coverage records.",
       "recommendations": {
         "title": "Repair this process invocation",
@@ -271,6 +342,16 @@
           "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
         ],
         "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -299,6 +380,14 @@
           "Resolve validation_evidence_missing at src/server.ts:88: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -377,6 +466,16 @@
         ],
         "example_status": "no automatic patch; no verified fix is exported"
       },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "path_traversal": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -402,6 +501,14 @@
           "Resolve storage_origin_unresolved at src/server.ts:108: No complete source-to-storage write link is established."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -456,6 +563,14 @@
           "Resolve validation_evidence_missing at src/server.ts:101: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -533,6 +648,16 @@
         ],
         "example_status": "source-derived candidate; review intended output semantics and test before applying"
       },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -560,6 +685,14 @@
           "Resolve validation_evidence_missing at src/server.ts:115: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -638,6 +771,16 @@
         ],
         "example_status": "not_generated; permitted destinations and tests are application-specific"
       },
+      "strategy": {
+        "primary": "restrict-destination",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "destination_control": "full_url"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -656,12 +799,24 @@
       "use_protection": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Resolve the specific claim blockers",
+        "title": "Keep request text out of code",
         "actions": [
-          "Investigate the operation at src/server.ts:137: eval(expression). Its current Review status does not establish a code defect.",
-          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+          "Change the observed operation at src/server.ts:137: eval(expression)",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Replace eval/exec with data parsing or a restricted expression grammar.",
+          "Do not rely on vm or a sandbox library as a security boundary; constrain every code operand."
         ],
-        "example_status": "no patch proposed while the claim is inconclusive"
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "remove-dynamic-code",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "code_control": "whole_program"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -687,6 +842,14 @@
           "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_strategy_for_kind"
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -729,6 +892,14 @@
           "Resolve validation_evidence_missing at src/server.ts:134: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -808,6 +979,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -885,6 +1064,14 @@
           "Resolve validation_evidence_missing at src/server.ts:159: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -964,6 +1151,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -1039,6 +1234,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_strategy_for_kind"
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -1092,6 +1295,14 @@
           "Resolve validation_evidence_missing at src/server.ts:184: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -1168,6 +1379,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_strategy_for_kind"
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -1209,6 +1428,14 @@
           "Resolve validation_evidence_missing at src/server.ts:199: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -1285,6 +1512,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_strategy_for_kind"
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -1326,6 +1561,14 @@
           "Resolve validation_evidence_missing at src/server.ts:221: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -1395,12 +1638,24 @@
       "use_protection": "A request-derived operand reaches a verified redirect operation on a complete raw path without an effective restriction.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Resolve the specific claim blockers",
+        "title": "Constrain navigation destinations",
         "actions": [
-          "Investigate the operation at src/server.ts:239: res.redirect(url). Its current Review status does not establish a code defect.",
-          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+          "Change the observed operation at src/server.ts:239: res.redirect(url)",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Prefer an identifier mapped to fixed trusted destinations.",
+          "Otherwise parse the URL and enforce same-origin or a finite host allowlist on every path; reject protocol-relative and backslash-relative destinations."
         ],
-        "example_status": "no patch proposed while the claim is inconclusive"
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "restrict-destination",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "destination_control": "full_url"
+        },
+        "reason": null
       },
       "assessment_state": "completed"
     },
@@ -1429,6 +1684,14 @@
           "Resolve validation_evidence_missing at src/server.ts:237: control_flow"
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -1507,6 +1770,16 @@
         ],
         "example_status": ""
       },
+      "strategy": {
+        "primary": "guard-object-keys",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "prototype_key_control": "vulnerable"
+        },
+        "reason": null
+      },
       "assessment_state": "completed"
     },
     {
@@ -1531,6 +1804,14 @@
           "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_strategy_for_kind"
       },
       "assessment_state": "not_run",
       "blocking_evidence": [
@@ -1586,6 +1867,14 @@
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
       "assessment_state": "not_run",
       "blocking_evidence": [
         {
@@ -1637,6 +1926,78 @@
           }
         }
       ]
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:dbe0934f59a546bf66f9f2f5f79f635d1345184d3e5838595eae777acb123166",
+      "use_id": "candidate:v1:dbe0934f59a546bf66f9f2f5f79f635d1345184d3e5838595eae777acb123166",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "invocation_context_id": "invocation:v1:b750e882c6264b58db94c928667c107c9ec1a6f6c37465d6910229c323d52ff0",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Insecure configuration supported by source analysis",
+      "summary": "Setting session_cookie_script_readable is recorded with the application facts it joins (CWE-1004).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect in_effect, weakness weakens, mitigation none",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Keep the session cookie out of scripts",
+        "actions": [
+          "Change the observed operation at src/server.ts:41: httpOnly: false",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Set cookie_httponly to true."
+        ],
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:5a75745fc5489153921564c19f99b42c9d1d52d8e45e114a316d2947c9235dd0",
+      "use_id": "candidate:v1:5a75745fc5489153921564c19f99b42c9d1d52d8e45e114a316d2947c9235dd0",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "invocation_context_id": "invocation:v1:b750e882c6264b58db94c928667c107c9ec1a6f6c37465d6910229c323d52ff0",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Insecure configuration supported by source analysis",
+      "summary": "Setting session_cookie_insecure_transport is recorded with the application facts it joins (CWE-614).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect in_effect, weakness weakens, mitigation none",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Send the session cookie only over HTTPS",
+        "actions": [
+          "Change the observed operation at src/server.ts:40: secure: false",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Set cookie_secure to true or auto."
+        ],
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "weakness": "weakens"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
     }
   ],
   "selected_scope": {},
@@ -2887,6 +3248,24 @@
       "framework": "express"
     },
     {
+      "id": "registration:v1:d0a25f1914180de934639000f29435b8188fa1881641eb09fdb380049b1a0e33",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "origin": {
+        "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+        "kind": "entry_registration",
+        "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+        "span": {
+          "file": "src/server.ts",
+          "start_line": 35,
+          "end_line": 44,
+          "start_byte": 1114,
+          "end_byte": 1389
+        },
+        "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+      },
+      "framework": "express"
+    },
+    {
       "declared_handler": {
         "name": "",
         "kind": "anonymous",
@@ -2986,6 +3365,27 @@
       "mechanism": "direct_registration",
       "resolution": "resolved",
       "stage": 0
+    },
+    {
+      "id": "dispatch:v1:4a73ba3c6b4bf8c24c712fb3e21b77315e403ab247a236f2c68da1ea2fcaee24",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "registration_id": "registration:v1:d0a25f1914180de934639000f29435b8188fa1881641eb09fdb380049b1a0e33",
+      "mechanism": "direct_registration",
+      "resolution": "unresolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "dispatch_unresolved",
+          "detail": "No supported callable target",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 35,
+            "end_line": 44,
+            "start_byte": 1114,
+            "end_byte": 1389
+          }
+        }
+      ]
     },
     {
       "id": "dispatch:v1:4d6a788f7d5ad8560474afb8f282cf28ad2d15e23bbcc8aea5ccfeca5ba22139",
@@ -3453,6 +3853,189 @@
         },
         "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
       }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:1aa5fdc0b49499524dc59cd1b5b6075850438d6175beeeacd782226c9f70033a",
+      "name": "function (no name) (src/server.ts:100)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 100,
+        "end_line": 111,
+        "start_byte": 3439,
+        "end_byte": 3857
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:3ccca29fd7c378672e4bd597dd888da2c40969dc4927672e0b623dd993c60079",
+      "name": "function (no name) (src/server.ts:145)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 145,
+        "end_line": 155,
+        "start_byte": 4999,
+        "end_byte": 5387
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:40b63c60b67e4b50eb509aee56b931e874b1c078fa4bedcf5dce1c91b46a4ff9",
+      "name": "function (no name) (src/server.ts:104)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 104,
+        "end_line": 110,
+        "start_byte": 3682,
+        "end_byte": 3853
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb",
+      "parent_id": "fn:v1:1aa5fdc0b49499524dc59cd1b5b6075850438d6175beeeacd782226c9f70033a"
+    },
+    {
+      "id": "fn:v1:55f5c39ef3cf3d36fc00d32f2abf464ca86ba0da1e597b94a703bd510da087cf",
+      "name": "function (no name) (src/server.ts:133)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 133,
+        "end_line": 142,
+        "start_byte": 4641,
+        "end_byte": 4909
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:69a848152993911fc6e86064363634a170fe87353acb355d38671431679f43b5",
+      "name": "function (no name) (src/server.ts:236)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 236,
+        "end_line": 240,
+        "start_byte": 8006,
+        "end_byte": 8157
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:710c90ad083ec8260b710660ceac4bf784afdd1a6524f0f8a6713a7c1b63232a",
+      "name": "function (no name) (src/server.ts:69)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 69,
+        "end_line": 84,
+        "start_byte": 2209,
+        "end_byte": 2934
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:8881b6f9a3a992ecfd6fc809e5682ee5869d2e95d4c34480b184e740af53b0ef",
+      "name": "function (no name) (src/server.ts:243)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 243,
+        "end_line": 248,
+        "start_byte": 8233,
+        "end_byte": 8446
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:8aca23bef5bca7205108f1248a387c8a9c3fd40bb21a404f795120b6ace75261",
+      "name": "function (no name) (src/server.ts:170)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 170,
+        "end_line": 180,
+        "start_byte": 5905,
+        "end_byte": 6219
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:935e25a2ce1bde9e64064731cc33b623e6fcfb5db38bcf79e74ff2666d3c8e8a",
+      "name": "function (no name) (src/server.ts:220)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 220,
+        "end_line": 226,
+        "start_byte": 7389,
+        "end_byte": 7678
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:ae3129d894396994ea658d3a6c41db44f55ce093a03904247575fd8c6dce6ecc",
+      "name": "function (no name) (src/server.ts:114)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 114,
+        "end_line": 118,
+        "start_byte": 3938,
+        "end_byte": 4136
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:c5db389914c680f1dff2674614cf8462338f938deaec6ba5a443f30442a8d392",
+      "name": "function (no name) (src/server.ts:158)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 158,
+        "end_line": 167,
+        "start_byte": 5485,
+        "end_byte": 5810
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:d48b23a35a63cfaa7e36aac4c803b605fa9ff14dfe65f7323dcb3fb4d85dafdd",
+      "name": "function (no name) (src/server.ts:87)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 87,
+        "end_line": 97,
+        "start_byte": 3004,
+        "end_byte": 3371
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:d83c7ee3ed3301d1694aa81d2e6a3a501bcbf885bfc6d576a796dd0493fb1682",
+      "name": "function (no name) (src/server.ts:195)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 195,
+        "end_line": 203,
+        "start_byte": 6663,
+        "end_byte": 6945
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:d97b7d7254160144136164283d088fb3c4521df9cc75ebf5e9f3662c81b05428",
+      "name": "function (no name) (src/server.ts:183)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 183,
+        "end_line": 192,
+        "start_byte": 6300,
+        "end_byte": 6589
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+    },
+    {
+      "id": "fn:v1:f87920c95d4c12d094692bc075cdc16d6748305101c718c1fd1b48ccd6d5523c",
+      "name": "function (no name) (src/server.ts:121)",
+      "span": {
+        "file": "src/server.ts",
+        "start_line": 121,
+        "end_line": 130,
+        "start_byte": 4225,
+        "end_byte": 4550
+      },
+      "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
     }
   ],
   "invocation_contexts": [
@@ -4192,6 +4775,11 @@
       ]
     },
     {
+      "id": "invocation:v1:b750e882c6264b58db94c928667c107c9ec1a6f6c37465d6910229c323d52ff0",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "dispatch_binding_id": "dispatch:v1:4a73ba3c6b4bf8c24c712fb3e21b77315e403ab247a236f2c68da1ea2fcaee24"
+    },
+    {
       "id": "invocation:v1:d4355daeed5e332c6f4b4d29271e35ded5c4e9e802fe33492e568af96897422c",
       "entry_id": "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
       "dispatch_binding_id": "dispatch:v1:820c0cfe2be43d6f1501bb14c13b576a9c71ce3f7635579d21e71e53ac4d2b32",
@@ -4917,6 +5505,32 @@
       ]
     },
     {
+      "id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "kind": "http",
+      "name": "USE /",
+      "instance_id": "src/server.ts:14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb:app",
+      "location": {
+        "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+        "kind": "entry_registration",
+        "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+        "span": {
+          "file": "src/server.ts",
+          "start_line": 35,
+          "end_line": 44,
+          "start_byte": 1114,
+          "end_byte": 1389
+        },
+        "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+      },
+      "http": {
+        "source_path": "/",
+        "framework": "express",
+        "method": "USE",
+        "path": "/",
+        "receiver": "app"
+      }
+    },
+    {
       "id": "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
       "kind": "http",
       "name": "POST /api/merge",
@@ -5389,6 +6003,7 @@
       "id": "candidate:v1:e7784c886eb1e43f8f4b5f6942a28fde1e5572beaf11d367faf3fa5a1e81f5a6",
       "entry_id": "entry:v1:5e98b68ea5735609d3baedb8c75ac8615aac63dbeea2bab0bbc40bf781e63fea",
       "invocation_context_id": "invocation:v1:39b10430df62efa1789ffd5849e48858b2bafe5813aa78e54e2d7a2366a0ea8a",
+      "function_id": "fn:v1:710c90ad083ec8260b710660ceac4bf784afdd1a6524f0f8a6713a7c1b63232a",
       "kind": "log_sink_candidate",
       "sink": {
         "kind": "log_sink_candidate",
@@ -5586,6 +6201,17 @@
         },
         {
           "kind": "log_sensitive_field_hint",
+          "detail": "request body field username has a personal-data field-name hint and its content is written to the log",
+          "at": {
+            "file": "src/server.ts",
+            "start_line": 74,
+            "end_line": 74,
+            "start_byte": 2467,
+            "end_byte": 2495
+          }
+        },
+        {
+          "kind": "log_sensitive_field_hint",
           "detail": "request body field password has a credential field-name hint and its content is written to the log",
           "at": {
             "file": "src/server.ts",
@@ -5608,111 +6234,117 @@
         }
       ],
       "assessment": {
-        "request_digest": "6495deeaa2a552a7cad45a4712058482cd2c6162a3b12e4c09fafa6d90e9f0b0",
+        "request_digest": "115a30c9c1bb5c18258a7a48fce5085633cacf866aefa7b03d3ba8c389d8cd67",
         "answer_details": {
           "content_exposure": {
             "choice": "yes",
-            "confidence": 0.7,
+            "confidence": 0.893429167645695,
             "probabilities": [
               {
-                "value": "yes",
-                "probability": 0.8
-              },
-              {
                 "value": "no",
-                "probability": 0.1
+                "probability": 0.010483974023866532
               },
               {
                 "value": "unknown",
-                "probability": 0.1
+                "probability": 0.09608685833043833
+              },
+              {
+                "value": "yes",
+                "probability": 0.893429167645695
               }
             ]
           },
           "data_class": {
-            "choice": "credential",
-            "confidence": 0.64,
+            "choice": "unknown",
+            "confidence": 0.5623408784940915,
             "probabilities": [
               {
                 "value": "credential",
-                "probability": 0.73
-              },
-              {
-                "value": "personal_data",
-                "probability": 0.04
+                "probability": 0.3420672589435286
               },
               {
                 "value": "other",
-                "probability": 0.03
+                "probability": 0.029190376765170917
+              },
+              {
+                "value": "personal_data",
+                "probability": 0.06640148579720898
               },
               {
                 "value": "unknown",
-                "probability": 0.2
+                "probability": 0.5623408784940915
               }
             ]
           },
           "log_exposure": {
             "choice": "vulnerable",
-            "confidence": 0.56,
+            "confidence": 0.846996032094405,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.67
+                "value": "not_applicable",
+                "probability": 0.00245758758814026
               },
               {
                 "value": "protected",
-                "probability": 0.04
+                "probability": 0.018056329978560055
               },
               {
                 "value": "unknown",
-                "probability": 0.28
+                "probability": 0.13249005033889458
               },
               {
-                "value": "not_applicable",
-                "probability": 0.01
+                "value": "vulnerable",
+                "probability": 0.846996032094405
               }
             ]
           },
           "redaction": {
             "choice": "no",
-            "confidence": 0.92,
+            "confidence": 0.883089481581223,
             "probabilities": [
               {
-                "value": "yes",
-                "probability": 0.01
-              },
-              {
                 "value": "no",
-                "probability": 0.94
-              },
-              {
-                "value": "unknown",
-                "probability": 0.04
+                "probability": 0.883089481581223
               },
               {
                 "value": "not_applicable",
-                "probability": 0.01
+                "probability": 0.018816938564944107
+              },
+              {
+                "value": "unknown",
+                "probability": 0.092206877323635
+              },
+              {
+                "value": "yes",
+                "probability": 0.005886702530197818
               }
             ]
           }
         },
-        "finding_status": "confirmed_vulnerability",
+        "finding_status": "needs_evidence",
         "answers": {
           "content_exposure": "yes",
-          "data_class": "credential",
+          "data_class": "unknown",
           "log_exposure": "vulnerable",
           "redaction": "no"
         },
         "usage": {
-          "input_tokens": 3024,
-          "output_tokens": 0
+          "input_tokens": 3052,
+          "output_tokens": 0,
+          "total_tokens": 3052
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "log-components-v2",
-        "protection": "insufficient",
-        "reason": "Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation."
-      }
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "Exposure answer is not supported by consistent data-class, content and redaction answers, or contradicts the scanner's non-content facts."
+      },
+      "sensitive_field_entries": [
+        "username",
+        "*password*"
+      ]
     },
     {
       "input_facts": {
@@ -5806,6 +6438,7 @@
       "id": "candidate:v1:189b0bdf239d391c0fd5e205d1812aa78f8f12a2ac84e8fab1b31ff75f6dd038",
       "entry_id": "entry:v1:5e98b68ea5735609d3baedb8c75ac8615aac63dbeea2bab0bbc40bf781e63fea",
       "invocation_context_id": "invocation:v1:39b10430df62efa1789ffd5849e48858b2bafe5813aa78e54e2d7a2366a0ea8a",
+      "function_id": "fn:v1:710c90ad083ec8260b710660ceac4bf784afdd1a6524f0f8a6713a7c1b63232a",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -5936,6 +6569,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -6488,6 +7122,7 @@
       "id": "candidate:v1:1924ded1ad367b11e9c17687900908529711f9a6e14dcfda9fd0b097402117ac",
       "entry_id": "entry:v1:723ff1daa3665505d93a23c701d8e467f3ced59c5f3a53e8e4438649e68052e5",
       "invocation_context_id": "invocation:v1:3e56cf2a7295d3d7a634d6f34dddd4bcbff677da890fd264cee6832794fd1fa7",
+      "function_id": "fn:v1:d48b23a35a63cfaa7e36aac4c803b605fa9ff14dfe65f7323dcb3fb4d85dafdd",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -6757,111 +7392,111 @@
         }
       ],
       "assessment": {
-        "request_digest": "3f505fa298ba998233ffc2de66b693b729ef8662d6293556245e4d53deae50fc",
+        "request_digest": "8c71f3c7327ba21c819853c5e49a34cd2a8a729982c50912211692adc5e20395",
         "answer_details": {
           "argument_control": {
             "choice": "not_applicable",
-            "confidence": 0.97,
+            "confidence": 0.9676954040625219,
             "probabilities": [
               {
-                "value": "unsafe",
-                "probability": 0
-              },
-              {
                 "value": "constrained",
-                "probability": 0
+                "probability": 0.0032632553315303232
               },
               {
                 "value": "not_applicable",
-                "probability": 0.98
+                "probability": 0.9676954040625219
               },
               {
                 "value": "unknown",
-                "probability": 0.02
+                "probability": 0.021114469029389824
+              },
+              {
+                "value": "unsafe",
+                "probability": 0.007926871576558076
               }
             ]
           },
           "executable_control": {
             "choice": "not_applicable",
-            "confidence": 0.81,
+            "confidence": 0.935839461725777,
             "probabilities": [
               {
-                "value": "unsafe",
-                "probability": 0.04
-              },
-              {
                 "value": "constrained",
-                "probability": 0.09
+                "probability": 0.026035337247295568
               },
               {
                 "value": "not_applicable",
-                "probability": 0.86
+                "probability": 0.935839461725777
               },
               {
                 "value": "unknown",
-                "probability": 0.01
+                "probability": 0.021702198568399514
+              },
+              {
+                "value": "unsafe",
+                "probability": 0.01642300245852807
               }
             ]
           },
           "guard_bypass": {
             "choice": "not_applicable",
-            "confidence": 0.93,
+            "confidence": 0.9809590442473987,
             "probabilities": [
               {
                 "value": "bypass_identified",
-                "probability": 0.01
-              },
-              {
-                "value": "no_bypass",
-                "probability": 0.01
+                "probability": 0.0038829091157858
               },
               {
                 "value": "guard_semantics_unknown",
-                "probability": 0.03
+                "probability": 0.012570479714687525
+              },
+              {
+                "value": "no_bypass",
+                "probability": 0.002587566922128134
               },
               {
                 "value": "not_applicable",
-                "probability": 0.95
+                "probability": 0.9809590442473987
               }
             ]
           },
           "protection_coverage": {
-            "choice": "incomplete",
-            "confidence": 1,
+            "choice": "complete",
+            "confidence": 0.8992863152897593,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0
+                "probability": 0.8992863152897593
               },
               {
                 "value": "incomplete",
-                "probability": 1
+                "probability": 0.06349510891444775
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.037218575795792734
               }
             ]
           },
           "shell_syntax_protection": {
             "choice": "vulnerable",
-            "confidence": 0.99,
+            "confidence": 0.9953228077559124,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.99
+                "value": "not_applicable",
+                "probability": 0.0002524988846839978
               },
               {
                 "value": "protected",
-                "probability": 0.01
-              },
-              {
-                "value": "not_applicable",
-                "probability": 0
+                "probability": 0.0016652670401451828
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.002759426319258532
+              },
+              {
+                "value": "vulnerable",
+                "probability": 0.9953228077559124
               }
             ]
           }
@@ -6871,18 +7506,20 @@
           "argument_control": "not_applicable",
           "executable_control": "not_applicable",
           "guard_bypass": "not_applicable",
-          "protection_coverage": "incomplete",
+          "protection_coverage": "complete",
           "shell_syntax_protection": "vulnerable"
         },
         "usage": {
-          "input_tokens": 4912,
-          "output_tokens": 0
+          "input_tokens": 4971,
+          "output_tokens": 0,
+          "total_tokens": 4971
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
       }
     },
@@ -6978,6 +7615,7 @@
       "id": "candidate:v1:723104e55fd96ec73ca26c66797ff6d7a8caeadabf91e3b755d63d4e36b2f65b",
       "entry_id": "entry:v1:723ff1daa3665505d93a23c701d8e467f3ced59c5f3a53e8e4438649e68052e5",
       "invocation_context_id": "invocation:v1:3e56cf2a7295d3d7a634d6f34dddd4bcbff677da890fd264cee6832794fd1fa7",
+      "function_id": "fn:v1:d48b23a35a63cfaa7e36aac4c803b605fa9ff14dfe65f7323dcb3fb4d85dafdd",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -7108,6 +7746,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -7757,6 +8396,7 @@
       "id": "candidate:v1:98b404c64167b775db5b951971d7546f43c156f1a4068d5220bb2374557b66f3",
       "entry_id": "entry:v1:e9911545e3469b4d7d8c3504458ac5edb089fe5b0364f39fe55d8e7264a073d1",
       "invocation_context_id": "invocation:v1:0b9ba1c95b33454cc31672326b007129339a196ee64e98b9a4ba487db523883d",
+      "function_id": "fn:v1:1aa5fdc0b49499524dc59cd1b5b6075850438d6175beeeacd782226c9f70033a",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -8059,71 +8699,71 @@
         }
       ],
       "assessment": {
-        "request_digest": "83e347ddff61e8d3fb5b773af360964621b2417c423135efce0d847949dd38dc",
+        "request_digest": "0bb34160e62cad638cf0f3560a0f055ad84fea7c071d38e59028f16d856e8d86",
         "answer_details": {
           "containment_control": {
             "choice": "none",
-            "confidence": 1,
+            "confidence": 0.9870506028485512,
             "probabilities": [
               {
                 "value": "finite_allowlist",
-                "probability": 0
+                "probability": 0.0012992445379410298
               },
               {
                 "value": "lexical_boundary",
-                "probability": 0
-              },
-              {
-                "value": "resolved_boundary",
-                "probability": 0
+                "probability": 0.002475853201251883
               },
               {
                 "value": "none",
-                "probability": 1
+                "probability": 0.9870506028485512
+              },
+              {
+                "value": "resolved_boundary",
+                "probability": 0.0017924462293586838
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.007381853182897037
               }
             ]
           },
           "path_traversal": {
             "choice": "vulnerable",
-            "confidence": 0.8,
+            "confidence": 0.9512451300530513,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.85
+                "value": "not_applicable",
+                "probability": 0.0006213445965053366
               },
               {
                 "value": "protected",
-                "probability": 0.01
-              },
-              {
-                "value": "not_applicable",
-                "probability": 0.01
+                "probability": 0.004594163450612554
               },
               {
                 "value": "unknown",
-                "probability": 0.13
+                "probability": 0.043539361899830695
+              },
+              {
+                "value": "vulnerable",
+                "probability": 0.9512451300530513
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.88,
+            "confidence": 0.4953859297863007,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.01
+                "probability": 0.42662276321875553
               },
               {
                 "value": "incomplete",
-                "probability": 0.92
+                "probability": 0.4953859297863007
               },
               {
                 "value": "unknown",
-                "probability": 0.07
+                "probability": 0.0779913069949438
               }
             ]
           }
@@ -8135,14 +8775,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 5357,
-          "output_tokens": 0
+          "input_tokens": 5548,
+          "output_tokens": 0,
+          "total_tokens": 5548
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "path-components-v3",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.readFile binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
       }
     },
@@ -8478,6 +9120,7 @@
       "id": "candidate:v1:170fc7d6dad35563cca5f4f4ef7420ab843230776f1c0978f89b6c523c6b77a4",
       "entry_id": "entry:v1:e9911545e3469b4d7d8c3504458ac5edb089fe5b0364f39fe55d8e7264a073d1",
       "invocation_context_id": "invocation:v1:0b9ba1c95b33454cc31672326b007129339a196ee64e98b9a4ba487db523883d",
+      "function_id": "fn:v1:40b63c60b67e4b50eb509aee56b931e874b1c078fa4bedcf5dce1c91b46a4ff9",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_response",
@@ -8638,6 +9281,7 @@
         ],
         "status": "not_run",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "blocker_unresolvable: render_protection_unresolved, storage_origin_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     },
@@ -8733,6 +9377,7 @@
       "id": "candidate:v1:f9a09cc5fb37212ebcf16cf24fa7128ada3d0f50454d647961cca9e3afa36b44",
       "entry_id": "entry:v1:e9911545e3469b4d7d8c3504458ac5edb089fe5b0364f39fe55d8e7264a073d1",
       "invocation_context_id": "invocation:v1:0b9ba1c95b33454cc31672326b007129339a196ee64e98b9a4ba487db523883d",
+      "function_id": "fn:v1:1aa5fdc0b49499524dc59cd1b5b6075850438d6175beeeacd782226c9f70033a",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -8863,6 +9508,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -9196,6 +9842,7 @@
       "id": "candidate:v1:5fceda27518c74f2701d2c12f0a4b132488f5021938b5be818c9b5bae45eb445",
       "entry_id": "entry:v1:7db89449594eed39f52597179552a20254cf6d93f7ac360792c32dbe8dd28d81",
       "invocation_context_id": "invocation:v1:3b79f6cf5abdf2e1018a9cfd74abd6820a1781be6bcab6ff68d254d1797ec003",
+      "function_id": "fn:v1:ae3129d894396994ea658d3a6c41db44f55ce093a03904247575fd8c6dce6ecc",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_response",
@@ -9353,135 +10000,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "444f0cb00a5451c346ad5b95360332704443b1f10b324f924ae57608c6af9773",
+        "request_digest": "26d5c65787e8221a509359c775274433309549d2f96aa2d0247294b097376d2a",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "not_present",
-            "confidence": 1,
+            "confidence": 0.8791034587426159,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0
+                "probability": 0.005201065819585493
               },
               {
                 "value": "inadequate",
-                "probability": 0
+                "probability": 0.04096349521042638
               },
               {
                 "value": "not_present",
-                "probability": 1
+                "probability": 0.8791034587426159
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.07473198022737225
               }
             ]
           },
           "output_context": {
             "choice": "html_text",
-            "confidence": 0.99,
+            "confidence": 0.960897466557165,
             "probabilities": [
               {
-                "value": "html_text",
-                "probability": 0.99
+                "value": "active_attribute",
+                "probability": 0.0011954119026043421
               },
               {
                 "value": "html_attribute",
-                "probability": 0.01
-              },
-              {
-                "value": "url",
-                "probability": 0
-              },
-              {
-                "value": "script",
-                "probability": 0
-              },
-              {
-                "value": "style",
-                "probability": 0
-              },
-              {
-                "value": "unquoted_attribute",
-                "probability": 0
-              },
-              {
-                "value": "active_attribute",
-                "probability": 0
+                "probability": 0.004264505120538885
               },
               {
                 "value": "html_tag",
-                "probability": 0
+                "probability": 0.005423201921914647
+              },
+              {
+                "value": "html_text",
+                "probability": 0.960897466557165
+              },
+              {
+                "value": "script",
+                "probability": 0.0005442929813263296
+              },
+              {
+                "value": "style",
+                "probability": 0.00021756380093250556
               },
               {
                 "value": "template_code",
-                "probability": 0
+                "probability": 0.00266222286709821
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.023380233199988228
+              },
+              {
+                "value": "unquoted_attribute",
+                "probability": 0.000835406328749045
+              },
+              {
+                "value": "url",
+                "probability": 0.000579695319683216
               }
             ]
           },
           "sanitizer_effectiveness": {
             "choice": "absent",
-            "confidence": 1,
+            "confidence": 0.8220234227030725,
             "probabilities": [
               {
+                "value": "absent",
+                "probability": 0.8220234227030725
+              },
+              {
                 "value": "effective",
-                "probability": 0
+                "probability": 0.008198319064804527
               },
               {
                 "value": "ineffective",
-                "probability": 0
-              },
-              {
-                "value": "absent",
-                "probability": 1
+                "probability": 0.061249271000848864
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.10852898723127416
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "no",
-            "confidence": 1,
+            "confidence": 0.9412833668174024,
             "probabilities": [
               {
-                "value": "yes",
-                "probability": 0
-              },
-              {
                 "value": "no",
-                "probability": 1
+                "probability": 0.9412833668174024
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.056956714261426934
+              },
+              {
+                "value": "yes",
+                "probability": 0.0017599189211706277
               }
             ]
           },
           "xss_exposure": {
             "choice": "vulnerable",
-            "confidence": 0.93,
+            "confidence": 0.9288098010894407,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.95
+                "value": "not_applicable",
+                "probability": 0.003069237249492276
               },
               {
                 "value": "protected",
-                "probability": 0.01
+                "probability": 0.02192285654765745
               },
               {
                 "value": "unknown",
-                "probability": 0.04
+                "probability": 0.04619810511340948
               },
               {
-                "value": "not_applicable",
-                "probability": 0
+                "value": "vulnerable",
+                "probability": 0.9288098010894407
               }
             ]
           }
@@ -9495,14 +10142,16 @@
           "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 3294,
-          "output_tokens": 0
+          "input_tokens": 3251,
+          "output_tokens": 0,
+          "total_tokens": 3251
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "xss-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
       }
     },
@@ -9598,6 +10247,7 @@
       "id": "candidate:v1:db86df6864939efb4cad499db67f9b9ab931d3c8cc7de69057ec2630f0cba0bd",
       "entry_id": "entry:v1:7db89449594eed39f52597179552a20254cf6d93f7ac360792c32dbe8dd28d81",
       "invocation_context_id": "invocation:v1:3b79f6cf5abdf2e1018a9cfd74abd6820a1781be6bcab6ff68d254d1797ec003",
+      "function_id": "fn:v1:ae3129d894396994ea658d3a6c41db44f55ce093a03904247575fd8c6dce6ecc",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -9728,6 +10378,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -9844,8 +10495,8 @@
           },
           {
             "id": "language.ssrf.javascript",
-            "version": "1",
-            "digest": "6d48668a3addb07bb9f763c8219ba0ca7d5c4be70f4a384c57d017295cc973fc"
+            "version": "2",
+            "digest": "f52baba822d250d9fb58f47c8cb88edae20a5e25440427eecdc41a22449c4d58"
           },
           {
             "id": "pack.ssrf",
@@ -9858,7 +10509,7 @@
             "digest": "577110d2fcfc3204d0705686b6d0e95037f1fa979d0ccb6dbe881096c0f70492"
           }
         ],
-        "digest": "3b0fafa87d858997f4a11bdb248fab27a0ffdd2c7f9a25ca05de2d52554d9e52",
+        "digest": "56f16d4cb51c72bc24b3afe3569b56fe17e6ae0697e4a4fb1495aae6a2f12685",
         "required": [
           "control_flow",
           "destination_operand",
@@ -10326,6 +10977,7 @@
       "id": "candidate:v1:ce09030e6a614bbeebbe8ee8eeb42a9942fb2a2b8b40dede190650cdd5e0a021",
       "entry_id": "entry:v1:fb126754c894a76a1169757143c06a96f25e60ee10906587257c288069edec47",
       "invocation_context_id": "invocation:v1:4147315a253cd2d1ff2bf47cc9f5d1a9eeb5440df08f011aa6a35a1db5652624",
+      "function_id": "fn:v1:f87920c95d4c12d094692bc075cdc16d6748305101c718c1fd1b48ccd6d5523c",
       "kind": "ssrf_candidate",
       "sink": {
         "kind": "ssrf_candidate",
@@ -10592,75 +11244,75 @@
         }
       ],
       "assessment": {
-        "request_digest": "b94001f5a11b82ef99514b1ef03b0dd76613a750b56bb248222a4aac48245371",
+        "request_digest": "c8360d2d7db0f7ffbac4494a26307903c2457072ce797a731a1ae1e9f5a1d276",
         "answer_details": {
           "destination_control": {
             "choice": "full_url",
-            "confidence": 0.98,
+            "confidence": 0.9808291258276544,
             "probabilities": [
               {
                 "value": "full_url",
-                "probability": 0.98
+                "probability": 0.9808291258276544
               },
               {
                 "value": "host",
-                "probability": 0.01
-              },
-              {
-                "value": "path_or_query",
-                "probability": 0
+                "probability": 0.00939169111425214
               },
               {
                 "value": "none",
-                "probability": 0
+                "probability": 0.0013481893191782206
+              },
+              {
+                "value": "path_or_query",
+                "probability": 0.001613162067238039
               },
               {
                 "value": "unknown",
-                "probability": 0.01
+                "probability": 0.0068178316716769735
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 1,
+            "confidence": 0.989774792208793,
             "probabilities": [
               {
                 "value": "host_allowlist",
-                "probability": 0
-              },
-              {
-                "value": "scheme_and_host_check",
-                "probability": 0
-              },
-              {
-                "value": "prefix_only",
-                "probability": 0
+                "probability": 0.0012206015800577286
               },
               {
                 "value": "none",
-                "probability": 1
+                "probability": 0.989774792208793
+              },
+              {
+                "value": "prefix_only",
+                "probability": 0.0017162001807435004
+              },
+              {
+                "value": "scheme_and_host_check",
+                "probability": 0.00242924857112421
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.004859157459281446
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.97,
+            "confidence": 0.8662258575126492,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.02
+                "probability": 0.010527104160066523
               },
               {
                 "value": "incomplete",
-                "probability": 0.98
+                "probability": 0.8662258575126492
               },
               {
                 "value": "unknown",
-                "probability": 0
+                "probability": 0.12324703832728418
               }
             ]
           }
@@ -10672,14 +11324,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 4423,
-          "output_tokens": 0
+          "input_tokens": 4708,
+          "output_tokens": 0,
+          "total_tokens": 4708
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "ssrf-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent SSRF answer is supported by an independent request-to-destination path through a verified axios.get binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
       }
     },
@@ -11231,6 +11885,7 @@
       "id": "candidate:v1:2d0d694f21669a036d0e2acc0fa6214b668ced3d563e4edcc5b1a9027d514bbd",
       "entry_id": "entry:v1:7196eea1ccb98ad5a82925d77b50ce030b6050d16af086446bf1ae3085a779b9",
       "invocation_context_id": "invocation:v1:dafd8984e70ab4afbd33c78a6d3d35db7fe4621dd954bb607a7cd22927815965",
+      "function_id": "fn:v1:55f5c39ef3cf3d36fc00d32f2abf464ca86ba0da1e597b94a703bd510da087cf",
       "kind": "code_execution_candidate",
       "sink": {
         "kind": "code_execution_candidate",
@@ -11452,79 +12107,79 @@
         }
       ],
       "assessment": {
-        "request_digest": "e8e95bf48a4a43b8fe3829fa3545fe98c95f9923d9c4b756ae0f3598119a43fc",
+        "request_digest": "7e7d5aa5a685582527d1bb4ad0dbd2154a35a024d0a3876a3c6d504d02493df9",
         "answer_details": {
           "code_control": {
             "choice": "whole_program",
-            "confidence": 0.86,
+            "confidence": 0.9473980908094273,
             "probabilities": [
               {
-                "value": "whole_program",
-                "probability": 0.89
+                "value": "data_only",
+                "probability": 0.004670950807356226
               },
               {
                 "value": "inside_string_literal",
-                "probability": 0.01
-              },
-              {
-                "value": "data_only",
-                "probability": 0.01
+                "probability": 0.005040743537325294
               },
               {
                 "value": "none",
-                "probability": 0.01
+                "probability": 0.002437493159712967
               },
               {
                 "value": "unknown",
-                "probability": 0.08
+                "probability": 0.040452721686178306
+              },
+              {
+                "value": "whole_program",
+                "probability": 0.9473980908094273
               }
             ]
           },
           "code_restriction": {
             "choice": "none",
-            "confidence": 0.69,
+            "confidence": 0.9487092739961136,
             "probabilities": [
               {
                 "value": "allowlist_grammar",
-                "probability": 0
-              },
-              {
-                "value": "type_conversion",
-                "probability": 0.01
+                "probability": 0.001418875661530844
               },
               {
                 "value": "blacklist_only",
-                "probability": 0.01
-              },
-              {
-                "value": "sandbox_library",
-                "probability": 0
+                "probability": 0.005065706195361495
               },
               {
                 "value": "none",
-                "probability": 0.74
+                "probability": 0.9487092739961136
+              },
+              {
+                "value": "sandbox_library",
+                "probability": 0.0036661591300994672
+              },
+              {
+                "value": "type_conversion",
+                "probability": 0.005872098020718513
               },
               {
                 "value": "unknown",
-                "probability": 0.24
+                "probability": 0.035267886996176036
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.67,
+            "confidence": 0.9128892087241401,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.01
+                "probability": 0.011600812401918183
               },
               {
                 "value": "incomplete",
-                "probability": 0.78
+                "probability": 0.9128892087241401
               },
               {
                 "value": "unknown",
-                "probability": 0.21
+                "probability": 0.07550997887394159
               }
             ]
           }
@@ -11536,14 +12191,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 3198,
-          "output_tokens": 0
+          "input_tokens": 3353,
+          "output_tokens": 0,
+          "total_tokens": 3353
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "code-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A request-derived operand reaches a verified code operation on a complete raw path without an effective restriction."
       }
     },
@@ -11636,6 +12293,7 @@
       "id": "candidate:v1:c5df3aceccdcccdb8eb0319b7b88f66db2fee3cf57f2e3812af7ac9adf713618",
       "entry_id": "entry:v1:7196eea1ccb98ad5a82925d77b50ce030b6050d16af086446bf1ae3085a779b9",
       "invocation_context_id": "invocation:v1:dafd8984e70ab4afbd33c78a6d3d35db7fe4621dd954bb607a7cd22927815965",
+      "function_id": "fn:v1:55f5c39ef3cf3d36fc00d32f2abf464ca86ba0da1e597b94a703bd510da087cf",
       "kind": "xss_data_candidate",
       "sink": {
         "kind": "rendering_data",
@@ -11759,9 +12417,10 @@
       ],
       "assessment": {
         "status": "not_run",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "candidate-use-v11",
+        "protection_answer": "not_judged",
         "reason": "API data has no linked rendering claim to assess."
       }
     },
@@ -11857,6 +12516,7 @@
       "id": "candidate:v1:34c328ab69058be8b12d72dfe5d36bd85f60c5b0a3afd9d29b3fa50d60e7e11b",
       "entry_id": "entry:v1:7196eea1ccb98ad5a82925d77b50ce030b6050d16af086446bf1ae3085a779b9",
       "invocation_context_id": "invocation:v1:dafd8984e70ab4afbd33c78a6d3d35db7fe4621dd954bb607a7cd22927815965",
+      "function_id": "fn:v1:55f5c39ef3cf3d36fc00d32f2abf464ca86ba0da1e597b94a703bd510da087cf",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -12011,6 +12671,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -12106,6 +12767,7 @@
       "id": "candidate:v1:9e869b22e9fd69bca9a83a36e1b17b9a6eaf04357c60bdbac1351e72e3f9b442",
       "entry_id": "entry:v1:a93a2e450b2de33629a8572922f2303b6bdc2a50f3db0e27e78185eb30332aa9",
       "invocation_context_id": "invocation:v1:2a285da1b2a24bc196068281f049eab0fdd4221852eb032f73d60d4e28b784fe",
+      "function_id": "fn:v1:3ccca29fd7c378672e4bd597dd888da2c40969dc4927672e0b623dd993c60079",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -12236,6 +12898,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -12331,6 +12994,7 @@
       "id": "candidate:v1:6b4733827cfa323cc31b568e744b4fdff078654d51b7eae44db73656e4d6ca60",
       "entry_id": "entry:v1:601037dbbada45c49ec5a92e510672ce8d8024527de7b553b805f269229581c1",
       "invocation_context_id": "invocation:v1:0b4ea2b34561acb660a9b0357213a8c035b8137e99b5dc3b41e30f29c2aa8eb4",
+      "function_id": "fn:v1:c5db389914c680f1dff2674614cf8462338f938deaec6ba5a443f30442a8d392",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -12461,6 +13125,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -12556,6 +13221,7 @@
       "id": "candidate:v1:82a20be4dbd3ec4c8276b2557ff9439a03908f383166515ce12647cca2fb0f2e",
       "entry_id": "entry:v1:f34a758adc44f6c3f702adee418d35acfb5536ae52f31070d221e29544372755",
       "invocation_context_id": "invocation:v1:d78a075e4914e626475c470357993de8d8b97ba07f23db37a1fc01e5443be362",
+      "function_id": "fn:v1:8aca23bef5bca7205108f1248a387c8a9c3fd40bb21a404f795120b6ace75261",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -12686,6 +13352,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -12778,6 +13445,7 @@
       "id": "candidate:v1:cf4f55b998c7e984246a9c4aed456724624069d3e669de0bc06e78cb1b401871",
       "entry_id": "entry:v1:989d70ebdf9d9db2c2568f5025622024278fd06b7a780c7213b33b619e0aae71",
       "invocation_context_id": "invocation:v1:02fd9cf186c14e0c816f6462f3cbef64d669fda7175f3b3d004dff5581590b31",
+      "function_id": "fn:v1:d97b7d7254160144136164283d088fb3c4521df9cc75ebf5e9f3662c81b05428",
       "kind": "xss_data_candidate",
       "sink": {
         "kind": "rendering_data",
@@ -12912,9 +13580,10 @@
       ],
       "assessment": {
         "status": "not_run",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "candidate-use-v11",
+        "protection_answer": "not_judged",
         "reason": "API data has no linked rendering claim to assess."
       }
     },
@@ -13010,6 +13679,7 @@
       "id": "candidate:v1:0be7e6cf0f8a8a59d52d2d507f2dbf2dc2c41fdd3720f0b8cfc2d87a19fd04cb",
       "entry_id": "entry:v1:989d70ebdf9d9db2c2568f5025622024278fd06b7a780c7213b33b619e0aae71",
       "invocation_context_id": "invocation:v1:02fd9cf186c14e0c816f6462f3cbef64d669fda7175f3b3d004dff5581590b31",
+      "function_id": "fn:v1:d97b7d7254160144136164283d088fb3c4521df9cc75ebf5e9f3662c81b05428",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -13164,6 +13834,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -13245,6 +13916,7 @@
       "id": "candidate:v1:3f3f0f4d4c8c90ee40e7b7bf650a62b6b69de651e072905498ee44307a381e90",
       "entry_id": "entry:v1:16542b54144492ce8e99c45ce99a3d5cde4d835658216b65144a31c982848c90",
       "invocation_context_id": "invocation:v1:7eca1646c69855b19d6536054aa1383cb96b66ea22558493248b18f54fc97c9c",
+      "function_id": "fn:v1:d83c7ee3ed3301d1694aa81d2e6a3a501bcbf885bfc6d576a796dd0493fb1682",
       "kind": "xss_data_candidate",
       "sink": {
         "kind": "rendering_data",
@@ -13344,9 +14016,10 @@
       ],
       "assessment": {
         "status": "not_run",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "candidate-use-v11",
+        "protection_answer": "not_judged",
         "reason": "API data has no linked rendering claim to assess."
       }
     },
@@ -13442,6 +14115,7 @@
       "id": "candidate:v1:4f5f117facaddb3169ba2d034df7ab71003c02660779c95f86a296756d3ba6ed",
       "entry_id": "entry:v1:16542b54144492ce8e99c45ce99a3d5cde4d835658216b65144a31c982848c90",
       "invocation_context_id": "invocation:v1:7eca1646c69855b19d6536054aa1383cb96b66ea22558493248b18f54fc97c9c",
+      "function_id": "fn:v1:d83c7ee3ed3301d1694aa81d2e6a3a501bcbf885bfc6d576a796dd0493fb1682",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -13572,6 +14246,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -13676,6 +14351,7 @@
       "id": "candidate:v1:09fe64e61320691dd4759ce665eb8f66d6d8df5cb1940b572f5bb27abd9ef96d",
       "entry_id": "entry:v1:21204a2c6788135a6b889fcaf5006a2b53007f50734829b945acfd596b54a72b",
       "invocation_context_id": "invocation:v1:a752569f93e31ee07e4e904a4070c72c631d50e3f94605affd0b4c50442af4c7",
+      "function_id": "fn:v1:935e25a2ce1bde9e64064731cc33b623e6fcfb5db38bcf79e74ff2666d3c8e8a",
       "kind": "xss_data_candidate",
       "sink": {
         "kind": "rendering_data",
@@ -13798,9 +14474,10 @@
       ],
       "assessment": {
         "status": "not_run",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "candidate-use-v11",
+        "protection_answer": "not_judged",
         "reason": "API data has no linked rendering claim to assess."
       }
     },
@@ -13896,6 +14573,7 @@
       "id": "candidate:v1:abfb0590a31d95dea96cace58b70bfeb97122ab8ccd32e28ba29d403f3ca96af",
       "entry_id": "entry:v1:21204a2c6788135a6b889fcaf5006a2b53007f50734829b945acfd596b54a72b",
       "invocation_context_id": "invocation:v1:a752569f93e31ee07e4e904a4070c72c631d50e3f94605affd0b4c50442af4c7",
+      "function_id": "fn:v1:935e25a2ce1bde9e64064731cc33b623e6fcfb5db38bcf79e74ff2666d3c8e8a",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -14026,6 +14704,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -14507,6 +15186,7 @@
       "id": "candidate:v1:88f55ec31d2142f070b574eab5bc5b05642e0e01bbe9054829cc041ab05be95a",
       "entry_id": "entry:v1:9fa4076b7f89a6ca547e69389b378157ee1a50c478c08d1d0b0fb034e95015b3",
       "invocation_context_id": "invocation:v1:46ca39a239d5ae0a7a577b66466dc0135326a2e38223c724897d54865b5312c3",
+      "function_id": "fn:v1:69a848152993911fc6e86064363634a170fe87353acb355d38671431679f43b5",
       "kind": "open_redirect_candidate",
       "sink": {
         "kind": "open_redirect_candidate",
@@ -14716,83 +15396,83 @@
         }
       ],
       "assessment": {
-        "request_digest": "77219b8462627bfb28f609d9d3541f8c5eeb5ff2dc9e8a9348ef2e308232746c",
+        "request_digest": "0f4e0a1b984af73034ebc69710b9599b93123560ae3f602cb195d2dc2cc521d7",
         "answer_details": {
           "destination_control": {
             "choice": "full_url",
-            "confidence": 0.88,
+            "confidence": 0.8488291329006242,
             "probabilities": [
               {
+                "value": "fixed_origin",
+                "probability": 0.007994104370766378
+              },
+              {
                 "value": "full_url",
-                "probability": 0.9
+                "probability": 0.8488291329006242
               },
               {
                 "value": "host",
-                "probability": 0.02
-              },
-              {
-                "value": "path_only",
-                "probability": 0.01
-              },
-              {
-                "value": "fixed_origin",
-                "probability": 0.01
+                "probability": 0.007421793328751324
               },
               {
                 "value": "none",
-                "probability": 0.01
+                "probability": 0.045143330295762625
+              },
+              {
+                "value": "path_only",
+                "probability": 0.008432094745924807
               },
               {
                 "value": "unknown",
-                "probability": 0.05
+                "probability": 0.08217954435817075
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 0.92,
+            "confidence": 0.9526979980989955,
             "probabilities": [
               {
-                "value": "same_site_relative",
-                "probability": 0.01
-              },
-              {
-                "value": "parsed_origin_check",
-                "probability": 0
-              },
-              {
                 "value": "host_allowlist",
-                "probability": 0.01
-              },
-              {
-                "value": "prefix_or_substring",
-                "probability": 0.01
+                "probability": 0.002525171634244438
               },
               {
                 "value": "none",
-                "probability": 0.93
+                "probability": 0.9526979980989955
+              },
+              {
+                "value": "parsed_origin_check",
+                "probability": 0.00038632323117673503
+              },
+              {
+                "value": "prefix_or_substring",
+                "probability": 0.0026084069817628383
+              },
+              {
+                "value": "same_site_relative",
+                "probability": 0.0036039054703272877
               },
               {
                 "value": "unknown",
-                "probability": 0.04
+                "probability": 0.03817819458349321
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.96,
+            "confidence": 0.9078964472838534,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0
+                "probability": 0.010543591494190444
               },
               {
                 "value": "incomplete",
-                "probability": 0.97
+                "probability": 0.9078964472838534
               },
               {
                 "value": "unknown",
-                "probability": 0.03
+                "probability": 0.08155996122195608
               }
             ]
           }
@@ -14804,14 +15484,16 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 3220,
-          "output_tokens": 0
+          "input_tokens": 3368,
+          "output_tokens": 0,
+          "total_tokens": 3368
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "redirect-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A request-derived operand reaches a verified redirect operation on a complete raw path without an effective restriction."
       }
     },
@@ -14907,6 +15589,7 @@
       "id": "candidate:v1:9ff3b4324f62e460b9d550cfb760efb3f0b8c86378cb3a434eb1519cf731f425",
       "entry_id": "entry:v1:9fa4076b7f89a6ca547e69389b378157ee1a50c478c08d1d0b0fb034e95015b3",
       "invocation_context_id": "invocation:v1:46ca39a239d5ae0a7a577b66466dc0135326a2e38223c724897d54865b5312c3",
+      "function_id": "fn:v1:69a848152993911fc6e86064363634a170fe87353acb355d38671431679f43b5",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -15037,6 +15720,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -15562,6 +16246,7 @@
       "id": "candidate:v1:b9941b6d4440dbec742c8f0b4a3b901fddd77f7f8dc27c8aacbf11e32e99a403",
       "entry_id": "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
       "invocation_context_id": "invocation:v1:d4355daeed5e332c6f4b4d29271e35ded5c4e9e802fe33492e568af96897422c",
+      "function_id": "fn:v1:8881b6f9a3a992ecfd6fc809e5682ee5869d2e95d4c34480b184e740af53b0ef",
       "kind": "prototype_write_candidate",
       "sink": {
         "kind": "prototype_write_candidate",
@@ -15795,67 +16480,67 @@
         }
       ],
       "assessment": {
-        "request_digest": "e6e46680af4ebab3b4264094b6d6983eb3f89f6cfd2e200bc7cb7699a6703a7e",
+        "request_digest": "e55d5f37baa4fd3b43c137106df05667a58a3ab33161ea8641cf15e14dc9c3e2",
         "answer_details": {
           "key_guard_bypass": {
             "choice": "not_applicable",
-            "confidence": 1,
+            "confidence": 0.9503383805262623,
             "probabilities": [
               {
                 "value": "bypass_identified",
-                "probability": 0
-              },
-              {
-                "value": "no_bypass",
-                "probability": 0
+                "probability": 0.01792371369513186
               },
               {
                 "value": "guard_semantics_unknown",
-                "probability": 0
+                "probability": 0.020787271891016666
+              },
+              {
+                "value": "no_bypass",
+                "probability": 0.010950633887589156
               },
               {
                 "value": "not_applicable",
-                "probability": 1
+                "probability": 0.9503383805262623
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.96,
+            "confidence": 0.8377046752158821,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0
+                "probability": 0.023272058891166195
               },
               {
                 "value": "incomplete",
-                "probability": 0.97
+                "probability": 0.8377046752158821
               },
               {
                 "value": "unknown",
-                "probability": 0.03
+                "probability": 0.13902326589295164
               }
             ]
           },
           "prototype_key_control": {
             "choice": "vulnerable",
-            "confidence": 0.72,
+            "confidence": 0.9532151178485487,
             "probabilities": [
               {
-                "value": "vulnerable",
-                "probability": 0.79
+                "value": "not_applicable",
+                "probability": 0.0014277914844747243
               },
               {
                 "value": "protected",
-                "probability": 0.02
-              },
-              {
-                "value": "not_applicable",
-                "probability": 0.03
+                "probability": 0.013145989133539928
               },
               {
                 "value": "unknown",
-                "probability": 0.16
+                "probability": 0.032211101533436745
+              },
+              {
+                "value": "vulnerable",
+                "probability": 0.9532151178485487
               }
             ]
           }
@@ -15867,14 +16552,16 @@
           "prototype_key_control": "vulnerable"
         },
         "usage": {
-          "input_tokens": 3026,
-          "output_tokens": 0
+          "input_tokens": 3174,
+          "output_tokens": 0,
+          "total_tokens": 3174
         },
         "status": "completed",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "pollution-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Request-derived keys reach a complete write path that can pollute Object.prototype."
       }
     },
@@ -16047,6 +16734,7 @@
       "id": "candidate:v1:beb8a64149e697e26164f766ef91560be84b876b4c5d8ea84e4b50230b08e0a1",
       "entry_id": "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
       "invocation_context_id": "invocation:v1:d4355daeed5e332c6f4b4d29271e35ded5c4e9e802fe33492e568af96897422c",
+      "function_id": "fn:v1:8881b6f9a3a992ecfd6fc809e5682ee5869d2e95d4c34480b184e740af53b0ef",
       "kind": "xss_data_candidate",
       "sink": {
         "kind": "rendering_data",
@@ -16244,9 +16932,10 @@
       ],
       "assessment": {
         "status": "not_run",
-        "provider": "openai",
-        "model": "gpt-6-luna",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
         "question_version": "candidate-use-v11",
+        "protection_answer": "not_judged",
         "reason": "API data has no linked rendering claim to assess."
       }
     },
@@ -16342,6 +17031,7 @@
       "id": "candidate:v1:02ff733566ddc5e4c12c6ce3af5c97dc768acc33f1baee17f2f6169de405ae24",
       "entry_id": "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
       "invocation_context_id": "invocation:v1:d4355daeed5e332c6f4b4d29271e35ded5c4e9e802fe33492e568af96897422c",
+      "function_id": "fn:v1:8881b6f9a3a992ecfd6fc809e5682ee5869d2e95d4c34480b184e740af53b0ef",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -16472,7 +17162,540 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.javascript",
+            "version": "1",
+            "digest": "9b8794bd6bbf27380ab7863162897d0e54dc1fffa5a33c2d65cd25f848a3394c"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "session_cookie_script_readable",
+        "setting": {
+          "kind": "setting",
+          "text": "httpOnly: false",
+          "span": {
+            "file": "src/server.ts",
+            "start_line": 41,
+            "end_line": 41,
+            "start_byte": 1285,
+            "end_byte": 1300
+          },
+          "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+        },
+        "value": "false",
+        "scope": "session cookie",
+        "joined": [
+          {
+            "model_text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n})",
+            "kind": "session_middleware",
+            "text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n})",
+            "span": {
+              "file": "src/server.ts",
+              "start_line": 35,
+              "end_line": 44,
+              "start_byte": 1122,
+              "end_byte": 1388
+            },
+            "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+          },
+          {
+            "model_text": "This application source file registers the setting above on the Express application it builds; the application runs this registration when it starts.",
+            "kind": "deployed_file",
+            "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+            "span": {
+              "file": "src/server.ts",
+              "start_line": 35,
+              "end_line": 44,
+              "start_byte": 1114,
+              "end_byte": 1389
+            },
+            "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+              "kind": "entry_registration",
+              "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1114,
+                "end_byte": 1389
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "entry_registration": [
+            {
+              "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+              "kind": "entry_registration",
+              "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1114,
+                "end_byte": 1389
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n})",
+              "kind": "scope",
+              "text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n})",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1122,
+                "end_byte": 1388
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "setting": [
+            {
+              "kind": "setting",
+              "text": "httpOnly: false",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 41,
+                "end_line": 41,
+                "start_byte": 1285,
+                "end_byte": 1300
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:dbe0934f59a546bf66f9f2f5f79f635d1345184d3e5838595eae777acb123166",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "invocation_context_id": "invocation:v1:b750e882c6264b58db94c928667c107c9ec1a6f6c37465d6910229c323d52ff0",
+      "kind": "configuration_candidate",
+      "sink": {
+        "kind": "setting",
+        "text": "httpOnly: false",
+        "span": {
+          "file": "src/server.ts",
+          "start_line": 41,
+          "end_line": 41,
+          "start_byte": 1285,
+          "end_byte": 1300
+        },
+        "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "66e325ccebe2eb9e3e424ecc6aa3e098039b942aa1533560cef428fce351a595",
+        "answer_details": {
+          "mitigation": {
+            "choice": "none",
+            "confidence": 0.9414302948342103,
+            "probabilities": [
+              {
+                "value": "adequate",
+                "probability": 0.008724103785236402
+              },
+              {
+                "value": "inadequate",
+                "probability": 0.011434092521958426
+              },
+              {
+                "value": "none",
+                "probability": 0.9414302948342103
+              },
+              {
+                "value": "unknown",
+                "probability": 0.03841150885859486
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "in_effect",
+            "confidence": 0.955572292347203,
+            "probabilities": [
+              {
+                "value": "in_effect",
+                "probability": 0.955572292347203
+              },
+              {
+                "value": "not_in_effect",
+                "probability": 0.009351479609994407
+              },
+              {
+                "value": "unknown",
+                "probability": 0.03507622804280274
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "weakens",
+            "confidence": 0.9373869287196205,
+            "probabilities": [
+              {
+                "value": "benign",
+                "probability": 0.02108402530641308
+              },
+              {
+                "value": "unknown",
+                "probability": 0.041529045973966436
+              },
+              {
+                "value": "weakens",
+                "probability": 0.9373869287196205
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "mitigation": "none",
+          "setting_effect": "in_effect",
+          "weakness": "weakens"
+        },
+        "usage": {
+          "input_tokens": 2503,
+          "output_tokens": 0,
+          "total_tokens": 2503
+        },
+        "status": "completed",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "question_version": "configuration-components-v7",
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.javascript",
+            "version": "1",
+            "digest": "9b8794bd6bbf27380ab7863162897d0e54dc1fffa5a33c2d65cd25f848a3394c"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "session_cookie_insecure_transport",
+        "setting": {
+          "kind": "setting",
+          "text": "secure: false",
+          "span": {
+            "file": "src/server.ts",
+            "start_line": 40,
+            "end_line": 40,
+            "start_byte": 1239,
+            "end_byte": 1252
+          },
+          "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+        },
+        "value": "false",
+        "scope": "session cookie",
+        "joined": [
+          {
+            "model_text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n})",
+            "kind": "session_middleware",
+            "text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n})",
+            "span": {
+              "file": "src/server.ts",
+              "start_line": 35,
+              "end_line": 44,
+              "start_byte": 1122,
+              "end_byte": 1388
+            },
+            "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+          },
+          {
+            "model_text": "This application source file registers the setting above on the Express application it builds; the application runs this registration when it starts.",
+            "kind": "deployed_file",
+            "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+            "span": {
+              "file": "src/server.ts",
+              "start_line": 35,
+              "end_line": 44,
+              "start_byte": 1114,
+              "end_byte": 1389
+            },
+            "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+              "kind": "entry_registration",
+              "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1114,
+                "end_byte": 1389
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "entry_registration": [
+            {
+              "model_text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n}))",
+              "kind": "entry_registration",
+              "text": "app.use(session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n}))",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1114,
+                "end_byte": 1389
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false,                           \n    httpOnly: false,                     \n    maxAge: 365 * 24 * 60 * 60 * 1000                     \n  }\n})",
+              "kind": "scope",
+              "text": "session({\n  secret: 'insecure-typescript-session-secret',\n  resave: true,\n  saveUninitialized: true,\n  cookie: {\n    secure: false, // Should be true in HTTPS\n    httpOnly: false, // Vulnerable to XSS\n    maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year - too long\n  }\n})",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 35,
+                "end_line": 44,
+                "start_byte": 1122,
+                "end_byte": 1388
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ],
+          "setting": [
+            {
+              "kind": "setting",
+              "text": "secure: false",
+              "span": {
+                "file": "src/server.ts",
+                "start_line": 40,
+                "end_line": 40,
+                "start_byte": 1239,
+                "end_byte": 1252
+              },
+              "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:5a75745fc5489153921564c19f99b42c9d1d52d8e45e114a316d2947c9235dd0",
+      "entry_id": "entry:v1:a9e5d234bf993cf71dd3897473c132f63c898efa0e5ada7874817c0d5879bf3a",
+      "invocation_context_id": "invocation:v1:b750e882c6264b58db94c928667c107c9ec1a6f6c37465d6910229c323d52ff0",
+      "kind": "configuration_candidate",
+      "sink": {
+        "kind": "setting",
+        "text": "secure: false",
+        "span": {
+          "file": "src/server.ts",
+          "start_line": 40,
+          "end_line": 40,
+          "start_byte": 1239,
+          "end_byte": 1252
+        },
+        "sha256": "14c7e1e0189e4688edaa48ad1d777943d667d9d8040c74baafd7b7c2b81ac9bb"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "41a45dff1f94d9ec528d56337ff39c2c24e8b2e955de21e0ebf055882a51735c",
+        "answer_details": {
+          "mitigation": {
+            "choice": "none",
+            "confidence": 0.9296870412988144,
+            "probabilities": [
+              {
+                "value": "adequate",
+                "probability": 0.005925458868966602
+              },
+              {
+                "value": "inadequate",
+                "probability": 0.009670523314334607
+              },
+              {
+                "value": "none",
+                "probability": 0.9296870412988144
+              },
+              {
+                "value": "unknown",
+                "probability": 0.05471697651788439
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "in_effect",
+            "confidence": 0.9849194125051616,
+            "probabilities": [
+              {
+                "value": "in_effect",
+                "probability": 0.9849194125051616
+              },
+              {
+                "value": "not_in_effect",
+                "probability": 0.0037829067454355656
+              },
+              {
+                "value": "unknown",
+                "probability": 0.011297680749402949
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "weakens",
+            "confidence": 0.903733966936013,
+            "probabilities": [
+              {
+                "value": "benign",
+                "probability": 0.021679388090379396
+              },
+              {
+                "value": "unknown",
+                "probability": 0.07458664497360758
+              },
+              {
+                "value": "weakens",
+                "probability": 0.903733966936013
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "mitigation": "none",
+          "setting_effect": "in_effect",
+          "weakness": "weakens"
+        },
+        "usage": {
+          "input_tokens": 2499,
+          "output_tokens": 0,
+          "total_tokens": 2499
+        },
+        "status": "completed",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "question_version": "configuration-components-v7",
+        "protection": "vulnerable",
+        "protection_answer": "does_not_protect"
       }
     }
   ],
@@ -16517,13 +17740,12 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "13 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "1 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 8 distinct candidate signatures across 8 total entry contexts (0 derived across equivalent entry contexts).",
-    "Decision-model limits (one scan; discovery and assessment share state): RPM 4500, estimated input TPM 1800000; up to 4 assessment requests in flight. Attempts 8; reported input tokens 30454; unknown-usage attempts 0. "
+    "Judged 10 distinct candidate signatures across 10 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {
@@ -16534,5 +17756,183 @@
         "typescript"
       ]
     }
-  ]
+  ],
+  "shared_code": {
+    "version": 5,
+    "places": [],
+    "cards": [],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "inline",
+        "site": "src/server.ts:47-52@1442-1684",
+        "name": null,
+        "result_handed": false,
+        "definition": "47-52@1450-1683",
+        "object_id": "obj:v1:06cd41a3e26055d98aac2918ba9215129733fe28e6c9cc49ba9e1282f6340365",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "src/server.ts:298-306@10400-10658",
+        "name": null,
+        "result_handed": false,
+        "definition": "298-306@10408-10657",
+        "object_id": "obj:v1:06cd41a3e26055d98aac2918ba9215129733fe28e6c9cc49ba9e1282f6340365",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "src/server.ts:308-312@10661-10878",
+        "name": null,
+        "result_handed": false,
+        "definition": "308-312@10678-10877",
+        "object_id": "obj:v1:06cd41a3e26055d98aac2918ba9215129733fe28e6c9cc49ba9e1282f6340365",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:06cd41a3e26055d98aac2918ba9215129733fe28e6c9cc49ba9e1282f6340365",
+        "label": "app",
+        "binding": "src/server.ts:18-18@597-612",
+        "entry_ids": [
+          "entry:v1:15ce4854898f0a9a9046c2ba61f86be480b0f14b2efcf4d1749a2ce94a1a4ace",
+          "entry:v1:16542b54144492ce8e99c45ce99a3d5cde4d835658216b65144a31c982848c90",
+          "entry:v1:21204a2c6788135a6b889fcaf5006a2b53007f50734829b945acfd596b54a72b",
+          "entry:v1:5199c85c6e26477d9a31858c354a8115ddc5f56ac44cd65d29b7b3e85f71f84a",
+          "entry:v1:5e98b68ea5735609d3baedb8c75ac8615aac63dbeea2bab0bbc40bf781e63fea",
+          "entry:v1:601037dbbada45c49ec5a92e510672ce8d8024527de7b553b805f269229581c1",
+          "entry:v1:7196eea1ccb98ad5a82925d77b50ce030b6050d16af086446bf1ae3085a779b9",
+          "entry:v1:723ff1daa3665505d93a23c701d8e467f3ced59c5f3a53e8e4438649e68052e5",
+          "entry:v1:7db89449594eed39f52597179552a20254cf6d93f7ac360792c32dbe8dd28d81",
+          "entry:v1:7e4a1dab7d959621dbc077acf876a17f68ea690e12dfd56a3468b2c129ca0a53",
+          "entry:v1:989d70ebdf9d9db2c2568f5025622024278fd06b7a780c7213b33b619e0aae71",
+          "entry:v1:9fa4076b7f89a6ca547e69389b378157ee1a50c478c08d1d0b0fb034e95015b3",
+          "entry:v1:a93a2e450b2de33629a8572922f2303b6bdc2a50f3db0e27e78185eb30332aa9",
+          "entry:v1:b09f0e06a06ccbc214dfb0929f4c8233285a9a09ac4526e1b2a68556001caa51",
+          "entry:v1:e9911545e3469b4d7d8c3504458ac5edb089fe5b0364f39fe55d8e7264a073d1",
+          "entry:v1:ea20f72e9e9be56167c45fcb165dc7971ac473a84b46b065d77f3d7716b804ec",
+          "entry:v1:f34a758adc44f6c3f702adee418d35acfb5536ae52f31070d221e29544372755",
+          "entry:v1:fb126754c894a76a1169757143c06a96f25e60ee10906587257c288069edec47",
+          "entry:v1:fe63f94e92452e5623af099e35a4757ee830e55bfa3db5f8c74120e6c2a83c17"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 4,
+          "lines": [
+            "src/server.ts:30-30@948-974",
+            "src/server.ts:31-31@976-1026",
+            "src/server.ts:32-32@1028-1051",
+            "src/server.ts:35-44@1114-1389"
+          ]
+        },
+        "unresolved_values": 1
+      }
+    ],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
 }

@@ -50,6 +50,7 @@ RULE_CLASS = [
     ('lang_logger', 'logging'),
     ('node_ssrf', 'ssrf'), ('express_lfr', 'path'), ('non-literal-fs-filename', 'path'),
     ('warnsystemexec', 'command'), ('warncryptofunc', 'weak-hash'),
+    ('template-unescaped-with-safe', 'xss'), ('b608', 'sql'),
 ]
 POSITIVE = {'positive'}
 SAFE = {'no_record', 'guarded', 'not_raw', 'bound', 'encoded', 'control_assessment', 'only_lines'}

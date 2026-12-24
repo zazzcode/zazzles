@@ -4,7 +4,22 @@
 [Capability inventory](../../../.zazz/evaluation/nodejs-goof-capabilities.md) ·
 [Independent XSS answer key](xss-answer-key.md)
 
-## Current report (rebuilt 2026-11-21)
+## Current report (2026-12-24, Google Gemini)
+
+A full scan of Node.js Goof at `add14ba` with the scanner on `stage` at `676776b3d` and Google Gemini
+`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 39 | 8 | 2 | 0 | 2 | 27 | 0 |
+
+- **Answer key:** all 8 keyed positives are Vulnerable. Two of them share one record. No keyed control is a finding.
+- **Outside the key, not decided by us:** the XSS at `routes/index.js:313`, and the error page at `app.js:80`, which is Exposed and is on only in development mode, the default of Express.
+- **Exposed:** also the log at `routes/index.js:71`, which writes the e-mail address of the user.
+- The two escaped outputs in `views/edit.ejs` are keyed safe and stay in Review.
+- **Usage:** 23 requests, 114,702 input tokens, no failures. 17 records were not sent to the model.
+
+## Previous report (2026-11-21, gpt-6-luna)
 
 Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the prototype pollution scanner
 (`6006eaa`, [results](../../../.zazz/evaluation/pollution-write-shapes-results.md#ac8-live-judgment)). The reference checkout stayed clean. These are static source judgments, not
@@ -21,10 +36,7 @@ runtime exploit confirmation.
   report. In this run the model answered that they were exposed, against the recorded encoding,
   so they are Review: not a finding and not Protected.
 
-These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+The files of this report are kept as [test data](../../../scan/testdata/saved-reports/nodejs-goof/findings.json).
 
 ## Previous report (rebuilt 2026-11-19)
 

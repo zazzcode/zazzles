@@ -30,7 +30,7 @@
 <p>For JavaScript, TypeScript, Python and PHP. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">What it detects</a> differs by language.</p>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/README.md">Code Scan guide</a></p></section>
 <section class="card"><h3>Remediation Framework</h3>
-<p>Guides your own coding agent through the fixes, for findings of Dependency Audit and of Code Scan. The agent opens draft pull requests, and you decide what to merge.</p>
+<p>Turns a list of findings into reviewed fixes. It guides your own coding agent from a finding of Dependency Audit or Code Scan to a tested pull request, which another agent reviews and you approve.</p>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md">How the agent works</a></p></section>
 </div>
 
@@ -43,14 +43,22 @@
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
 
 <h2>From a finding to a fix</h2>
-<p>The Remediation Framework works with both kinds of findings, and has rules for each:</p>
+<p><strong>Work through your security backlog, not just add to it.</strong> The Remediation Framework takes each finding all the way to your approval:</p>
+<ol>
+<li><strong>Find.</strong> Dependency Audit and Code Scan list the findings.</li>
+<li><strong>Fix and test.</strong> Your coding agent fixes them and adds the tests that are missing.</li>
+<li><strong>Open a draft.</strong> The agent opens a small draft pull request for each part of the work.</li>
+<li><strong>Review and improve.</strong> Another agent reviews the draft. The first agent fixes what the review finds, and the new version is reviewed again.</li>
+<li><strong>Approve.</strong> Once the review passes, the pull request waits for you. You decide what to merge.</li>
+</ol>
+<p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md">Rules for pull requests</a></p>
+<p>Both kinds of findings follow these steps, and each has rules of its own:</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found by</th><th scope="col">What the agent does</th><th scope="col">How the fix is checked</th></tr></thead>
 <tbody>
 <tr><th scope="row">Dependency Audit</th><td>Upgrades old versions of Node.js, Python or PHP first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
 <tr><th scope="row">Code Scan</th><td>Repairs the weak code and checks every place that calls it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
 </tbody></table></div>
-<p>Another agent reviews each draft, and the draft says what is fixed, what is not and why.</p>
 <p>For packages, the rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Upgrades of Python and PHP packages need more supervision from you. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md#when-these-rules-do-not-apply-in-full">Limits</a></p>
 
 <h2 id="get-started">Get started</h2>

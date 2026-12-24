@@ -49,7 +49,7 @@ The tools also work independently.
 - [Install Remediation Skills](agent/installing.md) for your local coding agent.
 - [Check runtime support](agent/running-a-remediation.md#check-runtime-support-before-selecting-packages)
   before selecting package changes. Follow the [remediation walkthrough](agent/running-a-remediation.md)
-  for trials, comparison, verification and draft review.
+  for trials, comparison, verification, agent review and owner approval.
 - [From audit to fixed dependencies](dependency-remediation-flow.md) explains Audit, the
   controller and the coding agent's responsibilities. [Workflow coverage](agent/how-it-works.md)
   explains evidence, qualification and recovery.

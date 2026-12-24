@@ -36,7 +36,7 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning
   package updates.
 - [Run a remediation](running-a-remediation.md) from saved captures through
-  local verification and draft publication preflight.
+  local verification, agent review and owner approval.
 - [Work in draft PRs](running-a-remediation.md#work-in-draft-prs) during
   unattended runs. Only the owner marks a proposal ready after independent
   agent review, fixes and a satisfactory final review.

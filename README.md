@@ -21,7 +21,7 @@ reviewers can distinguish a change in the code from a different assessment or a 
 coverage. A missing finding alone cannot prove that a repair worked.
 
 Your coding agent can [look up just the relevant evidence](docs/agent/code-scan-evidence.md)
-and spend its context on the repair, tests and draft pull request. This avoids sending the
+and spend its context on the repair, its tests and the review. This avoids sending the
 whole repository back to a high-end model for every verification pass. The complete
 records stay available for [independent verification](docs/agent/code-scan-evidence.md)
 against a fresh scan and behavior tests. You decide what to merge.
@@ -168,8 +168,10 @@ ordinary Audit run yet, so the agent reports its result as unsigned.
 [Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
-An authorized agent can prepare, test and publish draft PRs. Another agent
-reviews the exact changes, and the owner decides what to merge.
+An authorized agent fixes a finding, adds the tests that are missing and opens a
+draft pull request. Another agent reviews the draft, the first agent fixes what the
+review finds, and the new version is reviewed again. Once the review passes, the pull
+request waits for the owner, who approves it and decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
 [Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
@@ -298,7 +300,7 @@ more applications.
 Run Dependency Audit and Code Scan in your own CI or scheduler. Audit can gate pull
 requests; a full judged scan runs on a schedule your team chooses. Keep the reports
 where only people who may read the source can see them. Zazzles has no built-in
-scheduler, and a person starts remediation and merges every draft. To see what
+scheduler, and a person starts remediation, and approves and merges every reviewed pull request. To see what
 changed since the last run, compare two kept Audit folders with
 `audit compare --before <previous run>/audit --after <this run>/audit`.
 [Run in CI or on a schedule](docs/automation.md) · [Compare two saved audits](docs/audit/query.md#compare-two-saved-audits) ·

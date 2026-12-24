@@ -41,13 +41,13 @@ with all dependency scopes. On that date the pull requests were drafts, and noth
 
 | Application | Affected package versions, before | Advisories, before | After | Last draft, with the overview | Still open |
 | --- | ---: | ---: | --- | --- | --- |
-| vuln-nextjs | 11 | 85 | None reported | [#6](https://github.com/zazzcode/vuln-nextjs-test/pull/6) | Nothing known |
-| vuln-symfony | 29 | 135 | None reported | [#8](https://github.com/zazzcode/VulnerableSymfony-test/pull/8) | Two Twig advisories need a change in the application's own code |
+| vuln-nextjs | 11 | 77 | None reported | [#6](https://github.com/zazzcode/vuln-nextjs-test/pull/6) | Nothing known |
+| vuln-symfony | 29 | 127 | None reported | [#8](https://github.com/zazzcode/VulnerableSymfony-test/pull/8) | Two Twig advisories need a change in the application's own code |
 | Damn-Vulnerable-GraphQL-Application | 14 | 60 | None reported; not fully audited | [#11](https://github.com/zazzcode/Damn-Vulnerable-GraphQL-Application-test/pull/11) | A PyJWT advisory about weak keys needs a change in the application's code and a new key; Audit cannot check one Git dependency |
 | vuln-yarn-berry | 7 | 10 | None reported | [#6](https://github.com/zazzcode/vuln-yarn-berry-test/pull/6) | The application needs size limits for incoming data; `page` contains an old copy of path-to-regexp that the API does not load |
 
-An advisory counts once for each affected package version. The drafts count in their own way, so
-their totals can differ.
+Each advisory counts once for each application, as under "Security advisories" in the reports above.
+The drafts count in their own way, so their totals can differ.
 
 The first runs also read some advisories from the packages' own publishers, so their counts can
 differ from the reports above. The runs of December 24 did not ask the publishers, so an advisory
@@ -223,5 +223,5 @@ percentiles changed; so did the digests of the saved pip-audit and OSV-Scanner o
 
 **ThreatByte and Damn-Vulnerable-GraphQL-Application** (previous runs `1ccfef2`,
 December 20): the recommendations are byte-identical. Only dates, EPSS percentiles, the build
-and, for the two Python samples, the digest of the saved pip-audit output changed. The Damn-Vulnerable-GraphQL-Application
+and the digest of the saved pip-audit output changed. The Damn-Vulnerable-GraphQL-Application
 inventory stays the one generated from upstream `a961308`, not the run's SBOM of the projection.

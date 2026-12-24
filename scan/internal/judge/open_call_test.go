@@ -67,3 +67,32 @@ func TestOpenOperationOutcomes(t *testing.T) {
 		}
 	}
 }
+
+func TestOperationRequiresCompleteSourceAndFixedOutcome(t *testing.T) {
+	u := openExample(t)
+	u.OperationSource = u.Completeness.Evidence[analysis.OpenCall]
+	u.Completeness = &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "callee_by_name", At: u.Sink.Span}}}
+	analysispacks.Attach(&u)
+	if _, fixed := resolutionGate(u); !fixed {
+		t.Fatal("binding without source should stay held")
+	}
+	missing := u
+	missing.Completeness = &analysis.Completeness{Blockers: append([]analysis.Gap{{Kind: "unknown_transfer", At: analysis.Span{File: "elsewhere", EndByte: 1}}}, u.Completeness.Blockers...)}
+	selectOperation(&missing)
+	if missing.OpenCall() {
+		t.Fatal("opened with an unseen transfer")
+	}
+	limited := u
+	limited.Completeness = &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "work_limit", At: u.Sink.Span}}}
+	selectOperation(&limited)
+	if limited.OpenCall() {
+		t.Fatal("a work limit needs additional evidence")
+	}
+	selectOperation(&u)
+	if _, fixed := resolutionGate(u); fixed || !u.OpenCall() {
+		t.Fatal("question could not settle a visible binding")
+	}
+	if u.Completeness.Blockers[0].Kind != "callee_by_name" {
+		t.Fatal("lost the original limit")
+	}
+}

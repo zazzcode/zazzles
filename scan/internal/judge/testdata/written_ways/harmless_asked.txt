@@ -14,6 +14,11 @@ javascript harmless path/length: the model is asked
 javascript harmless path/lookup: the model is asked
 javascript harmless path/number: the model is asked
 javascript harmless path/other_tuple: the model is asked
+javascript harmless sql/allowed: the model is asked
+javascript harmless sql/length: the model is asked
+javascript harmless sql/number: the model is asked
+javascript harmless sql/other_tuple: the model is asked
+javascript harmless sql/ternary: the model is asked
 javascript harmless ssrf/allowed: the model is asked
 javascript harmless ssrf/length: the model is asked
 javascript harmless ssrf/lookup: the model is asked

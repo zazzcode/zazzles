@@ -62,6 +62,9 @@ type ValueTransform struct {
 
 // CandidateUse is a security-sensitive value use needing claim-specific analysis.
 type CandidateUse struct {
+	// OperationSource is available during planning. Only a selected
+	// operation question retains it as evidence in the saved report.
+	OperationSource []Evidence            `json:"-"`
 	InputFacts      *InputFacts           `json:"input_facts,omitempty"`
 	Components      *ComponentSelection   `json:"analysis_components,omitempty"`
 	XSS             *XSSFacts             `json:"xss,omitempty"`

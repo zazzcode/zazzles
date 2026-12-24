@@ -124,7 +124,7 @@ func flowGapBlockers(u analysis.CandidateUse) []analysis.Gap {
 // for this record. It is the single predicate behind both question building
 // and the send gate (D-7).
 func resolvable(u analysis.CandidateUse, g analysis.Gap) bool {
-	if u.OpenCall() && g.Kind == analysis.OpenCall && analysispacks.OpenEffect(u.Kind) != "" && len(u.Completeness.Evidence[analysis.OpenCall]) > 0 {
+	if u.OpenCall() && analysispacks.OpenEffect(u.Kind) != "" && u.CanAskOperation(u.Completeness.Evidence[analysis.OpenCall]) && slices.Contains(u.Completeness.Blockers, g) {
 		return true
 	}
 	for _, f := range flowGapBlockers(u) {

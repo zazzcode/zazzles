@@ -3,6 +3,7 @@ package judge
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -36,8 +37,28 @@ func (c *Client) openPayload(u analysis.CandidateUse) ([]byte, error) {
 func applyOpenPolicy(u analysis.CandidateUse, a *analysis.Assessment) {
 	a.FindingStatus, a.Protection, a.Reason = "needs_evidence", "uncertain", "The input path or operation could not be established by the scanner. Review the supplied code."
 	a.BlockingGaps = u.Completeness.Blockers
-	if a.Answers[analysispacks.OpenQuestion] == "unsafe_flow" && a.QuestionVersion == analysispacks.OpenCallProtocol && len(a.EvidenceOmissions) == 0 {
+	if a.Answers[analysispacks.OpenQuestion] == "unsafe_flow" && a.QuestionVersion == analysispacks.OpenCallProtocol && len(a.EvidenceOmissions) == 0 && u.CanAskOperation(u.Completeness.Evidence[analysis.OpenCall]) {
 		a.FindingStatus, a.Protection, a.Reason = "confirmed_vulnerability", "insufficient", "The decision model identified an unsafe request path at this operation in the supplied code."
 		a.BlockingGaps = nil
 	}
+}
+
+// selectOperation keeps the family's more specific questions whenever they
+// can settle the record. Only replace a fixed outcome with a question that
+// has the source for every limit. Preserve the blockers for review and replay.
+func selectOperation(u *analysis.CandidateUse) {
+	if len(u.OperationSource) == 0 || u.OpenCall() || analysispacks.OpenEffect(u.Kind) == "" || !u.CanAskOperation(u.OperationSource) {
+		return
+	}
+	if _, held := resolutionGate(*u); !held {
+		return
+	}
+	c := *u.Completeness
+	c.Evidence = maps.Clone(c.Evidence)
+	if c.Evidence == nil {
+		c.Evidence = map[string][]analysis.Evidence{}
+	}
+	c.Evidence[analysis.OpenCall] = u.OperationSource
+	u.Completeness = &c
+	analysispacks.Attach(u)
 }

@@ -1,23 +1,4 @@
 # What TestWrittenWays (written_ways_test.go) finds missing today. The goal is an empty list.
-javascript weak code/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak command/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak html/declared_first: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/format: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/helper_builds: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/join: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/object_field: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/percent: no request, blocker_unresolvable render_protection_unresolved
-javascript weak html/set_none_first: no request, blocker_unresolvable render_protection_unresolved
-javascript weak path/inner_function: no request, blocker_unresolvable callee_by_name
-javascript weak path/star_args: no request, blocker_unresolvable path_spread_unresolved
-javascript weak sql/helper_calls: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/inner_function: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/list_append: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/loop: no request, blocker_unresolvable control_flow_unresolved, sink_binding_unverified, unsupported_callback, unsupported_control_flow
-javascript weak sql/object_field: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/percent: no request, blocker_unresolvable sink_binding_unverified, unsupported_callback
-javascript weak sql/tuple: no request, blocker_unresolvable sink_binding_unverified, unsupported_binding, unsupported_callback
-javascript weak ssrf/inner_function: no request, blocker_unresolvable callee_by_name
 php middleware code/named: the line that hands it over is not listed
 php middleware code/on_route: the line that hands it over is not listed
 php middleware command/named: the line that hands it over is not listed
@@ -32,7 +13,6 @@ php middleware sql/named: the line that hands it over is not listed
 php middleware sql/on_route: the line that hands it over is not listed
 php middleware ssrf/named: the line that hands it over is not listed
 php middleware ssrf/on_route: the line that hands it over is not listed
-php weak sql/tuple: no request, blocker_unresolvable php_value_unresolved, query_structure_unresolved
 python middleware code/list_append: the line that hands it over is not listed
 python middleware command/list_append: the line that hands it over is not listed
 python middleware html/app_before: no record

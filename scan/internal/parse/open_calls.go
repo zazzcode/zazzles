@@ -281,7 +281,7 @@ func (b *openBlock) eval(n *sitter.Node, depth int) possibleValue {
 	}
 	if n.Kind() == "echo_statement" || n.Kind() == "return_statement" || n.Kind() == "print_intrinsic" {
 		if kind, _ := b.Operation(n, nil); kind != "" && v.external && (v.indirect || len(b.code) > 1) && b.calls == 0 {
-			b.record(n, kind)
+			b.record(n, kind, true)
 		}
 	}
 	return v
@@ -352,8 +352,9 @@ func (b *openBlock) call(n *sitter.Node, depth int) possibleValue {
 	} else if kind, slot := b.Operation(n, target); kind != "" {
 		// Revisit a transfer the ordinary expression reader cannot
 		// account for, or a callable reached through a different binding.
-		if slot >= 0 && slot < len(values) && values[slot].external && (values[slot].indirect || !SameNode(target, fn) || receiver.indirect || b.Indirect != nil && b.Indirect(n, target)) {
-			b.record(n, kind)
+		if slot >= 0 && slot < len(values) && values[slot].external {
+			indirect := values[slot].indirect || !SameNode(target, fn) || receiver.indirect || b.Indirect != nil && b.Indirect(n, target)
+			b.record(n, kind, indirect)
 		}
 		// The effect of an operation is separate from its result. In
 		// particular a database read does not return its query text.
@@ -411,7 +412,7 @@ func (b *openBlock) invoke(fn *sitter.Node, recv possibleValue, values []possibl
 	return result
 }
 
-func (b *openBlock) record(n *sitter.Node, kind string) {
+func (b *openBlock) record(n *sitter.Node, kind string, indirect bool) {
 	sink := b.Evidence("possible_operation", n)
 	key := callSiteKey{b.ctx.EntryID, kind, sink.Span.StartByte}
 	// Some readers record the operand of a statement as the sink.
@@ -428,6 +429,12 @@ func (b *openBlock) record(n *sitter.Node, kind string) {
 	if len(b.seen[key]) != 0 {
 		for _, i := range b.seen[key] {
 			u := &b.report.Uses[i]
+			if u.Completeness != nil && len(u.Completeness.Blockers) > 0 && !u.OpenCall() {
+				code := b.excerpts()
+				if u.CanAskOperation(code) {
+					u.OperationSource = code
+				}
+			}
 			if kind == "xss_candidate" && n.Kind() == "return_statement" {
 				for _, c := range b.code {
 					if c.Kind() == "class_definition" && c.ChildByFieldName("body") != nil && slices.ContainsFunc(b.code, func(fn *sitter.Node) bool {
@@ -440,7 +447,7 @@ func (b *openBlock) record(n *sitter.Node, kind string) {
 		}
 		return
 	}
-	if n.Kind() == "return_statement" && len(b.code) > 1 {
+	if !indirect || n.Kind() == "return_statement" && len(b.code) > 1 {
 		return
 	}
 	gap := analysis.Gap{Kind: analysis.OpenCall, Detail: "An input may affect this operation. The binding and value transfer require review.", At: sink.Span}
@@ -449,11 +456,21 @@ func (b *openBlock) record(n *sitter.Node, kind string) {
 		Gaps: []analysis.Gap{gap}, Dependencies: []analysis.Dependency{},
 		Completeness: &analysis.Completeness{ClaimKind: analysis.OpenCall, Blockers: []analysis.Gap{gap}},
 		Assessment:   analysis.Assessment{Status: "not_run"}}
-	var code []analysis.Evidence
-	for _, c := range slices.Concat(b.imports, b.code) {
-		code = append(code, b.Evidence("operation_source", c))
-	}
+	code := b.excerpts()
 	u.Completeness.Evidence = map[string][]analysis.Evidence{analysis.OpenCall: code}
 	b.seen[key] = []int{len(b.report.Uses)}
 	b.report.Uses = append(b.report.Uses, u)
+}
+
+func (b *openBlock) excerpts() []analysis.Evidence {
+	var code []analysis.Evidence
+	for _, c := range slices.Concat(b.imports, b.code) {
+		if slices.ContainsFunc(code, func(e analysis.Evidence) bool {
+			return e.Span.StartByte <= int(c.StartByte()) && e.Span.EndByte >= int(c.EndByte())
+		}) {
+			continue
+		}
+		code = append(code, b.Evidence("operation_source", c))
+	}
+	return code
 }

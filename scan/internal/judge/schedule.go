@@ -143,6 +143,8 @@ func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, orde
 			early[i] = a
 			continue
 		}
+		selectOperation(&report.Uses[i])
+		u = report.Uses[i]
 		if a, fixed := sendGate(u, opts); fixed {
 			rec.skip(u.ID, "evidence_gate")
 			early[i] = a

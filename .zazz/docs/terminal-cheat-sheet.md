@@ -3,6 +3,13 @@
 Commands for work in this repository, by purpose. Load only the section you need. The guide linked in each section
 owns the rules; this page only helps you find the command.
 
+**Update your local `stage` folder from GitHub.** It stops, and changes nothing, if your `stage` has commits of its own:
+
+```bash
+git -C "<repo-container>/stage" fetch origin
+git -C "<repo-container>/stage" merge --ff-only origin/stage
+```
+
 | Section | Use it to |
 |---|---|
 | [Worktrees with Worktrunk](#worktrees-with-worktrunk) | List, create, review and remove checkouts with the optional `wt` |

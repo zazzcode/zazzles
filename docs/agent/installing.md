@@ -292,9 +292,10 @@ an issue or a command.
    stays `not set`, run Audit yourself in a terminal where the variable is set, with
    `--publisher-advisories` added to your Audit command. `set` does not show that GitHub accepts the
    token. The report of the next audit shows that.
-4. **Renew it** before it expires, and when GitHub refuses it: the report says that GitHub gave no
-   access and `findings.json` shows `HTTP 401`. Create a new token as in step 1, replace the saved
-   value in the same place, restart the agent and check. Then delete the old token on GitHub.
+4. **Renew it** before it expires, and when GitHub refuses it: the report says "GitHub refused the
+   token in `ZAZZLES_AUDIT_GITHUB_TOKEN` (HTTP 401)". Create a new token as in step 1, replace the
+   saved value in the same place, restart the agent and your terminal, and check. `set` does not
+   show which token it is. Then delete the old token on GitHub.
 5. **Remove it.** Delete the token on GitHub, then delete the line or the entry that you added, and
    restart the agent and your terminal. The check then answers `not set`.
 

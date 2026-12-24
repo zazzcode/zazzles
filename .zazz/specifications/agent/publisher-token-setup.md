@@ -19,8 +19,8 @@ instructions; the login of `gh` is not used.
 - A person does the setup, not an agent, and the guide says so.
 - What the guide says about Claude Code, the Codex tools and GitHub is linked to their documentation, or is a command
   that the person checks.
-- A token that GitHub refused (`no_access` with `HTTP 401` in `not_checked`) comes first. It is reported and is never a
-  clean result.
+- A token that GitHub refused (`no_access` with `HTTP 401, token refused` in `not_checked`) comes first. It is
+  reported and is never a clean result.
 - When the check stopped at a rate limit: variable set, run the same audit again after the limit, on the same commit,
   into a new folder, and use that capture in place of the first; not set, do the separate lookup and name the variable
   once in the overview, with a link to the setup steps. The separate lookup covers what the check left open.

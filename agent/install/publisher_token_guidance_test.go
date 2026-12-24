@@ -18,7 +18,7 @@ func TestInstallPublisherToken(t *testing.T) {
 			card := readFixture(t, target, dir+"/references/publisher-advisories.md")
 			assertPhrases(t, "publisher-advisories.md", card,
 				tokenCheck, "never print its value",
-				"`no_access` and the cause `http 401`", "this is never a clean result",
+				"`no_access` and the cause `http 401, token refused`", "this is never a clean result",
 				"`state` is `rate_limited`), and the command says `set`", "run the same audit again, on the same commit, into a new folder. it goes on from the shared cache",
 				"the command says `not set`:** do the steps below for what is left. name the variable once in the overview", "without any permission",
 				"first read [when the check could not finish](#when-the-check-could-not-finish)", "take the first case that applies",
@@ -50,7 +50,10 @@ func TestGuideSetsUpPublisherToken(t *testing.T) {
 	guide := read("agent/installing.md")
 	assertPhrases(t, "installing.md", guide,
 		"60 requests an hour without a token", "[5,000 with one", "sends the token only to `api.github.com` and never prints or saves it",
-		"does not read `gh_token` or `github_token`", "a person does these steps, not an agent", "fine-grained tokens", "add no permission", "an expiry date",
+		"does not read `gh_token` or `github_token`",
+		"\"github refused the token in `zazzles_audit_github_token` (http 401)\"",
+		"restart the agent and your terminal, and check. `set` does not show which token it is",
+		"a person does these steps, not an agent", "fine-grained tokens", "add no permission", "an expiry date",
 		"allow public repositories only", "outside the project", tokenCheck, "**renew it**", "**remove it.**",
 		"### claude code in the desktop app", "### codex", "### ci", "| another agent |", "add the check of step 3 before the audit command", "${{ secrets.zazzles_audit_github_token }}")
 	assertOrder(t, "installing.md", flat(guide), "1. **create the token.**", "2. **save it outside the project",

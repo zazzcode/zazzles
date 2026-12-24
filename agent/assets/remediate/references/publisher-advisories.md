@@ -47,7 +47,7 @@ printenv ZAZZLES_AUDIT_GITHUB_TOKEN | grep -q . && echo set || echo "not set"
 Take the first case that applies.
 
 - **GitHub refused the token:** an entry in `not_checked` has the reason `no_access` and the cause
-  `HTTP 401`. The token is invalid or expired. Say this in the PR's
+  `HTTP 401, token refused`. The token is invalid or expired. Say this in the PR's
   [overview](behavior.md#start-with-the-overview): the team has to renew or remove it. This is never a
   clean result. Do the steps below for what is left, as the table says.
 - **The check stopped at a rate limit** (`state` is `rate_limited`), and the command says `set`: after

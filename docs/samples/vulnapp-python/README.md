@@ -6,7 +6,7 @@
 [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) is a set of vulnerable Python services that AquilaX uses to test its scanner: small
 Flask files and `portal/`, a FastAPI and SQLAlchemy service. The scans are of revision `700c477`. Its licence is Apache-2.0.
 
-There is no Code Scan report for this application yet.
+Code Scan detected 18 of the 55, with no false positive, on 2026-12-23: [every row](../../../.zazz/evaluation/code-scan-runs-20261223.md). There is no saved report yet.
 
 ## Known vulnerabilities
 

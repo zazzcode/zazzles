@@ -119,7 +119,7 @@ The table supports that Code Scan found more with fewer false alarms and without
 - **The November comparison favors Code Scan.** Its answer keys were written to evaluate Code Scan. The false positives are lower bounds, and the agent that ran
   the comparison also reviewed them. With the other decision model, gpt-6-luna, Code Scan had 9 false positives and not 4.
 - **Semgrep CE and Bearer were not balanced in November** and had fewer rules, so their rows there are not their best setup.
-- **Code Scan has not been run on the seven applications of December.** Its column is empty until then, and its false positives need the same review.
+- **Code Scan ran on six of the seven applications of December,** on 2026-12-23, and its false positives had the same kind of review: [results](../../evaluation/code-scan-runs-20261223.md).
 - **We developed Code Scan with these samples,** so its numbers on them are favorable too.
 - **The work is ours instead of the user's.** Some operations still need a library or framework that the scanner knows, and its questions to the model are measured and
   improved by us. [How we try to need less of that](../detection-generalization/README.md)

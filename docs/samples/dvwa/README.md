@@ -34,6 +34,7 @@ PR #52 and the contract-free SQL records of PR #56, so the record count grew fro
 - **New outside the key:** the setup insert at `dvwa/includes/DBMS/PGSQL.php:66` is a Confirmed vulnerability.
   It builds `$_SERVER['PHP_SELF']`, which carries request-chosen path text, into the statement,
   so it is a real injection. It was read in this session and not independently reviewed.
+  The review of 2026-12-23 calls it false: the only include of the file is commented out.
 - **Still not recorded:** reads of other users' records (`authbypass/get_user_data.php`, the
   `bac` module), the API module's defects, CSRF, weak session identifiers, brute force, CAPTCHA
   bypass, CSP bypass and cryptography.

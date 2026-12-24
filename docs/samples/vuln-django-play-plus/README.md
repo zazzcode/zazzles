@@ -7,7 +7,8 @@
 [vuln_django_play](https://github.com/kaakaww/vuln_django_play) with surveys, workspaces, an API, 8 middleware classes and functions of its own, and
 almost 300 routes. The scans are of revision `70ea299`.
 
-There is no Code Scan report for this application in the comparison yet.
+Code Scan detected 44 of the 201, with 2 false positives, on 2026-12-23: [every row](../../../.zazz/evaluation/code-scan-runs-20261223.md). 3 of the 44 are among the 24
+original weaknesses. There is no saved report yet.
 
 ## Known vulnerabilities
 

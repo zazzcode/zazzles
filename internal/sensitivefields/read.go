@@ -57,19 +57,26 @@ func Decode(root *os.Root, name string, dst any) error {
 	return nil
 }
 
-// read returns a plain file inside root. No part of its path may be a symbolic
-// link. The error is fs.ErrNotExist when there is no such file.
-func read(root *os.Root, name string, observe Observer) ([]byte, error) {
+func checkParents(root *os.Root, name string) error {
 	for i, c := range name {
 		if c == '/' {
 			info, err := root.Lstat(name[:i])
 			if err != nil {
-				return nil, missingOr(err)
+				return missingOr(err)
 			}
 			if !info.IsDir() {
-				return nil, notPlainFile
+				return notPlainFile
 			}
 		}
+	}
+	return nil
+}
+
+// read returns a plain file inside root. No part of its path may be a symbolic
+// link. The error is fs.ErrNotExist when there is no such file.
+func read(root *os.Root, name string, observe Observer) ([]byte, error) {
+	if err := checkParents(root, name); err != nil {
+		return nil, err
 	}
 	before, err := root.Lstat(name)
 	switch {

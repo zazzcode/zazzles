@@ -26,6 +26,12 @@ Rules:
   that language's package); the adapters own bounded flow/evidence assembly; `judge` owns
   model transport and claim gates. `walk` MUST remain independent of those stages. Future
   IR/graph/flow packages require actual consumers and a scoped contract.
+- The specification for a reader change MUST name the package that owns the syntax, the shared
+  consumer and the types crossing that boundary. Keep each syntax adapter small and test it beside
+  the reader. Explain each dependency on another reader with a concrete use. For example,
+  `langpy` delegates literal inline scripts to `langjs` in `scan/internal/langpy/browser.go`.
+  For argument containment, each reader selects the argument and calls `parse.HoldsUse` with
+  `[]analysis.Span` and `analysis.Span` (`scan/internal/parse/value_uses.go`).
 - Import cycles are a design error. Fix the boundary rather than hiding it behind an interface.
 - Interfaces are declared by the consumer, not the producer, and stay small — one or two methods.
   Define an interface when there is a second real implementation (for example, a stubbed semantic adapter in

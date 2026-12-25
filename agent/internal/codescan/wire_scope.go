@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 // validateAppliedManifestScope joins recorded scope to the saved report and
@@ -55,12 +57,20 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 			}
 		}
 	}
+	// Match the runner's normalized path after verifying the saved spelling.
+	file = path.Clean(file)
+	if file == "." {
+		file = ""
+	}
 	filtered := route != "" || kind != "" || id != ""
 	inventoryLimited := slices.Contains(m.Limits, "entry_inventory_unrecorded")
 	if r.SelectedRoute != route || file != "" && !inventoryLimited || !a.DiscoverRoutes && len(r.Discovery) != 0 {
 		return referenceError("inconsistent reported route or registration scope")
 	}
-	if err := validateManifestRunners(a.Runners, r.Entries, file); err != nil {
+	if err := validateManifestRunners(a, r.Entries, file); err != nil {
+		return err
+	}
+	if err := validateSourcePins(a, m.Target, r, file); err != nil {
 		return err
 	}
 	registered := map[string]bool{}
@@ -88,6 +98,57 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	return verifyManifestExclusions(m.Target.Inputs, a, m.Limits, filtered, file != "" || redacted && inventoryLimited)
 }
 
+func validateSourcePins(a AppliedScope, t *target, r report, file string) error {
+	var policy scanreceipt.FieldRead
+	java := scanreceipt.JavaScope(a.Runners, file)
+	for _, o := range t.Inputs {
+		if !policy.Observe(o.Path, o.State, o.Roles, o.Digest) {
+			return referenceError("invalid sensitive field policy read")
+		}
+		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.Digest, o.Size) {
+			return referenceError("invalid Java source read")
+		}
+	}
+	if !policy.Matches(r.SensitiveFields) {
+		return referenceError("sensitive fields disagree with recorded policy read")
+	}
+	for _, child := range t.RootChildren {
+		if !java.Child("", child.Name, child.Type) {
+			return referenceError("inconsistent Java directory inventory")
+		}
+	}
+	for _, o := range t.Inputs {
+		if len(o.Children) == 0 || !slices.Contains(o.Roles, "walk") {
+			continue
+		}
+		for _, child := range o.Children {
+			if !java.Child(o.Path, child.Name, child.Type) {
+				return referenceError("inconsistent Java directory inventory")
+			}
+		}
+	}
+	for _, source := range r.Files {
+		if !java.File(source.Span.File, source.Kind, source.SHA256, source.Span.StartByte, source.Span.EndByte) {
+			return referenceError("invalid Java file pin")
+		}
+	}
+	if !java.Matches() {
+		return referenceError("Java runner disagrees with syntax reads")
+	}
+	for _, c := range r.Callables {
+		d := c.Definition
+		if !java.Callable(c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
+			return referenceError("invalid Java callable pin")
+		}
+	}
+	for _, e := range r.Entries {
+		if !java.Entry(javaSite(e.Location), slices.Equal(a.Runners, []string{"java"})) {
+			return referenceError("invalid Java entry pin")
+		}
+	}
+	return nil
+}
+
 // validateExpectedScope checks the independent request's shape before comparing
 // it with observed scope. Only the receipt supplies the evidence for that join.
 func validateExpectedScope(s AppliedScope) error {
@@ -99,7 +160,7 @@ func validateExpectedScope(s AppliedScope) error {
 		return invalid
 	}
 	for _, runner := range s.Runners {
-		if !oneOf(runner, "javascript", "php", "python") {
+		if !oneOf(runner, "java", "javascript", "php", "python") {
 			return invalid
 		}
 	}
@@ -158,14 +219,20 @@ func validManifestRoute(route string) bool {
 		!strings.ContainsFunc(route, func(r rune) bool { return r < ' ' || r == 127 })
 }
 
-func validateManifestRunners(runners []string, entries []entry, file string) error {
+func validateManifestRunners(a AppliedScope, entries []entry, file string) error {
+	runners := a.Runners
 	for _, runner := range runners {
-		if !oneOf(runner, "javascript", "python", "php") {
+		if !oneOf(runner, "java", "javascript", "php", "python") {
 			return referenceError("unsupported applied runner")
 		}
 	}
 	if file != "" {
 		runner := manifestRunner(file)
+		if runner == "java" && slices.ContainsFunc(a.Exclusions, func(c Exclusion) bool {
+			return c.Stage == "runner" && c.Reason == "runner_unsupported" && str(c.Path) == file
+		}) {
+			runner = "javascript"
+		} // Legacy writers treated Java as inventory only.
 		if runner == "" {
 			runner = "javascript"
 		}
@@ -189,6 +256,8 @@ func manifestRunner(file string) string {
 	switch strings.ToLower(path.Ext(file)) {
 	case ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue":
 		return "javascript"
+	case ".java":
+		return "java"
 	case ".py":
 		return "python"
 	case ".php", ".phtml":
@@ -275,7 +344,7 @@ func validManifestPathCut(c manifestPathCut, a AppliedScope, limits []string, en
 		return entryScope && str(a.Entry) != c.file
 	case "runner":
 		if c.reason == "runner_unsupported" {
-			return oneOf(strings.ToLower(path.Ext(c.file)), ".go", ".java")
+			return strings.EqualFold(path.Ext(c.file), ".go") || manifestRunner(c.file) == "java" && !slices.Contains(a.Runners, "java")
 		}
 		runner := manifestRunner(c.file)
 		return entryScope && runner != "" && !slices.Contains(a.Runners, runner)

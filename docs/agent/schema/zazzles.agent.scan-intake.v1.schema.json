@@ -87,7 +87,7 @@
         "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "discover_routes": {"type": "boolean"},
         "discovery_limit": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 1000}, {"type": "null"}]},
-        "runners": {"type": "array", "items": {"enum": ["javascript", "php", "python"]}, "uniqueItems": true},
+        "runners": {"type": "array", "items": {"enum": ["java", "javascript", "php", "python"]}, "uniqueItems": true},
         "eligible_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
         "selected_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
         "exclusions": {"type": "array", "items": {"$ref": "#/$defs/inputExclusion"}, "uniqueItems": true}

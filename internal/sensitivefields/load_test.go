@@ -42,6 +42,9 @@ func TestWhichListCounts(t *testing.T) {
 			if tc.Source == sensitivefields.FromFoundation {
 				wantPath = ""
 			}
+			if tc.Form == "folder link" {
+				problem = sensitivefields.ProjectFile + " was not used: " + tc.Problem
+			}
 			if tc.Ignored {
 				ignored = sensitivefields.OldFile
 			}
@@ -167,6 +170,78 @@ func TestSummaryValidation(t *testing.T) {
 		}
 		if edit(&s); s.Validate() == nil {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestProjectFilePrecedence(t *testing.T) {
+	const own = "version: 1\ncredentials: [blueCode]\n"
+	for _, tc := range []struct {
+		name, preferred string
+		invalid         bool
+	}{
+		{"custom", own, false},
+		{"invalid", "version: 1\nunknown: [blueCode]\n", true},
+		{"empty", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := openRoot(t)
+			if err := root.MkdirAll(".zazzles/policies", 0700); err != nil {
+				t.Fatal(err)
+			}
+			for path, body := range map[string]string{sensitivefields.ProjectFile: tc.preferred, sensitivefields.File: "version: 1\nidentifiers: [greenCode]\n", sensitivefields.OldFile: "version: 1\nidentifiers: [olderCode]\n"} {
+				if err := root.WriteFile(path, []byte(body), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var seen []string
+			list := sensitivefields.Load(root, func(name string, raw []byte, before, after fs.FileInfo) { seen = append(seen, name+" "+string(raw)) })
+			s := list.Summary()
+			if !slices.Equal(seen, []string{sensitivefields.ProjectFile + " " + tc.preferred}) || s.Validate() != nil || s.IgnoredPath != sensitivefields.File {
+				t.Fatalf("observed %q, path %q ignored %q", seen, s.Path, s.IgnoredPath)
+			}
+			if tc.invalid {
+				if s.Source != sensitivefields.FromFoundation || s.Path != "" || !strings.HasPrefix(s.Problem, sensitivefields.ProjectFile+" was not used: ") {
+					t.Fatal("invalid fields file must report a foundation fallback")
+				}
+			} else if s.Source != sensitivefields.FromProject || s.Path != sensitivefields.ProjectFile || s.Problem != "" {
+				t.Fatal("wrong policy source")
+			}
+			for _, key := range []string{"blueCode", "greenCode", "olderCode", "password"} {
+				_, ok := list.Match(key)
+				if ok != (key == "blueCode" && !tc.invalid || key == "password" && tc.invalid) {
+					t.Errorf("unexpected membership for %s", key)
+				}
+			}
+			s.IgnoredPath = sensitivefields.ProjectFile
+			if s.Validate() == nil {
+				t.Fatal("accepted preferred name as an ignored path")
+			}
+		})
+	}
+}
+
+func TestIrregularPolicySiblings(t *testing.T) {
+	for _, link := range []bool{false, true} {
+		root := openRoot(t)
+		if err := root.MkdirAll(".zazzles/policies", 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := root.WriteFile(sensitivefields.File, []byte("version: 1\ncredentials: [greenCode]\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var err error
+		if link {
+			err = root.Symlink("pii-redacted-fields.yaml", sensitivefields.ProjectFile)
+		} else {
+			err = root.Mkdir(sensitivefields.ProjectFile, 0700)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := sensitivefields.Load(root, func(string, []byte, fs.FileInfo, fs.FileInfo) { t.Fatal("irregular policy read") }).Summary()
+		if s.Source != sensitivefields.FromFoundation || s.Problem == "" || s.IgnoredPath != sensitivefields.File || s.Validate() != nil {
+			t.Errorf("symlink %t: problem %q, ignored %q", link, s.Problem, s.IgnoredPath)
 		}
 	}
 }

@@ -797,14 +797,18 @@ func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses
 	if err != nil {
 		t.Fatal(err)
 	}
-	asked := map[string]bool{}
-	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
-		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = facts.Called(u.Definition, analysis.Span{})
-		}
-	})
+	py, err := openPythonSet(inv)
 	if err != nil {
 		t.Fatal(err)
+	}
+	defer py.close()
+	_, uses, err := py.withValueUses("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := map[string]bool{}
+	for _, u := range uses.Uses {
+		asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = py.calledInProject(u.Definition, analysis.Span{})
 	}
 	return uses, asked
 }

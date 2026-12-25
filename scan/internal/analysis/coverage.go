@@ -183,7 +183,7 @@ func buildCoverage(r *AnalysisReport, events []Observation, limit int) (Coverage
 		if event.State == "" {
 			event.State = "context_observed"
 		}
-		if !KnownEntryKind(event.Surface) && event.State != "unsupported" {
+		if !KnownEntryKind(event.Surface) && event.State != "unsupported" && event.State != "syntax_only" && event.State != "partial" {
 			event.Surface = "unknown"
 		}
 		recorded = append(recorded, CoverageEvent{Surface: event.Surface, EntryID: coverageString(event.EntryID),
@@ -236,8 +236,8 @@ func buildCoverage(r *AnalysisReport, events []Observation, limit int) (Coverage
 func addCoverageObservation(c coverageCatalog, ensure func(coverageKey) *coverageEvidence, o Observation) {
 	key := coverageKey{surface: o.Surface, entry: o.EntryID, context: o.InvocationContextID, check: o.CheckID}
 	switch {
-	case o.State == "unsupported":
-		ensure(key).state = "unsupported"
+	case o.State == "unsupported" || o.State == "syntax_only" || o.State == "partial":
+		ensure(key).state = o.State
 	case o.State == "selector_unmatched":
 		key.selector = o.CheckID
 		ensure(key).state = "unmatched"
@@ -274,6 +274,12 @@ func coverageRow(key coverageKey, e *coverageEvidence) CoverageRow {
 	case "excluded":
 		row.State = "excluded"
 		e.reasons = append(e.reasons, "entry_excluded")
+	case "partial":
+		row.State = "unknown"
+		e.reasons = append(e.reasons, "partial_analysis")
+	case "syntax_only":
+		row.State = "unsupported"
+		e.reasons = append(e.reasons, "syntax_only")
 	case "unsupported":
 		row.State = "unsupported"
 		e.reasons = append(e.reasons, "runner_unsupported")

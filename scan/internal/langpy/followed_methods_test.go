@@ -1,0 +1,315 @@
+package langpy
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// methodRecords scans a project and returns the SQL records of its routes, each as the mark in
+// its statement and the sources that reach it. It also checks the one rule: everything that the
+// scan gives with this following switched off is still there, byte for byte.
+func methodRecords(t *testing.T, files map[string]string) (string, *analysis.AnalysisReport) {
+	t.Helper()
+	root := pythonFixture(t, files)
+	scan := func(off bool) *analysis.AnalysisReport {
+		followMethodsOff = off
+		defer func() { followMethodsOff = false }()
+		r, err := Analyze(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	before, after := scan(true), scan(false)
+	lines := func(r *analysis.AnalysisReport) map[string]int {
+		out := map[string]int{}
+		add := func(v any) {
+			text, err := json.Marshal(v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[string(text)]++
+		}
+		for _, u := range r.Uses {
+			add(u)
+		}
+		for _, e := range r.Entries {
+			add(e)
+		}
+		for _, c := range r.InvocationContexts {
+			add(c)
+		}
+		for _, b := range r.DispatchBindings {
+			add(b)
+		}
+		for _, g := range r.Gaps {
+			add(g)
+		}
+		return out
+	}
+	now := lines(after)
+	for line, n := range lines(before) {
+		if now[line] < n {
+			t.Errorf("gone with the following on: %.400s", line)
+		}
+	}
+	routes := map[string]string{}
+	for _, e := range after.Entries {
+		if e.HTTP != nil {
+			routes[e.ID] = e.HTTP.Path
+		}
+	}
+	var out []string
+	for _, u := range after.Uses {
+		_, mark, found := strings.Cut(u.Sink.Text, "MARK_")
+		if routes[u.EntryID] == "" || u.Kind != "sql_query_candidate" || !found {
+			continue
+		}
+		mark = mark[:strings.IndexFunc(mark, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') })]
+		var sources []string
+		for _, d := range u.Dependencies {
+			sources = append(sources, d.Source.Text)
+		}
+		slices.Sort(sources)
+		out = append(out, strings.TrimSpace(routes[u.EntryID]+" "+mark+" "+strings.Join(slices.Compact(sources), ",")))
+	}
+	slices.Sort(out)
+	return strings.Join(out, "; "), after
+}
+
+// method gives a method that runs a statement with its mark.
+func method(head, mark string) string {
+	return "    " + head + "\n        db.cursor().execute(\"SELECT * FROM t WHERE MARK_" + mark + " = '%s'\" % value)\n"
+}
+
+const (
+	methodHead  = "from flask import Flask, request\napp = Flask(__name__)\n"
+	methodRoute = "@app.route('/r')\ndef handler():\n    word = request.args.get('q')\n"
+	word        = "request.args"
+)
+
+func TestFollowedMethods(t *testing.T) {
+	static := "import db\nclass Store:\n    @staticmethod\n" + method("def find(value):", "a")
+	object := "import db\nclass Store:\n" + method("def find(self, value):", "a")
+	typed := func(head, declared string) string {
+		return head + "\ndef look(store: " + declared + ", word):\n    store.find(word)\n" + methodRoute + "    look(make(), word)\n"
+	}
+	found := "/r a " + word
+	for _, tt := range []struct {
+		name, app, want string
+		files           map[string]string
+	}{
+		{"static method", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": static}},
+		{"awaited static method", "from store import Store\n" + strings.Replace(methodRoute, "def", "async def", 1) + "    await Store.find(word)\n", found, map[string]string{"store.py": strings.Replace(static, "def", "async def", 1)}},
+		{"class method", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": "import db\nclass Store:\n    @classmethod\n" + method("def find(cls, value):", "a")}},
+		{"through the module", "import store\n" + methodRoute + "    store.Store.find(word)\n", found, map[string]string{"store.py": static}},
+		{"through another name", "from store import Store as S\n" + methodRoute + "    S.find(value=word)\n", found, map[string]string{"store.py": static}},
+		{"through a package", "from lib import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"lib/__init__.py": "from .store import Store\n", "lib/store.py": static}},
+		{"in the same file", static + methodRoute + "    Store.find(word)\n", found, nil},
+		{"object given to the class", "from store import Store\n" + methodRoute + "    Store.find(None, word)\n", found, map[string]string{"store.py": object}},
+		{"object made in the call", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": object}},
+		{"object made in the function", "from store import Store\n" + methodRoute + "    store = Store()\n    store.find(word)\n", found, map[string]string{"store.py": object}},
+		{"object made in the module", "from store import store\n" + methodRoute + "    store.find(word)\n", found, map[string]string{"store.py": object + "store = Store()\n"}},
+		{"static method on an object", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": static}},
+		{"method of a base", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"base.py": strings.Replace(object, "Store", "Base", 1), "store.py": "from base import Base\nclass Store(Base):\n    pass\n"}},
+		{"bases with one method", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": "import abc\nfrom typing import Generic, TypeVar\nT = TypeVar('T')\n" + object + "class Other:\n    pass\nclass Both(abc.ABC, Generic[T], Other, Store):\n    pass\n"}},
+		{"base from a package after the method's own", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": "from orm import Model\n" + strings.Replace(object, "Store:", "Store(Model):", 1)}},
+
+		{"declared type", typed("from store import Store", "Store"), found, map[string]string{"store.py": object}},
+		{"declared type in quotes", typed("from store import Store", "'Store'"), found, map[string]string{"store.py": object}},
+		{"declared type of a module", typed("import store", "store.Store"), "", map[string]string{"store.py": object}}, // the parameter has the name of the module
+		{"declared type of another module", typed("import shop", "shop.Store"), found, map[string]string{"shop.py": object}},
+		{"declared type of a module in quotes", typed("import shop", "'shop.Store'"), found, map[string]string{"shop.py": object}},
+		{"optional type", typed("from typing import Optional\nfrom store import Store", "Optional[Store]"), found, map[string]string{"store.py": object}},
+		{"optional type of the module", typed("import typing\nfrom store import Store", "typing.Optional[Store]"), found, map[string]string{"store.py": object}},
+		{"type or none", typed("from store import Store", "Store | None"), found, map[string]string{"store.py": object}},
+		{"annotated type", typed("from typing import Annotated\nfrom store import Store", "Annotated[Store, Depends(make)]"), found, map[string]string{"store.py": object}},
+		{"two types", typed("from typing import Union\nfrom store import Store, Other", "Union[Store, Other]"), "", map[string]string{"store.py": object + "class Other:\n    pass\n"}},
+		{"two types with a line", typed("from store import Store, Other", "Store | Other"), "", map[string]string{"store.py": object + "class Other:\n    pass\n"}},
+		{"list of a type", typed("from store import Store", "list[Store]"), "", map[string]string{"store.py": object}},
+		{"no type", "from store import Store\ndef look(store, word):\n    store.find(word)\n" + methodRoute + "    look(make(), word)\n", "", map[string]string{"store.py": object}},
+		{"declared type and a second value", "from store import Store\ndef look(store: Store, word):\n    store = other(store)\n    store.find(word)\n" + methodRoute + "    look(make(), word)\n", "", map[string]string{"store.py": object}},
+		{"class below with the method", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nclass Below(Store):\n    def find(self, value):\n        pass\n"}},
+		{"class below without the method", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "below.py": "from store import Store\nclass Below(Store):\n    def other(self, value):\n        pass\n"}},
+		{"class two below with the method", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nclass Below(Store):\n    pass\nclass Last(Below):\n    find = other\n"}},
+		{"class below with a mixin that has the method", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nclass Mixin:\n    def find(self, value):\n        pass\nclass Below(Mixin, Store):\n    pass\n"}},
+		{"class below a name that is not resolved", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from elsewhere import Store\nclass Below(Store):\n    def find(self, value):\n        pass\n"}},
+		{"object of the exact class with a class below", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": object, "below.py": "from store import Store\nclass Below(Store):\n    def find(self, value):\n        pass\n"}},
+
+		{"replaced in the calling file", "from store import Store\nStore.find = other\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static}},
+		{"replaced in the file of the class", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "Store.find = other\n"}},
+		{"replaced in a third file", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static, "patch.py": "from store import Store\nStore.find = other\n"}},
+		{"replaced by its text in a third file", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static, "patch.py": "from store import Store\nsetattr(Store, 'find', other)\n"}},
+		{"replaced by an unknown text in a third file", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static, "patch.py": "from store import Store\nfor name in names:\n    setattr(Store, name, other)\n"}},
+		{"class replaced in a third file", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static, "patch.py": "import store\nstore.Store = Other\n"}},
+		{"replaced in a test only", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": static, "tests/test_store.py": "from store import Store\nStore.find = other\n"}},
+		{"fields of another object by their text", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": static, "patch.py": "def update(user, data):\n    for k, v in data.items():\n        setattr(user, k, v)\n"}},
+
+		{"marked by the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "@staticmethod", "@guarded", 1)}},
+		{"class marked by a package", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": "from pkg import wrap\n" + strings.Replace(static, "class", "@wrap\nclass", 1)}},
+		{"base from a package before the method", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from orm import Model\n" + strings.Replace(object, "Store", "Base", 1) + "class Store(Model, Base):\n    pass\n"}},
+		{"two bases with the method", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": strings.Replace(object, "Store", "One", 1) + strings.Replace(object[10:], "Store", "Two", 1) + "class Store(One, Two):\n    pass\n"}},
+		{"base with two bindings", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"base.py": strings.Replace(object, "Store", "Base", 1), "store.py": "try:\n    from fast import Base\nexcept ImportError:\n    from base import Base\nclass Store(Base):\n    pass\n"}},
+		{"metaclass of the language", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": "from abc import ABCMeta\n" + strings.Replace(static, "Store:", "Store(metaclass=ABCMeta):", 1)}},
+		{"metaclass of the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
+		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
+		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
+		{"result of a method", "from store import Store\n" + methodRoute + "    Store().make().find(word)\n", "", map[string]string{"store.py": object + "    def make(self):\n        return other\n"}},
+		{"stored result of a method", "from store import Store\n" + methodRoute + "    s = Store()\n    item = s.make()\n    item.find(word)\n", "", map[string]string{"store.py": object + "    def make(self):\n        return other\n"}},
+		{"result of a function", "from store import Store, make\n" + methodRoute + "    make().find(word)\n", "", map[string]string{"store.py": object + "def make():\n    return other\n"}},
+		{"field of an object", "from store import Store\n" + methodRoute + "    Store.inner.find(word)\n", "", map[string]string{"store.py": object}},
+		{"arguments in a list", "from store import Store\n" + methodRoute + "    Store.find(*[word])\n", "", map[string]string{"store.py": static}},
+		{"any number of parameters", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "(value)", "(value, *rest)", 1)}},
+
+		{"after a bare star", "from store import Store\n" + methodRoute + "    Store().find(value=word)\n", found, map[string]string{"store.py": strings.Replace(object, "self, value", "self, *, value", 1)}},
+		{"plain function with a bare star", "from store import find\n" + methodRoute + "    find('x', value=word)\n", found, map[string]string{"store.py": "import db\ndef find(kind, *, value):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_a = '%s'\" % value)\n"}},
+		{"parameter before the star", "from store import find\n" + methodRoute + "    find(word, value='x')\n", "", map[string]string{"store.py": "import db\ndef find(kind, *, value):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_a = '%s'\" % value)\n"}},
+		{"name that the flow reads by itself", "from store import Store\n" + methodRoute + "    Store().get(word)\n    Store().join(word)\n    Store().split(word)\n", "/r a " + word + "; /r b " + word + "; /r c " + word,
+			map[string]string{"store.py": "import db\nclass Store:\n" + method("def get(self, value):", "a") + method("def join(self, value):", "b") + method("def split(self, value):", "c")}},
+		{"method that calls another", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "/r a " + word + "; /r b " + word, map[string]string{"store.py": object + "        self.other(value)\n" + method("def other(self, value):", "b")}},
+		{"class method that calls another", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "/r a " + word + "; /r b " + word, map[string]string{"store.py": "import db\nclass Store:\n    @classmethod\n" + method("def find(cls, value):", "a") + "        cls.other(value)\n    @staticmethod\n" + method("def other(value):", "b")}},
+		{"other method that a class below has too", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": object + "        self.other(value)\n" + method("def other(self, value):", "b") + "class Below(Store):\n    def other(self, value):\n        pass\n"}},
+		{"method that calls itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": object + "        self.find(value)\n"}},
+		{"function that reaches the depth", "from store import Store\n" + methodRoute + "    Store().one(word)\n", found, map[string]string{"store.py": object + "    def two(self, value):\n        self.find(value)\n    def one(self, value):\n        self.two(value)\n"}},
+		{"checked and unchecked value", "from store import Store\n" + methodRoute + "    Store.find(int(word))\n    Store.find(word)\n", "/r a " + word + "; /r a " + word, map[string]string{"store.py": static}},
+		{"no source from the object", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": strings.Replace(object, "% value", "% (self.table + value)", 1)}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"app.py": methodHead + tt.app}
+			for name, text := range tt.files {
+				files[name] = text
+			}
+			if got, _ := methodRecords(t, files); got != tt.want {
+				t.Errorf("got  %q\nwant %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// A handler that a framework gives its objects: the parameter counts as data from outside, but
+// the object of the method does not.
+func TestFollowedMethodOfADeclaredParameter(t *testing.T) {
+	head := "from fastapi import FastAPI, Depends\nfrom typing import Annotated, Optional\nfrom repo import Repo as Items\napp = FastAPI()\n"
+	repo := "import db\nclass Base:\n    def __init__(self, conn):\n        self.conn = conn\nclass Repo(Base):\n" + method("async def remove(self, *, value):", "a") +
+		"    async def all(self, value):\n        db.cursor().execute(\"SELECT * FROM t WHERE MARK_b = '%s'\" % (self.table + value))\n"
+	for name, parameter := range map[string]string{
+		"value": "repo: Items = Depends(get(Items))", "annotated": "repo: Annotated[Items, Depends(get(Items))]",
+		"optional": "repo: Optional[Items] = Depends(get(Items))", "quotes": "repo: 'Items' = Depends(get(Items))",
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, _ := methodRecords(t, map[string]string{"repo.py": repo,
+				"app.py": head + "@app.delete('/items/{item}')\nasync def remove(item: str, " + parameter + "):\n    await repo.remove(value=item)\n    await repo.all(item)\n"})
+			if want := "/items/{item} a item: str; /items/{item} b item: str"; got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// Nothing that the methods hold reaches an old record: a check, an operation behind a condition,
+// a stored value and a read of the request (methodRecords compares every line).
+func TestFollowedMethodsKeepOldRecords(t *testing.T) {
+	store := "import sqlite3\nfrom flask import request\nclass Store:\n    def save(self, value):\n        if not value.isalnum():\n            raise ValueError\n" +
+		"        c = sqlite3.connect('x').cursor()\n        c.execute('INSERT INTO notes (text) VALUES (?)', (value,))\n        if request.args.get('more'):\n" +
+		"            c.execute(\"SELECT * FROM t WHERE MARK_a = '%s'\" % value)\n        return 'done'\n"
+	app := methodHead + "import sqlite3\nfrom store import Store\n" + methodRoute + "    c = sqlite3.connect('x').cursor()\n    c.execute(\"SELECT * FROM t WHERE MARK_b = '%s'\" % word)\n" +
+		"    r = Store().save(word)\n    c.execute(\"SELECT * FROM t WHERE MARK_c = '%s'\" % r)\n    return '<p>' + r + word\n" +
+		"@app.route('/show')\ndef show():\n    c = sqlite3.connect('x').cursor()\n    c.execute('SELECT text FROM notes')\n    row = c.fetchone()\n    return '<p>' + row['text']\n"
+	got, r := methodRecords(t, map[string]string{"app.py": app, "store.py": store})
+	for _, want := range []string{"/r a " + word, "/r b " + word, "/r c"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %q", want, got)
+		}
+	}
+	for _, u := range r.Uses {
+		if !strings.Contains(u.Sink.Text, "MARK_a") || u.EntryFacts.HTTP == nil {
+			continue
+		}
+		if !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return strings.Contains(e.Text, "isalnum") }) {
+			t.Error("the record of the method does not have the check in the method")
+		}
+		if slices.ContainsFunc(u.InvocationFacts.Controls, func(c analysis.ApplicableControl) bool { return strings.Contains(c.Evidence.Text, "isalnum") }) {
+			t.Error("the entry has a control that only the new following found")
+		}
+	}
+}
+
+// The calls of today keep their limit, and the report says that calls were left out.
+func TestFollowedMethodsHaveALimitOfTheirOwn(t *testing.T) {
+	app, store := methodHead+"from store import Store\n", "import db\nclass Store:\n"
+	calls := ""
+	for i := range methodCalls {
+		app += fmt.Sprintf("def f%d(value):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_f%d = '%%s'\" %% value)\n", i, i)
+		calls += fmt.Sprintf("    f%d(word)\n", i)
+	}
+	many := ""
+	for i := range methodCalls + 1 {
+		store += method(fmt.Sprintf("def m%d(self, value):", i), fmt.Sprintf("m%d", i))
+		many += fmt.Sprintf("    Store().m%d(word)\n", i)
+	}
+	got, r := methodRecords(t, map[string]string{"app.py": app + methodRoute + many + calls, "store.py": store})
+	if n := strings.Count(got, "/r f"); n != methodCalls {
+		t.Errorf("%d records of today's calls, want %d", n, methodCalls)
+	}
+	if n := strings.Count(got, "/r m"); n != methodCalls {
+		t.Errorf("%d records of methods, want %d", n, methodCalls)
+	}
+	if n := len(slices.DeleteFunc(slices.Clone(r.Gaps), func(g analysis.Gap) bool { return !strings.Contains(g.Detail, "calls more methods") })); n != 1 {
+		t.Errorf("%d gaps for the calls that were left out, want 1", n)
+	}
+}
+
+// A failure in a method costs only its own records, and the report names it.
+func TestFollowedMethodThatFails(t *testing.T) {
+	root := pythonFixture(t, map[string]string{"app.py": methodHead + "from store import Store\n" + methodRoute + "    Store().bad(word)\n    Store().find(word)\n",
+		"store.py": "import db\nclass Store:\n    def bad(self, value):\n        BOOM\n" + method("def find(self, value):", "a")})
+	pythonStatementHook = func(m *pythonModule, n *sitter.Node) {
+		if pyText(m, n) == "BOOM" {
+			panic("boom")
+		}
+	}
+	defer func() { pythonStatementHook = nil }()
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool {
+		return g.Kind == "python_analysis_failed" && strings.Contains(g.Detail, "following a method")
+	}) {
+		t.Errorf("no gap names the failure: %+v", r.Gaps)
+	}
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool {
+		return u.EntryFacts.HTTP != nil && strings.Contains(u.Sink.Text, "MARK_a")
+	}) {
+		t.Error("the record of the other method is gone")
+	}
+}
+
+// Many classes, bases and calls: the work does not grow with the number of ways through them.
+func TestFollowedMethodsOnHostileInput(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("class C0_0:\n    def go(self, value):\n        pass\nclass C0_1(C0_0):\n    pass\n")
+	const levels = 60
+	for i := 1; i < levels; i++ {
+		fmt.Fprintf(&b, "class C%d_0(C%d_0, C%d_1):\n    pass\nclass C%d_1(C%d_0, C%d_1):\n    pass\n", i, i-1, i-1, i, i-1, i-1)
+	}
+	calls := strings.Repeat("    C59_0().go(word)\n    C59_0().absent(word)\n", 40)
+	store := "from chain import *\n" + "class Loop:\n    def a(self, value):\n        self.b(value)\n        self.c(value)\n    def b(self, value):\n        self.a(value)\n        self.c(value)\n    def c(self, value):\n        self.a(value)\n        self.b(value)\n"
+	root := pythonFixture(t, map[string]string{"chain.py": b.String(), "loop.py": store,
+		"app.py": methodHead + "from chain import C59_0\nfrom loop import Loop\n" + methodRoute + calls + "    Loop().a(word)\n"})
+	steps := 0
+	pythonStatementHook = func(*pythonModule, *sitter.Node) { steps++ }
+	defer func() { pythonStatementHook = nil }()
+	if _, err := Analyze(root, ""); err != nil {
+		t.Fatal(err)
+	}
+	if steps > 2000 {
+		t.Errorf("%d statements were read", steps)
+	}
+}

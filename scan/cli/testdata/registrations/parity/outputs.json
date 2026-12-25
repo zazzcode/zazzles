@@ -25,9 +25,9 @@
     "sarif_sha256": "86d16cdc09773d2bc03bb1d2da05388136fa894a7e14748014a4c852c987535a"
   },
   "testdata/operation-function/capture-py.json": {
-    "html_sha256": "30f475a736d3e8471cd7634c870d3d84cb01a9dedaa91b53ee3f3b6017a1dab5",
-    "text_sha256": "1c926ac75c8c1a531cf84b224b019c18616869a955e1ffc754f35e0f140c5583",
-    "sarif_sha256": "95a8f5c1a3775e4ea9d59fc148393a0d6cd60f973ff306261b588af69d059d1e"
+    "html_sha256": "73fd68cda39979a393a99b9c0a6069b01f5c558722da999674800cb6bc1fbf00",
+    "text_sha256": "c97ff277bb4f910e237fc8be7826bfceca412e19ef60a835aa37dd2dc299ced6",
+    "sarif_sha256": "5f1cc3378873f7c6de28266bd840f68956ed4abd04abdce10c00ae24313cc907"
   },
   "testdata/operation-function/capture-ts.json": {
     "html_sha256": "4c37fcf840f35383ce0786047f9eeb24db31f536355e91b5147f27e3066f25e0",

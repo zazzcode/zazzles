@@ -13,6 +13,7 @@ import (
 )
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
+	f.noteMethod(n)
 	m := f.module
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
@@ -365,6 +366,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	usesBefore := len(f.report.Uses)
 	h := f.clone()
 	h.module = m
+	h.repeats = false
 	h.selectionActive = f.selectionActive || f.selectorMatches(callable, values)
 	h.depth++
 	h.env = map[string]pythonValue{}
@@ -374,7 +376,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	h.imports = map[string]pythonImport{}
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")
-	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
+	bound := f.bindsKeywordOnly(call, callable, values)
+	for i := uint(0); !bound && params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
 			f.configuredUnfollowed(call, values, named)
@@ -388,6 +391,10 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	pos := 0
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
+		if p.Kind() == "keyword_separator" {
+			pos = len(values) // what stands after a bare * is given by its name
+			continue
+		}
 		name := p
 		if p.Kind() != "identifier" {
 			name = p.ChildByFieldName("name")

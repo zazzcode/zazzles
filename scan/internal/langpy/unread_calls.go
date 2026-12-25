@@ -68,15 +68,7 @@ func (s *pythonSet) boundTo(m *pythonModule, n *sitter.Node) (pythonDefinition, 
 	switch {
 	case n == nil:
 	case n.Kind() == "identifier":
-		name := pyText(m, n)
-		for scope := scopeAround(n); ; scope = scopeAround(scope) {
-			if scope != nil && scope.Kind() == "class_definition" {
-				continue // the names of a class are not seen in its functions
-			}
-			if bindings := m.bindingsIn(scope, name); len(bindings) > 0 || scope == nil {
-				return s.boundBy(m, name, bindings, 0)
-			}
-		}
+		return s.boundBy(m, pyText(m, n), m.bindingsOf(n), 0)
 	case n.Kind() == "attribute":
 		name := pyText(m, n.ChildByFieldName("attribute"))
 		if d, ok := s.boundTo(m, n.ChildByFieldName("object")); ok && d.node.Kind() == "module" && !m.bindingIndex().attributes[name] {
@@ -84,6 +76,19 @@ func (s *pythonSet) boundTo(m *pythonModule, n *sitter.Node) (pythonDefinition, 
 		}
 	}
 	return pythonDefinition{}, false
+}
+
+// bindingsOf returns the statements that bind the name of an identifier where it stands.
+func (m *pythonModule) bindingsOf(n *sitter.Node) []*sitter.Node {
+	name := pyText(m, n)
+	for scope := scopeAround(n); ; scope = scopeAround(scope) {
+		if scope != nil && scope.Kind() == "class_definition" {
+			continue // the names of a class are not seen in its functions
+		}
+		if bindings := m.bindingsIn(scope, name); len(bindings) > 0 || scope == nil {
+			return bindings
+		}
+	}
 }
 
 func (s *pythonSet) memberOf(m *pythonModule, name string, depth int) (pythonDefinition, bool) {

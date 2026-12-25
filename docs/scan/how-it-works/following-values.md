@@ -117,6 +117,24 @@ conditions, direct helper calls and imports of local modules. A loop variable ca
 goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
 method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
+<a id="python-methods"></a>
+
+**Methods.** From a route, a call `object.name(...)` is followed into a class of the project when the source names the class:
+
+| Object | Example |
+|---|---|
+| The class itself | `Student.create(conn, name)` |
+| An object that the code makes | `Repo(conn).find(x)`, or `repo = Repo(conn)` in the function or once in the module |
+| A parameter with a declared type | `repo: Repo`, `repo: "Repo"`, `Optional[Repo]`, `Repo \| None`, `Annotated[Repo, ...]` |
+| `self` or `cls` in a method that is followed | `self.other(x)` |
+
+The operation then has one record for each route that calls it, beside the record of the method itself. The method must be the only one that can run. The call is
+not followed when a subclass can replace the method, a decorator or a base class of a package can change it, or any file assigns it
+(`Repo.find = other`). Not followed either: a call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`), a call or
+a method with `*args` or `**kwargs`, and the value that a method returns.
+
+A function with a bare `*` among its parameters, `def find(conn, *, name)`, is followed as well, from a route only.
+
 <a id="python-stored-values"></a>
 
 **Stored values.** A value that one entry writes to a SQLite table with `sqlite3` is linked to an entry

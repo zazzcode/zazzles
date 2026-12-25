@@ -93,6 +93,8 @@ type pythonSet struct {
 	handlerNames map[string]map[string]bool // what each function gets, for page calls
 	handlers     map[string]bool            // the functions of the known entries, for the page calls
 	pageSetups   map[bool]*pageSetup
+	// methods are the calls that only followed_methods.go resolves; see there.
+	methods followedMethods
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }
@@ -497,6 +499,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}
+	s.assemblePythonInputs(out)
+	s.followMethods(out)
 	for _, file := range s.files {
 		if m := s.modules[file]; m != nil {
 			e := m.evidence("file", m.tree.RootNode())
@@ -513,7 +517,6 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	for _, r := range guidelines.ForPaths(s.files) {
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: r.ID, Version: r.Version, Languages: r.Languages})
 	}
-	s.assemblePythonInputs(out)
 	if err := parse.FinalizeEntries(out); err != nil {
 		return nil, err
 	}

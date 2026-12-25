@@ -310,27 +310,29 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// recordTexts are the records of page calls: sure, held, or the name of the one value that an earlier line gave, with
-// the number of lines in between and a star for each that gives the name again. q@error stands beside the text error.
+// recordTexts are the records of page calls: sure, held, or the name of the one value that an earlier line gave. q@error stands
+// beside the text error. A star says that the code of the record does not go from the value to the page call.
 func recordTexts(uses []analysis.CandidateUse) string {
 	var out []string
 	for _, u := range uses {
 		name, _, earlier := analysis.EarlierValue(u)
-		lines, again := 0, ""
+		given, code := "", ""
 		for _, e := range u.Context {
 			switch e.Kind {
 			case analysis.PageValueInside:
 				name += "@" + e.Text
-			case analysis.PageValueAgain:
-				again += "*"
-				lines++
-			case analysis.PageValueLine:
-				lines++
+			case analysis.PageValueGiven:
+				given = e.Text
+			case analysis.PageValueCode:
+				code = e.Text
 			}
+		}
+		if earlier && (given == "" || !strings.HasPrefix(code, given) || !strings.HasSuffix(code, u.Sink.Text)) {
+			name += "*"
 		}
 		switch {
 		case earlier:
-			out = append(out, fmt.Sprintf("%s:%d%s", name, lines, again))
+			out = append(out, name)
 		case slices.ContainsFunc(u.Gaps, analysis.NothingToAsk):
 			out = append(out, "held")
 		default:
@@ -340,15 +342,15 @@ func recordTexts(uses []analysis.CandidateUse) string {
 	return strings.Join(out, " ")
 }
 
-// TestValueSetEarlier: each value that an earlier line gave the object of a page has its own record, with the lines in
-// between. Where these lines do not show what happens to it, it is held.
+// TestValueSetEarlier: each value that an earlier line gave the object of a page has its own record. Where
+// the request cannot show what happens to it, it is held.
 func TestValueSetEarlier(t *testing.T) {
 	for body, want := range map[string]string{
 		"return v.show('list', q=a)":                                                             "sure",
 		"v.put('n', 1)\n    return v.show('list', q=a)":                                          "sure",
 		"v.put('other', a)\n    return v.show('list', q=a)":                                      "sure",
-		"v.put('q', a)\n    return v.show('list')":                                               "q:0",
-		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":              "q:1* n:0",
+		"v.put('q', a)\n    return v.show('list')":                                               "q",
+		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":              "q n",
 		"p = made_up.load('list')\n    return p.put('q', a)":                                     "sure",
 		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":              "held",
 		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                                   "held",
@@ -364,34 +366,38 @@ func TestValueSetEarlier(t *testing.T) {
 		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":               "held",
 		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":                     "held",
 		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)":             "held",
-		"v.put('q', a)\n    v.put('n', b)\n    v.put('q', 'all')\n    return v.show('list')":     "q:2* n:1",
-		"v.put(q=a)\n    v.put(q='all')\n    return v.show('list')":                              "q:1*",
-		"v.q = a\n    return v.show('list')":                                                     "q:0",
-		"v.data.q = a\n    v.data.q = 'all'\n    return v.show('list')":                          "q:1*",
-		"v.data['q'] = a\n    v.data = {}\n    return v.show('list')":                            "q:1",
+		"v.put('q', a)\n    v.put('n', b)\n    v.put('q', 'all')\n    return v.show('list')":     "q n",
+		"v.put(q=a)\n    v.put(q='all')\n    return v.show('list')":                              "q",
+		"v.q = a\n    return v.show('list')":                                                     "q",
+		"v.data.q = a\n    v.data.q = 'all'\n    return v.show('list')":                          "q",
+		"v.data['q'] = a\n    v.data = {}\n    return v.show('list')":                            "q",
 		"v.data = {'q': a}\n    return v.show('list')":                                           "held",
-		"v.put('user', {'q': a})\n    return v.show('list')":                                     "user:0 held",
+		"v.put('user', {'q': a})\n    return v.show('list')":                                     "user held",
 		"v.log.q = a\n    return v.data.show('list')":                                            "",
-		"v.data.q = a\n    return v.data.show('list')":                                           "q:0",
+		"v.data.q = a\n    return v.data.show('list')":                                           "q",
 		"v.put('q', a)\n    prepare(v)\n    return v.show('list')":                               "held",
-		"v.put('q', a)\n    prepare(a)\n    return v.show('list')":                               "q:0",
-		"w = v\n    v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":             "held",
-		"def fix():\n        v.clear()\n    v.put('q', a)\n    fix()\n    return v.show('list')": "held",
-		"v.put('q', a).put('q', 'all')\n    return v.show('list')":                               "held",
-		"v.put('q', a)\n    if b:\n        v.put('q', 'all')\n    return v.show('list')":         "q:1*",
+		"v.put('q', a)\n    prepare(a)\n    return v.show('list')":                               "q",
+		"w = v\n    v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":             "q",
+		"def fix():\n        v.clear()\n    v.put('q', a)\n    fix()\n    return v.show('list')": "q",
+		"v.put('q', a).put('q', 'all')\n    return v.show('list')":                               "q",
+		"v.put('q', a)\n    if b:\n        v.put('q', 'all')\n    return v.show('list')":         "q",
 		"v.put('q', a)\n    v = made_up.pages()\n    return v.show('list')":                      "",
-		"v.put('q', a)\n    v.vars = {'q': 'all'}\n    return v.show('list')":                    "q:1*",
-		"v.put('q', a)\n    v.put('q', b)\n    return v.show('list')":                            "q:1* q:0",
-		"v.put('q', a)\n    return v.show('list', q='all')":                                      "q:0",
+		"v.put('q', a)\n    v.vars = {'q': 'all'}\n    return v.show('list')":                    "q",
+		"v.put('q', a)\n    v.put('q', b)\n    return v.show('list')":                            "q q",
+		"v.put('q', a)\n    return v.show('list', q='all')":                                      "q",
 		"v.put('q', a)\n    with v:\n        pass\n    return v.show('list')":                    "held",
-		"v.put('q', a)\n    v.log(v.n)\n    return v.show('list')":                               "q:1",
-		"v.put('error', {'q': a})\n    return v.show('list')":                                    "q@error:0",
-		"v.put('q', a)\n    if not b:\n        return v\n    return v.show('list')":              "q:1",
-		"w = [v]\n    v.put('q', a)\n    w[0].put('q', 'all')\n    return v.show('list')":        "held",
-		"w = v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":                    "held",
-		"with v as w:\n        w.put('q', 'all')\n    v.put('q', a)\n    return v.show('list')":  "held",
-		"prepare(v)\n    v.put('q', a)\n    return v.show('list')":                               "q:0",
+		"v.put('q', a)\n    v.log(v.n)\n    return v.show('list')":                               "q",
+		"v.put('error', {'q': a})\n    return v.show('list')":                                    "q@error",
+		"v.put('q', a)\n    if not b:\n        return v\n    return v.show('list')":              "held",
+		"w = [v]\n    v.put('q', a)\n    w[0].put('q', 'all')\n    return v.show('list')":        "q",
+		"w = v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":                    "q",
+		"with v as w:\n        w.put('q', 'all')\n    v.put('q', a)\n    return v.show('list')":  "q",
+		"prepare(v)\n    v.put('q', a)\n    return v.show('list')":                               "q",
 		"d = made_up.data()\n    d.q = a\n    return v.show('list', d)":                          "",
+		"v.data.q += a\n    return v.show('list')":                                               "q",
+		"v.put('q', a)\n    prepare(view=v)\n    return v.show('list')":                          "held",
+		"v.put('q', a)\n    w = v\n    return v.show('list')":                                    "held",
+		"prepare(view=v)\n    v.put('q', a)\n    return v.show('list')":                          "q",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n} ${user}</p>", "web/error.pt": "<p>${q}</p>",
 			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
@@ -474,7 +480,7 @@ func TestHeldNextToAsked(t *testing.T) {
 	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
 		"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    v.put('n', b)\n    return v.show('list', q=a)\n"})
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
-	if len(uses) != 2 || recordTexts(uses) != "sure n:0" || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+	if len(uses) != 2 || recordTexts(uses) != "sure n" || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
 	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
 	_, uses = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${rows}</p>",

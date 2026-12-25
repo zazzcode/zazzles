@@ -50,10 +50,12 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 			given = append(given, f.settle(a, []pageHanded{{Value: v}}, true))
 		}
 	}
-	object, on, since := f.pageObject(fn)
+	object, on, since := f.pageObject(fn, false)
 	p := pagePlace{at: n, callee: fn, on: on}
 	if prop := fn.ChildByFieldName("property"); fn.Kind() == "member_expression" && prop != nil && prop.Utf8Text(f.module.src) == "render" && f.isResponse(fn.ChildByFieldName("object")) {
 		p.known = true
+		_, on, since = f.pageObject(fn, true)
+		p.on = on
 		if len(texts[0]) > 0 {
 			page := f.knownPage(texts[0][0])
 			f.recordPage(p, page, append(handed, f.set.pageSets.Before(on, since, n.StartByte(), page.Page.Span.File)...), start)
@@ -312,10 +314,10 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 	extra, cut := s.pageEvidence(page.Search, page.Folder, page.Page, names)
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.uses[:start], f.uses[start:], span, extra, p.known)
-	between := func(h pageHanded) ([]parse.PageLine, bool) {
-		return s.pageMaps.Between(f.mapCode(), h.Given, p.at, h.Object, p.on, h.Name)
+	shownWhole := func(h pageHanded) bool {
+		return s.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, extra, pageDeps, withDeps, between) {
+	for _, r := range parse.PageRecords(handed, extra, pageDeps, withDeps, shownWhole) {
 		if !whole || r.Earlier && p.known { // the output of a known render has no value that an earlier line gave
 			f.recordValues(p, page, r, extra, cut, recorded)
 		}
@@ -347,7 +349,7 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, r parse.PageReco
 		all.gaps = append(slices.Clone(all.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", p.at))
 	}
 	extra = append(slices.Clone(extra), f.module.evidence("render_binding", p.at))
-	extra = append(extra, parse.EarlierEvidence(r, f.module.evidence)...)
+	extra = append(extra, parse.EarlierEvidence(f.mapCode(), r, p.at, f.module.evidence)...)
 	contentType := "text/html"
 	if !p.known {
 		contentType = "unknown" // only the answer establishes that the response is a page
@@ -504,8 +506,9 @@ func (f *flow) knownPage(name string) parse.CalledPage {
 }
 
 // pageObject is the object that a method is called on, what is known by its name (nothing for an object that a call
-// gives), and where its variable got the object.
-func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.PageObject, since uint) {
+// gives), and where its variable got the object. Every method of a response gives the same response:
+// res.status(200).render('list').
+func (f *flow) pageObject(fn *sitter.Node, response bool) (object *sitter.Node, on parse.PageObject, since uint) {
 	if fn.Kind() == "call_expression" {
 		return fn, on, 0 // load('list')({ q })
 	}
@@ -513,6 +516,9 @@ func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.PageOb
 		return nil, on, 0
 	}
 	object = fn.ChildByFieldName("object")
+	for response && calleeOf(object) != nil && calleeOf(object).Kind() == "member_expression" {
+		object = calleeOf(object).ChildByFieldName("object")
+	}
 	on.Path = jsPath(object, f.module.src)
 	if on.Path == nil {
 		return object, on, 0

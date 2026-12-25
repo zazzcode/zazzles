@@ -4,14 +4,14 @@ import "strings"
 
 // Code often gives a page a value on one line and shows the page on another. A line between them can replace the value,
 // and each library has its own rule for that. A record about such a value is about one name that one line
-// gives, and one more closed question asks whether the page still has this value. The scanner supplies the lines and
+// gives, and one more closed question asks whether the page still has this value. The scanner supplies the code and
 // decides nothing. The question names no language, library or template engine.
 
 // PageValueQuestion is the name of the question, a resolution question.
 const PageValueQuestion = "resolve_page_value"
 
 // PageValueVersion versions the wording and the answers of the question, and of the output question for one value.
-const PageValueVersion = "page-value-v1"
+const PageValueVersion = "page-value-v2"
 
 // The answers of the question.
 const (
@@ -23,7 +23,7 @@ const (
 
 // PageValueInstructions is the question about the value of one name.
 func PageValueInstructions(name string) string {
-	return strings.ReplaceAll("page_value is about one value: the one that given_by gives an object under the name `NAME`. shown_by shows a page later. Does the page still have this value under this name when shown_by shows it? Go through lines_between in their order: they are all lines between the two that name the object. When given_by has name_stands_inside, decide first what the call does with that text: when it is the name of a value, the page gets the data under that text, and `NAME` alone is not this value; when it names a page, the data went to that page. One with gives_this_name gives the same name again, so its value replaces the earlier one, unless a branch can skip it. A value that shown_by itself hands over under the name replaces it too. When a branch can be skipped, both ways are possible, and one way on which the value is still there is enough. Use what the shown code and the library that it imports do with values that were set earlier. When a line hands the object to a function of the project whose code is not shown, nobody can say what the page has: that is cannot_tell. Judge only whether this value is there, not whether it is safe.", "NAME", name)
+	return strings.ReplaceAll("page_value is about one value: the one that given_by gives an object under the name `NAME`. shown_by shows a page later. Does the page still have this value under this name when shown_by shows it? When given_by has name_stands_inside, decide first what the call does with that text: when it is the name of a value, the page gets the data under that text, and `NAME` alone is not this value; when it names a page, the data went to that page. all_code is everything from given_by to shown_by. Go through it in its order and look at each statement: can it replace, remove or reset this value? Code can do that without the name of the object. The object can have a second name: a variable, a field or an array that got the object, a part of it, or what a function or a method made from it. For each name in all_code, look in code_before where it comes from. For each function that all_code calls, read its code in code_before or in called_functions: it can reach the object by itself. lines_to_check has the lines of all_code that say `NAME` again or name the variable of the object; other lines can matter too. One that gives the page this name again, in whatever form, or that sets or clears all values of the object, replaces the value, unless a branch can skip it. A value that shown_by itself hands over under the name replaces it too. When a branch can be skipped, both ways are possible, and one way on which the value is still there is enough. Use what the shown code and the library that it imports do with values that were set earlier. When a statement hands the object, or its second name, to a function of the project whose code is not shown, nobody can say what the page has: that is cannot_tell. Judge only whether this value is there, not whether it is safe.", "NAME", name)
 }
 
 // PageValueChoices returns the closed answers of the question.

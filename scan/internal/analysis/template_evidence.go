@@ -18,15 +18,17 @@ const (
 	// PageValueName is the name under which the page gets the value. Its text is the name, its place the call or the
 	// assignment that gives it.
 	PageValueName = "page_value_name"
-	// PageValueGiven is the statement that gives the value.
+	// PageValueGiven is that call or assignment.
 	PageValueGiven = "page_value_given"
+	// PageValueObject is the variable of the object that gets the value.
+	PageValueObject = "page_value_object"
 	// PageValueInside is the text of a page name next to which the name stands inside of other data: in
 	// show('error', { q }) it is error.
 	PageValueInside = "page_value_inside"
-	// PageValueLine is a statement between that one and the page call that names the object.
-	PageValueLine = "page_value_line"
-	// PageValueAgain is one of these that gives the same name again.
-	PageValueAgain = "page_value_again"
+	// PageValueCode is all code from the one that gives the value to the page call.
+	PageValueCode = "page_value_code"
+	// PageValueBefore is the code of the function before that.
+	PageValueBefore = "page_value_before"
 )
 
 // EarlierValue returns the name of the one value that a record is about, and what gave it, when an earlier line did.
@@ -42,7 +44,7 @@ func EarlierValue(u CandidateUse) (name string, at Span, ok bool) {
 // PageValueFact reports evidence that only the question about such a value reads.
 func PageValueFact(e Evidence) bool {
 	switch e.Kind {
-	case PageValueName, PageValueGiven, PageValueInside, PageValueLine, PageValueAgain:
+	case PageValueName, PageValueGiven, PageValueObject, PageValueInside, PageValueCode, PageValueBefore:
 		return true
 	}
 	return false

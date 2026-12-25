@@ -1,0 +1,54 @@
+# Does the value of an earlier line reach the page?
+
+2026-12-25, `gemini-decision-1`, [issue 593](https://github.com/zazzcode/zazzles/issues/593), [contract](../../specifications/scan/page-values-set-earlier.md). Follows [which value a page has](which-value-a-page-has.md).
+
+`view.set('q', q); view.show('list')`: whether the page still has `q` depends on the code in between and on the library. The scanner does not decide it. It makes one record for one name that one line gives, and asks a closed question.
+
+**In short.** Give the model the whole code, and pointers into it that are true as plain text. Do not give it a selection and call that complete.
+
+## Asking about one name is what works
+
+The [earlier design](which-value-a-page-has.md#the-join-that-failed) asked about a whole call and joined the answer with a question about one name. Now the record, both questions and all facts are about the same name of the same line. On the three trap
+applications that gave 54 of 54 weak and 0 of 54 safe places Confirmed, against 0 weak before.
+
+## The selection that misled the model
+
+The first version showed the statements that name the variable of the object and said: "they are all lines between the two that name the object". It held a record when the object had a second name, by a rule about how the code uses the variable. A
+review broke it with ordinary code:
+
+```php
+$data = $smarty->assign('n', 1);     // $data is $smarty
+$smarty->assign('q', $_GET['q']);
+$data->assign('q', 'all');           // not in the list: the line does not name $smarty
+$smarty->display('list.tpl');
+```
+
+The whole function was in the same request, in another part of it. The model still answered `arrives`, because the list claimed to be complete. More holds would have been a longer list of forms: `const { path } = ctx` and `const s = ctx.state` look alike to the
+parser, and one is harmless.
+
+## What each version did
+
+Weak and safe programs Confirmed. The second names are 50 programs in pairs: the same shape, once with code that reaches the object and once without.
+
+| Facts beside the question | Traps (54, 54) | Second author (15, 17) | Mine (37, 75) | Second names (25, 25) |
+| --- | --- | --- | --- | --- |
+| 1. Lines that name the object, those that give the name again marked, second names held | 54, 0 | 13, 1 | 35, 5 | first half only: 11, 3 of 12, 12 |
+| 2. All code from the value to the page call | | | | 23, 6 |
+| 3. And the code of the function before it, and the called project functions | 53, 2 | 14, 3 | 33, 3 | 24, 4 |
+| 4. And the lines that say the name again | | 14, 3 | | 24, 2 |
+| 5. And the lines that name the variable of the object | 54, 2 | 14, 2 | 34, 1 | 24, 2 |
+
+- **One step away is too far.** In version 2 the body of `resetView()` was in the request, and the model did not look it up. Beside the question it was used more often, though not always.
+- **Pointers help even when the code is there.** Without them the model missed plain lines such as `page.put({ q: 'all' })` and `$renderer->setAttributes([])`.
+- **A pointer can be plain text.** The lines are found by the name and the variable as words. No grammar and no list of calls is needed, and it is the same in Java and Go.
+- One run for each version, so differences of one or two programs mean nothing. Versions 2 to 5 were made with these programs in view.
+
+## What it does not do
+
+- It is not sure of a value that a function of the project replaces. `defaults()` with `ctx.state.q = 'all'` inside was answered wrongly in versions 2 to 5.
+- It takes `ctx.session.q` for data of the page now and then.
+- The certainty of an answer does not separate these cases: wrong answers reach 0.92 (`ctx.session`), right ones start at 0.44. So there is [no cut-off](../../standards/scan-design.md#recall-first-confidence-informs).
+
+## Cost
+
+1,701 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5.

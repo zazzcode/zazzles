@@ -1,8 +1,11 @@
 package judge
 
 import (
+	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -16,6 +19,9 @@ import (
 // answer about the output, is about another value of the page, a right answer confirms safe code.
 
 const pageValueQuestion = analysispacks.PageValueQuestion
+
+// maxCalledCode bounds the code of the functions that stand beside the question, in bytes. The others are named without it.
+const maxCalledCode = 8000
 
 // asksPageValue reports a record about one earlier value.
 func asksPageValue(use analysis.CandidateUse) bool {
@@ -32,26 +38,56 @@ func (c *Client) withPageValueQuestion(payload []byte, use analysis.CandidateUse
 		return map[string]any{"at": fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine), "code": shortText(e, maxNamedCode)}
 	}
 	name, _, _ := analysis.EarlierValue(use)
-	given, between, inside := map[string]any{}, []map[string]any{}, ""
+	facts, called, room := map[string]any{"name": name, "shown_by": line(use.Sink)}, []map[string]any{}, maxCalledCode
+	inside, object := "", ""
+	whole := func(e analysis.Evidence) map[string]any {
+		return map[string]any{"at": fmt.Sprintf("%s:%d-%d", e.Span.File, e.Span.StartLine, e.Span.EndLine), "code": cmp.Or(e.ModelText, e.Text)}
+	}
 	for _, e := range use.Context {
 		switch e.Kind {
 		case analysis.PageValueGiven:
-			given = line(e)
+			facts["given_by"] = line(e)
+		case analysis.PageValueObject:
+			object = e.Text
 		case analysis.PageValueInside:
 			inside = "the data that this call hands over next to the text `" + e.Text + "`"
-		case analysis.PageValueLine:
-			between = append(between, line(e))
-		case analysis.PageValueAgain:
-			again := line(e)
-			again["gives_this_name"] = true
-			between = append(between, again)
+		case analysis.PageValueCode: // whole: the scanner asks only about code that it can show (parse/page_values.go)
+			facts["all_code"] = whole(e)
+			facts["lines_to_check"] = linesToCheck(name, object, e)
+		case analysis.PageValueBefore:
+			facts["code_before"] = whole(e)
+		case "helper_definition":
+			shown := whole(e)
+			if len(e.Text) > room {
+				shown["code"] = "left out"
+			} else {
+				room -= len(e.Text)
+			}
+			called = append(called, shown)
 		}
 	}
-	if inside != "" {
+	if given, ok := facts["given_by"].(map[string]any); ok && inside != "" {
 		given["name_stands_inside"] = inside
 	}
-	facts := map[string]any{"name": name, "given_by": given, "lines_between": between, "shown_by": line(use.Sink)}
+	facts["called_functions"] = called
 	return c.withQuestion(payload, "page_value", facts, pageValueQuestion, analysispacks.PageValueInstructions(name), analysispacks.PageValueChoices())
+}
+
+// linesToCheck are the lines of the code after the one that gives the value, in which the name of the value stands again or the
+// variable of its object. That says nothing about what a line does, so it needs no rule for a language, and
+// the question does not call it complete.
+func linesToCheck(name, object string, code analysis.Evidence) []map[string]any {
+	word := func(text string) *regexp.Regexp {
+		return regexp.MustCompile(`(^|[^\pL\pN_])` + regexp.QuoteMeta(strings.TrimLeft(text, "$")) + `($|[^\pL\pN_])`)
+	}
+	value, variable, out := word(name), word(object), []map[string]any{}
+	lines := strings.Split(cmp.Or(code.ModelText, code.Text), "\n")
+	for i, text := range lines {
+		if i > 0 && (value.MatchString(text) || i < len(lines)-1 && variable.MatchString(text)) {
+			out = append(out, map[string]any{"at": fmt.Sprintf("%s:%d", code.Span.File, code.Span.StartLine+i), "code": strings.TrimSpace(text)})
+		}
+	}
+	return out
 }
 
 // withoutPageValueFacts is the record without the evidence that only this question reads.

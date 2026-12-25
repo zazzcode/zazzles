@@ -112,7 +112,7 @@ We judged three such forms in JavaScript and PHP: all six were wrongly Confirmed
 
 ## Where it stands
 
-PR 536 ships the part that held, and caps the rest:
+PR 536 shipped the part that held, and capped the rest. The second point changed on 2026-12-25: such a value is now asked about by itself, and [this page](values-of-earlier-lines.md) says what that took.
 
 - A call that passes its own values to a template that it names can be Confirmed.
 - A value that an earlier call bound is followed to the render under every plausible name. The finding gets the gap `page_value_unresolved`, stays in Review, and is not sent to the model, because no answer could change its status.

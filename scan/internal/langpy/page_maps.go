@@ -11,7 +11,7 @@ import (
 // mapCode says what a variable, a function and a dictionary look like in Python, for the rule in parse/page_maps.go.
 func (f *pythonFlow) mapCode() parse.MapCode {
 	m := f.module
-	c := parse.MapCode{
+	return parse.MapCode{
 		File:     m.file,
 		Source:   m.src,
 		Mention:  func(n *sitter.Node) parse.Mention { return pyMention(m, n) },
@@ -33,16 +33,6 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 		},
 		Object: func(n *sitter.Node) []string { return pyPath(m, n) },
 	}
-	c.Names = func(call *sitter.Node) (names []string) {
-		arguments := pyNamed(call.ChildByFieldName("arguments"))
-		for _, a := range arguments { // put(q=q)
-			if a.Kind() == "keyword_argument" {
-				names = append(names, pyText(m, a.ChildByFieldName("name")))
-			}
-		}
-		return append(names, c.CallNamesOf(pyValues(call.ChildByFieldName("arguments")), func(n *sitter.Node) (string, bool) { return pyLiteral(m, n) })...)
-	}
-	return c
 }
 
 // pyPath is a variable with the fields behind it: page.data.q and page.data['q'] are page, data, q.

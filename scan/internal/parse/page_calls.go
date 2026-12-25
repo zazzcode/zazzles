@@ -36,7 +36,7 @@ import (
 //   - give a call that shows a page the values of Before too, and those of Elements for a map or an array
 //     that was filled line by line, so that such a finding is in Review and not lost;
 //   - write a MapCode (page_maps.go): what a variable, a function, a map, and an object with its fields look
-//     like in the language, which names a call gives, and nothing about what a line does. Pass what a call hands over through Settle, and hold all of it when Last
+//     like in the language, and nothing about what a line does. Pass what a call hands over through Settle, and hold all of it when Last
 //     says that something can follow. Both count mentions, so they need no list of functions or methods;
 //   - split the values with PageRecords. Those that are not certain get a record of their own with the gap
 //     analysis.PageValueGap: it stays in Review, and nothing is asked about it. One for each value of an earlier
@@ -574,18 +574,16 @@ func SetBy[V any](texts []string, handed []PageValue[V], given [][]PageValue[V],
 type PageRecord[V any] struct {
 	Values []PageValue[V]
 	Held   bool // the page may have other values by now, and nothing is asked
-	// Lines are the lines between the one that gave the value of this record and the page call. Earlier says that the
-	// record is about such a value. It has no other.
+	// Earlier says that the record is about one value that an earlier line gave. It has no other.
 	Earlier bool
-	Lines   []PageLine
 }
 
 // PageRecords parts what a page gets into records: one for the values that are certain to arrive, one for each value
 // that an earlier line gave, about which the model is asked whether it arrives, and one for the others, which stay in
 // Review. An uncertain value once held back a real finding next to it, and an answer about one name once confirmed
-// another. A value that is also certain under the same name is left out. between gives the lines of an
-// earlier value (PageMaps.Between), and says when the request would not show enough of them.
-func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, deps func(V) []analysis.Dependency, with func(V, func(analysis.Dependency) bool) V, between func(PageValue[V]) ([]PageLine, bool)) (out []PageRecord[V]) {
+// another. A value that is also certain under the same name is left out. shown reports an earlier
+// value for which the request shows what happens to it (PageMaps.Shown).
+func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, deps func(V) []analysis.Dependency, with func(V, func(analysis.Dependency) bool) V, shown func(PageValue[V]) bool) (out []PageRecord[V]) {
 	sure, held := PageRecord[V]{}, PageRecord[V]{Held: true}
 	certain := map[string]ValueOrigins{}
 	var rest []PageValue[V]
@@ -613,8 +611,8 @@ func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, de
 		if !PageUses(templates, h.Name) || len(deps(h.Value)) == 0 {
 			continue
 		}
-		if lines, ok := between(h); ok {
-			earlier = append(earlier, PageRecord[V]{Values: []PageValue[V]{h}, Earlier: true, Lines: lines})
+		if shown(h) {
+			earlier = append(earlier, PageRecord[V]{Values: []PageValue[V]{h}, Earlier: true})
 		} else {
 			held.Values = append(held.Values, h)
 		}

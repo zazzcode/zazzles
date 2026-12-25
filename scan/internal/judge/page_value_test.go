@@ -18,8 +18,9 @@ func earlierValue(code string) analysis.CandidateUse {
 	at := func(kind, text string, line int) analysis.Evidence {
 		return analysis.Evidence{Kind: kind, Text: text, ModelText: text, Span: analysis.Span{File: code, StartLine: line, EndLine: line, StartByte: line * 10, EndByte: line*10 + 5}}
 	}
-	u.Context = append(slices.Clone(u.Context), at(analysis.PageValueName, "q", 3), at(analysis.PageValueGiven, "view.put('q', q)", 3),
-		at(analysis.PageValueLine, "view.log(1)", 4), at(analysis.PageValueAgain, "view.put('q', 'all')", 5))
+	u.Context = append(slices.Clone(u.Context), at(analysis.PageValueName, "q", 3), at(analysis.PageValueObject, "$view", 3), at(analysis.PageValueGiven, "view.put('q', q)", 3),
+		at(analysis.PageValueCode, "view.put('q', q); // all\nviewer.log(1)\nview.reset()\nlog(q)\nview.show()", 3), at(analysis.PageValueBefore, "const view = open()", 1))
+	u.Context[len(u.Context)-2].ModelText = "view.put('q', q);       \nviewer.log(1)\nview.reset()\nlog(q)\nview.show()"
 	return u
 }
 
@@ -83,7 +84,7 @@ func TestPageValueRequest(t *testing.T) {
 	u := earlierValue("a.js")
 	got := text(u)
 	for _, want := range []string{
-		`"page_value":{"given_by":{"at":"a.js:3","code":"view.put('q', q)"},"lines_between":[{"at":"a.js:4","code":"view.log(1)"},{"at":"a.js:5","code":"view.put('q', 'all')","gives_this_name":true}],"name":"q","shown_by":{`,
+		`"page_value":{"all_code":{"at":"a.js:3-3","code":"view.put('q', q);       \\nviewer.log(1)\\nview.reset()\\nlog(q)\\nview.show()"},"called_functions":[],"code_before":{"at":"a.js:1-1","code":"const view = open()"},"given_by":{"at":"a.js:3","code":"view.put('q', q)"},"lines_to_check":[{"at":"a.js:5","code":"view.reset()"},{"at":"a.js:6","code":"log(q)"}],"name":"q","shown_by":{`,
 		pageValueQuestion, "This record is about one value only: the one that page_value.given_by gives the page under the name `q`", "Answer only for the one that page_value.given_by gives the page under the name `q`",
 	} {
 		if !strings.Contains(got, want) {
@@ -98,6 +99,14 @@ func TestPageValueRequest(t *testing.T) {
 	u.Context = append(u.Context, analysis.Evidence{Kind: analysis.PageValueInside, Text: "error"})
 	if got := text(u); !strings.Contains(got, `"name_stands_inside":"the data that this call hands over next to the text`) {
 		t.Error("the text beside the data is missing")
+	}
+	// The functions that the handler calls stand beside it, and one that is too much is named without its code.
+	long := "function b() { " + strings.Repeat("log(1); ", 1000) + "}"
+	for i, code := range []string{"function a() { view.clear() }", long, "function c() { }"} {
+		u.Context = append(u.Context, analysis.Evidence{Kind: "helper_definition", Text: code, Span: analysis.Span{File: "a.js", StartLine: 10 + i, EndLine: 10 + i, StartByte: 100 + i*9000, EndByte: 100 + i*9000 + len(code)}})
+	}
+	if got := text(u); !strings.Contains(got, `"called_functions":[{"at":"a.js:10-10","code":"function a() { view.clear() }"},{"at":"a.js:11-11","code":"left out"},{"at":"a.js:12-12","code":"function c() { }"}]`) {
+		t.Error("the called functions are not as expected")
 	}
 	if got := text(pageCallRecord("a.js", "v/p.x")); strings.Contains(got, "page_value") {
 		t.Error("another record is asked about a value")
@@ -151,7 +160,7 @@ func TestPageValueFactsStay(t *testing.T) {
 	if err != nil || len(omitted) == 0 {
 		t.Fatalf("nothing was left out: %v", err)
 	}
-	if got := strings.ReplaceAll(string(payload), `\"`, `"`); !strings.Contains(got, "view.log(1)") || slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool { return strings.HasPrefix(o.Kind, "page_value") }) {
+	if got := strings.ReplaceAll(string(payload), `\"`, `"`); !strings.Contains(got, "view.reset()") || slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool { return strings.HasPrefix(o.Kind, "page_value") }) {
 		t.Errorf("left out: %+v", omitted)
 	}
 	a := analysis.Assessment{EvidenceOmissions: []analysis.EvidenceOmission{{Kind: analysis.PageValueGiven, Span: analysis.Span{File: "a.js", StartLine: 3, EndLine: 3, StartByte: 30, EndByte: 35}}},

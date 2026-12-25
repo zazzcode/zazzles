@@ -27,7 +27,7 @@ An earlier question to the model joined a fact about a whole call ("it hands ove
 
 ### What changes
 
-One record is about one value: **one name, given by one line**. The request shows that line, every line between it and the page call that names the object, and the page call. One closed question asks whether the value is
+One record is about one value: **one name, given by one line**. The request shows all code from that line to the page call. One closed question asks whether the value is
 still there when the page is shown. The finding is Confirmed only when it is, and when the page writes it unsafely.
 
 ### The five questions
@@ -52,18 +52,22 @@ The rules of page calls stay, except where one is changed here.
    variable only and are not connected. Both stand in the same function, and the variable did not get a new object in between.
 2. **What gives a value.** A call on the object (`SetBy` in `parse/page_calls.go`), a write to a field of it, or to a key that is a fixed text. No library is named.
 3. **One record for one value.** Each value that a line gave gets its own record, with the name, the line, and the lines in between. Values that the page call itself hands over keep their record.
-4. **The lines in between** are all statements that name the variable of the object. One that gives the same name again is marked. They are facts: the scanner draws no conclusion from them.
+4. **All code from the line to the page call** is in the request, as it stands, with the code of the function before it and the project functions that the handler calls. Next to it are the lines that say the name again or name the variable of the object.
+   They are found as text and only point: the question says that other lines can matter too. The scanner draws no conclusion from any of it.
 5. **Held in Review, without a question**, because the request would not hold the data for an answer:
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
-   - the object itself is used as a value before the page is shown: it can have a second name then, `const s = ctx.state || {}`, `{ view }`, `w = view.set('q', q)`. One use is allowed: as the argument of a call before the line that gives the value, `prepare(view)`;
-   - a function that the handler writes before or after these lines names the object: it can run in between;
-   - more than 40 statements in between, or more than 30 such values at one page call;
+   - the code between the two lines uses the object itself and does not only call it or write to it: `prepare(view)`, `w = view`, `[view]`;
+   - more than 8,000 bytes of code, or more than 30 such values at one page call;
    - whatever rule 14 of page calls holds: a map that was changed before it was given, and an object made for the page when more follows.
-6. **The question** `resolve_page_value` (`page-value-v1`): `arrives`, `replaced`, `not_this_page`, `cannot_tell`. The question about the output, `resolve_render_output`, is asked about this one value and not about the least protected one of the page.
+6. **The question** `resolve_page_value` (`page-value-v2`): `arrives`, `replaced`, `not_this_page`, `cannot_tell`. The question about the output, `resolve_render_output`, is asked about this one value and not about the least protected one of the page.
 7. **Status.** An unsafe output stands only together with `arrives`. Every other answer, and none, gives Review. Nothing is closed and nothing is Protected by this question.
 8. **An output that gets the result of the page call** (rule 5 of page calls) stays as it was, without the page, and the record of the value stands beside it: the output can have several values, and the question is about one.
 9. **A render that a reader knows** gets such values too: `res.locals.q = q; res.render('list')`.
 10. **Requests of other records keep their bytes.**
+
+**Changed after review pass 1, 2026-12-25.** The first version chose the lines that name the object, told the model that these are all, and held a record when the object had a second name. The review found six ordinary forms that this list of names missed,
+such as `const w = keep(v)` and a function that clears a module variable. The request now has the whole code, and rule 5 lost its cases for second names and for functions written elsewhere in the handler.
+[What each version did](../../learnings/page-calls/values-of-earlier-lines.md).
 
 ## 2. Goals and pass rules, fixed before the build
 
@@ -110,14 +114,17 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 
 | Programs | Weak Confirmed | Needed | Safe Confirmed | Allowed |
 | --- | --- | --- | --- | --- |
-| Three applications of traps | 54 of 54 (0 before) | 49 | 0 of 54 | 3 |
+| Three applications of traps | 54 of 54 (0 before) | 49 | 2 of 54 | 3 |
 | The Smarty and Koa places of set A | 4 of 4 (0 before) | 4 | 0 of 6 | 0 |
-| 31 programs of a second author | 13 of 15 | 10 | 1 of 17 | 2 |
-| 85 programs of the author of the design, no pass rule | 35 of 37 | | 5 of 75 | |
+| 31 programs of a second author | 14 of 15 | 10 | 2 of 17 | 2 |
+| 85 programs of the author of the design, no pass rule | 34 of 37 | | 1 of 75 | |
+| 50 programs in which the object has a second name or a function changes it, no pass rule | 24 of 25 | | 2 of 25 | |
 
+- The wording was changed three times with these programs in view, so they say little about other code. Sealed set C does.
 - Set A as a whole went from 14 to 18 of 24 weak places. Its 6 of 31 safe ones Confirmed are those of `stage`, counted by name. The unchanged scorer counts 9, because three safe values share a page call with a weak one.
-- The safe names that were Confirmed: `ctx.session` taken for data of the page; a made-up template language in which `{{ name }}` may or may not escape (3); a value that both branches of an `if` replace; and `ctx.state.q = ctx.state.q.replace(...)`, which is held now, because the object is used as a value there.
-- Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes.
-- Paid requests: 492 for the design and 305 for this table.
+- What stays wrong: a function of the handler or the class that replaces the value, now and then; `ctx.session` taken for data of the page; a value made safe before it is given, when the output is judged wrongly.
+- Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes. Juice Shop (381 records) and VCX-nestjs (50) are among
+  them as larger TypeScript applications. No line of either gives a page a value in this form, so they show that nothing broke and not that the change helps.
+- Paid requests: 492 for the design, 326 for the first version, 883 for the second.
 
 Sealed set C is not opened yet. It is measured with the final build, after the reviews.

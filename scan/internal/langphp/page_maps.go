@@ -9,7 +9,7 @@ import (
 
 // mapCode says what a variable, a function and an array look like in PHP, for the rule in parse/page_maps.go.
 func (f *phpFlow) mapCode() parse.MapCode {
-	c := parse.MapCode{
+	return parse.MapCode{
 		File:     f.module.file,
 		Source:   f.module.src,
 		Mention:  f.mention,
@@ -31,10 +31,6 @@ func (f *phpFlow) mapCode() parse.MapCode {
 		},
 		Object: f.phpPath,
 	}
-	c.Names = func(call *sitter.Node) []string {
-		return c.CallNamesOf(phpArgs(call), func(n *sitter.Node) (string, bool) { return phpStringLiteral(f.module, n) })
-	}
-	return c
 }
 
 // phpPath is a variable with the fields behind it: $this->view->q and $this->view['q'] are $this, view, q.

@@ -234,11 +234,11 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	}
 	span := parse.Span(m.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, shown, p.known)
-	between := func(h pageHanded) ([]parse.PageLine, bool) {
-		return f.set.pageMaps.Between(f.mapCode(), h.Given, p.at, h.Object, p.on, h.Name)
+	shownWhole := func(h pageHanded) bool {
+		return f.set.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, shown, phpPageDeps, phpWithDeps, between) {
-		if !whole || r.Earlier && p.known { // the output of a known render has no value that an earlier line gave
+	for _, r := range parse.PageRecords(handed, shown, phpPageDeps, phpWithDeps, shownWhole) {
+		if !whole {
 			f.recordValues(p, r, shown, recorded)
 		}
 	}
@@ -274,9 +274,7 @@ func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown 
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d phpDep) bool {
 			// Of a render that the reader knows, only a request value itself is recorded. The
 			// result of a call that was not read, such as a query, is another value.
-			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool {
-				return t.Kind == "call_argument_dependency" && (h.Given == nil || t.Span != parse.Span(m.file, h.Given))
-			})
+			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
 		})
 		all = phpCombine(all, v)
 	}
@@ -303,7 +301,7 @@ func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown 
 		u.Gaps = append(u.Gaps, analysis.PageValueGap(span))
 	}
 	u.XSS.ProtectionReason = "What the page does with the value was not read."
-	u.Context = append(append(u.Context, extra...), parse.EarlierEvidence(r, m.evidence)...)
+	u.Context = append(append(u.Context, extra...), parse.EarlierEvidence(f.mapCode(), r, p.at, m.evidence)...)
 	if p.known {
 		u.APIModel = analysispacks.XSSContract("twig-html-output-v1", "")
 		return

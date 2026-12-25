@@ -458,12 +458,12 @@ func TestPageRecords(t *testing.T) {
 		"earlier, and certain now":    {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given}, {Name: "q", Value: list{at(1)}}}, "1|"},
 		"earlier, not in the page":    {[]PageValue[list]{{Name: "title", Value: list{at(1)}, Given: given}}, "|"},
 		"earlier and held":            {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given, Unsettled: true}}, "|1"},
-		"lines that say too little":   {[]PageValue[list]{{Name: "q", Value: list{at(9)}, Given: given}}, "|9"},
+		"code that cannot be shown":   {[]PageValue[list]{{Name: "q", Value: list{at(9)}, Given: given}}, "|9"},
 		"more than the limit":         {many, strings.Repeat("|1", maxEarlierValues) + "|11"},
 	} {
 		records := PageRecords(tt.handed, page, func(v list) []analysis.Dependency { return v }, func(v list, keep func(analysis.Dependency) bool) list {
 			return slices.DeleteFunc(slices.Clone(v), func(d analysis.Dependency) bool { return !keep(d) })
-		}, func(h PageValue[list]) ([]PageLine, bool) { return nil, h.Value[0].Source.Span.StartByte != 9 })
+		}, func(h PageValue[list]) bool { return h.Value[0].Source.Span.StartByte != 9 })
 		var got []string
 		for i, r := range records {
 			text := ""

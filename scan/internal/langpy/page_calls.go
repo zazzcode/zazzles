@@ -342,10 +342,10 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	}
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, extra, p.known)
-	between := func(h pageHanded) ([]parse.PageLine, bool) {
-		return f.set.pageMaps.Between(f.mapCode(), h.Given, p.at, h.Object, p.on, h.Name)
+	shownWhole := func(h pageHanded) bool {
+		return f.set.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, extra, pyPageDeps, pyWithDeps, between) {
+	for _, r := range parse.PageRecords(handed, extra, pyPageDeps, pyWithDeps, shownWhole) {
 		if !whole {
 			f.recordValues(p, r, extra, recorded)
 		}
@@ -372,7 +372,7 @@ func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], 
 		return
 	}
 	extra = append(slices.Clone(extra), f.module.evidence("render_binding", p.at))
-	extra = append(extra, parse.EarlierEvidence(r, f.module.evidence)...)
+	extra = append(extra, parse.EarlierEvidence(f.mapCode(), r, p.at, f.module.evidence)...)
 	callee := ""
 	if p.named != nil {
 		extra = append(extra, f.module.evidence(parse.PageCallKind, p.named))

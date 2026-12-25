@@ -12,7 +12,7 @@ import (
 // parse/page_maps.go.
 func (f *flow) mapCode() parse.MapCode {
 	src := f.module.src
-	c := parse.MapCode{
+	return parse.MapCode{
 		File:     f.module.file,
 		Source:   src,
 		Mention:  func(n *sitter.Node) parse.Mention { return jsMention(n, src) },
@@ -34,10 +34,6 @@ func (f *flow) mapCode() parse.MapCode {
 		},
 		Object: func(n *sitter.Node) []string { return jsPath(n, src) },
 	}
-	c.Names = func(call *sitter.Node) []string {
-		return c.CallNamesOf(namedChildren(call.ChildByFieldName("arguments")), func(n *sitter.Node) (string, bool) { return stringLiteral(n, src) })
-	}
-	return c
 }
 
 // jsPath is a variable or this with the fields behind it: ctx.state.q and ctx.state['q'] are ctx, state, q.

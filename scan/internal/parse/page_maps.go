@@ -54,15 +54,14 @@ type MapCode struct {
 	// Method is the call of a method on this value, or nil.
 	Method func(n *sitter.Node) (call *sitter.Node, arguments bool)
 	// Object is a variable with the fields behind it, as ctx and state in ctx.state, or nil for any other node. A key
-	// that is a fixed text is a field. Names are the names that a call gives to its object (page_values.go).
+	// that is a fixed text is a field.
 	Object func(n *sitter.Node) []string
-	Names  func(call *sitter.Node) []string
 }
 
 // PageMaps keeps the mentions of each file, which is walked once.
 type PageMaps struct {
 	files   map[string]map[string][]mention
-	objects map[objectPlace][]objectUse
+	objects map[functionPlace][]objectUse
 }
 
 type mention struct {

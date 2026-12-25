@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
@@ -351,9 +352,31 @@ func unusedShown(p *invProgram, q invQuestion) int {
 	return n
 }
 
-// knownFocusDiscrepancies is empty: the source of a record is selected by what
-// it depends on, whatever the size of the file.
-var knownFocusDiscrepancies = map[string][]string{}
+// knownFocusDiscrepancies is what the owner accepted on 2026-12-25: a wrong
+// omission has to be visible, and that costs unused source in the request.
+//   - 14500: a file of at most 16,000 bytes is sent whole, so each request holds
+//     every unused function with its body.
+//   - 17500: a larger file is cut, but the first line of each unused function
+//     stays, with parse.SQLTextBodyLeftOut in place of its body. The check looks
+//     for the name of the function, so it counts these lines too.
+var knownFocusDiscrepancies = map[string][]string{
+	"A1a-py-14500": {"request 1 holds 173 unused functions", "request 2 holds 173 unused functions"},
+	"A1a-js-14500": {"request 1 holds 146 unused functions", "request 2 holds 146 unused functions"},
+	"A1a-ts-14500": {"request 1 holds 126 unused functions", "request 2 holds 126 unused functions"},
+	"A1a-py-17500": {"request 1 holds 210 unused functions", "request 2 holds 210 unused functions"},
+	"A1a-js-17500": {"request 1 holds 177 unused functions", "request 2 holds 177 unused functions"},
+	"A1a-ts-17500": {"request 1 holds 152 unused functions", "request 2 holds 152 unused functions"},
+}
+
+// unusedBodiesShown counts the added functions whose body the question supplies:
+// every one below 16,000 bytes, none above.
+func unusedBodiesShown(q invQuestion) int {
+	n := 0
+	for _, e := range q.source {
+		n += strings.Count(e.Text, "trimmed = text.")
+	}
+	return n
+}
 
 func TestInvocationRequestFocus(t *testing.T) {
 	for _, control := range invocationPrograms(t) {
@@ -373,6 +396,16 @@ func TestInvocationRequestFocus(t *testing.T) {
 					excerpt := 0
 					for _, e := range s.question.source {
 						excerpt += len(e.Text)
+					}
+					bodies := 0
+					if p == small {
+						bodies = len(p.unused)
+					}
+					if n := unusedBodiesShown(s.question); n != bodies {
+						t.Errorf("request %d holds the bodies of %d unused functions, want %d", i+1, n, bodies)
+					}
+					if marked := strings.Contains(fmt.Sprint(s.question.fields["task"]), parse.SQLTextBodyLeftOut); marked != (p == large) {
+						t.Errorf("request %d explains the mark: %v", i+1, marked)
 					}
 					t.Logf("FOCUS %s: request %d, store file %d bytes, %d unused functions added, %d shown, excerpts %d bytes, request %d bytes",
 						p.name, i+1, len(p.files[store]), len(p.unused), unusedShown(p, s.question), excerpt, len(s.question.body))

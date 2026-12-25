@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -488,27 +487,6 @@ func (s *moduleSet) sqlTextBinding(use analysis.CandidateUse) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("sink_binding", fn)}
 }
 
-// sqlTextEvidenceKinds are the context kinds the judge sends for a text record.
-var sqlTextEvidenceKinds = map[string]bool{"handler": true, "invoked_callable": true, "helper_definition": true, "selected_callable": true,
-	"validation_schema": true, "validation_control": true, "condition_helper": true, "referenced_definition": true, parse.SQLTextSourceExcerptKind: true}
-
-func sqlTextCovered(context []analysis.Evidence, sp analysis.Span) bool {
-	for _, e := range context {
-		if sqlTextEvidenceKinds[e.Kind] && e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-			return true
-		}
-	}
-	return false
-}
-
-// sqlTextAttach adds the source of the file of a place that the record needs:
-// see sourceModule.relevantSource.
-func (s *moduleSet) sqlTextAttach(use *analysis.CandidateUse, sp analysis.Span, around bool) {
-	if m := s.modules[sp.File]; m != nil {
-		use.Context = appendNewSource(use.Context, m.relevantSource(sp, s.sqlTextEntryPlaces(sp.File), around))
-	}
-}
-
 // sqlTextEntries keeps, by file, the top-level statements that register the
 // handler of an entry of a report and do nothing more: such a statement of
 // another entry is no source of a record.
@@ -530,69 +508,6 @@ func (s *moduleSet) sqlTextEntryPlaces(file string) [][2]int {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
 	return s.sqlText.entries[file]
-}
-
-// appendNewSource leaves out a block that the context has.
-func appendNewSource(context, blocks []analysis.Evidence) []analysis.Evidence {
-	for _, b := range blocks {
-		if !slices.ContainsFunc(context, func(e analysis.Evidence) bool { return e.Kind == b.Kind && e.Span == b.Span }) {
-			context = append(context, b)
-		}
-	}
-	return context
-}
-
-// sqlTextExcerpts attaches the source the judge reads, which reads no file: that of
-// the call, and that of each source, transfer and call of the path that no
-// context evidence covers.
-func (s *moduleSet) sqlTextExcerpts(use *analysis.CandidateUse) {
-	s.sqlTextAttach(use, use.Sink.Span, true)
-	add := func(list ...analysis.Evidence) {
-		for _, e := range list {
-			if e.Span.File != "" && !sqlTextCovered(use.Context, e.Span) {
-				s.sqlTextAttach(use, e.Span, true)
-			}
-		}
-	}
-	for _, d := range use.Dependencies {
-		add(d.Source)
-		add(d.Transfers...)
-	}
-	add(use.CallPath...)
-}
-
-// sqlTextSurroundings attaches what the handler and the other functions of the
-// record depend on in their files, such as the imports. Without a selection their
-// own evidence stays as it is.
-func (s *moduleSet) sqlTextSurroundings(use *analysis.CandidateUse) {
-	// The files of the handler and of the functions on the way are an addition to
-	// what was sent before this rule. They get parse.SQLTextExcerptWholeFileLimit
-	// bytes in all; past it a place keeps its own evidence.
-	size := func() (n int) {
-		for _, e := range use.Context {
-			if e.Kind == parse.SQLTextSourceExcerptKind && e.Span.File != use.Sink.Span.File {
-				n += len(e.Text)
-			}
-		}
-		return n
-	}
-	for _, e := range slices.Clone(use.Context) {
-		// The middleware and hooks of the route are no kind that the judge sends by
-		// itself: they reach the request as the source of their file.
-		if sqlTextEvidenceKinds[e.Kind] && e.Kind != parse.SQLTextSourceExcerptKind || e.Kind == "middleware_handler" || e.Kind == "middleware_registration" || e.Kind == "http_hook" {
-			before := use.Context
-			s.sqlTextAttach(use, e.Span, false)
-			if e.Span.File != use.Sink.Span.File && size() > parse.SQLTextExcerptWholeFileLimit {
-				use.Context = before
-			}
-		}
-	}
-	use.Context = parse.MergeSourceExcerpts(use.Context, func(file string) (parse.SourceFile, bool) {
-		if m := s.modules[file]; m != nil {
-			return m.sourceFile(), true
-		}
-		return parse.SourceFile{}, false
-	})
 }
 
 // sqlTextFinish applies the text record's claim rules after the shared claim
@@ -660,31 +575,15 @@ func (s *moduleSet) sqlTextFinish(use *analysis.CandidateUse, info *sqlTextInfo)
 			c.Coverage = append(c.Coverage, g)
 		}
 	}
-	s.sqlTextExcerpts(use)
-	s.sqlTextDefinitions(use, info)
-	s.sqlTextSurroundings(use)
-}
-
-// sqlTextDefinitions attaches the definitions the text was read through when no
-// context evidence holds them: a referenced_definition for one in the sink's
-// file, source excerpts for another file.
-func (s *moduleSet) sqlTextDefinitions(use *analysis.CandidateUse, info *sqlTextInfo) {
-	for _, sp := range info.defs {
-		if sp.File == "" || sqlTextCovered(use.Context, sp) {
-			continue
-		}
-		m := s.modules[sp.File]
+	c.Coverage = append(c.Coverage, parse.AttachSQLTextSource(use, info.defs, func(name string) (parse.SourceFile, bool) {
+		m := s.modules[name]
 		if m == nil {
-			continue
+			return parse.SourceFile{}, false
 		}
-		if sp.File == use.Sink.Span.File {
-			if node := parse.NodeAt(m.tree.RootNode(), sp.StartByte, sp.EndByte); node != nil {
-				use.Context = append(use.Context, m.evidence("referenced_definition", node))
-			}
-			continue
-		}
-		s.sqlTextAttach(use, sp, true)
-	}
+		file := m.sourceFile()
+		file.Entries = s.sqlTextEntryPlaces(name)
+		return file, true
+	})...)
 }
 
 // sqlTextPrepare runs before the shared evidence refinement. "Call receiving

@@ -9,9 +9,7 @@ package langpy
 import (
 	"crypto/sha256"
 	"fmt"
-	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -595,35 +593,6 @@ type pySourceCache struct {
 	file parse.SourceFile
 }
 
-// importedElsewhere reports, for the statement of a function of m, that another
-// file of the project imports the function by name or imports the module of m
-// whole: a call from there is not a read in this file.
-func (s *pythonSet) importedElsewhere(m *pythonModule) func(from, to uint) bool {
-	stem := strings.TrimSuffix(path.Base(m.file), ".py")
-	if stem == "__init__" {
-		stem = path.Base(path.Dir(m.file))
-	}
-	return func(from, to uint) bool {
-		fn := m.tree.RootNode().NamedDescendantForByteRange(from, to)
-		if fn == nil || fn.Kind() != "function_definition" {
-			return false
-		}
-		name := pyText(m, fn.ChildByFieldName("name"))
-		for _, other := range s.modules {
-			if other == m {
-				continue
-			}
-			for _, imp := range other.imports {
-				parts := strings.Split(imp.module, ".")
-				if imp.name == name || imp.name == "*" || imp.name == "" && parts[len(parts)-1] == stem {
-					return true
-				}
-			}
-		}
-		return false
-	}
-}
-
 // pyDeclaresOuter reports a global or nonlocal statement for a name in a function.
 func pyDeclaresOuter(m *pythonModule, n *sitter.Node, name string) bool {
 	if k := n.Kind(); k == "global_statement" || k == "nonlocal_statement" {
@@ -640,27 +609,4 @@ func pyDeclaresOuter(m *pythonModule, n *sitter.Node, name string) bool {
 		}
 	}
 	return false
-}
-
-// holdsEntry reports a top-level statement, by its byte range, that is the
-// handler of a route with its decorators and nothing more.
-func holdsEntry(places [][2]int) func(from, to int) bool {
-	return func(from, to int) bool { return slices.Contains(places, [2]int{from, to}) }
-}
-
-// relevantSource returns the source of this file for a record with a place in
-// it (parse.RelevantSource). Without a selection it returns the excerpt around
-// the place, when around is set, and what the place depends on by name.
-func (m *pythonModule) relevantSource(sp analysis.Span, entries [][2]int, external func(from, to uint) bool, around bool) []analysis.Evidence {
-	f := m.sourceFile()
-	f.External = external
-	if blocks, ok := parse.RelevantSource(f, sp, holdsEntry(entries)); ok {
-		return blocks
-	}
-	var out []analysis.Evidence
-	if e, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok && around {
-		out = append(out, e)
-	}
-	blocks, _ := parse.RelevantClosure(f, sp)
-	return append(out, blocks...)
 }

@@ -272,8 +272,10 @@ measurements.
 - **Contract and protocol.** The record carries contract `sql-text-v1`, and only that contract selects protocol
   `sql-text-operation-v1`.
 - **What is sent.** Notes on SQL as a query language, an entry note, the call, the request values, stored values under
-  their own name, and source: the handler, the functions the values pass through, and the file of the call (whole up
-  to 16 KB, else 60 lines on each side). The judge reads no file; the record carries the excerpts.
+  their own name, and source: the handler, the functions the values pass through, and the file of the call. In PHP that file is whole up
+  to 16,000 bytes, else 60 lines on each side of the call. In JavaScript, TypeScript and Python each file of the record is whole up to 16,000 bytes with comments
+  blanked. In a larger file a function or route that the kept code does not read is cut to its first lines with the mark `[body left out]`. When a file does not fit even so, or the files
+  other than that of the call exceed 16,000 bytes together, the record says so (`evidence_omitted_for_size`). The judge reads no file; the record carries the excerpts.
 - **What is asked.** Two closed questions. `operation`: does the call run SQL, or is it not a database operation (a log
   or print call that takes SQL text is recorded, and answered here). `request_control`: is there an input an attacker
   can send that changes the statement beyond the choices the code lists. The finding answers are `statement_text` and

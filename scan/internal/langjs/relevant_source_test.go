@@ -16,15 +16,26 @@ const relevantApp = "const express = require('express')\nconst { read } = requir
 
 const relevantQuery = "  return db.run(\"SELECT * FROM items WHERE name = '\" + value + \"'\")\n}\n"
 
-// relevantRecord returns the one SQL text record of an application and a store
-// file and what its excerpts show, by file name without the extension.
-func relevantRecord(t *testing.T, ext, app, store string) (analysis.CandidateUse, map[string]string) {
-	t.Helper()
+// bodyLeftOut follows the first lines of a statement that is cut.
+const bodyLeftOut = " " + parse.SQLTextBodyLeftOut + "\n"
+
+// relevantFiles is an application, with a store file or without.
+func relevantFiles(ext, app, store string) map[string]string {
 	if ext == "ts" {
 		store = strings.ReplaceAll(store, "(value)  {", "(value: any)  {")
 	}
 	// writeSource trims the text.
-	files := map[string]string{"app." + ext: strings.TrimSpace(app), "store." + ext: strings.TrimSpace(store)}
+	files := map[string]string{"app." + ext: strings.TrimSpace(app)}
+	if store != "" {
+		files["store."+ext] = strings.TrimSpace(store)
+	}
+	return files
+}
+
+// relevantRecord returns the one SQL text record of the files and what its
+// excerpts show, by file name without the extension.
+func relevantRecord(t *testing.T, files map[string]string) (analysis.CandidateUse, map[string]string) {
+	t.Helper()
 	uses := sqlTextAnalyze(t, files)
 	if len(uses) != 1 {
 		t.Fatalf("%d records, want 1", len(uses))
@@ -32,8 +43,55 @@ func relevantRecord(t *testing.T, ext, app, store string) (analysis.CandidateUse
 	return uses[0], relevantShown(t, uses[0], files)
 }
 
-// relevantShown checks each excerpt against its file, and that one holds the
-// operation.
+// padded makes a file larger than what is sent whole, with functions that nothing
+// reads.
+func padded(src string) string {
+	if src == "" {
+		return ""
+	}
+	src = strings.TrimSpace(src)
+	for i := range 9 {
+		src += fmt.Sprintf("\nfunction padding_%d() {\n  return '%s'\n}", i, strings.Repeat("x", 2000))
+	}
+	return src
+}
+
+// inBothSizes runs a record of the files as they are, which are then sent whole,
+// and with each of the files padded, in JavaScript and TypeScript.
+func inBothSizes(t *testing.T, app, store string, large func(t *testing.T, shown map[string]string)) {
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		t.Run("small", func(t *testing.T) {
+			files := relevantFiles(ext, app, store)
+			u, shown := relevantRecord(t, files)
+			for _, e := range contextOf(u, parse.SQLTextSourceExcerptKind) {
+				if e.Text != files[e.Span.File] {
+					t.Errorf("%s is not sent whole:\n%s", e.Span.File, e.Text)
+				}
+			}
+			checkShown(t, fmt.Sprint(shown), nil, []string{parse.SQLTextBodyLeftOut})
+		})
+		t.Run("large", func(t *testing.T) {
+			_, shown := relevantRecord(t, relevantFiles(ext, padded(app), padded(store)))
+			for file := range shown {
+				checkShown(t, shown[file], []string{"function padding_8() {" + bodyLeftOut}, []string{"xxx"})
+			}
+			large(t, shown)
+		})
+	})
+}
+
+// notWhole lists the files whose source the record says was not sent whole.
+func notWhole(u analysis.CandidateUse) (files []string) {
+	for _, g := range u.Completeness.Coverage {
+		if g.Kind == "evidence_omitted_for_size" {
+			files = append(files, g.At.File)
+		}
+	}
+	return files
+}
+
+// relevantShown returns what the model gets of the excerpts. It checks each
+// excerpt against its file, and that one holds the operation.
 func relevantShown(t *testing.T, u analysis.CandidateUse, files map[string]string) map[string]string {
 	t.Helper()
 	shown, seen, held := map[string]string{}, map[analysis.Span]bool{}, false
@@ -47,7 +105,11 @@ func relevantShown(t *testing.T, u analysis.CandidateUse, files map[string]strin
 		seen[e.Span] = true
 		held = held || e.Span.File == u.Sink.Span.File && e.Span.StartByte <= u.Sink.Span.StartByte && u.Sink.Span.EndByte <= e.Span.EndByte
 		name, _, _ := strings.Cut(e.Span.File, ".")
-		shown[name] += e.Text + "\n"
+		text := e.Text
+		if e.ModelText != "" {
+			text = e.ModelText
+		}
+		shown[name] += text + "\n"
 	}
 	if !held {
 		t.Errorf("no excerpt holds the operation at %+v", u.Sink.Span)
@@ -80,30 +142,33 @@ func TestRelevantSource(t *testing.T) {
 	const exported = "module.exports = { read }\n"
 	for _, tt := range []struct {
 		name, store string
-		want, not   []string
+		want, cut   []string
 	}{
 		{"receiver two bindings deep", setup + "function read(value)  {\n" + relevantQuery + exported, []string{"const { createPool }", "const db = createPool", "function read("}, nil},
 		{"a helper called by name comes whole, a name in a string or comment does not",
-			setup + "function sanitize(value)  {\n  const kept = value.trim()\n  return kept\n}\nfunction noted() {}\nfunction quoted() {}\nfunction trim() {}\nfunction read(value)  {\n  // see noted()\n  const label = 'quoted'\n  value = sanitize(value)\n" + relevantQuery + exported,
-			[]string{"  const kept = value.trim()\n  return kept\n}"}, []string{"function noted", "function quoted", "function trim"}},
+			setup + "function sanitize(value)  {\n  const kept = value.trim()\n  return kept\n}\nfunction noted() {\n  return 1\n}\nfunction quoted() {\n  return 2\n}\nfunction trim() { return 3 }\nfunction read(value)  {\n  // see noted()\n  const label = 'quoted'\n  value = sanitize(value)\n" + relevantQuery + exported,
+			[]string{"  const kept = value.trim()\n  return kept\n}", "function trim() { return 3 }\n"}, []string{"function noted() {", "function quoted() {"}},
 		{"a name bound twice", "const { createPool } = require('mysql')\nlet db = null\nconst other = 1\ndb = createPool({ host: 'localhost' })\nfunction read(value)  {\n" + relevantQuery + exported,
 			[]string{"let db = null", "db = createPool("}, nil},
 		{"a parameter that shadows", setup + "const value = 'module value'\nfunction read(value)  {\n" + relevantQuery + exported, nil, nil},
 		{"a shorthand property reads its name", setup + "const settings = { depth: 1 }\nfunction read(value)  {\n  note({ settings })\n" + relevantQuery + exported, []string{"const settings"}, nil},
 		{"an extended class does not bring its other subclasses", setup + "class Base {}\nclass Other extends Base {}\nclass Store extends Base {\n  find(value)  {\n    return db.run(\"SELECT * FROM items WHERE name = '\" + value + \"'\")\n  }\n  close() {}\n}\nfunction read(value)  { return new Store().find(value) }\n" + exported,
-			nil, []string{"class Other"}},
+			nil, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			relevantLanguages(t, func(t *testing.T, ext string) {
-				if strings.Contains(tt.store, "class Base") {
-					// The flow does not follow a call on a new object: ask the module.
-					checkExtendedClass(t, ext, tt.store)
-					return
+			if strings.Contains(tt.store, "class Base") {
+				// The flow does not follow a call on a new object: ask the module.
+				relevantLanguages(t, func(t *testing.T, ext string) { checkExtendedClass(t, ext, tt.store) })
+				return
+			}
+			inBothSizes(t, relevantApp, tt.store, func(t *testing.T, shown map[string]string) {
+				want := slices.Clone(tt.want)
+				for _, first := range tt.cut {
+					want = append(want, first+bodyLeftOut)
 				}
-				_, shown := relevantRecord(t, ext, relevantApp, tt.store)
-				checkShown(t, shown["store"], tt.want, tt.not)
-				checkShown(t, shown["app"], []string{"const express = require('express')\nconst { read } = require('./store')", "const app = express()", "app.get('/x', (req, res) => {\n  read(req.query.n)\n  res.end()\n})"},
-					[]string{"other route"})
+				checkShown(t, shown["store"], want, nil)
+				checkShown(t, shown["app"], []string{"const express = require('express')\nconst { read } = require('./store')", "const app = express()", "app.get('/x', (req, res) => {\n  read(req.query.n)\n  res.end()\n})",
+					"app.get('/y', (req, res) => {" + bodyLeftOut}, []string{"other route"})
 			})
 		})
 	}
@@ -151,45 +216,39 @@ func TestRelevantSourceTypeOfAReceiver(t *testing.T) {
 	}
 }
 
-func TestRelevantSourceUnusedFunctions(t *testing.T) {
-	const store = "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction read(value)  {\n" + relevantQuery
-	for name, body := range map[string]string{"below": "  return 1\n", "above": "  const " + strings.Repeat("x", 80) + " = 1\n  return 1\n"} {
+// TestRelevantSourceFallback: a file that is one large statement has no selection.
+// The operation keeps the lines around it, with comments blanked, and the record
+// says that the file was not sent whole.
+func TestRelevantSourceFallback(t *testing.T) {
+	pad := strings.Repeat("  console.log('a line to make this statement larger than the limit')\n", 300)
+	const route = "  // note one\n  app.get('/x', (req, res) => {\n    // note two\n    db.run(\"SELECT * FROM items WHERE name = '\" + req.query.n + \"'\")\n  })\n"
+	for name, routes := range map[string]string{
+		"function": "module.exports = function (app) {\n" + pad + route + pad + "}",
+		"class":    "class Routes {\n  other() {\n" + pad + "  }\n  static mount(app) {\n" + route + "  }\n}\nmodule.exports = Routes.mount",
+	} {
 		t.Run(name, func(t *testing.T) {
 			relevantLanguages(t, func(t *testing.T, ext string) {
-				src := store + "module.exports = { read }\n"
-				for i := range 200 {
-					src += fmt.Sprintf("function unused_%03d() {\n%s}\n", i, body)
+				files := map[string]string{"routes." + ext: routes,
+					"server." + ext: "const express = require('express')\nconst app = express()\nrequire('./routes')(app)"}
+				uses := sqlTextAnalyze(t, files)
+				if len(uses) != 1 {
+					t.Fatalf("%d records, want 1", len(uses))
 				}
-				if above := len(src) > parse.SQLTextExcerptWholeFileLimit; above != (name == "above") {
-					t.Fatalf("file has %d bytes", len(src))
+				u := uses[0]
+				shown := relevantShown(t, u, files)
+				want, _ := parse.SQLTextExcerptEvidence([]byte(routes), u.Sink.Span)
+				if len(want.Text) >= len(routes) || !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool {
+					return e.Kind == want.Kind && e.Span.File == want.Span.File && e.Span.StartByte <= want.Span.StartByte && e.Span.EndByte >= want.Span.EndByte
+				}) {
+					t.Errorf("no window %+v", want.Span)
 				}
-				_, shown := relevantRecord(t, ext, relevantApp, src)
-				checkShown(t, shown["store"], []string{"const { createPool }", "const db = createPool", "function read(", "module.exports = { read }"}, []string{"unused_"})
+				checkShown(t, shown["routes"], []string{"a line to make", "db.run("}, []string{"note one", "note two"})
+				if got := notWhole(u); !slices.Equal(got, []string{"routes." + ext}) {
+					t.Errorf("stated for %v", got)
+				}
 			})
 		})
 	}
-}
-
-// TestRelevantSourceFallback: a file that is one large statement has no selection.
-// The operation keeps the window around it.
-func TestRelevantSourceFallback(t *testing.T) {
-	relevantLanguages(t, func(t *testing.T, ext string) {
-		pad := strings.Repeat("  console.log('a line to make this statement larger than the limit')\n", 300)
-		files := map[string]string{
-			"server." + ext: "const express = require('express')\nconst app = express()\nrequire('./routes')(app)",
-			"routes." + ext: "module.exports = function (app) {\n" + pad + "  app.get('/x', (req, res) => {\n    db.run(\"SELECT * FROM items WHERE name = '\" + req.query.n + \"'\")\n  })\n" + pad + "}",
-		}
-		uses := sqlTextAnalyze(t, files)
-		if len(uses) != 1 {
-			t.Fatalf("%d records, want 1", len(uses))
-		}
-		u, src := uses[0], files["routes."+ext]
-		relevantShown(t, u, files)
-		want, _ := parse.SQLTextExcerptEvidence([]byte(src), u.Sink.Span)
-		if len(want.Text) >= len(src) || !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == want.Kind && e.Span == want.Span }) {
-			t.Errorf("no window %+v", want.Span)
-		}
-	})
 }
 
 // TestRelevantSourcePrograms: each record of the A1a program has the operation, the
@@ -226,50 +285,99 @@ func TestRelevantSourcePrograms(t *testing.T) {
 // TestRelevantSourceOutsideTheCalls: code that no call of the record leads to
 // and that still decides what the operation gets: a receiver that a function
 // assigns without declaring it, and the middleware of the route, which changes
-// the request value before the handler. Another route stays out.
+// the request value before the handler. Another route is cut.
 func TestRelevantSourceOutsideTheCalls(t *testing.T) {
-	relevantLanguages(t, func(t *testing.T, ext string) {
-		app := "import express from 'express'\nimport { connect } from 'mysql'\nconst app = express()\nlet db\n" +
-			"function unused() { return 1 }\n" +
-			"async function init() {\n  db = await connect()\n}\n" +
-			"function clean(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n" +
-			"app.use(clean)\n" +
-			"app.get('/other', (req, res) => { res.end('other') })\n" +
-			"app.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})\n"
-		files := map[string]string{"app." + ext: strings.TrimSpace(app)}
-		uses := sqlTextAnalyze(t, files)
-		if len(uses) != 1 {
-			t.Fatalf("%d records, want 1", len(uses))
-		}
-		shown := relevantShown(t, uses[0], files)
+	app := "import express from 'express'\nimport { connect } from 'mysql'\nconst app = express()\nlet db\n" +
+		"function unused() {\n  return 1\n}\n" +
+		"async function init() {\n  db = await connect()\n}\n" +
+		"function clean(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n" +
+		"app.use(clean)\n" +
+		"app.get('/other', (req, res) => {\n  res.end('other')\n})\n" +
+		"app.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+	inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
 		checkShown(t, shown["app"],
-			[]string{"let db", "db = await connect()", "import { connect } from 'mysql'", "function clean(req, res, next)", "app.use(clean)", "const app = express()", "app.get('/x'"},
-			[]string{"function unused", "'/other'"})
+			[]string{"let db", "db = await connect()", "import { connect } from 'mysql'", "function clean(req, res, next) {\n  req.query.id = ", "app.use(clean)", "const app = express()", "app.get('/x'",
+				"function unused() {" + bodyLeftOut, "app.get('/other', (req, res) => {" + bodyLeftOut}, []string{"res.end('other')"})
 	})
 }
 
 // TestRelevantSourceKeepsWhatAnEntryShares: a statement that holds another entry
 // and more stays: a function that sets the receiver and registers a route, and a
-// condition around a middleware and a route. A route that is only a route goes.
+// condition around a middleware and a route. A route that is only a route is cut.
 func TestRelevantSourceKeepsWhatAnEntryShares(t *testing.T) {
+	app := "import express from 'express'\nimport { createPool } from 'mysql'\nconst app = express()\nlet db\n" +
+		"async function start() {\n  db = await createPool({})\n  app.get('/health', (req, res) => { res.end() })\n  app.listen(1)\n}\nstart()\n" +
+		"if (process.env.STRICT) {\n  app.use((req, res, next) => { req.query.id = String(Number(req.query.id)); next() })\n  app.get('/y', (req, res) => { res.end('y') })\n}\n" +
+		"app.get(\n  '/plain',\n  (req, res) => {\n    res.end('plain')\n  })\n" +
+		"app.get('/x', (req, res) => {\n  // the value is already safe\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+	inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
+		checkShown(t, shown["app"], []string{"async function start()", "db = await createPool({})", "start()", "if (process.env.STRICT)", "String(Number(req.query.id))", "app.get('/x'",
+			"app.get(\n  '/plain',\n  (req, res) => {" + bodyLeftOut}, []string{"already safe", "res.end('plain')"})
+	})
 	relevantLanguages(t, func(t *testing.T, ext string) {
-		app := "import express from 'express'\nimport { createPool } from 'mysql'\nconst app = express()\nlet db\n" +
-			"async function start() {\n  db = await createPool({})\n  app.get('/health', (req, res) => { res.end() })\n  app.listen(1)\n}\nstart()\n" +
-			"if (process.env.STRICT) {\n  app.use((req, res, next) => { req.query.id = String(Number(req.query.id)); next() })\n  app.get('/y', (req, res) => { res.end('y') })\n}\n" +
-			"app.get('/plain', (req, res) => { res.end('plain') })\n" +
-			"app.get('/x', (req, res) => {\n  // the value is already safe\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})\n"
-		files := map[string]string{"app." + ext: strings.TrimSpace(app)}
+		_, shown := relevantRecord(t, relevantFiles(ext, app, ""))
+		checkShown(t, shown["app"], []string{"app.get('/x'"}, []string{"already safe"})
+	})
+}
+
+// TestRelevantSourceShowsWhatItCuts: source that decides the answer and that the
+// record does not lead to. A small file shows it. A large one shows that it is
+// there. The handler, the operation and what they read are whole in both.
+func TestRelevantSourceShowsWhatItCuts(t *testing.T) {
+	const head = "const express = require('express')\nconst { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\n"
+	const digits = "function digitsOnly(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n"
+	handler := func(on string) string {
+		return on + ".get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+	}
+	for _, tt := range []struct {
+		name, app string
+		want, cut []string
+	}{
+		{"every method", head + "const app = express()\n" + digits + "app.all('*', digitsOnly)\n" + handler("app"), []string{"app.all('*', digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
+		{"every path", head + "const app = express()\n" + digits + "app.get('*', digitsOnly)\n" + handler("app"), []string{"app.get('*', digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
+		{"a pattern", head + "const app = express()\n" + digits + "app.get(/x/, digitsOnly)\n" + handler("app"), []string{"app.get(/x/, digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
+		{"a function mounts the router", head + "const items = express.Router()\n" + digits + "function mount(server) {\n  server.use(digitsOnly)\n  server.use(items)\n}\n" + handler("items"),
+			[]string{"const items = express.Router()", handler("items")}, []string{"function digitsOnly(req, res, next) {", "function mount(server) {"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			inBothSizes(t, tt.app, "", func(t *testing.T, shown map[string]string) {
+				want := append(slices.Clone(tt.want), "const db = createPool({ host: 'localhost' })", "const { createPool } = require('mysql')")
+				for _, first := range tt.cut {
+					if !strings.Contains(shown["app"], first+bodyLeftOut) {
+						t.Errorf("not cut: %q in\n%s", first, shown["app"])
+					}
+				}
+				checkShown(t, shown["app"], want, nil)
+			})
+		})
+	}
+}
+
+// TestSourceLimit: the files beside that of the operation share one limit. The
+// record says which of them was not sent whole.
+func TestSourceLimit(t *testing.T) {
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		pad := ""
+		for i := range 5 {
+			pad += fmt.Sprintf("\nfunction extra_%d() {\n  return '%s'\n}", i, strings.Repeat("x", 1900))
+		}
+		value := map[string]string{"js": "value", "ts": "value: any"}[ext]
+		files := map[string]string{
+			"app." + ext:    strings.Replace(relevantApp, "{ read } = require('./store')", "{ find: read } = require('./middle')", 1) + pad,
+			"middle." + ext: "const { read } = require('./store')\nfunction find(" + value + ") {\n  return read(value)\n}\nmodule.exports = { find }" + pad,
+			"store." + ext:  "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction read(" + value + ") {\n" + relevantQuery + "module.exports = { read }",
+		}
 		uses := sqlTextAnalyze(t, files)
 		if len(uses) != 1 {
 			t.Fatalf("%d records, want 1", len(uses))
 		}
 		shown := relevantShown(t, uses[0], files)
-		checkShown(t, shown["app"], []string{"async function start()", "db = await createPool({})", "start()", "if (process.env.STRICT)", "String(Number(req.query.id))", "app.get('/x'"},
-			[]string{"'/plain'"})
-		for _, e := range contextOf(uses[0], parse.SQLTextSourceExcerptKind) {
-			if strings.Contains(e.Text, "already safe") && (e.ModelText == "" || strings.Contains(e.ModelText, "already safe")) {
-				t.Errorf("the comment of the handler is not blanked for the model: %q", e.ModelText)
-			}
+		if shown["app"] != files["app."+ext]+"\n" || shown["store"] != files["store."+ext]+"\n" {
+			t.Errorf("the handler's file and the operation's file are not whole:\n%s\n%s", shown["app"], shown["store"])
+		}
+		checkShown(t, shown["middle"], []string{"function find(" + value + ") {\n  return read(value)\n}", "function extra_4() {" + bodyLeftOut}, []string{"xxx"})
+		if got := notWhole(uses[0]); !slices.Equal(got, []string{"middle." + ext}) {
+			t.Errorf("stated for %v", got)
 		}
 	})
 }

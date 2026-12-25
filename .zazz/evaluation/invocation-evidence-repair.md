@@ -37,6 +37,26 @@ A1a with unused functions appended to the helper file. Request bytes of the firs
 
 No required fact is missing in any copy. A request without padding grows by about 400 bytes: it now names the call and the value read, and shows the route statement and the imports of the handler's file. The effect of the final selection rule on the repository's own fixtures was not measured; the earlier name-following rule cut 224 records from 345,912 to about 75,000 excerpt bytes and was dropped because it lost code.
 
+## After the third review: the selection rule was narrowed (2026-12-25)
+
+A third review proved that the selection above still dropped code that decides the answer: a catch-all route before the record's route, an application factory that registers a hook, and a function another file imports. The rule was changed instead of repaired ([contract, slice 3](../specifications/scan/invocation-evidence-repair.md)): a file of at most 16,000 bytes is sent whole with comment prose blanked; of a larger file the same statements are cut, and each keeps its first lines and the mark `[body left out]`.
+
+This replaces the "Shown after" and "After" columns of the table above. The gain in request size is gone:
+
+| Copy | Unused functions shown | Request bytes |
+| --- | --- | ---: |
+| Python 14,500 | 173, whole | 20,606 |
+| Python 17,500 | 210, first line only | 25,914 |
+| JavaScript 14,500 | 146, whole | 20,918 |
+| JavaScript 17,500 | 177, first line only | 23,968 |
+| TypeScript 14,500 | 126, whole | 20,856 |
+| TypeScript 17,500 | 152, first line only | 23,832 |
+
+- No padded copy misses a required fact. The six copies are recorded as known discrepancies of the focus check.
+- A file of many very small functions is larger above the limit than below it, because each cut ends an excerpt.
+- **The paid comparison below was not repeated.** All 59 measured requests differ in bytes from the ones it used. In the one compared in full (Python A1b, first question) the difference is two blank lines; the other unpadded requests differ in a few items. Whether the answers hold was not measured.
+- A cut that a size limit causes is stated on the record (`evidence_omitted_for_size`) and is not sent to the model.
+
 ## One question before and after (Python A1b, second call)
 
 Before: one request for both calls.
@@ -83,7 +103,7 @@ Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200.
 
 ## What this does and does not show
 
-- **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order, with no unused function.
+- **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. Unused functions are shown again since the rule was narrowed.
 - **Shown on 12 programs, one model, one run:** with that evidence the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
 - **Not shown:** accuracy on real applications; an effect of the smaller source on answers; other families than SQL text; PHP.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.

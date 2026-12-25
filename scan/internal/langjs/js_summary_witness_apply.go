@@ -1,9 +1,10 @@
 package langjs
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"slices"
 )
 
 // A frame belongs to one concrete caller. The immutable plan retains static
@@ -68,7 +69,6 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 			break
 		}
 	}
-	stampCallPath(child.uses, child.path)
 	f.uses = append(f.uses, child.uses...)
 	for _, g := range child.gaps[before:] {
 		switch g.Kind {

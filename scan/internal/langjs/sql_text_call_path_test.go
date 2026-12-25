@@ -6,12 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // One operation reached through two calls is two records, and each has the input
-// of its own call. A literal argument that decides an if of the helper keeps the
-// branch that cannot run out of the records of that call.
+// of its own call.
 
 // callPathProgram gives the files of one Express program with a store module, in
 // JavaScript or, with the types of the helper parameters written, in TypeScript.
@@ -160,6 +161,32 @@ export function read(value) {
 	})
 }
 
+// TestSQLTextRecordInACallbackOfAHelper: a callback of a list method runs inside
+// the call of the helper that holds it, so its operation has the calls of that
+// helper. runCallPathCases checks that each record has its statement text.
+func TestSQLTextRecordInACallbackOfAHelper(t *testing.T) {
+	const each = `export function read(value) {
+  const values = [1]
+  values.forEach((v) => { db.query("SELECT * FROM items WHERE name = '" + value + "'") })
+}`
+	const eachCalls = `function run(value) {
+  return db.query("SELECT * FROM items WHERE name = '" + value + "'")
+}
+export function read(value) {
+  const values = [1]
+  values.forEach((v) => { run(value); db.query('SELECT 1 FROM items WHERE id = ' + value) })
+}`
+	const both = "read(req.query.name)\nread(Number(req.query.shelf))"
+	runCallPathCases(t, []callPathCase{
+		{"one call", callPathHandler("one", "read(req.query.name)"), each,
+			[]string{"5 via 5: req.query.name"}},
+		{"two calls", callPathHandler("one", both), each,
+			[]string{"5 via 5: req.query.name", "5 via 6: Number req.query.shelf"}},
+		{"a call in the callback", callPathHandler("one", both), eachCalls,
+			[]string{"4 via 5>8: req.query.name", "4 via 6>8: Number req.query.shelf", "8 via 5: req.query.name", "8 via 6: Number req.query.shelf"}},
+	})
+}
+
 // TestLiteralArgumentLeavesBranchOpen: an argument that is a literal false does
 // not rule out the branch it would skip. The operation in it is recorded for
 // that caller too. Deciding the branch was tried and dropped: the search for
@@ -192,5 +219,49 @@ func TestCallPathOfACallbackEntry(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestCallPathOfACallbackEntryInsideAHelper reads each function of the application as
+// the search for functions without a caller does. The report keeps the record of the
+// callback that was read first, on its own, so it cannot show what the read through a
+// route or a function and then the helper gives. That record has no call path either.
+func TestCallPathOfACallbackEntryInsideAHelper(t *testing.T) {
+	const store = "export function read(bus) {\n  bus.on('job', (msg) => db.query(\"SELECT * FROM items WHERE name = '\" + msg.id + \"'\"))\n}"
+	for _, tc := range []struct{ name, app string }{
+		{"in a route", callPathHandler("one", "read(app.bus)")},
+		{"in a function", "export function boot(bus) {\n  read(bus)\n}\n"},
+	} {
+		for _, ext := range []string{"js", "ts"} {
+			t.Run(tc.name+"/"+ext, func(t *testing.T) {
+				var set *moduleSet
+				newModuleSetHook = func(s *moduleSet) { set = s }
+				defer func() { newModuleSetHook = nil }()
+				own := 0
+				_, _, err := runValueUses(valueFixture(t, callPathProgram(ext, tc.app, store)), "", nil, parse.Options{}, func(r *analysis.AnalysisReport, _ *parse.ValueUses, _ parse.RegistrationFacts) {
+					m, search := set.modules["app."+ext], set.valueUses.search
+					walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
+						if !aFunction(n) {
+							return
+						}
+						search.way[keyOf(m, n)] = true
+						for _, u := range search.read(m, n, true) {
+							if u.Kind != "sql_query_candidate" || slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.ID == u.EntryID && e.HTTP != nil }) {
+								continue
+							}
+							if own++; len(u.CallPath) != 0 {
+								t.Errorf("the record of the callback has the call at line %d", u.CallPath[0].Span.StartLine)
+							}
+						}
+					})
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if own != 1 {
+					t.Errorf("%d records of the callback, want 1", own)
+				}
+			})
+		}
 	}
 }

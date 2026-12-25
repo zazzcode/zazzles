@@ -297,6 +297,7 @@ func (f *flow) enterQueryCallback(n *sitter.Node) {
 		parts:   f.parts,
 		env:     copyValues(f.env),
 		context: append([]analysis.Evidence{}, f.context...),
+		path:    f.path,
 		gaps:    append([]analysis.Gap{}, f.gaps...),
 		depth:   f.depth + 1,
 		helpers: f.helpers,
@@ -327,7 +328,7 @@ func (f *flow) finishValidation() {
 		if gap.Kind == "input_validation_absent" {
 			gap.Detail = field + " is read and no handler or applicable middleware validator handles it"
 		}
-		f.uses = append(f.uses, analysis.CandidateUse{
+		f.addUse(analysis.CandidateUse{
 			ID:      fmt.Sprintf("input:%s:%s:%d", f.invocation.ID, field, source.Span.StartByte),
 			EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
 			Kind:         "input_validation_candidate",

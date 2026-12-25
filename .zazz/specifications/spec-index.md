@@ -159,6 +159,8 @@ Specifications live in [`scan/`](scan/).
 | 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
 | 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
 | 124 | [Sensitive fields of a stored record in a response](scan/sensitive-record-fields.md) | The exposure analyzer records and asks about passwords, card data and personal data that a response sends, in Python, JavaScript and TypeScript; fixed text ends in Review | 2026-12-25 | Planned. The free count and each paid check wait for the owner's word |
+| 125.1 | [Which invocation does the decision model see](scan/invocation-evidence.md) | An offline test of which call and which operation each SQL question identifies, in Python, JavaScript and TypeScript | 2026-12-25 | In review (PR #669). [Results](../evaluation/invocation-evidence.md) |
+| 125.2 | [Give each invocation its own question](scan/invocation-evidence-repair.md) | One SQL question for each way to reach an operation, which names its calls and holds the source it depends on, in Python, JavaScript and TypeScript | 2026-12-25 | In review, three slices (PR #670, #671, #672) |
 
 ## 2. Dependency Audit (`audit/`)
 

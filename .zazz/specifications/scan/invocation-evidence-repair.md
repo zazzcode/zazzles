@@ -14,26 +14,44 @@ This contract follows the [measurement contract](invocation-evidence.md). Its te
 
 1. **Pattern.** One function of the project is reached more than once from one entry, or holds more than one operation. Each way to reach an operation is its own question.
 2. **Rule.** A record is one operation reached through one sequence of calls. Three cases: two calls in one handler, in either order; two handlers; two calls two functions deep.
-3. **Languages.** The rule is the same. Python and JavaScript each drop it in their own code, so each module gets one correction. No new Language Adapter: the source selection asks the syntax answers that exist and a few more, all data or a plain reading: which statements only define something, which route an entry has, which node kinds are functions (`SourceFile.Functions`) and which kind is the block that holds the statements of one (`SourceFile.Block`).
+3. **Languages.** The rule is the same. Python and JavaScript each drop it in their own code, so each language package gets one correction. No new Language Adapter: the source selection asks the syntax answers that exist and a few more, all data or a plain reading: which statements only define something, which route an entry has, which node kinds are functions (`SourceFile.Functions`) and which kind is the block that holds the statements of one (`SourceFile.Block`).
 4. **Simplest version.** Slice 1 alone. It loses the Python question's target (both questions would read `request.args`), and in a file over 16,000 bytes it sends only the 60 lines on each side of a place.
 5. **Failure.** A missed call path gives fewer questions, which the strict measurement shows. A slice can leave out code that decides the answer. The request names it, and a slice that a limit cuts is stated in the record.
 
 ## Slices
 
-Three stacked drafts. Each has its own acceptance and can be reverted alone.
+Three stacked drafts on the measurement draft. Each has its own acceptance.
 
-### Slice 1 · A record per call path (`fable-invocation-identity`)
+| Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
+|---|---|---|---:|---|---|
+| Measurement ([contract](invocation-evidence.md)) | `sql-invocation-measure` | `stage` | 7 | none | The known discrepancies are what the scanner does today |
+| 1 · A record per call path | `sql-invocation-identity` | `sql-invocation-measure` | 34 | The measurement | A1b, its reversal and the variant leave the known list in JavaScript and TypeScript |
+| 2 · The question names its invocation | `sql-invocation-request` | `sql-invocation-identity` | 15 | `CallPath` | All 18 programs but B2a in JavaScript and TypeScript pass the strict measurement |
+| 3 · A slice with the names of the rest | `sql-invocation-focus` | `sql-invocation-request` | 41 | `CallPath`, the order of excerpts, `evidence-v9` | The six padded copies leave the known list; the size limit of a request holds |
 
-- `CandidateUse.CallPath` holds the calls on the way from the handler to the operation, outermost first. Each module states it in its own way and `analysis.SameCallPath` compares two of them. It is the one meaning of a call path. It is not saved (see the owner decision below).
+Slice 1 owns the shared field `CandidateUse.CallPath`, slice 2 the wire version. What `stage` does while only a part has merged:
+
+- **Measurement only:** the scanner is unchanged.
+- **After slice 1:** JavaScript and TypeScript ask about the input of each call. Python records both calls and sends two equal questions, which read `request.args` and share one answer. No question names its calls yet.
+- **After slice 2:** each question names its calls and its input. A file up to 16,000 bytes is still sent whole, so unrelated functions go with it. When slice 2 is released alone, slice 3 needs wire version 10.
+- **After slice 3:** the state that this contract describes.
+
+A slice can be reverted alone only when no slice above it is on `stage`: slices 2 and 3 read `CallPath`, and slice 3 builds on the request of slice 2. Revert from the top.
+
+### Slice 1 · A record per call path (`sql-invocation-identity`)
+
+- `CandidateUse.CallPath` holds the calls on the way from the handler to the operation, outermost first. Each language package states it in its own way and `analysis.SameCallPath` compares two of them. It is the one meaning of a call path. It is not saved (see the owner decision below).
 - `langpy`: the flow keeps the open calls in `path` and `addUse` copies them to every record. `sqlTextRecorded` counts a record as this call's only when its call path is the same. The saved context cannot serve: it also keeps the calls that have returned.
-- `langjs`: the flow keeps the open calls in `path`, set where a function of the project is entered, and each record gets the path of the flow that made it when that function returns. The text reading that `sqlTextTwin` and `sqlTextRecord` keep for a record is stored and read by the record's ID and call path. The context cannot serve here either: a callback that is an entry of its own copies the calls around it.
+- `langjs`: the flow keeps the open calls in `path`, set where a function of the project is entered, and `addUse` gives them to every record when it is made. The text reading that `sqlTextTwin` and `sqlTextRecord` keep for a record is stored and read by the record's ID and call path. A callback that runs in a helper, such as that of `values.forEach`, keeps the path of the helper. A callback that is an entry of its own starts without one, although its context holds the calls around it (`TestSQLTextRecordInACallbackOfAHelper`, `TestCallPathOfACallbackEntryInsideAHelper`).
+- **Limit for functions that the project does not call.** The search for such functions (`function_roots.go` in both packages) keeps one record for each entry and operation (`recordPicker.covered`). Two calls of a helper from a function entry still give one record, in Python, JavaScript and TypeScript. So does an operation that only this search reaches from a route.
+- **Growth.** One record for each call path means more records and questions. Existing limits hold them: calls are followed three functions deep, and an entry has 24 helper calls, in Python 96 more for the later branches of an `elif` chain. Past a limit the scan leaves a gap.
 - No saved field, no request text and no golden changes. Reports of programs with two such calls gain or correct a record; that is the repair.
 
 **Owner decision: save the call path.** A saved Python report still cannot tell which of two calls a record belongs to, so the 64-program comparison of the Language Modules drafts, which this stack does not hold, lists `2.ambiguous` for A1b. Saving `call_path` is a schema change that touches golden reports.
 
 Acceptance: the strict measurement passes A1b, its reversal and the variant in JavaScript and TypeScript. Python records two SQL uses with the right input each (the question stays ambiguous until slice 2). Unit tests at each owner: a second call in one handler, a helper two calls deep, the reversed order. The 64 originals and 17 variants of those drafts kept their saved relationships except where a row was wrong before; this was checked before the rebase onto `stage`.
 
-### Slice 2 · The question names its invocation (`fable-invocation-request`)
+### Slice 2 · The question names its invocation (`sql-invocation-request`)
 
 The SQL text request gains, in `judge/sql_text_operation.go` only:
 
@@ -45,9 +63,9 @@ The SQL text request gains, in `judge/sql_text_operation.go` only:
 
 This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision (approved 2026-12-25, done):** the wire version is `evidence-v9` in the scanner, the Agent module, the run manifest schema and the four judged fixture manifests, and the pinned request digests are refreshed by the tests' own commands. No other request changed, so the shared body of the other families keeps `evidence_version` 8. Both readers accept only the version of their build, as before.
 
-Acceptance: strict measurement passes all 18 programs. A reviewer who sees only one decoded request names the pair.
+Acceptance: strict measurement passes all 18 programs except B2a in JavaScript and TypeScript ([why](#tried-and-dropped)). A reviewer who sees only one decoded request names the pair.
 
-### Slice 3 · A slice with the names of the rest (`fable-invocation-focus`)
+### Slice 3 · A slice with the names of the rest (`sql-invocation-focus`)
 
 `parse.AttachSQLTextSource` attaches the source of Python, JavaScript and TypeScript records (PHP keeps `SQLTextExcerpt`). The files are that of the operation and those of each call of the path, each source and transfer, each definition that the statement text was read through, and each piece of evidence that the request sends; also the middleware and hooks of the route, the call that registers the route and the call that mounts its router, where the record has them as evidence. The rule is the same for every file size. The unit is the top-level statement; only a function that registers the route or mounts the router is taken apart (below). A unit is sent whole, or its name is.
 
@@ -215,7 +233,7 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | Fourth independent review of slice 3; lead | First lines dropped. A statement is whole or its name is in one line, with a limit of its own. A statement that calls something at load time is whole. Members of a class are no names of the file, quoted types are read, paths are compared by segment, and the file that mounts the router is sent where the record has the mount as evidence. |
 | 2026-12-25 | Owner, on the size of the requests | Whole small files dropped. One slice in three tiers for every file size: whole, first lines, counted. Another entry is left out only when its literal path or its method says that the request cannot reach it. The padded copies show no unused function again. |
 | 2026-12-25 | Third independent review of slice 3; owner | Silent subtraction dropped (stop rule). A file up to 16,000 bytes is sent whole; a larger one is cut with a visible mark; the import search is deleted; a limit is stated in the record; comments are blanked in the fallback too. The owner accepts unused functions in the padded copies. |
-| 2026-12-25 | Lead, from the measurement | Three slices. Identity in each module, request and selection shared. Wire version and golden changes left to the owner. |
+| 2026-12-25 | Lead, from the measurement | Three slices. Identity in each language package, request and selection shared. Wire version and golden changes left to the owner. |
 | 2026-12-25 | Paid comparison, Python | The converted value of the assignment variant was answered as text at 0.70 while JavaScript and TypeScript, whose requests name the read, were right. `request_values` now names the read in every language. |
 | 2026-12-25 | Slice 3 comparison on the repository fixtures | The first selection lost same-file middleware, a request hook and a receiver assigned in another function, which the whole-file excerpt showed by accident. Added as places, peers and outer writes. 224 SQL text records: excerpt bytes 345,912 to about 75,000 before these additions. |
 | 2026-12-25 | Second independent review of slice 3, with probes | The subtractive rule dropped a statement that holds another entry and more (a start function that sets the receiver, a class with route methods, a condition around a hook), Python functions imported by another file, and sent handler comments unmasked; one record could pass 64 KiB; cost was quadratic in one file. All repaired with tests, except names used only as text. The measured requests did not change by a byte. |
@@ -224,3 +242,4 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | Owner | Wire version bump and golden refresh approved. Slice 2 is `evidence-v9`; only request digests, the version and the values derived from them changed. |
 | 2026-12-25 | Owner | The refresh of slice 3 approved. Slices 2 and 3 share `evidence-v9`. If slice 2 is released alone, slice 3 needs version 10. |
 | 2026-12-25 | Lead, from the refresh | No gap for a file whose code is all shown, and no "cut to fit" where size did not decide. The report shows the line of names as a note, SARIF as a message; an Agent packet does not list it. |
+| 2026-12-25 | First pass on slice 1 after the rebase | A query in a callback inside a helper lost its text reading, and a helper called in such a callback got the input of the wrong call. Each JavaScript record now gets its path when it is made, as in Python. Slice table, limits and the order of a revert added. |

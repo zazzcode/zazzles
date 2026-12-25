@@ -930,6 +930,9 @@ func (f *flow) enterClosureAs(fn *sitter.Node, from value, errorFirst bool) {
 	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", body))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, fn, from)
+	if child.entry.ID != f.entry.ID {
+		child.path = nil
+	}
 	if !x.all && child.entry.ID != f.entry.ID && child.entry.Kind == analysis.FunctionEntryKind {
 		// The records are the root's own: what it inherits is the code around it. A function
 		// read in its own function shows the calls of the language that get it by its name.
@@ -973,7 +976,7 @@ func (x *rootSearch) ownRoot(f *flow, fn *sitter.Node) bool {
 func (x *rootSearch) readOwnRoot(f *flow, fn *sitter.Node, from value) []analysis.CandidateUse {
 	m := f.module
 	child := *f
-	child.entry, child.invocation = analysis.EntryPoint{}, analysis.InvocationContext{}
+	child.entry, child.invocation, child.path = analysis.EntryPoint{}, analysis.InvocationContext{}, nil
 	child.env, child.uses, child.returns, child.conditions, child.work = x.closureEnv(f.env, m, fn), nil, nil, nil, 0
 	around, gaps := x.aroundContext(m, fn, f.context, nil)
 	child.context = append(around, m.evidence("invoked_callable", fn.ChildByFieldName("body")))
@@ -1021,7 +1024,6 @@ func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value, errorFi
 		child.withoutError(ref.n)
 	}
 	child.statements(body)
-	stampCallPath(child.uses, child.path)
 	f.uses = append(f.uses, child.uses...)
 }
 

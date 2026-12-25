@@ -39,7 +39,7 @@ The SQL text request gains, in `judge/sql_text_operation.go` only:
 
 - `reached_through`: the calls of `CallPath`, each with file, line and text. Left out when the operation is in the handler itself or when no supplied excerpt holds a call: the request never names code it does not show.
 - Two calls on one line differ by their text. Two calls with the same text on one line get one question; that limit is recorded.
-- One sentence in the task says that only this path is the question.
+- One sentence in the task says where the calls are and that another call of the same function is a separate question. It does not claim that the list is complete or that a value passes through each call.
 - Excerpts are ordered along the path: the handler's file first, the operation's file last.
 
 This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision:** the wire version is pinned in four fixture files and the Agent module, so the bump is left for the owner and this draft does not merge without it.

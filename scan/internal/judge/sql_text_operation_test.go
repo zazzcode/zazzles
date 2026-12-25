@@ -495,3 +495,33 @@ func TestSQLTextOperationCallPath(t *testing.T) {
 		t.Error("two invocations share one answer")
 	}
 }
+
+// TestSQLTextOperationSourceOrder: with a call path the excerpts follow it, the
+// handler's file first and the operation's file last, whatever the file names.
+func TestSQLTextOperationSourceOrder(t *testing.T) {
+	ev := func(kind, file string, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: kind + " in " + file, Span: analysis.Span{File: file, StartLine: 1, EndLine: 1, StartByte: start, EndByte: start + 40}}
+	}
+	use := sqlTextUse(false)
+	use.Sink = ev("sql_query_candidate", "a_store.js", 10)
+	use.Sink.Span.EndByte = 20
+	use.Context = []analysis.Evidence{ev("source_excerpt", "a_store.js", 0), ev("helper_definition", "z_service.js", 0), ev("source_excerpt", "m_other.js", 0), ev("handler", "app.js", 0)}
+	files := func() string {
+		kept, err := sqlTextSource(use)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, e := range kept {
+			out = append(out, e.Span.File)
+		}
+		return strings.Join(out, " ")
+	}
+	if got := files(); got != "app.js a_store.js m_other.js z_service.js" {
+		t.Errorf("without a call path the order is unchanged: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("along the call path: %s", got)
+	}
+}

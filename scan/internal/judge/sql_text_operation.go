@@ -23,8 +23,11 @@ const sqlTextTask = "Decide what one call does with request data in SQL. Source 
 
 // sqlTextPathTask is added when the operation is reached through calls of the
 // project (CandidateUse.CallPath). It names the invocation: a helper that is
-// called twice has a question for each call.
-const sqlTextPathTask = " reached_through lists, outermost first, the calls in source through which the request values of this question reach the call. Decide for this path only: another call of the same function is a separate question."
+// called twice has a question for each call. It says where the calls are and
+// claims neither that the list is complete nor that a value passes through
+// each: a call that no excerpt holds is left out, and code before the calls
+// still counts.
+const sqlTextPathTask = " reached_through lists calls in source that lead to the call, outermost first. The question is about the call as reached through them: another call of the same function is a separate question."
 
 // sqlTextStoredTask is added when a value the scanner read from a session or a
 // database reaches the call. It is not a request value.
@@ -102,8 +105,9 @@ func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 }
 
 // sqlTextSource selects the source excerpts of a record from its context and
-// orders them: the handler and invoked callables first, then by file and start
-// byte. The call itself must lie inside one of them.
+// orders them: by file along the call path when the record has one, then the
+// handler and invoked callables first, then by file and start byte. The call
+// itself must lie inside one of them.
 func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	var source []analysis.Evidence
 	for _, e := range use.Context {
@@ -123,8 +127,31 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	if !covered {
 		return nil, errors.New("sql text operation has no source excerpt that holds the call")
 	}
+	// With a call path the files come in its order: the file of the first call,
+	// which is the handler's, then each file a call leads into, and the file of
+	// the operation last. A file that is not on the path comes before that one.
+	rank := map[string]int{}
+	if len(use.CallPath) > 0 {
+		for i, call := range use.CallPath {
+			if _, ok := rank[call.Span.File]; !ok {
+				rank[call.Span.File] = i
+			}
+		}
+		if _, ok := rank[sink.File]; !ok {
+			rank[sink.File] = len(use.CallPath) + 1
+		}
+	}
+	place := func(file string) int {
+		if at, ok := rank[file]; ok {
+			return at
+		}
+		return len(use.CallPath)
+	}
 	sort.SliceStable(kept, func(i, j int) bool {
 		a, b := kept[i], kept[j]
+		if pa, pb := place(a.Span.File), place(b.Span.File); pa != pb {
+			return pa < pb
+		}
 		ah := a.Kind == "handler" || a.Kind == "invoked_callable"
 		bh := b.Kind == "handler" || b.Kind == "invoked_callable"
 		if ah != bh {

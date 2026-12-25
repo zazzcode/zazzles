@@ -38,6 +38,7 @@ Acceptance: the strict measurement passes A1b, its reversal and the variant in J
 The SQL text request gains, in `judge/sql_text_operation.go` only:
 
 - `reached_through`: the calls of `CallPath`, each with file, line and text. Left out when the operation is in the handler itself or when no supplied excerpt holds a call: the request never names code it does not show.
+- Each of `request_values` is the value as the source reads it: the dependency's source, or a longer expression that begins at the same place when the first steps of its path are such expressions (`request.args`, then `request.args.get('shelf')`). Python records the container as the source; JavaScript records the read. A conversion around the read is not part of the name.
 - Two calls on one line differ by their text. Two calls with the same text on one line get one question; that limit is recorded.
 - One sentence in the task says where the calls are and that another call of the same function is a separate question. It does not claim that the list is complete or that a value passes through each call.
 - Excerpts are ordered along the path: the handler's file first, the operation's file last.
@@ -91,4 +92,5 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | Date | Source | Decision |
 | --- | --- | --- |
 | 2026-12-25 | Lead, from the measurement | Three slices. Identity in each module, request and selection shared. Wire version and golden changes left to the owner. |
+| 2026-12-25 | Paid comparison, Python | The converted value of the assignment variant was answered as text at 0.70 while JavaScript and TypeScript, whose requests name the read, were right. `request_values` now names the read in every language. |
 | 2026-12-25 | Independent review of slices 1 and 2 | The JavaScript literal rule could hide a reachable operation: removed, recorded above. The JavaScript call path is kept on the flow, as in Python. |

@@ -165,6 +165,26 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	return kept, nil
 }
 
+// sqlTextValue is a value as the source reads it: the text of the dependency's
+// source, or of a longer expression that begins at the same place, when the
+// first steps of the path are such expressions (request.args, then
+// request.args.get('name')). The module that records only the container still
+// gets the read named. A step that begins elsewhere, as a conversion around
+// the read, ends it: what is done to the value is read from source.
+func sqlTextValue(d analysis.Dependency) string {
+	text, at := d.Source.Text, d.Source.Span
+	for _, t := range d.Transfers {
+		if t.Span.File != at.File || t.Span.StartByte != at.StartByte || t.Span.EndByte < at.EndByte {
+			break
+		}
+		// A step whose text is not the source at its span says something else.
+		if len(t.Text) == t.Span.EndByte-t.Span.StartByte && t.Span.EndByte > at.EndByte {
+			text, at = t.Text, t.Span
+		}
+	}
+	return text
+}
+
 // sqlTextPayload builds the request of a SQL text operation.
 func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if len(use.Dependencies) == 0 {
@@ -173,12 +193,13 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	values, stored := []string{}, []string{}
 	seenValue := map[string]bool{}
 	for _, d := range use.Dependencies {
-		if !seenValue[d.Source.Text] {
-			seenValue[d.Source.Text] = true
+		text := sqlTextValue(d)
+		if !seenValue[text] {
+			seenValue[text] = true
 			if d.Source.Kind == "storage_source" {
-				stored = append(stored, d.Source.Text)
+				stored = append(stored, text)
 			} else {
-				values = append(values, d.Source.Text)
+				values = append(values, text)
 			}
 		}
 	}

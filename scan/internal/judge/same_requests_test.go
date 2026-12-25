@@ -2,19 +2,25 @@ package judge
 
 import "testing"
 
-func TestSameModuleRequests(t *testing.T) {
+func TestSameRequests(t *testing.T) {
 	a, b := []byte("A"), []byte("B")
 	sent := [][]byte{a, b}
-	if sameModuleRequests(map[string][]byte{"first": a, "second": a}, sent) {
+	if sameRequests(map[string][]byte{"first": a, "second": a}, sent) {
 		t.Error("one sent body matched two traces")
 	}
-	if !sameModuleRequests(map[string][]byte{"first": b, "second": a}, sent) {
+	if !sameRequests(map[string][]byte{"first": b, "second": a}, sent) {
 		t.Error("reordered bodies should match")
+	}
+	if sameRequests(map[string][]byte{"first": a}, sent) {
+		t.Error("a sent body without a trace was accepted")
+	}
+	if sameRequests(map[string][]byte{"first": a}, [][]byte{a, a}) {
+		t.Error("a repeated send without a trace was accepted")
 	}
 }
 
-// sameModuleRequests reports whether the traces hold exactly the bodies that were sent, each as often as it was sent.
-func sameModuleRequests(traces map[string][]byte, sent [][]byte) bool {
+// sameRequests reports whether the traces hold exactly the bodies that were sent, each as often as it was sent.
+func sameRequests(traces map[string][]byte, sent [][]byte) bool {
 	if len(traces) != len(sent) {
 		return false
 	}

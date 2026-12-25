@@ -202,7 +202,6 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		x.passes(hm, helper, args, response) // function_roots.go
 	}
 	child.statements(helper.ChildByFieldName("body"))
-	stampCallPath(child.uses, child.path)
 	f.uses = append(f.uses, child.uses...)
 	for _, g := range child.gaps[before:] {
 		switch g.Kind {

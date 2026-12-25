@@ -59,8 +59,18 @@ type flow struct {
 	web       *webState
 	constants registrationSeeds
 	// path holds the calls of the project that are open on the way to the
-	// statement being read, outermost first (CandidateUse.CallPath). A flow that
-	// starts at an entry has none, whatever its context was copied from.
+	// statement being read, outermost first (CandidateUse.CallPath). addUse gives
+	// it to each record. Every flow that is made from another one does one of
+	// three things, by the entry its records belong to:
+	//   - It enters a function of the project through a call and adds that call:
+	//     enterHelper, instantiateJSWitness, enterHanded, storeMethodCall.
+	//   - It reads more code of the same entry and copies the path: `*f`, and
+	//     enterQueryCallback, which names each field that it takes.
+	//   - Its records belong to another entry and it starts without a path, whatever
+	//     its context was copied from: readOwnRoot, enterClosureAs when bind changes
+	//     the entry, and a component or an effect that runs in the browser. A flow
+	//     from newClientFlow has none by construction.
+	// A flow that records nothing, such as a probe, needs none.
 	path         []analysis.Evidence
 	client       *clientContext
 	response     string
@@ -105,6 +115,12 @@ type flow struct {
 type modeledCondition struct {
 	test  *sitter.Node
 	exits bool
+}
+
+// addUse adds a record that this flow makes, with the calls that are open in it.
+func (f *flow) addUse(u analysis.CandidateUse) {
+	u.CallPath = f.path
+	f.uses = append(f.uses, u)
 }
 
 func (f *flow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
@@ -1319,7 +1335,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			if outbound != nil {
 				use.Outbound = outbound
 			}
-			f.uses = append(f.uses, use)
+			f.addUse(use)
 			if kind == "sql_query_candidate" {
 				f.sqlTextTwin(n, fn, args, values, use.ID)
 			}

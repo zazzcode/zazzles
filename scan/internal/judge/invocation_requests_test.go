@@ -78,7 +78,7 @@ func observeInvocations(t *testing.T, root string) invObservation {
 		}
 		return nil
 	}})
-	if len(o.uses) >= limit || !sameModuleRequests(traces, provider.sent) {
+	if len(o.uses) >= limit || !sameRequests(traces, provider.sent) {
 		t.Fatalf("%d records, %d traces and %d requests do not reconcile", len(o.uses), len(traces), len(provider.sent))
 	}
 	byID := map[string]analysis.CandidateUse{}

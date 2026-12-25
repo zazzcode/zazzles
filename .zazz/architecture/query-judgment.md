@@ -149,7 +149,9 @@ No driver, package or method is named in scanner code or in the request, so a ne
   `sql_parameters`. The recorder attaches the source excerpts; the judge reads no file.
 - **Its own request** (`judge/sql_text_operation.go`, selected only by that contract):
   SQL notes, an entry note, the call, the values, the statement reading and the source. Two closed questions,
-  `operation` and `request_control`. Values read back from a session or a database are sent apart, as `stored_values`. The policy is in
+  `operation` and `request_control`. Values read back from a session or a database are sent apart, as `stored_values`. An operation
+  reached through calls of the project names them in `reached_through`, each a place in the supplied source, and its
+  excerpts follow that order: two calls of one function are two questions (`CandidateUse.CallPath`). The policy is in
   [how a status is decided](decisions.md#native-mongodb-calls-and-stored-documents).
 
 The results are in [the learnings](../learnings/detection-generalization/sql-driver-independence.md).

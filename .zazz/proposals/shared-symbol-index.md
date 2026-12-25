@@ -548,8 +548,10 @@ The [design principles](../standards/design-principles.md#before-you-build-five-
 | 1 | **Direct repairs.** The index is not built now |
 | 8 | No answer needed. It follows from decision 1: no adapter is built |
 | 2 | **Yes,** new following may start before 03a and 03b, under the one rule |
+| 9 | **Two records.** The one under the function stays, and each route that calls the operation adds one |
+| 5 | **Yes,** a sure constant may take a gap away, as the last slice |
 
-Decisions 3, 4, 5, 6 and 9 were open on that day. Of these, 3 and 4 hold for the direct repairs as well.
+Decision 4 is answered by the contract, [Python reading repairs](../specifications/scan/python-reading-repairs.md), and 3 by its base, `stage`. Decision 6 is open.
 
 ## For the builder
 

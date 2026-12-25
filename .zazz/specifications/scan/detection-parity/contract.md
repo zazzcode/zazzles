@@ -175,6 +175,7 @@ following that a later specification adds runs in the second walk of rule 1.2 an
 | 03 | Equal gaps and evidence kept once; limits on dependencies and gaps (section 2) | Request bytes change, no source is dropped; paid check of 03 |
 | 03 | The budget stops hostile code that today's walk cannot finish: records inside helpers called after the stop are lost | Named loss, entry gap `work_limit` |
 | 03b | A record for which the first walk found no source takes the sources of the second walk: candidate ID and request change | By design; counted and in the paid check of the specification that adds the following |
+| [Python reading repairs](../python-reading-repairs.md) | Python methods and imports of everything are followed before 03a and 03b, in one walk with limits of their own (owner, 2026-12-25) | **Exception.** It only adds records; an entry without a handler is replaced by the one with it |
 | 08 | Read standard functions give a known result and lose their gap; the shape rule | **Exception**, applied in the first walk |
 | 11 | A value that can only be a listed literal loses its request source; the tested value of PHP `match` stops being a source | **Exception**, applied in the first walk |
 | 12 | A local module with a package's name is no longer that package: records it gave are removed | Named loss, each listed |

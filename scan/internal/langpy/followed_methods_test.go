@@ -183,6 +183,11 @@ func TestFollowedMethods(t *testing.T) {
 		{"class below one of two imports", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "try:\n    from store import Store as Base\nexcept ImportError:\n    from package import Base\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
 		{"class below a name of import *", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from package import *\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
 		{"class below an unknown base with another one that has the method", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "class Mixin:\n    def find(self, value):\n        pass\nclass Safe(make(), Mixin):\n    pass\n"}},
+		{"type that names itself", typed("from typing import Annotated\nfrom store import *\nStore = Annotated[Store, 1]\n", "Store"), "", map[string]string{"store.py": object}},
+		{"types that name each other", typed("from one import A\n", "A"), "", map[string]string{"one.py": "from typing import Optional\nimport two\nA = Optional[two.B]\n", "two.py": "from typing import Optional\nimport one\nB = Optional[one.A]\n"}},
+		{"method that gets the name of a template", "from store import Store\n" + methodRoute + "    Store().send('page.html', value=word)\n", found, map[string]string{"store.py": strings.Replace(object, "find(self", "send(self, page", 1), "templates/page.html": "<p>hello</p>"}},
+		{"class below a class of an imported package", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "model.py": "import peewee\nclass Safe(peewee.Model):\n    def find(self, value):\n        pass\n"}},
+		{"base that names its fields", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from collections import namedtuple\n" + strings.Replace(object, "Store:", "Base:", 1) + "class Store(namedtuple('Store', 'find id'), Base):\n    pass\n"}},
 		{"metaclass of the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
 		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
 		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
@@ -312,21 +317,22 @@ func TestFollowedMethodsHaveALimitOfTheirOwn(t *testing.T) {
 	}
 }
 
-// A failure in a method costs only its own records, and the report names it.
 // What the arguments of a method call run was counted before, and a method that calls more
 // functions than are followed says so.
 func TestFollowedMethodsCountOnce(t *testing.T) {
-	store := "import db\ndef clean(value):\n    Audit.seen(value)\n    return value\nclass Audit:\n    @staticmethod\n    def seen(value):\n        print(value)\ndef step(value):\n    pass\nclass Store:\n"
-	calls := ""
+	store := "import db\ndef clean(value):\n    Audit.seen(value)\n    return value\nclass Audit:\n    @staticmethod\n    def seen(value):\n        print(value)\ndef step(value):\n    pass\ndef three(value):\n    step(value)\ndef two(value):\n    three(value)\ndef one(value):\n    two(value)\nclass Store:\n"
+	calls, named := "", ""
 	for i := range 9 {
 		store += method(fmt.Sprintf("def f%d(self, value):", i), fmt.Sprintf("a%d", i))
 		calls += fmt.Sprintf("    Store().f%d(clean(word))\n", i)
+		named += fmt.Sprintf("    Store().f%d(value=clean(word))\n", i)
 	}
+	store += "    def deep(self, value):\n        one(value)\n"
 	store += "    def many(self, value):\n" + strings.Repeat("        step(value)\n", 30)
 	for name, tc := range map[string]struct {
 		body           string
 		records, limit int
-	}{"arguments": {calls, 9, 0}, "many functions": {"    Store().many(word)\n", 0, 1}} {
+	}{"arguments": {calls, 9, 0}, "named arguments": {named, 9, 0}, "many functions": {"    Store().many(word)\n", 0, 1}, "deep functions": {"    Store().deep(word)\n", 0, 1}} {
 		t.Run(name, func(t *testing.T) {
 			got, r := methodRecords(t, map[string]string{"store.py": store, "app.py": methodHead + "from store import Store, clean\n" + methodRoute + tc.body})
 			limits := 0
@@ -342,6 +348,7 @@ func TestFollowedMethodsCountOnce(t *testing.T) {
 	}
 }
 
+// A failure in a method costs only its own records, and the report names it.
 func TestFollowedMethodThatFails(t *testing.T) {
 	root := pythonFixture(t, map[string]string{"app.py": methodHead + "from store import Store\n" + methodRoute + "    Store().bad(word)\n    Store().find(word)\n",
 		"store.py": "import db\nclass Store:\n    def bad(self, value):\n        BOOM\n" + method("def find(self, value):", "a")})

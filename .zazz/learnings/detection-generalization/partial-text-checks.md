@@ -7,8 +7,8 @@ Confirmed, and dropped all three. Each could also confirm safe code. The first i
 third took code that the scanner does not know for harmless. The owner closed
 [PR 633](https://github.com/zazzcode/zazzles/pull/633) without merging.
 
-**How firm it is.** One paid run of 12 small programs on `gemini-decision-1`, one attempt each, with the second way. The third way was never
-measured with a model. Its errors were found by one reviewing agent, with small programs and the scanner's own rules.
+**How firm it is.** One paid run of 12 small programs on `gemini-decision-1`, one attempt each, with the second way. The first and the third way were
+never measured with a model. The errors of the third way were found by one reviewing agent, with small programs and the scanner's own rules.
 
 ## The problem
 
@@ -20,8 +20,9 @@ exec(line);                      // git status; rm -rf /
 
 The check reads only the beginning, and a shell reads the whole text. The same holds for "ends with" and "contains". In JavaScript, TypeScript and
 Python the scanner records the check as a guard. A finding behind a guard is Confirmed only when the model names a way around it and the scanner has
-a **guard contract**: a text that says what the guard accepts. There is none for this kind of check, so the finding stays in Review, whatever the
-model answers. PHP records no guard here, and there the finding can be Confirmed.
+a **guard contract**: a text that says what the guard accepts. There is none, so the finding
+stays in Review whatever the model answers. Only "contains" in JavaScript gets one, and it is
+[wrong](#open-a-search-in-a-text-is-called-an-allow-list). PHP records no guard here, and there the finding can be Confirmed.
 
 ## The three ways
 
@@ -34,13 +35,13 @@ model answers. PHP records no guard here, and there the finding can be Confirmed
 **The three safe programs of way 2.** The model overlooked a value that cannot leave its single quotes, a check on the result of a lookup, and a
 helper that raises for an unknown value.
 
-**What the three reviews of way 3 found.** Each time, the forms before had been repaired:
+**What the three reviews of way 3 found.** The forms of 1 and 2 were repaired before the next review:
 
 1. a declared type, a dependency, a converter or a pattern in the route, and a check of the whole request;
 2. a lookup in a map that looked like a test for a missing value, and dependencies on the route or on the application;
 3. a decorator on a Django view or on a local helper, and a check where a router is mounted.
 
-For the third time in a row, the repair of one form had left the next one open. So the [stop
+Three reviews in a row had found the same problem in another place. So the [stop
 rule](../../standards/design-principles.md#4-nothing-fragile) applied, and the second paid run was not made.
 
 ## What it would have given
@@ -49,7 +50,7 @@ rule](../../standards/design-principles.md#4-nothing-fragile) applied, and the s
 |---|---|
 | Commands in the 23 sample applications that the third way covers | 0 of 45 |
 | The command in the sample application `capital`, where the work started | Stays in Review: its FastAPI handler has a body class and a dependency, and the scanner reads neither |
-| Reports and requests of the 23 applications, before and after | The same |
+| Reports and command requests of the 23 applications, before and after | The same |
 | New code for the walk | About 590 lines |
 | Paid requests | 12 |
 
@@ -60,15 +61,14 @@ Much ordinary weak code would have stayed in Review as well, for example when a 
 - **"Nothing else protects this value" cannot be read from the handler alone.** Each framework has its own places for code that runs first. A rule
   that needs this fact needs a reader for those places.
 - **A warning in the request does not replace a fact.** The contract told the model to look for other protections, and it missed three of six.
-- **Count the cases in real applications first.** The count of 0 of 45 was made after the build. It needs no paid request and would have stopped the
-  work.
+- **Count the cases in real applications first.** The first free scan already showed that only one of 45 commands, the one
+  in `capital`, was affected. That was a reason to stop before the paid run.
 
 ## When to look at it again
 
 When both hold:
 
-1. The scanner reads the code that runs before a handler: decorators, dependencies, middleware and declared types. Work on Python and on the
-   languages may bring this.
+1. The scanner reads the code that runs before a handler: decorators, dependencies, middleware and declared types.
 2. A free scan of real applications shows commands that such a rule would cover.
 
 Then start from the third way, and measure it with safe programs that somebody else wrote.
@@ -84,7 +84,7 @@ programs.
 
 ## Record
 
-- [PR 633](https://github.com/zazzcode/zazzles/pull/633), closed on 2026-12-24, has all reviews, the
+- [PR 633](https://github.com/zazzcode/zazzles/pull/633), closed on 2026-12-24, has a summary of each review, the
   [paid run](https://github.com/zazzcode/zazzles/pull/633#issuecomment-8048055893) and the
   [last state](https://github.com/zazzcode/zazzles/pull/633#issuecomment-8048846524).
 - The specification was never merged. It is on GitHub at the

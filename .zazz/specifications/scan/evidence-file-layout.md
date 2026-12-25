@@ -1,15 +1,16 @@
 # Registration and report files
 
 The owner requested smaller handwritten files before further language work. This slice addresses files of
-at least 1,000 lines in the selected packages. One PR on `scan-evidence-files` against `stage`, estimated
-25–39 counted files. Follow [code structure](../../standards/code-structure.md#3-contextual-splitting),
+at least 1,000 lines in the selected packages. The `scan-evidence-files` PR builds on [#675](https://github.com/zazzcode/zazzles/pull/675), estimated
+25–41 counted files. Follow [code structure](../../standards/code-structure.md#3-contextual-splitting),
 [testing](../../standards/testing.md) and [the standards index](../../standards/index.yaml).
 
 ## Ownership
 
 Paths below are relative to `scan/internal` unless qualified by `scan/`. One implementer per group. The
 lead owns integration, documentation and verification.
-This PR is independent of the language reader changes. Keep assignment, display and CLI verification separate.
+The collector check in the parent covers the `registrations_*.go` files created here. Keep assignment,
+display and CLI verification separate.
 
 - Split `parse/registrations.go` by collection and resolution responsibilities. Keep the shared entry point in place.
 - Separate assignment in `analysis/homes.go` from supporting logic. In `report/homes.go` group display of
@@ -24,6 +25,8 @@ This PR is independent of the language reader changes. Keep assignment, display 
    and keep every one below 1,000 lines. Compare each original against its resulting group with Go's parser
    and formatter. Sorted non-import declarations and bodies must match without comments. Check that a
    changed return value in memory fails comparison. Keep execution order, API, limits, tests and fixtures.
+   Keep `internal/scanmeaning/impact_test.go` checking all production home files. Require exactly one call to
+   the shared ranking function per reader and reject legacy comparators, including in a moved file.
    Leave large function bodies intact for this equivalence check. No new abstraction or analyzer behavior.
 2. Run `go test -count=1 ./scan/internal/parse ./scan/internal/analysis ./scan/internal/report ./scan/cli`.
    Include record ownership, rebuild equality, negative registration cases, shared code evidence and CLI captures.

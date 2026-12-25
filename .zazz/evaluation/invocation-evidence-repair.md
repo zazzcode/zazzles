@@ -146,7 +146,7 @@ Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200.
 
 ### Paid comparison on the present rule
 
-Run on `b03d4b40b`, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
+Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sends the same bytes, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
 
 | Programs | Requests | Right | Wrong | No answer |
 | --- | ---: | ---: | ---: | ---: |

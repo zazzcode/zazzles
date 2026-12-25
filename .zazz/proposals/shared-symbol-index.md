@@ -8,7 +8,7 @@ are estimates. The traces of 2026-12-25 used another build, see [the evidence](#
 **Step 0 is done, and the index is not built now.** The owner chose the [direct repairs](#the-smallest-alternative-three-direct-repairs) for the three Python gaps. This page stays as the design of the index, for the time when a second user of the lookup is ready.
 
 - **The trial worked on every test and on 18 applications,** whose reports do not differ. One lookup in `parse` answered for Python and for JavaScript.
-- **It is not equal to the two old lookups.** Two reviews wrote their own programs and found seven differences that the tests and the applications had passed. Two are repaired in the trial, [five are listed](#five-answers-that-differ), one of them a wrong answer, and others may exist.
+- **It is not equal to the two old lookups.** Seven differences are known that the tests and the applications had passed: two from reading the code, five from two reviews that wrote their own programs. Two are repaired in the trial, [five are listed](#five-answers-that-differ), one of them a wrong answer, and others may exist.
 - **It did not pass its own rule.** It needs 412 new lines, of which 186 are shared and 209 belong to one language. The rule asked for a shared part that is at least as large.
 - **What was learned** is in [What the trial built](#what-the-trial-built). The numbers, the census and the decisions are in the [results of step 0](../evaluation/shared-symbol-index.md).
 - **When to take it up again** is in [When to build it](#when-to-build-it).
@@ -434,7 +434,7 @@ The shared code keeps a list of members that are still to be read, and takes one
 
 - **The members of a definition come first.** When a definition is followed, its own `Fields` are put in front of the members that are still to be read, also when the definition is an import. The first version dropped them for an import.
 - **A step is counted** for a member, a construction, a written object and a followed value. An import is counted as an import and not as a step. A definition with `Declared` is no step.
-- **The limit of imports must not apply to a module that an import gives.** `stage` follows a ninth import when it gives a module, and stops when it gives a name that is imported once more. The trial checks the limit when a definition is looked at, also for that module, so it stops one import too early ([difference 3](#five-answers-that-differ)).
+- **The limit of imports must not apply to a module that an import gives.** `stage` follows a ninth import only when it gives a module. When it gives any name of a module, also a function or a class, it stops. The trial checks the limit when a definition is looked at, also for that module, so it stops one import too early ([difference 3](#five-answers-that-differ)).
 - **A construction whose callee is a method is `form_not_read`.** The trial does not have this rule: it resolves the callee, gets a class with a method, ignores the method and looks the next member up in the same class. That gives a wrong answer ([difference 4](#five-answers-that-differ)).
 - **A construction with no member left to read, or with more than one, is `form_not_read`.**
 - **A method that is the answer for a plain name** (`const t = ledger.touch` and `t(name)`) is new: `stage` gives nothing there. A build decides whether the caller keeps or refuses it ([difference 5](#five-answers-that-differ)).
@@ -470,10 +470,10 @@ A first review that wrote its own programs found them. They are listed because *
 
 ### Five answers that differ
 
-No test of the repository and no application has them. The trial does not repair them. A second review found the last three. **The list is not complete:** equality was shown only for the shapes that someone ran. A real build has a row for each, and pins or removes the difference.
+No test of the repository has them, and no report of the 18 compared applications shows them. The trial does not repair them. A second review found the last two, and showed that the repair of the third did not hold. **The list is not complete:** equality was shown only for the shapes that someone ran. A real build has a row for each, and pins or removes the difference.
 
-1. **Python, a module name in brackets:** `(b).check(name)`. `stage` gives nothing, the trial gives the function.
-2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` shows that method, the trial shows nothing.
+1. **Python, a module name in brackets:** `(b).check(name)`. `stage` reads the brackets away in one place and not in another, and gives nothing. The trial reads them away everywhere and gives the function.
+2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` takes the last name of the call as the method and shows it. The trial shows nothing, because the call constructs no object.
 3. **Python, a ninth import in a row that gives a module,** with a member read from it. `stage` gives the function, the trial gives nothing. This is the third defect above; its repair did not hold.
 4. **Python, a method called on the result of a method: a wrong answer.** `Ledger().make().touch(name)`, or `item = ledger.make()` and then `item.touch(name)`, where `make` returns an object of another class. `stage` gives nothing. The trial gives `touch` of `Ledger`, which is code that the call does not run. The walk takes every call for a construction and does not see that the callee is a method.
 5. **JavaScript, a method that is taken out of its object and called by a plain name:** `const { touch } = new Ledger()` and `touch(name)`, or `const t = ledger.touch` and `t(name)`. `stage` gives nothing, the trial gives the method.
@@ -486,7 +486,7 @@ No test of the repository and no application has them. The trial does not repair
 
 ## When to build it
 
-**Not for Python alone.** The direct repairs give the same records with less code, and step 1b needs nothing from JavaScript.
+**Not for Python alone.** By the [estimate above](#index-or-direct-repairs), the direct repairs give the same records with less code, and step 1b needs nothing from JavaScript.
 
 Build it when one of these is true:
 

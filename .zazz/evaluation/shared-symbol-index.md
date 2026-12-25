@@ -6,7 +6,7 @@ This record holds what step 0 of the proposal measured: the comparison of whole 
 
 - **Base:** `stage` at `52c4a8bb8`. No model and no key were used.
 - **The trial code is not merged.** Its interface is copied into the [proposal](../proposals/shared-symbol-index.md#what-the-trial-built), so that it can be built again.
-- **Outcome:** the index works on every test and on 18 applications, whose reports do not differ from `stage`. It is not equal to the old lookups: two reviews wrote their own programs and found seven differences. Two are repaired in the trial, five are listed below, and others may exist. Its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
+- **Outcome:** the index works on every test and on 18 applications, whose reports do not differ from `stage`. It is not equal to the old lookups. Seven differences are known: two from reading the code, five from two reviews that wrote their own programs. Two are repaired in the trial, five are listed below, and others may exist. Its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
 
 ## Step 0a: the comparison
 
@@ -38,7 +38,7 @@ Every count leaves out blank lines and keeps comments. A line of an adapter whos
 |---|---|---|---|
 | The members that were still to be read were dropped when one import led to another | `from lib import ledger` and `ledger.touch(name)`, where `lib/__init__.py` has `from .b import ledger` | The method | Nothing |
 | A declared function at the end of a chain of names cost one more step | 14 names in a row for one JavaScript function | The function | Nothing |
-| The limit of imports was checked one import too early | A ninth Python import that gives a module | The module | Nothing (read in the code, not run) |
+| The limit of imports was checked one import too early | A ninth Python import that gives a module | The module | Nothing (read in the code for the first version; run by the second review on the repaired one) |
 
 The first two are repaired in the trial. The repair of the third did not hold, as a second review showed. Three rows were added to the two tables; they pass on `stage` and on the trial.
 
@@ -49,10 +49,10 @@ The first two are repaired in the trial. The repair of the third did not hold, a
 - The comparison on 18 applications, the 17 above and dvpwa: 3,676 lines, byte for byte the same as on `stage`.
 - The Python census below gives the same counts with the first and the repaired version. The census of JavaScript and TypeScript was run with the first version only.
 
-**Five differences are known and not repaired. No test of the repository and no application has them:**
+**Five differences are known and not repaired. No test of the repository has them, and no report of the 18 compared applications shows them:**
 
-1. **Python, a module name in brackets:** `(b).check(name)`. `stage` gives nothing, the trial gives the function.
-2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` shows that method, the trial shows nothing.
+1. **Python, a module name in brackets:** `(b).check(name)`. `stage` reads the brackets away in one place and not in another, and gives nothing. The trial reads them away everywhere and gives the function.
+2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` takes the last name of the call as the method and shows it. The trial shows nothing, because the call constructs no object.
 3. **Python, a ninth import in a row that gives a module,** with a member read from it. `stage` gives the function, the trial gives nothing. This is the third defect above; its repair did not hold.
 4. **Python, a method called on the result of a method: a wrong answer.** `Ledger().make().touch(name)`, or `item = ledger.make()` and then `item.touch(name)`, where `make` returns an object of another class. `stage` gives nothing. The trial gives `touch` of `Ledger`, which is code that the call does not run. The walk takes every call for a construction and does not see that the callee is a method.
 5. **JavaScript, a method that is taken out of its object and called by a plain name:** `const { touch } = new Ledger()` and `touch(name)`, or `const t = ledger.touch` and `t(name)`. `stage` gives nothing, the trial gives the method.

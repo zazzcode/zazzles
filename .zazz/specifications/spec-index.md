@@ -163,9 +163,11 @@ Specifications live in [`scan/`](scan/).
 | 81.18 | [A route-group closure is no handler](report-shared-code-middleware/php-route-group-closure.md) | A PHP closure whose body registers routes is a group body, not the handler of a route `ANY /` | 2026-12-22 | In work |
 | 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
 | 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
+| 126 | [PHP reader layout](scan/php-reader-layout.md) | Separate value collection, helper dispatch and SQL text recording within the PHP reader | 2026-12-25 | In work |
 | 124 | [Sensitive fields of a stored record in a response](scan/sensitive-record-fields.md) | The exposure analyzer records and asks about passwords, card data and personal data that a response sends, in Python, JavaScript and TypeScript; fixed text ends in Review | 2026-12-25 | Planned. The free count and each paid check wait for the owner's word |
 | 125 | [Python call and route context](scan/python-call-context.md) | Protect caller, definition, argument and import relationships | 2026-12-25 | In work |
 | 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
+| 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -186,6 +188,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 | 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
+| 129 | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | Organize the pnpm integration cases while preserving their order and exact inputs | 2026-12-25 | In work |
 
 <a id="3-remediation-skills-agent"></a>
 

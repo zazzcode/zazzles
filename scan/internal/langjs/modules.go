@@ -91,7 +91,7 @@ type sourceModule struct {
 	written map[string]int
 	// stages caches stagesOf by the call of the registration.
 	stages map[stageKey][]routeValue
-	// origins is the lazily built index of assignments and calls; see package_origin.go.
+	// origins is the lazily built index of assignments and calls in origin_definitions.go.
 	origins *originIndex
 	// scopeIndex is the lazily built index of declared names; see scope_names.go.
 	scopeIndex *scopeNames
@@ -189,7 +189,7 @@ type moduleSet struct {
 	storeActive bool
 	// valueUses is the collection of value uses, when it is asked for (value_uses.go).
 	valueUses *jsValueUses
-	// functionRefs caches functionsOf by callee (package_origin.go).
+	// functionRefs caches functionsOf by callee (origin_resolution.go).
 	functionRefs map[calleeKey]calleeTargets
 	// fileOrder is the sorted list moduleFiles last gave.
 	fileOrder []string

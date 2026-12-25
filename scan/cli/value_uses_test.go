@@ -177,7 +177,7 @@ func TestValueUsesNameNothing(t *testing.T) {
 		t.Fatalf("only %d names: the fixtures were not read", len(names))
 	}
 	word := regexp.MustCompile(`[A-Za-z][A-Za-z0-9_-]*`)
-	for _, file := range files {
+	for _, file := range collectorSources(t, files) {
 		for _, text := range textsAndComments(t, file) {
 			for _, w := range word.FindAllString(text, -1) {
 				if names[strings.ToLower(w)] {
@@ -186,6 +186,37 @@ func TestValueUsesNameNothing(t *testing.T) {
 			}
 		}
 	}
+}
+
+// collectorSources keeps the required entry files and includes the production
+// files split out beside them. Tests contain framework names in their fixtures.
+func collectorSources(t *testing.T, files []string) []string {
+	t.Helper()
+	for _, file := range files {
+		var pattern string
+		switch filepath.Base(file) {
+		case "value_uses.go":
+			pattern = "value_*.go"
+		case "registrations.go":
+			// Language-specific reader bridges may name the frameworks they read.
+			if filepath.Base(filepath.Dir(file)) != "parse" {
+				continue
+			}
+			pattern = "registrations_*.go"
+		default:
+			continue
+		}
+		matches, err := filepath.Glob(filepath.Join(filepath.Dir(file), pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range matches {
+			if match != file && !strings.HasSuffix(match, "_test.go") {
+				files = append(files, match)
+			}
+		}
+	}
+	return files
 }
 
 // packageNamesOfFixtures returns the packages that the fixtures of the readers import, by

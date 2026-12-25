@@ -3,6 +3,17 @@
 **Draft for the owner · 2026-12-25 · Code Scan.** Nothing here is approved or built. Statements about the code were read on `origin/stage` at `41ec794ca`, and line numbers are of that commit. Line counts of code that does not exist yet
 are estimates. The traces of 2026-12-25 used another build, see [the evidence](#the-evidence).
 
+## Status, 2026-12-25
+
+**Step 0 is done, and the index is not built now.** The owner chose the [direct repairs](#the-smallest-alternative-three-direct-repairs) for the three Python gaps. This page stays as the design of the index, for the time when a second user of the lookup is ready.
+
+- **The trial worked.** One lookup in `parse` answered for Python and for JavaScript, and no test and no report of 18 applications changed.
+- **It did not pass its own rule.** It needs 424 new lines, of which 198 are shared and 209 belong to one language. The rule asked for a shared part that is at least as large.
+- **What was learned** is in [What the trial built](#what-the-trial-built). The numbers, the census and the decisions are in the [results of step 0](../evaluation/shared-symbol-index.md).
+- **When to take it up again** is in [When to build it](#when-to-build-it).
+
+The sections below are the proposal as it was written before the trial. Where the trial showed something else, [What the trial built](#what-the-trial-built) says so.
+
 ## Decision requested
 
 1. **A throwaway trial comes first** ([decision 10](#decisions-for-the-owner)). One lookup in `parse` says what a name refers to. The same strict lookup is written twice today, for Python and for JavaScript, and the trial replaces both without changing any answer.
@@ -361,6 +372,112 @@ The shape comes from real code. Every name of an application, route, class, fiel
 | The adapter becomes a list of all the ways | A review finds one more form that gives a **wrong** answer | A form that is missing gives `form_not_read`. On the third wrong answer of one kind, [change the approach](../standards/design-principles.md#4-nothing-fragile) |
 | A framework gives an object of another class than the declared one | Not visible in the source | Accepted. The record names the declared type in its steps |
 
+## What the trial built
+
+The trial was step 1a for both languages: `parse/symbols.go`, one adapter in `langpy` and one in `langjs`, and `calledDefinition` of both languages asking the index. The code is not merged and not kept in the repository. This section holds what is needed to build it again. The lines and the comparison are in the [results](../evaluation/shared-symbol-index.md#step-0b-the-trial-of-step-1a).
+
+### The interface as it was built
+
+It differs from [the sketch above](#the-interface). One question, `Refers`, was enough: a method is the answer for a member of a constructed object, so questions 2 and 3 became steps inside it.
+
+```go
+// scan/internal/parse/symbols.go
+type Place struct { File string; Node *sitter.Node }
+
+// Symbol: a function, a class or a module of the project, or the reason why not.
+// For a method of a constructed object At is the class and Method the member in it.
+type Symbol struct { At Place; Method *sitter.Node; Open SymbolReason; Steps []string }
+
+// Definition is one statement that can give a name its value. With a Path it is an
+// import of Name from that path. With Open the language does not read it.
+type Definition struct { At Place; Fields []string; Path, Name string; Open SymbolReason }
+
+// ExpressionForm: name, member, loaded module, construction, written object,
+// definition, module, or other.
+type ExpressionForm struct { Kind int; Node *sitter.Node; Key string }
+
+type SymbolForms struct {
+	Root       func(file string) *sitter.Node                         // nil: the language does not answer from this file
+	Expression func(p Place, fields []string) ExpressionForm          // the form of an expression
+	Bound      func(p Place) []Definition                             // every statement that can give the name its value
+	Exported   func(module Place, name string) []Definition           // the same for a name of a module
+	Imported   func(d Definition, fields []string) []Definition       // what stands behind an import
+	Class      func(class Place, name string) *sitter.Node            // the member that defines a method
+	CanChange  func(what int, p Place, name string) bool              // can other code replace it?
+	MaxSteps, MaxImports int                                          // zero is no limit
+}
+
+func (x Symbols) Refers(p Place) Symbol
+```
+
+### The walk
+
+The shared code keeps a list of members that are still to be read, and takes one step at a time:
+
+| Form of the expression | Step |
+|---|---|
+| Name | Ask `Bound`. With exactly one definition, go on with it. With none or several, stop |
+| Member, `a.b` | Go on with `a`, and put `b` in front of the members to read |
+| Definition with an import path | Count one import, ask `Imported`, and go on with the one definition that it gives |
+| Loaded module as a value (JavaScript `require`) | Ask `Imported` for the whole module |
+| Construction | Exactly one member must be left. Resolve the class, ask `Class` for that member as a method |
+| Written object (JavaScript) | Take the member with the first name, go on with the rest |
+| Function or class | The answer, when no member is left and `CanChange` says no |
+| Module (Python) | The answer when no member is left. Otherwise ask `Exported` for the first member |
+| Anything else | `form_not_read` |
+
+`CanChange` is asked at five places: the object of a name whose member is read, a member by its name, a definition, the class of a construction, and a member of a written object.
+
+### What is shared and what is not
+
+| | Lines of 198 |
+|---|---:|
+| Used by both languages: the types, the walk over name, member, construction and definition, "one definition or none", the limits | about 120 |
+| Used by JavaScript only: a loaded module as a value, a written object, three of the five `CanChange` questions, the limit of all steps | about 40 |
+| Used by Python only: a module as an answer, `Exported`, the limit of imports in a row | about 40 |
+
+- **The counting stays in the adapter,** as [the table of differences](#what-stays-different-in-1a) expected. Python follows an assigned value only when it is a construction. JavaScript follows every value. So the adapter says what is a step, and the shared code counts.
+- **The limits could not be one number.** JavaScript limits all steps to 14. Python limits imports in a row to 8 and starts the count again for a member of a module and for the class of an object.
+- **JavaScript keeps its own code for exports.** `onlyExport` and `importRefs` use up members while they follow an export, so `Imported` hands them the members and gets complete definitions back. `Exported` is asked by Python only.
+- **The syntax-error rule fits into `Root`:** the JavaScript adapter gives no tree for a file with an error; the Python adapter refuses such a file only when it is imported.
+- **Old code that went:** `boundTo`, `boundBy`, `memberOf` and `moduleDefinition` in `langpy`, `onlyValue` and `onlyValueOf` in `langjs`, 145 lines. `bindingsIn`, `runsAsWritten`, `onlyExport`, `ownMethod`, `classReplaced` and `plainPattern` stay and are called by the adapters.
+
+### Two answers that changed
+
+No test and no application has them. A real build pins or removes them.
+
+1. **Python, a module name in brackets:** `(b).check(name)`. The old lookup reads the brackets away in one place and not in another, and gives nothing. The trial reads them away everywhere and gives the function.
+2. **JavaScript, a class with a method of its own name,** called as `b.Ledger()`. The old lookup takes the last name of the call as the method and shows it. The trial shows nothing, because the call constructs no object.
+
+### What the census adds
+
+- **Methods called on the class itself** are the form of an application that nobody had used: in dvpwa, 16 handler calls go to static methods of five imported classes, and all 10 SQL operations behind them are recorded without a route. [Case 3](#acceptance-cases) has this shape.
+- **Methods on a parameter with a declared type, and the bare `*`,** were seen in capital only.
+- **The reasons** of 32,709 calls in three languages are in the [results](../evaluation/shared-symbol-index.md#what-every-call-refers-to-by-language-and-reason). No call reached a limit.
+
+## When to build it
+
+**Not for Python alone.** The direct repairs give the same records with less code, and step 1b needs nothing from JavaScript.
+
+Build it when one of these is true:
+
+| Reason | What it gains |
+|---|---|
+| A second user needs the lookup: the cross-file tier of the source slice (pull request 643), the stored-record facts of [issue 645](https://github.com/zazzcode/zazzles/issues/645), or the code shown for an unread call through a star or a declared type | It asks one function, and gets the same answer and the same reasons in each language |
+| A third language needs a strict lookup | It writes one adapter and no third lookup |
+| The direct repairs have made `langpy` hold a second copy of the walk | The copy goes |
+
+**How to start then.** Build step 1a from the interface above. The gates are those of [Steps and gates](#steps-and-gates): both `TestUnreadCallDefinition` tables unchanged, and the comparison of whole applications with no difference. The trial passed both at its first run, so the risk of the move is small. If the direct repairs were built in the meantime, their entry point `followedDefinition` becomes one more caller of the index, and the forms that it reads become forms of the Python adapter.
+
+**Other languages.** These are estimates. No code was written for them.
+
+| Language | What the index would mean |
+|---|---|
+| PHP | Nothing now. It has its own class index and follows methods, and no loss was shown. It can move behind the same questions later, without a finding to gain |
+| Java, when it is supported | The walk carries over: a name, a member, an import, a construction, a method of a class. The adapter will be larger than the two that exist, because Java resolves names by packages, declares a type for every value and can have several methods with one name. The shape was fitted to two languages that resolve names by files and assignments, so expect a new form and perhaps a new question |
+
+**The cost of waiting:** the strict lookup stays written twice, and a consumer that comes before the index writes its own or calls `langpy`.
+
 ## Considered and rejected
 
 - **A full stack graph.** The rules for each language are the work, and most of them exist in our packages. It resolves names, not types, so `repo.find()` would still need question 3. A rewrite would put at risk what works today.
@@ -393,6 +510,17 @@ The [design principles](../standards/design-principles.md#before-you-build-five-
 | 10 | 0a | May step 0 start, with the comparison test and the throwaway trial, once this page is merged? | Yes; no | **Yes. Decided by the lead.** It changes no shipped behavior |
 
 **Decided by the lead** on the owner's direction to follow the recommendation, 2026-12-25, and reversible: decision 10, the one rule for new following with its named exception in 1c, and its change in shared `parse` code.
+
+**Decided by the owner, 2026-12-25,** after step 0:
+
+| # | Answer |
+|---:|---|
+| 7 | The unused application is [dvpwa](../evaluation/shared-symbol-index.md#the-unused-application-decision-7) |
+| 1 | **Direct repairs.** The index is not built now |
+| 8 | Not needed, because no adapter is built |
+| 2 | **Yes,** new following may start before 03a and 03b, under the one rule |
+
+Decisions 3, 4, 5, 6 and 9 were open on that day. Of these, 3 and 4 hold for the direct repairs as well.
 
 ## For the builder
 
@@ -446,4 +574,4 @@ With the index, the strict lookup also exists once, and its old code is deleted 
 
 No step needs a model or a key, except the paid checks of 1d and of step 2.
 
-**Not checked.** The sketch is not compiled. No prototype of 1a exists before step 0, so all line counts are guesses until then. How often `overridden` would stop a real application is not known. PHP was read only as far as the names above.
+**Not checked.** The sketch of [the interface](#the-interface) was not compiled; [the one of the trial](#the-interface-as-it-was-built) was, and its line counts for step 1a are measured. The counts for 1b, 1c and 1d are still guesses. How often `overridden` would stop a real application is not known. PHP was read only as far as the names above. Nothing was tried for Java.

@@ -44,7 +44,6 @@ func TestWhichListCounts(t *testing.T) {
 			}
 			if tc.Form == "folder link" {
 				problem = sensitivefields.ProjectFile + " was not used: " + tc.Problem
-				ignored = sensitivefields.File
 			}
 			if tc.Ignored {
 				ignored = sensitivefields.OldFile

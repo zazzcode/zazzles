@@ -109,6 +109,11 @@ func Load(root *os.Root, observe Observer) *List {
 			l.summary.Missing = missing(l.entries)
 		} else {
 			l = unusable(name, err)
+			// The directory itself may be a link. Never inspect a sibling
+			// through a path that the policy reader refused to traverse.
+			if errors.Is(err, notPlainFile) {
+				return l
+			}
 		}
 		for _, lower := range paths[i+1:] {
 			if _, err := root.Lstat(lower); err == nil {

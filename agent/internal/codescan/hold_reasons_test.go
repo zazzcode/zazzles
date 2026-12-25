@@ -182,8 +182,8 @@ func TestHoldTextsMatchDocs(t *testing.T) {
 	}
 	rows := docTable(t, string(findings), "| Row reason | What to verify for a comparison |")
 	judgments := docTable(t, string(findings), "| Judgment reason | What to verify |")
-	if len(rowReasonToVerify) != 11 {
-		t.Errorf("row reason table has %d entries, want 11", len(rowReasonToVerify))
+	if len(rowReasonToVerify) != 12 {
+		t.Errorf("row reason table has %d entries, want 12", len(rowReasonToVerify))
 	}
 	for reason, text := range rowReasonToVerify {
 		if rows[reason] != text {

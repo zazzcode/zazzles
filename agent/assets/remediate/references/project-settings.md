@@ -75,6 +75,10 @@ application, so it holds no secrets.
 | Change the implementation rule | `.zazzles/standards/sensitive-data-logging.md` |
 | Route a new activity to a standard | `.zazzles/standards/index.yaml` |
 
+Keep `.zazzles/policies/pii-redacted-fields.yaml` for older tools. The installer copies a valid
+list into a missing file once. Later changes to either file stay separate. Scan and Agent prefer
+`sensitive-data-fields.yaml` and use the older file only when the preferred file is absent.
+
 ## Make one reviewed change
 
 1. Check local instructions, the working diff and the index. Match either

@@ -50,7 +50,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
 		doc := readFixture(t, target, dir+"/references/project-settings.md")
-		for _, name := range []string{projectSettings, fieldPolicy, standardsIndex} {
+		for _, name := range []string{projectSettings, preferredFieldPolicy, fieldPolicy, standardsIndex} {
 			if !strings.Contains(doc, name) {
 				t.Errorf("missing update guidance for %s", name)
 			}

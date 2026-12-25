@@ -76,12 +76,12 @@ Read on the same day, to test the [rule for names](#names-of-a-value). They are 
 | --- | --- | --- | --- | --- | --- |
 | V1 | vulnerable-node, Express | `routes/tools.js:60` | Variable `secrets`, the text that another service returned, sent alone. No key and no class names it | Yes: any login gets the secrets of the pipeline | Asked, by the variable |
 | V2 | pygoat, Flask | `dockerized_labs/sec_misconfig/app.py:32` | Variable `secret`, one element of a map of the module. The key has the same name | Yes: a request header is the only check | Asked, by the variable and the key |
-| V3 | pygoat, Django | `challenge/views.py:209`, sent at `:405` | Parameter `username`, filtered by an unread `join`, then built into the text under `url` | No: own name | No record. The name ends at the call |
+| V3 | pygoat, Django | `challenge/views.py:209`, sent at `:405` | Parameter `username`, filtered by an unread `join`, then built into the text under `url` | No: own name | Asked, by the parameter |
 | V4 | Juice Shop, Express | `routes/address.ts:20` and, in the plural, `:12` | Variables `address` and `addresses`, whole records under the key `data` | No: own record | Asked, by the variable and the class |
-| V5 | VCX-nestjs, NestJS | `apps/accounts/src/auth/auth.controller.ts:128` | Variable `accessToken`, its last eight characters under the key `session` | No: own new token | The token's name ends at `slice`. Asked by the class of `user` in the same answer |
+| V5 | VCX-nestjs, NestJS | `apps/accounts/src/auth/auth.controller.ts:128` | Variable `accessToken`, its last eight characters under the key `session` | No: own new token | Asked, by the variable and by the class of `user` in the same answer |
 | V6 | vulnerable-typescript-app, Express | `src/server.ts:210` to `:214` | Constants `JWT_SECRET`, `ADMIN_PASSWORD`, `DB_PASSWORD`, fixed text | Hard-coded | Listed as hard-coded in the record of T3 |
 | V7 | oss-oopssec-store, Next.js | `app/api/partner/sandbox-token/route.ts:13` and `:14` | Constants `PARTNER_TOKEN_TTL_SECONDS` and `PARTNER_TOKEN_SCOPE`: a number and a scope | No: the name misleads | Listed as hard-coded beside a new token, which is asked about |
-| V8 | vuln-nextjs, Next.js | `pages/api/mongo/directory/count.js:7` | Variable `username`, only an argument of a query whose count is sent | No | No record |
+| V8 | vuln-nextjs, Next.js | `pages/api/mongo/directory/count.js:7` | Variable `username`, only an argument of a query whose count is sent | No | Asked. The cost of [L25](#decisions-taken): what the query returns was not read |
 
 ### What the code does today
 
@@ -110,7 +110,7 @@ Code: `analysis/exposure.go`, `analysispacks/exposure.go`, `judge/exposure.go`, 
 1. Existing records and requests keep every byte. An exposure record of today keeps its contract, questions and status.
 2. The scanner never says that a field is sensitive for this caller, that a check is enough, or that a serializer protects.
 3. No record of this subject is Protected. A shape that was not read completely is never Not applicable.
-4. Shared code and adapters name no framework, library or sample.
+4. Shared code and adapters name no framework, library or sample. What a language package recognizes today stays where it is.
 5. The list of names decides what is recorded and asked, never what is safe. The request does not say which name matched.
 6. A listed name whose value is written in the source is never dropped. Not applicable needs a [proven origin](#a-fixed-value-ends-in-review) for each listed field.
 7. No threshold on noise and no cut-off by probability in the scanner.
@@ -146,7 +146,7 @@ func AssembleRecordExposures(out *analysis.AnalysisReport, found []ResponseEmiss
 
 | Reason in `Open` | Meaning |
 | --- | --- |
-| `fields_unread` | A value that an unread call returned is sent, also below a key or spread into the object, and no definition of its names was found |
+| `fields_unread` | An unread value, or a part of one, is sent: alone, below a key or spread into the object. Or a listed name ended on the way |
 | `declared_only` | Only a type annotation names the class. The object can hold more |
 | `chosen_by_request` | The request picks the names |
 | `step_unread` | Code that was not read got the whole record |
@@ -163,7 +163,7 @@ The saved record uses `ExposureFacts`: `Subject` is `record_fields`, `Operation`
 | 1 | Keys written in the code | The keys | `{"label": box.serial}` |
 | 2 | A project class or type | The fields that its body and its project base classes declare. A field whose type is another project class adds its fields, three levels deep, also inside a list or an optional | `class Crate: serial: str` |
 | 3 | A literal given to a package that returns a model, or the elements of a list or map of the program | The keys of the literal | `Crate = kit.define({"serial": …})` |
-| 4 | SQL text with named columns | The columns and their aliases | `SELECT serial, owner FROM crates` |
+| 4 | SQL text with named columns | The columns and their aliases. A constant in the text is a `literal` | `SELECT serial, owner FROM crates` |
 | 5 | SQL text with `*` | The columns of the `CREATE TABLE` statement for that table in the project's SQL text or `.sql` files, when there is exactly one. Otherwise `fields_unread` | `SELECT * FROM crates` |
 
 **Which class does a value have?** The first that applies:
@@ -180,28 +180,27 @@ The saved record uses `ExposureFacts`: `Subject` is `record_fields`, `Operation`
 
 One rule holds for keys, members, columns, variables, parameters and constants, in every language:
 
-> **A value has the name of each place that holds it while it is passed on unchanged. A call that is not read, and a read of a part, give a new value. It has none of the old names.**
+> **A value has the name of each place that holds it, for as long as it is passed on. A read of a named part gives a new value with the name of the part.**
 
-- **Passed on unchanged** is: an assignment; an argument and a result of a followed project function; a choice between values; waiting for a value; and putting the value into an object, a list or a text, also by a spread, an append or a callback whose result makes a new list.
-- **A read of a part**, also written as a destructuring, gives the name of the part: `crate.serial` is a `serial`, whatever holds the crate. An index and a loop element give an element, which has the parts of the list's elements and no name of the list.
-- **A comparison, a truth test and a size** give a value without parts. The languages define these.
+- **Passed on** is: an assignment; an argument and a result of a followed project function; a choice between values; waiting for a value; a loop element or an element by a number or a computed key; and putting the value into an object, a list or a text, also by a spread, an append or a callback whose result makes a new list. A [call that is not read](#what-an-unread-call-returns) passes the names on too, as a reason to ask.
+- **A read of a named part**, also written as a destructuring: `crate.serial` is a `serial`, whatever holds the crate.
+- **A comparison, a truth test and a size** give a value without names and parts. The languages define these.
 
-So `secrets = await load(); send(secrets)` is found by its variable, `find(email)` is no email address, and `token.slice(-8)` is no `token`.
-
-**Nothing ends silently.** When a listed name ends on the way to the response and no other listed name is left on that value, the entry gets the gap `response_fields_unread` with the line and the name that ended. Input of this request gives no such gap.
+So `secrets = await load(); send(secrets)` is found by its variable. `token.label` is a `label`: when a listed name ends so and no other listed name is left on that value, the entry gets the gap `response_fields_unread` with the line and the name. Input of this request gives no such gap. **What is lost** ([L19](#decisions-taken)): J4, whose class is only a text in `getRepository("Users")`. It ends as a gap.
 
 **Plurals.** A variable or parameter that holds a list often has a plural name. For these names only, a name also matches when it does without a last `s` or `es`: `emails`, `api_keys`, `addresses`. Keys, members and columns match as today, and the shared matcher and all log records stay as they are ([L13](#decisions-taken)).
 
-**What the simple rule loses** ([L19](#decisions-taken)): V3 and the token of V5, which are harmless; J5, whose list of table rows goes through `join`; and J4, whose class is only a text in `getRepository("Users")`. J4 and J5 end as a gap.
-
 ### What an unread call returns
 
-The first line that applies decides. It looks at what the call gets, never at its name:
+The scanner does not decide what such a call does with what it gets ([L25](#decisions-taken)). It never looks at its name, and a method and a function are the same here. The first line that applies decides:
 
-1. **It returns a stored record** when class rule 2 or SQL text gives its result a shape.
-2. **It keeps the stored record that it gets**, as an argument or as the value that it is called on, with all parts, and adds `step_unread`: `pretty(record)`, `rows.find(…)`, `next(r for r in rows …)`, `query.all()`. This is for whole records and lists of them.
-3. **It is a wrapper** when it is a function or a class of a package or of the language itself, and no method of a value: `json.dumps(x)`, `new Page(x)`. What it gets is then read [as a part of the response](#where-the-response-is), with `step_unread`.
-4. **Otherwise its result is an unread value.** A call on an unread value is of this kind too, such as `repo.find({id: 1})`: its argument is a question to the store, not the answer.
+1. **A stored record**, when class rule 2 or SQL text gives the result a shape.
+2. **The stored record that it gets**, as an argument or as the value that it is called on, with all parts and with `step_unread`: `pretty(record)`, `rows.find(…)`, `next(r for r in rows …)`, `query.all()`. This is for whole records and lists of them.
+3. **Otherwise an unread value**, always. `Open` has `fields_unread`.
+
+In lines 2 and 3, each other name and each named part that the call gets, by position, by name, in an object or as the value that it is called on, *may* be in the result. So it stays as a reason to ask, and its value has the origin `unread` too. The result is then never only an echo, never Review by rule and never Not applicable. `find(email)`, `find(email=email)`, `repo.find({email})` and `new Page({email})` give the same: a record that is asked about. Without a listed name an unread value that is sent alone gives a gap.
+
+**Passed unchanged** is only what the scanner already marks today as the writer of the response or of JSON: in JavaScript the response object, the response constructors of the table [below](#where-the-response-is) and `JSON.stringify`; in Python the calls whose result it marks as JSON, and `json.dumps`, which it recognizes too. What these get is read as if it stood in the response itself. Such a mark adds precision only: with an unknown response class the same code is asked about too. **The accepted cost.** A response in an unknown class never reaches Not applicable. One with only fixed text under listed names is asked about and not settled by rule. A lookup, a check or a count that gets a listed name costs one request and ends in Review at least (V8), and so does input under a listed name that an unread call changed, such as `username.strip()`. Phase 0 counts these entries.
 
 Three more rules for the parts:
 
@@ -222,11 +221,9 @@ They are the main protection, and they are read as places, not as verdicts. A cl
 | JavaScript, TypeScript | `responseCall` (`json`, `send`) and `nextJSONResponse`, where `noteDisclosureEmission` stands today; `webResponseConstructor` | `jsonp`; the value that a route handler returns when it has no response object, as in NestJS and Fastify |
 | Python | – | The value that a route handler returns |
 
-**The value that arrives decides, not how it is written.** It is the value given to the response, or returned by the handler, also when a variable held it or it was made on an earlier line. Of a tuple the first element arrives. With a value its parts arrive, and with the result of a [wrapper](#what-an-unread-call-returns) everything that the wrapper gets: its positional arguments, and the arguments given by name as named parts. Each of them is read in the same way.
+**The value that arrives decides, not how it is written.** It is the value given to the response, or returned by the handler, also when a variable held it or it was made on an earlier line. Of a tuple the first element arrives. With a value its parts arrive, and arguments given by name to a call that passes them unchanged are named parts. So `jsonify(x)`, `(jsonify(x), 201)`, `jsonify(ssn=x.ssn)` and `` new Response(`${JSON.stringify(x)}\n`) `` send the same as `x` or its fields.
 
-When a handler returns its value, the last function or class of a package that gets it makes the response itself. So that one is passed without `step_unread`, and a name does not end there. Every other wrapper adds `step_unread` and ends the names, as each unread call does. So `jsonify(x)`, `(jsonify(x), 201)`, `jsonify(ssn=x.ssn)`, `make_response(jsonify(x))` and `` new Response(`${JSON.stringify(x)}\n`) `` are read without a list of wrappers, and `return await store.get(Crate, id)` is a stored record.
-
-**A page is no response of this subject.** A call is taken for a page when it also gets the request object or the name of a template file of the project, in whatever place: `render(request, "page.html", {…})`, `render_template("page.html", user=user)`. The template decides what a page sends, and it was not read. When such a call gets a listed name or a stored record, the entry gets the gap `response_fields_unread`.
+**A page is no response of this subject.** A call that gets the name of a template file of the project, in whatever place, makes a page: `render(request, "page.html", {…})`, `render_template("page.html", user=user)`. The template decides what it sends, and it was not read. When such a call gets a listed name or a stored record, the entry gets the gap `response_fields_unread`.
 
 Missed: a change of the response object after it was made, a stream, a body that is given to a raised exception, and frameworks such as Falcon and WSGI, which write the response in another way.
 
@@ -243,7 +240,7 @@ Missed: a change of the response object after it was made, a stream, a body that
 | `literal` | A text or a number in the source is seen on the way |
 | `unread` | Everything else |
 
-**On the way back, all values count that the project assigns to the same place**, in whatever order: to the same variable, to the same constant key or member of the same object, to the same element of a list or map of the program, as the default of the field, or under the name of the field to the call that returns the record. A field can so have several origins. A text that is built from other values has their origins; only a text built from literals alone is a `literal`. An empty text, a null value and a truth value are no value and have no origin ([L12](#decisions-taken)).
+**On the way back, all values count that the project assigns to the same place**, in whatever order: to the same variable, to the same constant key or member of the same object, to the same element of a list or map of the program, as the default of the field, or under the name of the field to the call that returns the record. A field can so have several origins. A text has the origins of all its parts, fixed parts included ([L26](#decisions-taken)). An empty text, a text without a letter or a digit, a null value and a truth value are no value and have no origin ([L12](#decisions-taken)).
 
 | Origins of the listed fields | Result |
 | --- | --- |
@@ -252,13 +249,13 @@ Missed: a change of the response object after it was made, a stream, a body that
 | Only `request`, or none | No record |
 | **Each listed field has only `stored` or `request`** | The only case in which [Not applicable](#the-question) is allowed |
 
-The last line is the rule that keeps a hard-coded value from disappearing ([L21](#decisions-taken)). It names what is proven. It needs no list of the ways to write a literal: a way that the scanner does not know is `unread`, and that bars Not applicable too. Three examples that follow: a name that is set twice to fixed texts is Review by rule; `app.config["KEY"] = "…"` read back is `literal` and `unread`; the card number that pygoat passes to the call that creates the record (P3) is `literal` and `stored`. The last two are asked about, and none of the three can be Not applicable.
+The last line is the rule that keeps a hard-coded value from disappearing ([L21](#decisions-taken)). It names what is proven. It needs no list of the ways to write a literal: a way that the scanner does not know is `unread`, and that bars Not applicable too. Examples that follow: a name that is set twice to fixed texts is Review by rule, and so is `"Welcome2024_" + request.form["username"]` under a listed name; `app.config["KEY"] = "…"` read back is `literal` and `unread`; the card number that pygoat passes to the call that creates the record (P3) is `literal` and `stored`. The last two are asked about, and none of them can be Not applicable.
 
-**A record of any status lists its fields with a `literal`**, each with its name, line and group of the list. So the hard-coded credentials beside the user list of T3 stay visible when the record is Confirmed for the users. The record does not repeat the text, and the excerpt of the report masks it.
+**A record of any status lists its fields with a `literal`**, each with its name, line and group of the list. It says that the value is written in the source, and with the origin `unread` it does not say that the response sends it. So the hard-coded credentials beside the user list of T3 stay visible when the record is Confirmed for the users. The record does not repeat the text, and the excerpt of the report masks it.
 
-**What it costs:** Review rows for fixed text that is harmless, such as a message in `EMAIL_TAKEN`, a scope (V7), `"token_type": "Bearer"` or `password: "***"`. There is no exception for the name of a constant, because it would drop hard-coded values that must show. Phase 0 counts these rows and [says when they are a problem](#phase-0--census-offline-no-product-code).
+**What it costs:** Review rows for fixed text that is harmless, such as a message in `EMAIL_TAKEN`, a scope (V7), `"token_type": "Bearer"` or a full name with a fixed "Dr." in it. There is no exception for the name of a constant, because it would drop hard-coded values that must show. Phase 0 counts these rows and [says when they are a problem](#phase-0--census-offline-no-product-code).
 
-**When the name of a variable misleads.** It selects what is recorded and asked, and never makes a finding. A variable called `password` that holds input, a comparison, a size, an empty value or a truth value gives nothing. One that holds a message is Review by rule. One that holds what an unread call returned, such as `password_ok = check(…)` or a new token for this caller, is asked about and ends in Review, because its origin is `unread`. So each login route that sends a token costs one request and one Review row. A sensitive value in a variable with a neutral name is found only by its other names.
+**When the name of a variable misleads.** It selects what is recorded and asked, and never makes a finding. A variable called `password` that holds input, a comparison, a size, an empty value or a truth value gives nothing. One that holds a message is Review by rule. One that holds what an unread call returned, such as `password_ok = check(…)` or a new token for this caller, is asked about and ends in Review at least. So each login route that sends a token costs one request and one Review row. A sensitive value in a variable with a neutral name is found only by its other names.
 
 ### Hard-coded secrets and issue 426
 
@@ -284,7 +281,7 @@ One record for each entry that has at least one of these reasons. All its respon
 | Not recorded | In the report |
 | --- | --- |
 | All names were read and none matches | The entry saves the names in the optional field `response_fields`, at most 40. Its page lists them with "no name of the project's list". A key whose value is an unread value is listed too, with "content not read" |
-| The value that arrives was not read and nothing proves a stored record; or a listed name ended; or `limit` was reached | Gap `response_fields_unread` with the line and the names that ended |
+| The value that arrives was not read, or one that is spread into it, and nothing proves a stored record; or a listed name ended; or `limit` was reached | Gap `response_fields_unread` with the line and the names that ended |
 | Only an echo of this request, an empty value, or fixed text under other names | Nothing |
 
 **Why a list of names chooses what is asked.** The alternative is to ask about each response with data. A rough syntax count, which can take a helper for a handler, finds a data answer in 25 of 25 functions of capital, 54 of 205 in pygoat, 35 of 71 in vulnapp-python and 155 of 320 in vuln-django-play-plus; it finds 20 response calls in vulnerable-node, 170 in Juice Shop and 206 in oss-oopssec-store. Nearly every reading route would become a request, and each answer that is not certain a Review. The list exists, the project edits it, and log calls use it in the same role. A miss stays visible in the report. The gain is smaller than it looks, because `email`, `username` and `token` are common. Phase 0 counts both ways ([L4](#decisions-taken)).
@@ -366,7 +363,7 @@ An adapter returns "not read" for a form that it cannot take apart, and the shap
 | --- | --- | --- |
 | The sensitive name is not on the list, all names were read | Not asked | Reader: the entry lists its names |
 | A class inherits fields from a package, as a user model of a framework does, and declares harmless ones itself | Not asked when no own field matches | Reader: the names of the entry. **A real miss.** Phase 0 counts it |
-| A listed name ends at an unread call or at a read of a part, or the value that arrives was not read | Not asked | Reader: the gap |
+| A listed name ends at a read of a part, or the value that arrives was not read and its call got no listed name | Not asked | Reader: the gap |
 | A value below a key that is not on the list was not read, such as `data: results` or `total: count()` | Not asked | Reader: the entry lists the key with "content not read" |
 | The response is written in a form that is not read | No record | **Nobody in the report.** The fixtures and the census are the check |
 | A check stands in a provider list, in settings or in a proxy | `private_data` for guarded code | Reader: a false finding, accepted by recall first |
@@ -374,7 +371,7 @@ An adapter returns "not read" for a form that it cannot take apart, and the shap
 | Data that is public on purpose, such as an author's name | The model decides; at worst a false finding | Reader |
 | A fixed value and an unread one share a field | Asked; the model may count the fixed text | Reader: a false finding. The paid check allows none |
 
-**Against the six signs of fragility.** The list of names is the one list, and its misses show in the report. No rule has a list of forms: what is not known to pass a value on unchanged ends the name, and an origin that is not known bars Not applicable. No conclusion rests on code that was not read. Fields, levels, steps and responses have limits, each class is resolved once for a project, and the shape is joined where the value is joined, so the time does not grow with paths.
+**Against the six signs of fragility.** The list of names is the one list, and its misses show in the report. No rule has a list of forms: what is not known is `unread`, and that is asked about or shown as a gap, and bars Not applicable. No conclusion rests on code that was not read. Fields, levels, steps and responses have limits, each class is resolved once for a project, and the shape is joined where the value is joined, so the time does not grow with paths.
 
 ## Scope
 
@@ -410,7 +407,7 @@ Not planned for building here. Phase 0 counts it. Places in the samples: laravel
 
 - **D-1. Extend the exposure family.** Because it has the kind, the finding type, the status and the strategy that this needs. A subject of its own is enough to keep the questions apart.
 - **D-2. Fields first, origin second.** Because the names decide what is wrong, and a proof of the database call would need the repository, the provider and the driver of capital to be followed. Rejected: a proven store call for each record. It would miss P4, P11 to P13 and T1 to T4 too, whose records live in memory.
-- **D-3. An unread call keeps a stored record and ends a name.** Losing the record would be silent. Keeping the name would call the result of `find(email)` an email address. Rejected: a list of calls and methods that keep a name (`slice`, `str`, `join`). Each review would find one more.
+- **D-3. An unread call gives an unread value, and what it got is a reason to ask.** Rejected: a rule that says when a call wraps its arguments. Three reviews each found a form in which the spelling decided. Rejected: ending the names at the call. Then `find(email)` would be a gap and `find(email=email)` a question.
 - **D-4. One record for each entry.** Because the checks and the definitions are the same for all its responses. What is lost: two unrelated leaks in one route get one answer, for the worse one.
 - **D-5. Not applicable needs a proven origin.** Rejected: a table of the ways to write a hard-coded value. Two reviews each found ways that it lacked, and each of them would have hidden such a value. Rejected: searching the whole project for other places that write a field of the class. The way back stops at the value that is sent.
 
@@ -430,8 +427,8 @@ Each fixture is modelled on a real place. It keeps the *shape*: the order of ste
 | `ts/debug_constant` | V6 vulnerable-typescript-app `server.ts:211`, **fixed text only** | A constant of the module, set once, in a debug route. The user list is left out | Fixed: one name, group `credentials` | Not asked |
 | `ts/debug_dump` | T3 and V6 `server.ts:206` to `:214` | The same route with the whole list of users beside two constants | Named; literal. The record lists both constants as candidates for issue 426 | `secret_value` |
 | `py/berth_card_slim` | P1, protected | The stored record, given to a response class whose declared part is a small class without the fields | Named by the fields of the record; `declared_only` | `removed_before` |
-| `py/parcel_dump` | P2 pygoat `views.py:150` | Loop over all records, dictionary for each, no login | Named | `private_data` |
-| `py/parcel_own` | P3 pygoat `views.py:124` | Record of the signed-in user, named keys. When it is missing, it is created with a fixed number | Named; literal | `private_to_entitled` |
+| `py/parcel_dump` | P2 pygoat `views.py:150` | Loop over all records, dictionary for each, no login; the response class is unknown | Named; `fields_unread` | `private_data` |
+| `py/parcel_own` | P3 pygoat `views.py:124` | Record of the signed-in user, named keys. When it is missing, it is created with a fixed number; the response class is unknown | Named; `fields_unread`; literal | `private_to_entitled` |
 | `py/quarry_plan` | P4 pygoat `bopla_lab/app.py:110` | Map of the module that only the source fills, element by route value, login only | Named; literal | `secret_value` |
 | `py/quarry_plan_safe` | pygoat `bopla_lab/app.py:133`, protected | Copy with three harmless keys | None. The entry lists the three names | – |
 | `py/member_out` | P5 vulnapp-python `auth.py:71` | Annotated parameter; response class named in the registration keeps the hash | Named; `declared_only` | `secret_value` |
@@ -448,25 +445,25 @@ Each fixture is modelled on a real place. It keeps the *shape*: the order of ste
 | `js/shelf_columns` | J3 vuln-nextjs `card.js:8` | The request names the projection | Chosen | `secret_value` |
 | `js/shelf_columns_listed` | vuln-nextjs `contact.js:8`, partly protected | The same, with a list of two allowed names | Chosen | `private_data`: an email address stays |
 | `js/tenant_whole` | J4 nodejs-goof `users.js:22`, **known miss** | Repository that a package finds by a text, fixed ID; sent alone, and below the key `data` | None. Alone: gap. Below the key: listed with "content not read" | – |
-| `js/crew_table` | J5 vuln-demo-app `server.js:280`, **known miss** | HTML text from named columns, joined from a list, no login | None. Gap with `email` | – |
+| `js/crew_table` | J5 vuln-demo-app `server.js:280` | HTML text from named columns, joined from a list by an unread call, no login | Named; `fields_unread` | `private_data` |
 | `ts/keyring_find` | T1 vulnerable-typescript-app `server.ts:163` | Typed list, `find`, whole element | Named; `step_unread`; literal | `secret_value` |
 | `ts/self_fields` | T4 Juice Shop `currentUser.ts:55` | Loop over requested names, computed key | Chosen | `secret_value` |
 | `ts/crew_masked` | T5 Juice Shop `authenticatedUsers.ts:14`, partly protected | Spread record, two fields replaced by stars, emails stay | Named by the keys; `fields_unread` | `private_data` |
 | `ts/card_masked` | Juice Shop `routes/payment.ts:32`, protected | Named fields, number cut to four digits, own record | Named; `fields_unread` | `removed_before` or `private_to_entitled` |
 | `ts/export_listed` | T6 oss-oopssec-store `export/route.ts:123` | Requested names against a list that holds the hash | Chosen | `secret_value` |
 | `ts/delivery_contact` | T7 oss-oopssec-store `orders/[id]/route.ts:64` | Related record, named fields, no owner check that stops | Named | `private_data` |
-| `ts/launch_config` | T9 oss-oopssec-store `mcp-config/route.ts:11` | Nested object with a credential from a computed constant, made JSON inside a text, no login; the same with the text made on an earlier line | Named; `step_unread`, both | `secret_value` |
+| `ts/launch_config` | T9 oss-oopssec-store `mcp-config/route.ts:11` | Nested object with a credential from a computed constant, made JSON inside a text, no login; the same with the text made on an earlier line | Named; `fields_unread`; literal, both | `secret_value` |
 | `ts/roster_mounted_check`, with and without the mount line | T5 Juice Shop `server.ts:428` and `:638` | The check stands on a mount line of its own. The sample checks the login; the fixture checks a role | Named; the check is in `source` or `registered` | With: `private_to_entitled`. Without: `private_data` |
 | `js/vault_text` | V1 vulnerable-node `tools.js:60` | Text of another service in a variable, sent alone, login only. The variable is `depotPassphrases`: **only it has a listed name, in the plural** | Named by the variable; `fields_unread` | `secret_value` |
 | `py/depot_secret` | V2 pygoat `sec_misconfig/app.py:32` | One element of a map of the module in a variable, a request header as check. The key is neutral here; in the sample it has the same name | Named by the variable; literal | `secret_value` |
-| `py/berth_link` | V3 pygoat `challenge/views.py:209` and `:405` | Parameter of a followed function, filtered by an unread call, built into a text under `url` | None. Gap with the parameter's name | – |
+| `py/berth_link` | V3 pygoat `challenge/views.py:209` and `:405` | Parameter of a followed function, filtered by an unread call, built into a text under `url` | Named by the parameter; `fields_unread` | `private_to_entitled` |
 | `ts/own_passport` | V4 Juice Shop `address.ts:20` and `:12` | Whole record in a variable under the key `data`, filtered by the caller; the same for a list in a variable with a plural name | Named by the variable, both | `private_to_entitled` |
-| `ts/session_tail` | V5 VCX-nestjs `auth.controller.ts:128` | Returned value of a handler; the last characters of a new token under a neutral key, beside the own user | Named by the class of the user; `fields_unread` | `private_to_entitled` |
+| `ts/session_tail` | V5 VCX-nestjs `auth.controller.ts:128` | Returned value of a handler; the last characters of a new token under a neutral key, beside the own user | Named by the variable and the class of the user; `fields_unread` | `private_to_entitled` |
 | `ts/token_terms` | V7 oss-oopssec-store `sandbox-token/route.ts:9` | A new token beside a number and a scope from constants of another file with listed names | Named; `fields_unread`; literal | `nothing_private` |
-| `js/lookup_total` | V8 vuln-nextjs `count.js:7`, protected | A listed variable is only an argument of an unread query; the count is sent under `total` | None | – |
+| `js/lookup_total` | V8 vuln-nextjs `count.js:7`, harmless | A listed variable is only an argument of an unread query; the count is sent under `total` | Named by the argument; `fields_unread` | `nothing_private` |
 | `py/page_context` | pygoat `dataexposure/views.py:98`, a page | A stored record in the context of a page | None. Gap | – |
-| `py/empty_secret` | pygoat `sec_misconfig/app.py:34` and vuln-django-play-plus `integrations/contact.py:47`, protected | A listed key with a null value and with an empty text | None | – |
-| `py/new_token` | pygoat `sec_misconfig/app.py:109` | A login that sends only a new token, made by a package call, in a variable of that name | Named; `fields_unread` | `nothing_private` |
+| `py/empty_secret` | pygoat `sec_misconfig/app.py:34` and vuln-django-play-plus `integrations/contact.py:47`, protected | A listed key with a null value in a marked response, and with an empty text in an unknown response class | None. The second: gap | – |
+| `py/new_token` | pygoat `sec_misconfig/app.py:109` | A login that sends only a new token, made by a package call that gets the name from the request and a fixed key, in a variable of that name | Named; `fields_unread`; literal: the key | `nothing_private` |
 | `ts/related_keeper` | Juice Shop `memory.ts:25` | Related record with a proven credential. A second case adds fixed text under a listed name | The old record only. Second case: also Fixed, not asked | – |
 
 Fixtures without a sample, only where a shape or a language has a gap:
@@ -477,11 +474,11 @@ Fixtures without a sample, only where a shape or a language has a gap:
 | `js/response_class`, protected. **Synthetic** | JavaScript has no real response class that drops a field | Named, `removed_before` |
 | `js/made_up_store`, also in Python and TypeScript. **Synthetic** | A store, a model and a framework that no code knows, to show that no name is used | As its twin |
 | `py/annotated_twin`, `ts/annotated_twin`. **Synthetic** | A record from a package call on a class, with and without a type annotation on the variable; and an annotation as the only source | The first two are equal, with an empty `Open`, and `nothing_private` is Not applicable. The third has `declared_only`, and it is Review |
-| `py/sent_value`, `js/sent_value`. **Synthetic** | One record in ordinary spellings, in JavaScript with its own calls: `jsonify(x)`; a tuple with a status; `make_response(jsonify(x))`; fields given by name; a body given by name after a status, as an object and as `json.dumps(…)`; `{"config": json.dumps(x)}`; a data call written in the response, `store.get(Crate, id)`; the response in a variable. And `jsonify(status="ok", api_key="…")` with fixed text | Named each time, with `step_unread` where a second wrapper stands. The last: Fixed, not asked |
-| `py/status_only`, `ts/status_only`. **Synthetic** | No false record: constant text `{"error": "wrong password"}`, a count of rows, an echo of the body, and `email_sent` from a comparison or from an unread call | `email_sent` from the call is asked; the others give none |
-| `py/late_value`, also in JavaScript and TypeScript. **Synthetic** | Origins: a literal default that a later line or an unread call replaces; a setting with a default; a key of a configuration object, set to a literal and read back; a literal passed to the call that saves the record; a name set twice to literals | The first four are asked, the last is Fixed and not asked. With `nothing_private` each is Review |
+| `py/sent_value`, `js/sent_value`, `ts/sent_value`. **Synthetic** | (a) One stored record: `jsonify(x)`, a tuple with a status, fields given by name, a body given by name after a status, `{"config": json.dumps(x)}`, `store.get(Crate, id)` written in the response, the response in a variable. (b) The same in an unknown response class, once with `api_key="…"` as fixed text beside the record. (c) An unread function and an unread method that get: `email` from the request, by position, by name and in an object; `username=user.username`; `authorization: "Bearer abc123"`. (d) `jsonify(status="ok", api_key="…")` with fixed text. Each in the forms that the language has | (a) Named, `Open` empty. (b) Named; `step_unread`; the fixed text is listed. (c) Named; `fields_unread`; the last also literal. (d) Fixed, not asked; in an unknown class asked. With `nothing_private` (b) and (c) are Review |
+| `py/status_only`, `ts/status_only`. **Synthetic** | No false record: constant text `{"error": "wrong password"}`, a count of rows, an echo of the body, and `email_sent` from a comparison or from an unread call | `email_sent` from the call is asked, with `fields_unread`; the others give none |
+| `py/late_value`, also in JavaScript and TypeScript. **Synthetic** | Origins, asked: a literal default that a later line or an unread call replaces; a setting with a default; a key of a configuration object, set to a literal and read back; a literal passed to the call that saves the record; `f"sk_live_51abc_{user.id}"`. Not asked: a name set twice to literals; the default of a read of the request, `request.args.get("token", "changeme")`; `"Welcome2024_"` joined with input | Named, or Fixed and not asked, as stated. None can be Not applicable |
 | `py/inherited_account`. **Synthetic** | The known miss: a class that inherits its password from a package | None. The entry lists the names |
-| `py/held_name`, also in JavaScript and TypeScript. **Synthetic** | The rule for names, one line for each row on the right | Asked: a second assignment; a plural name; `password_ok` from an unread call. Review by rule: a message in `PASSWORD_HINT`. None: input of this request in `password`; a comparison. None, with a gap that has the name: `token.label`, and below a key `str(secret)`, a slice and a lookup by a stored `email` |
+| `py/held_name`, also in JavaScript and TypeScript. **Synthetic** | The rule for names, one line for each row on the right | Asked: a second assignment; a plural name; an element of a list; `password_ok` from an unread call; `str(secret)`; a slice. Review by rule: a message in `PASSWORD_HINT`. None: input of this request in `password`; a comparison. None, with a gap that has the name: `token.label` |
 
 ## Phases and gates
 
@@ -492,7 +489,7 @@ It starts only on the owner's word. A throwaway prototype, kept in `.zazz/epheme
 1. Freeze the rules of this file.
 2. Two readers label route handlers before the prototype runs, one group for Python and one for JavaScript with TypeScript. The handlers are drawn by a fixed seed from at least four applications for each group: 40, and then more until the group has 15 positive ones or 120 are read. Positive means that the caller gets something secret or private that is not their own and not fixed text. Each reader notes the fields sent, the variables that held them and the fixed ones. Where the readers differ, a third reader decides, and the agreement is reported. Below 80 % agreement the instructions are made clearer and the labels are done again, once.
 3. Run on the samples of the table, and on at least two applications that are no teaching code when the owner names them.
-4. Report for each application: entries with a data answer; entries asked, by the reasons named, chosen and open; the same number when every data answer is asked; entries asked only because of an email address or a user name, and only because of the name of a variable; login routes, and counts of model tokens such as `total_tokens`, `max_tokens` and `prompt_tokens`, which match as plurals; entries with a gap, and the names that ended there; keys with "content not read"; classes with package bases that inherit fields; records with the reason Fixed alone, by group of the list; new log records by the added names; GraphQL, page and PHP places; request sizes; added scan time.
+4. Report for each application: entries with a data answer; entries asked, by the reasons named, chosen and open; the same number when every data answer is asked; entries asked only because of an email address or a user name, only because of the name of a variable, and only because of what an unread call got; login routes, and counts of model tokens such as `total_tokens`, `max_tokens` and `prompt_tokens`, which match as plurals; entries with a gap, and the names that ended there; keys with "content not read"; classes with package bases that inherit fields; records with the reason Fixed alone, by group of the list; new log records by the added names; GraphQL, page and PHP places; request sizes; added scan time.
 
 **Harmless fixed text.** The census reports the records with the reason Fixed alone as a problem when they are more than one in ten of the entries with a data answer in an application. The count goes to the owner before anything is built, also below that number ([L14](#decisions-taken)).
 
@@ -500,7 +497,7 @@ It starts only on the owner's word. A throwaway prototype, kept in `.zazz/epheme
 
 | Measure | Pass |
 | --- | --- |
-| The 26 places of the table with a stored or run-time value that give a record. J4 and J5 are known misses | At least 22 |
+| The 26 places of the table with a stored or run-time value that give a record. J4 is a known miss | At least 22 |
 | P1 | A record that is asked, whose card fields have the origins `unread` and `literal` |
 | The two weak places where a variable has the name, V1 and V2 | Both give a record that is asked |
 | Fixed text only: vuln-demo-app `server.js:296` | One record with the reason Fixed for `secret_key` and `admin_token`, and no request |
@@ -520,7 +517,7 @@ Slice 1 is offline and starts with the failing test `TestResponseFieldsPython/pa
 - **AC1** Each `py/` fixture gives the shape of the table: names, paths, origins, reasons in `Open`. `TestResponseFieldsPython` in `scan/internal/langpy`.
 - **AC2** Each fixture marked "None" gives no record, and the stated gap or list of names. Each one marked "Not asked" has only literals under listed names. Same test.
 - **AC3** Each clause of [names of a value](#names-of-a-value) and of [what an unread call returns](#what-an-unread-call-returns) has a row. `TestFieldShapeSteps` in `parse`.
-- **AC4** 41 fields, four levels, 49 steps, nine names of one value and nine responses end within the limits with `limit`, and the entry has the gap. A listed name in place 41 is kept. A class that contains itself ends. Doubling a chain of classes at most doubles the counted steps. `TestFieldShapeLimits`.
+- **AC4** 41 fields, four levels, 49 steps, nine names of one value and nine responses end within the limits with `limit`, and the entry has the gap. A listed name in place 41 is kept. A constant in a SQL text, `SELECT 'abc123' AS api_key`, has the origin `literal`. A class that contains itself ends. Doubling a chain of classes at most doubles the counted steps. `TestFieldShapeLimits`.
 - **AC5** In slice 1 the only new records are log records of the added names, each listed, and no other record or request changes. A golden changes only where a report prints the list itself.
 - **AC6** Each row of the status table, with `Open` empty and not empty, and with each set of origins on a listed field, with stubbed answers. Only `stored` and `request` allow Not applicable. No combination gives Protected. `py/depot_secret` and `py/quarry_plan` with the answer `nothing_private` are Review. A record with the reason Fixed alone is Review and sends no request. `TestRecordFieldsPolicy`.
 - **AC7** The decoded request has the parts of [the question](#the-question) and nothing else. It does not hold `fields` when `Open` is not empty, does not say which name matched, and names no language or library in task and question. A placed check is in `source`, one that is not placed is in `registered`. `TestRecordFieldsRequest`.
@@ -532,7 +529,7 @@ Slice 1 is offline and starts with the failing test `TestResponseFieldsPython/pa
 - **AC13** `ts/related_keeper` gives the old record with its bytes and no second one that is asked. `TestRecordFieldsCoexists`.
 - **AC14** The made-up store gives equal facts in Python and TypeScript, apart from places. `TestRecordFieldsParity` in `scan/internal/pipeline`.
 - **AC15** Each added entry matches its name in snake case and camel case, and does not match `discard_name`, `span_card`, `bankAccess` or `preset_code`. `internal/sensitivefields`. A plural matches for a variable and a parameter, and not for a key, a column or a log call; `status` and `access` do not match. An installation gets the new list, and a project's own file is not changed: the tests in `agent/install`.
-- **AC16** The origins and results of [fixed values](#a-fixed-value-ends-in-review) hold for `late_value` in each language, and in `sent_value` for the hard-coded argument given by name. `ts/debug_dump` lists its constants also when it is Confirmed. The text of a fixed value is neither in the record nor in the report, and the group of the list decides the sentence about issue 426. `TestFixedValues`.
+- **AC16** The origins and results of [fixed values](#a-fixed-value-ends-in-review) hold for `late_value` and `sent_value` in each language. `ts/debug_dump` lists its constants also when it is Confirmed. The text of a fixed value is neither in the record nor in the report, and the group of the list decides the sentence about issue 426. `TestFixedValues`.
 
 ## Paid measurement
 
@@ -622,12 +619,14 @@ All were taken on 2026-12-25. **O** is a decision of the owner. **L** was taken 
 | L16 | A hard-coded value in a list or map of the program is asked about and **never Not applicable** | Lead | 2026-12-25 | Give such values the origin `stored` alone |
 | L17 | **Pages are no response** of this subject | Lead | 2026-12-25 | A slice of its own that reads the template |
 | L18 | Checks on a router or application **are sent where the scanner reads them today**, and only the second wording says that others can exist | Lead | 2026-12-25 | Leave out `registered`, or put the sentence into the first wording |
-| L19 | **One short rule for names**: they end at each unread call and each read of a part. J4 and J5 become a gap | Lead | 2026-12-25 | Add single forms that keep a name; each needs a fixture and a reason |
+| L19 | **One short rule for names**: a name ends only at a read of a named part. J4 becomes a gap | Lead | 2026-12-25 | Add single forms; each needs a fixture and a reason |
 | L20 | Changed numbers: 22 of 26 places (was 21 of 25), a precision row of one third that can fail, a noise row, 15 positive handlers for each group, and 17 and 2 of 20 with an outcome for "undecided" (was 16 and 3) | Lead | 2026-12-25 | As L5 |
 | L21 | **Not applicable needs a proven origin**: a stored record or this request, and no literal seen. A literal passed to the call that saves a record (P3) is no exception | Lead | 2026-12-25 | Allow single origins; each can hide a hard-coded value |
-| L22 | **The value that arrives decides** what is sent, not the position of an argument. A call with a shape of its own is no wrapper, and neither is a method of a value | Lead | 2026-12-25 | Read only the first argument; answers given by name become a gap |
+| L22 | **The value that arrives decides** what is sent, not the position of an argument. It holds in every spelling | Lead | 2026-12-25 | Read only the first argument; answers given by name are then lost |
 | L23 | An unread value below a key gives **no gap, but stands in the entry's list with "content not read"**, because the code does not tell `data: results` from `total: count()` | Lead | 2026-12-25 | Make it a gap; nearly each entry then has one |
 | L24 | **What we expect on the samples stands outside this contract**, on the evaluation page | Lead | 2026-12-25 | Move it back |
+| L25 | **An unread call gives an unread value, always**, unless it is known to return a stored record. What it got is only a reason to ask. Only what the scanner marks today as the writer of the response or of JSON passes its parts unchanged. A page is told by its template | Lead | 2026-12-25 | End all names at the call: fewer requests, and a record behind `find(email)` is only a gap |
+| L26 | **A text has the origins of all its parts**, fixed parts included. A part without a letter or a digit is no value. It belongs to L21 | Lead | 2026-12-25 | Let a joined text keep only the origins of its other parts; a fixed password with a user name in it then disappears |
 
 ## Change log
 
@@ -636,5 +635,6 @@ All were taken on 2026-12-25. **O** is a decision of the owner. **L** was taken 
 | 2026-12-25 | Owner's request; reading of the samples, six offline scans and four small probes | Drafted as an update of the exposure analyzer. Dropped while writing: a record only for a proven database call, which lost every record kept in memory; a response model taken as the final shape, which could hide a hash; two questions, whose answers depend on each other |
 | 2026-12-25 | Owner's answers and corrections | O1 to O7. A fixed value goes from "no record" to Review; names of variables count; the relation to issue 426 |
 | 2026-12-25 | Lead, on the owner's direction to decide by recommendation | L1 to L12 |
-| 2026-12-25 | Review pass 1 | L13 to L20. Nine rules for how a shape and a name travel became one rule for names and five additions for records. An annotation alone changes no status. One rule finds the sent value; pages are out. T9 is new in the inventory. J4 and J5 became known misses. Gate 0 can fail for noise |
-| 2026-12-25 | Review pass 2 | L21 to L24. Four origins replace the kinds and the table of ways to write a fixed value. The value that arrives replaces the first argument. The expected results moved to the evaluation page. No place, estimate or number of a gate changes |
+| 2026-12-25 | Review pass 1 | L13 to L20. One rule for names; an annotation alone changes no status; pages are out; T9 is new; gate 0 can fail for noise |
+| 2026-12-25 | Review pass 2 | L21 to L24. Four origins; the value that arrives; the expected results moved to the evaluation page |
+| 2026-12-25 | Review pass 3 | L25 and L26. The decision whether a call wraps what it gets is gone, and so is the exception for a joined text. J5 is found again, V3 and V8 are asked about |

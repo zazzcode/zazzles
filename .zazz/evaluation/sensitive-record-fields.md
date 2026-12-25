@@ -7,12 +7,12 @@
 | Expected result | Places | Python | JavaScript | TypeScript |
 | --- | --- | ---: | ---: | ---: |
 | Finding expected, 13 | P2, P4, P5, P11, P12, P13, J1, J3, T1, T2, T3, T6, T7 | 6 | 2 | 5 |
-| Finding possible, 8 | P6 (a list for an admin page?), P7, P8 (a business function?), P9, P10 (the model must know the package's user model), T4 (computed write in a loop), T5 (password masked, emails stay), T9 (the source computes the token) | 5 | 0 | 3 |
+| Finding possible, 9 | P6 (a list for an admin page?), P7, P8 (a business function?), P9, P10 (the model must know the package's user model), T4 (computed write in a loop), T5 (password masked, emails stay), T9 (the source computes the token), J5 (emails in a list joined by an unread call) | 5 | 1 | 3 |
 | Review, 4 | P1 (fixed text), P3 (own data, and a fixed number when the record is missing), J2 and T8 (own data) | 2 | 1 | 1 |
-| Known miss with a gap, 2 | J4, J5 | 0 | 2 | 0 |
-| **27** | **25 records at best** | **13** | **5** | **9** |
+| Known miss with a gap, 1 | J4 | 0 | 1 | 0 |
+| **27** | **26 records at best** | **13** | **5** | **9** |
 
-Outside the inventory: V1 and V2 give a finding (expected), and vuln-demo-app `server.js:296` is Review by rule. "25 at best" is the claim of the rules on code that shaped them. If the owner reverses [L2](../specifications/scan/sensitive-record-fields.md#decisions-taken), P4 and V2 become Review.
+Outside the inventory: V1 and V2 give a finding (expected), V3 to V5, V7 and V8 are asked about and end in Review, and vuln-demo-app `server.js:296` is Review by rule. "26 at best" is the claim of the rules on code that shaped them. If the owner reverses [L2](../specifications/scan/sensitive-record-fields.md#decisions-taken), P4 and V2 become Review.
 
 **No place is expected to end as Not applicable.** A hard-coded value bars it, and so does an origin that was not read. P3 has both a stored and a hard-coded card number, so it stays Review also if the model finds nothing private.
 
@@ -29,4 +29,4 @@ capital gives no finding. The owner wanted one on CAP-03, and its card values ar
 
 ## The rest of capital
 
-About 17 of 24 routes would be asked, because articles and comments contain the same profile class with its card fields and `username`: three profile routes, two for comments, about seven for articles, two for the user, and three for sign-up and login. The names of variables are not in this count. No finding is expected there, and all end in Review. The old login, `authentication_old.py:32` (CAP-09), sends `username` and `email` of the account that the request names, with no password check: possible as `private_data`, and not counted above. `membership.py:20` neither logs nor returns the card number that it takes. CAP-08 is recorded today by the command analyzer; CAP-01 and CAP-11 belong to the shared access check (issue 645).
+About 17 of 24 routes would be asked, because articles and comments contain the same profile class with its card fields and `username`: three profile routes, two for comments, about seven for articles, two for the user, and three for sign-up and login. The names of variables, and routes that are asked about only because an unread call got a listed name, are not in this count, so it can be higher. No finding is expected there, and all end in Review. The old login, `authentication_old.py:32` (CAP-09), sends `username` and `email` of the account that the request names, with no password check: possible as `private_data`, and not counted above. `membership.py:20` neither logs nor returns the card number that it takes. CAP-08 is recorded today by the command analyzer; CAP-01 and CAP-11 belong to the shared access check (issue 645).

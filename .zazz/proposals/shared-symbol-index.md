@@ -7,7 +7,8 @@ are estimates. The traces of 2026-12-25 used another build, see [the evidence](#
 
 **Step 0 is done, and the index is not built now.** The owner chose the [direct repairs](#the-smallest-alternative-three-direct-repairs) for the three Python gaps. This page stays as the design of the index, for the time when a second user of the lookup is ready.
 
-- **The trial worked, after three repairs.** One lookup in `parse` answered for Python and for JavaScript. Its first version passed every test and changed no report, and still lost answers in three cases that a review found. With them repaired, no test and no report of 18 applications differs.
+- **The trial worked on every test and on 18 applications,** whose reports do not differ. One lookup in `parse` answered for Python and for JavaScript.
+- **It is not equal to the two old lookups.** Two reviews wrote their own programs and found seven differences that the tests and the applications had passed. Two are repaired in the trial, [five are listed](#five-answers-that-differ), one of them a wrong answer, and others may exist.
 - **It did not pass its own rule.** It needs 412 new lines, of which 186 are shared and 209 belong to one language. The rule asked for a shared part that is at least as large.
 - **What was learned** is in [What the trial built](#what-the-trial-built). The numbers, the census and the decisions are in the [results of step 0](../evaluation/shared-symbol-index.md).
 - **When to take it up again** is in [When to build it](#when-to-build-it).
@@ -433,18 +434,21 @@ The shared code keeps a list of members that are still to be read, and takes one
 
 - **The members of a definition come first.** When a definition is followed, its own `Fields` are put in front of the members that are still to be read, also when the definition is an import. The first version dropped them for an import.
 - **A step is counted** for a member, a construction, a written object and a followed value. An import is counted as an import and not as a step. A definition with `Declared` is no step.
-- **The limit of imports is checked when a definition is looked at,** not when an import is followed: more than `MaxImports` imports before it is the limit. So a last import that gives a module still passes.
+- **The limit of imports must not apply to a module that an import gives.** `stage` follows a ninth import when it gives a module, and stops when it gives a name that is imported once more. The trial checks the limit when a definition is looked at, also for that module, so it stops one import too early ([difference 3](#five-answers-that-differ)).
+- **A construction whose callee is a method is `form_not_read`.** The trial does not have this rule: it resolves the callee, gets a class with a method, ignores the method and looks the next member up in the same class. That gives a wrong answer ([difference 4](#five-answers-that-differ)).
+- **A construction with no member left to read, or with more than one, is `form_not_read`.**
+- **A method that is the answer for a plain name** (`const t = ledger.touch` and `t(name)`) is new: `stage` gives nothing there. A build decides whether the caller keeps or refuses it ([difference 5](#five-answers-that-differ)).
 - **The count of imports starts again** for the class of a construction and for a member of a module.
 - **Which answers are `form_not_read`.** JavaScript: a name that is a parameter, and a declaration that is no plain pattern (a default, a rest, an element of a list). Python: an assignment whose value is not a construction, and every binding that is no function, class, assignment or import.
-- **Python only:** a module that sets names by their text (`setattr`, `globals()`) gives `can_change` for each of its names. For `from lib import b`, the name of `lib` counts when the file `lib/b.py` does not exist, the file counts when `lib` does not give the name, and with both the answer is open.
+- **Python only:** a module that sets names by their text (`setattr`, `globals()`) gives `can_change` for each of its names that has one binding; a name with several is `several_definitions`. For `from lib import b`, the name of `lib` counts when the file `lib/b.py` does not exist, the file counts when `lib` does not give the name, and with both the answer is open.
 
 ### What is shared and what is not
 
 | | Lines of 186, estimated from reading |
 |---|---:|
-| Used by both languages: the types, the walk over name, member, construction and definition, "one definition or none" | about 155 |
-| Used by JavaScript only: a loaded module as a value, a written object, the limit of all steps | about 25 |
-| Used by Python only: a module as an answer, `Exported`, the limit of imports in a row | about 20 |
+| Used by both languages: the types, the walk over name, member, construction and definition, "one definition or none" | about 145 |
+| Used by JavaScript only: a loaded module as a value, a written object, the limit of all steps | about 22 |
+| Used by Python only: a module as an answer, `Exported`, the limit of imports in a row | about 19 |
 
 Of the five `CanChange` questions, three are answered by JavaScript only and one, a member by its name, by Python only.
 
@@ -456,7 +460,7 @@ Of the five `CanChange` questions, three are answered by JavaScript only and one
 
 ### Three defects of the first version
 
-They are repaired in the trial, and the rules above hold them. They are listed because **both tables and 18 applications passed with them.** A review that wrote its own programs found them.
+A first review that wrote its own programs found them. They are listed because **both tables and 18 applications passed with them.** The first two are repaired in the trial. The repair of the third did not hold.
 
 | Defect | Example | What a build needs |
 |---|---|---|
@@ -464,12 +468,15 @@ They are repaired in the trial, and the rules above hold them. They are listed b
 | A declared function at the end of a chain cost a step | 14 JavaScript names in a row for one function | A row at each limit, and one longer |
 | The limit of imports was checked one import too early | A ninth Python import that gives a module | The same |
 
-### Two answers that changed
+### Five answers that differ
 
-No test and no application has them, and the trial does not repair them. A real build pins or removes them.
+No test of the repository and no application has them. The trial does not repair them. A second review found the last three. **The list is not complete:** equality was shown only for the shapes that someone ran. A real build has a row for each, and pins or removes the difference.
 
-1. **Python, a module name in brackets:** `(b).check(name)`. The old lookup reads the brackets away in one place and not in another, and gives nothing. The trial reads them away everywhere and gives the function.
-2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. The old lookup takes the last name of the call as the method and shows it. The trial shows nothing, because the call constructs no object.
+1. **Python, a module name in brackets:** `(b).check(name)`. `stage` gives nothing, the trial gives the function.
+2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` shows that method, the trial shows nothing.
+3. **Python, a ninth import in a row that gives a module,** with a member read from it. `stage` gives the function, the trial gives nothing. This is the third defect above; its repair did not hold.
+4. **Python, a method called on the result of a method: a wrong answer.** `Ledger().make().touch(name)`, or `item = ledger.make()` and then `item.touch(name)`, where `make` returns an object of another class. `stage` gives nothing. The trial gives `touch` of `Ledger`, which is code that the call does not run. The walk takes every call for a construction and does not see that the callee is a method.
+5. **JavaScript, a method that is taken out of its object and called by a plain name:** `const { touch } = new Ledger()` and `touch(name)`, or `const t = ledger.touch` and `t(name)`. `stage` gives nothing, the trial gives the method.
 
 ### What the census adds
 
@@ -489,7 +496,7 @@ Build it when one of these is true:
 | A third language needs a strict lookup | It writes one adapter and no third lookup |
 | The direct repairs have made `langpy` hold a second copy of the walk | The copy goes |
 
-**How to start then.** Build step 1a from the interface above. The gates are those of [Steps and gates](#steps-and-gates): both `TestUnreadCallDefinition` tables unchanged, and the comparison of whole applications with no difference. The first version of the trial passed both and still had [three defects](#three-defects-of-the-first-version), so add their rows to both tables before the move. If the direct repairs were built in the meantime, their entry point `followedDefinition` becomes one more caller of the index, and the forms that it reads become forms of the Python adapter.
+**How to start then.** Build step 1a from the interface above. The gates are those of [Steps and gates](#steps-and-gates): both `TestUnreadCallDefinition` tables unchanged, and the comparison of whole applications with no difference. The trial passed both and still had [three defects](#three-defects-of-the-first-version) and [five differences](#five-answers-that-differ), so add their rows to both tables before the move, and let a reviewer write programs of its own. If the direct repairs were built in the meantime, their entry point `followedDefinition` becomes one more caller of the index, and the forms that it reads become forms of the Python adapter.
 
 **Other languages.** These are estimates. No code was written for them.
 
@@ -539,7 +546,7 @@ The [design principles](../standards/design-principles.md#before-you-build-five-
 |---:|---|
 | 7 | The unused application is [dvpwa](../evaluation/shared-symbol-index.md#the-unused-application-decision-7) |
 | 1 | **Direct repairs.** The index is not built now |
-| 8 | Not needed, because no adapter is built |
+| 8 | No answer needed. It follows from decision 1: no adapter is built |
 | 2 | **Yes,** new following may start before 03a and 03b, under the one rule |
 
 Decisions 3, 4, 5, 6 and 9 were open on that day. Of these, 3 and 4 hold for the direct repairs as well.

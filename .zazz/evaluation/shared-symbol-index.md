@@ -6,7 +6,7 @@ This record holds what step 0 of the proposal measured: the comparison of whole 
 
 - **Base:** `stage` at `52c4a8bb8`. No model and no key were used.
 - **The trial code is not merged.** Its interface is copied into the [proposal](../proposals/shared-symbol-index.md#what-the-trial-built), so that it can be built again.
-- **Outcome:** the index works. After three repairs that a review asked for, no test and no report of 18 applications differs from `stage`. Its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
+- **Outcome:** the index works on every test and on 18 applications, whose reports do not differ from `stage`. It is not equal to the old lookups: two reviews wrote their own programs and found seven differences. Two are repaired in the trial, five are listed below, and others may exist. Its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
 
 ## Step 0a: the comparison
 
@@ -40,21 +40,28 @@ Every count leaves out blank lines and keeps comments. A line of an adapter whos
 | A declared function at the end of a chain of names cost one more step | 14 names in a row for one JavaScript function | The function | Nothing |
 | The limit of imports was checked one import too early | A ninth Python import that gives a module | The module | Nothing (read in the code, not run) |
 
-All three are repaired in the trial. Three rows were added to the two tables; they pass on `stage` and on the trial.
+The first two are repaired in the trial. The repair of the third did not hold, as a second review showed. Three rows were added to the two tables; they pass on `stage` and on the trial.
 
-**After the repairs, no difference was found:**
+**With these repairs, the tests and the applications show no difference:**
 
 - Both `TestUnreadCallDefinition` tables pass, with the three new rows.
 - `TestArchitectureBaseline` passed without a new golden, and so did the `parse`, `langpy`, `langjs`, `pipeline`, `judge` and `cli` packages. This was run with the first version; with the repaired one, the three lookup packages were run again.
 - The comparison on 18 applications, the 17 above and dvpwa: 3,676 lines, byte for byte the same as on `stage`.
-- The census below gives the same counts with the first and the repaired version.
+- The Python census below gives the same counts with the first and the repaired version. The census of JavaScript and TypeScript was run with the first version only.
 
-**So the tables and the applications are not enough as a gate for the move.** A real build needs rows of its own for chains: an import behind an import with a member, a chain at each limit, and one longer.
+**Five differences are known and not repaired. No test of the repository and no application has them:**
 
-**Two differences are known and not repaired. No test and no application has them:**
+1. **Python, a module name in brackets:** `(b).check(name)`. `stage` gives nothing, the trial gives the function.
+2. **JavaScript, a member call that reaches a class which has a method with the name of that member,** such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. `stage` shows that method, the trial shows nothing.
+3. **Python, a ninth import in a row that gives a module,** with a member read from it. `stage` gives the function, the trial gives nothing. This is the third defect above; its repair did not hold.
+4. **Python, a method called on the result of a method: a wrong answer.** `Ledger().make().touch(name)`, or `item = ledger.make()` and then `item.touch(name)`, where `make` returns an object of another class. `stage` gives nothing. The trial gives `touch` of `Ledger`, which is code that the call does not run. The walk takes every call for a construction and does not see that the callee is a method.
+5. **JavaScript, a method that is taken out of its object and called by a plain name:** `const { touch } = new Ledger()` and `touch(name)`, or `const t = ledger.touch` and `t(name)`. `stage` gives nothing, the trial gives the method.
 
-1. Python: `(b).check(name)`, with the module in brackets. The old lookup gave nothing, the trial gives the function.
-2. JavaScript: a call of a member that reaches a class which has a method with the name of that member, such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. The old lookup showed that method, the trial shows nothing.
+**What this means:**
+
+- **The tables and the applications are not enough as a gate for the move.** Each of two reviews found differences that both had passed. A real build needs rows of its own: an import behind an import with a member, a chain at each limit and one longer, a call on the result of a call, and a method that is called by another name.
+- **The list is not complete.** Equality was shown only for the shapes that someone ran.
+- The trial was not repaired again after the second review. It was made to measure lines and to find such differences, and the decision does not depend on them.
 
 ### What the trial says about decision 1
 
@@ -63,16 +70,16 @@ The proposal's rule: take the index when the trial stays within 450 lines, shows
 | Condition | Result |
 |---|---|
 | At most 450 new lines | Yes: 412 |
-| No difference | Yes in every test and on 18 applications, after the repairs. Two small differences are known |
+| No difference | **No.** Equal in every test and on 18 applications, but five differences are known, one of them a wrong answer |
 | Shared part at least as large as the new code of both languages | **No: 186 shared against 209** (125 + 84) |
 
 **By the rule: the direct repairs.**
 
-- **Most of the shared file is used by both languages:** about 155 of its lines. About 25 serve JavaScript only (a loaded module as a value, a written object, the limit of all steps), and about 20 serve Python only (a module as an answer, its names, the limit of imports in a row). These three numbers are an estimate from reading.
+- **Most of the shared file is used by both languages:** about 145 of its 186 lines. About 22 serve JavaScript only (a loaded module as a value, a written object, the limit of all steps), and about 19 serve Python only (a module as an answer, its names, the limit of imports in a row). These three numbers are an estimate from reading.
 - **Even so it is smaller than the two adapters,** because the counting stays apart, as the proposal expected. Python follows an assigned value only when it is a construction; JavaScript follows every value. So the adapter decides what is a step, and the shared code only counts.
 - **Step 1b needs none of it.** The new forms (declared type, base class, class itself) are Python only in step 1.
 
-What speaks for the index all the same: after the repairs it changed nothing that was tested, it removes 145 lines, and a later consumer (the source slice of pull request 643, the stored-record facts of issue 645) asks one function. It can be built later from the description in the proposal.
+What speaks for the index all the same: it changed no report of 18 applications, it removes 145 lines, and a later consumer (the source slice of pull request 643, the stored-record facts of issue 645) asks one function. It can be built later from the description in the proposal.
 
 ## Step 0b: the census
 
@@ -95,6 +102,8 @@ Counted by a throwaway test beside the trial, with the lookup of the trial, in f
 | Read of a constant text from another project file | 27 | 0 | 0 | 12 | python-insecure-app 2 | 3 |
 
 Others: ThreatByte, python-insecure-app, vulnerable-python-app, vulnerable-flask-app.
+
+The row "object made in the function or once in a module" uses the lookup of the trial, so it can hold calls of difference 4 above. They were not looked at one by one.
 
 **Against the gate** ("each form occurs in at least two applications outside tests, or costs a route"):
 
@@ -153,7 +162,7 @@ The numbers are those of the [table in the proposal](../proposals/shared-symbol-
 |---:|---|---|
 | 7 | An unused Python application for step 0 | dvpwa |
 | 1 | Index or direct repairs | **Direct repairs.** The index is not built now |
-| 8 | This adapter before the other steps of Language Adapters | Not needed: no adapter is built |
+| 8 | This adapter before the other steps of Language Adapters | No answer needed. It follows from decision 1: no adapter is built |
 | 2 | New following before the work budget and the second walk of the parity plan | **Yes,** under the one rule for new following |
 
 Decisions 9 and 5 (two records or one; whether a sure constant may take a gap away) were open when this record was written.

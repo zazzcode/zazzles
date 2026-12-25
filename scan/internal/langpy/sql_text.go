@@ -149,11 +149,16 @@ func (f *pythonFlow) sqlTextOperationElsewhere(n, fn, textArg *sitter.Node) bool
 }
 
 // sqlTextRecorded reports a SQL or NoSQL record for the call at span in the
-// entry that is being analyzed.
-func (f *pythonFlow) sqlTextRecorded(span analysis.Span) bool {
-	for _, old := range f.report.Uses {
-		if (old.Kind == "sql_query_candidate" || old.Kind == "nosql_query_candidate") && old.EntryID == f.invocation.EntryID &&
-			old.Sink.Span.File == span.File && old.Sink.Span.StartByte == span.StartByte && old.Sink.Span.EndByte == span.EndByte {
+// entry that is being analyzed. A contract owns its operation. Two text
+// records are duplicates only when the same helper calls led to it.
+func (f *pythonFlow) sqlTextRecorded(span analysis.Span, start int) bool {
+	for i, old := range f.report.Uses {
+		if (old.Kind != "sql_query_candidate" && old.Kind != "nosql_query_candidate") || old.EntryID != f.invocation.EntryID ||
+			old.Sink.Span.File != span.File || old.Sink.Span.StartByte != span.StartByte || old.Sink.Span.EndByte != span.EndByte {
+			continue
+		}
+		if i >= start || old.Kind == "nosql_query_candidate" || old.APIModel == nil || old.APIModel.ID != analysispacks.SQLTextContract ||
+			f.sameSQLInvocation(old.Context) {
 			return true
 		}
 	}
@@ -214,12 +219,16 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	if len(all.deps) == 0 {
 		return
 	}
-	if f.sqlTextRecorded(parse.Span(f.module.file, n)) {
+	if f.sqlTextRecorded(parse.Span(f.module.file, n), start) {
 		return
 	}
 	built := textValue.built || hole
 	hasText := len(textValue.deps) > 0
 	u := f.addUse("sql_query_candidate", n, all)
+	u.Context = slices.DeleteFunc(u.Context, func(e analysis.Evidence) bool {
+		return e.Kind == "call_binding"
+	})
+	u.Context = append(u.Context, f.sqlCalls...)
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
@@ -227,7 +236,8 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		u.Context = append(u.Context, excerpt)
 	}
 	u.Context = append(u.Context, f.sqlTextSourceExcerpts(u, all)...)
-	u.Context = append(u.Context, f.sqlTextDefinitions(u)...)
+	definitions, refs := f.sqlTextDefinitions(u)
+	u.Context = append(u.Context, definitions...)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
 	}
@@ -303,6 +313,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	}
 	u.Check = &analysis.Check{ID: "automatic-python-query", Method: f.route.route.Method, Path: f.route.route.PathPattern, Kind: "sql_query", Fields: fields, Validation: "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.", Protection: "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."}
 	u.Completeness = c
+	parse.SQLInvocationSources(u, f.sqlCalls, refs, f.set.sqlSourceFile)
 	if !named {
 		f.dropNamedWithin(start, u)
 	}

@@ -525,11 +525,12 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 // text followed, when no context evidence of the record holds it: a
 // referenced_definition for another place of the same file, a source excerpt for
 // another file. The judge reads no file.
-func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) []analysis.Evidence {
+func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) ([]analysis.Evidence, []analysis.Span) {
 	if f.sqlWork == nil {
-		return nil
+		return nil, nil
 	}
 	var out []analysis.Evidence
+	var refs []analysis.Span
 	covered := func(sp analysis.Span) bool {
 		for _, list := range [][]analysis.Evidence{u.Context, out} {
 			for _, e := range list {
@@ -545,6 +546,7 @@ func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) []analysis.Evi
 	}
 	for _, r := range f.sqlWork.refs {
 		sp := parse.Span(r.module.file, r.node)
+		refs = append(refs, sp)
 		if covered(sp) {
 			continue
 		}
@@ -555,5 +557,5 @@ func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) []analysis.Evi
 		}
 	}
 	f.sqlWork = nil
-	return out
+	return out, refs
 }

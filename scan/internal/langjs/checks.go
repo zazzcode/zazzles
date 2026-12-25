@@ -9,7 +9,10 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []analysis.Check) {
+// buildEntryChecks returns whether a SQL text candidate was excluded by
+// its caller. Automatic checks pass in one candidate at a time.
+func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []analysis.Check) bool {
+	excluded := false
 	selected := []analysis.CandidateUse{}
 	for _, check := range checks {
 		s.contextLimits = nil
@@ -65,7 +68,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 					use.Completeness.Evidence["control_flow"] = []analysis.Evidence{e}
 				}
 				binding := s.queryBinding(use)
-				textInfo := s.sqlTextInfoFor(old.ID)
+				textInfo := s.sqlTextInfoFor(old)
 				if check.Kind == "nosql_query" {
 					textInfo = nil
 				}
@@ -100,6 +103,11 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 						sqlTextAdopt(&use, textInfo)
 						binding = s.sqlTextBinding(use)
 					}
+				}
+				if textInfo != nil && s.sqlHelperExcluded(old) {
+					excluded = true
+					matched--
+					continue
 				}
 				if len(binding) > 0 {
 					if prismaFilter {
@@ -216,6 +224,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 		}
 	}
 	report.Uses = selected
+	return excluded
 }
 
 // missingSQLSink keeps a declared SQL check visible when discovery found no query.

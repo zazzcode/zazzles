@@ -6,11 +6,12 @@ import sitter "github.com/tree-sitter/go-tree-sitter"
 // (step 1D). Like the JS index it is name-based and module-wide, so a name
 // reused in two functions counts as written twice and stays untyped.
 type pythonBindingIndex struct {
-	writes     map[string]int  // assignment-like writes per identifier
-	lists      map[string]bool // the single write is a list literal
-	aliased    map[string]bool // the whole right side of an assignment, or global/nonlocal
-	attributes map[string]bool // attribute names inside an assignment target, of any object
-	dynamic    bool            // exec, eval, globals, locals, vars or setattr is called
+	members    map[string][]*sitter.Node // module-level property initializers
+	writes     map[string]int            // assignment-like writes per identifier
+	lists      map[string]bool           // the single write is a list literal
+	aliased    map[string]bool           // the whole right side of an assignment, or global/nonlocal
+	attributes map[string]bool           // attribute names inside an assignment target, of any object
+	dynamic    bool                      // exec, eval, globals, locals, vars or setattr is called
 }
 
 func (m *pythonModule) bindingIndex() *pythonBindingIndex {
@@ -21,11 +22,15 @@ func (m *pythonModule) bindingIndex() *pythonBindingIndex {
 }
 
 func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
-	idx := &pythonBindingIndex{writes: map[string]int{}, lists: map[string]bool{}, aliased: map[string]bool{}, attributes: map[string]bool{}}
+	idx := &pythonBindingIndex{members: map[string][]*sitter.Node{}, writes: map[string]int{}, lists: map[string]bool{}, aliased: map[string]bool{}, attributes: map[string]bool{}}
 	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 		switch n.Kind() {
 		case "assignment", "augmented_assignment":
 			if left := pyField(n, "left"); left != nil && !declaresOnly(n) {
+				if left.Kind() == "attribute" && scopeAround(left) == nil {
+					key := pyText(m, left)
+					idx.members[key] = append(idx.members[key], left)
+				}
 				idx.addTargets(m, left, n.Kind() == "assignment" && pyField(n, "right") != nil && pyField(n, "right").Kind() == "list")
 			}
 			if right := pyField(n, "right"); right != nil && right.Kind() == "identifier" {

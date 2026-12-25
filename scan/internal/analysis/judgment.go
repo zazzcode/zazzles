@@ -30,6 +30,19 @@ const (
 	JudgmentWireVersion = "evidence-v8"
 )
 
+// JudgmentWireVersionFor identifies the evidence of a judged run. One use
+// with an explicit SQL invocation changes the identity of the whole run.
+func JudgmentWireVersionFor(report *AnalysisReport) string {
+	for _, use := range report.Uses {
+		for _, evidence := range use.Context {
+			if evidence.Kind == "sql_invocation" {
+				return "evidence-v9"
+			}
+		}
+	}
+	return JudgmentWireVersion
+}
+
 // JudgedFollowUpPercent is the follow-up share a judged run records: no share
 // limits follow-ups, so every record that qualifies gets its one follow-up. A
 // judged run that records another share is refused like any other cap that
@@ -269,8 +282,11 @@ func validateJudgmentConfiguration(j *Judgment, report *AnalysisReport) error {
 			return fmt.Errorf("judgment.stop: disabled recorder has configured or attempted work")
 		}
 	case "finished", "stopped":
+		if inputString(j.WireVersion) != JudgmentWireVersionFor(report) {
+			return fmt.Errorf("judgment.wire_version: differs from saved evidence")
+		}
 		if j.Provider == nil || !slices.Contains([]string{"openai", "gemini", "jev"}, *j.Provider) ||
-			inputString(j.WireVersion) != JudgmentWireVersion || j.Model != nil && !SafeInputLabel(*j.Model, 256) {
+			j.Model != nil && !SafeInputLabel(*j.Model, 256) {
 			return fmt.Errorf("judgment.provider: invalid configured identity")
 		}
 		if j.Stop.State == "finished" && j.Stop.Reason != nil || j.Stop.State == "stopped" &&

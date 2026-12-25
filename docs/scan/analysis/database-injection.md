@@ -271,9 +271,14 @@ measurements.
   statement text; otherwise it stays as it was.
 - **Contract and protocol.** The record carries contract `sql-text-v1`, and only that contract selects protocol
   `sql-text-operation-v1`.
-- **What is sent.** Notes on SQL as a query language, an entry note, the call, the request values, stored values under
-  their own name, and source: the handler, the functions the values pass through, and the file of the call (whole up
-  to 16 KB, else 60 lines on each side). The judge reads no file; the record carries the excerpts.
+- **What is sent.** The model receives the SQL notes, any entry note, the call, request values, separate stored
+  values and recorded source. For a resolved Python, JavaScript or TypeScript helper path, `invocation` identifies the
+  caller and `call` identifies one database operation. Each includes the expression and its file and byte range.
+  Intermediate calls appear in order. The source shows the handler and relevant definitions, including the helper,
+  receiver and applicable conditions. A later independent branch can be outside the excerpt.
+- **Reading limits.** Competing definitions or a bounded source walk that cannot finish produce
+  `sql_source_unresolved`. When the walk cannot finish, the earlier recorded context remains available. The ordinary
+  operation excerpt covers the file up to 16 KB or 60 lines on either side. The judge reads no file.
 - **What is asked.** Two closed questions. `operation`: does the call run SQL, or is it not a database operation (a log
   or print call that takes SQL text is recorded, and answered here). `request_control`: is there an input an attacker
   can send that changes the statement beyond the choices the code lists. The finding answers are `statement_text` and

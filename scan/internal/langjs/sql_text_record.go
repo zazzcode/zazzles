@@ -33,14 +33,16 @@ import (
 // sqlTextState is the per-scan state of the hook, kept on the module set.
 type sqlTextState struct {
 	mu    sync.Mutex
-	infos map[string]*sqlTextInfo
+	infos map[sqlTextKey]*sqlTextInfo
 	memo  map[string]sqlTextRead
 }
 
 // sqlTextInfo is what the check assembly needs about a text record: the argument
 // that holds the statement text and the limits that are judged, not blocking.
 type sqlTextInfo struct {
-	arg int
+	// Snapshot before check assembly adds the registration and other context.
+	calls []analysis.Evidence
+	arg   int
 	// textSpan is the text node: the argument of the call, or for a statement
 	// prepared apart the argument of the preparing call.
 	textSpan analysis.Span
@@ -67,19 +69,20 @@ type sqlTextInfo struct {
 	twin *analysis.CandidateUse
 }
 
-func (s *moduleSet) sqlTextStore(id string, info *sqlTextInfo) {
+func (s *moduleSet) sqlTextStore(use analysis.CandidateUse, info *sqlTextInfo) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
 	if s.sqlText.infos == nil {
-		s.sqlText.infos = map[string]*sqlTextInfo{}
+		s.sqlText.infos = map[sqlTextKey]*sqlTextInfo{}
 	}
-	s.sqlText.infos[id] = info
+	info.calls = sqlHelperCalls(use)
+	s.sqlText.infos[sqlTextKeyFor(use.ID, info.calls)] = info
 }
 
-func (s *moduleSet) sqlTextInfoFor(id string) *sqlTextInfo {
+func (s *moduleSet) sqlTextInfoFor(use analysis.CandidateUse) *sqlTextInfo {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
-	return s.sqlText.infos[id]
+	return s.sqlText.infos[sqlTextKeyFor(use.ID, sqlHelperCalls(use))]
 }
 
 // sqlTextCoverageKind reports flow gap kinds that stay with the record's own
@@ -424,7 +427,7 @@ func (f *flow) sqlTextRecord(n, fn, args *sitter.Node, values []value) {
 	}
 	use.ID = id
 	f.uses = append(f.uses, use)
-	f.set.sqlTextStore(id, info)
+	f.set.sqlTextStore(use, info)
 }
 
 // sqlTextTwin keeps, for a call the flow recorded as a contract-less SQL
@@ -437,7 +440,7 @@ func (f *flow) sqlTextTwin(n, fn, args *sitter.Node, values []value, oldID strin
 	}
 	use.ID = oldID
 	info.twin = &use
-	f.set.sqlTextStore(oldID, info)
+	f.set.sqlTextStore(use, info)
 }
 
 // sqlTextAdopt replaces the contract-less record's dependencies, gaps and model
@@ -567,6 +570,7 @@ func (s *moduleSet) sqlTextFinish(use *analysis.CandidateUse, info *sqlTextInfo)
 	}
 	s.sqlTextExcerpts(use)
 	s.sqlTextDefinitions(use, info)
+	s.sqlInvocationSources(use, info)
 }
 
 // sqlTextDefinitions attaches the definitions the text was read through when no

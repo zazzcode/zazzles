@@ -15,7 +15,9 @@ func (s *moduleSet) automaticQueries(report *analysis.AnalysisReport) {
 	for _, e := range report.Entries {
 		entries[e.HTTPRoute().ID] = e
 	}
-	for i, old := range report.Uses {
+	kept := report.Uses[:0]
+	for _, old := range report.Uses {
+		kept = append(kept, old)
 		kind := ""
 		switch old.Kind {
 		case "sql_query_candidate":
@@ -70,15 +72,19 @@ func (s *moduleSet) automaticQueries(report *analysis.AnalysisReport) {
 			check.Selector = &analysis.EntrySelector{Kind: "grpc", Service: service, Method: entry.GRPC.Method}
 		}
 		tmp := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{entry}, Uses: []analysis.CandidateUse{old}}
-		s.buildEntryChecks(tmp, []analysis.Check{check})
+		if s.buildEntryChecks(tmp, []analysis.Check{check}) {
+			kept = kept[:len(kept)-1]
+			continue
+		}
 		for _, assembled := range tmp.Uses {
 			if assembled.Kind == old.Kind {
 				assembled.ID = old.ID
-				report.Uses[i] = assembled
+				kept[len(kept)-1] = assembled
 				break
 			}
 		}
 	}
+	report.Uses = kept
 }
 
 func (s *moduleSet) collectionBinding(use analysis.CandidateUse) []analysis.Evidence {

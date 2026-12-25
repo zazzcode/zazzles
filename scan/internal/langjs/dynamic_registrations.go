@@ -115,25 +115,34 @@ func (f *flow) registrationCondition(n *sitter.Node) (bool, bool) {
 	if n == nil || len(f.constants) == 0 {
 		return false, false
 	}
+	return literalCondition(n, f.module.src, func(name string) (*sitter.Node, []byte) {
+		return f.constants[name], f.module.src
+	})
+}
+
+// literalCondition reads each literal with its own source. An argument
+// supplied by another module has offsets into the caller's file.
+func literalCondition(n *sitter.Node, src []byte, lookup func(string) (*sitter.Node, []byte)) (bool, bool) {
 	if n.Kind() == "parenthesized_expression" && n.NamedChildCount() == 1 {
-		return f.registrationCondition(n.NamedChild(0))
+		return literalCondition(n.NamedChild(0), src, lookup)
 	}
 	literal := func(n *sitter.Node) (string, bool) {
 		if n == nil {
 			return "", false
 		}
+		origin := src
 		if n.Kind() == "identifier" {
-			n = f.constants[n.Utf8Text(f.module.src)]
+			n, origin = lookup(n.Utf8Text(src))
 		}
 		if !literalRegistrationValue(n) {
 			return "", false
 		}
-		text := n.Utf8Text(f.module.src)
+		text := n.Utf8Text(origin)
 		if n.Kind() == "string" {
 			if strings.Contains(text, "\\") {
 				return "", false
 			}
-			text, _ = stringLiteral(n, f.module.src)
+			text, _ = stringLiteral(n, origin)
 		}
 		return n.Kind() + ":" + text, true
 	}
@@ -150,7 +159,7 @@ func (f *flow) registrationCondition(n *sitter.Node) (bool, bool) {
 		if !aok || !bok {
 			return false, false
 		}
-		switch textNode(n.ChildByFieldName("operator"), f.module.src) {
+		switch textNode(n.ChildByFieldName("operator"), src) {
 		case "===":
 			return a == b, true
 		case "!==":

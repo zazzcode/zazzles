@@ -116,3 +116,7 @@ package parse
 //
 // Used by internal/pipeline rather than the adapters (inventory.go, assemble.go):
 // Inventory.Runners, Languages, NormalizeEntry, Options and Assemble.
+//
+// Invoked SQL operations (sql_invocation.go):
+//   - SQLSourceFile: the parsed tree and the language's declaration reader.
+//   - SQLInvocationSources: attach the active calls and their source dependencies.

@@ -104,6 +104,8 @@ type pythonFlow struct {
 	imports   map[string]pythonImport
 	inputs    map[string]pythonValue
 	guards    map[string][]analysis.Gap
+	// Only the active helper frames identify an invocation. Context also includes returned helpers.
+	sqlCalls []analysis.Evidence
 	// sqlAssign caches the assignments of a name in a scope for SQL text records.
 	sqlAssign map[sqlAssignKey][]sqlAssignStep
 	// sqlWork bounds and records one SQL text argument's reading; sqlDepth is the

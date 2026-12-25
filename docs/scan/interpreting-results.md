@@ -257,6 +257,10 @@ read the missing code, then repair the problem or record why the code is safe.
 inside the expanded row, is the operation. It can be in another file. Read the operation, the
 inputs, the steps between them, the guards and the gaps before you change anything.
 
+- Two calls to the same SQL helper can lead to different results at one finding location. Follow the selected
+  invocation back to its argument. A conversion on another invocation does not apply to this one. A
+  `sql_source_unresolved` limit means the scanner found competing definitions or could not finish selecting
+  the source. Inspect the caller and the helper together.
 - When no request value is linked to the operation, outside control is unknown, unless the evidence
   shows a constant or a trusted source.
 - An SQL text built from values with no outside origin is in Review with

@@ -174,8 +174,8 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 			observations = append(observations, "missing "+pair.label())
 		}
 	}
-	if want := invocationValidations(p); !slices.Equal(validations, want) {
-		t.Errorf("expected validation records %v, measured %v", want, validations)
+	if len(validations) != 0 {
+		t.Errorf("unexpected separate validation records %v", validations)
 	}
 	slices.Sort(observations)
 	slices.Sort(run.facts)
@@ -345,83 +345,13 @@ func invocationOmissions(t *testing.T, q invocationQuestion, pair invocationPair
 	return out
 }
 
-// Current discrepancies are checked independently of the source oracle.
-// Strict mode bypasses this list. A fixed defect also changes the list.
+// These cases have no remaining allowances. Always run the strict check.
 func checkInvocationDifferences(t *testing.T, p invocationProgram, differences []string) {
 	t.Helper()
 	t.Logf("%s differences %s", p.name, strings.Join(differences, " | "))
-	var expected []string
-	if os.Getenv("ZAZZLES_INVOCATION_STRICT") != "1" {
-		expected = invocationBaseline(p)
+	if len(differences) != 0 {
+		t.Errorf("%s: unexpected differences %v", p.name, differences)
 	}
-	if !slices.Equal(expected, differences) {
-		t.Errorf("expected %v, measured %v", expected, differences)
-	}
-}
-
-// The separate validation row survives in the original analysis when
-// the second caller has no SQL use. Check its disposition in both modes.
-func invocationValidations(p invocationProgram) []string {
-	switch p.name {
-	case "py/A1b", "py/assignment", "py/reversed":
-		for _, pair := range p.pairs {
-			if pair.call.Line > 7 {
-				return []string{fmt.Sprintf("validation app.py:8 byte %d skipped evidence_gate", pair.inputByte)}
-			}
-		}
-	}
-	return nil
-}
-
-func invocationBaseline(p invocationProgram) []string {
-	ext, name, _ := strings.Cut(p.name, "/")
-	var out []string
-	for _, pair := range p.pairs {
-		if pair.absent && ext == "py" {
-			continue
-		}
-		if pair.absent {
-			out = append(out, "absent use "+pair.label(), "extra "+pair.label())
-		}
-		if ext == "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
-			out = append(out, "missing "+pair.label())
-			if pair.call.Line > 7 {
-				out = append(out, "source to use "+pair.label(), "ambiguous "+p.pairs[0].label()+" or "+p.pairs[1].label())
-			}
-		}
-		if ext != "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
-			if pair.call.Line == 6 {
-				other := p.pairs[0]
-				if other.call == pair.call {
-					other = p.pairs[1]
-				}
-				wrong := fmt.Sprintf("wrong binding %s to %s:%d-%d bytes %d-%d %q", pair.label(), other.call.File, other.inputLine, other.inputLine, other.inputByte, other.inputByte+len(other.input), other.input)
-				out = append(out, wrong, "missing "+pair.label())
-			} else {
-				out = append(out, "duplicate", "misattributed "+pair.label(), "repeated target "+pair.label())
-			}
-		}
-		// Count coverage by source pair. The second JS/TS call appears
-		// both as its own recorded use and in the first call's request.
-		if ext == "py" {
-			out = append(out, omissionLabel("source to use", pair, pair.required[0]), omissionLabel("source to use", pair, pair.required[3]))
-		} else {
-			omitted := []string{omissionLabel("source to use", pair, pair.required[0]), omissionLabel("use to preview", pair, pair.required[1])}
-			out = append(out, omitted...)
-			if pair.call.Line > 6 && (name == "A1b" || name == "assignment" || name == "reversed") {
-				out = append(out, omitted...)
-			}
-		}
-	}
-	if len(p.unused) > 0 {
-		count := map[string]int{"py": 464, "js": 398, "ts": 398}[ext]
-		if len(p.files["store."+ext]) > 16000 {
-			count = map[string]int{"py": 30, "js": 58, "ts": 59}[ext]
-		}
-		out = append(out, fmt.Sprintf("unused %d", count), fmt.Sprintf("unused %d", count))
-	}
-	slices.Sort(out)
-	return out
 }
 
 func TestInvocationRequestFocus(t *testing.T) {
@@ -518,12 +448,13 @@ func TestInvocationBaselineDrift(t *testing.T) {
 		js := invocationCase(t, ext, "A1b")
 		first, second := js.pairs[0], js.pairs[1]
 		dep := analysis.Dependency{Source: analysis.Evidence{Text: second.input, Span: analysis.Span{File: second.call.File, StartLine: second.call.Line, EndLine: second.call.Line, StartByte: second.inputByte, EndByte: second.inputByte + len(second.input)}}}
-		expected := invocationBaseline(js)
-		if !slices.Contains(expected, bindingObservation(first, []analysis.Dependency{dep})) {
-			t.Errorf("%s second source unrecognized", ext)
+		u := analysis.CandidateUse{Dependencies: []analysis.Dependency{dep}}
+		if !second.boundBy(u) || first.boundBy(u) {
+			t.Errorf("%s misplaced second input", ext)
 		}
-		dep.Source.Span.StartByte++
-		if slices.Contains(expected, bindingObservation(first, []analysis.Dependency{dep})) || slices.Contains(expected, bindingObservation(first, nil)) {
+		before := bindingObservation(first, u.Dependencies)
+		u.Dependencies[0].Source.Span.StartByte++
+		if second.boundBy(u) || second.boundBy(analysis.CandidateUse{}) || bindingObservation(first, u.Dependencies) == before || bindingObservation(first, nil) == before {
 			t.Errorf("%s accepted displaced or absent dependency", ext)
 		}
 	}

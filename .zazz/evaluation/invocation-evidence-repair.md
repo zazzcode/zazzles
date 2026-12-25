@@ -21,7 +21,7 @@ Eighteen programs, 45 reachable pairs of an invocation and an operation, three p
 
 ## Offline: the source that is sent
 
-**The rule now.** Each file of a record is cut into its top-level statements, whatever its size. A statement is sent whole when it has a place of the record, runs when the file is loaded, is another route that the same request may reach, or gives a value to a name that such a statement reads. All other statements are named in one line. A function that mounts the router or registers the route is sent in part: what can run before the mount, and the names of the rest. The details, limits and dropped forms are in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus).
+**The rule now.** Each file of a record is cut into its top-level statements, whatever its size. A statement is sent whole when it has a place of the record, runs when the file is loaded, is another route that the same request may reach, or gives a value to a name that such a statement reads. All other statements are named in one line. A function that mounts the router or registers the route is sent in part: what can run before the mount, and the names of the rest. The details, limits and dropped forms are in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-sql-invocation-focus).
 
 ### Padded helper files
 
@@ -96,7 +96,7 @@ After the owner approved the version and the refresh.
 | `ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s\|Focus)$' ./scan/internal/judge` | Only B2a in JavaScript and TypeScript fails |
 | `tools/docguard`, `tools/mdlint` | Pass for the changed files |
 
-Both slices are evidence wire version 9. Ten tests that pin saved excerpts or request digests failed before the refresh; what changed in them is in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus).
+Both slices are evidence wire version 9. Ten tests that pin saved excerpts or request digests failed before the refresh; what changed in them is in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-sql-invocation-focus).
 
 ## One question before and after (Python A1b, second call)
 
@@ -165,14 +165,14 @@ Attempts: 30 requests, each with one saved trace and HTTP 200. The runs wrote no
 - **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. No unused function is shown, and the request names what it leaves out of a file that it covers.
 - **Shown on 12 programs, one model, one run, with earlier request bytes:** the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
 - **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 30 requests; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
-- **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus) are in the contract.
+- **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-sql-invocation-focus) are in the contract.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.
 
 ## Design result
 
 - **Evidence quality** needed three corrections with one meaning: a record is one operation reached through one sequence of calls. Python and JavaScript each lost it in their own code and each got one small fix at its owner (`langpy/sql_text.go` with `pythonFlow.path`; `langjs/sql_text_record.go` with `flow.path`). The request and the source selection are shared.
 - **Language-specific facts that were needed:** how each flow knows its open calls, and a few syntax answers for the source selection, such as which statements only define something and which route an entry has. Everything else is language-neutral.
-- **Architecture.** No new module type or adapter table was needed. The source selection (`parse.AttachSQLTextSource`) reuses the existing `BindingForms`. `CandidateUse.CallPath` is the one new shared fact. A simpler shared correction alone (the request change without the module fixes) does not work: Python would send two equal questions and JavaScript two questions with the same wrong input.
+- **Architecture.** No new kind of unit and no adapter table was needed. The source selection (`parse.AttachSQLTextSource`) reuses the existing `BindingForms`. `CandidateUse.CallPath` is the one new shared fact. A simpler shared correction alone (the request change without the fixes in the language packages) does not work: Python would send two equal questions and JavaScript two questions with the same wrong input.
 
 | Agent | Role | Model |
 | --- | --- | --- |

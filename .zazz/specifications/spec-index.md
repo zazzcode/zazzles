@@ -128,6 +128,7 @@ Specifications live in [`scan/`](scan/).
 | 78.22 | [Java callable inventory](scan/java-callables.md) | Record methods and directly returned lambdas with syntax-only coverage | 2026-12-25 | In work |
 | 78.23 | [Java HTTP context](scan/java-http-context.md) | Keep route, method, invocation and positional binding evidence together | 2026-12-25 | In work |
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
+| 78.25 | [Project sensitive data slugs](scan/sensitive-data-slugs.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 
 ### Planned
 

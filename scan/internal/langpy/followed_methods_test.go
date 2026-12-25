@@ -171,6 +171,18 @@ func TestFollowedMethods(t *testing.T) {
 		{"metaclass of the project on the base", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": "class Base(metaclass=Registry):\n    pass\n" + strings.Replace(static, "Store:", "Store(Base):", 1)}},
 		{"cached property", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from functools import cached_property\n" + strings.Replace(object, "    def find", "    @cached_property\n    def find", 1)}},
 		{"method under an if", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store:\n    if old:\n        def find(self, value):\n            db.cursor().execute(\"SELECT * FROM t WHERE MARK_a = '%s'\" % value)\n"}},
+		{"field that is declared below the method of the base", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": strings.Replace(object, "Store:", "Base:", 1) + "class Store(Base):\n    find: Callable\n"}},
+		{"metaclass through a call", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": "import six\n" + strings.Replace(static, "Store:", "Store(six.with_metaclass(Registry, object)):", 1)}},
+		{"decorator through partial", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from functools import partial\n" + strings.Replace(object, "    def find", "    @partial(guard, 1)\n    def find", 1)}},
+		{"decorator that keeps the code", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": "from functools import lru_cache\n" + strings.Replace(object, "    def find", "    @lru_cache(maxsize=9)\n    def find", 1)}},
+		{"local object with a field of its name elsewhere", "from store import Store\n" + methodRoute + "    repo = Store()\n    repo.find(word)\n", found, map[string]string{"store.py": object, "setup.py": "def start(g):\n    g.repo = 1\n"}},
+		{"declared type with a name of its own", typed("from typing import Annotated\nfrom store import Store\nDep = Annotated[Store, make]\n", "Dep"), found, map[string]string{"store.py": object}},
+		{"class below an object of a package", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "model.py": "from flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.orm import declarative_base\ndb = SQLAlchemy()\nBase = declarative_base()\nclass Safe(db.Model):\n    def find(self, value):\n        pass\nclass Other(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class below what a package makes of the class", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "model.py": "from package import extend\nfrom store import Store\nBase = extend(cls=Store)\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class in a function", methodRoute + "    class Store:\n" + strings.ReplaceAll(method("def find(self):", "a"), "    ", "        ") + "    Store().find()\n", "", map[string]string{}},
+		{"class below one of two imports", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "try:\n    from store import Store as Base\nexcept ImportError:\n    from package import Base\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class below a name of import *", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from package import *\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class below an unknown base with another one that has the method", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "class Mixin:\n    def find(self, value):\n        pass\nclass Safe(make(), Mixin):\n    pass\n"}},
 		{"metaclass of the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
 		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
 		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
@@ -301,6 +313,35 @@ func TestFollowedMethodsHaveALimitOfTheirOwn(t *testing.T) {
 }
 
 // A failure in a method costs only its own records, and the report names it.
+// What the arguments of a method call run was counted before, and a method that calls more
+// functions than are followed says so.
+func TestFollowedMethodsCountOnce(t *testing.T) {
+	store := "import db\ndef clean(value):\n    Audit.seen(value)\n    return value\nclass Audit:\n    @staticmethod\n    def seen(value):\n        print(value)\ndef step(value):\n    pass\nclass Store:\n"
+	calls := ""
+	for i := range 9 {
+		store += method(fmt.Sprintf("def f%d(self, value):", i), fmt.Sprintf("a%d", i))
+		calls += fmt.Sprintf("    Store().f%d(clean(word))\n", i)
+	}
+	store += "    def many(self, value):\n" + strings.Repeat("        step(value)\n", 30)
+	for name, tc := range map[string]struct {
+		body           string
+		records, limit int
+	}{"arguments": {calls, 9, 0}, "many functions": {"    Store().many(word)\n", 0, 1}} {
+		t.Run(name, func(t *testing.T) {
+			got, r := methodRecords(t, map[string]string{"store.py": store, "app.py": methodHead + "from store import Store, clean\n" + methodRoute + tc.body})
+			limits := 0
+			for _, g := range r.Gaps {
+				if strings.HasPrefix(g.Detail, "An entry calls more methods") {
+					limits++
+				}
+			}
+			if n := strings.Count(got, word); n != tc.records || limits != tc.limit {
+				t.Errorf("%d records and %d limits, want %d and %d: %s", n, limits, tc.records, tc.limit, got)
+			}
+		})
+	}
+}
+
 func TestFollowedMethodThatFails(t *testing.T) {
 	root := pythonFixture(t, map[string]string{"app.py": methodHead + "from store import Store\n" + methodRoute + "    Store().bad(word)\n    Store().find(word)\n",
 		"store.py": "import db\nclass Store:\n    def bad(self, value):\n        BOOM\n" + method("def find(self, value):", "a")})

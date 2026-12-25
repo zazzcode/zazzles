@@ -115,6 +115,7 @@ type pythonFlow struct {
 	// arguments were read before, so their calls are not noted again.
 	entered uintptr
 	repeats bool
+	budget  *methodBudget // of the calls that followed_methods.go runs, else nil
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {

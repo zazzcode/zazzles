@@ -134,15 +134,27 @@ The operation then has a record for each route that calls it, beside the record 
 The method must be the only one that can run. The call is not followed, and keeps its gap, when one of these is true:
 
 - A subclass can replace the method, or the project has another class with this method whose base class is not known.
-- A decorator, a metaclass, `__new__` or `__getattribute__` of the class or its project bases can change what runs, or the method stands under an `if` in the class.
+- Two bases of the class have the method, or the class only declares a field of that name (`find: Callable`).
+- A decorator, a metaclass, `__new__` or `__getattribute__` of the class or its project bases can change what runs, or a base is the result of a call. The decorators `staticmethod`, `classmethod`, `cache` and `lru_cache` and
+  those of `abc`, `typing`, `contextlib` and `dataclasses` are known to keep the code.
+- The method stands under an `if` in the class, or the class stands in a function.
 - Any file assigns an attribute with the name of the method, on any object: `Repo.find = other`, `form.find = 1`.
 - The file of the call or of the class uses `eval`, `exec`, `globals`, `locals`, `vars` or `setattr`.
 - For a declared type and for `self`: a file of the project cannot be read, or a class is made with `type(name, bases, fields)`.
 
-Not followed either: a call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`) or on the name of a `with` statement, `super().find(x)`,
-a nested class, `Repo[User]` as a declared type, a call or a method with `*args` or `**kwargs`, and the value that a method returns.
+- The name of the module or the class has two imports in the file. `from . import models` beside `from .models import User` counts as two, and so does `from .store import store`.
 
-One case is not seen: a function that gets a class as an argument and sets its methods by a computed name. The record then shows the method as it is written.
+Not followed either:
+
+- A call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`), in a `with` statement on its object (`with db:`, `with Store() as s:`), or on `super()`.
+- A nested class, a class through its full path after `import services.student`, and `Repo[User]` or `"Repo | None"` in quotes as a declared type.
+- The code of `__init__`, and a call or a method with `*args` or `**kwargs`.
+- The value that a method returns, and a value that the object holds: SQL with `self.q` has a record without the request value.
+
+Two cases are not seen, and the record then shows the method as it is written: a function that gets a class as an argument and sets its methods by a computed name, and
+`self.__dict__.update(...)`. When two programs in one repository have a file of the same name, the import can lead to the other one, as for functions.
+
+A statement without a request value has one record for each route, also when the route reaches it a second time without the check of the first way.
 
 A function with a bare `*` among its parameters, `def find(conn, *, name)`, is followed as well, from a route only.
 Its result stays unknown, and a value that the call gives by name, `norm(value=q)`, is then missing from that result.

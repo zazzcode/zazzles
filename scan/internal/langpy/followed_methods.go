@@ -36,14 +36,12 @@ type methodBudget struct {
 	cut         *analysis.Span // the first call that was left out
 }
 
-// notedCall is a call to run later. values are its arguments when they are known already.
+// notedCall is a call to run later. values are its arguments.
 type notedCall struct {
 	flow   *pythonFlow
 	call   *sitter.Node
 	target methodTarget
 	values []pythonValue
-	given  bool
-	budget *methodBudget
 }
 
 // methodTarget is the function that a call runs. bound: it gets the object or the class first.
@@ -53,7 +51,7 @@ type methodTarget struct {
 }
 
 // noteMethod notes a call of a method that the flow itself does not enter.
-func (f *pythonFlow) noteMethod(call *sitter.Node) {
+func (f *pythonFlow) noteMethod(call *sitter.Node, values []pythonValue) {
 	fn := unwrapped(pyField(call, "function"))
 	if !f.notes(call) || fn == nil || fn.Kind() != "attribute" {
 		return
@@ -63,7 +61,7 @@ func (f *pythonFlow) noteMethod(call *sitter.Node) {
 		return // self of a class that handles a route: the flow enters the method
 	}
 	if t := f.set.methodCalled(f.module, call); t != nil {
-		f.note(notedCall{call: call, target: *t})
+		f.note(notedCall{call: call, target: *t, values: values})
 	}
 }
 
@@ -81,7 +79,7 @@ func (f *pythonFlow) bindsKeywordOnly(call *sitter.Node, callable *pythonBoundCa
 	if f.notes(call) {
 		inside := pythonDefinition{callable.module, callable.fn}.key()
 		delete(f.stack, inside) // the flow is in the function already, and the noted call is not
-		f.note(notedCall{call: call, target: methodTarget{callable: callable}, values: values, given: true})
+		f.note(notedCall{call: call, target: methodTarget{callable: callable}, values: values})
 		f.stack[inside] = true
 	}
 	return false
@@ -128,7 +126,7 @@ func (f *pythonFlow) note(c notedCall) {
 	s.stack, s.inputs = maps.Clone(f.stack), maps.Clone(f.inputs)
 	s.entryGaps, s.configuredLogs, s.followed = &[]analysis.Gap{}, &parse.ConfiguredLogging{}, &wsgiFollowed{}
 	s.templateUsed, s.sqlWork, s.sqlDepth = nil, nil, 0
-	c.flow, c.budget = s, b
+	c.flow, s.budget = s, b
 	m.noted = append(m.noted, c)
 }
 
@@ -170,8 +168,8 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		if !invocations[c.flow.invocation.ID] {
 			continue // a method that was read for a route and gave no record
 		}
-		if c.budget.work >= methodCalls {
-			c.budget.leaveOut(c.flow.module, c.call)
+		if c.flow.budget.work >= methodCalls {
+			c.flow.budget.leaveOut(c.flow.module, c.call)
 			continue
 		}
 		found := s.runNoted(c)
@@ -214,14 +212,6 @@ func (s *pythonSet) runNoted(c notedCall) (out *analysis.AnalysisReport) {
 		}
 	}()
 	f, values := c.flow, c.values
-	if !c.given {
-		// The arguments have their records and their values from before. Here only the values count.
-		f.report = &analysis.AnalysisReport{}
-		for _, a := range pyArgs(c.call) {
-			values = append(values, f.eval(a))
-		}
-		f.configuredLogs, s.completeUses = &parse.ConfiguredLogging{}, 0
-	}
 	f.report = out
 	if c.target.bound {
 		// self or cls. It has no source of its own: what an object holds is not read here.
@@ -256,8 +246,6 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 	}
 	t := &methodTarget{callable: &pythonBoundCallable{module: method.module, fn: method.node}}
 	switch marks := decoratorNames(method.module, method.node); {
-	case slices.ContainsFunc(marks, func(mark string) bool { return strings.HasSuffix(mark, "property") }):
-		return nil // the call is one of what the property gives
 	case slices.Contains(marks, "staticmethod"):
 	case slices.Contains(marks, "classmethod"):
 		t.bound = true
@@ -292,8 +280,11 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 		if ok && d.node.Kind() == "class_definition" {
 			return methodReceiver{class: d, isClass: true}, true
 		}
-		if !ok || d.node.Kind() != "call" || s.classes().replaced[pyText(d.module, d.node.Parent().ChildByFieldName("left"))] {
+		if !ok || d.node.Kind() != "call" {
 			return methodReceiver{}, false
+		}
+		if left := d.node.Parent().ChildByFieldName("left"); scopeAround(d.node) == nil && s.classes().replaced[pyText(d.module, left)] {
+			return methodReceiver{}, false // another file can put another object in the module
 		}
 		made = d
 	}
@@ -336,7 +327,9 @@ func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node) (pythonDefini
 	case "type":
 		return s.declaredClass(m, n.NamedChild(0))
 	case "identifier", "attribute":
-		d, ok = s.boundTo(m, n)
+		if d, ok = s.boundTo(m, n); ok && (d.node.Kind() == "subscript" || d.node.Kind() == "generic_type") {
+			return s.declaredClass(d.module, d.node) // Dep = Annotated[X, ...]
+		}
 	case "string":
 		text, _ := pyLiteral(m, n)
 		first, rest, dotted := strings.Cut(text, ".")
@@ -391,12 +384,12 @@ func (s *pythonSet) methodIn(class pythonDefinition, name string) foundMethod {
 
 func (s *pythonSet) findMethod(class pythonDefinition, name string) foundMethod {
 	m, unsure := class.module, foundMethod{unsure: true}
-	if s.openClass(class) {
+	if s.openClass(class) || declaresName(m, class.node, name) {
 		return unsure
 	}
 	if own := m.bindingsIn(class.node, name); len(own) > 0 {
 		d := pythonDefinition{m, own[0]}
-		if len(own) == 1 && d.node.Kind() == "function_definition" && standsIn(d.node, class.node) && s.runsAsWritten(d) {
+		if len(own) == 1 && d.node.Kind() == "function_definition" && standsIn(d.node, class.node) && s.keepsCode(d) {
 			return foundMethod{pythonDefinition: d}
 		}
 		return unsure
@@ -412,7 +405,7 @@ func (s *pythonSet) findMethod(class pythonDefinition, name string) foundMethod 
 			if found.node == nil {
 				found = next
 			}
-		case found.node == nil && !b.plain && !b.meta:
+		case found.node == nil && !b.plain:
 			return unsure // a package can have it too
 		}
 	}
@@ -428,6 +421,35 @@ func standsIn(fn, class *sitter.Node) bool {
 	return at != nil && at.Id() == class.ChildByFieldName("body").Id()
 }
 
+// declaresName reports a field name: type without a value in the class. An object gets it later.
+func declaresName(m *pythonModule, class *sitter.Node, name string) bool {
+	body := class.ChildByFieldName("body")
+	for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
+		if c := body.NamedChild(i); c.Kind() == "expression_statement" && c.NamedChildCount() > 0 && declaresOnly(c.NamedChild(0)) &&
+			pyText(m, c.NamedChild(0).ChildByFieldName("left")) == name {
+			return true
+		}
+	}
+	return false
+}
+
+// keepsCode reports a function or class whose marks are all known to run its own code.
+func (s *pythonSet) keepsCode(d pythonDefinition) bool {
+	return !slices.ContainsFunc(decoratorNames(d.module, d.node), func(mark string) bool {
+		switch mark {
+		case "staticmethod", "classmethod":
+			return false
+		}
+		switch q := s.qualified(d.module, mark); q {
+		case "functools.cache", "functools.lru_cache", "functools.total_ordering":
+			return false
+		default:
+			root := strings.Split(q, ".")[0]
+			return root != "abc" && root != "typing" && root != "contextlib" && root != "dataclasses"
+		}
+	})
+}
+
 // openClass reports a class whose code, or that of a project base, can decide at run time what a
 // name of it is or what making an object gives: then no method of it is certain.
 func (s *pythonSet) openClass(class pythonDefinition) bool {
@@ -437,9 +459,10 @@ func (s *pythonSet) openClass(class pythonDefinition) bool {
 	}
 	facts.open[key] = false // for a class that extends itself
 	m := class.module
-	open := m.bindingIndex().dynamic || !s.runsAsWritten(class) || len(m.bindingsIn(class.node, "__new__")) > 0 || len(m.bindingsIn(class.node, "__getattribute__")) > 0
+	// A class in a function can use the values of that function, which are not read here.
+	open := m.bindingIndex().dynamic || scopeAround(class.node) != nil || !s.keepsCode(class) || len(m.bindingsIn(class.node, "__new__")) > 0 || len(m.bindingsIn(class.node, "__getattribute__")) > 0
 	for _, b := range s.basesOf(class) {
-		open = open || b.meta && !b.plain || b.class.node != nil && s.openClass(b.class)
+		open = open || (b.meta || b.made) && !b.plain || b.class.node != nil && s.openClass(b.class)
 	}
 	facts.open[key] = open
 	return open
@@ -452,6 +475,8 @@ type classBase struct {
 	class       pythonDefinition
 	name        string
 	plain, meta bool
+	// made: the base is no name but the result of a call, which can be anything.
+	made bool
 	// certain: the name has one binding. Without it the class only counts as one that can extend.
 	certain bool
 	// outside: the base is certainly a class of a package or of the language.
@@ -481,16 +506,48 @@ func (s *pythonSet) basesOf(class pythonDefinition) []classBase {
 			continue
 		}
 		text := pyText(m, n)
-		root, _, _ := strings.Cut(text, ".")
-		named := m.bindingsIn(nil, root)
+		made := n.Kind() != "identifier" && n.Kind() != "attribute"
+		if made {
+			text = pyText(m, n.ChildByFieldName("function"))
+		}
 		q := s.qualified(m, text)
 		if q == "" {
 			q = text
 		}
-		out = append(out, classBase{name: q[strings.LastIndexByte(q, '.')+1:], plain: text == "object" || plainBases[strings.Split(q, ".")[0]],
-			outside: (n.Kind() == "identifier" || n.Kind() == "attribute") && (q != text || text == root && len(named) == 0) && len(named) < 2 && !pyLine{f: &pythonFlow{module: m}}.bindings().Opened(0)})
+		out = append(out, classBase{name: q[strings.LastIndexByte(q, '.')+1:], made: made, outside: !made && s.outsideBase(m, n, q != text),
+			plain: text == "object" || q == "collections.namedtuple" || plainBases[strings.Split(q, ".")[0]]})
 	}
 	return out
+}
+
+// outsideBase reports a base that is certainly a class of a package or of the language: a name
+// that is imported once from no file of the project, a name that nothing binds, or what a call of
+// a package gave that got no class of the project: Base = declarative_base(), db.Model.
+func (s *pythonSet) outsideBase(m *pythonModule, n *sitter.Node, imported bool) bool {
+	dotted := n.Kind() == "attribute"
+	for n.Kind() == "attribute" {
+		n = n.ChildByFieldName("object")
+	}
+	if n.Kind() != "identifier" || (pyLine{f: &pythonFlow{module: m}}).bindings().Opened(0) {
+		return false
+	}
+	named := m.bindingsIn(nil, pyText(m, n))
+	if len(named) != 1 {
+		return len(named) == 0 && !dotted
+	}
+	if imported {
+		return true
+	}
+	d, ok := s.boundTo(m, n)
+	if !ok || d.node.Kind() != "call" || s.qualified(d.module, pyText(d.module, d.node.ChildByFieldName("function"))) == "" {
+		return false
+	}
+	project := false
+	pyWalk(d.node.ChildByFieldName("arguments"), func(a *sitter.Node) {
+		given, ok := s.definition(d.module, a)
+		project = project || ok && given.node.Kind() == "class_definition"
+	})
+	return !project
 }
 
 // classFacts are the classes of the project outside its tests, and what its code writes to them.

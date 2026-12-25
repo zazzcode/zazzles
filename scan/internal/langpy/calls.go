@@ -13,7 +13,6 @@ import (
 )
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
-	f.noteMethod(n)
 	m := f.module
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
@@ -44,6 +43,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	uses := len(f.report.Uses)
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
+	f.noteMethod(n, values)
 	if givenValues(values) && givenValues(kwValues) {
 		f.set.followedCall(m, n)
 	}
@@ -330,7 +330,9 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
-
+		if f.budget != nil && *calls >= limit {
+			f.budget.leaveOut(f.module, call)
+		}
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
 		}
@@ -366,7 +368,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	usesBefore := len(f.report.Uses)
 	h := f.clone()
 	h.module = m
-	h.entered, h.repeats = 0, false
+	h.entered, h.repeats = 0, f.repeats && f.entered != call.Id()
 	h.selectionActive = f.selectionActive || f.selectorMatches(callable, values)
 	h.depth++
 	h.env = map[string]pythonValue{}

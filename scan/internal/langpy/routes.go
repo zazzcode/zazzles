@@ -59,25 +59,12 @@ func (r pythonRoute) registeredIn() *pythonModule {
 	return r.module
 }
 
-// receiver returns the application or router that a name stands for. With several imports of the
-// name it is known when each of them gives the same.
 func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonReceiver {
-	at := s.places(m, name, 0)
-	at = slices.DeleteFunc(at, func(p pythonPlace) bool { return p.outside })
-	depth += len(at) - 1 // each more way takes one of the 8 steps, so the ways do not multiply
-	var r pythonReceiver
-	for i, p := range at {
-		one := s.receiverAt(p.module, p.name, depth)
-		if i > 0 && (one.kind != r.kind || one.prefix != r.prefix || one.prefixOpen != r.prefixOpen || one.templates != r.templates || one.uncertain != r.uncertain) {
-			return pythonReceiver{}
-		}
-		r = one
-	}
-	return r
-}
-
-func (s *pythonSet) receiverAt(m *pythonModule, key string, depth int) pythonReceiver {
 	if depth > 8 {
+		return pythonReceiver{}
+	}
+	m, key := s.resolve(m, name, 0)
+	if m == nil {
 		return pythonReceiver{}
 	}
 	n := m.vars[key]
@@ -343,7 +330,7 @@ func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mo
 			if method := pyText(mod, fn.ChildByFieldName("attribute")); (method != "register_blueprint" && method != "include_router") || len(pyArgs(n)) == 0 {
 				return
 			}
-			if !slices.Contains(s.places(mod, pyText(mod, pyArgs(n)[0]), 0), pythonPlace{module: target, name: key}) {
+			if tm, tk := s.resolve(mod, pyText(mod, pyArgs(n)[0]), 0); tm != target || tk != key {
 				return
 			}
 			receiverName := pyText(mod, fn.ChildByFieldName("object"))

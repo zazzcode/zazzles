@@ -195,12 +195,16 @@ func (f *pythonFlow) commandOperation(fn *sitter.Node) (string, []analysis.Evide
 // quiet evaluates an operand again without recording uses, gaps or context
 // a second time.
 func (f *pythonFlow) quiet(n *sitter.Node) pythonValue {
+	return f.quietly(func() pythonValue { return f.eval(n) })
+}
+
+func (f *pythonFlow) quietly(read func() pythonValue) pythonValue {
 	calls, _ := f.calls()
 	uses, gaps, context, work := len(f.report.Uses), len(f.gaps), len(f.context), *calls
 	if f.entryGaps != nil {
 		defer func(gaps []analysis.Gap) { *f.entryGaps = gaps }(*f.entryGaps)
 	}
-	v := f.eval(n)
+	v := read()
 	f.report.Uses, f.gaps, f.context, *calls = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
 	f.set.completeUses = min(f.set.completeUses, uses)
 	return v
@@ -661,6 +665,10 @@ func (f *pythonFlow) threadValue(n *sitter.Node) pythonValue {
 	}
 	module, key := f.set.resolve(m, name, 0)
 	if module == nil || module.funcs[key] == nil || f.set.staticInvalid[module.file+":"+key] {
+		return pythonValue{}
+	}
+	if !f.set.certainFunction(m, name) {
+		f.importOpen(target, target)
 		return pythonValue{}
 	}
 	t := &pythonThread{callable: &pythonBoundCallable{module: module, fn: module.funcs[key], evidence: []analysis.Evidence{m.evidence("thread_target", target)}}, node: n}

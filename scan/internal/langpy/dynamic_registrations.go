@@ -39,6 +39,8 @@ type pythonStaticValue struct {
 }
 type pythonStatic struct {
 	proof bool
+	// entering: the value flow asks which function a call gives, to enter it.
+	entering bool
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool

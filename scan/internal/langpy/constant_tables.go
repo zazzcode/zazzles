@@ -113,11 +113,9 @@ func (s *pythonSet) tableUsesRead(def *pythonModule, name string) bool {
 		names := map[string]bool{name: true}
 		sees := m == def
 		for local := range m.imports {
-			for _, p := range s.places(m, local, 0) {
-				if p.module == def {
-					sees = true
-					names[local] = names[local] || p.name == name
-				}
+			if target, k := s.resolve(m, local, 0); target == def {
+				sees = true
+				names[local] = names[local] || k == name
 			}
 		}
 		named := bytes.Contains(m.src, []byte(name))

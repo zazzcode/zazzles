@@ -33,7 +33,11 @@ func TestPythonStaticImportBounds(t *testing.T) {
 		{"one function in two ways", "try:\n    from .labels import label\nexcept ImportError:\n    from again import label", "labels.py", 0, true},
 		{"package, then file", "try:\n    from missing import label\nexcept ImportError:\n    from labels import label", "labels.py", 0, true},
 		{"file, then package", "try:\n    from labels import label\nexcept ImportError:\n    from missing import label", "", 0, false},
-		{"only for types", "import typing\nfrom labels import label\nif typing.TYPE_CHECKING:\n    from decoy import label", "labels.py", 0, true},
+		{"finally", "try:\n    from decoy import label\nfinally:\n    from labels import label", "labels.py", 0, true},
+		{"with, which can end early", "from decoy import label\nwith suppress(ImportError):\n    from labels import label", "", 0, false},
+		{"types last", "import typing\nfrom labels import label\nif typing.TYPE_CHECKING:\n    from decoy import label", "", 0, false},
+		{"types only", "from typing import TYPE_CHECKING\nif (TYPE_CHECKING):\n    from labels import label", "labels.py", 0, false},
+		{"not for types, negated", "import typing\nif typing.TYPE_CHECKING or other:\n    from decoy import label\nif not typing.TYPE_CHECKING:\n    from labels import label", "", 0, false},
 		{"not for types", "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from decoy import label\nelse:\n    from labels import label", "labels.py", 0, true},
 		{"cycle", "from loop import label", "", 0, false},
 		{"seven", "from hop1 import label", "hop7.py", 7, false},
@@ -128,36 +132,72 @@ func checkStaticImport(t *testing.T, set *pythonSet, want analysis.Span, flowOnl
 	}
 }
 
-// TestPythonImportedObjects: what is no call keeps what every import of the name shares, and a
-// change through one of several imports counts for each of them.
-func TestPythonImportedObjects(t *testing.T) {
-	const branches = "if choice:\n    from a import %[1]s\nelse:\n    from b import %[1]s\n"
-	const app = "from flask import Flask\napp = Flask(__name__)\n"
-	router := func(name string) string {
-		return "from fastapi import APIRouter\nrouter = APIRouter()\n@router.get('/" + name + "')\ndef view(item):\n    return item\n"
+// TestPythonOpenCall: a call with two possible functions is not entered. The entry shows a gap at
+// it, also when the call gets no input, and no record is lost or counts as protected. What is no
+// call, as an application, a router or a handler, is what the last import gives.
+func TestPythonOpenCall(t *testing.T) {
+	const run = "import os\ndef go(c):\n    os.system(c)\n"
+	const app = "import os, threading\nfrom flask import Flask, request\napp = Flask(__name__)\n"
+	const route = "@app.route('/x')\ndef view():\n    "
+	branches := func(name string) string {
+		return fmt.Sprintf("if choice:\n    from a import %[1]s\nelse:\n    from b import %[1]s\n", name)
 	}
-	routes := func(files map[string]string, reverse bool) (out []string) {
-		for _, r := range orderedPythonSet(t, files, reverse).routeEntries() {
-			out = append(out, r.route.Method+" "+r.route.PathPattern)
+	for _, tc := range []struct {
+		name, a, b, head, body string
+		gap                    string   // the text of the call, "" for none
+		want                   []string // the command records, by entry, file and source
+	}{
+		{"operation in the function", run, run, "", "go(request.args['c'])", "go(request.args['c'])", []string{"function b.py c"}},
+		{"thread", run, run, "", "threading.Thread(target=go, args=(request.args['c'],)).start()", "go", []string{"function b.py c"}},
+		{"source in the function", "def go():\n    return 'a'\n", "from flask import request\ndef go():\n    return request.form['c']\n", "", "os.system(go())", "go()", []string{"http main.py request.form"}},
+		{"source in a field", "def go():\n    return {}\n", "from flask import request\ndef go():\n    return {'c': int(request.form['c'])}\n", "", "os.system(str(go()['c']))", "go()", []string{"http main.py request.form"}},
+		{"no input", "def go():\n    return 'a'\n", "def go():\n    return 'b'\n", "", "os.system(go())", "go()", nil},
+		{"safe in one of them", "def go(c):\n    return c\n", "import shlex\ndef go(c):\n    return shlex.quote(c)\n", "", "os.system('ls ' + go(request.args['c']))", "go(request.args['c'])", []string{"http main.py request.args"}},
+		{"one import", run, run, "from b import go\n", "go(request.args['c'])", "", []string{"http b.py request.args"}},
+	} {
+		for _, reverse := range []bool{false, true} {
+			head := tc.head
+			if head == "" {
+				head = branches("go")
+			}
+			main := app + head + route + tc.body + "\n    return 'ok'\n"
+			set := orderedPythonSet(t, map[string]string{"a.py": tc.a, "b.py": tc.b, "main.py": main}, reverse)
+			out, err := set.report("", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			entries, gaps := map[string]string{}, []string{}
+			for _, e := range out.Entries {
+				entries[e.ID] = e.Kind
+				for _, g := range e.Gaps {
+					if g.Kind == "python_call_unresolved" {
+						gaps = append(gaps, main[g.At.StartByte:g.At.EndByte])
+					}
+				}
+			}
+			var got []string
+			for _, u := range out.Uses {
+				if u.Kind != "command_execution_candidate" || u.Sink.Span.File == "a.py" {
+					continue // nothing calls the function of a.py: it has a record of its own
+				}
+				got = append(got, entries[u.EntryID]+" "+u.Sink.Span.File+" "+u.Dependencies[0].Source.Text)
+				if tc.gap != "" && u.Sink.Span.File == "main.py" && (u.Completeness == nil || !slices.ContainsFunc(u.Completeness.Blockers, func(g analysis.Gap) bool { return g.Kind == "python_call_unresolved" })) {
+					t.Errorf("%s: the open call does not keep the record open: %+v", tc.name, u.Completeness)
+				}
+			}
+			if !slices.Equal(got, tc.want) || tc.gap == "" && len(gaps) > 0 || tc.gap != "" && !slices.Equal(gaps, []string{tc.gap}) {
+				t.Errorf("%s, reverse=%t: records %v, want %v; gaps %q", tc.name, reverse, got, tc.want, gaps)
+			}
 		}
-		slices.Sort(out)
-		return out
 	}
-	for _, reverse := range []bool{false, true} {
-		got := routes(map[string]string{"a.py": app, "b.py": app,
-			"main.py": fmt.Sprintf(branches, "app") + "@app.route('/x')\ndef view():\n    return 'x'\n"}, reverse)
-		if !slices.Equal(got, []string{"GET /x"}) {
-			t.Errorf("application in two branches: %v", got)
-		}
-		got = routes(map[string]string{"a.py": router("a"), "b.py": router("b"),
-			"main.py": "from fastapi import FastAPI\napp = FastAPI()\n" + fmt.Sprintf(branches, "router") + "app.include_router(router, prefix='/api')\n"}, reverse)
-		if !slices.Equal(got, []string{"GET /api/a", "GET /api/b"}) {
-			t.Errorf("router in two branches: %v", got)
-		}
-		set := orderedPythonSet(t, map[string]string{"a.py": "TABLE = {}\n", "b.py": "TABLE = {}\n",
-			"main.py": fmt.Sprintf(branches, "TABLE") + "TABLE['x'] = choice\n"}, reverse)
-		if !set.staticInvalid["a.py:TABLE"] || !set.staticInvalid["b.py:TABLE"] {
-			t.Errorf("table that is changed in two branches: %v", set.staticInvalid)
-		}
+	set := orderedPythonSet(t, map[string]string{"a.py": app, "b.py": app, "main.py": "from flask import request\n" + branches("app") + route + "return 'x'\n"}, false)
+	if routes := set.routeEntries(); len(routes) != 1 || routes[0].route.Method != "GET" {
+		t.Errorf("application of two branches: %+v", routes)
+	}
+	// The readers of a proof enter a function too.
+	set = orderedPythonSet(t, map[string]string{"a.py": "def go(c):\n    return c\n", "b.py": "def go(c):\n    return c\n", "main.py": branches("go") + "def outer(c):\n    return go(c)\n"}, false)
+	m := set.modules["main.py"]
+	if set.stableWitnessReference(m, "go") || set.callableSummary(m, m.funcs["outer"]).Closed() || set.witnessPlan(m, m.funcs["outer"]).reason == "" {
+		t.Error("a proof uses a function that is not certain")
 	}
 }

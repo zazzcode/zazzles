@@ -126,10 +126,15 @@ and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It
 can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
 such a value stays in Review.
 
-Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. When they lead to
-different code of the project, a call of the name is not followed and stays visible as a gap. A later import that always runs
-replaces the earlier ones. When the last import names a file of the project and the others name packages, the file is followed.
-An import under `if TYPE_CHECKING:` never runs, so it counts only when no other import gives the name.
+Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. The last one in the
+file decides what the name stands for. A call of the name is followed into a function only when no other import can lead to
+different code of the project. Otherwise the call has a gap. What happens in the function is then recorded under the function, not
+under the entry that calls it. A request value that the function of the last import hands back is kept, and it never counts as protected.
+
+- A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
+- An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.
+- An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last of several that lead to different code, the call is not followed.
+- An import of a package raises no doubt. When it is the last one, the name stands for the package.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and

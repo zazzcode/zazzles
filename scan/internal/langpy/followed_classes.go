@@ -138,7 +138,7 @@ func (s *pythonSet) baseOf(m *pythonModule, n *sitter.Node) classBase {
 		n = n.ChildByFieldName("value") // Generic[T]
 	}
 	if d, ok := s.definition(m, n); ok && d.node.Kind() == "class_definition" {
-		one, sure := s.boundTo(m, n)
+		one, sure := s.boundTo(m, n, false)
 		return classBase{class: d, name: functionName(d), certain: sure && one.key() == d.key()}
 	}
 	text, called := pyText(m, n), n.Kind() != "identifier" && n.Kind() != "attribute"
@@ -176,7 +176,7 @@ func (s *pythonSet) outsideBase(m *pythonModule, n *sitter.Node, imported bool) 
 	if imported {
 		return true
 	}
-	d, ok := s.boundTo(m, n)
+	d, ok := s.boundTo(m, n, false)
 	if !ok || d.node.Kind() != "call" || s.qualified(d.module, pyText(d.module, d.node.ChildByFieldName("function"))) == "" {
 		return false
 	}

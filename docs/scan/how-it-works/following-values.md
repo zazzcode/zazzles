@@ -138,15 +138,15 @@ The method that the source names is followed. Code that changes at run time whic
 - Two bases of the class have the method, a base from a package stands before the one that has it, or the class only declares a field of that name (`find: Callable`).
 - The method or the class has a decorator that is not known to keep the code. Known are `staticmethod`, `classmethod`, `cache`, `lru_cache` and
   those of `abc`, `typing`, `contextlib` and `dataclasses`.
-- The method stands under an `if` in the class, or the class stands in a function.
-- The file of the call uses `eval`, `exec`, `globals`, `locals`, `vars` or `setattr`.
+- A base that a call makes stands before the one that has the method: `class Store(make(), Base)`.
+- The method has two definitions, also with `@overload`, or it stands under an `if` in the class, or the class stands in a function.
 - For a declared type and for `self`: a file of the project that can have the method cannot be read.
 - The name of the module or the class has two imports in the file. `from . import models` beside `from .models import User` counts as two, and so does `from .store import store`.
 
 Not followed either:
 
 - A call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`), in a `with` statement on its object (`with db:`, `with Store() as s:`), or on `super()`.
-- A nested class, a class through its full path after `import services.student`, and `Repo[User]` or `"Repo | None"` in quotes as a declared type.
+- Another name for a class (`Alias = Store`), a nested class, a class through its full path after `import services.student`, and `Repo[User]` or `"Repo | None"` in quotes as a declared type.
 - The code of `__init__`, and a call or a method with `*args` or `**kwargs`.
 - The value that a method returns, and a value that the object holds: SQL with `self.q` has a record without the request value.
 

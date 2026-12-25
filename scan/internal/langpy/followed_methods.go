@@ -302,7 +302,7 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 				}
 			}
 		}
-		d, ok := s.boundTo(m, object)
+		d, ok := s.boundTo(m, object, false)
 		if ok && d.node.Kind() == "class_definition" {
 			return methodReceiver{class: d, isClass: true}, true
 		}
@@ -311,7 +311,7 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 		}
 		made = d
 	}
-	class, ok := s.boundTo(made.module, unwrapped(made.node.ChildByFieldName("function")))
+	class, ok := s.boundTo(made.module, unwrapped(made.node.ChildByFieldName("function")), false)
 	return methodReceiver{class: class}, ok && class.node.Kind() == "class_definition"
 }
 
@@ -350,17 +350,17 @@ func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node, depth int) (p
 	case "type":
 		return s.declaredClass(m, n.NamedChild(0), depth+1)
 	case "identifier", "attribute":
-		if d, ok = s.boundTo(m, n); ok && (d.node.Kind() == "subscript" || d.node.Kind() == "generic_type") {
+		if d, ok = s.boundTo(m, n, false); ok && (d.node.Kind() == "subscript" || d.node.Kind() == "generic_type") {
 			return s.declaredClass(d.module, d.node, depth+1) // Dep = Annotated[X, ...]
 		}
 	case "string":
 		text, _ := pyLiteral(m, n)
 		first, rest, dotted := strings.Cut(text, ".")
-		if d, ok = s.memberOf(m, first, 0); ok && dotted {
-			if d.node.Kind() != "module" || m.bindingIndex().attributes[rest] {
+		if d, ok = s.memberOf(m, first, 0, false); ok && dotted {
+			if d.node.Kind() != "module" {
 				return pythonDefinition{}, false
 			}
-			d, ok = s.memberOf(d.module, rest, 0)
+			d, ok = s.memberOf(d.module, rest, 0, false)
 		}
 	case "generic_type", "subscript":
 		head, inner := n.NamedChild(0), n.ChildByFieldName("subscript")

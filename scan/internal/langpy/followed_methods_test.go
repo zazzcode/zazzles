@@ -95,6 +95,7 @@ const (
 )
 
 func TestFollowedMethods(t *testing.T) {
+	update := "def update(row, data):\n    for name in data:\n        setattr(row, name, data[name])\n"
 	static := "import db\nclass Store:\n    @staticmethod\n" + method("def find(value):", "a")
 	object := "import db\nclass Store:\n" + method("def find(self, value):", "a")
 	typed := func(head, declared string) string {
@@ -173,6 +174,7 @@ func TestFollowedMethods(t *testing.T) {
 		{"class below a class of an imported package", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "model.py": "import peewee\nclass Safe(peewee.Model):\n    def find(self, value):\n        pass\n"}},
 		{"base that names its fields", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from collections import namedtuple\n" + strings.Replace(object, "Store:", "Base:", 1) + "class Store(namedtuple('Store', 'find id'), Base):\n    pass\n"}},
 		{"base that a call of the language makes", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from typing import NamedTuple\n" + strings.Replace(object, "Store:", "Base:", 1) + "class Store(NamedTuple('Store', [('find', object)]), Base):\n    pass\n"}},
+		{"fields set by their text in the files of the class and its base", "from store import Store\n" + methodRoute + "    Store().find(word)\n", found, map[string]string{"store.py": "from base import Base\nclass Store(Base):\n    pass\n" + update, "base.py": strings.Replace(object, "Store", "Base", 1) + update}},
 		{"metaclass, whose code is not read", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
 		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
 		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
@@ -208,8 +210,6 @@ func TestFollowedMethods(t *testing.T) {
 	}
 }
 
-// A handler that a framework gives its objects: the parameter counts as data from outside, but
-// the object of the method does not.
 // The arguments of a noted call were read before. They keep the value and the records that they
 // had, however they are written, and a second value at a known operation is a record of its own.
 func TestFollowedMethodArguments(t *testing.T) {
@@ -231,6 +231,8 @@ func TestFollowedMethodArguments(t *testing.T) {
 	}
 }
 
+// A handler that a framework gives its objects: the parameter counts as data from outside, but
+// the object of the method does not.
 func TestFollowedMethodOfADeclaredParameter(t *testing.T) {
 	head := "from fastapi import FastAPI, Depends\nfrom typing import Annotated, Optional\nfrom repo import Repo as Items\napp = FastAPI()\n"
 	repo := "import db\nclass Base:\n    def __init__(self, conn):\n        self.conn = conn\nclass Repo(Base):\n" + method("async def remove(self, *, value):", "a") +
@@ -330,6 +332,19 @@ func TestFollowedMethodsCountOnce(t *testing.T) {
 				t.Errorf("%d records and %d limits, want %d and %d: %s", n, limits, tc.records, tc.limit, got)
 			}
 		})
+	}
+}
+
+// The argument of open and of a command is read twice. The second reading notes nothing.
+func TestFollowedMethodInAFileNameCountsOnce(t *testing.T) {
+	files := map[string]string{"store.py": "import db\nclass Store:\n    @staticmethod\n" + method("def find(value):", "a"),
+		"app.py": methodHead + "from store import Store\n" + methodRoute + strings.Repeat("    open(Store.find(word))\n", 13)}
+	got, r := methodRecords(t, files)
+	if !strings.Contains(got, "/r a") {
+		t.Errorf("the method has no record: %q", got)
+	}
+	if slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" }) {
+		t.Error("13 calls reached the limit of 24")
 	}
 }
 

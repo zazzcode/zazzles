@@ -35,7 +35,7 @@ func (s *pythonSet) readUnreadCalls(out *analysis.AnalysisReport) {
 // an import * can change gives nothing (analysis.UnreadCall).
 func (s *pythonSet) calledDefinition(m *pythonModule, call *sitter.Node) (*pythonModule, []*sitter.Node) {
 	fn := unwrapped(call.ChildByFieldName("function"))
-	if d, ok := s.boundTo(m, fn); ok && d.node.Kind() == "function_definition" && s.runsAsWritten(d) {
+	if d, ok := s.boundTo(m, fn, true); ok && d.node.Kind() == "function_definition" && s.runsAsWritten(d) {
 		return d.module, []*sitter.Node{d.node}
 	}
 	if fn == nil || fn.Kind() != "attribute" {
@@ -44,11 +44,11 @@ func (s *pythonSet) calledDefinition(m *pythonModule, call *sitter.Node) (*pytho
 	object, name := pythonDefinition{m, unwrapped(fn.ChildByFieldName("object"))}, pyText(m, fn.ChildByFieldName("attribute"))
 	if object.node.Kind() != "call" {
 		var ok bool
-		if object, ok = s.boundTo(m, object.node); !ok || object.node.Kind() != "call" {
+		if object, ok = s.boundTo(m, object.node, true); !ok || object.node.Kind() != "call" {
 			return nil, nil
 		}
 	}
-	class, ok := s.boundTo(object.module, unwrapped(object.node.ChildByFieldName("function")))
+	class, ok := s.boundTo(object.module, unwrapped(object.node.ChildByFieldName("function")), true)
 	if !ok || class.node.Kind() != "class_definition" || !s.runsAsWritten(class) || m.bindingIndex().attributes[name] || class.module.bindingIndex().attributes[name] {
 		return nil, nil
 	}
@@ -65,15 +65,16 @@ func (s *pythonSet) calledDefinition(m *pythonModule, call *sitter.Node) (*pytho
 
 // boundTo returns what the only binding of a name stands for: a function, a class, the value of
 // an assignment, or a module, as the root of its tree. A dotted name is a name of a module.
-func (s *pythonSet) boundTo(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
+// unchanged: a file on the way that can change the name while the program runs gives nothing.
+func (s *pythonSet) boundTo(m *pythonModule, n *sitter.Node, unchanged bool) (pythonDefinition, bool) {
 	switch {
 	case n == nil:
 	case n.Kind() == "identifier":
-		return s.boundBy(m, pyText(m, n), m.bindingsOf(n), 0)
+		return s.boundBy(m, pyText(m, n), m.bindingsOf(n), 0, unchanged)
 	case n.Kind() == "attribute":
 		name := pyText(m, n.ChildByFieldName("attribute"))
-		if d, ok := s.boundTo(m, n.ChildByFieldName("object")); ok && d.node.Kind() == "module" && !m.bindingIndex().attributes[name] {
-			return s.memberOf(d.module, name, 0)
+		if d, ok := s.boundTo(m, n.ChildByFieldName("object"), unchanged); ok && d.node.Kind() == "module" && !(unchanged && m.bindingIndex().attributes[name]) {
+			return s.memberOf(d.module, name, 0, unchanged)
 		}
 	}
 	return pythonDefinition{}, false
@@ -92,14 +93,14 @@ func (m *pythonModule) bindingsOf(n *sitter.Node) []*sitter.Node {
 	}
 }
 
-func (s *pythonSet) memberOf(m *pythonModule, name string, depth int) (pythonDefinition, bool) {
-	return s.boundBy(m, name, m.bindingsIn(nil, name), depth)
+func (s *pythonSet) memberOf(m *pythonModule, name string, depth int, unchanged bool) (pythonDefinition, bool) {
+	return s.boundBy(m, name, m.bindingsIn(nil, name), depth, unchanged)
 }
 
-// boundBy follows the binding of a name. A module that sets names or attributes by their text,
+// boundBy follows the binding of a name. With unchanged, a module that sets names or attributes by their text,
 // as with setattr or globals(), can replace any of them, so it gives nothing.
-func (s *pythonSet) boundBy(m *pythonModule, name string, bindings []*sitter.Node, depth int) (pythonDefinition, bool) {
-	if len(bindings) != 1 || depth > 8 || m.bindingIndex().dynamic {
+func (s *pythonSet) boundBy(m *pythonModule, name string, bindings []*sitter.Node, depth int, unchanged bool) (pythonDefinition, bool) {
+	if len(bindings) != 1 || depth > 8 || unchanged && m.bindingIndex().dynamic {
 		return pythonDefinition{}, false
 	}
 	switch at := bindings[0]; at.Kind() {
@@ -135,7 +136,7 @@ func (s *pythonSet) boundBy(m *pythonModule, name string, bindings []*sitter.Nod
 		}
 		file := load(path + imp.name)
 		if file == nil && from != nil {
-			return s.memberOf(from, imp.name, depth+1)
+			return s.memberOf(from, imp.name, depth+1, unchanged)
 		}
 		if file != nil && (from == nil || len(from.bindingsIn(nil, imp.name)) == 0) {
 			return moduleDefinition(file)

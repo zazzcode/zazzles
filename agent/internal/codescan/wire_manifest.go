@@ -41,7 +41,9 @@ func validateManifest(m manifest, r report, i reportIndex, count Counts) error {
 		}
 		if r.SelectedScope != nil {
 			sel := r.SelectedScope
-			if sel.File != "" && str(app.Entry) != sel.File || sel.Route != "" && str(app.Route) != sel.Route ||
+			// validateAppliedManifestScope checks the registration file with the
+			// receipt's redaction rule before normalizing it for runner selection.
+			if sel.Route != "" && str(app.Route) != sel.Route ||
 				sel.Kind != "" && str(app.EntryKind) != sel.Kind || sel.ID != "" && str(app.EntryID) != sel.ID {
 				return referenceError("scope selector does not match report")
 			}

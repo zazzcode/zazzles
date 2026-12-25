@@ -32,6 +32,8 @@ var rowReasonToVerify = map[string]string{
 	"coverage_completion_unrecorded": "Obtain affirmative completion for the same check and context.",
 	"selector_unmatched":             "Verify the declaration and inventory, then resolve the intended registration.",
 	"entry_excluded":                 "Include the omitted caller in a suitably scoped run.",
+	"partial_analysis":               "Java coverage is partial. Check unsupported entry and call forms separately.",
+	"syntax_only":                    "Only syntax was recorded. Obtain analyzer coverage separately.",
 	"runner_unsupported":             "Obtain coverage for that surface with a separately verified runner.",
 	"check_failed":                   "Resolve the failure and repeat the check.",
 	"dispatch_unresolved":            "Establish the dispatch binding, exact caller and operation.",

@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	// File is the project's list. Its maintainer owns it.
-	File = ".zazzles/policies/pii-redacted-fields.yaml"
+	// ProjectFile is the preferred project list. File is retained for older clients.
+	ProjectFile = ".zazzles/policies/sensitive-data-fields.yaml"
+	File        = ".zazzles/policies/pii-redacted-fields.yaml"
 	// OldFile held whole names for the Agent alone. It counts together with the
-	// foundation list, and only without File.
+	// foundation list, and only without either project file.
 	OldFile = ".zazzles/policies/redacted-fields.yaml"
 )
 
@@ -96,24 +97,33 @@ func (l *List) describe(source, path string, file []byte) *List {
 // be used never stops the caller: the foundation list counts then, and the
 // summary has the reason.
 func Load(root *os.Root, observe Observer) *List {
-	_, oldErr := root.Lstat(OldFile)
-	raw, entries, err := load(root, File, observe)
-	switch {
-	case err == nil:
-		l := newList(entries).describe(FromProject, File, raw)
-		l.summary.Missing = missing(l.entries)
-		if oldErr == nil {
-			l.summary.IgnoredPath = OldFile
+	paths := []string{ProjectFile, File, OldFile}
+	for i, name := range paths[:2] {
+		raw, entries, err := load(root, name, observe)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
 		}
-		return l
-	case !errors.Is(err, fs.ErrNotExist):
-		l := unusable(File, err)
-		if oldErr == nil {
-			l.summary.IgnoredPath = OldFile
+		var l *List
+		if err == nil {
+			l = newList(entries).describe(FromProject, name, raw)
+			l.summary.Missing = missing(l.entries)
+		} else {
+			l = unusable(name, err)
+			// The directory itself may be a link. Never inspect a sibling
+			// through a path that the policy reader refused to traverse.
+			if checkParents(root, name) != nil {
+				return l
+			}
+		}
+		for _, lower := range paths[i+1:] {
+			if _, err := root.Lstat(lower); err == nil {
+				l.summary.IgnoredPath = lower
+				break
+			}
 		}
 		return l
 	}
-	raw, entries, err = load(root, OldFile, observe)
+	raw, entries, err := load(root, OldFile, observe)
 	switch {
 	case err == nil:
 		return newList(append(slices.Clone(Foundation().entries), entries...)).describe(FromOldFile, OldFile, raw)
@@ -156,12 +166,20 @@ func missing(entries []entry) []string {
 	return out
 }
 
-// NewFile returns the contents of File for a project that does not have it: the
-// foundation list with the names of the old file that it does not find, or does not
-// find as the credential that the old file says they are. It
-// returns an error, and no contents, when the old file cannot be used. Old says
-// whether the project has an old file.
+// NewFile seeds a missing project list from the exact bytes of its peer.
+// Without either name, migrate whole names from OldFile into the foundation.
+// The bool indicates that migration. Never seed from an invalid file.
 func NewFile(root *os.Root) (body []byte, old bool, err error) {
+	for _, name := range []string{ProjectFile, File} {
+		raw, _, err := load(root, name, nil)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, false, fmt.Errorf("%s was not used: %w", name, err)
+		}
+		return raw, false, nil
+	}
 	_, entries, err := load(root, OldFile, nil)
 	if errors.Is(err, fs.ErrNotExist) {
 		return FoundationFile(), false, nil
@@ -235,6 +253,9 @@ func (s *Summary) Validate() error {
 		return nil
 	}
 	path := map[string]string{FromProject: File, FromOldFile: OldFile}[s.Source]
+	if s.Source == FromProject && s.Path == ProjectFile {
+		path = ProjectFile
+	}
 	switch {
 	case s.Source != FromFoundation && path == "":
 		return errors.New("source: expected a known list")
@@ -244,8 +265,8 @@ func (s *Summary) Validate() error {
 		return errors.New("sha256: invalid digest")
 	case s.Problem != "" && (path != "" || !problemText.MatchString(s.Problem)):
 		return errors.New("problem: expected one line, and the foundation list in use")
-	case s.IgnoredPath != "" && s.IgnoredPath != OldFile:
-		return errors.New("ignored_path: expected the old file")
+	case s.IgnoredPath != "" && s.IgnoredPath != OldFile && !(s.IgnoredPath == File && (path == ProjectFile || strings.HasPrefix(s.Problem, ProjectFile+" was not used: "))):
+		return errors.New("ignored_path: expected a lower priority file")
 	case len(s.Missing) > 0 && s.Source != FromProject:
 		return errors.New("missing_foundation_entries: only a project file can miss entries")
 	}

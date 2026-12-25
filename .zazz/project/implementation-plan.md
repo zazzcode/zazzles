@@ -33,7 +33,7 @@ The rules are in [scan design](../standards/general-detection.md#the-goal-genera
 
 ## Next up
 
-Each item starts when the owner assigns it.
+Each item starts when the owner assigns it. The [language foundation plan](scan-language-foundation.md) sequences runner organization, Java support, Python regression tests and engineering guidance.
 
 | Order | Work | State |
 |---|---|---|

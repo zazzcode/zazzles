@@ -1,0 +1,233 @@
+package langjava
+
+import (
+	"bytes"
+	"strings"
+	"unicode/utf8"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// source and its symbol tables live only while the syntax tree is open.
+type source struct {
+	raw       []byte
+	file      analysis.Evidence
+	fields    *sensitivefields.List
+	imports   map[string]importBinding
+	masked    []byte
+	remaining int
+}
+
+type importBinding struct {
+	name string
+	node *sitter.Node
+}
+
+type class struct {
+	shadows map[string]bool
+	src     *source
+	node    *sitter.Node
+	http    *controllerInfo
+	methods map[string]*method
+}
+
+type method struct {
+	shadows    map[string]bool
+	class      *class
+	node, body *sitter.Node
+	callable   analysis.Callable
+}
+
+func (s *source) text(n *sitter.Node) string {
+	if n == nil {
+		return ""
+	}
+	return string(s.raw[n.StartByte():n.EndByte()])
+}
+
+func (s *source) evidence(kind string, n *sitter.Node) analysis.Evidence {
+	return s.rangeEvidence(kind, n, n)
+}
+
+func (s *source) rangeEvidence(kind string, first, last *sitter.Node) analysis.Evidence {
+	span := parse.Span(s.file.Span.File, first)
+	span.EndByte = int(last.EndByte())
+	span.EndLine = int(last.EndPosition().Row) + 1
+	e := analysis.Evidence{Kind: kind, SHA256: s.file.SHA256, Span: span, Text: excerpt(s.raw, first.StartByte(), last.EndByte())}
+	s.project(&e)
+	return e
+}
+
+// The bounded syntax walk supplies exact comment ranges even for text blocks
+// and truncated excerpts. Keep original bytes and offsets in local evidence.
+func (s *source) maskComment(n *sitter.Node) {
+	if s.masked == nil {
+		s.masked = bytes.Clone(s.raw)
+	}
+	part := s.masked[n.StartByte():n.EndByte()]
+	for i, c := range part {
+		if c != '\n' && c != '\r' && c != '\t' {
+			part[i] = ' '
+		}
+	}
+}
+
+func (s *source) project(e *analysis.Evidence) {
+	if s.masked == nil {
+		return
+	}
+	start := e.Span.StartByte
+	masked := s.masked[start : start+len(e.Text)]
+	if !bytes.Equal(masked, s.raw[start:start+len(e.Text)]) {
+		e.ModelText = string(masked)
+	}
+}
+
+func (s *source) importEvidence(name string) (analysis.Evidence, bool) {
+	binding := s.imports[name]
+	if binding.name == "" || binding.node == nil {
+		return analysis.Evidence{}, false
+	}
+	return s.evidence("java_import", binding.node), true
+}
+
+func excerpt(raw []byte, start, end uint) string {
+	text := raw[start:min(end, start+maxExcerptBytes)]
+	for !utf8.Valid(text) {
+		text = text[:len(text)-1]
+	}
+	return string(text)
+}
+
+// Only direct children of the compilation unit contribute file-wide names.
+func (s *source) declare(n *sitter.Node) {
+	switch n.Kind() {
+	case "import_declaration":
+		var path *sitter.Node
+		static, wildcard := false, false
+		cursor := n.Walk()
+		defer cursor.Close()
+		for found := cursor.GotoFirstChild(); found; found = cursor.GotoNextSibling() {
+			child := cursor.Node()
+			switch child.Kind() {
+			case "static":
+				static = true
+			case "asterisk":
+				wildcard = true
+			case "scoped_identifier":
+				path = child
+			}
+		}
+		if path == nil || wildcard {
+			return
+		}
+		name := s.text(path.ChildByFieldName("name"))
+		full := s.text(path)
+		if static || strings.ContainsAny(full, " /\r\n\t") {
+			full = ""
+		}
+		if prev, ok := s.imports[name]; ok && prev.name != full {
+			full = ""
+		}
+		s.imports[name] = importBinding{full, n}
+	case "class_declaration", "annotation_type_declaration", "interface_declaration", "enum_declaration", "record_declaration":
+		s.imports[s.text(n.ChildByFieldName("name"))] = importBinding{}
+	}
+}
+
+func (s *source) resolve(name string) string {
+	if first, _, ok := strings.Cut(name, "."); ok {
+		if _, shadow := s.imports[first]; shadow || strings.ContainsAny(name, " \r\n\t/") {
+			return ""
+		}
+		return name
+	}
+	if binding, ok := s.imports[name]; ok {
+		return binding.name
+	}
+	if name == "String" {
+		return "java.lang.String"
+	}
+	return ""
+}
+
+func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	byStart := make(map[int]analysis.Callable, len(defs))
+	for i := range defs {
+		s.project(&defs[i].Definition)
+		def := defs[i]
+		if def.Definition.Kind == "java_method" {
+			byStart[def.Definition.Span.StartByte] = def
+		}
+	}
+	for _, n := range parse.Children(root) {
+		if n.Kind() != "class_declaration" {
+			continue
+		}
+		c := &class{src: s, node: n, methods: make(map[string]*method)}
+		c.http = readController(c)
+		if c.http.namespace == "" {
+			continue
+		}
+		var ordered []*method
+		for _, member := range parse.Children(n.ChildByFieldName("body")) {
+			if member.Kind() != "method_declaration" {
+				continue
+			}
+			name := s.text(member.ChildByFieldName("name"))
+			def, concrete := byStart[int(member.StartByte())]
+			var m *method
+			if concrete {
+				m = &method{class: c, node: member, body: member.ChildByFieldName("body"), callable: def}
+				ordered = append(ordered, m)
+			}
+			if _, duplicate := c.methods[name]; duplicate {
+				m = nil
+			}
+			c.methods[name] = m
+		}
+		var log loggers
+		for _, m := range ordered {
+			h, ok := httpHandler(m)
+			if !ok {
+				continue
+			}
+			if routes != nil {
+				*routes = append(*routes, h.route)
+				continue
+			}
+			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
+			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
+			if len(ctx.Inputs) == 0 {
+				continue
+			}
+			if log == nil {
+				log = loggerFields(c)
+			}
+			m.analyze(out, ctx, log)
+		}
+	}
+	if s.remaining < 0 {
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
+	}
+}
+func modifiersOf(node *sitter.Node) *sitter.Node {
+	children := codeChildren(node)
+	if len(children) == 0 || children[0].Kind() != "modifiers" {
+		return nil
+	}
+	return children[0]
+}
+
+func codeChildren(node *sitter.Node) []*sitter.Node {
+	var children []*sitter.Node
+	for _, child := range parse.Children(node) {
+		if child.Kind() != "line_comment" && child.Kind() != "block_comment" {
+			children = append(children, child)
+		}
+	}
+	return children
+}

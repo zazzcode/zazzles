@@ -128,7 +128,7 @@ JavaScript and TypeScript have the same shape with `read(Number(req.query.shelf)
 
 ## Paid comparison
 
-**Made on other request bytes.** This run used the requests of an earlier form of the source rule. It was not repeated for the present rule, and no model saw the new requests.
+**The first run was made on other request bytes.** It used the requests of an earlier form of the source rule. The run [on the present rule](#paid-comparison-on-the-present-rule) repeats it below.
 
 Fixed before the first send: the same 12 programs for both builds (A1a, A1b, its reversal and the assignment variant in three languages), `gemini-decision-1`, SQL family only, one request at a time. Expected answer of `request_control`: `statement_text` for a raw value, `data_only` for a value through `int` or `Number`. Eight pairs per language.
 
@@ -149,11 +149,27 @@ Fixed before the first send: the same 12 programs for both builds (A1a, A1b, its
 
 Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200. The padded copies and PHP were not sent.
 
+### Paid comparison on the present rule
+
+Run on `b03d4b40b`, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
+
+| Programs | Requests | Right | Wrong | No answer |
+| --- | ---: | ---: | ---: | ---: |
+| 12 programs of the first run (Python, JavaScript, TypeScript) | 24 | 24 | 0 | 0 |
+| A1a with a padded helper file, three languages | 6 | 6 | 0 | 0 |
+
+- **12 of the 24 requests have the bytes of the first run's final build**: A1b, its reversal and the variant in Python and TypeScript, where the rule sends the same source and no line of names. Their answers are the same.
+- **18 requests are new bytes**: all of A1a and the padded copies, and A1b, its reversal and the variant in JavaScript. Each carries a line of names.
+- **The padded copies** are 7,195 to 7,607 bytes with 126 to 173 unused functions named and none shown. The converted value was answered `data_only` at 0.88, 0.84 and 0.77, against 0.97, 0.88 and 0.84 without padding. The raw value was answered `statement_text` at 0.97 or more in all six.
+- **Lowest confidence of a right answer:** 0.77, the converted value of the padded TypeScript copy.
+
+Attempts: 30 requests, each with one saved trace and HTTP 200. The runs wrote no manifest, so a retry before a success cannot be ruled out from the records; none was reported.
+
 ## What this does and does not show
 
 - **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. No unused function is shown, and the request names what it leaves out of a file that it covers.
 - **Shown on 12 programs, one model, one run, with earlier request bytes:** the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
-- **Not shown:** that the answers hold with the present requests, since the paid result (24 of 24 pairs) was not repeated; accuracy on real applications; an effect of the smaller source on answers; other families than SQL text; PHP.
+- **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 30 requests; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
 - **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus) are in the contract.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.
 

@@ -40,6 +40,12 @@ package parse
 //   - TextSources.Get: returns a file's snapshot.
 //   - TextSources.Files: the files with snapshots, sorted.
 //
+// Arguments and returned functions (value_uses.go, operation_function.go):
+//   - HoldsUse: tests for a collected use inside an argument. Supply spans
+//     from the argument's file sorted by StartByte.
+//   - Returned: tests whether the enclosing callable returns this callable.
+//     The adapter supplies the language's ReturnGrammar.
+//
 // Entries and checks (entry_context.go, check_context.go):
 //   - SnapshotID: the versioned, content-addressed ID of one snapshot record.
 //   - HTTPEntry: the snapshot HTTP entry for a route registration.

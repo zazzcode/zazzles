@@ -7,7 +7,7 @@ A developer should be able to list concrete Java methods and see which lambdas a
 | Draft | Base | Estimated counted files | Boundary check |
 |---|---|---:|---|
 | [Runner ownership](runner-ownership.md) · `scan-language-foundation` | `stage` | 6–12 | Existing selection, single-entry and parity controls |
-| Java callable inventory · `scan-java-reader` | Reviewed runner tip | 22–32 | Java syntax and its receipt agree, all other requests stay unchanged |
+| Java callable inventory · `scan-java-reader` | Reviewed runner tip | 40–48 | Java syntax and its receipt agree, all other requests stay unchanged |
 
 Keep the lower draft independently usable. This upper draft alone owns the new runner, grammar, saved scope and compatibility checks. Review its diff against its immediate parent. No force pushes. Withdraw the upper change together, before any parent rollback. Recheck the base and CI after the parent lands.
 
@@ -21,6 +21,7 @@ Read [the plan](../../project/scan-language-foundation.md), [design principles](
 4. **Receipts.** Keep report and manifest versions. Admit the additive runner name in the schema and both readers. Require source evidence even for zero methods. Require the Java selection to match the Java file observations, exact selected path when scoped, and saved definitions. Reject a missing or fabricated runner, conflicting cuts, missing pins, a second language on a Java entry or a missing JS base. Test both readers with real inert CLI bundles and controlled mutations. Legacy Java unsupported exclusions and their existing coverage stay valid without a Java runner. Keep the historical JS selection of a Java path readable in a legacy scope, with no new Java evidence. That selection failed before producing a bundle on the pinned writer. Test it as a synthetic historical input. Keep other-version diagnostics.
 5. **Coverage.** A selected Java runner must contribute a syntax-only observation in a coverage manifest, with no entry, invocation or check. Produce an incomplete unsupported row. No zero-findings row may imply completed analysis. Reject missing, duplicate, misplaced or complete Java evidence in Scan and Agent. An unselected Java path uses `runner_not_selected`. Unsupported Go remains independent.
 6. **Compatibility.** Re-run the five saved pairs, existing PHP, Python, JS and TS controls, changed-file formatting, diff checks, Markdown lint, docguard, size, ordinary Go tests, race and vet. Check representative request bytes against the parent with no live calls. Include explicit, full, unsupported, filtered and saved examples in the user docs. Keep the package map accurate. Report syntax yield and costs separately from future analyzer work.
+7. **Analyzer isolation.** Check the language component name for every registered family. Only TypeScript may share JavaScript’s component. Preserve every existing ID, including the shorter SQL form. Java must never acquire a JavaScript component by default. Verify no family enables Java, no Java syntax can be a dispatch target and explicit Java cannot claim eligible entries. Run `TestFamilyLanguageIdentity`, `TestFamilyDigestIsolation` and `TestExistingFamilyRequestsUnchanged`. Keep the [rollout](../../project/scan-language-foundation.md#java-analyzer-rollout) with the plan. Each future analyzer requires its own specification and implementation and review assignments.
 
 ## Files and execution
 
@@ -28,9 +29,13 @@ The lead owns `go.mod`, `go.sum`, runner and assembly integration in `scan/inter
 
 Begin with the private grammar trial and a failing Java entry test. Bind `langjava.Run(inv parse.Inventory, entry string)` to the existing stages. Supply a neutral report to assembly. Verify selection before adding receipt validation, then verify the writer through both readers before publishing. Serialize shared edits. Record failures, limits, exact comparisons and restart points in the ignored language foundation run log. Halt activation on incompatible grammar or reader disagreement. No unanswered design decision blocks the trial.
 
-- [ ] All six criteria have evidence, including negative controls.
+- [ ] All seven criteria have evidence, including negative controls.
 - [ ] The parent diff is intact and independent review and CI pass on the final child head.
 
 ## Implementation and review change log
 
-No changes recorded.
+The Java trial exposed a second implicit JavaScript default in `scan/internal/analysispacks/families.go`. Exercise it in `families_test.go` before simplifying component names. The user asked to preserve the existing separation and assess each analyzer individually. The plan records all 21 judged kinds and the observation boundary. No Java analyzer is enabled.
+
+The initial estimate of 22–32 grew to 40–48 after tracing both public schemas, the generated flag list and the Agent’s hold descriptions. Keep writer and readers together. The shared `internal/scanreceipt/java.go` checks syntax pins for both decoders. The two wire adapters, `wire_manifest.go`, hold reason map and test, schema pin and `agent/cli/scan_java_test.go` cover saved compatibility. The latter exercises normalized selectors, legacy cuts, malformed and zero-method files, dispatch, pins, and coverage. The run and intake schemas admit the new runner. The run schema also permits the syntax-only event and row reason. The evidence is additive on current readers. Older binaries cannot read the new runner.
+
+`TestCallables` and `TestSelection` in `scan/internal/langjava/operation_function_test.go` cover the reader in the adjacent production file. `TestJavaInventory`, the pipeline scope, worker and error tests and `TestAssembleJava` exercise selection, file evidence and merging. Keep the JS base explicit and pass the remaining ordered slots together to avoid an argument per new language. Reuse one computed returned label per method. The public guide documents the 2 MiB limit and the incomplete coverage row.

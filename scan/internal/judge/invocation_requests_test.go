@@ -292,29 +292,6 @@ func checkDiscrepancies(t *testing.T, name string, got, known []string) {
 // knownInvocationDiscrepancies is what the scanner does today. It is not the
 // expected behavior: that is in the programs. Delete an entry when it is repaired.
 var knownInvocationDiscrepancies = map[string][]string{
-	// Each call has its own record now. Both questions read request.args and
-	// show both calls, so neither names its call.
-	"A1b-py": {
-		"request 1 is ambiguous: the question fits name and shelf",
-		"request 2 is ambiguous: the question fits name and shelf",
-		"request 2 repeats request 1",
-		"missing name -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing shelf -> store.py:5 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
-	},
-	"A1b-reversed-py": {
-		"request 1 is ambiguous: the question fits name and shelf",
-		"request 2 is ambiguous: the question fits name and shelf",
-		"request 2 repeats request 1",
-		"missing shelf -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing name -> store.py:5 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
-	},
-	"A1b-variant-py": {
-		"request 1 is ambiguous: the question fits rack and title",
-		"request 2 is ambiguous: the question fits rack and title",
-		"request 2 repeats request 1",
-		"missing rack -> store.py:4 [assembly: the record holds the input at app.py:6, the preview is ambiguous]",
-		"missing title -> store.py:4 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
-	},
 	// A literal false argument does not rule out the branch it skips.
 	"B2a-js": {"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]"},
 	"B2a-ts": {"request 4 is extra: section -> store.ts:6 is not reachable [discovery to recorded use: a record already joins them]"},

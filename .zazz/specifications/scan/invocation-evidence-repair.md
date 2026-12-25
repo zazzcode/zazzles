@@ -49,16 +49,23 @@ Acceptance: strict measurement passes all 18 programs. A reviewer who sees only 
 
 ### Slice 3 · Source by relevance (`fable-invocation-focus`)
 
-`parse.RelevantSource` replaces the size rule for Python, JavaScript and TypeScript records (PHP keeps `SQLTextExcerpt`):
+`parse.RelevantSource` replaces the size rule for Python, JavaScript and TypeScript records (PHP keeps `SQLTextExcerpt`). It returns the file of a place without what the place cannot depend on. Two kinds of top-level statement are left out, and nothing else:
 
-- For a place in a file, take the top-level statement that holds it. Enclosing conditions stay.
-- For each name that statement reads, take the top-level statement of each file-level binding of that name (`Bindings.All`), and repeat for those. A name bound more than once brings every binding: the ambiguity is shown, not resolved. A name that is a parameter of the statement brings nothing.
-- Places: the operation, the handler, each call of the path, each function the values pass through and each dependency source.
-- Limits: a statement over 16,000 bytes, a file that did not parse, or more than 64 statements for one record fall back to `SQLTextExcerpt` for that place. Nothing is dropped silently.
+- a statement that is one function and nothing more, when no statement that stays reads its name. A function that only such a function calls goes with it. A function that is exported, decorated or assigned stays: something outside the file, or the thing it is registered on, can call it.
+- a statement that holds another entry, such as another route.
 
-This changes saved `source_excerpt` evidence, so golden reports that hold one change. **Owner decision:** no golden is refreshed in the unattended run; the draft lists each golden that differs and why.
+Everything else at file level stays, read or not: imports, assignments, calls that register or set something, writes through a member, classes. The rule does not decide what such a statement does to the request. Comments between statements go.
 
-Acceptance: the six padded copies show zero unused functions and no missing fact. The dropped-definition mutation still fails. Local import shadowing shows both bindings. Unit tests in `parse` with Python, JavaScript and TypeScript grammars: receiver two bindings deep, a name bound twice, a parameter that shadows a file-level name, a place outside any function, and each limit.
+- Places: the operation, each call of the path, each dependency source or transfer that no evidence covers, and each piece of context that the request sends. In JavaScript also the middleware and hooks of the route. So the file of the handler is shown by the same rule as the file of the operation.
+- When what stays is over 16,000 bytes, or the file has a syntax error, there is no selection. The operation then keeps today's excerpt around it, and `parse.RelevantClosure` adds what the place depends on by name: its top-level statement and, for each name it reads, the statements that bind it at file level. A request is never less than today's.
+- `parse.MergeSourceExcerpts` joins blocks of one file that overlap or touch, so no line is sent twice.
+- Each module gives its syntax answers in one place (`sourceFile` in `langpy/modules.go` and `langjs/modules.go`): which node is the name of a value, which place only reads a name, which binding writes a name of an enclosing scope. "One function" comes from the `Functions` of the module's `BindingForms`. Entry places come from the module's routes.
+
+This changes saved `source_excerpt` evidence and the requests built from it. **Owner decision:** no golden is refreshed in the unattended run. These tests pin the old excerpts or request digests and fail: `scan/cli` `TestArchitectureBaseline`, `TestExposureRoundTrip`, `TestRegistrationCapture`, `TestSharedCodeCapture`, `TestStrategyCapture`; `judge` `TestCommandPredecessorRequests`, `TestSQLDiscoveryBaseline`; `langjs` `TestAnalysisGolden`, `TestCheckedEvidenceGolden`; `langpy` `TestPythonInputPredecessorBaseline`. Every other test passes.
+
+Known limits. A function that nothing in its file reads by name and that is still called (through `getattr`, a registry keyed by text, or from another file whose call the flow did not follow) is left out; the old rule showed it in a file under 16,000 bytes. Another route that changes state this route reads is left out. A file whose statements other than functions and routes exceed 16,000 bytes gets no selection. The Express route-chain parity test now compares the two forms with adjacent source blocks counted as one, because one form is one statement and the other is two.
+
+Acceptance: the six padded copies show zero unused functions and no missing fact. The dropped-definition mutation still fails. Unit tests in `parse`, `langpy` and `langjs` (JavaScript and TypeScript): an unread function and the function only it calls left out, a function read by a statement that stays kept, a decorated function kept, a member write kept, another entry left out wherever it stands in the file, a receiver assigned in another function, middleware and a request hook, a class method, and the size limit with its fallback.
 
 ## Tried and dropped
 
@@ -68,6 +75,8 @@ Acceptance: the six padded copies show zero unused functions and no missing fact
 - Marking the operation as read hides a real one: `read(value, false)` that calls `read(value, true)`, and a second call that the flow does not follow, such as `inventory.call(null, value, true)`, end with no record and no gap.
 
 The assumption it disproved: that an entry's flow is the only reader of an operation. The pair stays a known discrepancy. A next attempt belongs in that search, or in a closed answer that lets the model say the operation is not reached on the stated path.
+
+**Selecting only what a place reads by name (slice 3, first form).** The source of a record was the statement of each place plus, transitively, the statements that bind the names it reads. It cut the excerpts of 224 fixture records from 345,912 to about 75,000 bytes and passed the measurement. Three reviews each found ordinary code that decides the answer and that no name leads to: middleware and request hooks, a function registered on another object than the route's, a write through a member (`app.locals.db = …`, `ALLOWED.add(…)`), `from x import *`. Each repair added a form to follow. The assumption it disproved: that what an operation depends on can be listed. The rule now removes only what is known not to matter. The name-following selection stays as the addition for a file that is too large.
 
 ## Out of scope
 
@@ -93,4 +102,6 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | --- | --- | --- |
 | 2026-12-25 | Lead, from the measurement | Three slices. Identity in each module, request and selection shared. Wire version and golden changes left to the owner. |
 | 2026-12-25 | Paid comparison, Python | The converted value of the assignment variant was answered as text at 0.70 while JavaScript and TypeScript, whose requests name the read, were right. `request_values` now names the read in every language. |
+| 2026-12-25 | Slice 3 comparison on the repository fixtures | The first selection lost same-file middleware, a request hook and a receiver assigned in another function, which the whole-file excerpt showed by accident. Added as places, peers and outer writes. 224 SQL text records: excerpt bytes 345,912 to about 75,000 before these additions. |
+| 2026-12-25 | Independent review of slice 3 | The name-following selection lost code the old excerpt showed and depended on route order. Third round of the same problem: approach changed to leaving out only unread functions and other entries. |
 | 2026-12-25 | Independent review of slices 1 and 2 | The JavaScript literal rule could hide a reachable operation: removed, recorded above. The JavaScript call path is kept on the flow, as in Python. |

@@ -351,16 +351,9 @@ func unusedShown(p *invProgram, q invQuestion) int {
 	return n
 }
 
-// knownFocusDiscrepancies is what the scanner does today: up to 16,000 bytes the
-// whole helper file is sent, above that a window of lines.
-var knownFocusDiscrepancies = map[string][]string{
-	"A1a-py-14500": {"request 1 holds 173 unused functions", "request 2 holds 173 unused functions"},
-	"A1a-py-17500": {"request 1 holds 15 unused functions", "request 2 holds 15 unused functions"},
-	"A1a-js-14500": {"request 1 holds 146 unused functions", "request 2 holds 146 unused functions"},
-	"A1a-js-17500": {"request 1 holds 12 unused functions", "request 2 holds 12 unused functions"},
-	"A1a-ts-14500": {"request 1 holds 126 unused functions", "request 2 holds 126 unused functions"},
-	"A1a-ts-17500": {"request 1 holds 12 unused functions", "request 2 holds 12 unused functions"},
-}
+// knownFocusDiscrepancies is empty: the source of a record is selected by what
+// it depends on, whatever the size of the file.
+var knownFocusDiscrepancies = map[string][]string{}
 
 func TestInvocationRequestFocus(t *testing.T) {
 	for _, control := range invocationPrograms(t) {

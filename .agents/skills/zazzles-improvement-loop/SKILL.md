@@ -33,8 +33,8 @@ Stop and wait at these points. Everything between them goes on without asking.
 **Confirm the scope once**, in one short message with one question: is this right? Take what the owner has already said as
 settled and propose a value for the rest. Leave out what the entry phase does not need. Record the answer in `status.md`.
 
-- Always: the phases; the model of each role; whether finished pull requests of zazzles are marked ready or left as
-  drafts; that you create one worktree for each independent stack when it is needed.
+- Always: the phases; the model of each role; any owner instruction to keep drafts open, and one worktree for each
+  independent stack when needed.
 - For a run: the applications; one clean worktree at the recorded commit; whether it starts from Audit, Code Scan or both;
   the test repositories, which the owner creates empty and where agents may push; paid model calls.
 - For a discussion: the topics in the order you propose.
@@ -61,7 +61,7 @@ Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](
 | 5 Discuss | One recommendation, its evidence, current `stage` | Lead and owner | Decision and record in `decisions.md` | Every recommendation |
 | 6 Build | Accepted records, builder brief | Builders | Draft pull requests in zazzles, or issues | Missing decisions; issue or not |
 | 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings |
-| 8 Finish | Reviewed drafts | Lead | Ready pull requests, `final-report.md` with merge order, `handover.md` | Merges |
+| 8 Finish | Reviewed drafts | Lead and builders | Verified PR states, `final-report.md` with merge order, `handover.md` | Merges |
 | 9 Run again | `handover.md`, `test-bench.md`, new zazzles commit | Lead of a new session, new agents | `comparison.md`, then a new list | Go for the next run |
 
 ## Find the phase
@@ -175,7 +175,8 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 - **Accepted means built in this session**, not noted for later. Do not wait for related items that are still open; they
   become the next layer.
-- Read [how to build](references/build.md). Related items share a pull request, and items that depend on each other are
+- Include the workflow designation in every builder brief and opening draft as [how to build](references/build.md) specifies.
+  Verify that it is visible on GitHub before the first pass. Related items share a pull request, and dependent items are
   stacked. Tell the owner the grouping.
 - Each independent stack has one [worktree](../../../.zazz/docs/worktree-setup.md) that you create from current `stage` within
   the agreed scope. It belongs to the stack, not to an agent. One writer at a time works on a set of files.
@@ -185,17 +186,18 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 ### 7. Review and fix
 
-The builder uses [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) and leaves the pull request in draft. It is finished
-before the next one is stacked on it. The builder leads the passes. What goes to the owner goes through you: you create the
-issues for extensions, take rejected findings to the owner, and tell the owner what is open when the last allowed pass still
-finds something.
+The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
+stacking the next PR. Pause at Ready for phase 8. You create issues for extensions and take
+rejected findings or open findings at the pass limit to the owner.
 
 ### 8. Finish
 
-For each pull request read the diff, the posted reviews and the checks yourself, and compare the text with `decisions.md`.
-Send back what does not match. When it meets the
-[conditions for ready](../../../.zazz/standards/pr-process.md#review-before-stacking), mark it ready if the agreed scope says
-so. Then give the owner the [final report with the merge order](references/report.md).
+Read each diff, posted review and check yourself. Compare with `decisions.md`. Return mismatches to the builder for
+correction and review. Once they match, post phase 8 evidence on that PR. Name the checked base and head branches
+and commit IDs and confirm the comparison with the agreed decisions. Repeat this check if either pin moves.
+Have its loop lead resume [Ready](../pr-review-fix-loop/SKILL.md#ready) and report the confirmed state.
+Respect any owner hold. Never change draft status outside that loop.
+Give the owner the [final report with the merge order](references/report.md).
 
 ### 9. Run again
 

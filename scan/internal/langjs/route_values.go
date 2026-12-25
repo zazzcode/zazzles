@@ -9,7 +9,7 @@ import (
 
 // The parts of a route are values: its path, verb and handler can stand in a constant,
 // an object, a condition or another file. This file says which expressions stand for an
-// expression. It follows names with the one resolver of package_origin.go and adds only
+// expression. It follows names with the one resolver in origin_resolution.go and adds only
 // what that leaves out: both sides of a condition, joined text, a member of what a name
 // means, and whether the answer is complete.
 //

@@ -27,6 +27,16 @@ func HTTPEntry(r analysis.Route, source analysis.Evidence, instance string) anal
 // RegisterInvocation appends the entry, its registration, dispatch binding, handler callable (when
 // new) and invocation context to out, and returns that context.
 func RegisterInvocation(out *analysis.AnalysisReport, entry analysis.EntryPoint, handler *analysis.Evidence, mechanism string, inputs []analysis.InputBinding, gaps []analysis.Gap) analysis.InvocationContext {
+	return register(out, entry, handler, "", mechanism, inputs, gaps)
+}
+
+// RegisterKnownInvocation links an already inventoried callable without
+// searching the report for that same declaration on every registration.
+func RegisterKnownInvocation(out *analysis.AnalysisReport, entry analysis.EntryPoint, handler analysis.Callable, mechanism string, inputs []analysis.InputBinding) analysis.InvocationContext {
+	return register(out, entry, nil, handler.ID, mechanism, inputs, nil)
+}
+
+func register(out *analysis.AnalysisReport, entry analysis.EntryPoint, handler *analysis.Evidence, known, mechanism string, inputs []analysis.InputBinding, gaps []analysis.Gap) analysis.InvocationContext {
 	reg := analysis.EntryRegistration{ID: SnapshotID("registration", entry.Location, entry.ID, "registration"), EntryID: entry.ID, Origin: entry.Location, Gaps: append([]analysis.Gap{}, gaps...)}
 	if entry.HTTP != nil {
 		reg.Framework = entry.HTTP.Framework
@@ -34,7 +44,10 @@ func RegisterInvocation(out *analysis.AnalysisReport, entry analysis.EntryPoint,
 		reg.Framework = entry.Browser.Framework
 	}
 	binding := analysis.DispatchBinding{ID: SnapshotID("dispatch", entry.Location, reg.ID, mechanism), EntryID: entry.ID, RegistrationID: reg.ID, Mechanism: mechanism, Resolution: "unresolved", Gaps: append([]analysis.Gap{}, gaps...)}
-	if handler != nil {
+	if known != "" {
+		binding.CallableID = known
+		binding.Resolution = "resolved"
+	} else if handler != nil {
 		id := SnapshotID("callable", *handler, handler.Span.File, "lexical-body")
 		binding.CallableID = id
 		binding.Resolution = "resolved"

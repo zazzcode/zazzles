@@ -172,11 +172,11 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 }
 
 // sqlTextRead is what one read adds to the text of the value it reads from: a
-// field, one key or index in brackets, or a call of get or getlist. The list is
+// field, one key or index in brackets, or a call of get. The list is
 // closed because the scanner also records field_projection for a slice and, in
 // Python, for a method it does not know (request.get_data().decode()). A form
 // that is missing here makes the name shorter; it never adds a conversion.
-var sqlTextRead = regexp.MustCompile(`(?s)^(?:(?:\.|->)\w+|\[\s*(?:'[^']*'|"[^"]*"|\$?\w+)\s*\]|(?:\.|->)get(?:list)?\(.*\))$`)
+var sqlTextRead = regexp.MustCompile(`(?s)^(?:(?:\.|->)\w+|\[\s*(?:'[^']*'|"[^"]*"|\$?\w+)\s*\]|(?:\.|->)get\(.*\))$`)
 
 // sqlTextValue is a value as the source reads it: the text of the dependency's
 // source, extended over the reads that directly follow it (request.args, then

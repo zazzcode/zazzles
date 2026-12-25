@@ -2,7 +2,6 @@ package parse
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -37,7 +36,7 @@ type Options struct{ DiscoverRoutes bool }
 
 // Languages names the runners one analysis needs; Assemble merges them in
 // this field order.
-type Languages struct{ JavaScript, Python, PHP bool }
+type Languages struct{ JavaScript, Python, PHP, Java bool }
 
 // NormalizeEntry cleans an --entry path to the slash form runners select by;
 // an empty or "." entry means a full scan.
@@ -49,20 +48,39 @@ func NormalizeEntry(entry string) string {
 	return entry
 }
 
-// Runners keeps the entry modes: a Python or PHP entry runs only that language
+// Runners keeps the entry modes: a Python, PHP or Java entry runs only that language
 // and any other entry runs only JS/TS. A full scan always runs JS/TS, which
 // owns the base report, plus each other language the inventory contains.
 // The entry must already be normalized.
 func (inv Inventory) Runners(entry string) Languages {
-	switch ext := strings.ToLower(filepath.Ext(entry)); {
-	case ext == ".py":
-		return Languages{Python: true}
-	case ext == ".php" || ext == ".phtml":
-		return Languages{PHP: true}
-	case entry != "":
-		return Languages{JavaScript: true}
+	if entry != "" {
+		language, _ := lang.Detect(entry)
+		switch language {
+		case lang.Python:
+			return Languages{Python: true}
+		case lang.PHP:
+			return Languages{PHP: true}
+		case lang.Java:
+			return Languages{Java: true}
+		default:
+			return Languages{JavaScript: true}
+		}
 	}
-	return Languages{JavaScript: true, Python: inv.HasLanguage(lang.Python), PHP: inv.HasLanguage(lang.PHP)}
+	selected := Languages{JavaScript: true}
+	for _, file := range inv.Files {
+		switch file.Language {
+		case lang.Python:
+			selected.Python = true
+		case lang.PHP:
+			selected.PHP = true
+		case lang.Java:
+			selected.Java = true
+		}
+		if selected.Python && selected.PHP && selected.Java {
+			break
+		}
+	}
+	return selected
 }
 
 func (inv Inventory) HasLanguage(languages ...lang.Language) bool {

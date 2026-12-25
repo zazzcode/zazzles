@@ -18,6 +18,8 @@ func TestLoggingCheck(t *testing.T) {
 	const event = "attempt user=[REDACTED] proof=[REDACTED]"
 	for _, tc := range []struct{ name, config, keys, request, want string }{
 		{"fixed", settings, policy, req, event},
+		{"preferred", settings, policy, strings.ReplaceAll(req, "password", "loginProof"), event},
+		{"invalid preferred", settings, "version: 1\nunknown: [hidden]\n", req, ""},
 		{"omitted", settings, policy, strings.Replace(req, " user={{username}} proof={{password}}", "", 1), "attempt"},
 		{"opaque", settings, policy, strings.ReplaceAll(req, "password", "loginProof"), event},
 		{"tax", settings, policy, strings.NewReplacer("password", "tax_id", "username", "ssn").Replace(req), event},
@@ -74,7 +76,12 @@ func TestLoggingCheck(t *testing.T) {
 			} else {
 				file(config, tc.config)
 			}
-			file(".zazzles/policies/pii-redacted-fields.yaml", tc.keys)
+			if tc.name == "preferred" || tc.name == "invalid preferred" {
+				file(".zazzles/policies/pii-redacted-fields.yaml", strings.Replace(policy, ", loginProof", "", 1))
+				file(".zazzles/policies/sensitive-data-fields.yaml", tc.keys)
+			} else {
+				file(".zazzles/policies/pii-redacted-fields.yaml", tc.keys)
+			}
 			request := file("request.json", tc.request)
 			if tc.name == "request symlink" {
 				link := filepath.Join(root, "link.json")

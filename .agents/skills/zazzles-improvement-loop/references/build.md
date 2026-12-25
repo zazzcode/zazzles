@@ -57,7 +57,9 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
 - Make no paid model calls. A judged scan is one, and needs a line in your task that allows it.
 - If a decision is missing, two decisions conflict, or the agreed text is wrong, stop that part, go on with the rest, and
   report it. Do not decide for the owner.
-- Open the pull request as a draft. Take it through review and fixes with the skill `pr-review-fix-loop`. Reviewers
+- Open the draft with this line in its first description: "Ready on hold pending the phase 8 coordinator check."
+  Include any owner hold too, without private details. Only the coordinator can release the phase 8 hold.
+- Take it through review and fixes with the skill `pr-review-fix-loop`. Reviewers
   are independent and get the change, the contract and the decisions, not your conclusions. They run on <model>. The rule on
   public text holds for their comments too: say so to them.
 - The lead is the "author's lead" of the standard. Give the lead the text of an issue for each extension that a review

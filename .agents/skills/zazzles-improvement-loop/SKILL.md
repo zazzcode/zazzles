@@ -175,7 +175,8 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 - **Accepted means built in this session**, not noted for later. Do not wait for related items that are still open; they
   become the next layer.
-- Read [how to build](references/build.md). Related items share a pull request, and items that depend on each other are
+- Include the phase 8 hold in every builder brief and opening draft as [how to build](references/build.md) specifies.
+  Verify that it is visible on GitHub before the first pass. Related items share a pull request, and dependent items are
   stacked. Tell the owner the grouping.
 - Each independent stack has one [worktree](../../../.zazz/docs/worktree-setup.md) that you create from current `stage` within
   the agreed scope. It belongs to the stack, not to an agent. One writer at a time works on a set of files.
@@ -186,7 +187,7 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 ### 7. Review and fix
 
 The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
-stacking the next PR. Record the phase 8 hold on the PR before pausing at Ready. You create issues for extensions and take
+stacking the next PR. Keep the opening hold in place and pause at Ready. You create issues for extensions and take
 rejected findings or open findings at the pass limit to the owner.
 
 ### 8. Finish

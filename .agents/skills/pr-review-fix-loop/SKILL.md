@@ -39,7 +39,8 @@ in the reserved model of that table. A loop does not close when the first or sec
   owner asks for outside the series is posted like a pass. If it finds something that needs a change, it counts as a pass
   from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
   feedback cannot substitute for an independent pass. Stop when the owner says to pause.
-- Record a hold before pausing. Post a public-safe note on the PR for each owner hold or pending phase 8 check.
+- Put known holds in the opening PR body. Record a hold as soon as it arises, before pausing. Post a public-safe
+  note on the PR for each new owner hold or pending phase 8 check.
   Keep private reasons out. Record each release there too. If posting fails, save it in the handoff and report the gap.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - The loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
@@ -51,10 +52,10 @@ in the reserved model of that table. A loop does not close when the first or sec
    the checkout. If the checkout is ahead only by commits or changes that belong to the open pass, check them against its
    findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout
    that another session uses.
-2. Read the whole conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
+2. Read the PR body, conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
    outcomes, fix commits and evidence. An owner's choice counts when it is posted on the pull request or the owner says it in
    this session. Check the handoff and posted holds. Require an explicit release from the owner for an owner hold
-   and from the coordinating lead for a pending phase 8 check. If a hold is unclear, keep the draft.
+   and from the coordinating lead for a pending phase 8 check. Removing the note is not a release. If a hold is unclear, keep the draft.
 3. Resume the first unfinished step. Keep the number of an interrupted pass. Count it once, only when complete.
    If a pushed fix lacks its comment, check the commit and post the comment. Do not push again. If the transition to
    Ready may already have happened, confirm it on GitHub before doing anything else.

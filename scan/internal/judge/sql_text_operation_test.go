@@ -438,15 +438,10 @@ func TestSQLTextTemplateTagFinding(t *testing.T) {
 }
 
 // TestSQLTextOperationCallPath: the request names the calls through which the
-// values reach the operation, as places in the supplied source. Without a call
-// path the request is byte for byte the one before.
+// values reach the operation, as places in the supplied source. The fields of a
+// request without a call path are checked in TestSQLTextOperationRequest.
 func TestSQLTextOperationCallPath(t *testing.T) {
-	plain := sqlTextUse(false)
 	c, err := New("gemini", "gemini-decision-1", "offline-no-key")
-	if err != nil {
-		t.Fatal(err)
-	}
-	before, err := c.payloadForm(plain, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,14 +475,14 @@ func TestSQLTextOperationCallPath(t *testing.T) {
 	if calls, task, _ := reached(use); len(calls) != 0 || task != sqlTextTask {
 		t.Errorf("no call in the supplied source: %+v %q", calls, task)
 	}
-	// Two calls of one helper give different requests; no call path gives the old bytes.
+	// Two calls of one helper give different requests, and so does no call.
 	a, b := sqlTextUse(false), sqlTextUse(false)
 	a.CallPath, b.CallPath = []analysis.Evidence{first}, []analysis.Evidence{second}
 	pa, _ := c.payloadForm(a, true)
 	pb, _ := c.payloadForm(b, true)
-	after, _ := c.payloadForm(plain, true)
-	if bytes.Equal(pa, pb) || !bytes.Equal(before, after) || bytes.Equal(pa, before) {
-		t.Error("request bytes: two paths differ, no path is unchanged")
+	none, _ := c.payloadForm(sqlTextUse(false), true)
+	if bytes.Equal(pa, pb) || bytes.Equal(pa, none) {
+		t.Error("two records with different call paths have the same request")
 	}
 	sa, _ := c.EquivalenceSignature(a)
 	sb, _ := c.EquivalenceSignature(b)
@@ -524,6 +519,20 @@ func TestSQLTextOperationSourceOrder(t *testing.T) {
 	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
 		t.Errorf("along the call path: %s", got)
 	}
+	// Two calls deep, and the function called first is in the operation's file.
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5)}
+	if got := files(); got != "app.js m_other.js z_service.js a_store.js" {
+		t.Errorf("the operation's file holds a call of the path: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("the path leaves the operation's file and comes back: %s", got)
+	}
+	// The handler's file stays first when it also holds the operation.
+	use.Sink.Span.File = "app.js"
+	if got := files(); got != "app.js a_store.js z_service.js m_other.js" {
+		t.Errorf("the operation is in the handler's file: %s", got)
+	}
 }
 
 // TestSQLTextOperationValueAsRead: a request value is named as the source reads
@@ -536,10 +545,21 @@ func TestSQLTextOperationValueAsRead(t *testing.T) {
 	}
 	key := ev("field_projection", "shelf", 120) // the key alone: not the source at its span
 	key.Span.EndByte = 145
+	keyed := func(after ...analysis.Evidence) analysis.Dependency {
+		return analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: append([]analysis.Evidence{ev("field_projection", "request.args.get('shelf')", 120), key}, after...)}
+	}
 	container := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{
 		ev("field_projection", "request.args.get('shelf')", 120), key, ev("numeric_conversion", "int(request.args.get('shelf'))", 116), ev("argument_to_parameter", "value", 300)}}
 	if got := sqlTextValue(container); got != "request.args.get('shelf')" {
 		t.Errorf("the read of one key: %q", got)
+	}
+	// The first step that is not a read ends the name, also when a read follows it.
+	split := ev("string_transform", "request.args.get('shelf').split(',')", 120)
+	if got := sqlTextValue(keyed(split, ev("field_projection", split.Text+"[0]", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a transform after the read: %q", got)
+	}
+	if got := sqlTextValue(keyed(ev("a_kind_added_later", "request.args.get('shelf').x()", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a kind that is not known: %q", got)
 	}
 	whole := analysis.Dependency{Source: ev("input_source", "req.query.shelf", 163), Transfers: []analysis.Evidence{ev("call_argument_dependency", "Number(req.query.shelf)", 156)}}
 	if got := sqlTextValue(whole); got != "req.query.shelf" {

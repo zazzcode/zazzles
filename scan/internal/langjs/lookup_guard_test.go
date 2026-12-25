@@ -79,9 +79,9 @@ func TestLookupOfTheValueIsAControl(t *testing.T) {
 			n, ok := got[key]
 			if kind == "path_traversal_candidate" {
 				// Paths have their own reader. It keeps every call that takes the
-				// value, and it takes `table[value]` for a read: a plain object
-				// also answers for names that it inherits, so the form is no
-				// allow-list of a path (TestProtectionCatalogBijection).
+				// value. It does not recognize an index test, `table[value]`, as a
+				// control of a path (docs/scan/protection-forms.md, "Not
+				// recognized"; TestProtectionCatalogBijection, "subscript membership").
 				switch c.name {
 				case "default":
 					c.guards = 1

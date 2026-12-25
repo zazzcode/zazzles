@@ -97,11 +97,14 @@ func withoutKeyedReads(condition string, names []string) string {
 // firstArgument is the text up to the first comma that stands outside of
 // brackets and quotes: the key of a keyed read, without its default value.
 func firstArgument(arguments string) string {
-	depth, quote := 0, rune(0)
+	depth, quote, escaped := 0, rune(0), false
 	for i, c := range arguments {
 		switch {
+		case escaped:
+			escaped = false
 		case quote != 0:
-			if c == quote && (i == 0 || arguments[i-1] != '\\') {
+			escaped = c == '\\'
+			if c == quote {
 				quote = 0
 			}
 		case c == '"' || c == '\'' || c == '`':

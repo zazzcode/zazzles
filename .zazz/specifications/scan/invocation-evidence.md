@@ -21,6 +21,8 @@ Read the [proposal](../../proposals/language-modules/README.md#two-calls-to-the-
 
 One focused question may need several multi-line blocks from different files. Supply the relevant handler, argument assignments, conversions, checks, helper definitions, receiver setup and operation. Identify **both the invocation and the operation** inside that context. Use the file and exact expression or source range for each. A line number helps locate the code. Two calls on the same line can require columns or byte spans to distinguish them. If the question cannot distinguish them, record ambiguity. Never transfer a result to a neighboring call simply because it appears in the excerpt.
 
+**Select the smallest complete set of relevant source blocks.** Start with a contiguous block around the target that preserves its enclosing conditions. Follow the value to the caller. Include separate excerpts with file and source locations for any relevant definitions, checks or receiver setup elsewhere. Skip unrelated code between those blocks. Include the whole file only when its contents are needed to understand the operation. Provide complete blocks when smaller excerpts would hide a dependency or alter the meaning. Keep unrelated functions and branches out. File size and proximity alone cannot establish relevance. If a relevant dependency is missing or a limit is hit, record the omission and preserve uncertainty. Never improve the size metric by dropping required code.
+
 The current [SQL text path](../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) already supplies a call with file, line and text plus source blocks. The [operation excerpt](../../../scan/internal/parse/sql_text.go#L266) covers the whole file up to 16,000 bytes, otherwise the operation and up to 60 lines on either side. The [request builder](../../../scan/internal/judge/sql_text_operation.go#L99) can include further recorded blocks and removes contained excerpts. This is the policy for one excerpt in this path. Other families may differ.
 
 Test two independent questions about identity. Which invocation reached this operation? Which operation in this block is the target? A block can contain multiple operations with different outcomes. Match each assessment to its intended pair. No new prompt text, wire field or additional send is prescribed by this measurement.
@@ -46,6 +48,7 @@ The contributor owns only the two new test files. Read the existing sources unde
 3. **Actual sends.** `TestInvocationRequests` records pre-schedule facts, eligible previews, traces, captured bodies and skipped reasons. Omit the example’s `OnlyFamilies` filter. Use the all-family scheduler with one worker and a limit above the fixture size. Fail on a missing capture or unaccounted send. Preserve multiplicity. Use IDs only for correlation within a run. Compare the source-derived invocation to the decoded question independently of trace metadata. Record unrelated validation work separately. A skipped invocation needs an explanation and still counts in the denominator.
 4. **First loss.** The same test runs twice and reconciles every expected call and every send, including absent, ambiguous and extra observations. Classify the earliest evidenced difference at discovery, binding, recorded use, assembly or scheduling. If two stages cannot be distinguished, report the interval and the missing observation. When the first accessible observation is an assembled use from `pipeline.Analyze`, report any earlier loss as an interval from the source to that use. Record the source locations needed to investigate it. Never infer a cause from final text alone. In a strict test-only diagnostic require correct evidence for every intended invocation. In the regular suite keep any characterized discrepancies explicitly separate from the expected facts and fail on any drift, including a stale discrepancy.
 5. **Independent verification.** In the evaluation give one source-to-request comparison per language, the two orders, and the controls. Report counts for missing, misattributed, unnecessary and duplicate questions, omitted source and bytes separately. Match each focused assessment to at most one intended invocation and operation pair. Count a question on an explicitly absent pair as extra. Count an unmatched expected invocation as missing, a question tied to the wrong input as misattributed and repeated identical questions beyond the first as duplicates. These dimensions may overlap. Two identical questions naming only `shelf` leave `name` missing and contribute one duplicate. Do not add the dimensions into a score. Identify one owner for the relevant language behavior and test whether another case can reuse it. Include a simpler shared alternative and the limits of the comparison. Verify the commands below and the scoped diff.
+6. **Unrelated source.** In `TestInvocationRequestFocus`, start with A1a in each language. Use the original as control. Append unused, uniquely named, side-effect-free functions with no references to the fixture. Append definitions until one generated copy first reaches 14,500 bytes and a second first reaches 17,500 bytes. Verify the two sizes straddle 16,000 bytes. Keep the original source positions fixed. Report these six extra inputs separately from the eighteen programs. For each actual question match the target, handler, conversion, helper, imports, receiver and operation. Count unused definitions appearing in the source, omitted required facts, excerpt bytes and total request bytes. The strict criterion is zero added unused functions and no missing relevant evidence. Characterize current failures separately. Include a comparator mutation that drops a required definition while reducing bytes. It must fail.
 
 ## Test strategy and execution
 
@@ -59,7 +62,7 @@ Run from the repository root after adding the tests. The strict command is diagn
 
 ```sh
 go test -count=1 -run '^TestInvocation' ./scan/internal/judge
-ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequests$' ./scan/internal/judge
+ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s|Focus)$' ./scan/internal/judge
 go test -race -count=1 -run '^TestInvocation' ./scan/internal/judge
 go test -count=1 -run '^Test(LanguageModule.*|WrittenWays.*|ArchitectureBaseline)$' ./scan/internal/judge ./scan/internal/pipeline ./scan/cli
 go vet ./scan/internal/judge
@@ -69,7 +72,7 @@ git diff --check
 
 ## Product decision after measurement
 
-For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the eighteen measurement programs. Compare the 64 originals, 17 variants and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
+For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Check that unused surrounding code stays out even when the complete file would fit. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the eighteen measurement programs. Compare the 64 originals, 17 variants and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
 
 ## Agent implementation rules and run log
 
@@ -77,7 +80,7 @@ Work in the assigned worktree only. The lead confirms the parent, branch and sta
 
 ## Definition of done
 
-- [ ] All five criteria have evidence and all eighteen source cases reconcile.
+- [ ] All six criteria have evidence and all eighteen source cases reconcile. Six additional source-size controls are reported separately.
 - [ ] Scoped tests, race, vet and documentation checks pass. Every strict failure has an explicit explanation.
 - [ ] The evaluation distinguishes measurement success from product improvement. Review and CI cover the same revision.
 - [ ] The lead reconciled the changed files, applicable standards and run log. The draft links this contract and verification.
@@ -88,7 +91,7 @@ No open decision blocks the offline measurement. The first observed loss determi
 
 ## Agent implementation prompt
 
-> Implement criteria 1–4 of `.zazz/specifications/scan/invocation-evidence.md` in the two assigned judge test files. Read the contract and required standards in the assigned worktree. Begin with a failing swap test. Use the recording transport on Python first, then JS and TS. Require enough multi-line context and a precise invocation and operation target. Test repeated callers and multiple operations in the same block. Preserve source truth, show what the model would actually receive and identify the earliest loss you can prove. Follow the scope and halt conditions. Return exact commands, results by language, unresolved cases and changed files to the lead for the run log. No commits, pushes, product edits or external calls.
+> Implement criteria 1–4 and 6 of `.zazz/specifications/scan/invocation-evidence.md` in the two assigned judge test files. Read the contract and required standards in the assigned worktree. Begin with a failing swap test. Use the recording transport on Python first, then JS and TS. Require enough multi-line context and a precise invocation and operation target. Test repeated callers and multiple operations in the same block. Check that unused functions stay out while required multi-line code remains. Preserve source truth, show what the model would actually receive and identify the earliest loss you can prove. Follow the scope and halt conditions. Return exact commands, results by language, unresolved cases and changed files to the lead for the run log. No commits, pushes, product edits or external calls.
 
 **Independent verifier prompt**
 
@@ -100,3 +103,4 @@ No open decision blocks the offline measurement. The first observed loss determi
 | --- | --- | --- |
 | 2026-12-24 | Owner clarification | Prioritize the evidence the model receives in Python. Confirm transfer in JavaScript and TypeScript. Test ownership of the Go behavior and measure the baseline before a product correction. |
 | 2026-12-24 | Owner follow-up on multi-line blocks and targeting | Added precise caller and operation criteria plus six B2 controls. Verify 45 reachable pairs and three explicit absences across 18 programs. |
+| 2026-12-24 | Owner clarification on focus | Added six off-panel size controls. Exclude irrelevant code while preserving every required fact. |

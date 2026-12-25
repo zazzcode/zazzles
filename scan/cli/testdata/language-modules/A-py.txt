@@ -1,0 +1,207 @@
+== A1a
+/one app.py:5 app.py:7 read store.py:4 store.py:5 name - reach
+/two app.py:10 app.py:12 read store.py:4 store.py:5 shelf app.py:12 reach
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    read(int(request.args.get('shelf')))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A1b
+/one app.py:5 app.py:7 read store.py:4 store.py:5 name - reach
+/one app.py:5 app.py:8 read store.py:4 store.py:5 shelf app.py:8 reach
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    read(int(request.args.get('shelf')))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A2a
+/one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
+/two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
+-- app.py --
+from flask import Flask, request
+from store import read as first
+from store import read as second
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    first(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    second(int(request.args.get('shelf')))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A2b
+/one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
+/one app.py:6 app.py:8 read archive.py:4 archive.py:5 - - absent
+/two app.py:11 app.py:13 read store.py:4 store.py:5 - - absent
+/two app.py:11 app.py:13 read archive.py:4 archive.py:5 shelf app.py:13 reach
+-- app.py --
+from flask import Flask, request
+from store import read as first
+from archive import read as second
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    first(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    second(int(request.args.get('shelf')))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+-- archive.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A3a
+/one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
+/two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
+-- app.py --
+from flask import Flask, request
+from events import bus
+from store import read
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    read(int(request.args.get('shelf')))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A3b
+/one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
+/two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
+@read store.py:4 app.py:15 read store.py:4 store.py:5 - - handover
+-- app.py --
+from flask import Flask, request
+from events import bus
+from store import read
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    read(int(request.args.get('shelf')))
+    return 'ok'
+bus.use(read)
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A4a
+/one app.py:5 app.py:7 read store.py:4 store.py:5 name - reach
+/two app.py:10 app.py:12 read store.py:4 store.py:5 shelf app.py:12 reach
+/three app.py:15 app.py:17 read store.py:4 store.py:5 code - reach
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    read(int(request.args.get('shelf')))
+    return 'ok'
+
+@app.get('/three')
+def three():
+    read(request.args.get('code'))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")
+== A4b
+/one app.py:6 app.py:8 read store.py:4 store.py:5 name - reach
+/two app.py:11 app.py:13 read store.py:4 store.py:5 shelf app.py:13 reach
+/three app.py:16 app.py:18 read store.py:4 store.py:5 code - unresolved
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+handlers = {'read': read, 'skip': lambda value: None}
+
+@app.get('/one')
+def one():
+    read(request.args.get('name'))
+    return 'ok'
+
+@app.get('/two')
+def two():
+    read(int(request.args.get('shelf')))
+    return 'ok'
+
+@app.get('/three')
+def three():
+    handlers[request.args.get('action')](request.args.get('code'))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+
+def read(value):
+    return db.execute("SELECT * FROM items WHERE name = '" + str(value) + "'")

@@ -1,0 +1,183 @@
+== B1a
+/one app.py:4 app.py:6 lookup store.py:3 store.py:4 shelf app.py:5 reach
+/two app.py:8 app.py:10 lookup store.py:3 store.py:4 bin - reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def lookup(value):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from fastapi import FastAPI, Query
+from store import lookup
+app = FastAPI()
+@app.get('/one')
+def one(shelf: int = Query(..., ge=1)):
+    lookup(shelf)
+    return 'ok'
+@app.get('/two')
+def two(bin: str):
+    lookup(bin)
+    return 'ok'
+== B1b
+/one app.py:4 app.py:6 lookup store.py:3 store.py:4 shelf - reach
+/two app.py:8 app.py:10 lookup store.py:3 store.py:4 bin app.py:9 reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def lookup(value):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from fastapi import FastAPI, Query
+from store import lookup
+app = FastAPI()
+@app.get('/one')
+def one(shelf: str):
+    lookup(shelf)
+    return 'ok'
+@app.get('/two')
+def two(bin: int = Query(..., ge=1)):
+    lookup(bin)
+    return 'ok'
+== B2a
+/one app.py:4 app.py:6 inventory store.py:3 store.py:4 aisle - reach
+/one app.py:4 app.py:6 inventory store.py:3 store.py:6 aisle - reach
+/two app.py:8 app.py:10 inventory store.py:3 store.py:4 section - reach
+/two app.py:8 app.py:10 inventory store.py:3 store.py:6 - - absent
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def inventory(value, includeExtra):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+    if includeExtra:
+        db.execute('SELECT id FROM stock WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import inventory
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    inventory(request.args.get('aisle'), True)
+    return 'ok'
+@app.get('/two')
+def two():
+    inventory(request.args.get('section'), False)
+    return 'ok'
+== B2b
+/one app.py:4 app.py:6 inventory store.py:3 store.py:4 aisle - reach
+/one app.py:4 app.py:6 inventory store.py:3 store.py:6 aisle - reach
+/two app.py:8 app.py:10 inventory store.py:3 store.py:4 section - reach
+/two app.py:8 app.py:10 inventory store.py:3 store.py:6 section - reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def inventory(value, includeExtra):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+    if includeExtra:
+        db.execute('SELECT id FROM stock WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import inventory
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    inventory(request.args.get('aisle'), True)
+    return 'ok'
+@app.get('/two')
+def two():
+    inventory(request.args.get('section'), True)
+    return 'ok'
+== B3a
+/one app.py:4 app.py:6 catalog store.py:5 store.py:7 rear - reach
+/two app.py:8 app.py:10 catalog store.py:5 store.py:7 upper - reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def arrange(first, second):
+    return {'left': second, 'right': first}
+def catalog(first, second, slot):
+    value = arrange(first, second)[slot]
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import catalog
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    catalog(request.args.get('front'), request.args.get('rear'), 'left')
+    return 'ok'
+@app.get('/two')
+def two():
+    catalog(request.args.get('upper'), request.args.get('lower'), 'right')
+    return 'ok'
+== B3b
+/one app.py:4 app.py:6 catalog store.py:5 store.py:7 front - reach
+/two app.py:8 app.py:10 catalog store.py:5 store.py:7 lower - reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def arrange(first, second):
+    return {'left': second, 'right': first}
+def catalog(first, second, slot):
+    value = arrange(first, second)[slot]
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import catalog
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    catalog(request.args.get('front'), request.args.get('rear'), 'right')
+    return 'ok'
+@app.get('/two')
+def two():
+    catalog(request.args.get('upper'), request.args.get('lower'), 'left')
+    return 'ok'
+== B4a
+/one app.py:4 app.py:8 details store.py:3 store.py:4 volume app.py:7 reach
+/two app.py:10 app.py:14 details store.py:3 store.py:4 edition app.py:13 reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def details(value):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import details
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    chosen = request.args.get('volume')
+    chosen = int(chosen)
+    details(chosen)
+    return 'ok'
+@app.get('/two')
+def two():
+    chosen = request.args.get('edition')
+    chosen = int(chosen)
+    details(chosen)
+    return 'ok'
+== B4b
+/one app.py:4 app.py:9 details store.py:3 store.py:4 volume ?app.py:8 reach
+/two app.py:11 app.py:15 details store.py:3 store.py:4 edition app.py:14 reach
+-- store.py --
+import sqlite3
+db = sqlite3.connect('items.db')
+def details(value):
+    db.execute('SELECT id FROM items WHERE id = ' + str(value))
+-- app.py --
+from flask import Flask, request
+from store import details
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    chosen = request.args.get('volume')
+    if request.args.get('sample') == 'yes':
+        chosen = int(chosen)
+    details(chosen)
+    return 'ok'
+@app.get('/two')
+def two():
+    chosen = request.args.get('edition')
+    chosen = int(chosen)
+    details(chosen)
+    return 'ok'

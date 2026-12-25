@@ -61,12 +61,12 @@ type objectUse struct {
 	path []string
 }
 
-// Shown reports that a request can show what happens between the line that gave a value and the page call. It cannot when the
-// code is too long, when nobody can say which object it is, or when other code gets the object itself in between:
+// Asked reports that the model is asked about the value that a line gave. It is not when the line cannot reach the page call, when the
+// code between the two is too long, when nobody can say which object it is, or when other code gets the object itself in between:
 // prepare(view). shown is the object that the page call is on.
-func (m *PageMaps) Shown(c MapCode, given, show *sitter.Node, object, shown PageObject) bool {
+func (m *PageMaps) Asked(c MapCode, given, show *sitter.Node, object, shown PageObject) bool {
 	from, to := given.EndByte(), show.StartByte()
-	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode {
+	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode || !c.reaches(given, show) {
 		return false
 	}
 	uses := m.objectUses(c, show)

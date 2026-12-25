@@ -440,6 +440,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('q', a); each(() => { v.put('q', 'all'); }); return v.show('list')":                   "q",
 		"const fix = () => v.clear(); v.put('q', a); fix(); return v.show('list')":                   "q",
 		"v.put('q', a); fix(); function fix() { v.clear(); } return v.show('list')":                  "q",
+		"v.view.put('q', a); if (b) { v = pages.open(b); } return v.view.show('list')":               "q",
 		"v.put('q', a); v = pages.open(res); return v.show('list')":                                  "",
 		"v.put('q', a).put('q', 'all'); return v.show('list')":                                       "q",
 		"v.put('q', a).put('n', b); return v.show('list')":                                           "q",
@@ -481,6 +482,30 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.put('q', a); v.data[b] = 'all'; return v.show('list')":                                    "q",
 		"v.put('q', a); v.log('" + strings.Repeat("x", 7900) + "'); return v.show('list')":           "q",
 		"v.put('q', a); v.log('" + strings.Repeat("x", 8000) + "'); return v.show('list')":           "held",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if (b) { v.put('q', a); return; } return v.show('list');":                                                                   "held",
+		"if (b) { v.put('q', a); throw b; } return v.show('list');":                                                                  "held",
+		"if (b) { v.put('q', a); } return v.show('list');":                                                                           "q",
+		"if (b) { if (a) { v.put('q', a); } return; } return v.show('list');":                                                        "held",
+		"if (b) { v.put('q', a); } else { return v.show('list'); }":                                                                  "held",
+		"if (v.put('q', a)) { b(); } else { return v.show('list'); }":                                                                "q",
+		"for (const x of b) { if (x) { v.put('q', a); } else { v.show('list'); } }":                                                  "q",
+		"switch (b) { case 1: v.put('q', a); break; default: v.show('list'); }":                                                      "held",
+		"switch (b) { case 1: v.put('q', a); default: v.show('list'); }":                                                             "q",
+		"switch (b) { case 1: v.put('q', a); break; } return v.show('list');":                                                        "q",
+		"switch (b) { case 1: { v.put('q', a); break; } } if (b) { return; } return v.show('list');":                                 "q",
+		"for (const x of b) { switch (x) { case 1: v.put('q', a); break; default: v.show('list'); } }":                               "q",
+		"for (const x of b) { if (x) { v.put('q', a); break; } } return v.show('list');":                                             "q",
+		"if (b) { switch (a) { case 1: v.put('q', a); break; } return; } return v.show('list');":                                     "held",
+		"for (;;) { if (b) { v.put('q', a); } else { v.show('list'); } }":                                                            "q",
+		"while (b) { if (b.x) { v.put('q', a); } else { v.show('list'); } }":                                                         "q",
+		"do { if (b) { v.put('q', a); } else { v.show('list'); } } while (b);":                                                       "q",
+		"one: switch (b) { default: switch (a) { case 1: v.put('q', a); break one; default: b(); } return; } return v.show('list');": "q",
+		"for (const x of b) { app(() => { if (x) { v.put('q', a); } else { v.show('list'); } }); }":                                  "q",
+		"try { v.put('q', a); b(); return; } catch (e) { b(e); } return v.show('list');":                                             "q",
+		"try { v.put('q', a); b(); return; } catch (e) { v.show('list'); }":                                                          "q",
+		"try { if (b) { v.put('q', a); return; } v.show('list'); } catch (e) { b(e); }":                                              "held",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }} {{ user }}</p>", "web/error.mst": "<p>{{ q }}</p>",
 			"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res); " + body + " };"})
@@ -517,6 +542,24 @@ func TestPageValueCode(t *testing.T) {
 	}
 	if e := kinds(" log('" + strings.Repeat("x", 8000) + "');")[analysis.PageValueBefore]; e.ModelText != cut+" " {
 		t.Errorf("one long line before: %.80s", e.ModelText)
+	}
+}
+
+// TestPageValueRecordsGiveWay: many values at one page call do not use the budget of evidence of the other page calls.
+func TestPageValueRecordsGiveWay(t *testing.T) {
+	body := ""
+	for i := range 8 {
+		body += strings.Repeat(" log('"+strings.Repeat("x", 60)+"');\n", 20) + " v.put('q', a); v.put('n', a); v.put('user', a); v.put('title', a); v.put('msg', a);\n" + fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
+	}
+	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "{{{ q }}} {{{ n }}} {{{ user }}} {{{ title }}} {{{ msg }}}",
+		"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res);\n" + body + "};"})
+	calls, text := map[int]int{}, 0
+	for _, u := range uses {
+		calls[u.Sink.Span.StartLine]++
+		text += evidenceText(u)
+	}
+	if len(calls) != 8 || text > maxEntryEvidence || text < maxEntryEvidence/2 {
+		t.Errorf("records by page call: %v, %d bytes", calls, text)
 	}
 }
 

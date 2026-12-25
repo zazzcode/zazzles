@@ -419,6 +419,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"$fix = function () use ($v) { $v->clear(); }; $v->put('q', $a); $fix(); $v->show('list.tpl');":         "q",
 		"$v->put('q', $a)->put('q', 'all'); $v->show('list.tpl');":                                              "q",
 		"$v->put('q', $a); if ($b) { $v->put('q', 'all'); } $v->show('list.tpl');":                              "q",
+		"$v->view->put('q', $a); if ($b) { $v = new Made\\Up\\Pages(); } $v->view->show('list.tpl');":           "q",
 		"$v->put('q', $a); $v = new Made\\Up\\Pages(); $v->show('list.tpl');":                                   "",
 		"$v->put('q', $a); $v->vars = ['q' => 'all']; $v->show('list.tpl');":                                    "q",
 		"$v->put('q', $a); $v->put('q', $b); $v->show('list.tpl');":                                             "q q",
@@ -442,6 +443,21 @@ func TestValueSetEarlier(t *testing.T) {
 		"$this->app()->view->put('q', $a); $this->app($b)->view->show('list.tpl');":                             "",
 		"$v->put('q', $a); prepare([$v]); $v->show('list.tpl');":                                                "held",
 		"$v->put('q', $a); $w = $v; $v->show('list.tpl');":                                                      "held",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if ($b) { $v->put('q', $a); return; } $v->show('list.tpl');":                                       "held",
+		"if ($b) { $v->put('q', $a); exit; } $v->show('list.tpl');":                                         "held",
+		"if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); }":                                      "held",
+		"if ($b) { $v->put('q', $a); } elseif ($a) { $v->show('list.tpl'); }":                               "held",
+		"switch ($b) { case 1: $v->put('q', $a); break; default: $v->show('list.tpl'); }":                   "held",
+		"switch ($b) { case 1: $v->put('q', $a); default: $v->show('list.tpl'); }":                          "q",
+		"while (true) { switch ($b) { case 1: $v->put('q', $a); break 2; } return; } $v->show('list.tpl');": "q",
+		"while ($b) { if ($b->x) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                    "q",
+		"switch ($b) { case 1: $v->put('q', $a); break; } $v->show('list.tpl');":                            "q",
+		"foreach ($b as $x) { if ($x) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":               "q",
+		"for (;;) { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                         "q",
+		"do { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } } while ($b);":                   "q",
+		"try { $v->put('q', $a); return b(); } catch (E $e) { $v->show('list.tpl'); }":                      "q",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n} {$user}</p>", "web/error.tpl": "<p>{$q}</p>",
 			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})

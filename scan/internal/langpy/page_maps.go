@@ -32,7 +32,15 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 			return nil, false
 		},
 		Object: func(n *sitter.Node) []string { return pyPath(m, n) },
+		Steps:  pySteps,
 	}
+}
+
+// pySteps are the statements of Python that parse.MapCode.Steps asks for.
+var pySteps = map[string]parse.Step{
+	"return_statement": parse.Leaves, "raise_statement": parse.Leaves, "break_statement": parse.Breaks,
+	"for_statement": parse.Loops, "while_statement": parse.Loops, "try_statement": parse.Tries,
+	"elif_clause": parse.Arm, "else_clause": parse.Arm, "case_clause": parse.Arm,
 }
 
 // pyPath is a variable with the fields behind it: page.data.q and page.data['q'] are page, data, q.

@@ -442,9 +442,13 @@ func TestPageRecords(t *testing.T) {
 	given := aCallAt(t, 3)
 	page := []analysis.Evidence{{Kind: analysis.TemplateSource, ModelText: "<p>{{ q }} {{ n }}</p>", Span: analysis.Span{File: "list.html"}}}
 	var many []PageValue[list]
-	for range maxEarlierValues + 2 {
-		many = append(many, PageValue[list]{Name: "q", Value: list{at(1)}, Given: given})
+	all := ""
+	for i := range maxEarlierValues + 2 {
+		name := fmt.Sprintf("n%d", i)
+		all += "{{ " + name + " }}"
+		many = append(many, PageValue[list]{Name: name, Value: list{at(1)}, Given: given})
 	}
+	page[0].ModelText += all
 	for name, tt := range map[string]struct {
 		handed []PageValue[list]
 		want   string // the lines of the certain values | those of each earlier value | those of the held ones

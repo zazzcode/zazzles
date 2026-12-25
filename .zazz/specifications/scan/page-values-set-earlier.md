@@ -52,12 +52,15 @@ The rules of page calls stay, except where one is changed here.
    variable only and are not connected. Both stand in the same function, and the variable did not get a new object in between.
 2. **What gives a value.** A call on the object (`SetBy` in `parse/page_calls.go`), a write to a field of it, or to a key that is a fixed text. No library is named.
 3. **One record for one value.** Each value that a line gave gets its own record, with the name, the line, and the lines in between. Values that the page call itself hands over keep their record.
-4. **All code from the line to the page call** is in the request, as it stands, with the code of the function before it and the project functions that the handler calls, whole. When one of them does not fit into the request, the finding stays in Review. Next to it are the lines that say the name again or name the variable of the object.
+4. **All code from the line to the page call** is in the request, as it stands, with the code of the function before it (the last 8,000 bytes, with a mark when it is cut) and the project functions that the handler calls, whole. Such a function stands beside the question and in the other part of the request;
+   when both do not fit, the question points to the other one. When the request is still too large, the finding stays in Review. Next to the code are the lines that say the name again or name the variable of the object.
    They are found as text and only point: the question says that other lines can matter too. The scanner draws no conclusion from any of it.
-5. **Held in Review, without a question**, because the request would not hold the data for an answer:
+5. **Held in Review, without a question**, because the answer is known or the request would not hold the data for it:
+   - the program cannot get from the line to the page call: after the line, its branch returns, throws or breaks, or the page call stands in another arm of the same `if` or `match`. A loop around both, a `try`, and everything
+     that the reader does not name count as a way to the page call, and the model is asked (`parse/page_reach.go`);
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
    - the code between the two lines uses the object itself and does not only call it or write to it: `prepare(view)`, `w = view`, `[view]`;
-   - an object that the scanner knows by its text only, because a call gives it: `load(id).view.set('q', q)` and `load(id).view.show('list')`;
+   - an object that the scanner cannot follow to a variable, and so knows by its text only: `load(id).view`, `views[0]`, `new View()`, `(await x)`, `$$name`;
    - more than 8,000 bytes of code, or more than 30 such values at one page call;
    - whatever rule 14 of page calls holds: a map that was changed before it was given, and an object made for the page when more follows.
 6. **The question** `resolve_page_value` (`page-value-v2`): `arrives`, `replaced`, `not_this_page`, `cannot_tell`. The question about the output, `resolve_render_output`, is asked about this one value and not about the least protected one of the page.
@@ -71,6 +74,12 @@ such as `const w = keep(v)` and a function that clears a module variable. The re
 [What each version did](../../learnings/page-calls/values-of-earlier-lines.md).
 
 **Changed after review pass 2, 2026-12-25.** A finding of `stage` was lost when a call gives the object of the page; it is held again. The called functions beside the question had a limit of their own, and one that was cut did not stop a Confirmed. The limit is gone. No request of the known programs changed.
+
+**Changed after review pass 3, 2026-12-25.**
+- In a function with many page calls, the records of the first ones used up the budget of evidence that JavaScript has for a function, and later page calls had no record. A page call without a record now gets room from one that has several.
+- `v.view.set('q', q); if (b) { v = load() } v.view.show('list')` had lost its finding of `stage`. It is asked about now.
+- The first repair of the many records asked only about the last lines of a name. A test with a page in each branch showed the real cause: the lines of ended branches were asked about, and the model answered `arrives` for 39 of 51.
+  Whether a program gets from one line to another is a fact of the code, so the scanner decides it, and no limit for a name is needed ([numbers](../../learnings/page-calls/values-of-earlier-lines.md#a-branch-that-has-ended)).
 
 ## 2. Goals and pass rules, fixed before the build
 
@@ -126,9 +135,11 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 - This is one run. The second author's safe programs are at the limit, and a difference of one or two programs means nothing.
 - The wording was changed three times with these programs in view, so they say little about other code. Sealed set C does.
 - Set A as a whole went from 14 to 18 of 24 weak places. Its 6 of 31 safe ones Confirmed are those of `stage`, counted by name. The unchanged scorer counts 9, because three safe values share a page call with a weak one.
+- Six functions that each show a page in six branches were not in the plan. In the judged run before the repair, 15 of 15 weak places were Confirmed, and also 7 safe ones, all from a line of an ended branch. The repair holds those lines, and all other requests kept their bytes.
+  It also holds 13 lines of the programs above; all are safe and were in Review.
 - What stays wrong: a function of the handler or the class that replaces the value, now and then; `ctx.session` taken for data of the page; a value made safe before it is given, when the output is judged wrongly.
 - Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes. Juice Shop (381 records) and VCX-nestjs (50) are among
   them as larger TypeScript applications. No line of either gives a page a value in this form, so they show that nothing broke and not that the change helps.
-- Paid requests: 492 for the design, 326 for the first version, 883 for the second.
+- Paid requests: 1,794. 492 for the design, 326 for the first version, 883 for the second, 93 for the branches.
 
 Sealed set C is not opened yet. It is measured with the final build, after the reviews.

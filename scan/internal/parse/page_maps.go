@@ -57,6 +57,8 @@ type MapCode struct {
 	// Object is a variable with the fields behind it, as ctx and state in ctx.state, or nil for any other node. A key
 	// that is a fixed text is a field.
 	Object func(n *sitter.Node) []string
+	// Steps are the kinds of nodes after which the program does not go on with the next line (page_reach.go).
+	Steps map[string]Step
 }
 
 // PageMaps keeps the mentions of each file, which is walked once.

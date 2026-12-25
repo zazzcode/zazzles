@@ -36,7 +36,7 @@ import (
 //   - give a call that shows a page the values of Before too, and those of Elements for a map or an array
 //     that was filled line by line, so that such a finding is in Review and not lost;
 //   - write a MapCode (page_maps.go): what a variable, a function, a map, and an object with its fields look
-//     like in the language, and nothing about what a line does. Pass what a call hands over through Settle, and hold all of it when Last
+//     like in the language, which statements end a branch (Steps), and nothing about what another line does. Pass what a call hands over through Settle, and hold all of it when Last
 //     says that something can follow. Both count mentions, so they need no list of functions or methods;
 //   - split the values with PageRecords. Those that are not certain get a record of their own with the gap
 //     analysis.PageValueGap: it stays in Review, and nothing is asked about it. One for each value of an earlier
@@ -581,9 +581,9 @@ type PageRecord[V any] struct {
 // PageRecords parts what a page gets into records: one for the values that are certain to arrive, one for each value
 // that an earlier line gave, about which the model is asked whether it arrives, and one for the others, which stay in
 // Review. An uncertain value once held back a real finding next to it, and an answer about one name once confirmed
-// another. A value that is also certain under the same name is left out. shown reports an earlier
-// value for which the request shows what happens to it (PageMaps.Shown).
-func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, deps func(V) []analysis.Dependency, with func(V, func(analysis.Dependency) bool) V, shown func(PageValue[V]) bool) (out []PageRecord[V]) {
+// another. A value that is also certain under the same name is left out. asked reports an earlier
+// value about which the model can be asked (PageMaps.Asked).
+func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, deps func(V) []analysis.Dependency, with func(V, func(analysis.Dependency) bool) V, asked func(PageValue[V]) bool) (out []PageRecord[V]) {
 	sure, held := PageRecord[V]{}, PageRecord[V]{Held: true}
 	certain := map[string]ValueOrigins{}
 	var rest []PageValue[V]
@@ -604,17 +604,12 @@ func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, de
 	var earlier []PageRecord[V]
 	for _, h := range rest {
 		h.Value = with(h.Value, func(d analysis.Dependency) bool { return !certain[h.Name].Has(d) })
-		if h.Unsettled || len(earlier) == maxEarlierValues {
+		switch {
+		case !h.Unsettled && (!PageUses(templates, h.Name) || len(deps(h.Value)) == 0):
+		case h.Unsettled || len(earlier) == maxEarlierValues || !asked(h):
 			held.Values = append(held.Values, h)
-			continue
-		}
-		if !PageUses(templates, h.Name) || len(deps(h.Value)) == 0 {
-			continue
-		}
-		if shown(h) {
+		default:
 			earlier = append(earlier, PageRecord[V]{Values: []PageValue[V]{h}, Earlier: true})
-		} else {
-			held.Values = append(held.Values, h)
 		}
 	}
 	return append(append([]PageRecord[V]{sure}, earlier...), held)

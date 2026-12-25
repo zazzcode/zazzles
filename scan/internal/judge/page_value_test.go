@@ -183,7 +183,16 @@ func TestPageValueCalledFunctions(t *testing.T) {
 	u := earlierValue("a.js")
 	u.Context = append(u.Context, analysis.Evidence{Kind: "helper_definition", Text: strings.Repeat("log(1); ", requestLimit/8), Span: analysis.Span{File: "b.js", StartLine: 1, EndLine: 9, EndByte: requestLimit}})
 	c, _ := New("gemini", "", "key")
-	_, omitted, err := c.budgetedPayload(u)
+	// One that fits once, but not twice, stands in the other part of the request only.
+	fits := u
+	fits.Context = slices.Clone(u.Context)
+	code := "function check() { " + strings.Repeat("log(1); ", requestLimit/14) + "}"
+	fits.Context[len(fits.Context)-1].Text = code
+	payload, omitted, err := c.budgetedPayload(fits)
+	if text := string(payload); err != nil || len(omitted) != 0 || len(payload) > requestLimit || strings.Count(text, code) != 1 || !strings.Contains(text, "see use.source_excerpts") {
+		t.Errorf("a function that fits once: %d bytes, left out %+v, %v", len(payload), omitted, err)
+	}
+	_, omitted, err = c.budgetedPayload(u)
 	if err != nil || len(omitted) == 0 {
 		t.Fatalf("nothing was left out: %v", err)
 	}

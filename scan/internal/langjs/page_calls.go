@@ -314,10 +314,10 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 	extra, cut := s.pageEvidence(page.Search, page.Folder, page.Page, names)
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.uses[:start], f.uses[start:], span, extra, p.known)
-	shownWhole := func(h pageHanded) bool {
-		return s.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
+	asked := func(h pageHanded) bool {
+		return s.pageMaps.Asked(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, extra, pageDeps, withDeps, shownWhole) {
+	for _, r := range parse.PageRecords(handed, extra, pageDeps, withDeps, asked) {
 		if !whole || r.Earlier && p.known { // the output of a known render has no value that an earlier line gave
 			f.recordValues(p, page, r, extra, cut, recorded)
 		}
@@ -527,14 +527,7 @@ func (f *flow) pageObject(fn *sitter.Node, response bool) (object *sitter.Node, 
 		}
 		return object, on, 0
 	}
-	variable := object
-	for c := parse.Children(variable); len(c) > 0; c = parse.Children(variable) {
-		variable = c[0]
-	}
-	if variable.Kind() == "identifier" {
-		since = parse.LastBefore(f.given(variable), fn.StartByte())
-	}
-	return object, on, since
+	return object, on, parse.LastBefore(f.given(object), fn.StartByte())
 }
 
 // objectScope is one call of the function around a node.

@@ -342,10 +342,10 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	}
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, extra, p.known)
-	shownWhole := func(h pageHanded) bool {
-		return f.set.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
+	asked := func(h pageHanded) bool {
+		return f.set.pageMaps.Asked(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, extra, pyPageDeps, pyWithDeps, shownWhole) {
+	for _, r := range parse.PageRecords(handed, extra, pyPageDeps, pyWithDeps, asked) {
 		if !whole {
 			f.recordValues(p, r, extra, recorded)
 		}
@@ -535,11 +535,7 @@ func (f *pythonFlow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.
 	if on = f.objectOf(object); on.Path == nil {
 		return object, parse.UnreadObject(on.Scope, pyText(f.module, object)), 0
 	}
-	variable := object
-	for variable.Kind() != "identifier" {
-		variable = variable.NamedChild(0)
-	}
-	return object, on, parse.LastBefore(f.given(variable), fn.StartByte())
+	return object, on, parse.LastBefore(f.given(object), fn.StartByte())
 }
 
 // objectOf is a variable with its fields, in one call of the function around it.

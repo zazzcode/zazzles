@@ -60,7 +60,17 @@ func (c *Client) withPageValueQuestion(payload []byte, use analysis.CandidateUse
 		given["name_stands_inside"] = inside
 	}
 	facts["called_functions"], facts["lines_to_check"] = called, linesToCheck(name, object, code, given.Span.EndByte, use.Sink.Span.StartByte)
-	return c.withQuestion(payload, "page_value", facts, pageValueQuestion, analysispacks.PageValueInstructions(name), analysispacks.PageValueChoices())
+	ask := func() ([]byte, error) {
+		return c.withQuestion(payload, "page_value", facts, pageValueQuestion, analysispacks.PageValueInstructions(name), analysispacks.PageValueChoices())
+	}
+	out, err := ask()
+	if err == nil && len(out) > requestLimit && len(called) > 0 { // their code is also in the other part of the request
+		for i := range called {
+			called[i]["code"] = "see use.source_excerpts"
+		}
+		return ask()
+	}
+	return out, err
 }
 
 // linesToCheck are the lines of the code after the one that gives the value, in which the name of the value stands again or, before

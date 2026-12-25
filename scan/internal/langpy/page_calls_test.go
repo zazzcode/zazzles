@@ -402,6 +402,18 @@ func TestValueSetEarlier(t *testing.T) {
 		"load().view.put('q', a)\n    return load(b).view.show('list')":                          "",
 		"d = {}\n    d['other'] = {'q': a}\n    return v.show('list', d)":                        "",
 		"prepare(view=v)\n    v.put('q', a)\n    return v.show('list')":                          "q",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if b:\n        v.put('q', a)\n        return\n    return v.show('list')":                                               "held",
+		"if b:\n        v.put('q', a)\n        raise b\n    return v.show('list')":                                              "held",
+		"if b:\n        v.put('q', a)\n    else:\n        return v.show('list')":                                                "held",
+		"if b:\n        v.put('q', a)\n    elif a:\n        return v.show('list')":                                              "held",
+		"match b:\n        case 1:\n            v.put('q', a)\n        case _:\n            return v.show('list')":              "held",
+		"for x in b:\n        if x:\n            v.put('q', a)\n            break\n    return v.show('list')":                   "q",
+		"while b:\n        if b.x:\n            v.put('q', a)\n        else:\n            return v.show('list')":                "q",
+		"for x in b:\n        if x:\n            v.put('q', a)\n            break\n        return b\n    return v.show('list')": "q",
+		"try:\n        v.put('q', a)\n    except E:\n        b()\n    else:\n        return v.show('list')":                     "q",
+		"try:\n        v.put('q', a)\n        return b()\n    except E:\n        return v.show('list')":                         "q",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n} ${user}</p>", "web/error.pt": "<p>${q}</p>",
 			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})

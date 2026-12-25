@@ -30,7 +30,15 @@ func (f *phpFlow) mapCode() parse.MapCode {
 			return call, len(phpArgs(call)) > 0
 		},
 		Object: f.phpPath,
+		Steps:  phpSteps,
 	}
+}
+
+// phpSteps are the statements of PHP that parse.MapCode.Steps asks for.
+var phpSteps = map[string]parse.Step{
+	"return_statement": parse.Leaves, "exit_statement": parse.Leaves, "break_statement": parse.Breaks,
+	"for_statement": parse.Loops, "foreach_statement": parse.Loops, "while_statement": parse.Loops, "do_statement": parse.Loops,
+	"switch_statement": parse.Switches, "try_statement": parse.Tries, "else_clause": parse.Arm, "else_if_clause": parse.Arm,
 }
 
 // phpPath is a variable with the fields behind it: $this->view->q and $this->view['q'] are $this, view, q.

@@ -43,6 +43,25 @@ Weak and safe programs Confirmed. The second names are 50 programs in pairs: the
 - **A pointer can be plain text.** The lines are found by the name and the variable as words. No grammar and no list of calls is needed, and it is the same in Java and Go.
 - One run for each version, so differences of one or two programs mean nothing. Versions 2 to 5 were made with these programs in view.
 
+## A branch that has ended
+
+```php
+case 'a': $smarty->assign('q', $_GET['q']); $smarty->display('a.tpl'); break;
+case 'b': $smarty->display('b.tpl'); break;      // {$q} of b.tpl is empty here
+```
+
+Two functions in each of three languages, each with a page in six branches (6 programs, 36 page calls), 93 paid requests:
+
+| The line that gives the value | Asked | Answer `arrives` | Confirmed |
+| --- | --- | --- | --- |
+| In the branch of the page call | 42 | right in all | 15 weak places, no safe one |
+| In a branch that has ended | 51 | 39, all wrong | 9 weak places a second time, 7 safe values |
+
+- **The model does not follow the end of a branch.** The `return` or `break` was in the code that it got. It looks for a line that replaces the value, and there is none.
+- **Asking only about the last line of a name is no repair.** Where the own branch gives nothing, the last line is that of an ended branch.
+- **It is a fact, so no question is needed.** `parse/page_reach.go` walks up from the line and looks for a statement that leaves. Each language has a table of about ten kinds of statements. What the table does not name counts as a way to the page call, so a gap in it leads
+  to a question and not to a lost finding.
+
 ## What it does not do
 
 - It is not sure of a value that a function of the project replaces. `defaults()` with `ctx.state.q = 'all'` inside was answered wrongly in versions 2 to 5.
@@ -51,4 +70,4 @@ Weak and safe programs Confirmed. The second names are 50 programs in pairs: the
 
 ## Cost
 
-1,701 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5.
+1,794 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5, 93 for the branches.

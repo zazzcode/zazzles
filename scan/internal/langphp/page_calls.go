@@ -234,10 +234,10 @@ func (f *phpFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHa
 	}
 	span := parse.Span(m.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, shown, p.known)
-	shownWhole := func(h pageHanded) bool {
-		return f.set.pageMaps.Shown(f.mapCode(), h.Given, p.at, h.Object, p.on)
+	asked := func(h pageHanded) bool {
+		return f.set.pageMaps.Asked(f.mapCode(), h.Given, p.at, h.Object, p.on)
 	}
-	for _, r := range parse.PageRecords(handed, shown, phpPageDeps, phpWithDeps, shownWhole) {
+	for _, r := range parse.PageRecords(handed, shown, phpPageDeps, phpWithDeps, asked) {
 		if !whole {
 			f.recordValues(p, r, shown, recorded)
 		}
@@ -472,11 +472,7 @@ func (f *phpFlow) pageObject(n *sitter.Node) (object *sitter.Node, on parse.Page
 		}
 		return object, on, 0
 	}
-	variable := object
-	for variable.Kind() != "variable_name" {
-		variable = variable.NamedChild(0)
-	}
-	return object, on, parse.LastBefore(f.given(variable), n.StartByte())
+	return object, on, parse.LastBefore(f.given(object), n.StartByte())
 }
 
 // objectOf is a variable with its fields, in one call of the function around it.

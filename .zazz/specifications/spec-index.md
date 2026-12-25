@@ -124,6 +124,11 @@ Specifications live in [`scan/`](scan/).
 | 78.18 | [A call that names a page is recorded, and the decision model says whether it renders](scan/page-calls.md) | A page output is found although no reader knows the call that renders the page, in every language | 2026-12-23 | In work |
 | 78.19 | [A page is found when its name does not stand in the call](scan/pages-named-elsewhere.md) | A page is connected to its call when a constant, a function made earlier or a class names it, in every language | 2026-12-24 | In work |
 | 78.20 | [Which arguments contain a collected use?](scan/argument-use-containment.md) | Compare one byte-range rule across Python, JS, typed TS and PHP | 2026-12-25 | Pilot |
+| 78.21 | [Runner names and single-entry reports](scan/runner-ownership.md) | Align recorded scope with runner slots and share single-entry bookkeeping | 2026-12-25 | In work |
+| 78.22 | [Java callable inventory](scan/java-callables.md) | Record methods and directly returned lambdas with syntax-only coverage | 2026-12-25 | In work |
+| 78.23 | [Java HTTP context](scan/java-http-context.md) | Keep route, method, invocation and positional binding evidence together | 2026-12-25 | In work |
+| 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
+| 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 
 ### Planned
 
@@ -159,7 +164,11 @@ Specifications live in [`scan/`](scan/).
 | 81.18 | [A route-group closure is no handler](report-shared-code-middleware/php-route-group-closure.md) | A PHP closure whose body registers routes is a group body, not the handler of a route `ANY /` | 2026-12-22 | In work |
 | 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
 | 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
+| 126 | [PHP reader layout](scan/php-reader-layout.md) | Separate value collection, helper dispatch and SQL text recording within the PHP reader | 2026-12-25 | In work |
 | 124 | [Sensitive fields of a stored record in a response](scan/sensitive-record-fields.md) | The exposure analyzer records and asks about passwords, card data and personal data that a response sends, in Python, JavaScript and TypeScript; fixed text ends in Review | 2026-12-25 | Planned. The free count and each paid check wait for the owner's word |
+| 125 | [Python call and route context](scan/python-call-context.md) | Protect caller, definition, argument and import relationships | 2026-12-25 | In work |
+| 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
+| 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -180,6 +189,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 | 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
+| 129 | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | Organize the pnpm integration cases while preserving their order and exact inputs | 2026-12-25 | In work |
 
 <a id="3-remediation-skills-agent"></a>
 
@@ -240,6 +250,7 @@ Layout, tooling and release work that spans modules. The
 | 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
+| 126 | [Language support guidance](language-guidance.md) | Separate syntax, runner and analyzer verification | 2026-12-25 | In work |
 
 ## Maintaining this index
 

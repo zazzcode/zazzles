@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
@@ -261,7 +262,7 @@ func validateRunInputScope(s analysis.RunScope, references bool) error {
 		OnlyFamilies: a.OnlyFamilies, SkipFamilies: a.SkipFamilies, DiscoverRoutes: a.DiscoverRoutes, DiscoveryLimit: a.DiscoveryLimit,
 	}
 	if !validRunSelectors(s.Requested) || !validRunSelectors(effective) || !runDigestValid(s.RequestedSHA256) ||
-		!safeRunSet(a.Runners, func(v string) bool { return v == "javascript" || v == "python" || v == "php" }) ||
+		!safeRunSet(a.Runners, func(v string) bool { return v == "javascript" || v == "python" || v == "php" || v == "java" }) ||
 		!safeRunSet(a.EligibleEntries, validRunEntryID) || !safeRunSet(a.SelectedEntries, validRunEntryID) || a.Exclusions == nil {
 		return runFormat("invalid_schema", "invalid effective scope")
 	}
@@ -367,7 +368,7 @@ func validRunPathCut(cut analysis.InputExclusion, runners []string, selectedFile
 	case "runner":
 		language, _ := lang.Detect(path)
 		if cut.Reason == "runner_unsupported" {
-			return language == lang.Go || language == lang.Java
+			return language == lang.Go || language == lang.Java && !slices.Contains(runners, "java")
 		}
 		runner := analysis.InputRunner(language)
 		return cut.Reason == "runner_not_selected" && entryScoped && runner != "" && !slices.Contains(runners, runner)
@@ -421,6 +422,61 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 	}
 	if err := validateSavedInputScope(m.Scope.Applied, saved, m.Limits); err != nil {
 		return err
+	}
+	entry := ""
+	if saved.SelectedScope != nil {
+		entry = filepath.ToSlash(filepath.Clean(saved.SelectedScope.RegistrationFile))
+		if entry == "." {
+			entry = ""
+		}
+	}
+	var policy scanreceipt.FieldRead
+	java := scanreceipt.JavaScope(m.Scope.Applied.Runners, entry)
+	for _, o := range m.Target.Inputs {
+		if !policy.Observe(o.Path, o.State, o.Roles, o.SHA256) {
+			return runFormat("invalid_reference", "invalid sensitive field policy read")
+		}
+		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.SHA256, o.Bytes) {
+			return runFormat("invalid_reference", "invalid Java source read")
+		}
+	}
+	if !policy.Matches(saved.SensitiveFields) {
+		return runFormat("invalid_reference", "sensitive fields disagree with recorded policy read")
+	}
+	for _, child := range m.Target.RootChildren {
+		if !java.Child("", child.Name, child.Type) {
+			return runFormat("invalid_reference", "inconsistent Java directory inventory")
+		}
+	}
+	for _, o := range m.Target.Inputs {
+		if len(o.Children) == 0 || !slices.Contains(o.Roles, "walk") {
+			continue
+		}
+		for _, child := range o.Children {
+			if !java.Child(o.Path, child.Name, child.Type) {
+				return runFormat("invalid_reference", "inconsistent Java directory inventory")
+			}
+		}
+	}
+	for _, source := range saved.Files {
+		if !java.File(source.Span.File, source.Kind, source.SHA256, source.Span.StartByte, source.Span.EndByte) {
+			return runFormat("invalid_reference", "invalid Java file pin")
+		}
+	}
+	if !java.Matches() {
+		return runFormat("invalid_reference", "Java runner disagrees with syntax reads")
+	}
+	for _, c := range saved.Callables {
+		d := c.Definition
+		if !java.Callable(c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
+			return runFormat("invalid_reference", "invalid Java callable pin")
+		}
+	}
+	for _, e := range saved.Entries {
+		site := e.Location
+		if !java.Entry(scanreceipt.Site{Kind: site.Kind, File: site.Span.File, Digest: site.SHA256, Start: site.Span.StartByte, End: site.Span.EndByte}, slices.Equal(m.Scope.Applied.Runners, []string{"java"})) {
+			return runFormat("invalid_reference", "invalid Java entry pin")
+		}
 	}
 	return validateSavedInputInventory(*m.Target, m.Limits, saved.Files)
 }
@@ -494,6 +550,11 @@ func validateSavedInputScope(applied analysis.AppliedRunScope, saved *analysis.A
 
 	if entryFile != "." {
 		runner := inputRunner(entryFile)
+		if runner == "java" && slices.ContainsFunc(applied.Exclusions, func(c analysis.InputExclusion) bool {
+			return c.Stage == "runner" && c.Reason == "runner_unsupported" && c.Path != nil && *c.Path == entryFile
+		}) {
+			runner = "javascript"
+		} // Legacy writers treated Java as inventory only.
 		if runner == "" {
 			runner = "javascript"
 		}

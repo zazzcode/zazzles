@@ -334,7 +334,7 @@ func TestRegistrationCollectorNamesNothing(t *testing.T) {
 		t.Fatalf("only %d names: the fixtures were not read", len(names))
 	}
 	word := regexp.MustCompile(`[A-Za-z][A-Za-z0-9_-]*`)
-	for _, file := range files {
+	for _, file := range collectorSources(t, files) {
 		for _, text := range textsAndComments(t, file) {
 			for _, w := range word.FindAllString(text, -1) {
 				if names[strings.ToLower(w)] {

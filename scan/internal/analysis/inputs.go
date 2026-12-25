@@ -520,7 +520,7 @@ func InputRunner(language lang.Language) string {
 	switch language {
 	case lang.JavaScript, lang.TypeScript:
 		return "javascript"
-	case lang.Python, lang.PHP:
+	case lang.Python, lang.PHP, lang.Java:
 		return string(language)
 	default:
 		return ""

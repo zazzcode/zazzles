@@ -733,8 +733,17 @@ safe IDs. Discovery permits a registration-file selector. Route, kind, entry
 ID and external checks are unavailable in discovery mode.
 
 The applied scope retains observed cuts and the effective family sets from
-the saved findings. Recognized Go and Java files have a `runner_unsupported`
-cut. `runner_not_selected` records an available runner omitted by registration
+the saved findings. Go files have a `runner_unsupported` cut. Earlier receipts
+can have the same cut for Java. A selected `java` runner requires a whole-file
+`java_syntax` read and matching `java_source` file for each selected path, even
+without methods. A coverage receipt records one event on the `java` surface.
+Without a selected Java HTTP handler, the event and reason are `syntax_only` and the row is `unsupported`.
+With one or more selected handlers the event is `partial`, the row is `unknown` and its reason is `partial_analysis`.
+Both rows are incomplete. A `java_http_mapping` registers a single `java_http_handler` dispatch to its enclosing
+`java_method`. The invocation records the HTTP input role, the local parameter and the external name in `projection`.
+A legacy Java cut instead has an `unsupported` event and no Java runner.
+See [Java scan scope](running-scans.md#java-scan-scope-and-coverage).
+`runner_not_selected` records an available runner omitted by registration
 selection. Only a route, kind or exact ID filter makes final
 `entry_selection` cuts. A registration-file-only run records its cuts
 earlier in acquisition. An unfiltered run has no final-selection cuts.
@@ -795,6 +804,8 @@ describes extraction independently of judgment and protection.
 | `check_completion_unrecorded`, `coverage_completion_unrecorded` | Obtain affirmative completion for the same check and context. |
 | `selector_unmatched` | Verify the declaration and inventory, then resolve the intended registration. |
 | `entry_excluded` | Include the omitted caller in a suitably scoped run. |
+| `partial_analysis` | Java coverage is partial. Check unsupported entry and call forms separately. |
+| `syntax_only` | Only syntax was recorded. Obtain analyzer coverage separately. |
 | `runner_unsupported` | Obtain coverage for that surface with a separately verified runner. |
 | `check_failed` | Resolve the failure and repeat the check. |
 | `dispatch_unresolved`, `operation_unresolved` | Establish the dispatch binding, exact caller and operation. |

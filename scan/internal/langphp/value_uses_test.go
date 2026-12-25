@@ -126,7 +126,7 @@ class App {
     }
     public function wire($b) { $b->before('audit'); }
 }
-`, []string{"function@2 value 10 to call by $b text", "function@2 value 3 to call by $server text", "function@2 value 7 to call by $this->bus? text", "function@2 value 8 to call by Pipeline? text"}}, // 06 revision V6: a parameter is one binding
+`, []string{"function@2 value 10 to call by $b text", "function@2 value 3 to call by $server text", "function@2 value 7 to call by $this->bus? text", "function@2 value 8 to call by Pipeline? text"}}, // a parameter is one binding
 		{"mark through an attribute", `<?php
 #[Before]
 function check_token($req) {}
@@ -575,19 +575,23 @@ func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses
 	if err != nil {
 		t.Fatal(err)
 	}
-	asked := map[string]bool{}
-	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
-		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = facts.Called(u.Definition, analysis.Span{})
-		}
-	})
+	ph, err := openPHPSet(inv)
 	if err != nil {
 		t.Fatal(err)
+	}
+	defer ph.close()
+	_, uses, err := ph.withValueUses("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := map[string]bool{}
+	for _, u := range uses.Uses {
+		asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = ph.calledInProject(u.Definition, analysis.Span{})
 	}
 	return uses, asked
 }
 
-// renderUseFacts writes each use that step 06 marks as "<kind>@<line> <line> [cond] [package]".
+// renderUseFacts writes each use with registration facts as "<kind>@<line> <line> [cond] [package]".
 func renderUseFacts(uses parse.ValueUses) []string {
 	out := []string{}
 	for _, u := range uses.Uses {
@@ -622,11 +626,10 @@ func renderCallValues(uses parse.ValueUses) []string {
 	return out
 }
 
-// TestValueUsesForRegistrations checks each fact that step 06 adds to the collection
-// (06 section 2, step 0 of section 8): whether a line stands in a branch, a loop or an
+// TestValueUsesForRegistrations checks the registration facts: whether a line stands in a branch, a loop or an
 // exception handler; a receiver that is a name of a package; the values on calls that name
 // no definition; whether the project calls a definition; one object across files. A PHP
-// variable of another file has no binding (328 part 2 A), so the object across files is a
+// variable of another file has no binding, so the object across files is a
 // class: Hub::attach in two files is one object.
 func TestValueUsesForRegistrations(t *testing.T) {
 	t.Run("conditional", func(t *testing.T) {

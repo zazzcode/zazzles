@@ -72,11 +72,15 @@ several page calls gets the page of each.
 The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
 Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. The scanner asks only when it can show that the value is still there when the page gets it: the call writes the map itself, or the map is in a variable that the code mentions exactly twice, where it gets the map and where the call hands it over,
 or the call hands over a whole part of the request that the code names nowhere else. For `req.body` that means nowhere else in the handler, and for `$_GET` or an imported `request` nowhere else in the file.
-Any other map, such as one that is filled line by line or logged first, and a value that a call set earlier, as `view.set` above, may be replaced before the page is shown. Such a finding has the gap `page_value_unresolved`, is not sent, and stays Review: check by hand
-whether the page still has the value ([issue 544](https://github.com/zazzcode/zazzles/issues/544), [issue 593](https://github.com/zazzcode/zazzles/issues/593)). When the result of the call is itself the output, as in `return show('list', data)` or `echo show(...)`, there is one finding, the one of the output. It is judged without the page and does not have the gap. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+Any other map, such as one that is filled line by line or logged first, may be replaced before the page is shown. Such a finding has the gap `page_value_unresolved`, is not sent, and stays Review: check by hand
+whether the page still has the value ([issue 544](https://github.com/zazzcode/zazzles/issues/544)).
+
+A value that an earlier line gave the object of the page has a finding of its own: `view.set('q', q)` or `ctx.state.q = q`, and later `view.show('list')` or `ctx.render('list')`. The request gets one more question, whether the page still has this value under this name (`arrives`, `replaced`, `not_this_page`, `cannot_tell`), and shows the
+lines in between that name the object. Only `arrives` together with an unsafe output gives a Confirmed vulnerability; everything else is Review. The finding is held with the gap above when other code gets the object in between, when it has a second name, when a function that is written elsewhere in the handler names it, or when the name stands inside of
+other data, as in `set('user', { q })`. When the result of the call is itself the output, as in `return show('list', data)` or `echo show(...)`, there is one finding, the one of the output. It is judged without the page and does not have the gap. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
 An output that has its own finding is judged as one without a page then, or is Review when the code sets no content type.
 A route, a key or a message can have the name of a page: `redirect()->route('users.index', ['q' => $q])` is recorded, and the first question tells it from a render.
-Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.
+Values from a database and a page that a class setting names are not recorded this way. Neither is a value on an object that shares no variable with the page call, or one that another function or a middleware set.
 
 For Express, the scanner itself reads a page only with the settings that it can tie to the route. Settings that another file makes are
 shown to the decision model. They never choose the page and never decide whether it is safe.

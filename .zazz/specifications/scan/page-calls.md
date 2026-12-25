@@ -94,9 +94,10 @@ Stored values (step 3). Finding the template folder from the names in the other 
     For a value on the object of a page, `view('list').with('q', q)`, the object may be mentioned nowhere else, and only one call without arguments may follow, such as `render()`. A result that is put in
     a place that is no variable, `res.locals.page = view('list', { q })`, can be changed from anywhere, so it holds the value. A value in a map, the `q` in `{ q }`, may be mentioned as often as the code likes: a text cannot change, and the
     reader follows each new value of its variable. Only a variable that gets a map which the code writes, or a whole part of the request, is counted there too. Everything else holds the value: a map that is filled line by line, copied, logged, or made by
-    a helper, and a value that an earlier call set (`view.put('q', q); view.show('list')`). A form that nobody thought of is then in Review, not reported wrongly.
+    a helper. A form that nobody thought of is then in Review, not reported wrongly. A value that an earlier line gave the object, `view.put('q', q); view.show('list')`, was held here too. It now has
+    [a record and a question of its own](page-values-set-earlier.md).
     The held value gets a record of its own with the gap `page_value_unresolved` (`analysis.PageValueGap`). Nothing is asked about it, so it is never Confirmed on this question. The certain values of the same call are asked
-    about in their own record (`ByCertainty`). An output (rule 5) that gets a held value through any page call is judged as it was without the page, and there is then no second record with the gap.
+    about in their own record (`PageRecords`). An output (rule 5) that gets a held value through any page call is judged as it was without the page, and there is then no second record with the gap.
     A whole part of the request next to names that the code writes, `{ ...req.query, n: 'all' }`, is held when the page uses one of these names, because the request value may be replaced there.
     **Known limit:** these safe forms are still asked about, because no mention shows the change:
     - code that changes a variable without naming it: a file that is included first, `extract`, `$$name`, `$GLOBALS` and a reference (`&$q`) in PHP, `exec`, `locals()` and `globals()` in Python, `eval`;
@@ -106,8 +107,7 @@ Stored values (step 3). Finding the template folder from the names in the other 
       or a result that is assigned in another way than with `=`, or to two variables: `v ??= view('list', { q })`, `with view('list', q=q) as v`, `v = w = view('list', q=q)`;
     - a name that one call hands over twice, `show('list', { q }, { q: 'x' })`, or writes with an escape, `{ q, "\x71": 'x' }`.
 
-    What the rule costs is in the results. Weak forms that it holds are in [issue 544](https://github.com/zazzcode/zazzles/issues/544); values that are set earlier are the work of
-    [issue 593](https://github.com/zazzcode/zazzles/issues/593). [How we came to this rule](../../learnings/page-calls/README.md).
+    What the rule costs is in the results. Weak forms that it holds are in [issue 544](https://github.com/zazzcode/zazzles/issues/544). [How we came to this rule](../../learnings/page-calls/README.md).
 
 ### What a reader of Java or Go has to do
 
@@ -115,9 +115,9 @@ Stored values (step 3). Finding the template folder from the names in the other 
 2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
 3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
    `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The ID gets the suffix `:page`, because another record can have the same place. The question, the gate and the policy need no change.
-4. Write a `parse.MapCode`: what a variable, a function and a map look like in the language. Say nothing about what a line does, and add no list of functions or methods: the rule is in `PageMaps` and counts mentions. A
+4. Write a `parse.MapCode`: what a variable, a function, a map, and an object with its fields look like in the language, and which names a call gives. Say nothing about what a line does, and add no list of functions or methods: the rule is in `PageMaps` and counts mentions. A
    call belongs there only when it is how the language writes a map, such as `dict(q=q)` or `Map.of("q", q)`. A mention too many only holds a finding back; one that is missed asks about a safe page. The three readers have about 100 lines for it.
-5. Pass what a call hands over through `Settle`, hold all of it when `Last` says that something can follow, and make the two records of `ByCertainty`. Keep in `parse.PageSets` what each call on an object can set (`SetBy`),
+5. Pass what a call hands over through `Settle`, hold all of it when `Last` says that something can follow, and make the records of `PageRecords`, with the lines of `PageMaps.Between` and the evidence of `EarlierEvidence`. Keep in `parse.PageSets` what each call on an object and each write to a field can set (`SetBy`),
    also a call that names a page, and give the call that shows a page the values of `Before`, and those of `Elements` for a map that was filled line by line.
 6. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`. Mark a value that the call gets by itself with `Alone`. Give each value that goes through a call a transfer with the place of the call: that
    links the call to the output that writes its result.
@@ -156,7 +156,7 @@ After review pass 1 the first set keeps all of its requests. In the second set t
 | 4 | The sample applications lose no record, and the requests of all other records keep their bytes (free comparison) |
 | 5 | A saved report with the new contract is read by both readers |
 | 6 | Each condition is removed once and a test fails |
-| 7 | Each way to replace a value, together with each way to hand it over and each way to put it out, is held back in each reader: about 1,900 combinations (`TestEveryChange`). Single forms, safe and weak, are in `TestCertainValues`. A held value has its own record next to an asked one (`TestHeldNextToAsked`, `TestByCertainty`, `TestOperationKey`), and leaves an output as it was (`TestValueSetEarlier`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
+| 7 | Each way to replace a value, together with each way to hand it over and each way to put it out, is held back in each reader: about 1,900 combinations (`TestEveryChange`). Single forms, safe and weak, are in `TestCertainValues`. A held value has its own record next to an asked one (`TestHeldNextToAsked`, `TestPageRecords`, `TestOperationKey`), and leaves an output as it was (`TestValueSetEarlier`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
 
 ## 4. Results
 

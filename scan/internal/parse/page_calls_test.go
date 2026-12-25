@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	js "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -213,29 +215,65 @@ func TestValueOrigin(t *testing.T) {
 	}
 }
 
-// TestPageSets: what was set before a place, on one object. A call that is read twice counts once.
+// TestPageSets: what was set before a place, on one object or a part of it. A call that is read twice counts once.
 func TestPageSets(t *testing.T) {
 	var s PageSets[string]
-	s.Add("a", 10, PageValue[string]{Name: "q", Value: "old"})
-	s.Add("a", 10, PageValue[string]{Name: "q", Value: "new"})
-	s.Add("a", 20, PageValue[string]{Name: "r", Value: "late"})
-	s.Add("b", 5, PageValue[string]{Name: "q", Value: "other"})
-	if got := s.Before("a", 0, 15, ""); len(got) != 1 || got[0].Value != "new" || !got[0].Unsettled {
-		t.Error(got)
+	object := func(path string) PageObject { return PageObject{Path: strings.Split(path, ".")} }
+	add := func(path string, at int, h PageValue[string]) {
+		h.Given = aCallAt(t, at)
+		s.Add(object(path), h)
 	}
-	if got := s.Before("a", 0, 30, ""); len(got) != 2 {
-		t.Error(got)
+	names := func(path string, since, at uint, page string) (out string) {
+		for _, h := range s.Before(object(path), since, at, page) {
+			out += h.Name + "=" + h.Value
+			if h.Unsettled {
+				out += "?"
+			}
+			out += " "
+		}
+		if s.Any(object(path), since, at) != (len(s.Before(object(path), since, at, "")) > 0) {
+			t.Errorf("Any and Before differ for %s before %d", path, at)
+		}
+		return strings.TrimSpace(out)
 	}
-	if !s.Any("a", 0, 15) || s.Any("a", 0, 10) || s.Any("a", 21, 30) || s.Any("c", 0, 30) || s.Before("c", 0, 30, "") != nil {
-		t.Error("Any and Before differ")
+	add("a.state", 10, PageValue[string]{Name: "q", Value: "old"})
+	add("a.state", 10, PageValue[string]{Name: "q", Value: "new"})
+	add("a.log", 12, PageValue[string]{Name: "l", Value: "log"})
+	add("a", 20, PageValue[string]{Name: "r", Value: "late", Inside: "user"})
+	add("b", 5, PageValue[string]{Name: "q", Value: "other"})
+	add("d", 5, PageValue[string]{Name: "q", Value: "shown", Page: "web/list.tpl", Inside: "list"})
+	for i, tt := range []struct {
+		path      string
+		since, at uint
+		page      string
+		want      string
+	}{
+		{"a", 0, 15, "", "q=new l=log"}, {"a.state", 0, 15, "", "q=new"}, {"a.state.more", 0, 15, "", "q=new"}, {"a.view", 0, 15, "", ""},
+		{"a.state", 0, 30, "", "q=new r=late?"}, {"a", 0, 10, "", ""}, {"a", 15, 30, "", "r=late?"}, {"a", 21, 30, "", ""}, {"c", 0, 30, "", ""},
+		{"d", 0, 10, "web/list.tpl", ""}, {"d", 0, 10, "web/form.tpl", "q=shown"},
+	} {
+		if got := names(tt.path, tt.since, tt.at, tt.page); got != tt.want {
+			t.Errorf("%d %s: %q, want %q", i, tt.path, got, tt.want)
+		}
 	}
-	if got := s.Before("a", 15, 30, ""); len(got) != 1 || got[0].Name != "r" {
-		t.Errorf("set on the object that the variable had before: %v", got)
+	add("m", 5, PageValue[string]{Name: "q", Value: "key", Element: true})
+	add("m", 6, PageValue[string]{Name: "r", Value: "field"})
+	if got := s.Elements(object("m"), 0, 10); len(got) != 1 || got[0].Name != "q" || got[0].Given != nil || len(s.Elements(object("m.q"), 0, 10)) != 0 {
+		t.Errorf("elements of a map: %v", got)
 	}
-	s.Add("d", 5, PageValue[string]{Name: "q", Value: "shown", Page: "web/list.tpl"})
-	if len(s.Before("d", 0, 10, "web/list.tpl")) != 0 || len(s.Before("d", 0, 10, "web/form.tpl")) != 1 {
-		t.Error("the call that hands a value to a page has the record of that page, and another page is asked about")
+}
+
+// aCallAt is a statement that starts at a place.
+func aCallAt(t *testing.T, at int) *sitter.Node {
+	t.Helper()
+	parser, err := OpenParser(js.Language())
+	if err != nil {
+		t.Fatal(err)
 	}
+	tree := parser.Parse([]byte(strings.Repeat(" ", at)+"set();"), nil)
+	parser.Close()
+	t.Cleanup(tree.Close)
+	return tree.RootNode().NamedChild(0)
 }
 
 // TestJoinedPage: the fixed parts of a path that code puts together. A message or a key is no path.
@@ -279,25 +317,29 @@ func TestSettlePageCalls(t *testing.T) {
 	cut.Gaps = []analysis.Gap{{Kind: analysis.PageSetupCut}}
 	earlier := call(value(1), value(2))
 	earlier.Gaps = []analysis.Gap{analysis.PageValueGap(analysis.Span{})}
+	one := call(value(1))
+	one.Context = append(one.Context, analysis.Evidence{Kind: analysis.PageValueName, Text: "q"})
 	own := output("e", "text/html", "unknown", value(1, 9))
 	own.Context = []analysis.Evidence{{Kind: analysis.TemplateSource, Span: analysis.Span{File: "layout.html"}}}
 	for name, tt := range map[string]struct {
 		uses []analysis.CandidateUse
 		want string // the records, with the number of values and of pages
 	}{
-		"one value":                 {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
-		"a known render":            {[]analysis.CandidateUse{known, output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
-		"a value of its own":        {[]analysis.CandidateUse{call(value(1), value(2)), output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 1"},
-		"past the call":             {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 5))}, "call 1 1, output 1 0"},
-		"another entry":             {[]analysis.CandidateUse{call(value(1)), output("f", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
-		"an unknown content type":   {[]analysis.CandidateUse{call(value(1)), output("e", "unknown", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
-		"an output that escapes it": {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "encoded", value(1, 9))}, "output 1 0"},
-		"a page in a page":          {[]analysis.CandidateUse{call(value(1)), own}, "call 1 1, output 1 1"},
-		"two calls, one output":     {[]analysis.CandidateUse{second, call(value(1)), output("e", "text/html", "unknown", value(1, 9), value(2, 8))}, "output 2 2"},
-		"set, then shown":           {[]analysis.CandidateUse{call(value(1)), shows}, "shows 1 1"},
-		"into another page":         {[]analysis.CandidateUse{call(value(1)), other}, "call 1 1, shows 1 1"},
-		"a value set earlier":       {[]analysis.CandidateUse{earlier, output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
-		"a page that was cut":       {[]analysis.CandidateUse{cut, output("e", "text/html", "unknown", value(1, 9))}, "output 1 0"},
+		"one value":                    {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
+		"a known render":               {[]analysis.CandidateUse{known, output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
+		"a value of its own":           {[]analysis.CandidateUse{call(value(1), value(2)), output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 1"},
+		"past the call":                {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 5))}, "call 1 1, output 1 0"},
+		"another entry":                {[]analysis.CandidateUse{call(value(1)), output("f", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"an unknown content type":      {[]analysis.CandidateUse{call(value(1)), output("e", "unknown", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"an output that escapes it":    {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "encoded", value(1, 9))}, "output 1 0"},
+		"a page in a page":             {[]analysis.CandidateUse{call(value(1)), own}, "call 1 1, output 1 1"},
+		"two calls, one output":        {[]analysis.CandidateUse{second, call(value(1)), output("e", "text/html", "unknown", value(1, 9), value(2, 8))}, "output 2 2"},
+		"set, then shown":              {[]analysis.CandidateUse{call(value(1)), shows}, "shows 1 1"},
+		"into another page":            {[]analysis.CandidateUse{call(value(1)), other}, "call 1 1, shows 1 1"},
+		"a value set earlier":          {[]analysis.CandidateUse{earlier, output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"one value set earlier":        {[]analysis.CandidateUse{one, output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"set earlier, and handed over": {[]analysis.CandidateUse{one, call(value(2)), output("e", "text/html", "unknown", value(1, 9), value(2, 9))}, "call 1 1, call 1 1, output 2 0"},
+		"a page that was cut":          {[]analysis.CandidateUse{cut, output("e", "text/html", "unknown", value(1, 9))}, "output 1 0"},
 	} {
 		report := &analysis.AnalysisReport{Uses: tt.uses}
 		settlePageCalls(report)
@@ -376,50 +418,67 @@ func TestSetBy(t *testing.T) {
 // TestElements: a map hands over the last values that lines wrote under each name. Settle says which are certain.
 func TestElements(t *testing.T) {
 	var s PageSets[string]
-	s.Add("many", 5, PageValue[string]{Name: "n", Value: "n"})
-	for i := uint(0); i < maxValuesOfName+5; i++ {
-		s.Add("many", i+10, PageValue[string]{Name: "q", Value: fmt.Sprint(i)})
+	many := PageObject{Path: []string{"many"}}
+	s.Add(many, PageValue[string]{Name: "n", Value: "n", Given: aCallAt(t, 5), Element: true})
+	for i := range maxValuesOfName + 5 {
+		s.Add(many, PageValue[string]{Name: "q", Value: fmt.Sprint(i), Given: aCallAt(t, i+10), Element: true})
 	}
-	got := s.Elements("many", 0, 99)
+	got := s.Elements(many, 0, 99)
 	if len(got) != maxValuesOfName+1 || got[len(got)-1].Value != fmt.Sprint(maxValuesOfName+4) || got[0].Unsettled {
 		t.Errorf("%v", got)
 	}
-	if s.Elements("other", 0, 50) != nil || len(s.Elements("many", 30, 32)) != 2 {
+	if s.Elements(PageObject{Path: []string{"other"}}, 0, 50) != nil || len(s.Elements(many, 30, 32)) != 2 {
 		t.Error("another map, or lines outside of the range")
 	}
 }
 
-// TestByCertainty: an uncertain value does not hold back a certain one next to it, and one that is certain
-// under the same name gets no second record.
-func TestByCertainty(t *testing.T) {
+// TestPageRecords: an uncertain value does not hold back a certain one next to it, one that is certain under the same
+// name gets no second record, and each value of an earlier line has a record of its own.
+func TestPageRecords(t *testing.T) {
 	at := func(line int) analysis.Dependency {
 		return analysis.Dependency{Source: analysis.Evidence{Span: analysis.Span{File: "a", StartByte: line, EndByte: line + 1}}}
 	}
 	type list = []analysis.Dependency
+	given := aCallAt(t, 3)
 	page := []analysis.Evidence{{Kind: analysis.TemplateSource, ModelText: "<p>{{ q }} {{ n }}</p>", Span: analysis.Span{File: "list.html"}}}
+	var many []PageValue[list]
+	for range maxEarlierValues + 2 {
+		many = append(many, PageValue[list]{Name: "q", Value: list{at(1)}, Given: given})
+	}
 	for name, tt := range map[string]struct {
 		handed []PageValue[list]
-		want   string // the lines of the certain values | those of the others
+		want   string // the lines of the certain values | those of each earlier value | those of the held ones
 	}{
 		"two names":                   {[]PageValue[list]{{Name: "q", Value: list{at(1)}}, {Name: "n", Value: list{at(2)}, Unsettled: true}}, "1|2"},
 		"the same value again":        {[]PageValue[list]{{Name: "q", Value: list{at(1), at(3)}, Unsettled: true}, {Name: "q", Value: list{at(1)}}}, "1|3"},
 		"the same value, other names": {[]PageValue[list]{{Name: "q", Value: list{at(1)}}, {Name: "n", Value: list{at(1)}, Unsettled: true}}, "1|1"},
 		"beside a name of the page":   {[]PageValue[list]{{Value: list{at(1)}, Beside: []string{"n"}}}, "|1"},
 		"beside another name":         {[]PageValue[list]{{Value: list{at(1)}, Beside: []string{"title"}}}, "1|"},
+		"two earlier values":          {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given}, {Name: "n", Value: list{at(2)}, Given: given}, {Name: "n", Value: list{at(3)}}}, "3|1|2|"},
+		"earlier, and certain now":    {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given}, {Name: "q", Value: list{at(1)}}}, "1|"},
+		"earlier, not in the page":    {[]PageValue[list]{{Name: "title", Value: list{at(1)}, Given: given}}, "|"},
+		"earlier and held":            {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given, Unsettled: true}}, "|1"},
+		"lines that say too little":   {[]PageValue[list]{{Name: "q", Value: list{at(9)}, Given: given}}, "|9"},
+		"more than the limit":         {many, strings.Repeat("|1", maxEarlierValues) + "|11"},
 	} {
-		parts := ByCertainty(tt.handed, page, func(v list) []analysis.Dependency { return v }, func(v list, keep func(analysis.Dependency) bool) list {
+		records := PageRecords(tt.handed, page, func(v list) []analysis.Dependency { return v }, func(v list, keep func(analysis.Dependency) bool) list {
 			return slices.DeleteFunc(slices.Clone(v), func(d analysis.Dependency) bool { return !keep(d) })
-		})
-		var got [2]string
-		for i, handed := range parts {
-			for _, h := range handed {
+		}, func(h PageValue[list]) ([]PageLine, bool) { return nil, h.Value[0].Source.Span.StartByte != 9 })
+		var got []string
+		for i, r := range records {
+			text := ""
+			for _, h := range r.Values {
 				for _, d := range h.Value {
-					got[i] += fmt.Sprint(d.Source.Span.StartByte)
+					text += fmt.Sprint(d.Source.Span.StartByte)
 				}
 			}
+			got = append(got, text)
+			if r.Held != (i == len(records)-1) || r.Earlier != (i > 0 && i < len(records)-1) {
+				t.Errorf("%s: record %d: held %v, earlier %v", name, i, r.Held, r.Earlier)
+			}
 		}
-		if got[0]+"|"+got[1] != tt.want {
-			t.Errorf("%s: %v, want %s", name, got, tt.want)
+		if strings.Join(got, "|") != tt.want {
+			t.Errorf("%s: %q, want %s", name, got, tt.want)
 		}
 	}
 }
@@ -432,6 +491,14 @@ func TestOperationKey(t *testing.T) {
 	held.Gaps = []analysis.Gap{analysis.PageValueGap(analysis.Span{})}
 	if OperationKey(asked) == OperationKey(held) || OperationKey(asked) != "xss_candidate@a:3" {
 		t.Error(OperationKey(asked), OperationKey(held))
+	}
+	earlier := func(name string, at int) analysis.CandidateUse {
+		u := asked
+		u.Context = []analysis.Evidence{{Kind: analysis.PageValueName, Text: name, Span: analysis.Span{StartByte: at, EndByte: at + 1}}}
+		return u
+	}
+	if keys := []string{OperationKey(asked), OperationKey(earlier("q", 1)), OperationKey(earlier("n", 1)), OperationKey(earlier("q", 2))}; len(slices.Compact(slices.Sorted(slices.Values(keys)))) != 4 {
+		t.Error(keys)
 	}
 }
 

@@ -11,7 +11,7 @@ import (
 // mapCode says what a variable, a function and a dictionary look like in Python, for the rule in parse/page_maps.go.
 func (f *pythonFlow) mapCode() parse.MapCode {
 	m := f.module
-	return parse.MapCode{
+	c := parse.MapCode{
 		File:     m.file,
 		Source:   m.src,
 		Mention:  func(n *sitter.Node) parse.Mention { return pyMention(m, n) },
@@ -31,7 +31,40 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 			}
 			return nil, false
 		},
+		Object: func(n *sitter.Node) []string { return pyPath(m, n) },
 	}
+	c.Names = func(call *sitter.Node) (names []string) {
+		arguments := pyNamed(call.ChildByFieldName("arguments"))
+		for _, a := range arguments { // put(q=q)
+			if a.Kind() == "keyword_argument" {
+				names = append(names, pyText(m, a.ChildByFieldName("name")))
+			}
+		}
+		return append(names, c.CallNamesOf(pyValues(call.ChildByFieldName("arguments")), func(n *sitter.Node) (string, bool) { return pyLiteral(m, n) })...)
+	}
+	return c
+}
+
+// pyPath is a variable with the fields behind it: page.data.q and page.data['q'] are page, data, q.
+func pyPath(m *pythonModule, n *sitter.Node) []string {
+	if n = pyInner(n); n == nil {
+		return nil
+	}
+	name := ""
+	var object *sitter.Node
+	switch n.Kind() {
+	case "identifier":
+		return []string{pyText(m, n)}
+	case "attribute":
+		object, name = n.ChildByFieldName("object"), pyText(m, n.ChildByFieldName("attribute"))
+	case "subscript":
+		object = n.ChildByFieldName("value")
+		name, _ = pyLiteral(m, n.ChildByFieldName("subscript"))
+	}
+	if path := pyPath(m, object); path != nil && name != "" {
+		return append(path, name)
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.
@@ -108,7 +141,7 @@ func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
 	case (kind == "function_definition" || kind == "class_definition") && is("name"), kind == "delete_statement", kind == "global_statement", kind == "nonlocal_statement", kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), kind == "aliased_import", kind == "dotted_name" && strings.HasPrefix(p.Parent().Kind(), "import_"):
 		out.Rebinds = true
-	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
+	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern") && !(kind == "as_pattern" && p.NamedChild(0).Id() == n.Id()), strings.HasSuffix(kind, "parameters"),
 		kind == "pattern_list", kind == "as_pattern_target", (kind == "for_statement" || kind == "for_in_clause") && is("left"):
 		out.Gives = true
 	}

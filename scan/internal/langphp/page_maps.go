@@ -9,7 +9,7 @@ import (
 
 // mapCode says what a variable, a function and an array look like in PHP, for the rule in parse/page_maps.go.
 func (f *phpFlow) mapCode() parse.MapCode {
-	return parse.MapCode{
+	c := parse.MapCode{
 		File:     f.module.file,
 		Source:   f.module.src,
 		Mention:  f.mention,
@@ -29,7 +29,35 @@ func (f *phpFlow) mapCode() parse.MapCode {
 			}
 			return call, len(phpArgs(call)) > 0
 		},
+		Object: f.phpPath,
 	}
+	c.Names = func(call *sitter.Node) []string {
+		return c.CallNamesOf(phpArgs(call), func(n *sitter.Node) (string, bool) { return phpStringLiteral(f.module, n) })
+	}
+	return c
+}
+
+// phpPath is a variable with the fields behind it: $this->view->q and $this->view['q'] are $this, view, q.
+func (f *phpFlow) phpPath(n *sitter.Node) []string {
+	if n = phpInner(n); n == nil {
+		return nil
+	}
+	name := ""
+	var object *sitter.Node
+	switch n.Kind() {
+	case "variable_name":
+		return []string{phpText(f.module, n)}
+	case "member_access_expression", "nullsafe_member_access_expression":
+		object, name = phpField(n, "object"), phpText(f.module, phpField(n, "name"))
+	case "subscript_expression":
+		var index *sitter.Node
+		object, index = phpSubscriptParts(n)
+		name, _ = phpStringLiteral(f.module, index)
+	}
+	if path := f.phpPath(object); path != nil && name != "" {
+		return append(path, name)
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.

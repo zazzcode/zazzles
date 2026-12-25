@@ -3,6 +3,7 @@ package judge
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -66,7 +67,7 @@ func pageOutput(u analysis.CandidateUse) bool {
 func isTemplateSource(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }
 
 func decidesOutput(e analysis.Evidence) bool {
-	return isTemplateSource(e) || e.Kind == analysis.TemplateSetting || e.Kind == "helper_definition"
+	return analysis.PageValueFact(e) || isTemplateSource(e) || e.Kind == analysis.TemplateSetting || e.Kind == "helper_definition"
 }
 
 // renderLimit reports a blocker that the question judges: the unknown output, and a template
@@ -97,7 +98,13 @@ func renderJudgedApart(u analysis.CandidateUse) analysis.CandidateUse {
 	return u
 }
 
-const renderOutputNote = "The scanner did not establish what this output does with the request value. resolve_render_output judges it from the shown source; the other questions use the same source, and an unresolved protection fact is no reason to answer unknown when the source shows the output. When the page writes request values at several places, answer every question for the one place where the value is least protected; output_context is that place."
+const renderOutputNote = "The scanner did not establish what this output does with the request value. resolve_render_output judges it from the shown source; the other questions use the same source, and an unresolved protection fact is no reason to answer unknown when the source shows the output. "
+
+// What the questions are about: a record can have several values, or one that an earlier line gave (page_value.go).
+const (
+	leastProtectedPlace = "When the page writes request values at several places, answer every question for the one place where the value is least protected; output_context is that place."
+	oneValueNote        = "This record is about one value only: the one that page_value.given_by gives the page under the name `NAME`. Every other value has a record of its own: leave it out, also where it is less protected. When the page writes `NAME` at several places, answer every question for the place where it is least protected; output_context is that place."
+)
 
 const renderSettingsNote = "The settings come from the whole project, which can have several applications. A setting counts only for the application that serves this page."
 
@@ -109,7 +116,11 @@ func (c *Client) withRenderQuestion(payload []byte, use analysis.CandidateUse) (
 	at := func(e analysis.Evidence) string {
 		return fmt.Sprintf("%s:%d-%d", e.Span.File, e.Span.StartLine, e.Span.EndLine)
 	}
-	facts := map[string]any{"note": renderOutputNote, "operation": at(use.Sink)}
+	about, question := leastProtectedPlace, analysispacks.RenderOutputInstructions
+	if name, _, ok := analysis.EarlierValue(use); ok {
+		about, question = strings.ReplaceAll(oneValueNote, "NAME", name), analysispacks.RenderOutputInstructionsFor(name)
+	}
+	facts := map[string]any{"note": renderOutputNote + about, "operation": at(use.Sink)}
 	for field, kind := range map[string]string{"templates": analysis.TemplateSource, "settings": analysis.TemplateSetting} {
 		var places []string
 		for _, e := range use.Context {
@@ -124,7 +135,7 @@ func (c *Client) withRenderQuestion(payload []byte, use analysis.CandidateUse) (
 	if facts["settings"] != nil {
 		facts["settings_note"] = renderSettingsNote
 	}
-	return c.withQuestion(payload, "render_output", facts, renderQuestion, analysispacks.RenderOutputInstructions, analysispacks.RenderOutputChoices())
+	return c.withQuestion(payload, "render_output", facts, renderQuestion, question, analysispacks.RenderOutputChoices())
 }
 
 // renderResolution records the answer. It cites nothing.
@@ -137,9 +148,10 @@ func (c *Client) renderResolution(use analysis.CandidateUse, data []byte, answer
 
 // judgedOutput is the record with the output that the model established, for the policy of
 // the family. Only an unsafe answer establishes one, and only when no shown part of the
-// template, its settings and its helpers was left out of the request. The place comes from the answer where the scanner does not know it.
+// template, its settings and its helpers was left out of the request, and when the page has the
+// value that the record is about. The place comes from the answer where the scanner does not know it.
 func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.CandidateUse, bool) {
-	if !asksRenderOutput(use) || slices.ContainsFunc(a.EvidenceOmissions, func(o analysis.EvidenceOmission) bool {
+	if !asksRenderOutput(use) || !valueArrives(use, a) || slices.ContainsFunc(a.EvidenceOmissions, func(o analysis.EvidenceOmission) bool {
 		return !o.Lossless && slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return decidesOutput(e) && e.Span == o.Span })
 	}) {
 		return use, false
@@ -171,6 +183,18 @@ func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
 	if a.FindingStatus != "needs_evidence" {
 		return
 	}
+	detail := outputDetail(a)
+	if !valueArrives(use, a) {
+		detail = valueMissing(use, a)
+	} else if analysispacks.UnsafeOutput(a.Resolutions) != "" {
+		return // the reason of the family says what contradicts it
+	}
+	a.Reason = detail + "."
+	a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: renderUnresolved, Detail: detail, At: use.Sink.Span})
+}
+
+// outputDetail names an answer about the output that is not unsafe.
+func outputDetail(a *analysis.Assessment) string {
 	detail := "It is not known what the page does with the request value"
 	for _, r := range a.Resolutions {
 		if r.Question != renderQuestion {
@@ -183,10 +207,7 @@ func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
 			detail = "The model answered that a step before the page cleans the request value; the scanner did not verify it"
 		case analysispacks.OutputNotWritten:
 			detail = "The model answered that the page does not write the request value; the scanner did not verify it"
-		case analysispacks.OutputWrittenRaw, analysispacks.OutputNotEnough:
-			return // the reason of the family says what contradicts it
 		}
 	}
-	a.Reason = detail + "."
-	a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: renderUnresolved, Detail: detail, At: use.Sink.Span})
+	return detail
 }

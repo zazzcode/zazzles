@@ -12,7 +12,7 @@ import (
 // parse/page_maps.go.
 func (f *flow) mapCode() parse.MapCode {
 	src := f.module.src
-	return parse.MapCode{
+	c := parse.MapCode{
 		File:     f.module.file,
 		Source:   src,
 		Mention:  func(n *sitter.Node) parse.Mention { return jsMention(n, src) },
@@ -32,7 +32,35 @@ func (f *flow) mapCode() parse.MapCode {
 			}
 			return nil, false
 		},
+		Object: func(n *sitter.Node) []string { return jsPath(n, src) },
 	}
+	c.Names = func(call *sitter.Node) []string {
+		return c.CallNamesOf(namedChildren(call.ChildByFieldName("arguments")), func(n *sitter.Node) (string, bool) { return stringLiteral(n, src) })
+	}
+	return c
+}
+
+// jsPath is a variable or this with the fields behind it: ctx.state.q and ctx.state['q'] are ctx, state, q.
+func jsPath(n *sitter.Node, src []byte) []string {
+	if n = unwrapTS(n); n == nil {
+		return nil
+	}
+	switch n.Kind() {
+	case "identifier", "shorthand_property_identifier", "this":
+		return []string{n.Utf8Text(src)}
+	case "member_expression", "subscript_expression":
+		path := jsPath(n.ChildByFieldName("object"), src)
+		if path == nil {
+			return nil
+		}
+		if property := n.ChildByFieldName("property"); property != nil {
+			return append(path, property.Utf8Text(src))
+		}
+		if text, ok := stringLiteral(n.ChildByFieldName("index"), src); ok {
+			return append(path, text)
+		}
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.

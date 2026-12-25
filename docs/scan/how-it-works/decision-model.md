@@ -29,9 +29,11 @@ view.set('q', 'all')
 view.show('list')
 ```
 
-Whether the page `list` shows `q` or `all` depends on the library, and the scanned code does not say it. The scanner follows the value, reports the finding as Review, and names the gap `page_value_unresolved`. It does the same for a map that the code mentions more than twice, as in `data = { q }; fill(data); view.show('list', data)`, because one of the other lines can have changed it. A question to the model was
-tried here. It confirmed safe code even where it chose the right call, because the facts beside the question were about the whole call and not about one name
-([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
+Whether the page `list` shows `q` or `all` depends on the library, and the scanner does not decide it. It makes one finding for each value that one line gives, collects the lines in between that name `view`, and asks the model whether this value is still there when the page is shown. Only then can the finding be Confirmed. Here the
+answer is `replaced`, and the finding stays Review. The same holds for a field, as in `ctx.state.q = q; ctx.render('list')`.
+
+Nothing is asked when these lines do not show enough: other code gets the object, `prepare(view)`, or a map is mentioned more than twice, as in `data = { q }; fill(data); view.show('list', data)`. Then the finding is Review with the gap `page_value_unresolved`. An earlier question about the whole call confirmed safe
+code even where the answer was right, because the other questions were about one name ([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
 
 ### The results
 

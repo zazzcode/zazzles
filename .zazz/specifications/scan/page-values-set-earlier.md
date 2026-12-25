@@ -55,7 +55,7 @@ The rules of page calls stay, except where one is changed here.
 4. **The lines in between** are all statements that name the variable of the object. One that gives the same name again is marked. They are facts: the scanner draws no conclusion from them.
 5. **Held in Review, without a question**, because the request would not hold the data for an answer:
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
-   - the object itself goes to other code between the two lines, `prepare(view)`, or has a second name before the page is shown, `const s = ctx.state`;
+   - the object itself is used as a value before the page is shown: it can have a second name then, `const s = ctx.state || {}`, `{ view }`, `w = view.set('q', q)`. One use is allowed: as the argument of a call before the line that gives the value, `prepare(view)`;
    - a function that the handler writes before or after these lines names the object: it can run in between;
    - more than 40 statements in between, or more than 30 such values at one page call;
    - whatever rule 14 of page calls holds: a map that was changed before it was given, and an object made for the page when more follows.
@@ -69,7 +69,7 @@ The rules of page calls stay, except where one is changed here.
 
 **Goals** on sealed set C: at least 60 % of the weak places Confirmed, at most 10 % of the safe ones, none that is weak Protected. The set was written on 2026-12-25 by an author (Claude Opus) who did not see the scanner, and nobody
 who builds or reviews reads it before it is measured. It is measured once, with the final build and with `stage` before this change beside it. Places are counted by the scorer of
-[sealed set A](pages-named-elsewhere.md), unchanged.
+[sealed set A](pages-named-elsewhere.md), with one change that is described below.
 
 Set C has 39 weak places (33 of them with a value from an earlier line) and 63 safe ones (61 so) in 10 applications: 4 in JavaScript or TypeScript, 4 in PHP, 2 in Python. It was sealed on 2026-12-25, before any build was
 measured. A folder has one SHA-256: that of the sorted list of the SHA-256 of its files (`find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`).
@@ -79,6 +79,10 @@ measured. A folder has one SHA-256: that of the sorted list of the SHA-256 of it
 | Applications | `cc37187df5d4881ef1964db4795425d7c6ec778f7b4b1f3b57b6ff412ee28fc2` |
 | Labels and README | `220b43ab84344eaeacfbe5285c84d966f6669236db0a96de8a39ff7d9c2ce077` |
 | Scorer of set A | `ceec3730854d146a26a7d99e61d143ac10ab42b439684e5d2087e7cdf98bc420` |
+| Scorer by name | `0242bb7fa155933c5520904e2b001c7cedb61e5555d1444affb6fa82dee72a78` |
+
+**Changed on 2026-12-25, after the known programs were measured and before set C was opened.** The scorer of set A asks whether any finding at a page call is Confirmed. One call now has a finding for each value, so it counted the safe `visitor` as Confirmed because of the weak `review` next to it
+(three places of set A). The scorer by name adds one rule: a finding about one value counts only for a place with that name, weak or safe. The goals are judged by it. The number of the unchanged scorer is reported next to it.
 
 **Pass rule for known programs.** They only show that the build does what the experiments did:
 
@@ -102,4 +106,18 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 
 ## 4. Results
 
-Not measured yet. The experiments that the design rests on took 492 paid requests before the build: 92 of 95 weak and 3 of 135 safe places Confirmed in small programs that the author of the design wrote, most of them before the last change of the wording.
+**The pass rule for known programs is met.** The build does what the experiments did:
+
+| Programs | Weak Confirmed | Needed | Safe Confirmed | Allowed |
+| --- | --- | --- | --- | --- |
+| Three applications of traps | 54 of 54 (0 before) | 49 | 0 of 54 | 3 |
+| The Smarty and Koa places of set A | 4 of 4 (0 before) | 4 | 0 of 6 | 0 |
+| 31 programs of a second author | 13 of 15 | 10 | 1 of 17 | 2 |
+| 85 programs of the author of the design, no pass rule | 35 of 37 | | 5 of 75 | |
+
+- Set A as a whole went from 14 to 18 of 24 weak places. Its 6 of 31 safe ones Confirmed are those of `stage`, counted by name. The unchanged scorer counts 9, because three safe values share a page call with a weak one.
+- The safe names that were Confirmed: `ctx.session` taken for data of the page; a made-up template language in which `{{ name }}` may or may not escape (3); a value that both branches of an `if` replace; and `ctx.state.q = ctx.state.q.replace(...)`, which is held now, because the object is used as a value there.
+- Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes.
+- Paid requests: 492 for the design and 305 for this table.
+
+Sealed set C is not opened yet. It is measured with the final build, after the reviews.

@@ -17,7 +17,8 @@ import (
 //
 //	reply.view('board', { port, advice })          a call of a package
 //	page(ctx, 'lessons/list.mst', { instrument })  a function of the project that gets the name
-//	view.set('q', q); view.show('list')            values set first on the object
+//	view.set('q', q); view.show('list')            values set first on the object, also as a field:
+//	ctx.state.q = q; ctx.render('list')            each is a record of its own (parse/page_values.go)
 //	const t = load('list.html'); t.fill({ q })     the page named first
 //	const show = make(file('list.pug')); show({ q })  the same, and the page is a function then
 //	@Render('list') ... return { q }               a decorator has the name
@@ -49,17 +50,18 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 			given = append(given, f.settle(a, []pageHanded{{Value: v}}, true))
 		}
 	}
-	p := pagePlace{at: n, callee: fn}
+	object, on, since := f.pageObject(fn)
+	p := pagePlace{at: n, callee: fn, on: on}
 	if prop := fn.ChildByFieldName("property"); fn.Kind() == "member_expression" && prop != nil && prop.Utf8Text(f.module.src) == "render" && f.isResponse(fn.ChildByFieldName("object")) {
 		p.known = true
 		if len(texts[0]) > 0 {
-			f.recordPage(p, f.knownPage(texts[0][0]), handed, start)
+			page := f.knownPage(texts[0][0])
+			f.recordPage(p, page, append(handed, f.set.pageSets.Before(on, since, n.StartByte(), page.Page.Span.File)...), start)
 		}
 		return
 	}
-	object, key, since := f.pageObject(fn)
 	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) || len(fromOutside) > 0
-	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
+	if !outside && !f.set.pageSets.Any(on, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	var page parse.CalledPage
@@ -69,8 +71,9 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
-		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: h.Page, Value: f.transfer(h.Value, "call_argument_dependency", n)})
+		if len(h.Value.deps) > 0 {
+			h.Given, h.Value = n, f.transfer(h.Value, "call_argument_dependency", n)
+			f.set.pageSets.Add(on, h)
 		}
 	}
 	if !f.reachesResponse(n, fn, args) {
@@ -93,10 +96,31 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	}
 	if ok {
 		last := f.set.pageMaps.Last(f.mapCode(), shown, n)
+		handed = append(handed, f.set.pageSets.Before(on, since, n.StartByte(), page.Page.Span.File)...)
 		for i := range handed {
 			handed[i].Unsettled = handed[i].Unsettled || !last
 		}
-		f.recordPage(p, page, append(handed, f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
+		f.recordPage(p, page, handed, start)
+	}
+}
+
+// pageField keeps a value that code writes to a field of an object, as ctx.state.q = q, for a later call that shows a
+// page with this object. n is the assignment and v what it gives.
+func (f *flow) pageField(n, left *sitter.Node, v value) {
+	if left == nil || len(v.deps) == 0 || !f.readsPages(n) {
+		return
+	}
+	path, right := jsPath(left, f.module.src), n.ChildByFieldName("right")
+	if len(path) < 2 {
+		return
+	}
+	last := len(path) - 1
+	given := [][]pageHanded{f.settle(right, []pageHanded{{Value: v}}, true)}
+	for _, h := range parse.SetBy(path[last:], f.handedValue(right, v), given, "") {
+		if len(h.Value.deps) > 0 {
+			h.Given = n
+			f.set.pageSets.Add(parse.PageObject{Scope: f.objectScope(n), Path: path[:last]}, h)
+		}
 	}
 }
 
@@ -272,10 +296,11 @@ func (f *flow) pageReturn(expr *sitter.Node, v value, start int) {
 
 // pagePlace is the code that can render a page.
 type pagePlace struct {
-	at     *sitter.Node // the code that hands the values over
-	callee *sitter.Node // what is called
-	named  *sitter.Node // the code that names the page, where that is other code
-	known  bool         // a render that the reader knows
+	at     *sitter.Node     // the code that hands the values over
+	callee *sitter.Node     // what is called
+	named  *sitter.Node     // the code that names the page, where that is other code
+	known  bool             // a render that the reader knows
+	on     parse.PageObject // the object that the call is on
 }
 
 // recordPage records the values that reach the page and that no other record has.
@@ -287,19 +312,21 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 	extra, cut := s.pageEvidence(page.Search, page.Folder, page.Page, names)
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.uses[:start], f.uses[start:], span, extra, p.known)
-	if whole {
-		return
+	between := func(h pageHanded) ([]parse.PageLine, bool) {
+		return s.pageMaps.Between(f.mapCode(), h.Given, p.at, h.Object, p.on, h.Name)
 	}
-	for held, handed := range parse.ByCertainty(handed, extra, pageDeps, withDeps) {
-		f.recordValues(p, page, handed, held == 1, extra, cut, recorded)
+	for _, r := range parse.PageRecords(handed, extra, pageDeps, withDeps, between) {
+		if !whole || r.Earlier && p.known { // the output of a known render has no value that an earlier line gave
+			f.recordValues(p, page, r, extra, cut, recorded)
+		}
 	}
 }
 
-// recordValues makes one record of the values. held says that the page may have other values by now.
-func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHanded, held bool, extra []analysis.Evidence, cut bool, recorded parse.ValueOrigins) {
+// recordValues makes one record of the values.
+func (f *flow) recordValues(p pagePlace, page parse.CalledPage, r parse.PageRecord[value], extra []analysis.Evidence, cut bool, recorded parse.ValueOrigins) {
 	s, span := f.set, parse.Span(f.module.file, p.at)
 	var all value
-	for _, h := range handed {
+	for _, h := range r.Values {
 		if h.Name != "" && !parse.PageUses(extra, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
 		}
@@ -307,7 +334,9 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d analysis.Dependency) bool {
 			// Of a render that the reader knows, only a request value itself is recorded. The
 			// result of a call that was not read, such as a query, is another value.
-			return recorded.Has(d) || p.known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
+			return recorded.Has(d) || p.known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool {
+				return t.Kind == "call_argument_dependency" && (h.Given == nil || t.Span != parse.Span(f.module.file, h.Given))
+			})
 		})
 		all = combine(all, v)
 	}
@@ -318,6 +347,7 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 		all.gaps = append(slices.Clone(all.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", p.at))
 	}
 	extra = append(slices.Clone(extra), f.module.evidence("render_binding", p.at))
+	extra = append(extra, parse.EarlierEvidence(r, f.module.evidence)...)
 	contentType := "text/html"
 	if !p.known {
 		contentType = "unknown" // only the answer establishes that the response is a page
@@ -348,7 +378,10 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, handed []pageHan
 	}
 	u := &f.uses[before]
 	u.ID += ":page" // another record can have the same place
-	if held {
+	if r.Earlier {
+		u.ID += r.ID()
+	}
+	if r.Held {
 		u.ID += ":held"
 		u.Gaps = append(u.Gaps, analysis.PageValueGap(span))
 	}
@@ -470,31 +503,38 @@ func (f *flow) knownPage(name string) parse.CalledPage {
 	return parse.CalledPage{Search: in, Page: page, Folder: at}
 }
 
-// pageObject is the object that a method is called on, the key of what is set on it, and where its
-// variable got the object. An object that a call gives has no key.
-func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, key string, since uint) {
+// pageObject is the object that a method is called on, what is known by its name (nothing for an object that a call
+// gives), and where its variable got the object.
+func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.PageObject, since uint) {
 	if fn.Kind() == "call_expression" {
-		return fn, "", 0 // load('list')({ q })
+		return fn, on, 0 // load('list')({ q })
 	}
 	if fn.Kind() != "member_expression" {
-		return nil, "", 0
+		return nil, on, 0
 	}
 	object = fn.ChildByFieldName("object")
-	if object == nil || object.Kind() != "identifier" && object.Kind() != "member_expression" && object.Kind() != "this" {
-		return object, "", 0
+	on.Path = jsPath(object, f.module.src)
+	if on.Path == nil {
+		return object, on, 0
 	}
-	if object.Kind() == "identifier" {
-		since = parse.LastBefore(f.given(object), fn.StartByte())
+	on.Scope = f.objectScope(object)
+	variable := object
+	for c := parse.Children(variable); len(c) > 0; c = parse.Children(variable) {
+		variable = c[0]
 	}
-	return object, f.objectKey(object), since
+	if variable.Kind() == "identifier" {
+		since = parse.LastBefore(f.given(variable), fn.StartByte())
+	}
+	return object, on, since
 }
 
-func (f *flow) objectKey(object *sitter.Node) string {
+// objectScope is one call of the function around a node.
+func (f *flow) objectScope(n *sitter.Node) string {
 	at := uint(0)
-	if around := functionAround(object); around != nil {
+	if around := functionAround(n); around != nil {
 		at = around.StartByte()
 	}
-	return fmt.Sprintf("%s\x00%s\x00%s:%d\x00%s", f.entry.ID, f.invocation.ID, f.module.file, at, object.Utf8Text(f.module.src))
+	return fmt.Sprintf("%s\x00%s\x00%s:%d", f.entry.ID, f.invocation.ID, f.module.file, at)
 }
 
 // madeBy is the call that made an object: the object itself, or what its only declaration gives it. In load('list').with('q', q) that is load('list').

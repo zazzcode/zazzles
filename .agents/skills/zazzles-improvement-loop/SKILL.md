@@ -175,7 +175,7 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 - **Accepted means built in this session**, not noted for later. Do not wait for related items that are still open; they
   become the next layer.
-- Include the phase 8 hold in every builder brief and opening draft as [how to build](references/build.md) specifies.
+- Include the workflow designation in every builder brief and opening draft as [how to build](references/build.md) specifies.
   Verify that it is visible on GitHub before the first pass. Related items share a pull request, and dependent items are
   stacked. Tell the owner the grouping.
 - Each independent stack has one [worktree](../../../.zazz/docs/worktree-setup.md) that you create from current `stage` within
@@ -187,14 +187,16 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 ### 7. Review and fix
 
 The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
-stacking the next PR. Keep the opening hold in place and pause at Ready. You create issues for extensions and take
+stacking the next PR. Pause at Ready for phase 8. You create issues for extensions and take
 rejected findings or open findings at the pass limit to the owner.
 
 ### 8. Finish
 
 Read each diff, posted review and check yourself. Compare with `decisions.md`. Return mismatches to the builder for
-correction and review. Once they match, release the phase 8 hold on the PR. Have its loop lead resume [Ready](../pr-review-fix-loop/SKILL.md#ready)
-and report the confirmed state. Respect any owner hold. Never change draft status outside that loop.
+correction and review. Once they match, post phase 8 evidence on that PR. Name the checked base and head branches
+and commit IDs and confirm the comparison with the agreed decisions. Repeat this check if either pin moves.
+Have its loop lead resume [Ready](../pr-review-fix-loop/SKILL.md#ready) and report the confirmed state.
+Respect any owner hold. Never change draft status outside that loop.
 Give the owner the [final report with the merge order](references/report.md).
 
 ### 9. Run again

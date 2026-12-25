@@ -77,7 +77,7 @@ If a required authoritative identifier cannot be derived reliably, do not guess 
 
 Prepare new PRs as drafts. For an existing PR, read its status on GitHub.
 
-- Include known holds in the opening description. Preserve unreleased holds through every edit.
+- Include known holds in the opening description. Preserve unreleased holds and the workflow designation through every edit.
 - In a draft, state what remains near the top. Include a short author checklist covering review, fixes, checks and
   missing evidence. Add a title marker only if the repository expects it.
 - Remove draft notes for an already ready PR or when the loop lead prepares the final

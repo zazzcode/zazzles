@@ -40,7 +40,7 @@ in the reserved model of that table. A loop does not close when the first or sec
   from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
   feedback cannot substitute for an independent pass. Stop when the owner says to pause.
 - Put known holds in the opening PR body. Record a hold as soon as it arises, before pausing. Post a public-safe
-  note on the PR for each new owner hold or pending phase 8 check.
+  note on the PR for each new owner hold.
   Keep private reasons out. Record each release there too. If posting fails, save it in the handoff and report the gap.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - The loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
@@ -54,8 +54,8 @@ in the reserved model of that table. A loop does not close when the first or sec
    that another session uses.
 2. Read the PR body, conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
    outcomes, fix commits and evidence. An owner's choice counts when it is posted on the pull request or the owner says it in
-   this session. Check the handoff and posted holds. Require an explicit release from the owner for an owner hold
-   and from the coordinating lead for a pending phase 8 check. Removing the note is not a release. If a hold is unclear, keep the draft.
+   this session. Check posted holds and the handoff. Only the owner can release an owner hold. Removing a note
+   does not release it. Check [workflow evidence](#workflow-evidence) even on a GitHub-only restart.
 3. Resume the first unfinished step. Keep the number of an interrupted pass. Count it once, only when complete.
    If a pushed fix lacks its comment, check the commit and post the comment. Do not push again. If the transition to
    Ready may already have happened, confirm it on GitHub before doing anything else.
@@ -139,6 +139,14 @@ pass leave a `[sand]` as it is.
 | A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. An evidence-backed rejection allows an otherwise due pass, but blocks Ready until the owner agrees |
 | None of these | Check readiness |
 
+## Workflow evidence
+
+On resume and before promotion, identify the workflow from the PR and handoff. Only PRs from
+[zazzles-improvement-loop](../zazzles-improvement-loop/SKILL.md#8-finish) require phase 8 evidence. For those PRs,
+require the coordinating lead's posted check against the **current base and head** branches and commits.
+Any movement invalidates the earlier check, even when another review pass is unnecessary. Send the new comparison
+back to the coordinator. Missing or uncertain evidence keeps the draft. Owner holds apply independently.
+
 ## Ready
 
 Only the **lead completing this loop** changes draft status. Opening a PR, a standalone review or fix, and green CI
@@ -147,12 +155,13 @@ alone never authorize that change. Check each PR separately.
 1. **Verify.** Confirm the last pass required no change, all findings and outcomes are posted, and each criterion has
    current evidence. Check every [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking).
    Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision
-   keeps the draft. Report what is missing. Honor every unreleased hold or pause.
+   keeps the draft. Check [workflow evidence](#workflow-evidence) and owner holds. Report anything missing.
 2. **Prepare.** Use `pr-builder` to bring the title, description, passes and checks up to date and remove draft notes.
    A routine summary update needs no pass. Fixing a finding about the description does.
 3. **Recheck on GitHub.** Confirm the PR is open and still a draft. Check its base and head branches and commits,
-   reviews, owner holds, checks and conflicts again. Stop on closure or hold. If anything moved, return to the [table](#decide-what-comes-next)
-   and verify the new comparison. If already ready, skip the write and confirm the result as below.
+   reviews, workflow evidence, owner holds, checks and conflicts again. Stop on closure or owner pause.
+   On movement return to the [table](#decide-what-comes-next) and reverify. Never proceed on missing evidence
+   or an unreleased hold. If already ready, skip the write and confirm the result as below.
 4. **Mark Ready for review** on GitHub without asking again. Read back the open PR, base, head and draft flag.
    Report success only for the verified comparison with `isDraft: false`. If it moved, report the mismatch and reassess.
    If unclear, read GitHub before retrying. If still in draft, keep the description accurate and report the block.

@@ -39,6 +39,7 @@ three existing pull request skills no longer contradict the repository's rules.
 | Opening, reviewing, fixing or checking CI alone leaves the draft status unchanged | 4 |
 | A hold, unresolved finding, conflict, incomplete evidence or missing, pending or failed required check prevents promotion | 2, 4 |
 | Verify each PR separately. Reassess a moved base or head. After an uncertain result, confirm an already ready PR without repeating the action | 1, 4 |
+| For an improvement PR, restart in pass one or after the pins move. Require the coordinator's check on the current base and head independently of owner holds | 1, 4 |
 | A search for `qa-testing`, and for tracker names in `pr-builder`, finds nothing | 6 |
 | The reviewer compares the affected skills and guides against the base for lost rules or competing instructions | 8 |
 | `git diff` against the base has no file under `agent/` | 9 |

@@ -245,8 +245,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
 		if _, shadow := f.env[strings.Split(name, ".")[0]]; !shadow && !f.set.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] && !f.set.staticInvalid[target.file+":"+key] {
-			if !f.set.certainFunction(m, name) {
-				return f.openCall(n, fn, target, target.funcs[key], values, kwValues, pyCombine(receiver, all))
+			if f.trying != n.Id() && !f.set.certainFunction(m, name) {
+				given := map[uintptr]pythonValue{}
+				for i, a := range slices.Concat(nodes, kwNodes) {
+					given[a.Id()] = slices.Concat(values, kwValues)[i]
+				}
+				return f.openCall(n, given, all)
 			}
 			if callable := f.staticCallable(n); callable != nil {
 				return pythonValue{callable: callable}

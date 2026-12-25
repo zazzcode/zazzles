@@ -78,6 +78,7 @@ type pythonFlow struct {
 	settledQuiet  bool
 	templateUsed  map[string]bool
 	witnessValues map[uintptr]pythonValue
+	trying        uintptr // the open call that openCall reads now
 	set           *pythonSet
 	module        *pythonModule
 	route         pythonRoute

@@ -129,18 +129,19 @@ func (f *pythonFlow) importOpen(n, name *sitter.Node) analysis.Gap {
 }
 
 // openCall is a call of a function that is not certain. Nothing that happens in the function is
-// recorded. The value has what the call was given and what the function of the last import hands
-// back, so that a request value that it reads is not lost, and nothing counts as protected.
-func (f *pythonFlow) openCall(n, name *sitter.Node, target *pythonModule, fn *sitter.Node, values, named []pythonValue, given pythonValue) pythonValue {
-	gap := f.importOpen(n, name)
-	followed, logs := f.set.followed, f.configuredLogs
-	f.set.followed, f.configuredLogs = nil, &parse.ConfiguredLogging{}
-	back := f.quietly(func() pythonValue { return f.helper(n, target, fn, values, named) })
-	f.set.followed, f.configuredLogs = followed, logs
+// recorded. The value has all that the call was given, and what the function of the last import
+// hands back, so that a request value that it reads is not lost. Nothing counts as protected.
+// given are the values of the arguments by their nodes, so that they are read once.
+func (f *pythonFlow) openCall(n *sitter.Node, given map[uintptr]pythonValue, all pythonValue) pythonValue {
+	gap := f.importOpen(n, n.ChildByFieldName("function"))
+	trying, read, followed, logs := f.trying, f.witnessValues, f.set.followed, f.configuredLogs
+	f.trying, f.witnessValues, f.set.followed, f.configuredLogs = n.Id(), given, nil, &parse.ConfiguredLogging{}
+	back := f.quiet(n)
+	f.trying, f.witnessValues, f.set.followed, f.configuredLogs = trying, read, followed, logs
 	back.deps = slices.DeleteFunc(slices.Clone(back.deps), func(d pythonDep) bool {
-		return slices.ContainsFunc(given.deps, func(g pythonDep) bool { return g.dep.Source.Span == d.dep.Source.Span })
+		return slices.ContainsFunc(all.deps, func(g pythonDep) bool { return g.dep.Source.Span == d.dep.Source.Span })
 	})
-	v := openValue(pyCombine(given, back), gap, f.module.evidence("call_argument_dependency", n), 0)
+	v := openValue(pyCombine(all, back), gap, f.module.evidence("call_argument_dependency", n), 0)
 	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
 	return v
 }

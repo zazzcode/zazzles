@@ -27,7 +27,6 @@ type pythonImport struct {
 	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
-	certain               map[string]bool // see certainFunction
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool
@@ -53,6 +52,8 @@ type pythonModule struct {
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool
+	// certain is filled by certainFunction, by name.
+	certain map[string]bool
 }
 type pythonSet struct {
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function

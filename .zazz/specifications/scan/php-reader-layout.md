@@ -2,7 +2,7 @@
 
 The PHP reader has three production files above the [size guidance](../../standards/code-structure.md#2-file-size-thresholds).
 Value collection takes 1,038 lines, call evaluation 1,116 and SQL text recording 727. The owner wants these
-responsibilities separated before further Java work. One PR against `stage`, about 14 counted files on
+responsibilities separated before further Java work. One PR against `stage`, 14–16 counted files on
 `scan-php-reader-layout`. This change can land independently of the [Python layout](https://github.com/zazzcode/zazzles/pull/667).
 
 ## Scope and implementation
@@ -41,6 +41,9 @@ Changing the decisions inside those functions would require a separate behaviora
    Python, JavaScript and TypeScript folders on both pins. Run `TestCompareApplications` in `./scan/cli` with
    separate outputs and require equality against the base with `ZAZZLES_COMPARE_EQUAL=1`. No sample runs,
    model calls or refreshed reference results.
-4. Check formatting, whitespace, documentation links, `docguard`, `mdlint` and `prsize` with and without the
+4. Keep both CLI guard tests checking all collector sources after the split. In `scan/cli/value_uses_test.go`
+   and `scan/cli/registrations_test.go`, include production siblings of the value and registration collectors.
+   Verify a temporary framework name in a moved PHP comment fails both guards and removal restores green.
+5. Check formatting, whitespace, documentation links, `docguard`, `mdlint` and `prsize` with and without the
    PR body. Require independent review and green CI on the final comparison. The owner merges. Revert this
    PR alone to restore the previous layout.

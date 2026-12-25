@@ -134,8 +134,10 @@ func validateJavaScope(a AppliedScope, t *target, r report, file string) error {
 			return referenceError("invalid Java callable pin")
 		}
 	}
-	if slices.Equal(a.Runners, []string{"java"}) && (len(r.Entries) > 0 || len(a.EligibleEntries) > 0) {
-		return referenceError("Java syntax cannot create entries")
+	for _, e := range r.Entries {
+		if !java.Entry(javaSite(e.Location), slices.Equal(a.Runners, []string{"java"})) {
+			return referenceError("invalid Java entry pin")
+		}
 	}
 	return nil
 }

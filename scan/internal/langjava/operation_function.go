@@ -30,8 +30,22 @@ var returns = parse.ReturnGrammar{
 	},
 }
 
-// Run inventories Java methods and directly returned lambdas in the selected files.
+// Run inventories Java callables and follows supported HTTP handler inputs.
 func Run(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
+	return run(inv, entry, nil)
+}
+
+// Routes reads the same HTTP declarations without following calls.
+func Routes(inv parse.Inventory) ([]analysis.Route, []analysis.Gap, error) {
+	var routes []analysis.Route
+	out, err := run(inv, "", &routes)
+	if err != nil {
+		return nil, nil, err
+	}
+	return routes, out.Gaps, nil
+}
+
+func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis.AnalysisReport, error) {
 	root, err := os.OpenRoot(inv.Root)
 	if err != nil {
 		return nil, err
@@ -70,7 +84,12 @@ func Run(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
 			inv.Inputs.ObserveError(file.Path, "java_syntax", err)
 			return nil, fmt.Errorf("read Java source %q: %w", file.Path, err)
 		}
-		readCallables(parser, out, file.Path, raw)
+		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]string{}, remaining: maxExpansion}
+		src.readCallables(parser, out, file.Path, routes)
+	}
+	if len(out.Entries) > 0 {
+		out.SyntaxOnly = false
+		out.Limitations = []string{"Java analysis is partial. It covers annotated HTTP handlers and selected logging calls, directly or through one same-class helper."}
 	}
 	if entry != "" {
 		if len(out.Files) == 0 {
@@ -124,12 +143,14 @@ func readSource(root *os.Root, path string, inputs *analysis.InputRecorder) ([]b
 	return raw, nil
 }
 
-func readCallables(parser *sitter.Parser, out *analysis.AnalysisReport, path string, raw []byte) {
+func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisReport, path string, routes *[]analysis.Route) {
+	raw := s.raw
 	file := analysis.Evidence{
 		Kind:   "java_source",
 		SHA256: fmt.Sprintf("%x", sha256.Sum256(raw)),
 		Span:   analysis.Span{File: path, StartLine: 1, EndLine: 1 + bytes.Count(raw, []byte("\n")), EndByte: len(raw)},
 	}
+	s.file = file
 	out.Files = append(out.Files, file)
 	tree := parser.Parse(raw, nil)
 	if tree != nil {
@@ -143,19 +164,25 @@ func readCallables(parser *sitter.Parser, out *analysis.AnalysisReport, path str
 	cursor := root.Walk()
 	defer cursor.Close()
 	start := len(out.Callables)
-	if root.DescendantCount() > maxNodes || !collect(cursor, out, file, raw, nil) {
+	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil) {
 		out.Callables = out.Callables[:start]
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Java syntax exceeds the node or nesting limit.", At: file.Span})
+		return
+	}
+	if len(out.Callables) > start {
+		s.discover(root, out, out.Callables[start:], routes)
 	}
 }
 
 // Each method starts a new scope. A lambda ends the enclosing method's scope
 // for its descendants, but local classes can still introduce their own methods.
-func collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, file analysis.Evidence, raw []byte, returned *string) bool {
+func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, returned *string) bool {
+	file, raw := s.file, s.raw
 	if cursor.Depth() > maxDepth {
 		return false
 	}
 	node := cursor.Node()
+	s.declare(node)
 	switch node.Kind() {
 	case "method_declaration":
 		body := node.ChildByFieldName("body")
@@ -191,7 +218,7 @@ func collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, file analy
 		return true
 	}
 	for {
-		if !collect(cursor, out, file, raw, returned) {
+		if !s.collect(cursor, out, returned) {
 			return false
 		}
 		if !cursor.GotoNextSibling() {
@@ -204,11 +231,8 @@ func collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, file analy
 
 func addCallable(out *analysis.AnalysisReport, file analysis.Evidence, raw []byte, n *sitter.Node, end uint, kind, name string) {
 	span := parse.Span(file.Span.File, n)
-	text := raw[n.StartByte():min(end, n.StartByte()+maxExcerptBytes)]
-	for !utf8.Valid(text) {
-		text = text[:len(text)-1]
-	}
-	def := analysis.Evidence{Kind: kind, Text: string(text), Span: span, SHA256: file.SHA256}
+	text := excerpt(raw, n.StartByte(), end)
+	def := analysis.Evidence{Kind: kind, Text: text, Span: span, SHA256: file.SHA256}
 	out.Callables = append(out.Callables, analysis.Callable{
 		ID:         parse.SnapshotID("callable", def, span.File, "lexical-body"),
 		Name:       name,

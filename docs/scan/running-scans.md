@@ -119,7 +119,7 @@ Folders such as `node_modules`, `vendor`, `dist` and `build` are left out.
 the list of entries of a scan:
 
 - It covers Express-style registrations in JavaScript and TypeScript, Next.js route handlers and `pages/api`, Flask, Quart,
-  RESTX and FastAPI, PHP files and Symfony routes. Next.js pages and Server
+  RESTX and FastAPI, PHP files, Symfony routes and annotated Java handlers. Next.js pages and Server
   Actions, Hapi routes, Fastify `route({...})`, Django, Falcon,
   Bottle, Pyramid, aiohttp, WSGI, browser, GraphQL and gRPC entries appear only with `--analyze`.
 - An Express path has to be a text in the code that starts with `/`, `'*'`, or a list of such texts. A path
@@ -195,17 +195,19 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 ./bin/scan --analyze --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
 ```
 
-- With `--entry A.java`, only Java runs and only `A.java` supplies [callables](detection-capabilities.md).
+- With `--entry A.java`, only Java runs and only `A.java` supplies [callables](detection-capabilities.md) and HTTP entries.
   The manifest excludes `B.java` with `entry_not_selected`. With `--entry app.js`, both Java files get `runner_not_selected`.
 - The full scan lists `java` and `javascript` in `scope.applied.runners` in `scan-run.json`. Both Java files have
   `java_source` evidence in `findings.json`, even if `B.java` declares only abstract methods. Go stays excluded
   with `runner_unsupported`.
-- Adding `--route /one` to the full scan keeps only callables referenced by matching entries. If `app.js` registers
-  `/one`, the Java source evidence stays and the Java definitions drop out. Java supplies no entries.
-- For each run that selects Java, `coverage.events` has a `java` event with state `syntax_only` and no entry,
-  invocation or check. The corresponding row in `coverage.rows` has state `unsupported`, reason `syntax_only` and `complete: false`.
-  Java has no security analyzer. A syntax error or traversal limit leaves a gap and no definitions for that file.
-  A source file over 2 MiB stops the Java run with a read error.
+- A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
+  Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
+  evidence stays and the Java definitions drop out.
+- A selected Java HTTP entry gives the `java` coverage event state `partial`. Its row is `unknown` with reason
+  `partial_analysis`. With no selected Java entry, the event is `syntax_only` and the row is `unsupported` with reason
+  `syntax_only`. Both rows are incomplete. Neither event carries an entry, invocation or check ID.
+- A syntax error or syntax traversal limit leaves a gap and no definitions for that file. A file over 2 MiB
+  stops the Java run. Exhausting the helper budget leaves a gap and retains entries already discovered.
 - Older saved runs can still show `runner_unsupported` for Java with no Java runner. Validate the original pair
   with `--validate-run` and read the coverage recorded at the time.
 
@@ -451,7 +453,7 @@ Write a flag with one or two dashes. Usage forms and the family names are at the
 | `--checks` | `string` | JSON file declaring route/method/field security requirements for --analyze |
 | `--discover-routes` | — | opt-in model-assisted Node route proposals; unverified bindings remain provisional |
 | `--discovery-limit` | `int` | maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times (default 3) |
-| `--entry` | `string` | relative JS/TS/Python/PHP registration file or Java syntax file for --analyze |
+| `--entry` | `string` | relative JS/TS/Python/PHP/Java entry file for --analyze |
 | `--entry-id` | `string` | select an exact snapshot entry ID for --analyze |
 | `--entry-kind` | `string` | select http, browser, graphql, grpc or function entries for --analyze |
 | `--export-html` | `value` | render saved evidence JSON as HTML without API calls |
@@ -498,7 +500,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
 | `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |
 | `input-validation` | JS/TS, Python, PHP | [Standalone input validation](detection-capabilities/input-validation.md), a practice check |
-| `logging` | JS/TS, Python, PHP | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
+| `logging` | JS/TS, Python, PHP, Java | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
 | `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
 | `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
 | `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |

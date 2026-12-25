@@ -28,7 +28,12 @@ func validateNativeCatalog(r report, i reportIndex) error {
 		ids[id] = true
 		return true
 	}
+	java := make(scanreceipt.JavaCatalog)
 	for _, e := range r.Entries {
+		if !java.Entry(e.ID, javaSite(e.Location), e.Kind == "http" && e.HTTP != nil && e.HTTP.Framework == "java-annotation" && (e.HTTP.Method == "GET" || e.HTTP.Method == "POST") && e.HTTP.Path != "") {
+			return referenceError("invalid Java HTTP provenance")
+		}
+
 		if !put(e.ID) || e.Kind == "" || e.InstanceID == "" || !nativeSource(e.Location) ||
 			!nativeEntryKind(e) {
 			return referenceError("invalid entry source or metadata")
@@ -41,6 +46,10 @@ func validateNativeCatalog(r report, i reportIndex) error {
 		}
 	}
 	for _, x := range r.Registrations {
+		if !java.Registration(x.EntryID, javaSite(x.Origin), x.Framework) {
+			return referenceError("invalid Java HTTP provenance")
+		}
+
 		if !put(x.ID) || i.entries[x.EntryID].ID == "" || !nativeSource(x.Origin) || !nativeSources(x.DerivedFrom) {
 			return referenceError("invalid registration origin")
 		}
@@ -52,9 +61,13 @@ func validateNativeCatalog(r report, i reportIndex) error {
 	}
 	for _, b := range r.Dispatch {
 		target := i.callables[b.CallableID]
+		if !java.Dispatch(b.EntryID, b.Mechanism, b.Resolution, target.Language, javaSite(target.Definition)) {
+			return referenceError("invalid Java HTTP provenance")
+		}
+
 		if !put(b.ID) || i.entries[b.EntryID].ID == "" || i.registrations[b.RegistrationID].EntryID != b.EntryID ||
 			b.Mechanism == "" || b.Stage != nil && *b.Stage < 0 || !nativeSources(b.Conditions) ||
-			b.CallableID != "" && (target.ID == "" || !scanreceipt.CanDispatch(target.Language, target.Definition.Kind)) {
+			b.CallableID != "" && target.ID == "" {
 			return referenceError("invalid dispatch ownership or provenance")
 		}
 		switch b.Resolution {
@@ -74,6 +87,19 @@ func validateNativeCatalog(r report, i reportIndex) error {
 		return referenceError("dispatch resolution contradicts its callable or gaps")
 	}
 	for _, v := range r.Invocations {
+		if !java.Invocation(v.EntryID) {
+			return referenceError("invalid Java HTTP provenance")
+		}
+		if java[v.EntryID] != nil {
+			if v.Receiver != nil || len(v.Closures) > 0 || len(v.Inputs) > 16 {
+				return referenceError("invalid Java handler bindings")
+			}
+			for _, in := range v.Inputs {
+				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(v.EntryID, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
+					return referenceError("invalid Java HTTP provenance")
+				}
+			}
+		}
 		b := i.dispatch[v.DispatchID]
 		if !put(v.ID) || i.entries[v.EntryID].ID == "" || b.ID == "" || b.EntryID != v.EntryID ||
 			b.CallableID == "" && (len(v.Inputs) > 0 || len(v.Closures) > 0 || v.Receiver != nil) {
@@ -94,6 +120,9 @@ func validateNativeCatalog(r report, i reportIndex) error {
 		if v.Receiver != nil && !validNativeInputBinding(*v.Receiver, i) {
 			return referenceError("invalid invocation receiver binding")
 		}
+	}
+	if !java.Complete() {
+		return referenceError("invalid Java HTTP provenance")
 	}
 	return nil
 }
@@ -347,4 +376,8 @@ type savedRecovery struct {
 type savedMassAssignment struct {
 	KeyGuards      []evidence           `json:"key_guards"`
 	SecurityFields []savedSecurityField `json:"security_fields"`
+}
+
+func javaSite(e evidence) scanreceipt.Site {
+	return scanreceipt.Site{Kind: e.Kind, File: e.Span.File, Digest: e.SHA256, Start: e.Span.StartByte, End: e.Span.EndByte}
 }

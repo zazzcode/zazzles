@@ -9,8 +9,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
-// RunnerCoverage distinguishes syntax-only runs from inventory-only cuts.
-func RunnerCoverage(scope AppliedRunScope) []Observation {
+// RunnerCoverage distinguishes selected Java handlers, syntax and inventory cuts.
+func RunnerCoverage(scope AppliedRunScope, entries []EntryPoint) []Observation {
 	languages := map[lang.Language]bool{}
 	for _, cut := range scope.Exclusions {
 		if cut.Stage == "runner" && cut.Reason == "runner_unsupported" && cut.Path != nil {
@@ -25,7 +25,11 @@ func RunnerCoverage(scope AppliedRunScope) []Observation {
 		}
 	}
 	if slices.Contains(scope.Runners, "java") {
-		events = append(events, Observation{Surface: "java", State: "syntax_only"})
+		state := "syntax_only"
+		if slices.ContainsFunc(entries, func(e EntryPoint) bool { return e.Location.Kind == "java_http_mapping" }) {
+			state = "partial"
+		}
+		events = append(events, Observation{Surface: "java", State: state})
 	}
 	return events
 }
@@ -57,7 +61,7 @@ func ValidateCoverage(coverage *Coverage, r *AnalysisReport, scope AppliedRunSco
 func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope AppliedRunScope) ([]Observation, error) {
 	catalog := newCoverageCatalog(r)
 	requiredUnsupported := map[string]string{}
-	for _, event := range RunnerCoverage(scope) {
+	for _, event := range RunnerCoverage(scope, r.Entries) {
 		requiredUnsupported[event.Surface] = event.State
 	}
 	requiredExcluded := map[string]bool{}
@@ -101,7 +105,7 @@ func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope A
 		o := Observation{wire.Surface, inputString(wire.EntryID), inputString(wire.InvocationContextID), inputString(wire.CheckID), wire.State}
 		key := coverageKey{surface: o.Surface, entry: o.EntryID, context: o.InvocationContextID, check: o.CheckID}
 		switch o.State {
-		case "unsupported", "syntax_only":
+		case "unsupported", "syntax_only", "partial":
 			if o.EntryID != "" || o.InvocationContextID != "" || o.CheckID != "" || requiredUnsupported[o.Surface] != o.State {
 				return nil, errors.New("unsupported surface disagrees with the input inventory")
 			}

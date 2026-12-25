@@ -169,7 +169,7 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
 - `langphp` owns PHP and Symfony: entries, includes, service wiring, Twig, and the deployment files through `deployconf`.
 - **Directions of import.** Adapters import `parse`. `parse` imports no adapter, and no adapter imports `pipeline`. Shared records
   contain no Tree-sitter node and nothing of a provider.
-- `langjava` records concrete methods and directly returned lambdas. Its syntax-only report contributes no entries or analyzer inputs.
+- `langjava` records concrete methods and directly returned lambdas. Its HTTP reader binds annotated handlers to the same method inventory. The invocation walker follows positional arguments into a single local helper. The logging adapter consumes those bindings.
 - `lang` recognizes Go files. They have no runner.
 
 <a id="shared-language-and-framework-layers"></a>
@@ -202,8 +202,8 @@ language has its own binding and tests.
 | `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension |
 | `scan/internal/pipeline` | One walk, choice and order of runners, checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
-| `internal/scanreceipt` | Checks Java source pins and syntax-only definitions for both saved-run readers |
-| `scan/internal/langjava` | `Run` inventories Java callables and records source evidence for syntax-only coverage |
+| `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |
+| `scan/internal/langjava` | `Run` and `Routes` share HTTP discovery. `invocation.go` binds calls and `logging.go` checks logger fields and messages |
 | `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |

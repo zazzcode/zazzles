@@ -465,8 +465,11 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			return runFormat("invalid_reference", "invalid Java callable pin")
 		}
 	}
-	if slices.Equal(m.Scope.Applied.Runners, []string{"java"}) && (len(saved.Entries) > 0 || len(m.Scope.Applied.EligibleEntries) > 0) {
-		return runFormat("invalid_reference", "Java syntax cannot create entries")
+	for _, e := range saved.Entries {
+		site := e.Location
+		if !java.Entry(scanreceipt.Site{Kind: site.Kind, File: site.Span.File, Digest: site.SHA256, Start: site.Span.StartByte, End: site.Span.EndByte}, slices.Equal(m.Scope.Applied.Runners, []string{"java"})) {
+			return runFormat("invalid_reference", "invalid Java entry pin")
+		}
 	}
 	return validateSavedInputInventory(*m.Target, m.Limits, saved.Files)
 }

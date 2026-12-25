@@ -74,6 +74,7 @@ type savedHTTP struct {
 }
 
 type registration struct {
+	Framework   string     `json:"framework"`
 	DerivedFrom []evidence `json:"derived_from"`
 	Gaps        []gap      `json:"gaps"`
 	ID          string     `json:"id"`

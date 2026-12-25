@@ -35,9 +35,9 @@ func (v *pythonValues) keepCall(m *pythonModule, call *sitter.Node) {
 	v.calls = append(v.calls, pyCall{m, call})
 }
 
-// pyModuleAttribute recognizes names that Python supplies in every module.
-// For example, __name__ in Flask(__name__) is supplied by the import system
-// and needs no project definition.
+// pyModuleAttribute lists names the reader treats as module attributes
+// when collecting call arguments. For example, __name__ in Flask(__name__)
+// does not need a project definition.
 func pyModuleAttribute(m *pythonModule, n *sitter.Node) bool {
 	if n.Kind() != "identifier" {
 		return false

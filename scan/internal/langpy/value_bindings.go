@@ -169,9 +169,9 @@ func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.S
 	return &at
 }
 
-// parameterBinding returns the parameter's name span in the enclosing
-// function or lambda. The name must have exactly one binding in that body,
-// the parameter itself.
+// parameterBinding looks for a parameter in the enclosing scopes.
+// An intervening function's local binding stops the search. A lambda
+// contributes a parameter when its name matches.
 func (s *pythonSet) parameterBinding(m *pythonModule, n *sitter.Node) *analysis.Span {
 	name := pyText(m, n)
 	for p := n.Parent(); p != nil; p = p.Parent() {
@@ -188,8 +188,8 @@ func (s *pythonSet) parameterBinding(m *pythonModule, n *sitter.Node) *analysis.
 	return nil
 }
 
-// parameterOf returns the binding of the parameter name of a function or lambda, when
-// nothing else in the function binds it.
+// parameterOf returns the parameter name span. Only a function definition
+// requires a single local binding. A lambda uses the parameter list alone.
 func (s *pythonSet) parameterOf(m *pythonModule, fn *sitter.Node, name string) *analysis.Span {
 	param := parameterNamed(m, fn.ChildByFieldName("parameters"), name)
 	if param == nil {

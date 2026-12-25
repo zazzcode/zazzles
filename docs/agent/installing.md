@@ -188,15 +188,17 @@ override rows and unreferenced removal; see
 The installer seeds missing project settings, field names and standards.
 Files that you edited survive updates. Rollback and removal leave all of these files as they are.
 
-The sensitive field names are in `.zazzles/policies/pii-redacted-fields.yaml`.
-The Agent masks these fields, and Code Scan reports log calls that write them.
+The Agent and Code Scan read `.zazzles/policies/sensitive-data-fields.yaml`.
 [Add the names of your project](../scan/detection-capabilities/sensitive-data-logging.md#project-list)
-shows the form of an entry. An update never changes this file. A project that
-has only the older `redacted-fields.yaml` gets the new file with the Zazzles
-list and those of its names that this list does not find, or has outside
-`credentials` although the older file has them there. The older file stays.
-Delete it only when you will not go back to the earlier version, which needs it. When the older file is not valid, the installer writes
-no new file and says why. Correct or delete the older file, then install again.
+explains the YAML format. The installer also keeps `pii-redacted-fields.yaml` for older clients.
+
+A fresh install starts both files with the same list. If one already exists, the installer copies its validated
+contents into the missing file. It leaves both unchanged on later updates. Edit the preferred list for current
+tools and keep the compatibility copy up to date while older tools need it. The two copies are independent.
+
+If the project has only `redacted-fields.yaml`, installation preserves it and adds its whole names to the
+foundation list, retaining credential classifications. An invalid source leaves the missing files unwritten.
+Correct the reported problem and install again.
 
 Verify checks the managed installation. Review project policy separately using the
 [agent guide](../../agent/assets/remediate/references/project-settings.md)

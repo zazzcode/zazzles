@@ -1,0 +1,355 @@
+package langjs
+
+import (
+	"fmt"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
+	out := v
+	if len(v.configuration) > 0 {
+		state := ""
+		if nonContentNode(n, f.module.src) {
+			state = analysis.ConfiguredNonContent
+		}
+		out.configuration = v.configuration.Transfer(f.module.evidence(kind, n), state)
+	}
+	if v.grpcInput != nil {
+		out.grpcTransfers = append(append([]analysis.Evidence{}, v.grpcTransfers...), f.module.evidence(kind, n))
+		if len(out.grpcTransfers) > 64 {
+			out.grpcTransfers = out.grpcTransfers[:64]
+			out.gaps = append(out.gaps, f.gap("transfer_limit", "gRPC object exceeds 64 transfer steps", n))
+		}
+	}
+	if v.graphqlArgs != nil {
+		out.graphqlTransfers = append(append([]analysis.Evidence{}, v.graphqlTransfers...), f.module.evidence(kind, n))
+		if len(out.graphqlTransfers) > 64 {
+			out.graphqlTransfers = out.graphqlTransfers[:64]
+			out.gaps = append(out.gaps, f.gap("transfer_limit", "GraphQL object exceeds 64 transfer steps", n))
+		}
+	}
+	out.deps = nil
+	out.gaps = append([]analysis.Gap{}, out.gaps...)
+	for _, d := range v.deps {
+		if len(d.Transfers) >= 64 {
+			out.gaps = append(out.gaps, f.gap("transfer_limit", "dependency exceeds 64 transfer steps", n))
+			out.deps = append(out.deps, d)
+			continue
+		}
+		d.Transfers = append(append([]analysis.Evidence{}, d.Transfers...), f.module.evidence(kind, n))
+		out.deps = append(out.deps, d)
+	}
+	return out
+}
+
+// openFields corrects the fields of a join of two alternatives when one of them
+// is a request value with no known fields: a property read from the join may be
+// that value's property, so each field keeps its dependencies.
+func openFields(fields map[string]value, a, b value) map[string]value {
+	open := a
+	if a.fields != nil {
+		open = b
+	}
+	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || len(open.deps) == 0 {
+		return fields
+	}
+	out := make(map[string]value, len(fields))
+	for name, field := range fields {
+		out[name] = combine(field, value{deps: open.deps})
+	}
+	return out
+}
+
+func combine(a, b value) value {
+	if len(b.disclosureRows) > 0 {
+		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
+	}
+	// An expression may transform a literal. Only a direct alias or a modeled
+	// value-selection join can carry an exact literal into its result.
+	a.outboundLiterals = nil
+	a.outboundUnresolved = a.outboundUnresolved || b.outboundUnresolved
+	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
+	if a.pathArchive == "" {
+		a.pathArchive = b.pathArchive
+	}
+	if a.pathArchiveBinding == nil {
+		a.pathArchiveBinding = b.pathArchiveBinding
+	}
+	if a.model == "" {
+		a.model, a.read = b.model, b.read
+		a.readAlternatives = append([]analysis.Evidence{}, b.readAlternatives...)
+	}
+	if a.fields == nil && b.fields != nil {
+		a.fields = b.fields
+	}
+	if a.templateFile == "" {
+		a.templateFile = b.templateFile
+	}
+	a.outputHTML = a.outputHTML || b.outputHTML
+	a.routeResponse = a.routeResponse && b.routeResponse
+	a.domNode = a.domNode || b.domNode
+	a.jqueryNode = a.jqueryNode || b.jqueryNode
+	a.urlParams = a.urlParams || b.urlParams
+	if a.trustedContext == "" {
+		a.trustedContext = b.trustedContext
+	}
+	if a.apiPath == "" {
+		a.apiPath, a.apiMethod, a.responseField = b.apiPath, b.apiMethod, b.responseField
+	} else if b.apiPath != "" && (b.apiPath != a.apiPath || b.responseField != a.responseField) {
+		a.responseField = "*"
+	}
+	if a.outputContext == "" {
+		a.outputContext = b.outputContext
+	}
+	// A web object kind survives only an accumulation from an empty value.
+	switch {
+	case a.web == b.web:
+	case a.web == "" && len(a.deps) == 0:
+		a.web = b.web
+	case b.web == "" && len(b.deps) == 0:
+	default:
+		a.web = ""
+	}
+	// An identical source path reached twice (for example an unchanged value on
+	// two merged branches) is one path; distinct transfer sequences stay separate.
+	deps := append([]analysis.Dependency{}, a.deps...)
+	seen := map[string]bool{}
+	for _, d := range deps {
+		seen[dependencyKey(d)] = true
+	}
+	for _, d := range b.deps {
+		if k := dependencyKey(d); !seen[k] {
+			seen[k] = true
+			deps = append(deps, d)
+		}
+	}
+	a.deps = deps
+	a.gaps = append(append([]analysis.Gap{}, a.gaps...), b.gaps...)
+	if len(a.deps) > 64 {
+		a.deps = a.deps[:64]
+		a.gaps = append(a.gaps, analysis.Gap{Kind: "dependency_limit", Detail: "more than 64 dependencies; remaining paths unexamined", At: a.deps[0].Source.Span})
+	}
+	if len(a.gaps) > 64 {
+		a.gaps = uniqueGaps(a.gaps)
+	}
+	if len(a.gaps) > 64 {
+		a.gaps = append(a.gaps[:63], analysis.Gap{Kind: "gap_limit", Detail: "additional uncertainty reasons omitted", At: a.gaps[0].At})
+	}
+	return a
+}
+
+// addNewSources appends the dependencies of more whose source deps does not
+// already have.
+func addNewSources(deps, more []analysis.Dependency) []analysis.Dependency {
+	have := map[analysis.Span]bool{}
+	for _, d := range deps {
+		have[d.Source.Span] = true
+	}
+	out := deps
+	for _, d := range more {
+		if !have[d.Source.Span] {
+			have[d.Source.Span] = true
+			out = append(append([]analysis.Dependency{}, out...), d)
+		}
+	}
+	return out
+}
+
+// tagBranch appends a branch condition to the selected dependencies of a value
+// and of its nested fields, so a field read later keeps the same precondition.
+func tagBranch(v value, branch analysis.Evidence, selected func(analysis.Dependency) bool, depth int) value {
+	v.configuration = v.configuration.Transfer(branch, "")
+	v.outboundLiterals = tagDestinationLiterals(v.outboundLiterals, branch)
+	v.deps = append([]analysis.Dependency{}, v.deps...)
+	for i, d := range v.deps {
+		if selected(d) {
+			d.Transfers = append(append([]analysis.Evidence{}, d.Transfers...), branch)
+			v.deps[i] = d
+		}
+	}
+	if len(v.fields) > 0 && depth < 8 {
+		fields := map[string]value{}
+		for k, field := range v.fields {
+			fields[k] = tagBranch(field, branch, selected, depth+1)
+		}
+		v.fields = fields
+	}
+	return v
+}
+
+func dependencyKey(d analysis.Dependency) string {
+	var b strings.Builder
+	key := func(e analysis.Evidence) {
+		fmt.Fprintf(&b, "%s:%s:%d:%d;", e.Kind, e.Span.File, e.Span.StartByte, e.Span.EndByte)
+	}
+	b.WriteString(d.StorageKey + "|" + d.SinkSlot + "|" + d.OutputContext + "|" + d.ResponseField + "|")
+	key(d.Source)
+	for _, e := range d.Transfers {
+		key(e)
+	}
+	return b.String()
+}
+
+func copyValues(in map[string]value) map[string]value {
+	out := map[string]value{}
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
+}
+
+func joinField(base, segment string) string {
+	switch {
+	case base == "":
+		return segment
+	case segment == "[]":
+		return base + "[]"
+	}
+	return base + "." + segment
+}
+
+// assignLocalField records a write such as result.data[0] = v into the fields of
+// a local object value. Model instances keep their storage semantics instead.
+func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
+	var path []string
+	n := left
+	for n != nil && (n.Kind() == "member_expression" || n.Kind() == "subscript_expression") {
+		segment := "[]"
+		if n.Kind() == "member_expression" {
+			prop := n.ChildByFieldName("property")
+			if prop == nil {
+				return false
+			}
+			segment = prop.Utf8Text(f.module.src)
+		}
+		path = append([]string{segment}, path...)
+		n = n.ChildByFieldName("object")
+	}
+	if n == nil || n.Kind() != "identifier" || len(path) == 0 {
+		return false
+	}
+	name := n.Utf8Text(f.module.src)
+	base, ok := f.env[name]
+	if !ok || base.model != "" || base.domNode || f.client != nil {
+		return false
+	}
+	f.env[name] = withField(base, path, v)
+	return true
+}
+
+func withField(base value, path []string, v value) value {
+	fields := map[string]value{}
+	for k, old := range base.fields {
+		fields[k] = old
+	}
+	child := v
+	if len(path) > 1 {
+		child = withField(fields[path[0]], path[1:], v)
+	}
+	if fieldTree(child, maxFieldTree) >= maxFieldTree {
+		child.fields = nil // its sources stay in child.deps
+	}
+	fields[path[0]] = child
+	out := combine(base, v)
+	out.fields = fields
+	return out
+}
+
+// maxFieldTree bounds the values below one field. A read of an unknown field gives the whole
+// object, so o.a = wrap(o.a) puts the object into itself, and each such line doubles the tree.
+const maxFieldTree = 512
+
+// fieldTree counts the values of a tree up to limit.
+func fieldTree(v value, limit int) int {
+	n := 1
+	for _, field := range v.fields {
+		if n >= limit {
+			break
+		}
+		n += fieldTree(field, limit-n)
+	}
+	return n
+}
+
+// fieldValue resolves a JSON path (as produced by joinField) in a value's fields.
+func fieldValue(v value, path string) (value, bool) {
+	if path == "" {
+		return v, true
+	}
+	for _, segment := range strings.Split(strings.ReplaceAll(path, "[]", ".[]"), ".") {
+		if segment == "" {
+			continue
+		}
+		next, ok := v.fields[segment]
+		if !ok {
+			return value{}, false
+		}
+		v = next
+	}
+	return v, true
+}
+
+// defaultProjection binds a shorthand destructuring default, `{ name = fallback }`.
+// The local is the projected property when present and the fallback otherwise,
+// so it keeps both values' dependencies. Aliased defaults stay unsupported.
+func (f *flow) defaultProjection(binding *sitter.Node, v value) bool {
+	if binding.Kind() != "object_assignment_pattern" {
+		return false
+	}
+	left, right := binding.ChildByFieldName("left"), binding.ChildByFieldName("right")
+	if left == nil || left.Kind() != "shorthand_property_identifier_pattern" {
+		return false
+	}
+	name := left.Utf8Text(f.module.src)
+	fallback := f.eval(right)
+	if f.web != nil && v.web != "" {
+		if wv, ok := f.webProjection(v, name, left); ok {
+			f.env[name] = combine(wv, f.transfer(fallback, "assignment", right))
+			return true
+		}
+	}
+	projected := v
+	if field, ok := v.fields[name]; ok && v.model == "" && len(v.deps) == 0 {
+		projected = field
+	}
+	f.env[name] = combine(f.transfer(projected, "field_projection", left), f.transfer(fallback, "assignment", right))
+	return true
+}
+
+// patternBinding returns the local name, property and key node of one object
+// pattern entry: `{ id }` or `{ id: orderId }`.
+// aliasBinding reads a renamed property of an object pattern: the local name,
+// the property key and the default value, if any.
+func aliasBinding(b *sitter.Node, src []byte) (local string, key, fallback *sitter.Node) {
+	if b.Kind() != "pair_pattern" {
+		return "", nil, nil
+	}
+	k, v := b.ChildByFieldName("key"), b.ChildByFieldName("value")
+	if k == nil || v == nil || k.Kind() != "property_identifier" {
+		return "", nil, nil
+	}
+	if v.Kind() == "assignment_pattern" {
+		v, fallback = v.ChildByFieldName("left"), v.ChildByFieldName("right")
+	}
+	if v == nil || v.Kind() != "identifier" {
+		return "", nil, nil
+	}
+	return v.Utf8Text(src), k, fallback
+}
+
+func patternBinding(b *sitter.Node, src []byte) (local, prop string, key *sitter.Node) {
+	switch b.Kind() {
+	case "shorthand_property_identifier_pattern":
+		return b.Utf8Text(src), b.Utf8Text(src), b
+	case "pair_pattern":
+		k, v := b.ChildByFieldName("key"), b.ChildByFieldName("value")
+		if k != nil && v != nil && v.Kind() == "identifier" {
+			return v.Utf8Text(src), k.Utf8Text(src), k
+		}
+	}
+	return "", "", nil
+}

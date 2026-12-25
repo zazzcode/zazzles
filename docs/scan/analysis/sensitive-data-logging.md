@@ -116,6 +116,14 @@ paired control is also flagged. See [calibration](calibration.md) for evaluation
 `createLogger`. [morgan](https://github.com/expressjs/morgan#predefined-formats) predefined formats
 include the request URL with its query string.
 
+## Java bindings
+
+For a [supported handler](../detection-capabilities/sensitive-data-logging.md#java-handlers), use the annotated key
+and HTTP role as the source. Preserve argument and parameter spans for the one permitted helper call. Verify
+the final field, its factory, the receiver and the message argument. A field name gives a hint. Protocol header
+semantics can establish a credential independently. Keep the destination unresolved. This adapter produces
+candidates only and cannot verify a declared logging privacy check.
+
 ## PHP bindings
 
 PSR-3 and Monolog loggers of a known class, `error_log` and `syslog` are verified. A log call of a package is also known

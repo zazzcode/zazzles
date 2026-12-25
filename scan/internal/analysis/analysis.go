@@ -193,6 +193,8 @@ type EvidenceOmission struct {
 
 // AnalysisReport contains bounded security analysis, separate from the route inventory.
 type AnalysisReport struct {
+	// SyntaxOnly keeps a reader's limitations visible even when it creates no entries.
+	SyntaxOnly             bool                          `json:"-"`
 	AmbiguousLoggingChecks map[string]bool               `json:"-"`
 	LoggingPrivacyChecks   []Check                       `json:"-"`
 	LoggingOperations      map[string][]LoggingOperation `json:"-"`

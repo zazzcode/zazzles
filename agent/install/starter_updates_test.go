@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 func TestStarterUpdates(t *testing.T) {
@@ -127,7 +125,7 @@ func TestRunsReadme(t *testing.T) {
 // Earlier texts are known only when each new text is added to the list with the change.
 func TestStarterTextsAreListed(t *testing.T) {
 	for _, s := range starters {
-		if s.path != sensitivefields.File && !s.published(digest(s.body)) {
+		if !s.published(digest(s.body)) {
 			t.Errorf("add this line to %s: %s  %s", filepath.Join("agent/install", "starters.sha256"), digest(s.body), strings.TrimPrefix(s.path, ".zazzles/"))
 		}
 	}

@@ -97,25 +97,17 @@ func (f Family) entryIDs() []string {
 	return append(slices.Clone(f.Entries), "entry."+analysis.FunctionEntryKind)
 }
 
+// Only TypeScript shares JavaScript's language component. Family.supports
+// controls eligibility independently of this name.
 func languageID(f *Family, language lang.Language) string {
+	if language == lang.TypeScript {
+		language = lang.JavaScript
+	}
 	if f.Name == "sql" {
-		// The SQL projection keeps the accepted language component identities.
-		if language == lang.Python {
-			return "language.python"
-		}
-		if language == lang.PHP {
-			return "language.php"
-		}
-		return "language.javascript"
+		// Preserve the original SQL component identities.
+		return "language." + string(language)
 	}
-	name := "javascript"
-	if language == lang.Python {
-		name = "python"
-	}
-	if language == lang.PHP {
-		name = "php"
-	}
-	return "language." + f.Name + "." + name
+	return "language." + f.Name + "." + string(language)
 }
 
 // Families returns the registered component families in stable order.
@@ -126,7 +118,7 @@ func Families() []Family {
 		{Name: "redirect", Label: "redirect", Kinds: []string{"open_redirect_candidate"}, QuestionNames: redirectQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Entries: []string{"entry.http", "entry.graphql", "entry.grpc", "entry.browser"}, RequiresAPI: true, Pack: "pack.redirect", Claim: "claim.redirect", Evidence: "evidence.redirect", PolicyOwner: "internal/judge/code_redirect.go"},
 		{Name: "deserialization", Label: "Unsafe deserialization", Kinds: []string{analysis.DeserializationKind}, QuestionNames: deserializationQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Entries: []string{"entry.http", "entry.graphql", "entry.grpc"}, RequiresAPI: true, PythonHTTPOnly: true, PHPHTTPOnly: true, Pack: "pack.deserialization", Claim: "claim.deserialization", Evidence: "evidence.deserialization", PolicyOwner: "internal/judge/deserialization.go"},
 		{Name: "upload", Label: "upload", Kinds: []string{"file_upload_candidate"}, QuestionNames: uploadQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Entries: []string{"entry.http"}, RequiresAPI: true, Pack: "pack.upload", Claim: "claim.upload", Evidence: "evidence.upload", PolicyOwner: "internal/judge/upload.go"},
-		{Name: "logging", Label: "Sensitive-data logging", Kinds: []string{"log_sink_candidate"}, QuestionNames: loggingQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Pack: "pack.logging", Claim: "claim.logging", Evidence: "evidence.logging", PolicyOwner: "internal/judge/logging.go"},
+		{Name: "logging", Label: "Sensitive-data logging", Kinds: []string{"log_sink_candidate"}, QuestionNames: loggingQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP, lang.Java}, Pack: "pack.logging", Claim: "claim.logging", Evidence: "evidence.logging", PolicyOwner: "internal/judge/logging.go"},
 		{Name: "outbound", Label: "Outbound observation", ObservationOnly: true, Kinds: []string{"outbound_http_candidate"}, Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Pack: "pack.outbound", Claim: "observation.outbound", Evidence: "evidence.outbound", PolicyOwner: "internal/parse/flow.go + internal/parse/python_frameworks.go"},
 		{Name: "xss", Label: "XSS", Kinds: []string{"xss_candidate"}, QuestionNames: xssQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Pack: "pack.xss", Claim: "claim.xss", Evidence: "evidence.xss", PolicyOwner: "internal/judge/xss.go"},
 		{

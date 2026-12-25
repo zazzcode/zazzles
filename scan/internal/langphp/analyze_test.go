@@ -42,7 +42,7 @@ func AnalyzeWithOptions(root, entry string, checks []analysis.Check, options par
 	if err != nil {
 		return nil, err
 	}
-	out, err := parse.Assemble(entry, js, nil, php)
+	out, err := parse.Assemble(entry, nil, js, php)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,6 @@
 ---
 name: pr-review-fix-loop
-description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-fix-findings to resolve only one existing set of findings, such as comments by a person, without leading further passes."
+description: "Lead or resume a zazzles draft through independent review passes, fixes and verification. Only this loop marks a verified draft Ready for review. Use it after opening each draft, including each PR in a stack. Use pr-builder for the title and body, pr-review for one review, or pr-fix-findings for one set of findings."
 ---
 
 # Review and fix a draft pull request
@@ -12,9 +12,9 @@ standard wins.
 
 | Role | Who | Does |
 |---|---|---|
-| Lead | The session that opened the draft, or that the owner asked | Starts passes, checks results, decides on the next step. One lead for each pull request |
-| Reviewer | A fresh agent for each pass, which did not write the change | Reviews, checks earlier fixes, posts findings. Changes nothing |
-| Fixer | The author or another agent, never the reviewer of that pass | Fixes or rejects findings, tests, pushes, posts the outcome |
+| Lead | Opener or designated session | Starts each pass, verifies the outcome and alone marks the draft ready in [Ready](#ready) |
+| Reviewer | A different, fresh subagent for every pass | Reviews the whole change, checks earlier fixes and reports findings. Never writes or fixes the change |
+| Fixer | The author or another agent outside the review team | Resolves findings, tests, pushes and posts the outcome |
 
 Choose the models from [models for each role](../../../.zazz/standards/project-preferences.md#models-for-each-role), unless
 the owner named others for the current work. Pass each model explicitly and show it, as
@@ -24,7 +24,8 @@ in the reserved model of that table. A loop does not close when the first or sec
 
 ## Start
 
-- When GitHub confirms a draft that an agent opened, the lead starts this loop in the same session. Do not stop at the link.
+- Start in the same session once GitHub confirms the draft. Each PR has **one active lead**. At handoff,
+  explicitly transfer the PR, current step and holds. The outgoing lead stops acting on it.
 - An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
   it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
   goes through the one who gave the brief.
@@ -36,11 +37,14 @@ in the reserved model of that table. A loop does not close when the first or sec
   the bottom up, each against its own parent.
 - An edited description, a pushed fix or a comment does not start a second loop. A review that the lead or the
   owner asks for outside the series is posted like a pass. If it finds something that needs a change, it counts as a pass
-  from then on, before any fix, with the same limits.
-  Stop when the owner says to pause.
+  from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
+  feedback cannot substitute for an independent pass. Stop when the owner says to pause.
+- Put known holds in the opening PR body. Record a hold as soon as it arises, before pausing. Post a public-safe
+  note on the PR for each new owner hold.
+  Keep private reasons out. Record each release there too. If posting fails, save it in the handoff and report the gap.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
-- The loop covers comments and pushes to this pull request's own branch. It gives no permission to widen the scope, approve, merge,
-  force-push or publish anything else.
+- The loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
+  merge, force-push or publish anything else.
 
 ## Resume
 
@@ -48,21 +52,27 @@ in the reserved model of that table. A loop does not close when the first or sec
    the checkout. If the checkout is ahead only by commits or changes that belong to the open pass, check them against its
    findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout
    that another session uses.
-2. Read the whole conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
+2. Read the PR body, conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
    outcomes, fix commits and evidence. An owner's choice counts when it is posted on the pull request or the owner says it in
-   this session.
-3. Count each started pass once, also across sessions. Go on at the first unfinished step. If a fix was pushed and its comment is
-   missing, check the commit and post the comment. Do not push again.
+   this session. Check posted holds and the handoff. Only the owner can release an owner hold. Removing a note
+   does not release it. Check [workflow evidence](#workflow-evidence) even on a GitHub-only restart.
+3. Resume the first unfinished step. Keep the number of an interrupted pass. Count it once, only when complete.
+   If a pushed fix lacks its comment, check the commit and post the comment. Do not push again. If the transition to
+   Ready may already have happened, confirm it on GitHub before doing anything else.
 4. If something cannot be posted or pushed, keep the exact text, and say what is missing. A prepared comment is not a posted
    one. After an unclear result read GitHub again before you retry.
 
 ## One pass
 
-1. **Pin.** The lead records pass number, base and head commit, and checks that no earlier pass is open.
-2. **Review.** Give the reviewer the [reviewer brief](#reviewer-brief). The same reviewer completes a skipped axis, missing evidence or
-   a missing table of criteria before the pass counts. If no contract was found, the lead names it. For a change that has none,
-   such as a one-line fix, the purpose stated in the pull request is the contract.
-3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged with the reviewer's model.
+1. **Pin.** Record the pass number and the base and head commits. Close the previous pass first.
+2. **Review.** Start a **new reviewer subagent for this pass**, even if the head is unchanged or the session restarted.
+   Never reuse a prior reviewer or anyone who wrote or fixed the change. Give it the [brief](#reviewer-brief), a unique
+   public role label and the contract. If there is no contract, use the stated purpose of the PR.
+   If even the purpose is missing, report that gap. Never count a pass without both Standards and Spec.
+   Return incomplete work to that reviewer for the missing axis,
+   evidence or criteria table. If unavailable, have a fresh reviewer redo the whole unfinished pass under the same number.
+3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged.
+   Include reviewer label, model and both commits.
 4. **Fix.** Look at the first two rows of the [table](#decide-what-comes-next) before any fix. If neither fits, the fixer uses
    `pr-fix-findings`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
    before it writes, and stops if they moved unexpectedly. Rejected findings go to the owner, and
@@ -97,7 +107,7 @@ your exact model and that of every agent you started.
 The example is invented.
 
 ```text
-Pass 1 · reviewer <model> · base A · reviewed B
+Pass 1 · reviewer review-1 · <model> · base A · reviewed B
 Standards: no findings. Spec: one [rock].
 [rock] tasks/update.go:42 - an expired lease still allows an update.
 Why: a worker that lost its task can overwrite the work of the new one.
@@ -119,30 +129,44 @@ pass leave a `[sand]` as it is.
 
 | Situation | Next step |
 |---|---|
-| The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Post on the pull request what is open and why, and your proposal: split, simplify, or fix it and do one more pass. Tell the owner the same. If nobody answers, end with your report and leave the draft as it is. When the owner has chosen, post the choice on the pull request, then follow it. Unless the choice says otherwise, another pass still reviews every change. For what the owner chose, the choice replaces the rows below and step 1 of "Ready"; the report names each condition of the PR process that is not met |
+| The last allowed pass or a later one found a `[boulder]`, `[rock]` or `[pebble]` and the owner has not chosen a response | Stop before fixing. Post the open findings, impact and proposal to split, simplify or fix with another pass. Tell the owner. Leave the draft and report if unanswered. Record and follow the owner's choice when it arrives. It cannot waive the checks for [Ready](#ready) |
 | A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. If it changes the scope of the contract, post it as a question to the owner and wait as the first row says. Otherwise another pass follows |
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
 | A finding that a halt condition of `pr-fix-findings` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
-| Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
+| Base or head moved | Recheck the diff, conflicts and evidence. Apply the PR process exceptions for integration merges. If the reviewed change differs outside those exceptions, run another pass. Otherwise update the pins and continue down the table |
 | Fewer passes than the least number | Another pass, also when nothing was found |
-| A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. The rejection does not hold up a pass, but the pull request is not ready |
+| A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. An evidence-backed rejection allows an otherwise due pass, but blocks Ready until the owner agrees |
 | None of these | Check readiness |
+
+## Workflow evidence
+
+On resume and before promotion, identify the workflow from the PR and handoff. Only PRs from
+[zazzles-improvement-loop](../zazzles-improvement-loop/SKILL.md#8-finish) require phase 8 evidence. For those PRs,
+require the coordinating lead's posted check against the **current base and head** branches and commits.
+Any movement invalidates the earlier check, even when another review pass is unnecessary. Send the new comparison
+back to the coordinator. Missing or uncertain evidence keeps the draft. Owner holds apply independently.
 
 ## Ready
 
-1. Check that the last pass led to no change. On the current head check every
-   [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking), and that every criterion has current
-   evidence. Wait for running checks. A failed or missing check keeps the draft. Check that the title and the body still
-   describe the change, the passes and the checks, and that no draft note remains; update them with `pr-builder`. An edit
-   that only keeps the description current is not a change. A finding about the description that had to be fixed is one, and
-   another pass follows.
-2. Read draft state, base and head on GitHub again. If they changed, go back to the table.
-3. **Leave it in draft and tell the owner that it is ready for them.** The lead marks it ready only if the
-   owner asked for that in the current work. Asking once covers the pull requests of that work. Confirm the new state on
-   GitHub.
-4. Report: link, passes with counts, comment links, head commit, criteria, checks, models, and what was not tested. The
-   owner approves and merges.
+Only the **lead completing this loop** changes draft status. Opening a PR, a standalone review or fix, and green CI
+alone never authorize that change. Check each PR separately.
+
+1. **Verify.** Confirm the last pass required no change, all findings and outcomes are posted, and each criterion has
+   current evidence. Check every [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking).
+   Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision
+   keeps the draft. Check [workflow evidence](#workflow-evidence) and owner holds. Report anything missing.
+2. **Prepare.** Use `pr-builder` to bring the title, description, passes and checks up to date and remove draft notes.
+   A routine summary update needs no pass. Fixing a finding about the description does.
+3. **Recheck on GitHub.** Confirm the PR is open and still a draft. Check its base and head branches and commits,
+   reviews, workflow evidence, owner holds, checks and conflicts again. Stop on closure or owner pause.
+   On movement return to the [table](#decide-what-comes-next) and reverify. Never proceed on missing evidence
+   or an unreleased hold. If already ready, skip the write and confirm the result as below.
+4. **Mark Ready for review** on GitHub without asking again. Read back the open PR, base, head and draft flag.
+   Report success only for the verified comparison with `isDraft: false`. If it moved, report the mismatch and reassess.
+   If unclear, read GitHub before retrying. If still in draft, keep the description accurate and report the block.
+5. **Report** the link and confirmed state, pass counts and comment links, head, evidence, checks, models and gaps.
+   Approval and merge belong to the owner.
 
 ## Only in zazzles
 

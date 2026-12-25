@@ -15,12 +15,15 @@ import (
 // earlierValue is a page call as the reader of any language records it for one value that an earlier line gave.
 func earlierValue(code string) analysis.CandidateUse {
 	u := pageCallRecord(code, "v/p.x")
+	const all = "view.put('q', q); // all\nviewer.log(1)\nview.reset()\nlog(q)\nview.show()"
 	at := func(kind, text string, line int) analysis.Evidence {
 		return analysis.Evidence{Kind: kind, Text: text, ModelText: text, Span: analysis.Span{File: code, StartLine: line, EndLine: line, StartByte: line * 10, EndByte: line*10 + 5}}
 	}
 	u.Context = append(slices.Clone(u.Context), at(analysis.PageValueName, "q", 3), at(analysis.PageValueObject, "$view", 3), at(analysis.PageValueGiven, "view.put('q', q)", 3),
-		at(analysis.PageValueCode, "view.put('q', q); // all\nviewer.log(1)\nview.reset()\nlog(q)\nview.show()", 3), at(analysis.PageValueBefore, "const view = open()", 1))
-	u.Context[len(u.Context)-2].ModelText = "view.put('q', q);       \nviewer.log(1)\nview.reset()\nlog(q)\nview.show()"
+		at(analysis.PageValueCode, all, 3), at(analysis.PageValueBefore, "const view = open()", 1))
+	u.Context[len(u.Context)-2].ModelText = strings.Replace(all, "// all", "      ", 1)
+	u.Context[len(u.Context)-3].Span.EndByte = 30 + len("view.put('q', q)")
+	u.Sink.Span.StartByte, u.Sink.Span.EndByte = 30+strings.Index(all, "view.show()"), 30+len(all)
 	return u
 }
 
@@ -62,6 +65,10 @@ func TestPageValueAnswers(t *testing.T) {
 			if (a.FindingStatus == "confirmed_vulnerability") != tt.confirmed || !tt.confirmed && a.FindingStatus != "needs_evidence" || !strings.Contains(a.Reason, tt.reason) {
 				t.Errorf("%s: %q with %q: %s (%s)", code, tt.value, tt.output, a.FindingStatus, a.Reason)
 			}
+			// What the page does with a value that is not in it says nothing about this record.
+			if tt.value != analysispacks.PageValueArrives && !slices.ContainsFunc(a.BlockingGaps, func(g analysis.Gap) bool { return g.Kind == "render_protection_unresolved" }) {
+				t.Errorf("%s: %q with %q: the output counts, %+v", code, tt.value, tt.output, a.BlockingGaps)
+			}
 		}
 	}
 	// A record without such a value needs no answer about it.
@@ -100,12 +107,13 @@ func TestPageValueRequest(t *testing.T) {
 	if got := text(u); !strings.Contains(got, `"name_stands_inside":"the data that this call hands over next to the text`) {
 		t.Error("the text beside the data is missing")
 	}
-	// The functions that the handler calls stand beside it, and one that is too much is named without its code.
-	long := "function b() { " + strings.Repeat("log(1); ", 1000) + "}"
-	for i, code := range []string{"function a() { view.clear() }", long, "function c() { }"} {
-		u.Context = append(u.Context, analysis.Evidence{Kind: "helper_definition", Text: code, Span: analysis.Span{File: "a.js", StartLine: 10 + i, EndLine: 10 + i, StartByte: 100 + i*9000, EndByte: 100 + i*9000 + len(code)}})
+	// The functions that the handler calls stand beside it, all of them and whole.
+	long := "function b() { " + strings.Repeat("log(1); ", 1500) + "}"
+	helper := func(i int, code string) analysis.Evidence {
+		return analysis.Evidence{Kind: "helper_definition", Text: code, Span: analysis.Span{File: "a.js", StartLine: i, EndLine: i, StartByte: i * 100000, EndByte: i*100000 + len(code)}}
 	}
-	if got := text(u); !strings.Contains(got, `"called_functions":[{"at":"a.js:10-10","code":"function a() { view.clear() }"},{"at":"a.js:11-11","code":"left out"},{"at":"a.js:12-12","code":"function c() { }"}]`) {
+	u.Context = append(u.Context, helper(10, long), helper(11, "function a() { view.clear() }"))
+	if got := text(u); !strings.Contains(got, `"called_functions":[{"at":"a.js:10-10","code":"`+long+`"},{"at":"a.js:11-11","code":"function a() { view.clear() }"}]`) {
 		t.Error("the called functions are not as expected")
 	}
 	if got := text(pageCallRecord("a.js", "v/p.x")); strings.Contains(got, "page_value") {
@@ -153,7 +161,7 @@ func TestPageValueFactsStay(t *testing.T) {
 		}
 	}
 	// The function around the lines has the same code, so they are the first that could go.
-	u.Context = append(u.Context, analysis.Evidence{Kind: "function_definition", Text: "function s() { }", Span: analysis.Span{File: "a.js", StartLine: 1, EndLine: 8, StartByte: 1, EndByte: 85}},
+	u.Context = append(u.Context, analysis.Evidence{Kind: "function_definition", Text: "function s() { }", Span: analysis.Span{File: "a.js", StartLine: 1, EndLine: 8, StartByte: 1, EndByte: 200}},
 		analysis.Evidence{Kind: "invoked_callable", Text: strings.Repeat("log(1); ", requestLimit/4), Span: analysis.Span{File: "b.js", StartLine: 1, EndLine: 9, EndByte: requestLimit}})
 	c, _ := New("gemini", "", "key")
 	payload, omitted, err := c.budgetedPayload(u)
@@ -167,5 +175,58 @@ func TestPageValueFactsStay(t *testing.T) {
 		Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage), Resolutions: []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}, {Question: namedQuestion, Answer: "renders_page"}, {Question: pageValueQuestion, Answer: analysispacks.PageValueArrives}}}
 	if applyPolicy(u, &a); a.FindingStatus != "needs_evidence" {
 		t.Errorf("without the line that gives the value: %s", a.FindingStatus)
+	}
+}
+
+// TestPageValueCalledFunctions: when a function that the handler calls does not fit into the request, the finding stays in Review.
+func TestPageValueCalledFunctions(t *testing.T) {
+	u := earlierValue("a.js")
+	u.Context = append(u.Context, analysis.Evidence{Kind: "helper_definition", Text: strings.Repeat("log(1); ", requestLimit/8), Span: analysis.Span{File: "b.js", StartLine: 1, EndLine: 9, EndByte: requestLimit}})
+	c, _ := New("gemini", "", "key")
+	_, omitted, err := c.budgetedPayload(u)
+	if err != nil || len(omitted) == 0 {
+		t.Fatalf("nothing was left out: %v", err)
+	}
+	a := analysis.Assessment{EvidenceOmissions: omitted, Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage),
+		Resolutions: []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}, {Question: namedQuestion, Answer: "renders_page"}, {Question: pageValueQuestion, Answer: analysispacks.PageValueArrives}}}
+	if applyPolicy(u, &a); a.FindingStatus != "needs_evidence" {
+		t.Errorf("without the function: %s", a.FindingStatus)
+	}
+}
+
+// TestPageValueLines: the pointers start after the call that gives the value, also on the same line, and name the variable only before the page call.
+func TestPageValueLines(t *testing.T) {
+	for code, want := range map[string]string{
+		"v.put('q', a); v.clear(); return v.show('list')":                     "7: ; v.clear(); return v.show('list')",
+		"v.put('q', a); log(1); return v.show('list')":                        "",
+		"v.put('q', a)\nreturn v.show('list',\n { n: 1 })":                    "",
+		"v.put('q', a)\nreturn v.show('list',\n { q: 'all' })":                "9: { q: 'all' })",
+		"v.put('q', a)\nif (b) {\n v.clear() }\nviewer.log()\nv.show('list')": "9: v.clear() }",
+	} {
+		e := analysis.Evidence{Text: code, Span: analysis.Span{File: "a.js", StartLine: 7, StartByte: 50}}
+		got := []string{}
+		for _, l := range linesToCheck("q", "v", e, 50+len("v.put('q', a)"), 50+strings.Index(code, "v.show(")) {
+			got = append(got, strings.TrimPrefix(l["at"].(string), "a.js:")+": "+l["code"].(string))
+		}
+		if strings.Join(got, " | ") != want {
+			t.Errorf("%s: %q, want %q", code, got, want)
+		}
+	}
+}
+
+// TestPageValueKnownOutput: also when a reader knows that the output is unsafe, only a value that arrives is Confirmed.
+func TestPageValueKnownOutput(t *testing.T) {
+	known := earlierValue("a.go")
+	facts, c := *known.XSS, *known.Completeness
+	facts.Protection, facts.OutputContext, facts.ContentType = "raw", "html_text", "text/html"
+	c.Blockers = nil
+	known.XSS, known.Completeness, known.Gaps = &facts, &c, nil
+	if asksRenderOutput(known) {
+		t.Fatal("the output is not known")
+	}
+	for answer, want := range map[string]string{analysispacks.PageValueArrives: "confirmed_vulnerability", analysispacks.PageValueReplaced: "needs_evidence", "": "needs_evidence"} {
+		if a := judgeEarlier(known, answer, "", nil); a.FindingStatus != want || want == "needs_evidence" && a.Protection != "uncertain" {
+			t.Errorf("%q: %s, %s (%s)", answer, a.FindingStatus, a.Protection, a.Reason)
+		}
 	}
 }

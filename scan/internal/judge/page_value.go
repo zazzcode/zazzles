@@ -20,13 +20,10 @@ import (
 
 const pageValueQuestion = analysispacks.PageValueQuestion
 
-// maxCalledCode bounds the code of the functions that stand beside the question, in bytes. The others are named without it.
-const maxCalledCode = 8000
-
 // asksPageValue reports a record about one earlier value.
 func asksPageValue(use analysis.CandidateUse) bool {
 	_, _, ok := analysis.EarlierValue(use)
-	return ok && asksRenderOutput(use)
+	return ok
 }
 
 // withPageValueQuestion adds the question to a finished request. Other requests keep their bytes.
@@ -38,54 +35,52 @@ func (c *Client) withPageValueQuestion(payload []byte, use analysis.CandidateUse
 		return map[string]any{"at": fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine), "code": shortText(e, maxNamedCode)}
 	}
 	name, _, _ := analysis.EarlierValue(use)
-	facts, called, room := map[string]any{"name": name, "shown_by": line(use.Sink)}, []map[string]any{}, maxCalledCode
-	inside, object := "", ""
+	facts, called := map[string]any{"name": name, "shown_by": line(use.Sink)}, []map[string]any{}
+	inside, object, code, given := "", "", analysis.Evidence{}, analysis.Evidence{}
 	whole := func(e analysis.Evidence) map[string]any {
 		return map[string]any{"at": fmt.Sprintf("%s:%d-%d", e.Span.File, e.Span.StartLine, e.Span.EndLine), "code": cmp.Or(e.ModelText, e.Text)}
 	}
 	for _, e := range use.Context {
 		switch e.Kind {
 		case analysis.PageValueGiven:
-			facts["given_by"] = line(e)
+			facts["given_by"], given = line(e), e
 		case analysis.PageValueObject:
 			object = e.Text
 		case analysis.PageValueInside:
 			inside = "the data that this call hands over next to the text `" + e.Text + "`"
 		case analysis.PageValueCode: // whole: the scanner asks only about code that it can show (parse/page_values.go)
-			facts["all_code"] = whole(e)
-			facts["lines_to_check"] = linesToCheck(name, object, e)
+			facts["all_code"], code = whole(e), e
 		case analysis.PageValueBefore:
 			facts["code_before"] = whole(e)
 		case "helper_definition":
-			shown := whole(e)
-			if len(e.Text) > room {
-				shown["code"] = "left out"
-			} else {
-				room -= len(e.Text)
-			}
-			called = append(called, shown)
+			called = append(called, whole(e))
 		}
 	}
 	if given, ok := facts["given_by"].(map[string]any); ok && inside != "" {
 		given["name_stands_inside"] = inside
 	}
-	facts["called_functions"] = called
+	facts["called_functions"], facts["lines_to_check"] = called, linesToCheck(name, object, code, given.Span.EndByte, use.Sink.Span.StartByte)
 	return c.withQuestion(payload, "page_value", facts, pageValueQuestion, analysispacks.PageValueInstructions(name), analysispacks.PageValueChoices())
 }
 
-// linesToCheck are the lines of the code after the one that gives the value, in which the name of the value stands again or the
-// variable of its object. That says nothing about what a line does, so it needs no rule for a language, and
-// the question does not call it complete.
-func linesToCheck(name, object string, code analysis.Evidence) []map[string]any {
+// linesToCheck are the lines of the code after the one that gives the value, in which the name of the value stands again or, before
+// the page call, the variable of its object. That says nothing about what a line does, so it needs no rule for a
+// language, and the question does not call it complete. given is where the giving call ends, and show where the page call starts.
+func linesToCheck(name, object string, code analysis.Evidence, given, show int) []map[string]any {
 	word := func(text string) *regexp.Regexp {
 		return regexp.MustCompile(`(^|[^\pL\pN_])` + regexp.QuoteMeta(strings.TrimLeft(text, "$")) + `($|[^\pL\pN_])`)
 	}
 	value, variable, out := word(name), word(object), []map[string]any{}
-	lines := strings.Split(cmp.Or(code.ModelText, code.Text), "\n")
-	for i, text := range lines {
-		if i > 0 && (value.MatchString(text) || i < len(lines)-1 && variable.MatchString(text)) {
-			out = append(out, map[string]any{"at": fmt.Sprintf("%s:%d", code.Span.File, code.Span.StartLine+i), "code": strings.TrimSpace(text)})
+	text := cmp.Or(code.ModelText, code.Text)
+	within := func(at, from int) int { return min(max(at, from), len(text)) }
+	at := within(given-code.Span.StartByte, 0)
+	end := within(show-code.Span.StartByte, at)
+	for _, line := range strings.SplitAfter(text[at:], "\n") {
+		if value.MatchString(line) || variable.MatchString(text[at:min(at+len(line), max(at, end))]) {
+			number := code.Span.StartLine + strings.Count(text[:at], "\n")
+			out = append(out, map[string]any{"at": fmt.Sprintf("%s:%d", code.Span.File, number), "code": strings.TrimSpace(line)})
 		}
+		at += len(line)
 	}
 	return out
 }

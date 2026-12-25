@@ -173,18 +173,22 @@ func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.C
 // settleRenderOutput names the answer in the reason of a record that stays in Review. A record
 // whose output the scanner did not establish is never Protected, whatever else was answered.
 func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
-	if !asksRenderOutput(use) {
+	missing := !valueArrives(use, a)
+	if !asksRenderOutput(use) && !missing {
 		return
 	}
 	if a.FindingStatus == "protected_for_claim" {
 		a.FindingStatus, a.Protection = "needs_evidence", "uncertain"
 		a.Reason = "The scanner did not establish what the page does with the value, so the record is not Protected."
 	}
+	if missing {
+		a.FindingStatus, a.Protection = "needs_evidence", "uncertain" // also when the scanner knows the output
+	}
 	if a.FindingStatus != "needs_evidence" {
 		return
 	}
 	detail := outputDetail(a)
-	if !valueArrives(use, a) {
+	if missing {
 		detail = valueMissing(use, a)
 	} else if analysispacks.UnsafeOutput(a.Resolutions) != "" {
 		return // the reason of the family says what contradicts it

@@ -55,7 +55,8 @@ func PageValueFact(e Evidence) bool {
 const PageSetupCut = "page_setup_cut"
 
 // PageValueUnresolved is the gap of a record whose values code can replace before the page gets them, and whose
-// request would not show how: a map that the code mentions elsewhere, or an object that other code gets.
+// request would not show how: a map that the code mentions elsewhere, an object that other code gets or that a call gives, too much code,
+// or too many values at one page call.
 // It is not known that the value arrives, and an answer about the output would confirm safe pages.
 const PageValueUnresolved = "page_value_unresolved"
 

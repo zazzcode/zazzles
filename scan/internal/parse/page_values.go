@@ -34,6 +34,13 @@ const maxPageCode = 8000
 type PageObject struct {
 	Scope string
 	Path  []string
+	// Unread: the object is found by its text only, as registry.get('x').view. Nobody can say what other code does to it.
+	Unread bool
+}
+
+// UnreadObject is an object that a reader cannot follow to a variable.
+func UnreadObject(scope, text string) PageObject {
+	return PageObject{Scope: scope, Path: []string{text}, Unread: true}
 }
 
 func (o PageObject) variable() string { return o.Scope + "\x00" + o.Path[0] }
@@ -55,11 +62,11 @@ type objectUse struct {
 }
 
 // Shown reports that a request can show what happens between the line that gave a value and the page call. It cannot when the
-// code is too long, or when other code gets the object itself in between: prepare(view). shown is the
-// object that the page call is on.
+// code is too long, when nobody can say which object it is, or when other code gets the object itself in between:
+// prepare(view). shown is the object that the page call is on.
 func (m *PageMaps) Shown(c MapCode, given, show *sitter.Node, object, shown PageObject) bool {
 	from, to := given.EndByte(), show.StartByte()
-	if show.EndByte() > given.StartByte()+maxPageCode {
+	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode {
 		return false
 	}
 	uses := m.objectUses(c, show)
@@ -130,7 +137,7 @@ func (r PageRecord[V]) ID() string {
 
 // EarlierEvidence is what a record of an earlier value keeps for the question: the name, the code that gives it, and all
 // code from there to the page call. evidence shows a node of the file.
-func EarlierEvidence[V any](c MapCode, r PageRecord[V], show *sitter.Node, evidence func(kind string, n *sitter.Node) analysis.Evidence) []analysis.Evidence {
+func EarlierEvidence[V any](m *PageMaps, c MapCode, r PageRecord[V], show *sitter.Node, evidence func(kind string, n *sitter.Node) analysis.Evidence) []analysis.Evidence {
 	if !r.Earlier {
 		return nil
 	}
@@ -147,8 +154,16 @@ func EarlierEvidence[V any](c MapCode, r PageRecord[V], show *sitter.Node, evide
 	}
 	from, to := given.StartByte(), show.EndByte()
 	if fn := c.functionAround(show); fn.StartByte() < from {
-		start := max(fn.StartByte(), to-min(to, maxPageCode))
-		before := cutEvidence(evidence(analysis.PageValueBefore, fn), start, from)
+		whole, start := m.textOf(c, fn, evidence), fn.StartByte()
+		if to > start+maxPageCode { // the last lines of it
+			start = to - maxPageCode
+			if line := strings.IndexByte(whole.Text[start-fn.StartByte():from-fn.StartByte()], '\n'); line >= 0 {
+				start += uint(line) + 1
+			} else {
+				start = from
+			}
+		}
+		before := cutEvidence(whole, analysis.PageValueBefore, start, from)
 		if start > fn.StartByte() {
 			before.ModelText = "[earlier code of this function is left out] " + cmp.Or(before.ModelText, before.Text)
 		}
@@ -158,11 +173,26 @@ func EarlierEvidence[V any](c MapCode, r PageRecord[V], show *sitter.Node, evide
 	for around.StartByte() > from && around.Parent() != nil {
 		around = around.Parent()
 	}
-	return append(out, cutEvidence(evidence(analysis.PageValueCode, around), from, to))
+	return append(out, cutEvidence(m.textOf(c, around, evidence), analysis.PageValueCode, from, to))
+}
+
+// textOf is the evidence of a node, usually a function. All records of its values share this one text.
+func (m *PageMaps) textOf(c MapCode, n *sitter.Node, evidence func(kind string, n *sitter.Node) analysis.Evidence) analysis.Evidence {
+	key := functionPlace{c.File, stretch{n.StartByte(), n.EndByte()}}
+	e, known := m.texts[key]
+	if !known {
+		if m.texts == nil {
+			m.texts = map[functionPlace]analysis.Evidence{}
+		}
+		e = evidence(analysis.PageValueCode, n)
+		m.texts[key] = e
+	}
+	return e
 }
 
 // cutEvidence is the part of the code from one place to another.
-func cutEvidence(e analysis.Evidence, from, to uint) analysis.Evidence {
+func cutEvidence(e analysis.Evidence, kind string, from, to uint) analysis.Evidence {
+	e.Kind = kind
 	start := uint(e.Span.StartByte)
 	line := func(at uint) int { return e.Span.StartLine + strings.Count(e.Text[:at-start], "\n") }
 	first, last := line(from), line(to)

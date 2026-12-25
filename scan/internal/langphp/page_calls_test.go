@@ -437,6 +437,9 @@ func TestValueSetEarlier(t *testing.T) {
 		"$v->data->q .= $a; $v->show('list.tpl');":                                                              "q",
 		"$v->put('q', $a); extract($b); $v->show('list.tpl');":                                                  "q",
 		"$this->all['v']->put('q', $a); $this->all['v']->show('list.tpl');":                                     "q",
+		"$this->app()->view->put('q', $a); $this->app()->view->show('list.tpl');":                               "held",
+		"$this->app()->put('q', $a); $this->app()->show('list.tpl');":                                           "held",
+		"$this->app()->view->put('q', $a); $this->app($b)->view->show('list.tpl');":                             "",
 		"$v->put('q', $a); prepare([$v]); $v->show('list.tpl');":                                                "held",
 		"$v->put('q', $a); $w = $v; $v->show('list.tpl');":                                                      "held",
 	} {

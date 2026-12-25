@@ -109,7 +109,7 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 // pageField keeps a value that code writes to a field of an object, as ctx.state.q = q, for a later call that shows a
 // page with this object. n is the assignment and v what it gives.
 func (f *flow) pageField(n, left *sitter.Node, v value) {
-	if left == nil || len(v.deps) == 0 || !f.readsPages(n) {
+	if left == nil || len(v.deps) == 0 {
 		return
 	}
 	path, right := jsPath(left, f.module.src), n.ChildByFieldName("right")
@@ -349,7 +349,7 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, r parse.PageReco
 		all.gaps = append(slices.Clone(all.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", p.at))
 	}
 	extra = append(slices.Clone(extra), f.module.evidence("render_binding", p.at))
-	extra = append(extra, parse.EarlierEvidence(f.mapCode(), r, p.at, f.module.evidence)...)
+	extra = append(extra, parse.EarlierEvidence(&f.set.pageMaps, f.mapCode(), r, p.at, f.module.evidence)...)
 	contentType := "text/html"
 	if !p.known {
 		contentType = "unknown" // only the answer establishes that the response is a page
@@ -520,10 +520,13 @@ func (f *flow) pageObject(fn *sitter.Node, response bool) (object *sitter.Node, 
 		object = calleeOf(object).ChildByFieldName("object")
 	}
 	on.Path = jsPath(object, f.module.src)
+	on.Scope = f.objectScope(fn)
 	if on.Path == nil {
+		if object != nil {
+			on = parse.UnreadObject(on.Scope, object.Utf8Text(f.module.src))
+		}
 		return object, on, 0
 	}
-	on.Scope = f.objectScope(object)
 	variable := object
 	for c := parse.Children(variable); len(c) > 0; c = parse.Children(variable) {
 		variable = c[0]

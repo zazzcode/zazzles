@@ -397,6 +397,10 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.data.q += a\n    return v.show('list')":                                               "q",
 		"v.put('q', a)\n    prepare(view=v)\n    return v.show('list')":                          "held",
 		"v.put('q', a)\n    w = v\n    return v.show('list')":                                    "held",
+		"load().view.put('q', a)\n    return load().view.show('list')":                           "held",
+		"load().put('q', a)\n    return load().show('list')":                                     "held",
+		"load().view.put('q', a)\n    return load(b).view.show('list')":                          "",
+		"d = {}\n    d['other'] = {'q': a}\n    return v.show('list', d)":                        "",
 		"prepare(view=v)\n    v.put('q', a)\n    return v.show('list')":                          "q",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n} ${user}</p>", "web/error.pt": "<p>${q}</p>",

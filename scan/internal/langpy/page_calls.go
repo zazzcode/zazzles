@@ -372,7 +372,7 @@ func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], 
 		return
 	}
 	extra = append(slices.Clone(extra), f.module.evidence("render_binding", p.at))
-	extra = append(extra, parse.EarlierEvidence(f.mapCode(), r, p.at, f.module.evidence)...)
+	extra = append(extra, parse.EarlierEvidence(&f.set.pageMaps, f.mapCode(), r, p.at, f.module.evidence)...)
 	callee := ""
 	if p.named != nil {
 		extra = append(extra, f.module.evidence(parse.PageCallKind, p.named))
@@ -533,7 +533,7 @@ func (f *pythonFlow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.
 		return object, on, 0
 	}
 	if on = f.objectOf(object); on.Path == nil {
-		return object, on, 0
+		return object, parse.UnreadObject(on.Scope, pyText(f.module, object)), 0
 	}
 	variable := object
 	for variable.Kind() != "identifier" {
@@ -544,22 +544,21 @@ func (f *pythonFlow) pageObject(fn *sitter.Node) (object *sitter.Node, on parse.
 
 // objectOf is a variable with its fields, in one call of the function around it.
 func (f *pythonFlow) objectOf(n *sitter.Node) parse.PageObject {
-	path := pyPath(f.module, n)
-	if path == nil {
+	if n == nil {
 		return parse.PageObject{}
 	}
 	at := uint(0)
 	if around := pyFunctionAround(n); around != nil {
 		at = around.StartByte()
 	}
-	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%s:%d", f.invocation.ID, f.module.file, at), Path: path}
+	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%s:%d", f.invocation.ID, f.module.file, at), Path: pyPath(f.module, n)}
 }
 
 // pageField keeps a value that code writes to a field of an object or to a key of a dictionary, as page.data.q = q and
 // data['q'] = q, for a later call that shows a page with this object or gets the dictionary. n is the assignment and
 // v what it gives.
 func (f *pythonFlow) pageField(n, left *sitter.Node, v pythonValue) {
-	if f.report == nil || left == nil || left.Kind() == "identifier" || !fromOutside(v) || f.inHandler(n) {
+	if f.report == nil || left == nil || left.Kind() == "identifier" || !fromOutside(v) {
 		return
 	}
 	on, right := f.objectOf(left), n.ChildByFieldName("right")
@@ -572,7 +571,7 @@ func (f *pythonFlow) pageField(n, left *sitter.Node, v pythonValue) {
 	given := [][]pageHanded{f.settle(right, []pageHanded{{Value: v}}, true)}
 	for _, h := range parse.SetBy(name, f.handedValue("", right, v), given, "") {
 		if fromOutside(h.Value) {
-			h.Given, h.Element = n, left.Kind() == "subscript" && last == 1 && h.Name == name[0]
+			h.Given, h.Element = n, left.Kind() == "subscript" && h.Name == name[0]
 			f.set.pageSets.Add(on, h)
 		}
 	}

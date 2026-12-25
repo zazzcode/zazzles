@@ -472,6 +472,9 @@ func TestValueSetEarlier(t *testing.T) {
 		"v.data.q += a; return v.show('list')":                                                       "q",
 		"v.put('q', a); ({ v } = b); return v.show('list')":                                          "q",
 		"v.put('q', a); const s = v.show('list'); log(v); return s":                                  "q",
+		"load(res).view.put('q', a); return load(res).view.show('list')":                             "held",
+		"load(res).put('q', a); return load(res).show('list')":                                       "held",
+		"load(res).view.put('q', a); return load(b).view.show('list')":                               "",
 		"v.put('q', a); each([v]); return v.show('list')":                                            "held",
 		"v.put('q', a); const w = v; return v.show('list')":                                          "held",
 		"v.put('q', a); prepare({ v }); return v.show('list')":                                       "held",
@@ -509,8 +512,11 @@ func TestPageValueCode(t *testing.T) {
 		t.Errorf("the code before: %+v", e)
 	}
 	const cut = "[earlier code of this function is left out] "
-	if e := kinds(" log('" + strings.Repeat("x", 8000) + "');")[analysis.PageValueBefore]; !strings.HasPrefix(e.ModelText, cut+"xxx") || len(e.ModelText) > 8000 {
-		t.Errorf("too much code before: %.80s", e.ModelText)
+	if e := kinds(strings.Repeat("\n log('é');", 900))[analysis.PageValueBefore]; !strings.HasPrefix(e.ModelText, cut+" log('é');\n log") || len(e.ModelText) > 8000 || len(e.ModelText) < 7900 {
+		t.Errorf("too much code before: %.80s (%d)", e.ModelText, len(e.ModelText))
+	}
+	if e := kinds(" log('" + strings.Repeat("x", 8000) + "');")[analysis.PageValueBefore]; e.ModelText != cut+" " {
+		t.Errorf("one long line before: %.80s", e.ModelText)
 	}
 }
 

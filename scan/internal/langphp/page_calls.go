@@ -161,7 +161,7 @@ func (f *phpFlow) setElement(array, at *sitter.Node, name string, v phpValue) {
 // pageField keeps a value that code writes to a field of an object, as $view->q = $q, for a later call that shows a page
 // with this object. n is the assignment and v what it gives.
 func (f *phpFlow) pageField(n, left *sitter.Node, v phpValue) {
-	if f.report == nil || !phpTextFromOutside(v) || f.inHandler(n) {
+	if f.report == nil || !phpTextFromOutside(v) {
 		return
 	}
 	on, right := f.objectOf(left), phpField(n, "right")
@@ -301,7 +301,7 @@ func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown 
 		u.Gaps = append(u.Gaps, analysis.PageValueGap(span))
 	}
 	u.XSS.ProtectionReason = "What the page does with the value was not read."
-	u.Context = append(append(u.Context, extra...), parse.EarlierEvidence(f.mapCode(), r, p.at, m.evidence)...)
+	u.Context = append(append(u.Context, extra...), parse.EarlierEvidence(&f.set.pageMaps, f.mapCode(), r, p.at, m.evidence)...)
 	if p.known {
 		u.APIModel = analysispacks.XSSContract("twig-html-output-v1", "")
 		return
@@ -467,6 +467,9 @@ func (s *phpSet) namesPage(m *phpModule, args *sitter.Node) bool {
 func (f *phpFlow) pageObject(n *sitter.Node) (object *sitter.Node, on parse.PageObject, since uint) {
 	object = phpField(n, "object")
 	if on = f.objectOf(object); on.Path == nil {
+		if object != nil {
+			on = parse.UnreadObject(on.Scope, phpText(f.module, object))
+		}
 		return object, on, 0
 	}
 	variable := object
@@ -478,15 +481,14 @@ func (f *phpFlow) pageObject(n *sitter.Node) (object *sitter.Node, on parse.Page
 
 // objectOf is a variable with its fields, in one call of the function around it.
 func (f *phpFlow) objectOf(n *sitter.Node) parse.PageObject {
-	path := f.phpPath(n)
-	if path == nil {
+	if n == nil {
 		return parse.PageObject{}
 	}
 	at := uint(0)
 	if around := phpFunctionAround(n); around != nil {
 		at = around.StartByte()
 	}
-	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%s:%d", f.invocation.ID, f.module.file, at), Path: path}
+	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%s:%d", f.invocation.ID, f.module.file, at), Path: f.phpPath(n)}
 }
 
 // given are the values that the code around a variable assigns to it, in its function or in the

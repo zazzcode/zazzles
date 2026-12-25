@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // A value that code replaces before the page gets it makes a safe page look weak. Code can do that in more
@@ -62,6 +63,7 @@ type MapCode struct {
 type PageMaps struct {
 	files   map[string]map[string][]mention
 	objects map[functionPlace][]objectUse
+	texts   map[functionPlace]analysis.Evidence
 }
 
 type mention struct {

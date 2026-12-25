@@ -52,15 +52,16 @@ The rules of page calls stay, except where one is changed here.
    variable only and are not connected. Both stand in the same function, and the variable did not get a new object in between.
 2. **What gives a value.** A call on the object (`SetBy` in `parse/page_calls.go`), a write to a field of it, or to a key that is a fixed text. No library is named.
 3. **One record for one value.** Each value that a line gave gets its own record, with the name, the line, and the lines in between. Values that the page call itself hands over keep their record.
-4. **All code from the line to the page call** is in the request, as it stands, with the code of the function before it and the project functions that the handler calls. Next to it are the lines that say the name again or name the variable of the object.
+4. **All code from the line to the page call** is in the request, as it stands, with the code of the function before it and the project functions that the handler calls, whole. When one of them does not fit into the request, the finding stays in Review. Next to it are the lines that say the name again or name the variable of the object.
    They are found as text and only point: the question says that other lines can matter too. The scanner draws no conclusion from any of it.
 5. **Held in Review, without a question**, because the request would not hold the data for an answer:
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
    - the code between the two lines uses the object itself and does not only call it or write to it: `prepare(view)`, `w = view`, `[view]`;
+   - an object that the scanner knows by its text only, because a call gives it: `load(id).view.set('q', q)` and `load(id).view.show('list')`;
    - more than 8,000 bytes of code, or more than 30 such values at one page call;
    - whatever rule 14 of page calls holds: a map that was changed before it was given, and an object made for the page when more follows.
 6. **The question** `resolve_page_value` (`page-value-v2`): `arrives`, `replaced`, `not_this_page`, `cannot_tell`. The question about the output, `resolve_render_output`, is asked about this one value and not about the least protected one of the page.
-7. **Status.** An unsafe output stands only together with `arrives`. Every other answer, and none, gives Review. Nothing is closed and nothing is Protected by this question.
+7. **Status.** An unsafe output stands only together with `arrives`. Every other answer, and none, gives Review, also when a reader knows the output. Nothing is closed and nothing is Protected by this question.
 8. **An output that gets the result of the page call** (rule 5 of page calls) stays as it was, without the page, and the record of the value stands beside it: the output can have several values, and the question is about one.
 9. **A render that a reader knows** gets such values too: `res.locals.q = q; res.render('list')`.
 10. **Requests of other records keep their bytes.**
@@ -68,6 +69,8 @@ The rules of page calls stay, except where one is changed here.
 **Changed after review pass 1, 2026-12-25.** The first version chose the lines that name the object, told the model that these are all, and held a record when the object had a second name. The review found six ordinary forms that this list of names missed,
 such as `const w = keep(v)` and a function that clears a module variable. The request now has the whole code, and rule 5 lost its cases for second names and for functions written elsewhere in the handler.
 [What each version did](../../learnings/page-calls/values-of-earlier-lines.md).
+
+**Changed after review pass 2, 2026-12-25.** A finding of `stage` was lost when a call gives the object of the page; it is held again. The called functions beside the question had a limit of their own, and one that was cut did not stop a Confirmed. The limit is gone. No request of the known programs changed.
 
 ## 2. Goals and pass rules, fixed before the build
 
@@ -120,6 +123,7 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 | 85 programs of the author of the design, no pass rule | 34 of 37 | | 1 of 75 | |
 | 50 programs in which the object has a second name or a function changes it, no pass rule | 24 of 25 | | 2 of 25 | |
 
+- This is one run. The second author's safe programs are at the limit, and a difference of one or two programs means nothing.
 - The wording was changed three times with these programs in view, so they say little about other code. Sealed set C does.
 - Set A as a whole went from 14 to 18 of 24 weak places. Its 6 of 31 safe ones Confirmed are those of `stage`, counted by name. The unchanged scorer counts 9, because three safe values share a page call with a weak one.
 - What stays wrong: a function of the handler or the class that replaces the value, now and then; `ctx.session` taken for data of the page; a value made safe before it is given, when the output is judged wrongly.

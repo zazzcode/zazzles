@@ -9,13 +9,13 @@ Use repo templates or `AGENTS.md` when a team needs stricter or more specific re
 - Primary work item:
 - Deliverable specification / tracker record:
 - Additional governing link(s):
-- PR status: Draft for a new PR. Use the confirmed status for an existing PR.
+- PR status: Draft for a new PR. Use the confirmed status for an existing PR. Omit this line during final preparation.
 
 Put the most authoritative link first.
 Use the repo's actual system of record for this change, such as a specification, a GitHub issue or another project tracker.
 Do not dump every related link into the PR.
 If the project uses a tracker but the final URL or ID is not yet available, leave a clear placeholder such as `TODO: add issue URL`.
-For a draft, briefly state what remains before human review.
+For a working draft, briefly state what remains before human review. Follow [Draft PR Handling](SKILL.md#draft-pr-handling) for final text.
 
 ## Why
 Explain why this PR exists.

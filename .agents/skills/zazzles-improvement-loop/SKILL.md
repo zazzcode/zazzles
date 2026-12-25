@@ -186,13 +186,13 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 ### 7. Review and fix
 
 The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
-stacking the next PR. Pause before the Ready step for your phase 8 check. You create issues for extensions and take
+stacking the next PR. Record the phase 8 hold on the PR before pausing at Ready. You create issues for extensions and take
 rejected findings or open findings at the pass limit to the owner.
 
 ### 8. Finish
 
 Read each diff, posted review and check yourself. Compare with `decisions.md`. Return mismatches to the builder for
-correction and review. Once they match, have that PR's loop lead resume [Ready](../pr-review-fix-loop/SKILL.md#ready)
+correction and review. Once they match, release the phase 8 hold on the PR. Have its loop lead resume [Ready](../pr-review-fix-loop/SKILL.md#ready)
 and report the confirmed state. Respect any owner hold. Never change draft status outside that loop.
 Give the owner the [final report with the merge order](references/report.md).
 

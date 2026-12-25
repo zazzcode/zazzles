@@ -247,7 +247,7 @@ Omit optional subsections entirely when they do not apply to the current PR.
 Prefer a title that states the outcome, not the implementation mechanism.
 
 If the repo convention requires a ticket prefix, include it. If not, do not force one.
-If the PR is draft, make that obvious in the title when repo conventions allow or expect it.
+Use [Draft PR Handling](#draft-pr-handling) for title markers. Omit them during final preparation.
 
 Good patterns:
 

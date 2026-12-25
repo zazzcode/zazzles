@@ -2,18 +2,18 @@
 
 Read this in phase 8. The examples are invented. Save it as `final-report.md` and send it to the owner.
 
-The first line says whether the owner can merge now. Then the merge order, then what needs a decision. Give links, not
-branch names alone.
+Start with the verified review status. Give the merge order after human approval, then list open decisions.
+Link each PR.
 
 ```markdown
 **<N> pull requests are ready for human review. <M> remain drafts.**
 
-## Merge in this order
-| Step | Pull request | What it does | Base | Before you merge it |
+## Merge in this order after human approval
+| Step | Pull request | What it does | Base | Additional prerequisites |
 |---|---|---|---|---|
-| 1 | <link> | Tests are counted before an upgrade | `stage` | nothing |
+| 1 | <link> | Tests are counted before an upgrade | `stage` | none |
 | 2 | <link> | Compare behavior after a major upgrade | step 1 | check that its base now reads `stage` |
-| any time | <link> | Clearer text in the audit report | `stage` | nothing |
+| any time | <link> | Clearer text in the audit report | `stage` | none |
 
 ## Not ready
 <pull request, what is missing, who does it>

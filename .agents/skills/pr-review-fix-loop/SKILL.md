@@ -24,7 +24,8 @@ in the reserved model of that table. A loop does not close when the first or sec
 
 ## Start
 
-- Once GitHub confirms an agent opened a draft, its lead starts this loop in the same session. Do not stop at the link.
+- Start in the same session once GitHub confirms the draft. Each PR has **one active lead**. At handoff,
+  explicitly transfer the PR, current step and holds. The outgoing lead stops acting on it.
 - An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
   it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
   goes through the one who gave the brief.
@@ -38,6 +39,8 @@ in the reserved model of that table. A loop does not close when the first or sec
   owner asks for outside the series is posted like a pass. If it finds something that needs a change, it counts as a pass
   from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
   feedback cannot substitute for an independent pass. Stop when the owner says to pause.
+- Record a hold before pausing. Post a public-safe note on the PR for each owner hold or pending phase 8 check.
+  Keep private reasons out. Record each release there too. If posting fails, save it in the handoff and report the gap.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - The loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
   merge, force-push or publish anything else.
@@ -50,7 +53,8 @@ in the reserved model of that table. A loop does not close when the first or sec
    that another session uses.
 2. Read the whole conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
    outcomes, fix commits and evidence. An owner's choice counts when it is posted on the pull request or the owner says it in
-   this session.
+   this session. Check the handoff and posted holds. Require an explicit release from the owner for an owner hold
+   and from the coordinating lead for a pending phase 8 check. If a hold is unclear, keep the draft.
 3. Resume the first unfinished step. Keep the number of an interrupted pass. Count it once, only when complete.
    If a pushed fix lacks its comment, check the commit and post the comment. Do not push again. If the transition to
    Ready may already have happened, confirm it on GitHub before doing anything else.
@@ -142,7 +146,7 @@ alone never authorize that change. Check each PR separately.
 1. **Verify.** Confirm the last pass required no change, all findings and outcomes are posted, and each criterion has
    current evidence. Check every [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking).
    Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision
-   keeps the draft. Report what is missing. Honor a pause or an instruction to keep the draft.
+   keeps the draft. Report what is missing. Honor every unreleased hold or pause.
 2. **Prepare.** Use `pr-builder` to bring the title, description, passes and checks up to date and remove draft notes.
    A routine summary update needs no pass. Fixing a finding about the description does.
 3. **Recheck on GitHub.** Confirm the PR is open and still a draft. Check its base and head branches and commits,

@@ -86,12 +86,35 @@ var keyedReads = regexp.MustCompile(`[\w.]+\.get\([^)]*\)`)
 // withoutKeyedReads removes each keyed read whose key mentions none of names.
 func withoutKeyedReads(condition string, names []string) string {
 	return keyedReads.ReplaceAllStringFunc(condition, func(read string) string {
-		// The receiver holds no parenthesis, so the first one opens the key.
-		if MentionsAny(read[strings.Index(read, "("):], names) {
+		// The receiver holds no parenthesis, so the first one opens the arguments.
+		if MentionsAny(firstArgument(read[strings.Index(read, "(")+1:]), names) {
 			return read
 		}
 		return ""
 	})
+}
+
+// firstArgument is the text up to the first comma that stands outside of
+// brackets and quotes: the key of a keyed read, without its default value.
+func firstArgument(arguments string) string {
+	depth, quote := 0, rune(0)
+	for i, c := range arguments {
+		switch {
+		case quote != 0:
+			if c == quote && (i == 0 || arguments[i-1] != '\\') {
+				quote = 0
+			}
+		case c == '"' || c == '\'' || c == '`':
+			quote = c
+		case c == '(' || c == '[' || c == '{':
+			depth++
+		case c == ')' || c == ']' || c == '}':
+			depth--
+		case c == ',' && depth <= 0:
+			return arguments[:i]
+		}
+	}
+	return arguments
 }
 
 var stringLiterals = regexp.MustCompile(`"[^"]*"|'[^']*'`)

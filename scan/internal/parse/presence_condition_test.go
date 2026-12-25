@@ -24,6 +24,10 @@ func TestPresenceOnlyConditionKeepsLookupOfTheValue(t *testing.T) {
 		{"lookup with a default", `not allowed.get(line, False)`, []string{"line"}, false},
 		{"lookup of a value made from it", `not allowed.get(line.strip())`, []string{"line"}, false},
 		{"lookup with other names for all three", `(!byName.get(target))`, []string{"target"}, false},
+		{"lookup of a pair with the value", `not allowed.get((user, line))`, []string{"line"}, false},
+		{"the value as the default of another read", `not request.GET.get("cmd", line)`, []string{"line"}, true},
+		{"the value as the default, other spelling", `(!settings.get('cmd', line))`, []string{"line"}, true},
+		{"a comma in the text of the key", `not flags.get("a,b", line)`, []string{"line"}, true},
 		{"lookup of another value", `not line or not allowed.get(other)`, []string{"line"}, true},
 		{"membership", `line not in allowed`, []string{"line"}, false},
 	} {

@@ -48,14 +48,19 @@ func TestPythonLookupOfTheValueIsAControl(t *testing.T) {
 		{"there", "not value", false, 0},
 		{"other-read", `not value or not request.args.get("token")`, false, 0},
 		{"other-lookup", `not value or not known.get("fixed")`, false, 0},
+		{"default", `not known.get("fixed", value)`, false, 0},
 		// Safe: the value must be a key of the project's table.
 		{"lookup", "not known.get(value)", false, 1},
 		{"lookup-none", "known.get(value) is None", false, 1},
 		{"lookup-default", "not known.get(value, False)", false, 1},
 		{"lookup-then", "known.get(value)", true, 1},
+		{"lookup-pair", "not known.get((\"a\", value))", false, 1},
+		{"index", "not known[value]", false, 1},
 		{"member", "value not in known", false, 1},
-		// Unclear: the request is asked for a field with the value as its name.
+		// Unclear: any other read with the value as its key. The text does not
+		// say what the receiver is, so the condition is kept for the model.
 		{"request-lookup", "not request.args.get(value)", false, 1},
+		{"unknown-receiver", "not client.get(value)", false, 1},
 	}
 	var b strings.Builder
 	b.WriteString("import subprocess\nimport urllib.request\nfrom flask import Flask, abort, redirect, request\napp = Flask(__name__)\nknown = {\"uptime\": 1}\n")

@@ -36,6 +36,7 @@ func TestLookupOfTheValueIsAControl(t *testing.T) {
 		"command_execution_candidate": "exec(value,()=>res.end());",
 		"path_traversal_candidate":    "fs.readFile(value,(e,d)=>res.end(d));",
 		"open_redirect_candidate":     "res.redirect(value);",
+		"ssrf_candidate":              "fetch(value).then(()=>res.end());",
 	}
 	conditions := []struct {
 		name, test string
@@ -46,16 +47,21 @@ func TestLookupOfTheValueIsAControl(t *testing.T) {
 		{"there", "!value", false, 0},
 		{"other-read", "!value||!req.get('token')", false, 0},
 		{"other-lookup", "!value||!known.get('fixed')", false, 0},
+		{"default", "!known.get('fixed',value)", false, 0},
 		// Safe: the value must be a key of the project's table.
 		{"lookup", "!known.get(value)", false, 1},
 		{"lookup-undefined", "known.get(value)===undefined", false, 1},
 		{"lookup-then", "known.get(value)", true, 1},
+		{"index", "!table[value]", false, 1},
+		{"index-undefined", "table[value]===undefined", false, 1},
 		{"member", "!known.has(value)", false, 1},
-		// Unclear: the request is asked for a header with the value as its name.
+		// Unclear: any other read with the value as its key. The text does not
+		// say what the receiver is, so the condition is kept for the model.
 		{"request-lookup", "!req.get(value)", false, 1},
+		{"unknown-receiver", "!client.get(value)", false, 1},
 	}
 	var b strings.Builder
-	b.WriteString("const express=require('express');const fs=require('fs');const {exec}=require('child_process');const app=express();\nconst known=new Map([['uptime',1]]);\n")
+	b.WriteString("const express=require('express');const fs=require('fs');const {exec}=require('child_process');const app=express();\nconst known=new Map([['uptime',1]]);const table={uptime:1};\n")
 	for kind, operation := range operations {
 		for _, c := range conditions {
 			b.WriteString("app.get('/" + kind + "/" + c.name + "',(req,res)=>{const value=req.query.v;")
@@ -71,6 +77,18 @@ func TestLookupOfTheValueIsAControl(t *testing.T) {
 		for _, c := range conditions {
 			key := "/" + kind + "/" + c.name + " " + kind
 			n, ok := got[key]
+			if kind == "path_traversal_candidate" {
+				// Paths have their own reader. It keeps every call that takes the
+				// value, and it takes `table[value]` for a read: a plain object
+				// also answers for names that it inherits, so the form is no
+				// allow-list of a path (TestProtectionCatalogBijection).
+				switch c.name {
+				case "default":
+					c.guards = 1
+				case "index":
+					c.guards = 0
+				}
+			}
 			if !ok {
 				t.Errorf("%s: no record", key)
 			} else if n != c.guards {

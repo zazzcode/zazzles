@@ -21,6 +21,26 @@ moves the revised registration test helper as a unit. Keep the same `langjs` ada
   `langjs/package_origin.go` and operand evidence in `langjs/document_operand_facts.go` from their support code.
   Keep the public lookup and routing entry points easy to find.
 
+## File scope
+
+Modify each original and add its siblings in the same package. The responsibilities above define what moves.
+
+| Modified file | New files beside it |
+|---|---|
+| `langjs/flow.go` | `flow_expressions.go`, `flow_values.go`, `flow_calls.go` |
+| `langjs/function_roots.go` | `function_root_browser.go`, `function_root_search.go`, `function_root_closures.go`, `function_root_context.go`, `function_root_entries.go` |
+| `langjs/document_operand_facts.go` | `document_operand_values.go`, `document_operand_checks.go`, `document_operand_provenance.go` |
+| `langjs/router_mounts.go` | `router_objects.go`, `router_places.go` |
+| `langjs/package_origin.go` | `origin_definitions.go`, `origin_resolution.go`, `package_origin_records.go` |
+| `langjs/value_uses.go` | `value_call_facts.go`, `value_bindings.go`, `value_places.go` |
+| `langjs/value_uses_test.go` | `value_scope_test.go`, `value_call_facts_test.go` |
+| `langpy/value_uses_test.go` | `value_scope_test.go`, `value_call_facts_test.go` |
+
+Only comments change in `langjs/helper_flow.go`, `langjs/modules.go`, `langjs/node_servers.go` and
+`langjs/route_values.go`. They point to the new owners of search and resolution.
+Add this contract as `scan/reader-file-layout.md` in the specifications directory and list it in the
+[specification index](../spec-index.md).
+
 ## Acceptance
 
 1. Split by concern inside the existing packages. Aim below the 700-line guidance for each resulting file

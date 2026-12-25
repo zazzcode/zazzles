@@ -2,6 +2,8 @@
 
 **Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built. Every statement about the code was read on the branch `python-checks-proposal`; what is only an opinion says so.
 
+See [Language Modules for Code Scan](language-modules/README.md) for the proposed capability contract of a language package. One module can supply several of the small syntax tables described here.
+
 ## Decision requested
 
 1. **A Language Adapter is a small part, not a whole language.** It is the table of functions through which one language answers the syntax questions of one shared function.
@@ -51,6 +53,7 @@ My reading: the four tables stayed small and alike, and the producers drifted ap
 |---|---|---|
 | **Shared engine** | Code that holds for every language: `parse`, `analysis`, `pipeline`, `analysispacks`, `judge`, `report` | The same |
 | **Language package** | `langjs`, `langpy`, `langphp`: everything of one language. Its reader (files, names, value flow), its adapters, its connectors, its producers | The [architecture page](../architecture/README.md#3-parsing-and-language-adapters) calls the whole package "language adapter". That use ends |
+| **Language Module** | A language package with a tested set of capabilities | Proposed in [Language Modules](language-modules/README.md) |
 | **Runner** | The function of a language package that `pipeline` calls (`RunWithRegistrations`, `Routes`) | The same |
 | **Language Adapter** | One table of syntax answers, for one language and one shared function | New |
 | **Connector** | Code that names one framework, library or driver. The [last step](../standards/general-detection.md#when-something-is-not-detected), with a reason | Also called "framework adapter". That use ends |

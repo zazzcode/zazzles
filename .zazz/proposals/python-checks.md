@@ -2,6 +2,8 @@
 
 **Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built.
 
+The [Language Modules proposal](language-modules/README.md) explains where these readers would run. Its [64-case study](language-modules/evaluation.md) measures caller evidence separately from the missing check families counted here.
+
 ## Decision requested
 
 1. **Close the Python gap by binding checks that exist or are specified,** before inventing new ones. 89 of the 138 Python weaknesses that have no check fit one of these.

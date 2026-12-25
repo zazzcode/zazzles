@@ -1,8 +1,8 @@
 // Package pipeline orchestrates one repository analysis: it walks the target
 // once, selects the language runners the inventory and entry need, runs them
-// concurrently, merges their reports in the fixed JS/TS, Python, PHP order and
+// concurrently, merges their reports in the fixed JS/TS, Python, PHP, Java order and
 // attaches declared checks and analysis packs. It also assembles the syntactic
-// route inventory (Routes). langjs, langpy and langphp produce the language
+// route inventory (Routes). langjs, langpy, langphp and langjava produce the language
 // reports that parse.Assemble combines.
 package pipeline
 
@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
+	"github.com/zazzcode/zazzles/scan/internal/langjava"
 	"github.com/zazzcode/zazzles/scan/internal/langjs"
 	"github.com/zazzcode/zazzles/scan/internal/langphp"
 	"github.com/zazzcode/zazzles/scan/internal/langpy"
@@ -56,6 +57,7 @@ const (
 	javascriptRunner = iota
 	pythonRunner
 	phpRunner
+	javaRunner
 	runnerCount
 )
 
@@ -63,6 +65,7 @@ var runnerNames = [runnerCount]string{
 	javascriptRunner: analysis.InputRunner(lang.JavaScript),
 	pythonRunner:     analysis.InputRunner(lang.Python),
 	phpRunner:        analysis.InputRunner(lang.PHP),
+	javaRunner:       analysis.InputRunner(lang.Java),
 }
 
 type runFunc func(inv parse.Inventory, entry string, checks []analysis.Check, opts parse.Options) (*analysis.AnalysisReport, error)
@@ -99,6 +102,9 @@ func productionStages() stages {
 				r, g, err := langphp.RunWithRegistrations(inv, entry, checks)
 				listRegistrations(runnerNames[phpRunner], r, g, err)
 				return r, err
+			},
+			javaRunner: func(inv parse.Inventory, entry string, _ []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
+				return langjava.Run(inv, entry)
 			},
 		},
 	}
@@ -146,7 +152,7 @@ func (st stages) analyze(root, entry string, checks []analysis.Check, opts Optio
 	if err != nil {
 		return nil, err
 	}
-	out, err := parse.Assemble(entry, reports[javascriptRunner], reports[pythonRunner], reports[phpRunner], opts.Inputs)
+	out, err := parse.Assemble(entry, opts.Inputs, reports[javascriptRunner], reports[javascriptRunner+1:]...)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +193,7 @@ func recordRunnerScope(inv parse.Inventory, entry string, selected [runnerCount]
 
 func selectRunners(inv parse.Inventory, entry string) [runnerCount]bool {
 	l := inv.Runners(entry)
-	return [runnerCount]bool{javascriptRunner: l.JavaScript, pythonRunner: l.Python, phpRunner: l.PHP}
+	return [runnerCount]bool{javascriptRunner: l.JavaScript, pythonRunner: l.Python, phpRunner: l.PHP, javaRunner: l.Java}
 }
 
 // run executes the selected runners into fixed slots. The returned error is the

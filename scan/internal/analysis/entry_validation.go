@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 type entryCatalogIndex struct {
@@ -214,8 +216,12 @@ func validateEntryDispatch(b DispatchBinding, index entryCatalogIndex) error {
 		return fmt.Errorf("unknown dispatch resolution %q", b.Resolution)
 	}
 	if b.CallableID != "" {
-		if _, ok := index.callables[b.CallableID]; !ok {
+		c, ok := index.callables[b.CallableID]
+		if !ok {
 			return fmt.Errorf("unknown callable %q", b.CallableID)
+		}
+		if !scanreceipt.CanDispatch(c.Language, c.Definition.Kind) {
+			return fmt.Errorf("syntax-only callable %q cannot be dispatched", b.CallableID)
 		}
 	}
 	return validateEntryEvidence(b.Conditions)

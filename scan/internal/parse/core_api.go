@@ -1,5 +1,5 @@
 // Package parse is the language core. It holds what at least two language
-// adapters (internal/langjs, internal/langpy, internal/langphp), Assemble or
+// adapters (internal/langjs, internal/langpy, internal/langphp, internal/langjava), Assemble or
 // internal/pipeline use: the walked Inventory and runner selection, entry
 // finalization, Assemble, the shared claim, completeness and guard engines,
 // spans, model source and text sources. It imports no language adapter and
@@ -9,7 +9,7 @@ package parse
 // Language core API.
 //
 // This file is the index of the identifiers the language adapters
-// (internal/langjs, internal/langpy, internal/langphp) use. Each is defined in
+// (internal/langjs, internal/langpy, internal/langphp, internal/langjava) use. Each is defined in
 // the file named in its group and documented there. They expose functions and
 // small value types over analysis records and Tree-sitter nodes; no adapter
 // reaches into another adapter's flow model.

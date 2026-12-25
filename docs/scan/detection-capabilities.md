@@ -99,7 +99,12 @@ configuration checks also read applications that use Sequelize, Mongoose or a co
 MongoDB-like methods
 ([details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)).
 
-Go and Java files are listed by `--list` and not analyzed.
+**Java syntax only.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
+lambdas they return directly. For example, `Runnable task() { return () -> {}; }` contributes the method `task` and its
+lambda. An abstract declaration contributes neither. Java has no security analyzer. The scanner infers no callers, entries,
+frameworks or routes from these definitions. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
+
+`--list` recognizes Go files. Go has no runner.
 
 <a id="supported-scenarios"></a>
 

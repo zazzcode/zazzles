@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
 func nosqlSelectionUse() analysis.CandidateUse {
@@ -276,5 +277,30 @@ func TestLoggingCatalogSelectionAndFailure(t *testing.T) {
 		if _, err = ForUse(u); err == nil {
 			t.Fatal("missing logging selection accepted")
 		}
+	}
+}
+
+// Language identity and analyzer eligibility are separate decisions.
+func TestFamilyLanguageIdentity(t *testing.T) {
+	for _, f := range Families() {
+		t.Run(f.Name, func(t *testing.T) {
+			if f.supports(lang.Java) {
+				t.Fatal("Java syntax cannot select a family")
+			}
+			prefix := "language." + f.Name + "."
+			if f.Name == "sql" {
+				prefix = "language."
+			}
+			for _, tc := range []struct {
+				language lang.Language
+				name     string
+			}{
+				{lang.JavaScript, "javascript"}, {lang.TypeScript, "javascript"}, {lang.Python, "python"}, {lang.PHP, "php"}, {lang.Java, "java"},
+			} {
+				if got := languageID(&f, tc.language); got != prefix+tc.name {
+					t.Errorf("%s identity %q, want %q", tc.language, got, prefix+tc.name)
+				}
+			}
+		})
 	}
 }

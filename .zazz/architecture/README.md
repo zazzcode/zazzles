@@ -128,7 +128,7 @@ of the scanner; the Python scripts in this repository are for evaluation.
 flowchart TD
     Repo["Target source"] --> Walk["walk: one list of files"]
     Walk --> Pipeline["pipeline: choose and run the language runners"]
-    Pipeline --> Runners["langjs, langpy, langphp on the core in parse:<br/>entries, uses, evidence, gaps"]
+    Pipeline --> Runners["langjs, langpy, langphp, langjava on the core in parse:<br/>entries, uses, evidence, gaps"]
     Runners --> Assemble["parse.Assemble: one report"]
     Catalog["analysispacks, guidelines:<br/>knowledge and questions"] --> Assemble
     Assemble --> Judge["judge: gates, requests, answers, policy"]
@@ -140,8 +140,8 @@ flowchart TD
 `scan/cmd/scan` calls `scan/cli.Run`, which connects the stages. All analyzers use the same stages.
 
 - **One walk.** `pipeline` reads the list of files once and gives it to every runner.
-- **Runners.** A full scan always runs JavaScript and TypeScript. Python and PHP run only when the target has such files. When one
-  registration file is selected, only the runner of its language runs. Deployment files are read by the PHP runner
+- **Runners.** A full scan always runs JavaScript and TypeScript. Python, PHP and Java each run when the target has files
+  in that language. Selecting a file with `--entry` runs only its language runner. Deployment files are read by the PHP runner
   ([configuration](configuration-analysis.md)).
 - **Order.** Runners work at the same time and share nothing that changes. `parse.Assemble` joins their reports in a fixed order,
   so the same source gives the same IDs, JSON and requests. When several runners fail, the error of the first one in that order is
@@ -169,7 +169,8 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
 - `langphp` owns PHP and Symfony: entries, includes, service wiring, Twig, and the deployment files through `deployconf`.
 - **Directions of import.** Adapters import `parse`. `parse` imports no adapter, and no adapter imports `pipeline`. Shared records
   contain no Tree-sitter node and nothing of a provider.
-- A file extension that `lang` knows is not support for the language. Go and Java files are recognized and have no runner.
+- `langjava` records concrete methods and directly returned lambdas. Its syntax-only report contributes no entries or analyzer inputs.
+- `lang` recognizes Go files. They have no runner.
 
 <a id="shared-language-and-framework-layers"></a>
 
@@ -201,6 +202,8 @@ language has its own binding and tests.
 | `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension |
 | `scan/internal/pipeline` | One walk, choice and order of runners, checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
+| `internal/scanreceipt` | Checks Java source pins and syntax-only definitions for both saved-run readers |
+| `scan/internal/langjava` | `Run` inventories Java callables and records source evidence for syntax-only coverage |
 | `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |

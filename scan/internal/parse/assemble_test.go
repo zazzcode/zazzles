@@ -21,7 +21,7 @@ func TestAssembleListsAFileOnce(t *testing.T) {
 		}
 		return r
 	}
-	out, err := Assemble("", report("a.js1", "page.php1", "changed.html1"), report("a.py1", "page.php1", "both.php1", "changed.html2"), report("page.php1", "both.php1"))
+	out, err := Assemble("", nil, report("a.js1", "page.php1", "changed.html1"), report("a.py1", "page.php1", "both.php1", "changed.html2"), report("page.php1", "both.php1"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestAssembleListsAFileOnce(t *testing.T) {
 }
 
 func TestAssembleRejectsInvalidSingleEntry(t *testing.T) {
-	const want = "assemble: a report without JS/TS needs exactly one Python or PHP entry report"
+	const want = "assemble: a report without JS/TS needs exactly one other entry report"
 	for _, tc := range []struct {
 		name, entry string
 		python, php bool
@@ -55,7 +55,7 @@ func TestAssembleRejectsInvalidSingleEntry(t *testing.T) {
 			if tc.php {
 				php = singleEntryReport(t, "entry.php", "php-sql:items")
 			}
-			out, err := Assemble(tc.entry, nil, py, php)
+			out, err := Assemble(tc.entry, nil, nil, py, php)
 			if out != nil || err == nil || err.Error() != want {
 				t.Fatalf("got report %p and error %v, want nil and %q", out, err, want)
 			}
@@ -85,7 +85,7 @@ func TestAssembleSingleEntry(t *testing.T) {
 				php = report
 			}
 			inputs := analysis.NewInputRecorder(report.Root)
-			out, err := Assemble(tc.file, nil, py, php, inputs)
+			out, err := Assemble(tc.file, inputs, nil, py, php)
 			if err != nil || out != report {
 				t.Fatalf("got report %p and error %v, want original report %p and nil", out, err, report)
 			}
@@ -134,4 +134,44 @@ func singleEntryReport(t *testing.T, file, key string) *analysis.AnalysisReport 
 		})
 	}
 	return report
+}
+
+func TestAssembleJava(t *testing.T) {
+	for mask := 0; mask < 8; mask++ {
+		for _, entry := range []string{"", "Main.java"} {
+			var reports [3]*analysis.AnalysisReport
+			n := 0
+			var only *analysis.AnalysisReport
+			for i := range reports {
+				if mask&(1<<i) != 0 {
+					n++
+					only = &analysis.AnalysisReport{}
+					reports[i] = only
+				}
+			}
+			out, err := Assemble(entry, nil, nil, reports[:]...)
+			if entry != "" && n == 1 {
+				if out != only || err != nil {
+					t.Errorf("mask %d entry %q: got %p %v", mask, entry, out, err)
+				}
+			} else if out != nil || err != errSingleEntry {
+				t.Errorf("mask %d entry %q accepted", mask, entry)
+			}
+		}
+	}
+	r := singleEntryReport(t, "entry.py", "python-sql:items")
+	src := []byte("class Main { String label = \"INSERT INTO items VALUES (2);\"; }")
+	if err := os.WriteFile(filepath.Join(r.Root, "Main.java"), src, 0600); err != nil {
+		t.Fatal(err)
+	}
+	java := &analysis.AnalysisReport{SyntaxOnly: true, Files: []analysis.Evidence{{Kind: "java_source", SHA256: fmt.Sprintf("%x", sha256.Sum256(src)), Span: analysis.Span{File: "Main.java"}}}}
+	inputs := analysis.NewInputRecorder(r.Root)
+	r.Files = append(r.Files, java.Files...)
+	CensusStoredWrites(r, inputs)
+	if origin := r.Uses[0].StoredOrigin; origin == nil || len(origin.Stores) != 1 || len(origin.Stores[0].Writes) != 1 {
+		t.Fatalf("Java changed write evidence: %+v", origin)
+	}
+	if got := inputs.Snapshot().Inputs; len(got) != 1 || got[0].Path != "entry.py" {
+		t.Fatalf("census inputs %+v", got)
+	}
 }

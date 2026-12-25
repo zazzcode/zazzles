@@ -97,25 +97,17 @@ func (f Family) entryIDs() []string {
 	return append(slices.Clone(f.Entries), "entry."+analysis.FunctionEntryKind)
 }
 
+// Only TypeScript shares JavaScript's language component. Family.supports
+// controls eligibility independently of this name.
 func languageID(f *Family, language lang.Language) string {
+	if language == lang.TypeScript {
+		language = lang.JavaScript
+	}
 	if f.Name == "sql" {
-		// The SQL projection keeps the accepted language component identities.
-		if language == lang.Python {
-			return "language.python"
-		}
-		if language == lang.PHP {
-			return "language.php"
-		}
-		return "language.javascript"
+		// Preserve the original SQL component identities.
+		return "language." + string(language)
 	}
-	name := "javascript"
-	if language == lang.Python {
-		name = "python"
-	}
-	if language == lang.PHP {
-		name = "php"
-	}
-	return "language." + f.Name + "." + name
+	return "language." + f.Name + "." + string(language)
 }
 
 // Families returns the registered component families in stable order.

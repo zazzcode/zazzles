@@ -119,7 +119,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			recordTrackedFiles(root, before, inputs)
 			after := observeTarget(root)
 			manifest := buildInputsRunManifest(inputOptions, inputs, before, after, checks, checksSHA, scope, discovery, skipped, only, eligible, recordEntryIDs(report))
-			coverageEvents = append(coverageEvents, analysis.CoverageUnsupported(manifest.Scope.Applied.Exclusions)...)
+			coverageEvents = append(coverageEvents, analysis.RunnerCoverage(manifest.Scope.Applied)...)
 			coverage, coverageErr := analysis.BuildCoverage(report, analysis.SelectCoverageObservations(report, coverageEvents))
 			if coverageErr != nil {
 				fmt.Fprintf(stderr, "scan: could not record coverage: %v\n", coverageErr)

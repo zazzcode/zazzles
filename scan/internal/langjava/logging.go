@@ -103,7 +103,7 @@ func loggerFactory(c *class, call *sitter.Node, namespace string, fields loggers
 	return count == 1
 }
 
-func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
+func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument, via *sitter.Node) {
 	if len(args) != 1 || args[0].key == "" || args[0].node == nil || args[0].node.Kind() != "identifier" || args[0].dep.Source.Kind != "input_source" {
 		return
 	}
@@ -143,6 +143,15 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	}
 	sink := src.evidence("log_sink_candidate", call)
 	context, ok := loggerEvidence(src, decl, receiver, name)
+	// The transfer names alone do not show which actual argument filled
+	// each formal. Include both lists in full or report the missing evidence.
+	if ok && via != nil {
+		params := m.node.ChildByFieldName("parameters")
+		ok = via.EndByte()-via.StartByte() <= maxExcerptBytes && params.EndByte()-m.node.StartByte() <= maxExcerptBytes
+		if ok {
+			context = append(context, src.evidence("helper_call", via), src.rangeEvidence("helper_signature", m.node, params))
+		}
+	}
 	if !ok || arg.dep.Source.Span.EndByte-arg.dep.Source.Span.StartByte > maxExcerptBytes {
 		f.out.Gaps = append(f.out.Gaps, analysis.Gap{At: sink.Span, Kind: "work_limit", Detail: "Java logging evidence exceeds the excerpt limit."})
 		return

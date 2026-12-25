@@ -18,16 +18,17 @@ import (
 
 func TestJavaLoggingRequest(t *testing.T) {
 	const field = `final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("blue");`
-	const source = `import org.springframework.web.bind.annotation.RestController;
+	formalComment := "/* FORMAL_MARK " + strings.Repeat("x", 128) + " */"
+	source := `import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 @RestController class Demo {
  ` + field + `
  @GetMapping("/blue")
- public void blue(@RequestParam("color") String shade, @RequestParam("token") String label) {
+ public void blue(@RequestParam("token") String label, @RequestParam("color") String shade) {
   save(shade, /* second */ label);
  }
- private void save(String first, String message) { this.LOG.info(message); }
+ private void save(String first, String ` + formalComment + ` message) { this.LOG.info(message); }
 }`
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "Demo.java"), []byte(source), 0600); err != nil {
@@ -87,11 +88,17 @@ import org.springframework.web.bind.annotation.RequestParam;
 	for _, id := range index.chains[0] {
 		chain = append(chain, index.evidence[id].text)
 	}
+	if strings.Contains(string(trace.Request), "FORMAL_MARK") || strings.Contains(string(trace.Request), "/* second */") {
+		t.Fatal("helper comments reached the request")
+	}
 	want := []string{`@RequestParam("token") String label`, "label", "String message", "message", "this.LOG.info(message)"}
 	if !slices.Equal(chain, want) {
 		t.Fatalf("ordered source chain %q, want %q", chain, want)
 	}
-	for kind, text := range map[string]string{"logger_binding": field, "logger_receiver": "this.LOG", "logger_callee": "this.LOG.info"} {
+	for kind, text := range map[string]string{
+		"helper_call":      "save(shade, label)",
+		"helper_signature": "private void save(String first, String message)",
+		"logger_binding":   field, "logger_receiver": "this.LOG", "logger_callee": "this.LOG.info"} {
 		found := false
 		for _, item := range index.evidence {
 			if item.kind == kind && item.file == "Demo.java" && item.text == text {
@@ -100,7 +107,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 			}
 		}
 		if !found {
-			t.Fatalf("missing evidence %q", text)
+			t.Errorf("missing evidence %q", text)
 		}
 	}
 }

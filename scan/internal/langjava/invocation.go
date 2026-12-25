@@ -33,10 +33,12 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
 	frame := invocation{out, ctx, log}
-	frame.visit(m, values, true)
+	frame.visit(m, values, nil)
 }
 
-func (f *invocation) visit(m *method, values map[string]argument, follow bool) {
+// via is the call that entered this helper. Only the handler can follow a
+// call, and each helper visit keeps its own caller's argument order.
+func (f *invocation) visit(m *method, values map[string]argument, via *sitter.Node) {
 	src := m.class.src
 	if src.remaining < 0 {
 		return
@@ -58,11 +60,11 @@ func (f *invocation) visit(m *method, values map[string]argument, follow bool) {
 		}
 		receiver := call.ChildByFieldName("object")
 		if receiver == nil || receiver.Kind() == "this" {
-			if follow && call.ChildByFieldName("type_arguments") == nil {
+			if via == nil && call.ChildByFieldName("type_arguments") == nil {
 				target := m.class.methods[src.text(call.ChildByFieldName("name"))]
 				if target != nil && target != m {
 					if bound := target.bind(args); bound != nil {
-						f.visit(target, bound, false)
+						f.visit(target, bound, call)
 					}
 				}
 			}
@@ -70,7 +72,7 @@ func (f *invocation) visit(m *method, values map[string]argument, follow bool) {
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
-			f.recordLog(m, call, args)
+			f.recordLog(m, call, args, via)
 		}
 		if stmt.Kind() == "return_statement" || src.remaining < 0 {
 			return

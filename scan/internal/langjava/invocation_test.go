@@ -50,6 +50,28 @@ func TestJavaHelperBinding(t *testing.T) {
 	}
 }
 
+func TestJavaHelperEvidenceLimit(t *testing.T) {
+	padding := "/*" + strings.Repeat("x", maxExcerptBytes) + "*/"
+	for _, tc := range []struct{ name, call, signature string }{
+		{"call", "save(" + padding + "label)", "save(String message)"},
+		{"formal", "save(label)", "save(String " + padding + "message)"},
+		{"declaration", "save(label)", "save" + padding + "(String message)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := httpImports + `@RestController class C {` + loggingField + `
+    @GetMapping("/blue") public void read(@RequestParam("token") String label) {
+     ` + tc.call + `; LOG.info(label);
+    }
+    private void ` + tc.signature + ` { LOG.info(message); }
+   }`
+			r := httpReport(t, src)
+			if len(r.Uses) != 1 || r.Uses[0].Sink.Text != "LOG.info(label)" || len(r.Gaps) != 1 || r.Gaps[0].Kind != "work_limit" {
+				t.Fatalf("expected only the direct call and a helper gap, got %d uses and %v", len(r.Uses), r.Gaps)
+			}
+		})
+	}
+}
+
 func TestJavaExpansionLimit(t *testing.T) {
 	src := httpImports + `@RestController class C {
  @GetMapping("/blue") public void read(@RequestParam("token") String label) {` +

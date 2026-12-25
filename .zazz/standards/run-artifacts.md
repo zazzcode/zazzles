@@ -8,55 +8,54 @@ This standard governs where everything that a run produces is kept: a scan, an a
 sample application, or a trial program. It says what goes into Git, what is kept beside the worktrees, and what is
 thrown away. It applies to all work on Zazzles.
 
-Git holds what a reader or a test needs. It MUST NOT hold what a command can produce again (owner direction,
-2026-12-25).
+Git holds what a reader or a test needs: the kinds in the first four rows of the table. Anything else that a command
+can produce again MUST NOT be committed (owner direction, 2026-12-25).
 
 `<container>` is the directory that holds `.bare/` and the worktrees
-([worktree location](../../AGENTS.md#worktree-location)).
+([worktree location](../../AGENTS.md#worktree-location)). Tracked pages write it as `<DEV_ROOT>/zazzcode/zazzles`.
 
 ## Where each kind goes
 
 | Kind | Place | In Git | Seen by other worktrees | Kept until |
 |---|---|---|---|---|
-| A conclusion: the numbers, the verdict, the way to repeat the run | `.zazz/evaluation/`, and the reading of it in `.zazz/learnings/` | Yes | Yes | It is replaced, and then it is marked outdated |
-| An answer key, a decision trace, and a script or data file that a later evaluation uses again | `.zazz/evaluation/` or `docs/samples/` | Yes | Yes | The evaluation that uses it is dropped |
-| An input or an expected result that a test reads | The `testdata/` directory of the package that owns the test | Yes | Yes | The test is removed |
-| A published sample report | `docs/samples/` | Yes | Yes | The [reference policy](../../docs/samples/reference-policy.md) says |
-| The raw output of a run: reports, bundles, tool output, logs, and the scripts and trial program that only this run used | `<container>/_test-findings/<topic or sample>/<run>/` | No | Yes | No tracked page cites it any more |
+| A conclusion: the numbers, the verdict, the way to repeat the run | `.zazz/evaluation/`, and the reading of it in `.zazz/learnings/` | Yes | Yes | It is replaced, and then it is marked outdated ([learnings index](../learnings/README.md#how-to-add-to-this)) |
+| A published answer key, a decision trace, and a script or data file that a later evaluation uses again | `.zazz/evaluation/` or `docs/samples/` ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)) | Yes | Yes | The evaluation that uses it is dropped |
+| An input or an expected result that a test reads, a golden file that a command writes again, and pinned source data that a build or a test reads | The `testdata/` directory of the package that owns it ([testing](testing.md)) | Yes | Yes | The test is removed |
+| A published sample report | `docs/samples/` ([samples](../../docs/samples/README.md#refresh-the-saved-views)) | Yes | Yes | Not decided ([issue 680](https://github.com/zazzcode/zazzles/issues/680)) |
+| An answer key that is withheld, because repair tests use the application | The run folder under `_test-findings/`. The tracked page names the place and does not publish the rows ([answer keys](../evaluation/answer-keys.md#what-the-keys-leave-out)) | No | Yes | The owner agrees to delete it |
+| The raw output of a run: reports, bundles, tool output, logs, and the scripts and trial program that only this run used | `<container>/_test-findings/<topic or sample>/<run>/` | No | Yes | The owner agrees to delete it, and never while a page on an open branch cites it |
 | Notes of the current task: run logs, handoffs, previews, one-off helpers | `.zazz/ephemeral/` | No | No | The task ends |
-| The Go build cache | Where Go keeps it, or `.zazz/ephemeral/` | No | No | It is cleaned |
-| Tools that sessions share: the Go toolchain and module cache | `<container>/.tools/` | No | Yes | They are replaced |
-| A download cache of a build or a package manager: a Maven repository, a Gradle home, an npm cache | The session's temporary directory | No | No | The run ends |
-| A container image | The container tool's own storage | No | Yes, on the same computer | The run ends, unless the owner keeps it |
-| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive` | No | No | The run ends |
-| A copy of a sample application that is being repaired | Its own checkout, as the [reference policy](../../docs/samples/reference-policy.md#remediate-a-copy) says | Its own repository | Yes | The reference policy says |
+| The Go build cache | Where Go keeps it, or `.zazz/ephemeral/` ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)) | No | Go's own cache: yes | It is cleaned |
+| Tools that sessions share: the Go toolchain and module cache | `<container>/.tools/` ([worktree setup](../docs/worktree-setup.md#linked-computer-agent-toolchain)) | No | Yes | They are replaced |
+| A download cache that a run creates for itself: a Maven repository, a Gradle home, an npm cache | The session's temporary directory | No | No | The measurement ends |
+| A container image, a container and a volume that a run creates | The container tool's own storage | No | Yes, on the same computer | The measurement ends, unless the owner keeps it |
+| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive` | No | No | The measurement ends |
+| A copy of a sample application that is being repaired | Its own checkout ([reference policy](../../docs/samples/reference-policy.md#remediate-a-copy)) | Its own repository | Yes | Not decided. This standard never deletes it |
 
-The owners of the places: [`.zazz/ephemeral/README.md`](../ephemeral/README.md) for task notes, answer keys and
-decision traces, [worktree setup](../docs/worktree-setup.md#linked-computer-agent-toolchain) for `.tools/`, the
-[orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps) for sample checkouts, the
-[learnings index](../learnings/README.md#how-to-add-to-this) for evaluation and learnings pages, and
-[testing](testing.md) for fixtures.
+Where the last column links no owner, it is proposed with this standard on 2026-12-25.
 
 ## Raw output stays outside every worktree
 
-A run MUST write its output to `<container>/_test-findings/`
-([`.zazz/ephemeral/README.md`](../ephemeral/README.md)). It MUST NOT write into a worktree, except the tracked pages
-and fixtures of the first four rows and the notes in `.zazz/ephemeral/`. It MUST NOT write into the checkout of a
-sample application ([orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps)).
+A run MUST write its output to `<container>/_test-findings/`, unless the owner names another place outside every
+worktree ([`.zazz/ephemeral/README.md`](../ephemeral/README.md);
+[orientation](../docs/zazzles-agent-orientation.md#branches-and-worktrees)). It MUST NOT write into a worktree, except
+the tracked kinds of the first four rows and the notes and the cache that `.zazz/ephemeral/` takes. It MUST NOT write
+into the checkout of a sample application
+([orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps)).
 
-A tracked page MUST NOT cite a file under `.zazz/ephemeral/` as its evidence. A session in another worktree cannot
-read it, and a deleted worktree takes it along.
+A tracked page MUST NOT cite a file under `.zazz/ephemeral/` as its evidence. That folder holds nothing important, and
+what another worktree needs does not belong there ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)).
 
 The scripts and the trial program that only this run used are part of its output. They MUST be kept in the same run
-folder, because a reviewer who recomputes a number needs them
-([pull request 682](https://github.com/zazzcode/zazzles/pull/682), where a review recomputed a results page from its saved files).
+folder. This rule is proposed with this standard: a review that recomputed a results page from its saved files needed
+them ([pull request 682](https://github.com/zazzcode/zazzles/pull/682)).
 
 ### Desired ✅
 
 ```text
-The raw outputs, the scripts and the program are in `<container>/_test-findings/audit-java-step-0/`,
-beside the worktrees and outside Git.
-# pull request 682, .zazz/evaluation/audit-java-step-0.md
+... Output, keys, result
+tables and checks are in `<DEV_ROOT>/zazzcode/zazzles/_test-findings/app-scans-20261215/`.
+# .zazz/evaluation/application-scans-20261215.md
 ```
 
 ### Not desired ❌
@@ -70,46 +69,57 @@ beside the worktrees and outside Git.
 ## What Git takes
 
 A build output, a download cache, a built archive and a container image MUST NOT be committed (owner direction,
-2026-12-25). A raw tool output MUST NOT be committed as it is. A fixture MUST be the smallest input that shows the
-case, cut from the raw output or written by hand, with its expected result beside it ([testing](testing.md)).
+2026-12-25).
 
-A pull request that adds a file larger than 1 MiB MUST say in its description why the file cannot be smaller. This
-limit is proposed with this standard on 2026-12-25 and has no earlier decision behind it. On that day 11 of the 2,131
-files under `testdata/` were larger.
+The output of a tool is committed only as one of the tracked kinds of the first four rows: a fixture or a golden
+file, a decision trace, a published sample report, or source data that is pinned as it was published
+([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)). A fixture MUST be the smallest input that
+shows the case, with its expected result beside it ([testing](testing.md)).
+
+A pull request that adds a file larger than 1 MiB outside `docs/samples/` MUST say in its description why the file
+cannot be smaller. This limit is proposed with this standard and has no earlier decision behind it. The size of
+`docs/samples/` is the subject of [issue 680](https://github.com/zazzcode/zazzles/issues/680). With `stage` at
+`7142f4853`, 88 tracked files were larger than 1 MiB: 75 in `docs/samples/`, 11 under `testdata/` and 2 elsewhere.
 
 ### Desired ✅
 
 ```text
-The probe of step 0 is a test, with Maven's trees as the expected result. Tests run without network
-on saved documents.
-# pull request 682, .zazz/proposals/audit-java.md, step 2. The probe and its trees are about 70 KB; the
-# 562 MB that the real build downloaded are not kept.
+- fixtures live under the owning package's `testdata/` ... as real source files
+- expected output lives beside them as a descriptive `.json` golden file
+- update goldens with an explicit `-update` flag, never by hand-editing
+# .zazz/standards/testing.md
 ```
 
 ## A results page names its files
 
-A page under `.zazz/evaluation/` MUST state where the raw output is, the base commit, the versions and digests of the
-tools and images, and the commands that repeat the run. Each number in it MUST be computed from a saved file, or be
-marked as not saved. A review recomputed the first results page of one run from its saved files and found wrong
-counts and runs that had not been saved ([pull request 682](https://github.com/zazzcode/zazzles/pull/682)).
+A results page is a page under `.zazz/evaluation/` that reports the numbers of a run. It MUST state where the raw
+output is, the commit of the code that ran, the versions of the tools, and for a container image its digest, and the
+commands that repeat the run. Each number in it MUST be computed from a saved file, or be marked as not saved.
 
-An image or a tool that is not kept MUST be recorded by its exact version or digest, so that it can be fetched again.
+This rule is proposed with this standard. A review recomputed a results page from its saved files and found wrong
+counts and runs that had not been saved ([pull request 682](https://github.com/zazzcode/zazzles/pull/682)).
 
 ### Desired ✅
 
 ```text
-32 vulnerable packages are shipped. OSV-Scanner finds 21. The other 11 are under wrong names.
-...
-Can such a JAR be identified? Yes, in the one case tried. From the session, not saved.
-# pull request 682, .zazz/evaluation/audit-java-step-0.md
+Raw output is under `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<sample>/bearer-20261124-1/`
+(`results.json`). Every run exited 1, which is Bearer's status for "findings present".
+# .zazz/evaluation/bearer-results.md
 ```
 
-## When the run ends
+## When the measurement ends
 
-The session MUST delete the copies it made to build or to measure, and the download caches it filled. It MUST NOT
-delete an image, a volume, a cache or a folder that it did not create. Its final report MUST list what it left
-outside the repository, with sizes: the run folder under `_test-findings/`, and any image or cache that stays (owner
-direction, 2026-12-25).
+These rules are proposed with this standard.
+
+When the measurement ends, or earlier when the owner agrees, the session MUST delete the copies that it made to build
+or to measure, and the caches that it created for this run. A measurement that goes on in a later session keeps them
+until then.
+
+The session MUST NOT delete, stop or prune an image, a container, a volume, a cache or a folder that it did not
+create. A cache that it only added to, such as a shared Maven repository in the home directory, is not its own.
+
+Its final report MUST list what it left outside the repository, with sizes: the run folder under `_test-findings/`,
+and each image, container, volume and cache that stays.
 
 ## Paths in tracked pages
 
@@ -119,8 +129,10 @@ session's temporary path ([portable workspace](../docs/zazzles-agent-orientation
 ## What this standard does not cover
 
 - Which evidence a pull request carries: [testing](testing.md).
-- How a sample report is curated and published, and how a copy of a sample is repaired: the
+- How a sample report is refreshed and published: [samples](../../docs/samples/README.md#refresh-the-saved-views).
+- How an unchanged baseline and a repair copy of a sample are handled: the
   [reference policy](../../docs/samples/reference-policy.md).
+- Who may read an answer key: [project preferences](project-preferences.md).
 - The saved folder of an Audit run and Audit's shared cache: the
   [Audit guides](../../docs/audit/guides/saved-audits.md) and
   [advisory sources](../../docs/audit/advisory-sources.md#shared-cache).

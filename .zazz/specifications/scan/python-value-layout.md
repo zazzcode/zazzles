@@ -26,14 +26,25 @@ and the shared API map. One implementer owns the four Python files. The owner de
 
 ## Acceptance
 
-1. Compare every original Python production declaration, including its body, to its new location.
-   Only the private test wrapper may disappear. Verify all three files stay below the split threshold.
-   Check the test helper still records the same definition keys and questions before close. Retain all assertions.
-2. Run the Python package, its race tests and vet. Exercise registration, local receiver, scoped walk,
-   caller and argument identity, import bounds, lookup guards and the shared containment and return controls.
-   Run a negative comparison that changes a moved declaration to check the comparison itself.
-3. Use [the offline comparison](../../../docs/contributing.md) with the same inert PHP, Python, JavaScript
-   and TypeScript folders on parent and child. Require equal records and report digests. Verify the three
-   existing readers still call the shared containment predicate. No application runs or paid calls.
-4. Check formatting, diff, documentation, size with and without the body, two independent review passes
-   and CI. Publish the draft and record the results. To back out the layout, revert this change alone.
+1. Parse the parent's `value_uses.go` and the three resulting files with Go's `go/parser`.
+   Compare the sorted non-import declarations including function bodies, ignoring comments and the
+   deleted private `runValueUses`. No other declaration may disappear or change. Negating
+   `parse.HoldsUse` in memory must break this comparison. Check line counts with `wc -l`.
+   In `value_uses_test.go`, inspect `registrationFactsOf` for the same definition keys and empty-span
+   queries before close. Retain all assertions in `TestValueUsesForRegistrations`.
+2. Run `go test ./scan/internal/langpy ./scan/internal/parse` plus `go test -race` and `go vet` on
+   those packages. Include `TestValueUsesLocalReceiver`, `TestScopedWalkMatchesClimb`,
+   `TestPythonCallContext`, `TestPythonStaticImportBounds`, `TestPythonLookupOfTheValueIsAControl`,
+   `TestHoldsUse` and `TestReturnedFunctionReference`. Run `TestArgumentUseContainment` in
+   `langjs`, `langphp` and `langpy`.
+3. Run `go test -count=1 -run '^TestCompareApplications$' ./scan/cli` on both revisions with the
+   [comparison settings](../../../docs/contributing.md). Point `ZAZZLES_COMPARE_APPS` at the same four
+   inert PHP, Python, JavaScript and TypeScript folders. Set a separate `ZAZZLES_COMPARE_OUT` for
+   each run. Set `ZAZZLES_COMPARE_WITH` to the parent's output and `ZAZZLES_COMPARE_EQUAL=1` on
+   the child. Require equal records and report digests. Verify calls with
+   `git grep -n parse.HoldsUse -- scan/internal/langjs scan/internal/langphp scan/internal/langpy`.
+   No application runs or paid calls.
+4. Check the changed Go files with `gofmt -l`, then `git diff --check`, `go test ./tools/docguard`
+   and `go run ./tools/mdlint` with the parent and head. Run `go run ./tools/prsize` on those pins
+   with and without the PR body. Publish the draft, record two independent reviews and check the
+   final head with `gh pr checks`. To back out the layout, revert this change alone.

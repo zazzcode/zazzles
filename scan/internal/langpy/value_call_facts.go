@@ -35,9 +35,9 @@ func (v *pythonValues) keepCall(m *pythonModule, call *sitter.Node) {
 	v.calls = append(v.calls, pyCall{m, call})
 }
 
-// pyModuleAttribute says that n is a name that the import system binds in every module, as
-// __name__ in Flask(__name__): a value of the language, so no value of the project that
-// names no definition (06, lead decision 5).
+// pyModuleAttribute recognizes names that Python supplies in every module.
+// For example, __name__ in Flask(__name__) is supplied by the import system
+// and needs no project definition.
 func pyModuleAttribute(m *pythonModule, n *sitter.Node) bool {
 	if n.Kind() != "identifier" {
 		return false
@@ -94,9 +94,9 @@ func (s *pythonSet) noteCallValues() {
 	})
 }
 
-// noteObjectsToParameters reads a call of a function of the project that passes an object
-// of the collection, by position, to a parameter: the object is handed over to the
-// parameter's binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
+// noteObjectsToParameters follows a collected object through one positional
+// argument to a project function. The receiving parameter gets the object's
+// binding for this step.
 func (s *pythonSet) noteObjectsToParameters(m *pythonModule, call *sitter.Node, objects map[analysis.Span]bool) {
 	callee := call.ChildByFieldName("function")
 	if callee == nil || callee.Kind() != "identifier" {

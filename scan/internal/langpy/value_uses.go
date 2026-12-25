@@ -139,8 +139,8 @@ type pythonValues struct {
 	// the collection reads (indexValueNames).
 	family map[string][]*pythonOwner
 	names  *nameIndex
-	// calls are the calls that the walk met, kept for step 06: by the last name of what
-	// they call (calledBy), and all of them for the values on calls (noteCallValues).
+	// calls preserves walk order for noteCallValues. The calledBy index
+	// groups these calls by the last name in each callee.
 	calls    []pyCall
 	calledBy map[string][]int
 	// texts are the quoted texts that can spell a full name (noteText).
@@ -294,7 +294,7 @@ func pyMarkSubject(value *sitter.Node) bool {
 	return c != nil && c.Kind() == "call" && c.Parent() != nil && c.Parent().Kind() == "decorator"
 }
 
-// addUse adds a use with the facts that step 06 reads about its line: whether the line
+// addUse records the registration facts for a use, including whether its line
 // stands in a branch, a loop or an exception handler, and whether its receiver is a name
 // of a package.
 func (s *pythonSet) addUse(m *pythonModule, u parse.ValueUse, line *sitter.Node) {

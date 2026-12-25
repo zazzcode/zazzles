@@ -169,9 +169,9 @@ func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.S
 	return &at
 }
 
-// parameterBinding returns the binding of a name that is a parameter of the function or
-// lambda around it, when nothing else in that function binds it: one binding inside its
-// body (06, the owner's revision of 2026-12-21). The binding is the parameter's name.
+// parameterBinding returns the parameter's name span in the enclosing
+// function or lambda. The name must have exactly one binding in that body,
+// the parameter itself.
 func (s *pythonSet) parameterBinding(m *pythonModule, n *sitter.Node) *analysis.Span {
 	name := pyText(m, n)
 	for p := n.Parent(); p != nil; p = p.Parent() {

@@ -63,7 +63,7 @@ The SQL text request gains, in `judge/sql_text_operation.go` only:
 
 This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision (approved 2026-12-25, done):** the wire version is `evidence-v9` in the scanner, the Agent module, the run manifest schema and the four judged fixture manifests, and the pinned request digests are refreshed by the tests' own commands. No other request changed, so the shared body of the other families keeps `evidence_version` 8. Both readers accept only the version of their build, as before.
 
-Acceptance: strict measurement passes all 18 programs. A reviewer who sees only one decoded request names the pair.
+Acceptance: strict measurement passes all 18 programs except B2a in JavaScript and TypeScript ([why](#tried-and-dropped)). A reviewer who sees only one decoded request names the pair.
 
 ### Slice 3 · Source by relevance (`sql-invocation-focus`)
 

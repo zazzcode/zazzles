@@ -119,7 +119,7 @@ ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s|F
 ZAZZLES_INVOCATION_DUMP=/tmp/dump go test -count=1 -run '^TestInvocationRequest(s|Focus)$' ./scan/internal/judge
 ```
 
-The first passes. Before the repair the second fails 17 subtests: three Python, four JavaScript and four TypeScript programs, and six padded copies. After slice 1 of the [repair](../specifications/scan/invocation-evidence-repair.md#slices) it fails 11: the three A1b forms in Python, B2a in JavaScript and TypeScript, and the six padded copies. The third writes each decoded request to a file.
+The first passes. Before the repair the second fails 17 subtests: three Python, four JavaScript and four TypeScript programs, and six padded copies. After slice 1 of the [repair](../specifications/scan/invocation-evidence-repair.md#slices) it fails 11: the three A1b forms in Python, B2a in JavaScript and TypeScript, and the six padded copies. After slice 2 it fails 8: B2a in JavaScript and TypeScript, and the six padded copies. The third writes each decoded request to a file.
 
 | Agent | Role | Model |
 | --- | --- | --- |

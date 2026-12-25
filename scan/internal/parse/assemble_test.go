@@ -1,6 +1,10 @@
 package parse
 
 import (
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -28,4 +32,106 @@ func TestAssembleListsAFileOnce(t *testing.T) {
 	if want := []string{"a.js1", "page.php1", "changed.html1", "a.py1", "both.php1", "changed.html2"}; !slices.Equal(got, want) {
 		t.Errorf("%v", got)
 	}
+}
+
+func TestAssembleRejectsInvalidSingleEntry(t *testing.T) {
+	const want = "assemble: a report without JS/TS needs exactly one Python or PHP entry report"
+	for _, tc := range []struct {
+		name, entry string
+		python, php bool
+	}{
+		{"neither", "entry", false, false},
+		{"both", "entry", true, true},
+		{"empty_neither", "", false, false},
+		{"empty_python", "", true, false},
+		{"empty_php", "", false, true},
+		{"empty_both", "", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var py, php *analysis.AnalysisReport
+			if tc.python {
+				py = singleEntryReport(t, "entry.py", "python-sql:items")
+			}
+			if tc.php {
+				php = singleEntryReport(t, "entry.php", "php-sql:items")
+			}
+			out, err := Assemble(tc.entry, nil, py, php)
+			if out != nil || err == nil || err.Error() != want {
+				t.Fatalf("got report %p and error %v, want nil and %q", out, err, want)
+			}
+			for _, report := range []*analysis.AnalysisReport{py, php} {
+				if report != nil && (len(report.Registered.Registrations) != 65 ||
+					report.Uses[0].StoredOrigin != nil || report.Uses[1].StoredOrigin == nil) {
+					t.Error("rejected report was modified")
+				}
+			}
+		})
+	}
+}
+
+func TestAssembleSingleEntry(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, key string
+	}{
+		{"python", "entry.py", "python-sql:items"},
+		{"php", "entry.php", "php-sql:items"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			report := singleEntryReport(t, tc.file, tc.key)
+			var py, php *analysis.AnalysisReport
+			if tc.name == "python" {
+				py = report
+			} else {
+				php = report
+			}
+			inputs := analysis.NewInputRecorder(report.Root)
+			out, err := Assemble(tc.file, nil, py, php, inputs)
+			if err != nil || out != report {
+				t.Fatalf("got report %p and error %v, want original report %p and nil", out, err, report)
+			}
+			if g := out.Registered; len(g.Registrations) != 64 || g.UntiedLeftOut != 1 {
+				t.Errorf("registration budget kept %d and omitted %d, want 64 and 1", len(g.Registrations), g.UntiedLeftOut)
+			}
+			origin := out.Uses[0].StoredOrigin
+			if origin == nil || len(origin.Stores) != 1 || origin.Stores[0].Key != tc.key ||
+				len(origin.Stores[0].Writes) != 1 || origin.Stores[0].Writes[0].Evidence.Span.File != tc.file {
+				t.Errorf("stored write census for %s: %+v", tc.key, origin)
+			}
+			if got := inputs.Snapshot().Inputs; len(got) != 1 || got[0].Path != tc.file || !slices.Equal(got[0].Roles, []string{"stored_census"}) {
+				t.Errorf("census inputs: %+v", got)
+			}
+			if out.Uses[1].StoredOrigin != nil {
+				t.Error("resolved origin retained stale write facts")
+			}
+		})
+	}
+}
+
+func singleEntryReport(t *testing.T, file, key string) *analysis.AnalysisReport {
+	t.Helper()
+	root := t.TempDir()
+	src := []byte("INSERT INTO items VALUES (1);")
+	if err := os.WriteFile(filepath.Join(root, file), src, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	report := &analysis.AnalysisReport{
+		Root:       root,
+		Files:      []analysis.Evidence{{Span: analysis.Span{File: file}, SHA256: fmt.Sprintf("%x", sha256.Sum256(src))}},
+		Registered: &analysis.RegisteredFunctions{},
+		Uses: []analysis.CandidateUse{
+			{
+				Dependencies: []analysis.Dependency{{StorageKey: key}},
+				Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "storage_origin_unresolved"}}},
+			},
+			{StoredOrigin: &analysis.StoredOriginFacts{Stores: []analysis.StoredWriteSet{{Key: key}}}},
+		},
+	}
+	// One untied row beyond the per-file budget.
+	for line := 1; line <= 65; line++ {
+		report.Registered.Registrations = append(report.Registered.Registrations, analysis.Registration{
+			Site:      analysis.Location{Span: analysis.Span{File: file, StartLine: line}},
+			ObjectTie: analysis.ObjectTieNone,
+		})
+	}
+	return report
 }

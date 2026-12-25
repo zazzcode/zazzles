@@ -2,8 +2,8 @@
 // once, selects the language runners the inventory and entry need, runs them
 // concurrently, merges their reports in the fixed JS/TS, Python, PHP order and
 // attaches declared checks and analysis packs. It also assembles the syntactic
-// route inventory (Routes). internal/parse and internal/langphp produce the
-// per-language reports; they do not orchestrate.
+// route inventory (Routes). langjs, langpy and langphp produce the language
+// reports that parse.Assemble combines.
 package pipeline
 
 import (
@@ -18,6 +18,7 @@ import (
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/langjs"
 	"github.com/zazzcode/zazzles/scan/internal/langphp"
 	"github.com/zazzcode/zazzles/scan/internal/langpy"
@@ -58,6 +59,12 @@ const (
 	runnerCount
 )
 
+var runnerNames = [runnerCount]string{
+	javascriptRunner: analysis.InputRunner(lang.JavaScript),
+	pythonRunner:     analysis.InputRunner(lang.Python),
+	phpRunner:        analysis.InputRunner(lang.PHP),
+}
+
 type runFunc func(inv parse.Inventory, entry string, checks []analysis.Check, opts parse.Options) (*analysis.AnalysisReport, error)
 
 // stages are the pipeline's seams. Production walks with walk.Walk and runs the
@@ -80,17 +87,17 @@ func productionStages() stages {
 		runners: [runnerCount]runFunc{
 			javascriptRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, opts parse.Options) (*analysis.AnalysisReport, error) {
 				r, g, err := langjs.RunWithRegistrations(inv, entry, checks, opts)
-				listRegistrations("javascript", r, g, err)
+				listRegistrations(runnerNames[javascriptRunner], r, g, err)
 				return r, err
 			},
 			pythonRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
 				r, g, err := langpy.RunWithRegistrations(inv, entry, checks)
-				listRegistrations("python", r, g, err)
+				listRegistrations(runnerNames[pythonRunner], r, g, err)
 				return r, err
 			},
 			phpRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
 				r, g, err := langphp.RunWithRegistrations(inv, entry, checks)
-				listRegistrations("php", r, g, err)
+				listRegistrations(runnerNames[phpRunner], r, g, err)
 				return r, err
 			},
 		},
@@ -158,7 +165,7 @@ func recordRunnerScope(inv parse.Inventory, entry string, selected [runnerCount]
 		return
 	}
 	var names []string
-	for i, name := range []string{"javascript", "python", "php"} {
+	for i, name := range runnerNames {
 		if selected[i] {
 			names = append(names, name)
 		}

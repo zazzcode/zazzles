@@ -1,6 +1,7 @@
 package parse
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 
@@ -9,23 +10,18 @@ import (
 
 // Assemble merges language reports in the fixed JS/TS, Python, PHP order and
 // finalizes the merge once. A nil report is a language that did not run. A
-// Python or PHP entry passes only that runner's report, which is already final
-// and is returned unchanged.
+// Python or PHP entry returns the runner's finalized report after applying the
+// registration budget, counting stored writes and retaining unresolved origin facts.
 func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) (*analysis.AnalysisReport, error) {
 	if js == nil {
 		if entry == "" || (py == nil) == (php == nil) {
 			return nil, fmt.Errorf("assemble: a report without JS/TS needs exactly one Python or PHP entry report")
 		}
-		if py != nil {
-			py.BudgetRegistered()
-			CensusStoredWrites(py, recorders...)
-			KeepStoredOriginFacts(py)
-			return py, nil
-		}
-		php.BudgetRegistered()
-		CensusStoredWrites(php, recorders...)
-		KeepStoredOriginFacts(php)
-		return php, nil
+		out := cmp.Or(py, php)
+		out.BudgetRegistered()
+		CensusStoredWrites(out, recorders...)
+		KeepStoredOriginFacts(out)
+		return out, nil
 	}
 	out := js
 	// A page can be read for a call of one language and be a source of another one. The saved

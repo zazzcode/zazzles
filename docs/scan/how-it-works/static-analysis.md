@@ -142,7 +142,8 @@ A value that may have been replaced before the page is shown stays in Review, an
 - a page function that another file exports, or that is kept on an object, such as `this.show`;
 - a page whose text the code changes itself, such as `html.replace('[[q]]', q)`.
 
-On ten applications that were not used to build this, 11 of 24 weak places were Confirmed, 2 before, and none of 32 safe ones (one run with `gemini-decision-1`, 2026-12-24). A finding on a call that shows a weak and a safe value counts as right.
+Two sets of ten applications each, not used to build this, were judged once with `gemini-decision-1` (2026-12-24). In the first, 11 of 24 weak places and none of 32 safe ones were Confirmed. In the second, 14 of 24 weak and 6 of 31 safe ones, with somewhat wider rules for counting.
+The goals are 60 % of the weak and at most 10 % of the safe places, so there is work left. Following a name to another place gave the model more to go by, and changed neither number in the second set. A finding on a call that shows a weak and a safe value counts as right.
 The rule in full is in the [guide for cross-site scripting](../analysis/xss.md), and more missed forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544).
 
 ## The price of the general rule

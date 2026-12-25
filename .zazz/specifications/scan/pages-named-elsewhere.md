@@ -171,4 +171,34 @@ Every other request keeps its words. The numbers of the three sets above are the
 
 ### Step 1, sealed set A
 
-Not measured yet. It is opened once, for the final build.
+**Both goals for Confirmed are missed, and this step Confirms nothing more on this set than `stage`.** Judged once, on 2026-12-24, with commit `44a4c1595`. The hashes of the labels, the code and the script were checked before.
+
+| | Goal | `stage` | This step |
+| --- | --- | --- | --- |
+| Weak places Confirmed | at least 60 % | 14 of 24 (58 %) | 14 of 24 (58 %) |
+| Safe places Confirmed | at most 10 % | 6 of 31 (19 %) | 6 of 31 (19 %) |
+| Weak places Protected | none | 0 | 0 |
+| Weak places without a finding that counts for them | no goal | 4 | 2 |
+| Safe places without a finding that counts for them | no goal | 5 | 3 |
+
+8 more safe places share their call with a weak one. The finding on that call is right, and by the rules it is not counted against them.
+
+**What the step did.** One of the ten applications has its form: `const labelPage = doT.template(fs.readFileSync(…))` at the top of the file. Its four outputs had a finding before, without the page, and the model answered "unknown" to the question whether the value is a danger. Now each has the right
+page, and the model answers "vulnerable". All four stay in Review, because it was not sure whether something protects the value. Two of the four write only a safe value, so a lower limit for its answers would Confirm those too.
+
+**Why ten weak places are missed:**
+
+| Cause | Places |
+| --- | --- |
+| The model was asked and was not sure enough | 5 (A04, A41, A45, A46, A48) |
+| An earlier call or line set the value: `$smarty->assign('tag', $tag)`, `ctx.state.notes = …` ([issue 593](https://github.com/zazzcode/zazzles/issues/593)) | 4 (A15, A17, A51, A53) |
+| The record was held before the model was asked | 1 (A23) |
+
+No miss has a form of step 2.
+
+**The six safe places Confirmed are three findings**, and `stage` has the same three. No weak place shares their calls. In `departures.html` the code compares the value with a list of fixed words, and `json_encode` writes the other one. In `plants/index.blade.php` `{{ $term }}` and `@json` escape. In `member.tpl` the
+escaped value stands behind a fixed path. The model said "written raw" for the first two and "escaped, and not enough" for the third. The scanner had shown it the right page each time.
+
+The doubt about label A32 changes no conclusion: without it, 5 of 30 safe places are Confirmed.
+
+Paid requests: 31 for each build, 62 in all.

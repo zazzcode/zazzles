@@ -7,7 +7,7 @@ We tried to settle that case with five static rules and then with a closed quest
 6/54), until a review showed that a *correct* model answer could confirm a safe sink. We split it off. **A value is now judged only when the analyzer can show that it reaches the template. Every other value stays in Review**, and
 [issue 593](https://github.com/zazzcode/zazzles/issues/593) has the next design for values that an earlier call set.
 
-**On applications that nobody had tuned for, recall went from 2 to 11 of 24 weak sinks, and none of 32 safe ones was confirmed.** The goal was 60 %, so it was missed: [the sealed set](#the-sealed-set).
+**On applications that nobody had tuned for, recall went from 2 to 11 of 24 weak sinks, and none of 32 safe ones was confirmed.** The goal was 60 %, so it was missed: [the sealed set](#the-sealed-set). A follow-up gave the model better evidence and gained nothing on [a second set](#the-second-sealed-set-better-evidence-the-same-recall).
 
 | Design | Accepted | Why |
 | --- | --- | --- |
@@ -202,6 +202,23 @@ Two are the stateful view objects, held as designed. One is an undecided answer 
 
 A lesson for the next set: **decide before the run which lines may stand for one sink**, and try that rule on a framework that renders by itself. The table of causes is in the [contract](../../specifications/scan/page-calls.md#4-results).
 
+## The second sealed set: better evidence, the same recall
+
+The compile step was the obvious next target. The follow-up ([contract](../../specifications/scan/pages-named-elsewhere.md)) resolves a template name through constants, nested calls and factory functions, with one language-neutral rule: follow a variable only if it has exactly one definition.
+On the opened set it moved recall from 13 to 18 of 24. That set had supplied the requirements, so the number is in-sample. A second sealed set by the same author, 24 weak and 31 safe sinks, was judged once with both builds:
+
+| | Goal | Before | With the follow-up |
+| --- | --- | --- | --- |
+| Weak sinks confirmed | at least 60 % | 14 of 24 (58 %) | 14 of 24 (58 %) |
+| Safe sinks confirmed | at most 10 % | 6 of 31 (19 %) | 6 of 31 (19 %) |
+
+- **The evidence improved and the verdict did not.** One application has a compile step. Its four outputs now carry the right template, and the model's exposure answer moved from `unknown` to `vulnerable` on all four. It stayed unsure about protection, so all four are Review. Two of them write only safe values, so a lower threshold would buy recall with precision at one to one.
+- **The bottleneck has moved.** Of ten misses, five are uncertain answers, four are values bound before the render ([issue 593](https://github.com/zazzcode/zazzles/issues/593)), and one was held before the model was asked. None is a template that we failed to find.
+- **The false positives are model errors on the right evidence.** Three findings cover all six safe sinks, with and without the follow-up. The first sealed set had none in 32, which was partly luck of the sample.
+
+**The baselines agree, and the gain did not generalize.** The percentages of the two sealed sets are not directly comparable, because the second one also counts a finding at the statement that hands over the values or sends the page. By those rules the merged build gets 13 of 24 on the first set (11 by its own) and 14 of 24 here. The five
+sinks gained on the first set are the ones that we had looked at. **Choose the next target by how often its form occurs in several sets, not by the misses of one.**
+
 ## Threats to validity
 
 - **The benchmark is ours.** The author of the change wrote all three applications and tuned the wording on two. The sixth review found a class of errors that they do not contain.
@@ -246,6 +263,7 @@ A lesson for the next set: **decide before the run which lines may stand for one
 | 2026-12-24 | Review 9 finds that a request part is counted in the wrong function. The scope is changed, the rule stays | [Review 9](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8034081785) |
 | 2026-12-24 | Review 10 finds no new hole in the rule. Only texts are corrected | [Review 10](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8037231234) |
 | 2026-12-24 | The sealed set is judged once: 11 of 24 weak, 0 of 32 safe | [The sealed set](#the-sealed-set) |
+| 2026-12-24 | The follow-up is judged once on a second set: 14 of 24 weak, 6 of 31 safe, the same as before it | [The second sealed set](#the-second-sealed-set-better-evidence-the-same-recall), [PR 632](https://github.com/zazzcode/zazzles/pull/632) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

@@ -1,0 +1,91 @@
+# Which invocation does the decision model see?
+
+## Capability
+
+Give the model the source needed to judge a particular operation for a particular invocation. Start in Python. Show that the same criterion can be met independently with JavaScript and TypeScript source. A reviewer who sees only the question and its supplied code should be able to identify the caller, its input, relevant conversion or control, helper, receiver and operation, including any unresolved part of the path.
+
+**First deliverable.** Build a reproducible offline test that detects a missing or misattributed invocation and locates the first observed loss. It can succeed while exposing a product defect. **The product goal stays open** until a subsequent comparison shows better evidence in actual scheduled requests for Python and confirms the improvement in JS and TS. A model verdict requires separate evaluation.
+
+## Required reading
+
+Read the [proposal](../../proposals/language-modules/README.md#two-calls-to-the-same-python-helper), [comparison](../../proposals/language-modules/evaluation.md#prove-the-improvement-in-python), [module layout](../../architecture/README.md#why-the-files-live-here), [baseline contract](language-modules.md#acceptance-and-test-strategy) and [recording example](../../../scan/internal/judge/language_modules_test.go). Follow the [orientation](../../docs/zazzles-agent-orientation.md#task-reading-paths), [request standard](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on), [scan design](../../standards/scan-design.md#go-establishes-facts-the-model-judges), [tracing limits](../../standards/tracing.md#how-far-to-trace), [testing standard](../../standards/testing.md#9-evidence-expected-on-a-pr) and applicable [standards index](../../standards/index.yaml) entries.
+
+## Invariants and decisions
+
+- Use inert synthetic fixtures and an in-process recording transport with a dummy credential. No application execution, network sends, live model, saved schema changes, prompt changes, public switches or golden refresh. Capture the scheduled body even when the recorder deliberately returns an error.
+- Define truth from source before inspecting the scanner. Preserve the location of each call, even when two calls share an entry, helper and operation. A report or preview can differ from what the scheduler sends.
+- Go establishes the binding and supplies the relevant source. Preserve uncertainty instead of guessing the origin or crediting one caller with another caller’s control. The model judges the effect.
+- Use a shared evidence requirement across the three languages. Keep hand-written Python scope and binding rules together in `langpy`. Give each behavior one owner and focused tests. Use `langjs` for JS/TS semantics. A shared consumer that drops a fact needs one shared correction.
+
+## Scope and review shape
+
+One test-only draft based on the reviewed Language Module layer, with its documentation. Keep [the earlier Python experiment](https://github.com/zazzcode/zazzles/pull/636#issuecomment-8049116309) separate. Five planned files at most.
+
+| Path | Change and owner |
+| --- | --- |
+| `.zazz/specifications/scan/invocation-evidence.md` | New contract, maintained by the lead |
+| `.zazz/architecture/README.md` | Lead documents the current layout and ownership |
+| `scan/internal/judge/invocation_evidence_test.go` | Contributor implements the source expectations, comparison and mutation tests |
+| `scan/internal/judge/invocation_requests_test.go` | Contributor captures the offline requests and correlates observations |
+| `.zazz/evaluation/invocation-evidence.md` | Lead records reproducible results, limitations and the next repair decision |
+
+The contributor owns only the two new test files. Read the existing sources under `scan/cli/testdata/language-modules/` without edits. Exclude product fixes, package moves and new runtime types from this measurement draft. Before a repair, the lead must record the first observed failure, exact files, regression tests and rollback in a separate bounded change. Keep the test oracle fixed across the comparison.
+
+## Acceptance criteria
+
+1. **Independent expectations.** In `TestInvocationEvidenceCases`, use the A1a and A1b sections of [Python](../../../scan/cli/testdata/language-modules/A-py.txt), [JavaScript](../../../scan/cli/testdata/language-modules/A-js.txt) and [TypeScript](../../../scan/cli/testdata/language-modules/A-ts.txt). Add a reversal of the two A1b call lines per language in memory. Include the three A1b assignment [variants](../../../scan/cli/testdata/language-modules/variants-A.txt). Assert twelve programs and two distinct calls each. Keep the published panel and variants separate from the reversals. Recompute source spans from each final input. Reject a missing or ambiguous anchor.
+2. **A meaningful failure.** `TestInvocationEvidenceMutations` must detect a swapped input or conversion, missing second call, duplicate first body substituted for a different second body, absent helper or receiver source and a changed call target. Changing only enumeration order passes. Require a unique call location or an unambiguous expression linked to the question. For `rack` and `title`, include the assignment that binds that value. Two copies of a handler containing both lines, without an identifiable target for each question, cannot satisfy both calls.
+3. **Actual sends.** `TestInvocationRequests` records pre-schedule facts, eligible previews, traces, captured bodies and skipped reasons. Omit the example’s `OnlyFamilies` filter. Use the all-family scheduler with one worker and a limit above the fixture size. Fail on a missing capture or unaccounted send. Preserve multiplicity. Use IDs only for correlation within a run. Compare the source-derived invocation to the decoded question independently of trace metadata. Record unrelated validation work separately. A skipped invocation needs an explanation and still counts in the denominator.
+4. **First loss.** The same test runs twice and reconciles every expected call and every send, including absent, ambiguous and extra observations. Classify the earliest evidenced difference at discovery, binding, recorded use, assembly or scheduling. If two stages cannot be distinguished, report the interval and the missing observation. When the first accessible observation is an assembled use from `pipeline.Analyze`, report any earlier loss as an interval from the source to that use. Record the source locations needed to investigate it. Never infer a cause from final text alone. In a strict test-only diagnostic require correct evidence for every intended invocation. In the regular suite keep any characterized discrepancies explicitly separate from the expected facts and fail on any drift, including a stale discrepancy.
+5. **Independent verification.** In the evaluation give one source-to-request comparison per language, the two orders, and the controls. Report counts for missing, misattributed, unnecessary and duplicate questions, omitted source and bytes separately. Match each question to at most one intended invocation in this single-operation test. Count an unmatched expected invocation as missing, a question tied to the wrong input as misattributed and repeated identical questions beyond the first as duplicates. These dimensions may overlap. Two identical questions naming only `shelf` leave `name` missing and contribute one duplicate. Do not add the dimensions into a score. Identify one owner for the relevant language behavior and test whether another case can reuse it. Include a simpler shared alternative and the limits of the comparison. Verify the commands below and the scoped diff.
+
+## Test strategy and execution
+
+Begin with `go test -count=1 -v -run '^TestInvocationEvidenceMutations$/^swapped_input$' ./scan/internal/judge`. Verify the named subtest runs and fails while the comparator accepts the swap. Make it reject the swapped case with unchanged totals. Then run the unmodified scanner on Python. In A1b `name` is raw and only `shelf` passes through `int`. In the assignment variant the converted input comes first. Check that the question points to the intended call even if the excerpt shows both. Keep the helper definition, receiver initialization and operation visible.
+
+Repeat on JS and typed TS with `Number`. Freeze the same semantic checks before comparing any correction. The initial observation was one Python SQL question for two calls and two identical JS or TS questions naming only the second input. Reproduce or challenge these observations. They are not expected source truth. Keep the two-handler A1a case correct.
+
+Run from the repository root after adding the tests. The strict command is diagnostic and should expose existing omissions until corrected. Check the actual failing cases, not just the exit code.
+
+```sh
+go test -count=1 -run '^TestInvocation' ./scan/internal/judge
+ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequests$' ./scan/internal/judge
+go test -race -count=1 -run '^TestInvocation' ./scan/internal/judge
+go test -count=1 -run '^Test(LanguageModule.*|WrittenWays.*|ArchitectureBaseline)$' ./scan/internal/judge ./scan/internal/pipeline ./scan/cli
+go vet ./scan/internal/judge
+go test -count=1 ./tools/docguard
+git diff --check
+```
+
+## Product decision after measurement
+
+For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the twelve measurement programs. Compare the 64 originals, 17 variants and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
+
+## Agent implementation rules and run log
+
+Work in the assigned worktree only. The lead confirms the parent, branch and standards, serializes edits and owns commits, CI and the draft. Never merge into integration. Append decisions, source revisions, red and green evidence, strict failures and outstanding risks to the shared ignored run log under `.zazz/ephemeral/`. Stop the affected step and report a missing fixture, unexpected branch or scope, conflicting standard, need for live requests or production edits. Reassess after three identical test failures or two formatting failures. Continue independent checks.
+
+## Definition of done
+
+- [ ] All five criteria have evidence and all twelve source cases reconcile.
+- [ ] Scoped tests, race, vet and documentation checks pass. Every strict failure has an explicit explanation.
+- [ ] The evaluation distinguishes measurement success from product improvement. Review and CI cover the same revision.
+- [ ] The lead reconciled the changed files, applicable standards and run log. The draft links this contract and verification.
+
+## Open questions
+
+No open decision blocks the offline measurement. The first observed loss determines the scope of the subsequent repair.
+
+## Agent implementation prompt
+
+> Implement criteria 1–4 of `.zazz/specifications/scan/invocation-evidence.md` in the two assigned judge test files. Read the contract and required standards in the assigned worktree. Begin with a failing swap test. Use the recording transport on Python first, then JS and TS. Preserve source truth, show what the model would actually receive and identify the earliest loss you can prove. Follow the scope and halt conditions. Return exact commands, results by language, unresolved cases and changed files to the lead for the run log. No commits, pushes, product edits or external calls.
+
+**Independent verifier prompt**
+
+> Read the contract and independently derive the intended invocations from the fixtures. Review the captured questions without relying on scanner IDs or the author’s labels. Check both orders and the controls, try the mutations, assess the scope and verify the reported results. Return evidence by criterion and any discrepancies. Do not edit the implementation.
+
+## Implementation and review change log
+
+| Date | Source | Decision and verification impact |
+| --- | --- | --- |
+| 2026-12-24 | Owner clarification | Prioritize the evidence the model receives in Python. Confirm transfer in JavaScript and TypeScript. Test ownership of the Go behavior and measure the baseline before a product correction. |

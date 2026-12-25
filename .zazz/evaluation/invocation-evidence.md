@@ -1,6 +1,6 @@
 # Which invocation does the decision model see? Measurement
 
-**25 December 2026 · offline · [contract](../specifications/scan/invocation-evidence.md).** This page records what the unmodified scanner at `51acd20f9` sends for 18 small programs and six padded copies. No model saw a request: the recorder answers HTTP 400 in process. It measures which code and which target reach a question. It says nothing about a model's answer.
+**25 December 2026 · offline · [contract](../specifications/scan/invocation-evidence.md).** This page records what the unmodified scanner at `51acd20f9` sends for 18 small programs and six padded copies. `stage` at `a779ae61d` sends the same bytes. No model saw a request: the recorder answers HTTP 400 in process. It measures which code and which target reach a question. It says nothing about a model's answer.
 
 ## Result
 

@@ -8,7 +8,7 @@ Give the model the source needed to judge a particular operation for a particula
 
 ## Required reading
 
-Read the [proposal](../../proposals/language-modules/README.md#two-calls-to-the-same-python-helper), [comparison](../../proposals/language-modules/evaluation.md#prove-the-improvement-in-python), [module layout](../../architecture/README.md#why-the-files-live-here), [baseline contract](language-modules.md#acceptance-and-test-strategy) and [recording example](../../../scan/internal/judge/language_modules_test.go). Follow the [orientation](../../docs/zazzles-agent-orientation.md#task-reading-paths), [request standard](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on), [scan design](../../standards/scan-design.md#go-establishes-facts-the-model-judges), [tracing limits](../../standards/tracing.md#how-far-to-trace), [testing standard](../../standards/testing.md#9-evidence-expected-on-a-pr) and applicable [standards index](../../standards/index.yaml) entries.
+Read the [module layout](../../architecture/README.md#why-the-files-live-here). Follow the [orientation](../../docs/zazzles-agent-orientation.md#task-reading-paths), [request standard](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on), [scan design](../../standards/scan-design.md#go-establishes-facts-the-model-judges), [tracing limits](../../standards/tracing.md#how-far-to-trace), [testing standard](../../standards/testing.md#9-evidence-expected-on-a-pr) and applicable [standards index](../../standards/index.yaml) entries.
 
 ## Invariants and decisions
 
@@ -29,7 +29,7 @@ Test two independent questions about identity. Which invocation reached this ope
 
 ## Scope and review shape
 
-One test-only draft based on the reviewed Language Module layer, with its documentation. Keep [the earlier Python experiment](https://github.com/zazzcode/zazzles/pull/636#issuecomment-8049116309) separate. Five planned files at most.
+One test-only draft based on `stage`, with its documentation. It brings the fixture programs it reads and one test helper from the Language Modules drafts, on which it no longer stands. Keep [the earlier Python experiment](https://github.com/zazzcode/zazzles/pull/636#issuecomment-8049116309) separate. Five planned files at most, besides what it brings.
 
 | Path | Change and owner |
 | --- | --- |
@@ -64,7 +64,7 @@ Run from the repository root after adding the tests. The strict command is diagn
 go test -count=1 -run '^TestInvocation' ./scan/internal/judge
 ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s|Focus)$' ./scan/internal/judge
 go test -race -count=1 -run '^TestInvocation' ./scan/internal/judge
-go test -count=1 -run '^Test(LanguageModule.*|WrittenWays.*|ArchitectureBaseline)$' ./scan/internal/judge ./scan/internal/pipeline ./scan/cli
+go test -count=1 -run '^Test(WrittenWays.*|ArchitectureBaseline)$' ./scan/internal/judge ./scan/cli
 go vet ./scan/internal/judge
 go test -count=1 ./tools/docguard
 git diff --check
@@ -72,7 +72,7 @@ git diff --check
 
 ## Product decision after measurement
 
-For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Check that unused surrounding code stays out even when the complete file would fit. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the eighteen measurement programs. Compare the 64 originals, 17 variants and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
+For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Check that unused surrounding code stays out even when the complete file would fit. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the eighteen measurement programs. Compare the eighteen programs, the padded copies and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
 
 ## Conditional paid evaluation
 
@@ -114,3 +114,4 @@ No open decision blocks the offline measurement. The first observed loss determi
 | 2026-12-24 | Owner clarification on focus | Added six off-panel size controls. Exclude irrelevant code while preserving every required fact. |
 | 2026-12-24 | Owner authorization | Allow the lead up to 200 total paid attempts for the overnight comparison after offline source review. Automated tests remain offline. |
 | 2026-12-25 | Lead, measurement by an independent second run | [Results](../../evaluation/invocation-evidence.md): 44 sends for 45 pairs, 33 identified. First loss differs by language and has one meaning: a record's identity leaves out the call path. The repair has its own contract. |
+| 2026-12-25 | Owner, rebase onto `stage` | The stack stands on `stage` without the Language Modules drafts. Their fixture programs are part of this draft, and the comparison of their 64 programs and 17 variants is not. |

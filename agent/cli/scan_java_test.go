@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -108,7 +109,13 @@ func javaBundle(t *testing.T, entry string) (javaObject, javaObject) {
 		"app.js":  "const a = 1;",
 		"main.go": "package main",
 	}
-	if entry == "filtered" || entry == "dispatch" {
+	if entry == "deploy" {
+		// Only the deploy list is capped. The last file still reaches Java.
+		for i := range 200 {
+			fixture[fmt.Sprintf("Dockerfile.%03d", i)] = "FROM scratch"
+		}
+		fixture["Dockerfile.java"] = "class Last {}"
+	} else if entry == "filtered" || entry == "dispatch" {
 		fixture["app.js"] = "const express=require('express'); const app=express(); app.get('/one',(req,res)=>res.send('ok'));"
 		if entry == "filtered" {
 			args = append(args, "--route", "/one")
@@ -243,6 +250,15 @@ func rejectJavaPins(target, pin javaObject, reject javaMutation) {
 	// Recompute the read digest so the missing pin reaches the cross-record checks.
 	inputs := target["inputs"].([]any)
 	kept := slices.DeleteFunc(slices.Clone(inputs), func(v any) bool { return v.(obj)["path"] == pin["path"] })
+	oldDigest := target["inputs_sha256"]
+	target["inputs_sha256"] = javaReadDigest(kept)
+	reject(target, "inputs", kept)
+	target["inputs_sha256"] = oldDigest
+	reject(pin, "roles", []any{"source"})
+	reject(pin, "roles", []any{"source", "java_syntax"})
+}
+
+func javaReadDigest(rows []any) string {
 	digest := sha256.New()
 	field := func(s string) {
 		var n [8]byte
@@ -251,19 +267,14 @@ func rejectJavaPins(target, pin javaObject, reject javaMutation) {
 		digest.Write([]byte(s))
 	}
 	field("scan-inputs/v1")
-	for _, v := range kept {
-		input := v.(obj)
+	for _, v := range rows {
+		input := v.(javaObject)
 		if input["state"] == "read" {
 			field(input["path"].(string))
 			field(input["sha256"].(string))
 		}
 	}
-	oldDigest := target["inputs_sha256"]
-	target["inputs_sha256"] = fmt.Sprintf("%x", digest.Sum(nil))
-	reject(target, "inputs", kept)
-	target["inputs_sha256"] = oldDigest
-	reject(pin, "roles", []any{"source"})
-	reject(pin, "roles", []any{"source", "java_syntax"})
+	return fmt.Sprintf("%x", digest.Sum(nil))
 }
 
 func rejectJavaEvidence(entry string, r javaObject, sources []javaObject, reject javaMutation) {
@@ -352,6 +363,7 @@ func TestJavaRegistrationCut(t *testing.T) {
 	for _, entry := range []string{"A.java", "./A.java", "src/../A.java"} {
 		t.Run(entry, func(t *testing.T) {
 			r, m := javaBundle(t, entry)
+			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
 			inputs := m["target"].(javaObject)["inputs"].([]any)
 			applied := m["scope"].(javaObject)["applied"].(javaObject)
 			// Move the unrelated file's registration cut onto the selected source.
@@ -375,5 +387,93 @@ func TestJavaRegistrationCut(t *testing.T) {
 			})
 			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
 		})
+	}
+}
+
+func TestJavaInventoryCuts(t *testing.T) {
+	for _, tc := range []struct {
+		name, entry, path, stage, reason string
+		want                             int
+	}{
+		{"full unrelated", "", "Skipped.java", "walk", "nonregular_file", 0},
+		{"full syntax", "", "A.java", "walk", "nonregular_file", 1},
+		{"explicit unrelated", "A.java", "Skipped.java", "walk", "nonregular_file", 0},
+		{"explicit syntax", "A.java", "A.java", "walk", "nonregular_file", 1},
+		{"walk and registration", "A.java", "B.java", "walk", "nonregular_file", 1},
+		{"walk and runner", "app.js", "A.java", "walk", "nonregular_file", 1},
+		{"zero methods", "", "B.java", "walk", "nonregular_file", 1},
+		{"independent acquisition", "", "A.java", "acquisition", "nonregular_file", 0},
+		{"selected runner", "A.java", "A.java", "runner", "runner_not_selected", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, m := javaBundle(t, tc.entry)
+			target := m["target"].(javaObject)
+			applied := m["scope"].(javaObject)["applied"].(javaObject)
+			// Mirror the cut in both inventories using the writer's excluded row shape.
+			for _, field := range []struct {
+				parent        javaObject
+				key, stageKey string
+			}{
+				{target, "inputs", "roles"}, {applied, "exclusions", "stage"},
+			} {
+				rows := field.parent[field.key].([]any)
+				index := slices.IndexFunc(rows, func(v any) bool { return v.(javaObject)["reason"] == "runner_unsupported" })
+				if index < 0 {
+					t.Fatal("missing Go exclusion")
+				}
+				cut := maps.Clone(rows[index].(javaObject))
+				cut["path"], cut["reason"] = tc.path, tc.reason
+				cut[field.stageKey] = tc.stage
+				if field.key == "inputs" {
+					cut["roles"] = []any{tc.stage}
+					if tc.stage == "acquisition" {
+						cut["roles"] = []any{"source"}
+					}
+				}
+				rows = append(rows, any(cut))
+				slices.SortFunc(rows, func(a, b any) int {
+					x, y := a.(javaObject), b.(javaObject)
+					byPath := cmp.Compare(x["path"].(string), y["path"].(string))
+					if field.key == "exclusions" {
+						return cmp.Or(cmp.Compare(x["stage"].(string), y["stage"].(string)), byPath)
+					}
+					return cmp.Or(byPath, cmp.Compare(x["state"].(string), y["state"].(string)),
+						cmp.Compare(x["roles"].([]any)[0].(string), y["roles"].([]any)[0].(string)))
+				})
+				field.parent[field.key] = rows
+			}
+			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), tc.want)
+		})
+	}
+}
+
+func TestJavaListedSource(t *testing.T) {
+	r, m := javaBundle(t, "")
+	// Drop both halves of the receipt for the interface. Only the walk's
+	// directory listing can still tell us a file was missed.
+	target := m["target"].(javaObject)
+	kept := slices.DeleteFunc(target["inputs"].([]any), func(v any) bool {
+		return v.(javaObject)["path"] == "B.java"
+	})
+	target["inputs"] = kept
+	target["inputs_sha256"] = javaReadDigest(kept)
+	r["files"] = slices.DeleteFunc(r["files"].([]any), func(v any) bool {
+		return v.(javaObject)["span"].(javaObject)["file"] == "B.java"
+	})
+	checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+}
+
+func TestJavaDeploymentList(t *testing.T) {
+	_, m := javaBundle(t, "deploy")
+	var cut, read bool
+	for _, row := range m["target"].(javaObject)["inputs"].([]any) {
+		input := row.(javaObject)
+		if input["path"] == "Dockerfile.java" {
+			cut = cut || input["reason"] == "deploy_list_limit"
+			read = read || slices.Contains(input["roles"].([]any), any("java_syntax"))
+		}
+	}
+	if !cut || !read {
+		t.Fatalf("deployment cut %v, syntax read %v", cut, read)
 	}
 }

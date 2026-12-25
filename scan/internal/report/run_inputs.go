@@ -432,8 +432,23 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 	}
 	java := scanreceipt.JavaScope(m.Scope.Applied.Runners, entry)
 	for _, o := range m.Target.Inputs {
-		if !java.Observe(o.Path, o.State, o.Roles, o.SHA256, o.Bytes) {
+		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.SHA256, o.Bytes) {
 			return runFormat("invalid_reference", "invalid Java source read")
+		}
+	}
+	for _, child := range m.Target.RootChildren {
+		if !java.Child("", child.Name, child.Type) {
+			return runFormat("invalid_reference", "inconsistent Java directory inventory")
+		}
+	}
+	for _, o := range m.Target.Inputs {
+		if len(o.Children) == 0 || !slices.Contains(o.Roles, "walk") {
+			continue
+		}
+		for _, child := range o.Children {
+			if !java.Child(o.Path, child.Name, child.Type) {
+				return runFormat("invalid_reference", "inconsistent Java directory inventory")
+			}
 		}
 	}
 	for _, source := range saved.Files {

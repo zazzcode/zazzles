@@ -46,3 +46,7 @@ The user extended mixed web layout verification to Java, Python and PHP during r
 Pass 1 moved Java dispatch eligibility into `scan/internal/analysis/entry_validation.go` and `agent/internal/codescan/wire_evidence.go` for standalone and paired reports. Verify both readers on a mixed dispatch and a full run with the second, zero-method file downgraded to an ordinary source read. Extract the Agent receipt comparison from selector policy.
 
 Pass 2 added `TestJavaRegistrationCut` to the paired CLI controls. A redacted selector still has a normalized path in the report. Use that path for both reads and registration exclusions. Exercise plain, dot-prefixed and parent-segment spellings.
+
+Pass 3 changes how the two readers reconcile inventory evidence. Each Java path can leave the inventory once at walk, runner or registration selection, or reach a syntax read with one matching file pin. A second inventory outcome for the same path is inconsistent regardless of order. Independent acquisition roles do not select a file. Test the outcomes through both readers in `TestJavaInventoryCuts`, including unrelated paths and a file with no methods.
+
+Check regular Java files in recorded walk listings against those outcomes, including one whose read and pin were both removed. A deployment list limit stops listing an artifact but leaves its source in inventory. Exercise that distinction with a real writer round trip. Keep other acquisition roles independent.

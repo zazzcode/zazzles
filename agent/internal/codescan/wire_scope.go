@@ -70,7 +70,7 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	if err := validateManifestRunners(a, r.Entries, file); err != nil {
 		return err
 	}
-	if err := validateJavaScope(a, m.Target.Inputs, r, file); err != nil {
+	if err := validateJavaScope(a, m.Target, r, file); err != nil {
 		return err
 	}
 	registered := map[string]bool{}
@@ -98,11 +98,26 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	return verifyManifestExclusions(m.Target.Inputs, a, m.Limits, filtered, file != "" || redacted && inventoryLimited)
 }
 
-func validateJavaScope(a AppliedScope, inputs []inputObservation, r report, file string) error {
+func validateJavaScope(a AppliedScope, t *target, r report, file string) error {
 	java := scanreceipt.JavaScope(a.Runners, file)
-	for _, o := range inputs {
-		if !java.Observe(o.Path, o.State, o.Roles, o.Digest, o.Size) {
+	for _, o := range t.Inputs {
+		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.Digest, o.Size) {
 			return referenceError("invalid Java source read")
+		}
+	}
+	for _, child := range t.RootChildren {
+		if !java.Child("", child.Name, child.Type) {
+			return referenceError("inconsistent Java directory inventory")
+		}
+	}
+	for _, o := range t.Inputs {
+		if len(o.Children) == 0 || !slices.Contains(o.Roles, "walk") {
+			continue
+		}
+		for _, child := range o.Children {
+			if !java.Child(o.Path, child.Name, child.Type) {
+				return referenceError("inconsistent Java directory inventory")
+			}
 		}
 	}
 	for _, source := range r.Files {

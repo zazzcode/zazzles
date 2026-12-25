@@ -204,6 +204,9 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	if err := s.attachFunctions(out, 0); err != nil {
 		return nil, err
 	}
+	for i := range out.Uses {
+		out.Uses[i].CallPath = callPath(out.Uses[i].Context)
+	}
 	return out, nil
 }
 

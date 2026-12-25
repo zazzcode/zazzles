@@ -67,19 +67,42 @@ type sqlTextInfo struct {
 	twin *analysis.CandidateUse
 }
 
-func (s *moduleSet) sqlTextStore(id string, info *sqlTextInfo) {
+// callPath returns the calls on the way from the handler to a record's
+// operation, outermost first: the helper_call evidence of its context. The flow
+// of an entered function copies its caller's context and adds the call, and the
+// caller keeps no call that has returned, so the context holds the open calls.
+func callPath(context []analysis.Evidence) []analysis.Evidence {
+	var out []analysis.Evidence
+	for _, e := range context {
+		if e.Kind == "helper_call" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// sqlTextKey is the key of the reading of a record. Two calls that reach one
+// operation give records with one ID: the call path tells them apart.
+func sqlTextKey(id string, context []analysis.Evidence) string {
+	for _, call := range callPath(context) {
+		id += "|" + call.Span.File + ":" + strconv.Itoa(call.Span.StartByte) + ":" + strconv.Itoa(call.Span.EndByte)
+	}
+	return id
+}
+
+func (s *moduleSet) sqlTextStore(id string, context []analysis.Evidence, info *sqlTextInfo) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
 	if s.sqlText.infos == nil {
 		s.sqlText.infos = map[string]*sqlTextInfo{}
 	}
-	s.sqlText.infos[id] = info
+	s.sqlText.infos[sqlTextKey(id, context)] = info
 }
 
-func (s *moduleSet) sqlTextInfoFor(id string) *sqlTextInfo {
+func (s *moduleSet) sqlTextInfoFor(id string, context []analysis.Evidence) *sqlTextInfo {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
-	return s.sqlText.infos[id]
+	return s.sqlText.infos[sqlTextKey(id, context)]
 }
 
 // sqlTextCoverageKind reports flow gap kinds that stay with the record's own
@@ -402,10 +425,11 @@ func (f *flow) sqlTextRecord(n, fn, args *sitter.Node, values []value) {
 	}
 	if info.arg < 0 && args.Kind() != "template_string" {
 		// A statement prepared apart: one record per statement object, at the first
-		// call that carries data. Later calls on it add their dependencies.
+		// call that carries data. Later calls on it add their dependencies, unless
+		// that record came from a helper: it is another call path.
 		id = "use:" + f.invocation.ID + ":" + info.textSpan.File + ":" + strconv.Itoa(info.textSpan.StartByte) + ":sql-text-prepared"
 		for i := range f.uses {
-			if f.uses[i].ID == id {
+			if f.uses[i].ID == id && analysis.SameCallPath(callPath(f.uses[i].Context), callPath(use.Context)) {
 				for _, d := range use.Dependencies {
 					f.uses[i].Dependencies = append(f.uses[i].Dependencies, d)
 				}
@@ -424,7 +448,7 @@ func (f *flow) sqlTextRecord(n, fn, args *sitter.Node, values []value) {
 	}
 	use.ID = id
 	f.uses = append(f.uses, use)
-	f.set.sqlTextStore(id, info)
+	f.set.sqlTextStore(id, use.Context, info)
 }
 
 // sqlTextTwin keeps, for a call the flow recorded as a contract-less SQL
@@ -437,7 +461,7 @@ func (f *flow) sqlTextTwin(n, fn, args *sitter.Node, values []value, oldID strin
 	}
 	use.ID = oldID
 	info.twin = &use
-	f.set.sqlTextStore(oldID, info)
+	f.set.sqlTextStore(oldID, use.Context, info)
 }
 
 // sqlTextAdopt replaces the contract-less record's dependencies, gaps and model

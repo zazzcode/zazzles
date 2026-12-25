@@ -58,6 +58,7 @@ type flow struct {
 	// web is the web-request acquisition context of a Next.js entry; nil elsewhere.
 	web          *webState
 	constants    registrationSeeds
+	literals     *literalParameters
 	client       *clientContext
 	response     string
 	responseType string
@@ -150,6 +151,15 @@ func (f *flow) statement(n *sitter.Node) bool {
 				return f.statement(alt.NamedChild(alt.NamedChildCount() - 1))
 			}
 			return false
+		}
+		if yes, known := f.literalCondition(n.ChildByFieldName("condition")); known {
+			// The same evidence as the arm of an open condition: its test and polarity.
+			kind, taken := branchTruePrecondition, n.ChildByFieldName("consequence")
+			if !yes {
+				kind, taken = branchFalsePrecondition, elseBody(n)
+			}
+			f.context = append(f.context, f.module.evidence(kind, n.ChildByFieldName("condition")))
+			return taken != nil && f.statement(taken)
 		}
 		return f.conditional(n)
 	case "lexical_declaration", "variable_declaration":

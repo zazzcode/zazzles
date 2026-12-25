@@ -46,6 +46,8 @@ func TestSQLTextOperationValueFromSource(t *testing.T) {
 		{"python", "slice of the read", "read(request.args.get('q')[:3])", []string{"request.args.get('q')"}},
 		{"python", "method the scanner does not know", "read(request.get_data().decode())", []string{"request.get_data()"}},
 		{"python", "such a method with a literal argument", "read(request.get_data().decode('utf-8'))", []string{"request.get_data()"}},
+		{"python", "read through another method than get", "read(request.args.getlist('ids')[0])", []string{"request.args"}},
+		{"python", "such a read of a container the scanner does not know", "read(request.query_params.getlist('ids')[0])", []string{"request.query_params"}},
 		{"javascript", "transform after the read", "read(req.query.q.trim());", []string{"req.query.q"}},
 		{"javascript", "two transforms after the read", "read(req.query.q.trim().toLowerCase());", []string{"req.query.q"}},
 		{"javascript", "conditional value with a check", "read(ALLOWED.includes(req.query.s) ? req.query.s : 'x');", []string{"req.query.s"}},

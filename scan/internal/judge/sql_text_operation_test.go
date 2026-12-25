@@ -438,15 +438,10 @@ func TestSQLTextTemplateTagFinding(t *testing.T) {
 }
 
 // TestSQLTextOperationCallPath: the request names the calls through which the
-// values reach the operation, as places in the supplied source. Without a call
-// path the request is byte for byte the one before.
+// values reach the operation, as places in the supplied source. The fields of a
+// request without a call path are checked in TestSQLTextOperationRequest.
 func TestSQLTextOperationCallPath(t *testing.T) {
-	plain := sqlTextUse(false)
 	c, err := New("gemini", "gemini-decision-1", "offline-no-key")
-	if err != nil {
-		t.Fatal(err)
-	}
-	before, err := c.payloadForm(plain, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,14 +475,14 @@ func TestSQLTextOperationCallPath(t *testing.T) {
 	if calls, task, _ := reached(use); len(calls) != 0 || task != sqlTextTask {
 		t.Errorf("no call in the supplied source: %+v %q", calls, task)
 	}
-	// Two calls of one helper give different requests; no call path gives the old bytes.
+	// Two calls of one helper give different requests, and so does no call.
 	a, b := sqlTextUse(false), sqlTextUse(false)
 	a.CallPath, b.CallPath = []analysis.Evidence{first}, []analysis.Evidence{second}
 	pa, _ := c.payloadForm(a, true)
 	pb, _ := c.payloadForm(b, true)
-	after, _ := c.payloadForm(plain, true)
-	if bytes.Equal(pa, pb) || !bytes.Equal(before, after) || bytes.Equal(pa, before) {
-		t.Error("request bytes: two paths differ, no path is unchanged")
+	none, _ := c.payloadForm(sqlTextUse(false), true)
+	if bytes.Equal(pa, pb) || bytes.Equal(pa, none) {
+		t.Error("two records with different call paths have the same request")
 	}
 	sa, _ := c.EquivalenceSignature(a)
 	sb, _ := c.EquivalenceSignature(b)

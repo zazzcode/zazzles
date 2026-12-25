@@ -113,3 +113,4 @@ No open decision blocks the offline measurement. The first observed loss determi
 | 2026-12-24 | Owner follow-up on multi-line blocks and targeting | Added precise caller and operation criteria plus six B2 controls. Verify 45 reachable pairs and three explicit absences across 18 programs. |
 | 2026-12-24 | Owner clarification on focus | Added six off-panel size controls. Exclude irrelevant code while preserving every required fact. |
 | 2026-12-24 | Owner authorization | Allow the lead up to 200 total paid attempts for the overnight comparison after offline source review. Automated tests remain offline. |
+| 2026-12-25 | Lead, measurement by an independent second run | [Results](../../evaluation/invocation-evidence.md): 44 sends for 45 pairs, 33 identified. First loss differs by language and has one meaning: a record's identity leaves out the call path. The repair has its own contract. |

@@ -1014,12 +1014,14 @@ func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value, errorFi
 		child.env = x.closureEnv(f.env, ref.m, ref.n) // a function written in the one that is read
 	}
 	child.context = append(slices.Clip(f.context), f.module.evidence("helper_call", call), ref.m.evidence("invoked_callable", body))
+	child.path = append(slices.Clip(f.path), f.module.evidence("helper_call", call))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, ref.n, from)
 	if errorFirst {
 		child.withoutError(ref.n)
 	}
 	child.statements(body)
+	stampCallPath(child.uses, child.path)
 	f.uses = append(f.uses, child.uses...)
 }
 

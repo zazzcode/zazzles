@@ -208,7 +208,11 @@ func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse,
 	// caller and every possible wire target even when these disagree.
 	for k := range p.pairs {
 		if k == i || slices.Contains(indices, k) {
-			observations = append(observations, invocationOmissions(t, q, p.pairs[k], u)...)
+			pair := p.pairs[k]
+			observations = append(observations, invocationOmissions(t, q, pair, u)...)
+			if line := q.unrelatedCaller(p, pair); line != 0 {
+				observations = append(observations, fmt.Sprintf("unrelated caller %s:%d for %s", pair.call.File, line, pair.label()))
+			}
 		}
 	}
 	j, targetProblem := matched.assign(p, q, indices)
@@ -423,25 +427,8 @@ func invocationBaseline(p invocationProgram) []string {
 func TestInvocationRequestFocus(t *testing.T) {
 	for _, ext := range []string{"py", "js", "ts"} {
 		for _, threshold := range []int{0, 14500, 17500} {
-			p := invocationCase(t, ext, "A1a")
 			t.Run(fmt.Sprintf("%s/%d", ext, threshold), func(t *testing.T) {
-				store := "store." + ext
-				var unused []string
-				for len(p.files[store]) < threshold {
-					name := fmt.Sprintf("unused%04d", len(unused))
-					definition := "function " + name + "() { return 0; }\n"
-					if ext == "py" {
-						definition = "def " + name + "():\n    return 0\n"
-					}
-					p.files[store] += definition
-					unused = append(unused, name)
-				}
-				size := len(p.files[store])
-				if (threshold == 14500 && size >= 16000) || (threshold == 17500 && size <= 16000) {
-					t.Fatalf("wrong size %d", size)
-				}
-				t.Logf("store %d bytes, added %d unused functions", size, len(unused))
-				p.unused = unused
+				p := invocationFocusCase(t, ext, threshold)
 				run := recordInvocations(t, p)
 				checkInvocationDifferences(t, p, run.differences)
 			})
@@ -568,6 +555,68 @@ func TestInvocationRepeatedSource(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func invocationFocusCase(t *testing.T, ext string, threshold int) invocationProgram {
+	t.Helper()
+	p := invocationCase(t, ext, "A1a")
+	store := "store." + ext
+	var unused []string
+	for len(p.files[store]) < threshold {
+		name := fmt.Sprintf("unused%04d", len(unused))
+		definition := "function " + name + "() { return 0; }\n"
+		if ext == "py" {
+			definition = "def " + name + "():\n    return 0\n"
+		}
+		p.files[store] += definition
+		unused = append(unused, name)
+	}
+	size := len(p.files[store])
+	if (threshold == 14500 && size >= 16000) || (threshold == 17500 && size <= 16000) {
+		t.Fatalf("wrong size %d", size)
+	}
+	t.Logf("store %d bytes, added %d unused functions", size, len(unused))
+	p.unused = unused
+
+	return p
+}
+
+// These line ranges come directly from A1a in the three fixture archives.
+// Keep the invocation explicit so excess context cannot change target credit.
+func TestInvocationCallerRanges(t *testing.T) {
+	for _, ext := range []string{"py", "js", "ts"} {
+		for _, size := range []int{0, 14500, 17500} {
+			t.Run(fmt.Sprintf("%s/%d", ext, size), func(t *testing.T) {
+				p := invocationFocusCase(t, ext, size)
+				app, store := "app."+ext, "store."+ext
+				lines := strings.Split(p.files[app], "\n")
+				segment := func(start, end int) sqlTextExcerpt {
+					return sqlTextExcerpt{app, start, strings.Join(lines[start-1:end], "\n")}
+				}
+				handlers := []sqlTextExcerpt{segment(5, 8), segment(10, 13)}
+				for i, q := range invocationExamples(p) {
+					q.Source = []sqlTextExcerpt{segment(1, 3), handlers[i], {store, 1, invocationSources(t, ext, "A1a")[store]}}
+					score := func(extra ...sqlTextExcerpt) []string {
+						test := q
+						test.Source = append(slices.Clone(q.Source), extra...)
+						if !slices.Equal(test.candidates(p), []int{i}) {
+							t.Fatal("changed the target")
+						}
+						return invocationScore(t, p, analysis.CandidateUse{}, test, i, invocationMatches{})
+					}
+					if got := score(); len(got) != 0 {
+						t.Fatalf("focused question %d: %v", i, got)
+					}
+					sibling := handlers[1-i]
+					for _, extra := range []sqlTextExcerpt{sibling, segment(sibling.StartLine+1, sibling.StartLine+1), segment(1, 13)} {
+						if len(score(extra)) == 0 {
+							t.Errorf("accepted unrelated source for caller %d at line %d", i, extra.StartLine)
+						}
+					}
+				}
+			})
 		}
 	}
 }

@@ -10,10 +10,11 @@ import (
 )
 
 type invocationProgram struct {
-	name   string
-	files  map[string]string
-	pairs  []invocationPair
-	unused []string
+	name      string
+	files     map[string]string
+	pairs     []invocationPair
+	unused    []string
+	handlerAt map[int]int
 }
 
 type invocationPair struct {
@@ -111,6 +112,17 @@ func invocationCase(t *testing.T, ext, name string) invocationProgram {
 	p := invocationProgram{name: ext + "/" + name, files: invocationSources(t, ext, name)}
 	app, store := "app."+ext, "store."+ext
 	caller, helper := p.files[app], p.files[store]
+	// In these fixtures shared setup precedes the first registration.
+	// Every registration starts a new top-level handler through the next
+	// registration or EOF. Index the literal source before looking at a use.
+	p.handlerAt = make(map[int]int)
+	start := 0
+	for i, line := range strings.Split(caller, "\n") {
+		if strings.HasPrefix(line, "app.get(") || strings.HasPrefix(line, "@app.get(") {
+			start = i + 1
+		}
+		p.handlerAt[i+1] = start
+	}
 	inputs := []string{"name", "shelf"}
 	method, operation := "read", "db.query"
 	if ext == "py" {
@@ -130,6 +142,9 @@ func invocationCase(t *testing.T, ext, name string) invocationProgram {
 	}
 	for _, input := range inputs {
 		base := invocationCaller(t, app, caller, input, method)
+		if p.handlerAt[base.call.Line] == 0 {
+			t.Fatalf("no handler range for %s", base.call.Text)
+		}
 		for _, table := range operations {
 			pair := base
 			pair.operation, pair.operationByte = invocationAnchor(t, store, helper, regexp.QuoteMeta(operation)+`\(.* FROM `+table+` .*\)`)
@@ -288,6 +303,24 @@ func (q invocationQuestion) missing(pair invocationPair) []documentSpan {
 
 func (p invocationPair) accepts(input string) bool {
 	return input == p.input || strings.HasSuffix(p.call.File, ".py") && input == "request.args"
+}
+
+// A source block can start in shared setup and extend into another
+// handler. Check every nonblank line, even for an otherwise unique target.
+func (q invocationQuestion) unrelatedCaller(p invocationProgram, pair invocationPair) int {
+	selected := p.handlerAt[pair.call.Line]
+	for _, block := range q.Source {
+		if block.File != pair.call.File {
+			continue
+		}
+		for i, text := range strings.Split(block.Text, "\n") {
+			line := block.StartLine + i
+			if owner := p.handlerAt[line]; owner != 0 && owner != selected && strings.TrimSpace(text) != "" {
+				return line
+			}
+		}
+	}
+	return 0
 }
 
 // These fixtures have no comments to mask. Every block must be a literal

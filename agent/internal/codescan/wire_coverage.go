@@ -7,10 +7,11 @@ import (
 )
 
 type coverageInput struct {
-	Role      string  `json:"role"`
-	Parameter string  `json:"parameter"`
-	Constant  *string `json:"constant"`
-	Origin    struct {
+	Projection []string `json:"projection"`
+	Role       string   `json:"role"`
+	Parameter  string   `json:"parameter"`
+	Constant   *string  `json:"constant"`
+	Origin     struct {
 		Kind           string     `json:"kind"`
 		RelatedEntryID string     `json:"related_entry_id"`
 		Evidence       []evidence `json:"evidence"`
@@ -110,6 +111,9 @@ func validateCoverageProjection(c scanCoverage, r report, i reportIndex, scope A
 	excluded, unsupported := map[string]bool{}, map[string]string{}
 	if slices.Contains(scope.Runners, "java") {
 		unsupported["java"] = "syntax_only"
+		if slices.ContainsFunc(r.Entries, func(e entry) bool { return e.Location.Kind == "java_http_mapping" }) {
+			unsupported["java"] = "partial"
+		}
 	}
 	for _, cut := range scope.Exclusions {
 		if cut.Stage == "entry_selection" && cut.EntryID != nil {
@@ -168,7 +172,7 @@ func validateCoverageProjection(c scanCoverage, r report, i reportIndex, scope A
 		}
 		prev = ordered
 		switch e.State {
-		case "unsupported", "syntax_only":
+		case "unsupported", "syntax_only", "partial":
 			if key[1] != "" || key[2] != "" || key[3] != "" || unsupported[e.Surface] != e.State {
 				return fail("coverage contradicts the selected runners or inventory cuts")
 			}
@@ -289,6 +293,8 @@ func sameCoverageRow(row coverageRow, key rowKey, e *coverageExpectation) bool {
 	case "excluded":
 		state = "excluded"
 		e.reasons = append(e.reasons, "entry_excluded")
+	case "partial":
+		e.reasons = append(e.reasons, "partial_analysis")
 	case "syntax_only":
 		state = "unsupported"
 		e.reasons = append(e.reasons, "syntax_only")

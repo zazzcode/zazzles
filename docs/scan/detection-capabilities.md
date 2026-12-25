@@ -43,7 +43,7 @@ A clean report says nothing about a weakness, language, framework or form that i
 | [Insecure configuration](detection-capabilities/insecure-configuration.md) | [CWE-548](https://cwe.mitre.org/data/definitions/548.html), [CWE-352](https://cwe.mitre.org/data/definitions/352.html), [CWE-1004](https://cwe.mitre.org/data/definitions/1004.html), [CWE-614](https://cwe.mitre.org/data/definitions/614.html), [CWE-489](https://cwe.mitre.org/data/definitions/489.html), [CWE-98](https://cwe.mitre.org/data/definitions/98.html), [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | `configuration` | JS/TS, PHP | [A02:2025 Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) |
 | [Prototype pollution](detection-capabilities/prototype-pollution.md) | [CWE-1321](https://cwe.mitre.org/data/definitions/1321.html) | `pollution` | JS/TS | — |
 | [Open redirect](detection-capabilities/open-redirect.md) | [CWE-601](https://cwe.mitre.org/data/definitions/601.html) | `redirect` | JS/TS, Python, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
-| [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) | [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | `logging` | JS/TS, Python, PHP | [A09:2025 Security Logging and Alerting Failures](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/) |
+| [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) | [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | `logging` | JS/TS, Python, PHP, Java | [A09:2025 Security Logging and Alerting Failures](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/) |
 
 <!-- end generated weakness-classes -->
 
@@ -99,10 +99,11 @@ configuration checks also read applications that use Sequelize, Mongoose or a co
 MongoDB-like methods
 ([details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)).
 
-**Java syntax only.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
+**Java HTTP and logging.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
 lambdas they return directly. For example, `Runnable task() { return () -> {}; }` contributes the method `task` and its
-lambda. An abstract declaration contributes neither. Java has no security analyzer. The scanner infers no callers, entries,
-frameworks or routes from these definitions. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
+lambda. An abstract declaration contributes neither. For supported annotated handlers the scanner follows a named request
+parameter into a [logging call](detection-capabilities/sensitive-data-logging.md#java-handlers), including through one
+same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 
 `--list` recognizes Go files. Go has no runner.
 

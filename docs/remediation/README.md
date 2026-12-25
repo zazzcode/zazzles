@@ -139,7 +139,7 @@ Each group follows the order in which things happen.
 - **Standards.** The other files in `.zazzles/standards/` hold rules for one topic, such as tests or
   database queries. You can edit them and add your own. A new file counts only when `index.yaml` in the
   same folder lists it.
-- **Sensitive fields.** `.zazzles/policies/pii-redacted-fields.yaml` names the fields that must not
+- **Sensitive fields.** `.zazzles/policies/sensitive-data-fields.yaml` names the fields that must not
   appear in logs. You can add the names that your project uses. Code Scan reads the same list, so it no
   longer reports a name that you remove.
 - **Your project's instructions.** The agent also follows your contribution guide and your agent

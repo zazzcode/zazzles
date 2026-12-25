@@ -116,12 +116,6 @@ func (j *JavaInventory) Callable(language, file, kind, digest string, start, end
 	return javaKind && pin.listed && pin.digest == digest && start >= 0 && end > start && int64(end) <= pin.size
 }
 
-// CanDispatch is checked in both native catalogs, including reports that
-// have no receipt. Java definitions currently provide syntax only.
-func CanDispatch(language, kind string) bool {
-	return language != "java" && kind != "java_method" && kind != "java_returned_lambda"
-}
-
 // Matches requires a nonempty inventory exactly when Java was selected.
 func (j *JavaInventory) Matches() bool {
 	read := false

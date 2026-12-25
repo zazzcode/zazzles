@@ -430,11 +430,18 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			entry = ""
 		}
 	}
+	var policy scanreceipt.FieldRead
 	java := scanreceipt.JavaScope(m.Scope.Applied.Runners, entry)
 	for _, o := range m.Target.Inputs {
+		if !policy.Observe(o.Path, o.State, o.Roles, o.SHA256) {
+			return runFormat("invalid_reference", "invalid sensitive field policy read")
+		}
 		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.SHA256, o.Bytes) {
 			return runFormat("invalid_reference", "invalid Java source read")
 		}
+	}
+	if !policy.Matches(saved.SensitiveFields) {
+		return runFormat("invalid_reference", "sensitive fields disagree with recorded policy read")
 	}
 	for _, child := range m.Target.RootChildren {
 		if !java.Child("", child.Name, child.Type) {
@@ -465,8 +472,11 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			return runFormat("invalid_reference", "invalid Java callable pin")
 		}
 	}
-	if slices.Equal(m.Scope.Applied.Runners, []string{"java"}) && (len(saved.Entries) > 0 || len(m.Scope.Applied.EligibleEntries) > 0) {
-		return runFormat("invalid_reference", "Java syntax cannot create entries")
+	for _, e := range saved.Entries {
+		site := e.Location
+		if !java.Entry(scanreceipt.Site{Kind: site.Kind, File: site.Span.File, Digest: site.SHA256, Start: site.Span.StartByte, End: site.Span.EndByte}, slices.Equal(m.Scope.Applied.Runners, []string{"java"})) {
+			return runFormat("invalid_reference", "invalid Java entry pin")
+		}
 	}
 	return validateSavedInputInventory(*m.Target, m.Limits, saved.Files)
 }

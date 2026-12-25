@@ -72,23 +72,25 @@ func (c EntryCatalog) index() (entryCatalogIndex, error) {
 		seen[id] = kind
 		return nil
 	}
+	java := make(scanreceipt.JavaCatalog)
 	for _, e := range c.Entries {
+		http := e.Kind == "http" && e.HTTP != nil && e.HTTP.Framework == "java-annotation" && (e.HTTP.Method == "GET" || e.HTTP.Method == "POST") && e.HTTP.Path != ""
+		if !java.Entry(e.ID, javaSite(e.Location), http) {
+			return index, fmt.Errorf("invalid Java HTTP entry")
+		}
 		if err := add("entry", e.ID); err != nil {
 			return index, err
 		}
 		index.entries[e.ID] = e
 	}
 	for _, r := range c.Registrations {
+		if !java.Registration(r.EntryID, javaSite(r.Origin), r.Framework) {
+			return index, fmt.Errorf("invalid Java HTTP registration")
+		}
 		if err := add("registration", r.ID); err != nil {
 			return index, err
 		}
 		index.registrations[r.ID] = r
-	}
-	for _, b := range c.DispatchBindings {
-		if err := add("dispatch", b.ID); err != nil {
-			return index, err
-		}
-		index.dispatches[b.ID] = b
 	}
 	for _, f := range c.Callables {
 		if err := add("callable", f.ID); err != nil {
@@ -96,10 +98,36 @@ func (c EntryCatalog) index() (entryCatalogIndex, error) {
 		}
 		index.callables[f.ID] = f
 	}
+	for _, b := range c.DispatchBindings {
+		target := index.callables[b.CallableID]
+		if !java.Dispatch(b.EntryID, b.Mechanism, b.Resolution, target.Language, javaSite(target.Definition)) {
+			return index, fmt.Errorf("invalid Java HTTP dispatch")
+		}
+		if err := add("dispatch", b.ID); err != nil {
+			return index, err
+		}
+		index.dispatches[b.ID] = b
+	}
 	for _, ctx := range c.InvocationContexts {
+		if !java.Invocation(ctx.EntryID) {
+			return index, fmt.Errorf("invalid Java HTTP invocation")
+		}
+		if java[ctx.EntryID] != nil {
+			if ctx.Receiver != nil || len(ctx.Closures) > 0 || len(ctx.Inputs) > 16 {
+				return index, fmt.Errorf("invalid Java handler bindings")
+			}
+			for _, in := range ctx.Inputs {
+				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(ctx.EntryID, in.Parameter, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
+					return index, fmt.Errorf("invalid Java handler input")
+				}
+			}
+		}
 		if err := add("invocation", ctx.ID); err != nil {
 			return index, err
 		}
+	}
+	if !java.Complete() {
+		return index, fmt.Errorf("missing Java HTTP invocation")
 	}
 	return index, nil
 }
@@ -216,12 +244,9 @@ func validateEntryDispatch(b DispatchBinding, index entryCatalogIndex) error {
 		return fmt.Errorf("unknown dispatch resolution %q", b.Resolution)
 	}
 	if b.CallableID != "" {
-		c, ok := index.callables[b.CallableID]
+		_, ok := index.callables[b.CallableID]
 		if !ok {
 			return fmt.Errorf("unknown callable %q", b.CallableID)
-		}
-		if !scanreceipt.CanDispatch(c.Language, c.Definition.Kind) {
-			return fmt.Errorf("syntax-only callable %q cannot be dispatched", b.CallableID)
 		}
 	}
 	return validateEntryEvidence(b.Conditions)
@@ -295,4 +320,8 @@ func validateEntryEvidence(items []Evidence) error {
 		}
 	}
 	return nil
+}
+
+func javaSite(e Evidence) scanreceipt.Site {
+	return scanreceipt.Site{Kind: e.Kind, File: e.Span.File, Digest: e.SHA256, Start: e.Span.StartByte, End: e.Span.EndByte}
 }

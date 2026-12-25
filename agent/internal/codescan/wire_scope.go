@@ -70,7 +70,7 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	if err := validateManifestRunners(a, r.Entries, file); err != nil {
 		return err
 	}
-	if err := validateJavaScope(a, m.Target, r, file); err != nil {
+	if err := validateSourcePins(a, m.Target, r, file); err != nil {
 		return err
 	}
 	registered := map[string]bool{}
@@ -98,12 +98,19 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	return verifyManifestExclusions(m.Target.Inputs, a, m.Limits, filtered, file != "" || redacted && inventoryLimited)
 }
 
-func validateJavaScope(a AppliedScope, t *target, r report, file string) error {
+func validateSourcePins(a AppliedScope, t *target, r report, file string) error {
+	var policy scanreceipt.FieldRead
 	java := scanreceipt.JavaScope(a.Runners, file)
 	for _, o := range t.Inputs {
+		if !policy.Observe(o.Path, o.State, o.Roles, o.Digest) {
+			return referenceError("invalid sensitive field policy read")
+		}
 		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.Digest, o.Size) {
 			return referenceError("invalid Java source read")
 		}
+	}
+	if !policy.Matches(r.SensitiveFields) {
+		return referenceError("sensitive fields disagree with recorded policy read")
 	}
 	for _, child := range t.RootChildren {
 		if !java.Child("", child.Name, child.Type) {
@@ -134,8 +141,10 @@ func validateJavaScope(a AppliedScope, t *target, r report, file string) error {
 			return referenceError("invalid Java callable pin")
 		}
 	}
-	if slices.Equal(a.Runners, []string{"java"}) && (len(r.Entries) > 0 || len(a.EligibleEntries) > 0) {
-		return referenceError("Java syntax cannot create entries")
+	for _, e := range r.Entries {
+		if !java.Entry(javaSite(e.Location), slices.Equal(a.Runners, []string{"java"})) {
+			return referenceError("invalid Java entry pin")
+		}
 	}
 	return nil
 }

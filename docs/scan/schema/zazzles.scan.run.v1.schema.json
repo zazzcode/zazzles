@@ -974,6 +974,7 @@
             "completed",
             "failed",
             "operation_unresolved",
+            "partial",
             "syntax_only",
             "unsupported"
           ]
@@ -982,7 +983,7 @@
       "oneOf": [
         {
           "properties": {
-            "state": {"const": "syntax_only"},
+            "state": {"enum": ["partial", "syntax_only"]},
             "surface": {"const": "java"},
             "entry_id": {"type": "null"},
             "invocation_context_id": {"type": "null"},
@@ -1072,6 +1073,7 @@
               "selector_unmatched",
               "entry_excluded",
               "runner_unsupported",
+              "partial_analysis",
               "syntax_only",
               "check_failed",
               "dispatch_unresolved",

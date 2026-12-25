@@ -256,7 +256,7 @@ func TestFamilyMaterialSizes(t *testing.T) {
 }
 
 func TestLoggingCatalogSelectionAndFailure(t *testing.T) {
-	for _, file := range []string{"server.js", "server.ts", "app.py"} {
+	for _, file := range []string{"server.js", "server.ts", "app.py", "index.php", "Demo.java"} {
 		u := analysis.CandidateUse{Kind: "log_sink_candidate", Sink: analysis.Evidence{Span: analysis.Span{File: file}}}
 		Attach(&u)
 		if u.Components == nil || u.Components.Failure != "" {
@@ -284,8 +284,8 @@ func TestLoggingCatalogSelectionAndFailure(t *testing.T) {
 func TestFamilyLanguageIdentity(t *testing.T) {
 	for _, f := range Families() {
 		t.Run(f.Name, func(t *testing.T) {
-			if f.supports(lang.Java) {
-				t.Fatal("Java syntax cannot select a family")
+			if f.supports(lang.Java) != (f.Name == "logging") {
+				t.Fatal("Java requires an explicit logging adapter")
 			}
 			prefix := "language." + f.Name + "."
 			if f.Name == "sql" {

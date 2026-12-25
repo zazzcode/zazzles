@@ -52,6 +52,8 @@ package parse
 //   - HTTPInput: binds an external request input to a handler parameter.
 //   - InputRole: an input binding role without its "http." prefix.
 //   - RegisterInvocation: appends an entry's registration, dispatch, callable and invocation context.
+//   - RegisterKnownInvocation: links an already indexed callable to a new
+//     registration without searching or appending the callable again.
 //   - FinalizeEntries: dedups callables, rekeys invocations, orders and validates entry records.
 //   - CheckContextMatches: whether a declared check applies to a use's invocation context.
 //   - EvidenceRoles: groups context evidence by kind.

@@ -2,14 +2,13 @@ package scanmeaning
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
+	"go/types"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -166,11 +165,11 @@ func TestOneRepairComparator(t *testing.T) {
 		"../../agent/internal/codescan/packet_homes.go": {"compareRepair", "repairKindRank"},
 		"../../scan/internal/analysis/homes*.go":        {"compareSettingGroups", "Cards, func(a, b Card)", "func (h *Homes) Start()"},
 	} {
-		files, err := filepath.Glob(filepath.FromSlash(pattern))
-		if err != nil {
-			t.Fatal(err)
+		pattern = filepath.FromSlash(pattern)
+		files, err := filepath.Glob(pattern)
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %d files, %v", pattern, len(files), err)
 		}
-		calls := 0
 		for _, file := range files {
 			if strings.HasSuffix(file, "_test.go") {
 				continue
@@ -180,90 +179,91 @@ func TestOneRepairComparator(t *testing.T) {
 				t.Fatal(err)
 			}
 			src := string(raw)
-			calls += rankRepairCalls(t, file, raw)
 			for _, name := range gone {
 				if strings.Contains(src, name) {
 					t.Errorf("%s still holds %q", file, name)
 				}
 			}
 		}
-		if calls != 1 {
-			t.Errorf("%s has %d calls to scanmeaning.RankRepairHomes, want one", pattern, calls)
+		if calls := rankRepairCalls(t, filepath.Dir(pattern)); calls != 1 {
+			t.Errorf("%s has %d calls to scanmeaning.RankRepairHomes, want one", filepath.Dir(pattern), calls)
 		}
 	}
 }
 
-func rankRepairCalls(t *testing.T, file string, raw []byte) int {
+// Count direct calls in the reader package. Use the owner check's resolved
+// objects so that a local method cannot stand in for the package function.
+func rankRepairCalls(t *testing.T, dir string) int {
 	t.Helper()
-	reader, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := make(map[string]bool)
-	for _, imp := range reader.Imports {
-		path, err := strconv.Unquote(imp.Path.Value)
-		if err != nil || path != "github.com/zazzcode/zazzles/internal/scanmeaning" {
-			continue
-		}
-		name := "scanmeaning"
-		if imp.Name != nil {
-			name = imp.Name.Name
-		}
-		names[name] = true
-	}
-	if len(names) == 0 {
-		return 0
-	}
 	calls := 0
-	for node := range ast.Preorder(reader) {
-		call, ok := node.(*ast.CallExpr)
-		if !ok {
-			continue
-		}
-		switch fun := ast.Unparen(call.Fun).(type) {
-		case *ast.SelectorExpr:
-			pkg, ok := ast.Unparen(fun.X).(*ast.Ident)
-			if ok && names[pkg.Name] && fun.Sel.Name == "RankRepairHomes" {
-				calls++
+	eachPackage(t, dir, func(fset *token.FileSet, files []*ast.File, info *types.Info) {
+		for _, file := range files {
+			if filepath.Dir(fset.PositionFor(file.Pos(), false).Filename) != dir {
+				continue
 			}
-		case *ast.Ident:
-			if names["."] && fun.Name == "RankRepairHomes" {
-				calls++
+			for node := range ast.Preorder(file) {
+				call, ok := node.(*ast.CallExpr)
+				if !ok {
+					continue
+				}
+				fun := ast.Unparen(call.Fun)
+				if sel, ok := fun.(*ast.SelectorExpr); ok {
+					fun = sel.Sel
+				}
+				id, _ := fun.(*ast.Ident)
+				obj := info.Uses[id]
+				if ownFunc(obj) && obj == obj.Pkg().Scope().Lookup("RankRepairHomes") {
+					calls++
+				}
 			}
 		}
-	}
+	})
 	return calls
 }
 
 func TestRankRepairCalls(t *testing.T) {
 	for _, tc := range []struct {
-		alias, body string
-		want        int
+		name, src string
+		want      int
 	}{
-		{"", "scanmeaning.RankRepairHomes(a) // scanmeaning.RankRepairHomes(b)", 1},
-		{"", "scanmeaning.RankRepairHomes(a); scanmeaning.RankRepairHomes /* initial */ (b)", 2},
-		{"", `_ = "scanmeaning.RankRepairHomes(a)"`, 0},
-		{"", "_ = scanmeaning.RankRepairHomes; other.RankRepairHomes(a)", 0},
-		{"meaning", "(meaning.RankRepairHomes)(a)", 1},
-		{".", "RankRepairHomes(a)", 1},
-	} {
-		src := "package p\nimport " + tc.alias + " \"github.com/zazzcode/zazzles/internal/scanmeaning\"\nfunc f(){\n" + tc.body + "\n}"
-		if got := rankRepairCalls(t, "reader.go", []byte(src)); got != tc.want {
-			t.Errorf("%s: counted %d calls, want %d", tc.body, got, tc.want)
-		}
-	}
-}
-
-func TestRankRepairCallsMultipleImports(t *testing.T) {
-	const src = `package p
+		{"shadowed import", `package p
+import ranking "github.com/zazzcode/zazzles/internal/scanmeaning"
+type local struct{}
+func (local) RankRepairHomes([]ranking.RepairHome) ([]int, error) { return nil, nil }
+func shadow(ranking local) { ranking.RankRepairHomes(nil) }`, 0},
+		{"multiple names", `package p
 import "github.com/zazzcode/zazzles/internal/scanmeaning"
 import ranking "github.com/zazzcode/zazzles/internal/scanmeaning"
 func f() {
-	scanmeaning.RankRepairHomes(a)
-	ranking.RankRepairHomes(b)
-}`
-	if got := rankRepairCalls(t, "reader.go", []byte(src)); got != 2 {
-		t.Errorf("counted %d calls across two import names, want 2", got)
+	scanmeaning.RankRepairHomes(nil)
+	(ranking.RankRepairHomes) /* initial */ (nil)
+}`, 2},
+		{"only the direct call", `package p
+import . "github.com/zazzcode/zazzles/internal/scanmeaning"
+func f() {
+	_ = RankRepairHomes
+	_ = "scanmeaning.RankRepairHomes(nil)"
+	RankRepairHomes(nil) // scanmeaning.RankRepairHomes(nil)
+}`, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "reader.go"), []byte(tc.src), 0600); err != nil {
+				t.Fatal(err)
+			}
+			// eachPackage expects a directory relative to the test package.
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, err := filepath.Rel(wd, dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := rankRepairCalls(t, rel); got != tc.want {
+				t.Errorf("counted %d direct calls to the shared function, want %d", got, tc.want)
+			}
+		})
 	}
 }
 

@@ -175,6 +175,26 @@ least two language packages, `Assemble` or `pipeline` need, and `core_api.go` li
   contain no Tree-sitter node and nothing of a provider.
 - A file extension that `lang` knows is not support for the language. Go and Java files are recognized and have no runner.
 
+### Why the files live here
+
+The unit of ownership is an existing Go package. A runner is an ordinary function. Go files in the same package can reuse
+the parser, source locations and binding index without exporting those details to the pipeline. Placing a syntax table
+beside its language reader also lets its tests exercise the real grammar. There is no additional `adapters/` subpackage.
+
+| Location under `scan/internal/` | What belongs here and why |
+| --- | --- |
+| [langpy](../../scan/internal/langpy) | Python rules written in Go. Start with [modules.go](../../scan/internal/langpy/modules.go) for project imports, [unread_calls.go](../../scan/internal/langpy/unread_calls.go) for scoped binding lookup and [calls.go](../../scan/internal/langpy/calls.go) for helper calls. Keeping these responsibilities separate lets several consumers reuse the same scope rule. |
+| [langjs](../../scan/internal/langjs) and [langphp](../../scan/internal/langphp) | JS and TS share call and value analysis while their grammars differ. PHP has its own entry and include rules. Each package can supply the same fact by a different algorithm. |
+| `adapter_*.go` in each language package | Supply only the syntax answers a shared function needs. For example, [adapter_bindings.go](../../scan/internal/langpy/adapter_bindings.go) describes which Python forms bind or read a name. That table alone cannot say which import a particular call uses. |
+| [parse](../../scan/internal/parse/core_api.go) and [pipeline](../../scan/internal/pipeline) | Keep shared readers and assembly rules reusable. The pipeline selects runners. It should not need Python import semantics to coordinate them. |
+| [judge](../../scan/internal/judge) | Construct and schedule questions from recorded evidence. [Offline request tests](../../scan/internal/judge/language_modules_test.go) check what reaches the transport. A correct report alone cannot establish that the model saw the intended caller. |
+
+**Review a second use of the same rule.** If two readers need to resolve a handler-local import, identify the binding once
+through the same Python scope reader and test it at that boundary. If the readers disagree, trace the first difference
+before adding another lookup. If a shared consumer drops an invocation, correct that consumer and verify the other
+languages. This is a placement rule for changes. The [Python evidence experiment](../specifications/scan/invocation-evidence.md)
+starts with repeated calls. The later repair checks local import shadowing separately.
+
 ### Capabilities of a language package
 
 The [module tests](../../scan/internal/pipeline/language_modules_test.go) check which runners execute, configuration inputs and source locations. A full scan retains its JavaScript base even in a Python-only tree. An explicit Python entry can delegate an embedded script to the JavaScript reader. A PHP project can supply routes through configuration alone. Keep analysis and route selection separate.

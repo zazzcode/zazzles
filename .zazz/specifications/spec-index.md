@@ -123,6 +123,7 @@ Specifications live in [`scan/`](scan/).
 | 78.17 | [A finding whose page output was not read is sent to the decision model](scan/unread-page-output.md) | Findings held back because the scanner did not read what a page does with a value are judged with the source of the page | 2026-12-22 | In work |
 | 78.18 | [A call that names a page is recorded, and the decision model says whether it renders](scan/page-calls.md) | A page output is found although no reader knows the call that renders the page, in every language | 2026-12-23 | In work |
 | 78.19 | [A page is found when its name does not stand in the call](scan/pages-named-elsewhere.md) | A page is connected to its call when a constant, a function made earlier or a class names it, in every language | 2026-12-24 | In work |
+| 78.20 | [Which arguments contain a collected use?](scan/argument-use-containment.md) | Compare one byte-range rule across Python, JS, typed TS and PHP | 2026-12-25 | Pilot |
 
 ### Planned
 

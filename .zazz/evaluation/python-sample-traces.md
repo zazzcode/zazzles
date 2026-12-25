@@ -138,6 +138,51 @@ Items 9 to 17 depend on policy. The application has almost no login checks, so a
 
 Item 17 is counted once, as exposure. It is also a record of someone else that an ID selects. The author of the trace expects a port of the JavaScript readers to recover about 2 of the 24, items 33 and 34.
 
+## Expected recovery by the shared access check
+
+**An estimate from reading the code, not a measurement.** It says what the [parked draft](../specifications/scan/645-shared-access-check.md) could find of the misses above. "Recorded" assumes its [prerequisite contract](../specifications/scan/645-shared-access-check.md#the-prerequisite-following-python-calls), whose four repairs the tables name by number. "Finding" needs a model that answers as a careful reader would, and the owner's consent. The answers in code form are those of its [question](../specifications/scan/645-shared-access-check-question.md#the-acting-call).
+
+### capital: 9 misses
+
+| Item | Weakness | Recorded | Finding | Basis |
+| --- | --- | --- | --- | --- |
+| CAP-01 | Delete any comment | Yes | Expected | `comment_id` loads the comment in a provider; the handler hands it to a repository method, which calls an object that a package made from `.sql` files. Repairs 1, 2, 3. The query compares the author with the author of the loaded comment, so a careless reader calls it limited |
+| CAP-11 | Delete any article | Yes | Expected | The same with `slug`, and the same trap |
+| CAP-09 | Old login returns a user without a password check | Yes | Possible | The email of the body selects a user, whose data is returned. The claim fits, but a reader may call it a login. Repairs 1, 2 |
+| CAP-05 | Admin page needs only a login | No, or `used_inside_only` | No | No chosen record. A function-level check |
+| CAP-12 | Debug page open to every login | No, or `used_inside_only` | No | The same |
+| CAP-06 | User sets own `admin` | Yes | No | The update selects the row of the signed-in user. This question should answer `tied_to_caller`. The weakness is the written field |
+| CAP-03 | Card fields in a profile | Yes | Not counted | The profile is selected and returned, but the card data is fixed text that the handler adds. A profile may be public. The weakness is the disclosed fields |
+| CAP-17 | Sign-up tells which name exists | Yes | No | `used_inside_only`. Enumeration |
+| CAP-09b | Old login tells which email exists | The same entry as CAP-09 | No | Enumeration |
+
+**Two expected, three at best, of 9.** The article update, which has an owner check in its decorator arguments, is the safe twin: it must not become a finding.
+
+### DVGA: 14 misses in families without Python code
+
+| Item | Weakness | Recorded | Finding | Basis |
+| --- | --- | --- | --- | --- |
+| 11 | Edit any paste by ID | Yes | Expected | Model class whose base comes from a package, in a method of a class whose base comes from a GraphQL package. Repair 4 |
+| 12 | Delete any paste by ID | Yes | Expected | The same |
+| 13 | Read and delete a one-time paste by number | Yes | Expected | The same. The number is guessable; a reader may call it a secret |
+| 15 | Read private pastes (list, by ID, search) | Yes, three resolvers | Possible | The code has a field `public` that the read by ID does not test. Whether pastes are private is policy |
+| 16 | List all users | The resolver, through its optional `id` | Possible | The read by ID is inside the rule, the list without `id` is not |
+| 14 | Delete all pastes | No | No | No request value |
+| 17 | Read the audit log | No | No | No request value |
+| 9 | Password for a body that says `identity: admin` | No | No | Unverified identity, no record call |
+| 10 | Token signature not checked | No | No | Unverified identity |
+| 18 | Console protected by a cookie | No | No | Unverified identity |
+| 19, 20 | Different login answers; plain-text passwords | No | No | Account family |
+| 21, 22 | Stack trace; exception text | No | No | Exposure family |
+
+**Three expected, five at best, of 14.** Each one also needs the origin answer `outside`, because a resolver is a function entry. Item 16 counts only through its read by ID. Each resolver also writes an audit row from the request, so most of them get a record that should be answered with `creates_only` and stays in Review. That costs about one request for each resolver.
+
+### pygoat: 24 misses in families without Python code
+
+**None expected.** Item 17 (any project by ID) and items 29 and 30 (any password, any role) are exactly this weakness, but the records live in a dictionary of the module. With lists in memory the estimate would be three. The other 21 have no chosen record or belong to other families.
+
+**Together: 5 expected and 8 at best, of the 47 misses.** Of the 24 access misses it is the same number. Up to 23 of the 24 routes of capital would get a record, because the token of the signed-in user reaches a lookup. 7 of the 23 hold no counted operation. Most of these should be answered with `used_inside_only`, and they stay in Review.
+
 ## Probes in JavaScript
 
 Small Express and Apollo programs, scanned with the same build. The question: does the JavaScript authorization analyzer record the shapes of these applications?

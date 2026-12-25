@@ -103,7 +103,7 @@ This draft was written beside open drafts. What it names was read on `stage` at 
 1. **The scanner never judges.** It does not say that a check is enough, that a record is private, or that a check is missing.
 2. **No library is named.** No package, class or method name of a data store stands in the code, the question or a table.
 3. **No answer gives Protected or Not applicable in this contract.** Every answer that is no finding ends in Review ([why](645-shared-access-check-question.md#why-every-other-answer-is-review)).
-4. **Existing records and requests keep their bytes.** Authorization, SQL and every other record of today stays as it is, in all languages.
+4. **Existing records and requests keep their bytes.** Authorization, SQL and every other record of today stays as it is, in all languages. One status can move after judging, to Review only: [see the fourth question](645-shared-access-check-question.md#function-entries-a-fourth-question).
 5. **One entry has at most one record of this kind**, and none when the entry already has an `authorization_candidate`.
 6. **No threshold on noise and no cut-off by probability.**
 7. **What was not read is saved as a gap.** The request does not say "unknown" or "none found".
@@ -130,7 +130,7 @@ A **record call** is a call on stored data that meets one of these two condition
 
 A chain such as `Order.query.filter_by(id=x).delete()` is one call. `body.dict()` is no record call, because its object is the request value itself. An entry gets a record only through the first condition.
 
-Code can also change a loaded record **without a record call**: `note.title = title`, then `session.commit()`. The call that loaded the record then stands for the change, and it is the [acting call](645-shared-access-check-question.md#the-acting-call).
+Code can also change a loaded record **without a record call**: `note.title = title`, then `session.commit()`. When a record call loaded the record, that call then stands for the change, and it is the [acting call](645-shared-access-check-question.md#the-acting-call).
 
 A record call has one of two forms:
 
@@ -147,9 +147,10 @@ These calls are left out, because the scanner knows from structure that they are
 
 | Case | Covered |
 | --- | --- |
-| SQL text with any driver, ORMs with model classes or model objects, query builders, document database clients, key-value clients, named statements in files | Yes, when the origin of the object is read |
+| SQL text with any driver, ORMs with model classes or model objects, query builders, document database clients, key-value clients, named statements in files | Yes, when the origin of the object is read, except for the load in the fourth row |
 | A client that is no data store: a token verifier, a template engine, a mail client, a schema class with a method such as `from_orm` | Recognized too. **The rule cannot tell them apart.** The question has an answer for them |
 | A data store that is used only through functions of the package, `anyvault.drop(key)` | **No.** It looks the same as `anyvault.quote(key)`. The census counts them |
+| A record that a function of a package loads, and that is then changed through the loaded object or returned: `note = anyvault.fetch(Note, note_id)`, then `note.delete()` | **No.** The load is a call on the package itself, so it is no record call, and `note.delete()` has no argument. The census counts this form on its own |
 | A record that a comparison in the code picks, after a call without a request value loaded all of them | **No.** No request value reaches a call. The census counts them |
 | A dictionary or list of the module as store | **No.** It can be found from the language alone, but the traces met it in teaching code only. The census counts them |
 | A view that a package provides whole, such as a generic delete view or a model view set | **No.** The project writes no call, so there is nothing to read. The census counts such classes |
@@ -252,12 +253,12 @@ Take the path [change an existing analyzer](../../standards/analyzers.md#change-
 | --- | --- | --- |
 | A method of the project that receives a request value is not followed, or not to its end | A record call can be missing | New gap `record_call_unread` on the entry, with the line of the call, when the called method could not be resolved. When the depth or work limit cut a followed call, the gap `work_limit` of today. In the report under the entry, also when there is no record |
 | The origin of an object is not read | The call is not listed | The same gap `record_call_unread`, when a request value goes in and the search stopped at a name of the project: a parameter without type and known caller, or a name with two definitions. A list, a text or a number that the code makes itself has a known origin and gives no gap |
-| A store is used through functions of its package only | No question | **Nobody sees it in a report.** It is a named limit on the coverage page. The census counts it |
+| A store is used through functions of its package only, or such a function loads the record that is then changed or returned | No question about it | **Nobody sees it in a report.** Both are named limits on the coverage page. The census counts each on its own |
 | A check is not listed, such as a rule in a proxy or in settings | The model answers `no_limit` for guarded code | A false finding. Accepted by [recall first](../../standards/scan-design.md#recall-first-confidence-informs), measured in phase 0B |
 | A check cannot be read: a function of a package | The line is shown without source | The report lists the check |
 | The scanner lists a hook that does not run for this entry | The model may take it for a limit | The answer leads to Review and not to a safe status |
 | The model says that a real record is not stored, or used inside only | A weakness ends in Review with a reason that sounds harmless. **This is the worst error of this design** | Phase 0B reports how often. The row stays in the report |
-| Code changes a loaded record without a call on it, or the call is not recognized, for example because a function of the project gave the record back | The change has no line of its own. The finding stands at the load | The report shows the load, and the answer says that it changes the record |
+| Code changes a record that a record call loaded, without a call on it, or the call is not recognized, for example because a function of the project gave the record back | The change has no line of its own. The finding stands at the load | The report shows the load, and the answer says that it changes the record |
 | The model names the wrong acting call | The finding stands at the wrong line of the right entry | Gates 0B, 2 and 3 have a limit for it. The report lists all calls |
 | The text that decides a check is more than two definitions away, beyond the 20th definition, or in a named statement that is not found | The model may answer `no_limit` for guarded code | A false finding. Phase 0A counts such checks. Beyond the 20th, the gap `record_source_limit` stands on the entry |
 | The model says that nobody outside sets the values of a resolver | A weakness ends in Review | Phase 0B reports how often |
@@ -434,7 +435,7 @@ D-8 to D-10 were taken by the author's lead on 2026-12-25. The owner can reverse
 | 1 | Which specifications of the parity plan does this contract replace for Python, JavaScript and TypeScript? | **A:** 18 and part A of 17; both stay for PHP. **B:** 15, 16, 18 and part A of 17; all four stay for PHP. **C:** none; the parity plan is built and this draft is closed | **A.** Five other specifications need facts of 15 and 16 that this contract does not have. B would only move that work. That part A stays for PHP was settled by the author's lead on 2026-12-25; the owner can reverse it ([consequences](#what-decision-1-changes-in-the-parity-plan)). Note the choice in the parity plan when gate 0B passes |
 | 2 | Is the repair of Python call following a separate contract that comes first? | Separate and first, or a slice of this one | **Separate and first** |
 | 3 | May phase 0A start now? | Yes or no | **Yes.** It is free and changes no scanner file |
-| 4 | Are the numbers of gates 0A, 0B, 2 and 3 right? | Accept or change, before the first run of each | **Accept.** The [size row](645-shared-access-check-question.md#size) is expected to fail for capital, and then the large requests have a pass number of their own |
+| 4 | Are the numbers of gates 0A, 0B, 2 and 3 right? | Accept or change, before the first run of each | **Accept.** The [size row](645-shared-access-check-question.md#size) is expected to fail for capital, and then the large requests have a pass number of their own. That needs 20 weak and 20 other records above 8,000 characters. **This supply is a risk:** on paper capital has 9 such entries and DVGA none, and without them phase 0B does not start |
 | 5 | May the model's answer confirm a finding when gates 0B and 2 pass? | Confirmed, or Review only | **Confirmed.** Otherwise the access weaknesses stay in Review with everything else |
 | 6 | Authorize at most 190 attempts for phase 0B, 40 for phase 2 and 80 for phase 3? | Yes or no, each at its phase | Ask after phase 0A, with the exact count. The numbers are the most that may be asked for |
 | 7 | New wire version: the new request is a change of what is sent | New `evidence` version with phase 2, or only the new contract `record-choice-v1` | **New version with phase 2.** It is pinned in fixtures and in the Agent module, so it goes into the same pull request |
@@ -496,3 +497,4 @@ go test -count=1 ./tools/docguard
 | 2026-12-25 | Review pass 1 of pull request 646 | No answer closes a record. The question is measured in phase 0B, before any build. The model names the acting call. Unrelated operations, the pass numbers and a size target are defined. The protocol and the contract have names of their own. Names from open drafts are marked. Owner decision 1 is a closed question with its consequences. The evidence has a page |
 | 2026-12-25 | Review pass 2 of pull request 646 | One acting call leads all questions. One rule says what the request shows, with a bound, and the size is estimated again. The origin question of function entries is in the status table and in the measurement. CWE-639. Phase 2 pays only for changed requests. Part A of parity 17 stays for PHP |
 | 2026-12-25 | Review pass 3 of pull request 646 | A call on a loaded record is a record call. The order of limits uses the answer names, and all four questions are about the acting call. A named statement is found also when its name has an ending. The size row counts entries with a counted operation. The question and phases 0A and 0B are a second file, and the recovery tables are on the evidence page |
+| 2026-12-25 | Review pass 4 of pull request 646 | A record that a function of a package loads is a named miss. Decided by the author's lead; the owner can reverse it |

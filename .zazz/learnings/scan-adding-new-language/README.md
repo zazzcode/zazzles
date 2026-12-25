@@ -5,10 +5,14 @@ runner order, entry records, report assembly and logging policy. The hardest err
 A runner could handle the right files under the wrong name. A report could lose a file and still pass validation.
 Two routes could trade arguments while every count stayed the same.
 
-These are lessons from [runner organization](https://github.com/zazzcode/zazzles/pull/651),
-[Java definitions](https://github.com/zazzcode/zazzles/pull/656) and
-[Java HTTP and logging](https://github.com/zazzcode/zazzles/pull/664). The [delivery plan](../../project/scan-language-foundation.md)
-and [analyzer checklist](../../standards/analyzers.md#bind-another-language) describe how to extend support.
+| Decision | Why | Independent review |
+|---|---|---|
+| Keep one name per runner in the pipeline | Moving runner code to a new file left every edit site in place. | [2026-12-25 · #651](https://github.com/zazzcode/zazzles/pull/651#issuecomment-8070284613) |
+| Verify the file listing in both readers | Checking only declared runners missed deleted evidence. | [2026-12-25 · #656](https://github.com/zazzcode/zazzles/pull/656#issuecomment-8072338991) |
+| Keep a binding per invocation | A helper can receive different values at the same parameter. Repeated parameter scans also wasted work. | [2026-12-25 · #664](https://github.com/zazzcode/zazzles/pull/664#issuecomment-8074156659) |
+
+The [delivery plan](../../project/scan-language-foundation.md) and
+[analyzer checklist](../../standards/analyzers.md#bind-another-language) describe how to extend support.
 
 ## What Java taught us
 
@@ -40,7 +44,20 @@ findings while its code has never been analyzed for a weakness.
 
 ### Check who supplied each value
 
-Give two callers different keys, swap their arguments and keep one argument fixed. Compare the entry, call site,
+Consider this fragment of a controller with a bound logger. The two handlers call the same helper.
+
+```java
+@GetMapping("/first")
+public void first(@RequestParam("token") String x) { save("fixed", x); }
+
+@GetMapping("/second")
+public void second(@RequestParam("password") String y) { save("fixed", y); }
+
+private void save(String a, String b) { LOG.info(b); }
+```
+
+A report that assigns `password` to `/first` and `token` to `/second` still has two callers and one log statement.
+The first call must bind `x` to `b`, the second `y` to `b`. Compare the entry, call site,
 definition, parameter and source span for every transfer. A deliberate caller swap failed with unchanged totals in
 [Python](../../specifications/scan/python-call-context.md) and [Java](../../specifications/scan/java-http-context.md).
 Keep the helper signature and incoming call with the argument. When decisive evidence exceeds the limit, record a gap.
@@ -81,4 +98,5 @@ In priority order, these are proposals for the next language.
 For every step, repeat the [offline comparison](../../evaluation/runner-ownership.md#offline-controls) with one,
 two and default workers. The organization trial matched 61 fixture reports and 30 request previews totaling
 360,738 bytes per worker setting. Five archived pairs matched on 1,841 rows per side. Add Java to the regression
-set before Go work. These checks measure compatibility. They leave detection accuracy and model judgments open.
+set before Go work. The Java trials used inert code. The archived reports tested reader compatibility on existing
+evidence. We did not run the sample applications or a decision model. Accuracy on unseen Go code remains unknown.

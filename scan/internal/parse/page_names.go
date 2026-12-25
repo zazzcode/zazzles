@@ -49,12 +49,19 @@ type NameCode struct {
 const maxNameSteps = 8
 
 // Only returns the one value that the code gives a variable, or nil: when there are two, or when it comes from
-// somewhere else, as for a parameter or for a variable that belongs to another function.
+// somewhere else, as for a parameter or for a variable that belongs to another function. It is nil too when the name
+// has a value around the function that owns the variable. A block of JavaScript can own it, and n can stand outside of
+// that block: if (x) { const page = 'mail.pug' } show(page).
 func (m *PageMaps) Only(c MapCode, n *sitter.Node) *sitter.Node {
 	if n = c.Inner(n); n == nil || c.Mention(n).Name == "" {
 		return nil
 	}
-	all, _ := m.variable(c, n)
+	all, owner := m.variable(c, n)
+	if slices.ContainsFunc(m.mentions(c, c.Mention(n).Name, n), func(v mention) bool {
+		return (v.Gives || v.Rebinds) && v.fn != owner && v.fn.has(owner)
+	}) {
+		return nil
+	}
 	at := slices.IndexFunc(all, func(v mention) bool { return v.at.Id() == n.Id() })
 	var gives []mention
 	for i, v := range all {

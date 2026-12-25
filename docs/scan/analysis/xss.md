@@ -55,14 +55,14 @@ view.set('q', req.query.q); view.show('list')
 ```
 
 The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
-(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, the texts of another call in the arguments, or the call that made the function which is called now. An argument that carries a value of the request is not followed.
+(`view('list')->with('q', $q)`). When the call itself names no page, the scanner follows a name to the one place that gives it: a constant, the texts of another call in the arguments, or the call that made the function which is called now. An argument that carries a value of the request is not followed, unless it falls back to a file with its extension: `request.args.get('view') or 'list.html'`.
 
 ```js
 const show = compile(viewFile('list.pug'))
 res.send(show({ q: req.query.q }))
 ```
 
-It follows a variable only when the code gives it exactly one value. It does not decide what a function such as `viewFile` does with the name: the request shows each place on the way, with the code of the project functions, and the first question asks whether this code renders the page. When the name goes through a call first, the question also asks whether the same name comes out. If another one does, the record is Review.
+It follows a variable only when the code gives it exactly one value, and when neither an outer function nor the file gives the same name a value. It does not decide what a function such as `viewFile` does with the name: the request shows each place on the way, with the code of the project functions, and the first question asks whether this code renders the page. When the name goes through a call first, the question also asks whether the same name comes out. If another one does, the record is Review.
 A page is a file with HTML tags, or an indented one with an HTML element inside of another, as in Pug, Haml and Slim. A name without the extension of the file, such as `'list'`, also needs a place in the page that writes a value: a known template tag, or the name of the value between marks, as in `[[q]]` or `%q%`.
 
 A value that is handed over by name counts only when a shown part of the page uses the name. One value by itself, as in `cache.set('list', q)`, does not count, but

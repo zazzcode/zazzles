@@ -61,6 +61,7 @@ The rules of [page calls](page-calls.md#1-rules) stay. These are added:
    Only one that falls back to a file with its extension is: `request.args.get('view') or 'list.html'`. It comes after the plain texts too, so a default in another argument does not take the place of the page.
 2. **A variable is followed when the code gives it exactly one value**, in the function that owns it and the functions inside. A parameter has none, and a variable of another function is another variable. With two values nobody can say which page is meant, so none is.
    A function, a class or an import of the same name is another meaning. So is `name += 'x'`, and so is a PHP variable that stands alone in the arguments of another call, because the function can take it by reference: `choose($page)`. A field of a Python class is no variable.
+   A name that also has a value around the function that owns the variable is not followed. In JavaScript a block can own a variable, and the call can stand outside of that block: `if (x) { const page = 'mail.pug' } show(page, …)` shows the page of the outer `page`.
    A value counts as the one that it falls back to: `name || 'list.pug'` and `??`, `or` in Python, `??` and `?:` in PHP. That page is shown on one path, and a weakness on one path is one.
 3. **Of another call on the way, all fixed texts count**, as if they stood in the page call itself, and exactly one may name a page. `replace('list', 'mail', page)` gives nothing when both are pages. A call that is not of the language and gets any other value is left alone:
    `show('list.html', data)` in the arguments of another call shows a page of its own.
@@ -76,7 +77,8 @@ The rules of [page calls](page-calls.md#1-rules) stay. These are added:
 ### Known limits of step 1
 
 - Code that gives a variable a value without naming it: `extract`, `$$name` and `include` in PHP, `from names import *`, `globals()` and `setattr` in Python, as for [the values](page-calls.md#1-rules).
-- PHP: a name in a variable that another call gets before the page, as in `log($page); show($page, …)`. Three reviews found three ways to take a variable by reference (a function, a closure, a function of the language), so the scanner no longer looks for them.
+- A function that uses the name of an outer variable for a page of its own: `const page = 'a.pug'` in the file and `const page = 'b.pug'` in the handler. The rule for blocks holds it back in every language, also where a block owns nothing.
+- PHP: a name in a variable that another call gets, before or after the page call, as in `log($page); show($page, …)`. Three reviews found three ways to take a variable by reference (a function, a closure, a function of the language), so the scanner no longer looks for them.
 - PHP: a function that uses a variable of its file without `global` gets the page of that variable. Such code runs with a warning only.
 - A key of an object whose type the reader does not know, as in `settings.lookup('theme')` when the project has a page `theme`. The added question tells it.
 - A function on the way that is not shown, because a package has it, or it is a method of an object, or it is called by the shown one. The model goes by its name.
@@ -131,7 +133,7 @@ All paid requests use `gemini-decision-1`, one scan at a time, and are counted.
 
 ### Step 1, open test sets
 
-These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests. The run was repeated after the first and the second review, with the same numbers. The third review changed no request of these sets, so it was not repeated.
+These sets were known while the rules were built, so they show that nothing broke, and not how the scanner does on other code. One run with `gemini-decision-1`, 71 paid requests. The run was repeated after the first and the second review, with the same numbers. The answers to the third and the fourth review changed no request of these sets, so it was not repeated.
 
 | Set | Weak places Confirmed | Safe places Confirmed | Before this step |
 | --- | --- | --- | --- |

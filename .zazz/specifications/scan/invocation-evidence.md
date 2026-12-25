@@ -12,7 +12,7 @@ Read the [proposal](../../proposals/language-modules/README.md#two-calls-to-the-
 
 ## Invariants and decisions
 
-- Use inert synthetic fixtures and an in-process recording transport with a dummy credential. No application execution, network sends, live model, saved schema changes, prompt changes, public switches or golden refresh. Capture the scheduled body even when the recorder deliberately returns an error.
+- Keep the measurement draft and CI offline. Use inert synthetic fixtures and an in-process recording transport with a dummy credential. No application execution, network sends, live model, saved schema changes, prompt changes, public switches or golden refresh in these tests. Capture the scheduled body even when the recorder deliberately returns an error.
 - Define truth from source before inspecting the scanner. Preserve the location of each call, even when two calls share an entry, helper and operation. A report or preview can differ from what the scheduler sends.
 - Go establishes the binding and supplies the relevant source. Preserve uncertainty instead of guessing the origin or crediting one caller with another caller’s control. The model judges the effect.
 - Use a shared evidence requirement across the three languages. Keep hand-written Python scope and binding rules together in `langpy`. Give each behavior one owner and focused tests. Use `langjs` for JS/TS semantics. A shared consumer that drops a fact needs one shared correction.
@@ -74,9 +74,17 @@ git diff --check
 
 For a repair, compare the unchanged baseline with the candidate. Require accurate invocation evidence for the affected cases under both orders. Check that unused surrounding code stays out even when the complete file would fit. Preserve existing correct paths and expose uncertain ones. Check Python B3 member selection, local import shadowing and unresolved dispatch separately during the repair. They are outside the eighteen measurement programs. Compare the 64 originals, 17 variants and additional controls. A byte change, fewer requests or a higher report score alone cannot count as success. Show whether the improvement depended on a module-specific fact. If only shared code changed, credit the shared correction. JS and TS exercise one additional module. A future Java module would test extensibility separately.
 
+## Conditional paid evaluation
+
+After the repair, the lead may use **up to 200 paid judge attempts in total for the authorized overnight run**. This separate manual evaluation is outside the starter tests, contributor tasks and CI. Review candidate source selection offline first. Verify the intended invocation and operation, necessary context, lack of unrelated code and absence of private input. Use only reviewed synthetic cases and the [project judge](../../../docs/scan/decision-models.md#scope-a-live-run) with `gemini-decision-1`. No fallback.
+
+Predeclare expected outcomes. Compare matched baseline and candidate cases on the same model. Prioritize Python, then verify JS and TS. Report missing judgments and unsupported paths alongside model answers. A small comparison cannot establish general accuracy.
+
+Use one sender and an append-only local ledger across branches, agents and resumed sessions. Before each batch reserve the worst-case number of sends, including split requests, follow-ups, retries and discovery. Count failed attempts. Reconcile actual counters before releasing unused reservations. Retain uncertain reservations. Never start an unbounded batch or exceed the remaining allowance. If blocked or out of budget, continue offline. Report usage, remaining balance and limitations.
+
 ## Agent implementation rules and run log
 
-Work in the assigned worktree only. The lead confirms the parent, branch and standards, serializes edits and owns commits, CI and the draft. Never merge into integration. Append decisions, source revisions, red and green evidence, strict failures and outstanding risks to the shared ignored run log under `.zazz/ephemeral/`. Stop the affected step and report a missing fixture, unexpected branch or scope, conflicting standard, need for live requests or production edits. Reassess after three identical test failures or two formatting failures. Continue independent checks.
+Work in the assigned worktree only. The lead confirms the parent, branch and standards, serializes edits and owns commits, CI and the draft. Never merge into integration. Append decisions, source revisions, red and green evidence, strict failures and outstanding risks to the shared ignored run log under `.zazz/ephemeral/`. During the starter measurement, stop the affected step and report a missing fixture, unexpected branch or scope, conflicting standard, need for live requests or production edits. Reassess after three identical test failures or two formatting failures. Continue independent checks.
 
 ## Definition of done
 
@@ -104,3 +112,4 @@ No open decision blocks the offline measurement. The first observed loss determi
 | 2026-12-24 | Owner clarification | Prioritize the evidence the model receives in Python. Confirm transfer in JavaScript and TypeScript. Test ownership of the Go behavior and measure the baseline before a product correction. |
 | 2026-12-24 | Owner follow-up on multi-line blocks and targeting | Added precise caller and operation criteria plus six B2 controls. Verify 45 reachable pairs and three explicit absences across 18 programs. |
 | 2026-12-24 | Owner clarification on focus | Added six off-panel size controls. Exclude irrelevant code while preserving every required fact. |
+| 2026-12-24 | Owner authorization | Allow the lead up to 200 total paid attempts for the overnight comparison after offline source review. Automated tests remain offline. |

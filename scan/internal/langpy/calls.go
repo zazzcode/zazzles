@@ -373,6 +373,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	h.imports = map[string]pythonImport{}
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
+	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)

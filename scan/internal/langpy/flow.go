@@ -111,6 +111,9 @@ type pythonFlow struct {
 	sqlWork    *sqlTextWork
 	sqlDepth   int
 	sqlReturns map[uintptr][]*sitter.Node
+	// path holds the calls that are open on the way to the statement being
+	// read, outermost first. context keeps calls that have returned too.
+	path []analysis.Evidence
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {
@@ -264,7 +267,7 @@ func (f *pythonFlow) addUse(kind string, n *sitter.Node, v pythonValue) *analysi
 	for _, d := range v.deps {
 		deps = append(deps, d.dep)
 	}
-	u := analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, f.module.file, n.StartByte(), kind), EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: kind, Sink: f.module.evidence(kind, n), Dependencies: deps, Context: append([]analysis.Evidence{}, f.context...), Gaps: append(append([]analysis.Gap{}, f.gaps...), v.gaps...), Assessment: analysis.Assessment{Status: "not_run"}}
+	u := analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, f.module.file, n.StartByte(), kind), EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: kind, Sink: f.module.evidence(kind, n), Dependencies: deps, Context: append([]analysis.Evidence{}, f.context...), Gaps: append(append([]analysis.Gap{}, f.gaps...), v.gaps...), Assessment: analysis.Assessment{Status: "not_run"}, CallPath: f.path}
 	f.report.Uses = append(f.report.Uses, u)
 	return &f.report.Uses[len(f.report.Uses)-1]
 }

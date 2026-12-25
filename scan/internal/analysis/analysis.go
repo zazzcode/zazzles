@@ -100,12 +100,18 @@ type CandidateUse struct {
 	InvocationFacts     *InvocationContext `json:"-"`
 	DispatchFacts       *DispatchBinding   `json:"-"`
 	CallableFacts       *Callable          `json:"-"` // the handler that DispatchFacts names, when it has one
-	Kind                string             `json:"kind"`
-	Sink                Evidence           `json:"sink"`
-	Dependencies        []Dependency       `json:"dependencies"`
-	Context             []Evidence         `json:"context"`
-	Gaps                []Gap              `json:"gaps"`
-	Assessment          Assessment         `json:"assessment"`
+	// CallPath holds the calls on the way from the handler to the operation,
+	// outermost first, as the language module followed them: the span of each
+	// is the call. An operation in the handler itself has none. It is the
+	// identity of the invocation beside EntryID and Sink (SameCallPath). It is
+	// not saved: a report that is read back has none.
+	CallPath     []Evidence   `json:"-"`
+	Kind         string       `json:"kind"`
+	Sink         Evidence     `json:"sink"`
+	Dependencies []Dependency `json:"dependencies"`
+	Context      []Evidence   `json:"context"`
+	Gaps         []Gap        `json:"gaps"`
+	Assessment   Assessment   `json:"assessment"`
 
 	// SensitiveFieldEntries are the entries of the list of sensitive fields that
 	// found a name in a log record. They are never sent to the decision model.

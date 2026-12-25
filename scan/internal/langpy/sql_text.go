@@ -149,11 +149,13 @@ func (f *pythonFlow) sqlTextOperationElsewhere(n, fn, textArg *sitter.Node) bool
 }
 
 // sqlTextRecorded reports a SQL or NoSQL record for the call at span in the
-// entry that is being analyzed.
+// entry that is being analyzed, reached through the same calls: a helper that
+// the handler calls twice has a record for each call.
 func (f *pythonFlow) sqlTextRecorded(span analysis.Span) bool {
 	for _, old := range f.report.Uses {
 		if (old.Kind == "sql_query_candidate" || old.Kind == "nosql_query_candidate") && old.EntryID == f.invocation.EntryID &&
-			old.Sink.Span.File == span.File && old.Sink.Span.StartByte == span.StartByte && old.Sink.Span.EndByte == span.EndByte {
+			old.Sink.Span.File == span.File && old.Sink.Span.StartByte == span.StartByte && old.Sink.Span.EndByte == span.EndByte &&
+			analysis.SameCallPath(old.CallPath, f.path) {
 			return true
 		}
 	}

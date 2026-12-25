@@ -361,7 +361,8 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 
 func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue, plan *pythonWitnessPlan) pythonValue {
 	m, fn := callable.module, callable.fn
-	f.context = append(f.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
+	binding := f.module.evidence("call_binding", call)
+	f.context = append(f.context, m.evidence("helper_definition", fn), binding)
 	usesBefore := len(f.report.Uses)
 	h := f.clone()
 	h.module = m
@@ -372,7 +373,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[k] = v
 	}
 	h.imports = map[string]pythonImport{}
-	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
+	h.sqlCalls = append(slices.Clip(f.sqlCalls), binding)
+	h.context = append(h.context, m.evidence("helper_definition", fn), binding)
 	params := fn.ChildByFieldName("parameters")
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)

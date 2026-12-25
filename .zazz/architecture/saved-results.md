@@ -142,6 +142,11 @@ equal:
 
 ## Run manifest
 
+Both readers check `judgment.wire_version` against the recorded uses. An enabled run with a
+`sql_invocation` context entry uses `evidence-v9`. Other enabled runs use `evidence-v8`. The disabled value
+stays null. The public schema permits both strings. The two readers reject a version that disagrees with
+the [invocation evidence](request-size-and-evidence-relevance.md#sql-helper-invocations).
+
 `findings.json` says what was found. It does not prove which source was read, what was left out or whether the file was changed
 later. `--run-manifest` adds `scan-run.json` for that.
 

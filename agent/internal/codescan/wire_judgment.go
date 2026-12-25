@@ -21,6 +21,17 @@ type observedRequest struct {
 // contradicts the run, as the scanner's reader does.
 const judgedFollowUpPercent = 100
 
+func judgmentWireVersion(r report) string {
+	for _, use := range r.Uses {
+		for _, evidence := range use.Context {
+			if evidence.Kind == "sql_invocation" {
+				return "evidence-v9"
+			}
+		}
+	}
+	return "evidence-v8"
+}
+
 func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 	if j.Uses == nil || j.Attempts == nil || j.FollowUpBase == nil || len(j.Uses) != len(i.uses) ||
 		j.Guidelines == nil || j.QuestionVersions == nil || j.Reasons == nil || j.ReusePolicy != "equivalent_completed_requests" {
@@ -56,7 +67,10 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 			}
 		}
 	case "finished", "stopped":
-		if !oneOf(str(j.Provider), "openai", "gemini", "jev") || str(j.WireVersion) != "evidence-v8" ||
+		if str(j.WireVersion) != judgmentWireVersion(r) {
+			return referenceError("judgment.wire_version: differs from saved evidence")
+		}
+		if !oneOf(str(j.Provider), "openai", "gemini", "jev") ||
 			j.Model != nil && !safeLabel(*j.Model, 256) || j.Stop.State == "finished" && j.Stop.Reason != nil ||
 			j.Stop.State == "stopped" && !oneOf(str(j.Stop.Reason), "context_canceled", "provider_account_stopped", "provider_outage", "judge_stopped") {
 			return referenceError("invalid configured judgment identity or stop state")

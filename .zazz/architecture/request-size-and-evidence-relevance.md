@@ -36,6 +36,23 @@ Measurements, tried strategies and their dates are in [request size measurements
 How a change of request content is decided and measured is in [requests to the decision
 model](../standards/decision-model-requests.md#measure-a-change-to-a-request-or-question).
 
+## SQL helper invocations
+
+For [SQL text without a driver contract](../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract),
+a helper call can reach two operations. Two calls can reach the same operation. The language readers keep each active
+call path separate before recording and lookup. A change to the recorded path can change the use ID. The judge keeps
+the recorded evidence intact when it selects excerpts for a question.
+
+The [shared walk](../../scan/internal/parse/sql_invocation.go) starts from operation, caller and dependency spans.
+The language readers supply declarations and safe stopping points. The walk visits at most 4,096 nodes and selects at
+most 64 module statements. If it cannot finish, it marks the limit and leaves the earlier recorded source in use.
+The [request builder](../../scan/internal/judge/sql_invocation.go) sends exact half-open byte ranges for the invocation
+and operation. It joins adjacent excerpts of one file only across a single line break.
+
+A judged run containing explicit SQL invocation evidence uses `evidence-v9`. Other judged runs retain `evidence-v8`.
+Scan and Agent check that choice against the recorded context. The question version stays `sql-text-operation-v1`.
+See the [comparison and remaining limits](../evaluation/invocation-repair.md).
+
 <a id="w8-model-facing-spans-without-byte-offsets-or-hashes--implemented"></a>
 
 ## Representation: always on, without loss

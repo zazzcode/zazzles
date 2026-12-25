@@ -101,9 +101,21 @@ func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 // byte. The call itself must lie inside one of them.
 func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	var source []analysis.Evidence
+	// Replace broad windows only after the bounded source walk succeeded.
+	focused := false
+	for _, e := range use.Context {
+		if e.Kind == "sql_source" {
+			focused = true
+			break
+		}
+	}
 	for _, e := range use.Context {
 		switch e.Kind {
-		case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", "source_excerpt":
+		case "source_excerpt":
+			if !focused {
+				source = append(source, e)
+			}
+		case "sql_source", "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition":
 			source = append(source, e)
 		}
 	}
@@ -156,13 +168,13 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	excerpts := make([]sqlTextExcerpt, 0, len(kept))
+	excerpts := sqlInvocationExcerpts(use, kept)
 	task := sqlTextTask
 	if len(stored) > 0 {
 		task += sqlTextStoredTask
 	}
 	for _, e := range kept {
-		excerpts = append(excerpts, sqlTextExcerpt{e.Span.File, e.Span.StartLine, documentText(e)})
+
 		if e.Kind == "referenced_definition" && !strings.HasSuffix(task, documentDefinitionsTask) {
 			task += documentDefinitionsTask
 		}
@@ -181,16 +193,20 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if use.InputFacts != nil {
 		entry = documentEntryNotes[use.InputFacts.Framework]
 	}
+	operation, invocation, path, limits := sqlInvocation(use)
 	evidence, err := json.Marshal(struct {
-		Task      string            `json:"task"`
-		Language  string            `json:"query_language"`
-		Entry     string            `json:"entry,omitempty"`
-		Call      documentSpan      `json:"call"`
-		Values    []string          `json:"request_values"`
-		Stored    []string          `json:"stored_values,omitempty"`
-		Statement *sqlTextStatement `json:"statement,omitempty"`
-		Source    []sqlTextExcerpt  `json:"source"`
-	}{task, analysispacks.SQLTextLanguage, entry, documentRef(use.Sink), values, stored, statement, excerpts})
+		Task       string            `json:"task"`
+		Language   string            `json:"query_language"`
+		Entry      string            `json:"entry,omitempty"`
+		Call       sqlTextTarget     `json:"call"`
+		Invocation *sqlTextTarget    `json:"invocation,omitempty"`
+		Path       []sqlTextTarget   `json:"intermediate_calls,omitempty"`
+		Limits     []string          `json:"source_limits,omitempty"`
+		Values     []string          `json:"request_values"`
+		Stored     []string          `json:"stored_values,omitempty"`
+		Statement  *sqlTextStatement `json:"statement,omitempty"`
+		Source     []sqlSourceRange  `json:"source"`
+	}{task, analysispacks.SQLTextLanguage, entry, operation, invocation, path, limits, values, stored, statement, excerpts})
 	if err != nil {
 		return nil, errors.New("could not encode evidence")
 	}

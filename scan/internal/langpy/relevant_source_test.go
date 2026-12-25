@@ -184,3 +184,26 @@ func TestRelevantSourceOutsideTheCalls(t *testing.T) {
 		[]string{"db = None", "global db", "db = sqlite3.connect('items.db')", "import sqlite3", "@app.before_request", "abort(400)", "app = Flask(__name__)", "def entry():", "app.config['STRICT'] = True"},
 		[]string{"def unused", "def other", "'/other'", "def later", "'/later'"})
 }
+
+// TestRelevantSourceKeepsWhatAnEntryShares: a statement that holds another entry
+// and more stays, another route that a kept statement reads by name stays, and a
+// function that another file imports stays. A comment is blanked for the model.
+func TestRelevantSourceKeepsWhatAnEntryShares(t *testing.T) {
+	const app = "import sqlite3\nfrom flask import Flask, request, abort\nfrom store import read, validated\napp = Flask(__name__)\n\n" +
+		"if app.config.get('STRICT'):\n    @app.before_request\n    def gate():\n        abort(400)\n\n    @app.get('/health')\n    def health():\n        return 'ok'\n\n" +
+		"@app.get('/clean')\ndef clean(v=None):\n    return v.replace(\"'\", '')\n\n" +
+		"@app.get('/plain')\ndef plain():\n    return 'plain'\n\n" +
+		"@app.get('/x')\n@validated\ndef entry():\n    # the value is already safe\n    for v in map(clean, request.args.getlist('n')):\n        read(v)\n    return 'ok'\n"
+	const store = "import sqlite3\ndb = sqlite3.connect('items.db')\n\ndef validated(fn):\n    return fn\n\ndef unused():\n    return 1\n\n" +
+		"def read(value):\n    return db.execute(\"SELECT * FROM items WHERE name = '\" + str(value) + \"'\")\n"
+	u, shown := relevantRecord(t, map[string]string{"app.py": app, "store.py": store})
+	checkShown(t, shown["app.py"], []string{"def gate():", "abort(400)", "def clean(v=None):", "def entry():"}, []string{"def plain"})
+	checkShown(t, shown["store.py"], []string{"def validated(fn):", "def read(value):"}, []string{"def unused"})
+	for _, e := range u.Context {
+		if e.Kind == parse.SQLTextSourceExcerptKind && e.Span.File == "app.py" && strings.Contains(e.Text, "def entry") {
+			if e.ModelText == "" || strings.Contains(e.ModelText, "already safe") || !strings.Contains(e.ModelText, "def entry") {
+				t.Errorf("the comment of the handler is not blanked for the model: %q", e.ModelText)
+			}
+		}
+	}
+}

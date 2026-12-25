@@ -509,16 +509,19 @@ func (s *moduleSet) sqlTextAttach(use *analysis.CandidateUse, sp analysis.Span, 
 	}
 }
 
-// sqlTextEntries keeps, by file, the places of the handlers of all entries of a
-// report: the statement of another entry is no source of a record.
+// sqlTextEntries keeps, by file, the top-level statements that register the
+// handler of an entry of a report and do nothing more: such a statement of
+// another entry is no source of a record.
 func (s *moduleSet) sqlTextEntries(entries []analysis.EntryPoint) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
 	s.sqlText.entries = map[string][][2]int{}
 	for _, e := range entries {
 		at := e.Location.Span
-		if at.File != "" && at.EndByte > at.StartByte {
-			s.sqlText.entries[at.File] = append(s.sqlText.entries[at.File], [2]int{at.StartByte, at.EndByte})
+		if m := s.modules[at.File]; m != nil && at.EndByte > at.StartByte {
+			if statement, ok := m.entryStatement(at.StartByte, at.EndByte); ok {
+				s.sqlText.entries[at.File] = append(s.sqlText.entries[at.File], statement)
+			}
 		}
 	}
 }
@@ -562,18 +565,33 @@ func (s *moduleSet) sqlTextExcerpts(use *analysis.CandidateUse) {
 // record depend on in their files, such as the imports. Without a selection their
 // own evidence stays as it is.
 func (s *moduleSet) sqlTextSurroundings(use *analysis.CandidateUse) {
+	// The files of the handler and of the functions on the way are an addition to
+	// what was sent before this rule. They get parse.SQLTextExcerptWholeFileLimit
+	// bytes in all; past it a place keeps its own evidence.
+	size := func() (n int) {
+		for _, e := range use.Context {
+			if e.Kind == parse.SQLTextSourceExcerptKind && e.Span.File != use.Sink.Span.File {
+				n += len(e.Text)
+			}
+		}
+		return n
+	}
 	for _, e := range slices.Clone(use.Context) {
-		// The middleware of the route is no kind that the judge sends by itself: it
-		// reaches the request as the source of its file.
+		// The middleware and hooks of the route are no kind that the judge sends by
+		// itself: they reach the request as the source of their file.
 		if sqlTextEvidenceKinds[e.Kind] && e.Kind != parse.SQLTextSourceExcerptKind || e.Kind == "middleware_handler" || e.Kind == "middleware_registration" || e.Kind == "http_hook" {
+			before := use.Context
 			s.sqlTextAttach(use, e.Span, false)
+			if e.Span.File != use.Sink.Span.File && size() > parse.SQLTextExcerptWholeFileLimit {
+				use.Context = before
+			}
 		}
 	}
-	use.Context = parse.MergeSourceExcerpts(use.Context, func(file string) []byte {
+	use.Context = parse.MergeSourceExcerpts(use.Context, func(file string) (parse.SourceFile, bool) {
 		if m := s.modules[file]; m != nil {
-			return m.src
+			return m.sourceFile(), true
 		}
-		return nil
+		return parse.SourceFile{}, false
 	})
 }
 

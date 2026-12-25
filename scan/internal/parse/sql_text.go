@@ -33,7 +33,7 @@ const (
 	// SQLTextSourceExcerptKind is the context evidence kind of a source excerpt
 	// the judge sends for a SQL text record. The judge reads no file; it sends only
 	// the context evidence of this kind and of the handler and helper kinds.
-	SQLTextSourceExcerptKind = "source_excerpt"
+	SQLTextSourceExcerptKind = analysis.SourceExcerptKind
 	// SQLTextExcerptWholeFileLimit is the largest file, in bytes, sent whole, and the
 	// limit of the slice of a file (AttachSQLTextSource).
 	SQLTextExcerptWholeFileLimit = 16000

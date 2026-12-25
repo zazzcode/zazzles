@@ -764,8 +764,8 @@ func (f SourceFile) sourceAround(file string, places []sourcePlace, limit int) [
 // The file of the operation gets SQLTextExcerptWholeFileLimit bytes of source and
 // SQLTextNamesLimit bytes of names, and all other files together get as many, in this
 // order: along the call path, then by name. The names have their own limit so that
-// they never take the place of source. A file for which the source is cut has a gap
-// that says so: the caller adds it to the coverage of the record.
+// they never take the place of source. A file that is cut, or that gives no statements,
+// has a gap that says so when code of it is left out (shownWhole): the caller adds it to the coverage of the record.
 func AttachSQLTextSource(use *analysis.CandidateUse, definitions []analysis.Span, entry EntryRoute, file func(name string) (SourceFile, bool)) (gaps []analysis.Gap) {
 	places := map[string][]sourcePlace{}
 	add := func(sp analysis.Span, rank int, kind string) {
@@ -830,13 +830,31 @@ func AttachSQLTextSource(use *analysis.CandidateUse, definitions []analysis.Span
 			left.names = max(0, left.names-len(line.ModelText))
 			use.Context = append(use.Context, line)
 		}
-		if cut || !ok {
-			gaps = append(gaps, analysis.Gap{Kind: "evidence_omitted_for_size", At: at[0].span, Detail: fmt.Sprintf(
-				"The source of %s was cut to fit: its excerpts take %d bytes and the file has %d. The file of the operation gets %d bytes, and all other files of the record together get as many. Code of this file that is not in an excerpt is neither absent nor safe.",
-				name, sentBytes(blocks), len(f.Src), SQLTextExcerptWholeFileLimit)})
+		if (cut || !ok) && !f.shownWhole(blocks) {
+			detail := fmt.Sprintf("Only a part of %s is in the excerpts: the scanner could not cut the file into statements, so it took the lines around each place.", name)
+			if cut {
+				detail = fmt.Sprintf("The source of %s was cut to fit: its excerpts take %d bytes and the file has %d. The file of the operation gets %d bytes, and all other files of the record together get as many.",
+					name, sentBytes(blocks), len(f.Src), SQLTextExcerptWholeFileLimit)
+			}
+			gaps = append(gaps, analysis.Gap{Kind: "evidence_omitted_for_size", At: at[0].span,
+				Detail: detail + " Code of this file that is not in an excerpt is neither absent nor safe."})
 		}
 	}
 	return gaps
+}
+
+// shownWhole reports that blocks, which are in file order, leave out no code of the file:
+// each byte outside them is white space or part of a comment (f.Comments, docstrings
+// included), whose prose is blanked in what the model gets wherever it stands.
+func (f SourceFile) shownWhole(blocks []analysis.Evidence) bool {
+	from := 0
+	for _, b := range blocks {
+		if strings.TrimSpace(f.sent(from, b.Span.StartByte)) != "" {
+			return false
+		}
+		from = b.Span.EndByte
+	}
+	return strings.TrimSpace(f.sent(from, len(f.Src))) == ""
 }
 
 // SQLTextCovered reports evidence that the judge sends and that holds a place.

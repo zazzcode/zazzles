@@ -693,3 +693,35 @@ func TestAttachSQLTextSourceLimits(t *testing.T) {
 		t.Errorf("stated for %v", stated)
 	}
 }
+
+// TestAttachSQLTextSourceStatesOnlyWhatIsMissing: a file has the gap only when code of
+// it is in no excerpt. A file with a syntax error is not cut into statements, but a short
+// one is still there whole. Blank lines and comments, whose prose the model never gets,
+// are no missing code. The gap says that a file was cut to fit only when size decided.
+func TestAttachSQLTextSourceStatesOnlyWhatIsMissing(t *testing.T) {
+	const store = "def read(value):\n    return run(value)\n"
+	const broken = "def broken(:\n"
+	far := strings.Repeat("\n", SQLTextExcerptWindowLines+5)
+	long := "\ndef other():\n    return 1\n"
+	big := strings.Repeat("\nnote(\n    'a value that takes some bytes of the limit of the file')\n", 400)
+	for _, c := range []struct{ name, src, want string }{
+		{"parsed", store, ""},
+		{"parsed, a statement left out by relevance", store + long, ""},
+		{"a syntax error, all shown", store + broken, ""},
+		{"a syntax error, blank lines and a comment outside", broken + store + far + "# a note\n\n", ""},
+		{"a syntax error, a statement outside", broken + store + far + long, "Only a part of store.py is in the excerpts"},
+		{"cut to fit", store + big, "The source of store.py was cut to fit"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := relevantFile(t, c.src)
+			f.Comments = SourceComments(f.Root, f.Src, true)
+			from := strings.Index(c.src, "run(value)")
+			line := 1 + strings.Count(c.src[:from], "\n")
+			use := analysis.CandidateUse{Sink: analysis.Evidence{Text: "run(value)", Span: analysis.Span{File: "store.py", StartLine: line, EndLine: line, StartByte: from, EndByte: from + len("run(value)")}}}
+			gaps := AttachSQLTextSource(&use, nil, EntryRoute{}, func(string) (SourceFile, bool) { return f, true })
+			if c.want == "" && len(gaps) > 0 || c.want != "" && (len(gaps) != 1 || !strings.HasPrefix(gaps[0].Detail, c.want) || gaps[0].Kind != "evidence_omitted_for_size") {
+				t.Errorf("gaps %+v, want %q", gaps, c.want)
+			}
+		})
+	}
+}

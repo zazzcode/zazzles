@@ -592,7 +592,9 @@ affects and how many have each result, such as "Confirmed vulnerability · 1 rou
   "Same as the first record of its group: model answer, observed operation".
 - A source excerpt is shown in full once on the row. Every later use, in another record or in the
   same one, names its place, says "shown above" and links to the text. **Additional source
-  context** lists only places that the record does not show otherwise.
+  context** lists only places that the record does not show otherwise. A line such as
+  "[not shown in full in this file: GET /ping]" names the statements that the model did not get
+  in full.
 - The summary the scanner wrote for a whole saved fold is never a reason. Its first record shows it,
   labelled **Saved text of this record**. When the fold holds other records than its group, the
   label adds that its counts are not current, as on entry rows. That record's reason shows the
@@ -917,7 +919,7 @@ holds the answers of its own scan, each with the question version it was asked u
 
 | Version | What changed in the request |
 | --- | --- |
-| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it, and orders the source along those calls. Every other request is the same as in version 8 |
+| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it, and orders the source along those calls. In JavaScript, TypeScript and Python it sends a slice of each file instead of the whole file or the lines around the call, and one line names the statements that are left out. Such a record saves the same slices, so its ID differs from that of an earlier build. Two routes behind one middleware that holds the call are two requests, each with its own route, where one answer could serve both before. Every other request is the same as in version 8 |
 | 8 | Repeated identifiers and source lines are sent once, under short names |
 
 The run manifest of a judged scan records the version as `evidence-v9`. `--validate-run`, an export with

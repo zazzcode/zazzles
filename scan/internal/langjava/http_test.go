@@ -162,3 +162,30 @@ func TestHTTPScopedNames(t *testing.T) {
 		})
 	}
 }
+
+func TestHTTPExplicitImports(t *testing.T) {
+	for _, tc := range []struct {
+		prefix, typ string
+		want        int
+	}{
+		{"", "String", 1},
+		{"import /* note */ other.String;", "String", 0},
+		{"import static other.Types.String;", "String", 0},
+		{"import /* note */ static /* note */ other.Types.String;", "String", 0},
+		{"import static other.Types.String;", "java.lang.String", 1},
+		{"import other./* note */String;", "String", 0},
+		{"import /* note */ java.lang.String;", "String", 1},
+		{"import /* note */ static other.Types.GetMapping;", "String", 0},
+	} {
+		imports := httpImports
+		if tc.prefix == "" {
+			imports = strings.ReplaceAll(imports, "import ", "import /* comment */ ")
+		}
+		src := tc.prefix + imports + `@RestController class C {
+			@GetMapping("/items") public void read(@RequestParam("term") ` + tc.typ + ` /* note */ value) {}
+		}`
+		if got := len(httpReport(t, src).Entries); got != tc.want {
+			t.Errorf("%s %s: got %d want %d", tc.prefix, tc.typ, got, tc.want)
+		}
+	}
+}

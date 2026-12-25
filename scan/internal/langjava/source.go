@@ -106,12 +106,29 @@ func excerpt(raw []byte, start, end uint) string {
 func (s *source) declare(n *sitter.Node) {
 	switch n.Kind() {
 	case "import_declaration":
-		parts := parse.Children(n)
-		if len(parts) != 1 || parts[0].Kind() != "scoped_identifier" || n.Child(1).Kind() == "static" {
+		var path *sitter.Node
+		static, wildcard := false, false
+		cursor := n.Walk()
+		defer cursor.Close()
+		for found := cursor.GotoFirstChild(); found; found = cursor.GotoNextSibling() {
+			child := cursor.Node()
+			switch child.Kind() {
+			case "static":
+				static = true
+			case "asterisk":
+				wildcard = true
+			case "scoped_identifier":
+				path = child
+			}
+		}
+		if path == nil || wildcard {
 			return
 		}
-		full := s.text(parts[0])
-		name := s.text(parts[0].ChildByFieldName("name"))
+		name := s.text(path.ChildByFieldName("name"))
+		full := s.text(path)
+		if static || strings.ContainsAny(full, " /\r\n\t") {
+			full = ""
+		}
 		if prev, ok := s.imports[name]; ok && prev.name != full {
 			full = ""
 		}

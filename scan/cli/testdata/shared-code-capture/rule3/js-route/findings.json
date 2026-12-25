@@ -120,8 +120,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:15e0f0322490f4edd976bf6c1b9ab15589d426ea3c11f1b88c9fa72dcb345f58",
-      "use_id": "candidate:v1:15e0f0322490f4edd976bf6c1b9ab15589d426ea3c11f1b88c9fa72dcb345f58",
+      "id": "finding:candidate:v1:a77245db6e25fd85fcbb62a13ef4db41396a9507099fcda2b76a48b1c1fb939f",
+      "use_id": "candidate:v1:a77245db6e25fd85fcbb62a13ef4db41396a9507099fcda2b76a48b1c1fb939f",
       "entry_id": "entry:v1:ce4b6077322df931e68c9ea80c46adcc81c7a0c50482a04c11ec94117d1caba0",
       "invocation_context_id": "invocation:v1:4643bd9d583b77bf77d6af0b4225230d1255827794dd325fe8d7bcdf31f26abe",
       "record_type": "analysis",
@@ -1018,7 +1018,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:15e0f0322490f4edd976bf6c1b9ab15589d426ea3c11f1b88c9fa72dcb345f58",
+      "id": "candidate:v1:a77245db6e25fd85fcbb62a13ef4db41396a9507099fcda2b76a48b1c1fb939f",
       "entry_id": "entry:v1:ce4b6077322df931e68c9ea80c46adcc81c7a0c50482a04c11ec94117d1caba0",
       "invocation_context_id": "invocation:v1:4643bd9d583b77bf77d6af0b4225230d1255827794dd325fe8d7bcdf31f26abe",
       "function_id": "fn:v1:48f0beaa3a0db90300e3e908c5b19613635194653e6377307a97acbc8de05229",
@@ -1201,15 +1201,65 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const mysql = require('mysql');\nconst pool = mysql.createPool({ host: 'localhost' });\n\nfunction connection() {\n  return pool;\n}\n\nfunction findByName(name) {\n  return connection().query('SELECT * FROM items WHERE name = ?', [name]);\n}\n\nfunction themeName(req) {\n  const theme = req.cookies.theme;\n  return theme;\n}\n\nmodule.exports = { connection, findByName, themeName };\n",
+          "text": "const mysql = require('mysql');\nconst pool = mysql.createPool({ host: 'localhost' });\n\nfunction connection() {\n  return pool;\n}\n\nfunction findByName(name) {\n  return connection().query('SELECT * FROM items WHERE name = ?', [name]);\n}\n\nfunction themeName(req) {\n  const theme = req.cookies.theme;\n  return theme;\n}",
           "span": {
             "file": "lib/store.js",
             "start_line": 1,
-            "end_line": 18,
+            "end_line": 15,
             "start_byte": 0,
-            "end_byte": 371
+            "end_byte": 313
           },
           "sha256": "00dd568de28cbeab586a77a55d523f2a9ef385e6f006951e21dc75d7ba567fbf"
+        },
+        {
+          "model_text": "[not shown in full in this file: module.exports = { connection, findByName, themeName };]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "lib/store.js",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 315,
+            "end_byte": 315
+          },
+          "sha256": "00dd568de28cbeab586a77a55d523f2a9ef385e6f006951e21dc75d7ba567fbf"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "const express = require('express');\nconst { findByName, themeName } = require('./lib/store');\nconst app = express();\n\napp.get('/one', (req, res) =\u003e {\n  findByName(req.query.name);\n  res.send('\u003cp\u003e' + themeName(req) + '\u003c/p\u003e');\n});",
+          "span": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 8,
+            "start_byte": 0,
+            "end_byte": 228
+          },
+          "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "app.listen(3000);",
+          "span": {
+            "file": "server.js",
+            "start_line": 20,
+            "end_line": 20,
+            "start_byte": 438,
+            "end_byte": 455
+          },
+          "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /two, GET /three]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "server.js",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 347,
+            "end_byte": 347
+          },
+          "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5"
         }
       ],
       "gaps": [
@@ -1237,7 +1287,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "ceb60c907aad51b6cbdaa3183e907395c3700adaf6dc4d273ba1fc011d50a916",
+        "request_digest": "bf529f7248e74a2aaa0c27d11274db7c955d7907e5365c032dcb9f0472f03ece",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

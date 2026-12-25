@@ -87,21 +87,16 @@ Request bytes of the first question for the same padded copies. Neither form is 
 
 ### Gates on the final tree (2026-12-25)
 
-Run by the lead.
+After the owner approved the version and the refresh.
 
 | Command | Result |
 | --- | --- |
-| `gofmt`, `go vet ./scan/...` | Clean |
-| `go test -count=1 ./scan/...` | Exactly ten tests fail, listed below |
+| `gofmt`, `go vet ./...` | Clean |
+| `go test -count=1 ./...` | No test fails |
 | `ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s\|Focus)$' ./scan/internal/judge` | Only B2a in JavaScript and TypeScript fails |
 | `tools/docguard`, `tools/mdlint` | Pass for the changed files |
 
-The ten tests pin saved excerpts or request digests, which are not refreshed without the owner:
-
-- `scan/cli`: `TestArchitectureBaseline`, `TestExposureRoundTrip`, `TestRegistrationCapture`, `TestSharedCodeCapture`, `TestStrategyCapture`
-- `judge`: `TestCommandPredecessorRequests`, `TestSQLDiscoveryBaseline`
-- `langjs`: `TestAnalysisGolden`, `TestCheckedEvidenceGolden`
-- `langpy`: `TestPythonInputPredecessorBaseline`
+Both slices are evidence wire version 9. Ten tests that pin saved excerpts or request digests failed before the refresh; what changed in them is in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus).
 
 ## One question before and after (Python A1b, second call)
 

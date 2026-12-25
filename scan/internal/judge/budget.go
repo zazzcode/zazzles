@@ -397,7 +397,9 @@ func omissionGap(at analysis.Span, omitted []analysis.EvidenceOmission) analysis
 			lossless++
 			continue
 		}
-		total += o.Bytes
+		if o.Span.EndByte > o.Span.StartByte { // a line of names is no source
+			total += o.Bytes
+		}
 	}
 	names := make([]string, 0, len(kinds))
 	for k := range kinds {

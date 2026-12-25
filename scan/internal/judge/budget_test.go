@@ -446,3 +446,13 @@ func TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt(t *testing.T) {
 		}
 	}
 }
+
+// TestOmissionGapCountsSourceOnly: a line of names that is left out is an item, but its
+// bytes are no source bytes.
+func TestOmissionGapCountsSourceOnly(t *testing.T) {
+	names := analysis.EvidenceOmission{Kind: parse.SQLTextSourceExcerptKind, Bytes: 700, Span: analysis.Span{File: "a.js", StartLine: 9, EndLine: 9, StartByte: 90, EndByte: 90}}
+	code := analysis.EvidenceOmission{Kind: parse.SQLTextSourceExcerptKind, Bytes: 40, Span: analysis.Span{File: "a.js", StartLine: 1, EndLine: 2, EndByte: 40}}
+	if g := omissionGap(analysis.Span{}, []analysis.EvidenceOmission{code, names}); !strings.Contains(g.Detail, "2 context evidence item(s)") || !strings.Contains(g.Detail, "remove 40 source bytes") {
+		t.Errorf("%s", g.Detail)
+	}
+}

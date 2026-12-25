@@ -9547,26 +9547,26 @@
       {
         "id": "candidate:v1:1fa4518362b1c2f378705b4d461f142addaad032165234532dff494c0d65a2e9",
         "kind": "sql_query_candidate",
-        "request_sha256": "a83154da8f57d78171e2f9e66fed101fdee202a5892659e972d2e8d3c3a5b694",
-        "signature_sha256": "02f9ce2038fcb5092072441245b1a49f7efb324b74e47ef423a1cf3530025370"
+        "request_sha256": "6481535b2c3e3fcd41cecd8595ecc60c7fdb946d49b9dc1f8b5695c03fab46b6",
+        "signature_sha256": "228144fc2169145744646971794d3309d1eba0645396bd1e2750f0b4e99aca7e"
       },
       {
         "id": "candidate:v1:18393d889b5774ed6d67b28c34aba0b03ddddaddf4672d5f1ad78f1a50112497",
         "kind": "sql_query_candidate",
-        "request_sha256": "dd6bee2ea7765fd4dcb15583b4ec20f43b7e926c981bc42805c677b96e05d7d4",
-        "signature_sha256": "0b1766e416161c2822545a141e73ec985c287f6d07c6b6404afa1b6557b48dd8"
+        "request_sha256": "97c84f22c20d2db7a52c9aef7677897f8369da63e965452f580ffbd2c3f21fb8",
+        "signature_sha256": "510b801b8c92462c947af6a1d4eefa1ce590e5bb235497b60a5ebe13054c0b30"
       },
       {
         "id": "candidate:v1:8b1947b495ba8ac51ca48aa710416ca29da44d8c7d604e2bf1c8f93036c456bf",
         "kind": "sql_query_candidate",
-        "request_sha256": "f6c50bb00fb0d84b7e2f9411b9b2a6c69b9289d75e9d52419892f0d120606ba9",
-        "signature_sha256": "a455d66ace68b4ab50a6ded4d970a4d208e8c05c946a1e86b272600a02926ca2"
+        "request_sha256": "6bc21019c3a251a4624fa52455afe984170b454f9f1331ed9569f05de1637406",
+        "signature_sha256": "d5cb6834efceb9ad6e663b7fe3cd29f5064277db1acf84685e278f481e853785"
       },
       {
         "id": "candidate:v1:c42df770417010bd55876da7f283e5c52b6799621164686e798045ef0afdb59f",
         "kind": "sql_query_candidate",
-        "request_sha256": "36eb4cdb2cae73872e66baf7e327d987b98952c6487cc1413059e5384fe8e49d",
-        "signature_sha256": "f20c73f512f09341e67e0253ae3774e0e41168f6e0973b5526fa1870d8ff1676"
+        "request_sha256": "4bcf598758242a3c0e9d33ae0b927c57fa76d6c7fba783da5cc67d9ed349c169",
+        "signature_sha256": "05df514de80e5d23d4093f682c82afbab4d1476a245ec822b2c0492ccc147f2d"
       },
       {
         "id": "candidate:v1:eb54d4436d27e13e5eda45b75f05daf37b91f6fa195af0e4282e747454d45d99",

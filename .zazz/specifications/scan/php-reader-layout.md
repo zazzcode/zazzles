@@ -9,12 +9,12 @@ responsibilities separated before further Java work. One PR against `stage`, abo
 
 Read [code structure](../../standards/code-structure.md#3-contextual-splitting), [testing](../../standards/testing.md),
 [argument containment](argument-use-containment.md) and the [standards index](../../standards/index.yaml).
-Three implementers each own one group under `scan/internal/langphp`. The lead owns the index, architecture
-references, integration and verification. Keep the existing package and one traversal.
+Three implementers each own one group under `scan/internal/langphp`. The lead owns the [specification listing](../spec-index.md),
+architecture references, integration and verification. Keep the existing package and one traversal.
 
 1. Keep the collection walk and value placement in `value_uses.go`. Move binding and receiver helpers to
    `value_bindings.go` and registration call facts to `value_call_facts.go`. Remove the private `runValueUses`
-   wrapper used only by `registrationFactsOf`. In the test open the PHP set, defer close, collect uses and query
+   wrapper used only by `registrationFactsOf`. In `value_uses_test.go`, open the PHP set, defer close, collect uses and query
    the same definitions with the empty span before the trees close. Preserve the public collection path.
 2. Keep argument evaluation, native call handling and the order of hooks in `calls.go`. Group instance and static
    dispatch and construction in `call_methods.go`. Group project helper expansion, its work limits and named

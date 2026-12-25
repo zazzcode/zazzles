@@ -6,11 +6,11 @@ This record holds what step 0 of the proposal measured: the comparison of whole 
 
 - **Base:** `stage` at `52c4a8bb8`. No model and no key were used.
 - **The trial code is not merged.** Its interface is copied into the [proposal](../proposals/shared-symbol-index.md#what-the-trial-built), so that it can be built again.
-- **Outcome:** the index works and changes nothing, but its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
+- **Outcome:** the index works. After three repairs that a review asked for, no test and no report of 18 applications differs from `stage`. Its shared part is smaller than the code of the two languages. The owner chose the direct repairs. The index stays a proposal for the time when a second user of the lookup is ready.
 
 ## Step 0a: the comparison
 
-- Draft [pull request 658](https://github.com/zazzcode/zazzles/pull/658) adds `TestCompareApplications`. Three review passes; the third found nothing to change. It was not merged when this record was written.
+- Draft [pull request 658](https://github.com/zazzcode/zazzles/pull/658) adds `TestCompareApplications`. Three review passes; the third found nothing to change. On 2026-12-25 it was ready for review and not merged.
 - Two runs on one commit are equal: 17 applications, 3,561 lines (1,768 records, 1,472 entries, 304 gaps, 17 reports), byte for byte.
 - Applications: ThreatByte, dvwa, juice-shop, nodejs-goof, oss-oopssec-store, python-insecure-app, vuln-nextjs, vuln-nextjs-pollution-fixtures, vuln-symfony, vulnerable-node, vulnerable-python-app, vulnerable-typescript-app, vuln-django-play-plus, VCX-nestjs-key, VulnerableApp-php, laravel-vuln-lab, NodeGoat.
 - Not in the runs: vulnpy and Damn-Vulnerable-GraphQL-Application (both need the owner's word), capital and pygoat (they are in the census below).
@@ -21,28 +21,40 @@ One lookup in `parse` (`symbols.go`) and one adapter for each language. `calledD
 
 | | Lines |
 |---|---:|
-| New, shared (`parse/symbols.go`) | 198 |
+| New, shared (`parse/symbols.go`) | 186 |
 | New, Python adapter | 125 |
 | New, JavaScript and TypeScript adapter | 84 |
 | New, in the two callers | 17 |
-| **New, all** | **424** |
+| **New, all** | **412** |
 | Moved from the old files into the adapters (not counted) | 32: Python 18, JavaScript 14 |
 | Old lines removed | 145: Python 80, JavaScript 65 |
-| Old lines kept in `unread_calls.go` | 244: Python 107, JavaScript 137 |
+| Old lines kept in `unread_calls.go` | 228: Python 99, JavaScript 129 |
 
-Lines are counted as the proposal says: a line of an adapter whose text the old file already held is moved, not new. Comments and blank lines of the shared file are in the 198.
+Every count leaves out blank lines and keeps comments. A line of an adapter whose text the old file of that language already held is moved, not new, as the proposal says.
 
-**Differences: none found.**
+**The first version of the trial lost answers, and no test and no application showed it.** Both `TestUnreadCallDefinition` tables passed at the first run, and the comparison on 18 applications was equal. An independent review then found three defects by writing its own programs:
 
-- Both `TestUnreadCallDefinition` tables pass unchanged (they passed at the first run).
-- `TestArchitectureBaseline` passes without a new golden, and so do the `parse`, `langpy`, `langjs`, `pipeline`, `judge` and `cli` packages.
-- The comparison on the 17 applications with `ZAZZLES_COMPARE_EQUAL=1`: 0 lines gone, 0 new, 0 reports changed; the files are byte for byte the same.
-- The same on the unused application dvpwa (115 lines): no difference.
+| Defect of the first version | Example | `stage` | First version |
+|---|---|---|---|
+| The members that were still to be read were dropped when one import led to another | `from lib import ledger` and `ledger.touch(name)`, where `lib/__init__.py` has `from .b import ledger` | The method | Nothing |
+| A declared function at the end of a chain of names cost one more step | 14 names in a row for one JavaScript function | The function | Nothing |
+| The limit of imports was checked one import too early | A ninth Python import that gives a module | The module | Nothing (read in the code, not run) |
 
-**Two differences are known from reading the code. No test and no application has them:**
+All three are repaired in the trial. Three rows were added to the two tables; they pass on `stage` and on the trial.
+
+**After the repairs, no difference was found:**
+
+- Both `TestUnreadCallDefinition` tables pass, with the three new rows.
+- `TestArchitectureBaseline` passed without a new golden, and so did the `parse`, `langpy`, `langjs`, `pipeline`, `judge` and `cli` packages. This was run with the first version; with the repaired one, the three lookup packages were run again.
+- The comparison on 18 applications, the 17 above and dvpwa: 3,676 lines, byte for byte the same as on `stage`.
+- The census below gives the same counts with the first and the repaired version.
+
+**So the tables and the applications are not enough as a gate for the move.** A real build needs rows of its own for chains: an import behind an import with a member, a chain at each limit, and one longer.
+
+**Two differences are known and not repaired. No test and no application has them:**
 
 1. Python: `(b).check(name)`, with the module in brackets. The old lookup gave nothing, the trial gives the function.
-2. JavaScript: a class with a method that has the name of the class, called as `b.Ledger()`. The old lookup showed that method, the trial shows nothing.
+2. JavaScript: a call of a member that reaches a class which has a method with the name of that member, such as `b.Ledger()` for a class `Ledger` with a method `Ledger`. The old lookup showed that method, the trial shows nothing.
 
 ### What the trial says about decision 1
 
@@ -50,18 +62,17 @@ The proposal's rule: take the index when the trial stays within 450 lines, shows
 
 | Condition | Result |
 |---|---|
-| At most 450 new lines | Yes: 424 |
-| No difference | Yes |
-| Shared part at least as large as the new code of both languages | **No: 198 shared against 209** (125 + 84) |
+| At most 450 new lines | Yes: 412 |
+| No difference | Yes in every test and on 18 applications, after the repairs. Two small differences are known |
+| Shared part at least as large as the new code of both languages | **No: 186 shared against 209** (125 + 84) |
 
-**By the rule: the direct repairs.** The margin is small, but the reason behind it is not:
+**By the rule: the direct repairs.**
 
-- **What the two lookups share is the walk:** follow one definition, read a member of it, stop at a limit. That is about 120 of the 198 lines.
-- **The rest of the shared file serves one language:** a loaded module as a value, a written object and three of the five "can it change" questions are asked by JavaScript only; a module as an answer, its names and the limit of imports in a row by Python only.
-- **The counting stays apart,** as the proposal expected. Python follows an assigned value only when it is a construction; JavaScript follows every value. So the adapter decides what is a step, and the shared code only counts.
+- **Most of the shared file is used by both languages:** about 155 of its lines. About 25 serve JavaScript only (a loaded module as a value, a written object, the limit of all steps), and about 20 serve Python only (a module as an answer, its names, the limit of imports in a row). These three numbers are an estimate from reading.
+- **Even so it is smaller than the two adapters,** because the counting stays apart, as the proposal expected. Python follows an assigned value only when it is a construction; JavaScript follows every value. So the adapter decides what is a step, and the shared code only counts.
 - **Step 1b needs none of it.** The new forms (declared type, base class, class itself) are Python only in step 1.
 
-What speaks for the index all the same: it changed nothing, it removes 145 lines, and a later consumer (the source slice of pull request 643, the stored-record facts of issue 645) asks one function. It can be built later from this trial without loss.
+What speaks for the index all the same: after the repairs it changed nothing that was tested, it removes 145 lines, and a later consumer (the source slice of pull request 643, the stored-record facts of issue 645) asks one function. It can be built later from the description in the proposal.
 
 ## Step 0b: the census
 
@@ -91,7 +102,7 @@ Others: ThreatByte, python-insecure-app, vulnerable-python-app, vulnerable-flask
 |---|---|---|---|
 | Method on a typed parameter, with the bare `*` | No, capital only | Yes: the operations in its repositories have no route | Passes by the second clause |
 | Method of an object made in the code | Yes, three | | Passes |
-| Method called on the class itself | Yes: pygoat, and the unused application dvpwa | Yes, in dvpwa: 10 SQL operations have no route | Passes |
+| Method called on the class itself | Yes: pygoat, and the unused application dvpwa | Yes, in dvpwa: its 10 recorded SQL operations have no route | Passes |
 | Field of `self` | No, capital only | Not shown | Not in step 1, as planned |
 | Import of everything | No, pygoat only | Yes: the 9 handlers of `challenge/urls.py` | Passes by the second clause |
 | Constant from another file | Yes, three | | Passes. The count is an upper limit: most of these texts are messages, not paths |
@@ -112,11 +123,12 @@ The lookup of the trial, asked for the callee of every call. Most calls go to a 
 | Language | Applications | Calls | Function or method of the project | Not defined | Form not read | Can change | Several definitions | File not read |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Python | 8 | 6,679 | 584, and 166 constructions of a project class | 3,909 | 1,529 | 236 | 169 | 0 |
-| JavaScript | 7 | 9,229 | 891 | 1,930 | 2,565 | 2,770 | 15 | 0 |
+| JavaScript | 7 | 8,171 | 891 | 1,930 | 2,565 | 2,770 | 15 | 0 |
 | TypeScript | 4 | 16,801 | 1,906 | 7,267 | 6,167 | 954 | 6 | 501 |
 
 - "Can change" in JavaScript is mostly juice-shop: 2,463 calls in files that write to their objects.
 - "File not read" is juice-shop: files with a syntax error for the reader.
+- 86 of the Python calls are in no column: they are the forms of the table above that the lookup does not resolve (declared type, class itself, field of `self`).
 - No call hit the limit of steps.
 
 ### The unused application (decision 7)
@@ -129,8 +141,8 @@ The lookup of the trial, asked for the callee of every call. Most calls go to a 
 | Every other form of the table above | 0 |
 
 - **16 of the 25 are in the handlers** (`sqli/views.py`), one is in the function that finds the signed-in user, and 8 are a class method that builds an object from a row. The handlers import each class by name and call a static method on it: `await Student.create(conn, data['name'])`. This is acceptance case 3 of the proposal.
-- **What `stage` records:** 34 records and 29 entries. All 10 SQL operations of the five classes are recorded under `function Student.create` and the like, none under a route, and so without the request value. 9 are Review and 1 is Poor practice. The 12 routes themselves have only page and redirect records.
-- **So the form costs routes in code that we did not choose.** With step 1b, each of the 10 operations would get a second record under the routes that call it.
+- **What `stage` records:** 34 records and 29 entries. The five classes have 12 SQL operations. 10 of them are recorded, under `function Student.create` and the like, none under a route, and so without the request value. 9 are Review and 1 is Poor practice. The two in the methods that list rows have no record. The 12 routes themselves have only page and redirect records.
+- **So the form costs routes in code that we did not choose.** With step 1b, each of the 10 recorded operations would get a second record under the routes that call it.
 - The declared types in dvpwa are of the driver (`conn: Connection`), not of project classes, so "parameter with a declared type" does not occur. That form is still seen in capital only.
 
 ## Decisions of the owner, 2026-12-25

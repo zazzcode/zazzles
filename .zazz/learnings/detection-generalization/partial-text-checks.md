@@ -21,7 +21,7 @@ exec(line);                      // git status; rm -rf /
 The check reads only the beginning, and a shell reads the whole text. The same holds for "ends with" and "contains". In JavaScript, TypeScript and
 Python the scanner records the check as a guard. A finding behind a guard is Confirmed only when the model names a way around it and the scanner has
 a **guard contract**: a text that says what the guard accepts. There is none, so the finding
-stays in Review whatever the model answers. Only "contains" in JavaScript gets one, and it is
+stays in Review whatever the model answers. Only `.includes()` in JavaScript and TypeScript gets one, and it is
 [wrong](#open-a-search-in-a-text-is-called-an-allow-list). PHP records no guard here, and there the finding can be Confirmed.
 
 ## The three ways

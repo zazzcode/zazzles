@@ -179,9 +179,9 @@ func (s *pythonSet) baseOf(m *pythonModule, n *sitter.Node) classBase {
 	q := s.qualified(m, text)
 	b := classBase{kind: unknownBase, name: q[strings.LastIndexByte(q, '.')+1:]}
 	switch {
-	case text == "object" || plainBases[strings.Split(q, ".")[0]]:
+	case !called && (text == "object" || plainBases[strings.Split(q, ".")[0]]):
 		b.kind = harmlessBase
-	case q == "collections.namedtuple":
+	case q == "collections.namedtuple", called && plainBases[strings.Split(q, ".")[0]]:
 		b.kind = packageBase
 	case called:
 		b.kind = madeBase

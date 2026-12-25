@@ -43,6 +43,7 @@ type notedCall struct {
 	target methodTarget
 	values []pythonValue
 	named  []pythonValue
+	unread bool // the arguments are read when the call runs
 }
 
 // methodTarget is the function that a call runs. bound: it gets the object or the class first.
@@ -63,7 +64,7 @@ func (f *pythonFlow) noteMethod(call *sitter.Node, values, named []pythonValue, 
 		return // self of a class that handles a route: the flow enters the method
 	}
 	if t := f.set.methodCalled(f.module, call); t != nil {
-		f.note(notedCall{call: call, target: *t, values: values, named: named}, unread)
+		f.note(notedCall{call: call, target: *t, values: values, named: named, unread: unread})
 	}
 }
 
@@ -81,7 +82,7 @@ func (f *pythonFlow) bindsKeywordOnly(call *sitter.Node, callable *pythonBoundCa
 	if f.notes(call) {
 		inside := pythonDefinition{callable.module, callable.fn}.key()
 		delete(f.stack, inside) // the flow is in the function already, and the noted call is not
-		f.note(notedCall{call: call, target: methodTarget{callable: callable}, values: values, named: named}, false)
+		f.note(notedCall{call: call, target: methodTarget{callable: callable}, values: values, named: named})
 		f.stack[inside] = true
 	}
 	return false
@@ -123,7 +124,7 @@ func (f *pythonFlow) notes(call *sitter.Node) bool {
 	return !followMethodsOff && !f.repeats && f.report != nil && f.route.function == nil && f.invocation.ID != "" && !hasSplat(call.ChildByFieldName("arguments"))
 }
 
-func (f *pythonFlow) note(c notedCall, unread bool) {
+func (f *pythonFlow) note(c notedCall) {
 	m := &f.set.methods
 	if m.budgets == nil {
 		m.budgets = map[string]*methodBudget{}
@@ -144,11 +145,6 @@ func (f *pythonFlow) note(c notedCall, unread bool) {
 	s.stack, s.inputs = maps.Clone(f.stack), maps.Clone(f.inputs)
 	s.entryGaps, s.configuredLogs, s.followed = &[]analysis.Gap{}, &parse.ConfiguredLogging{}, &wsgiFollowed{}
 	s.templateUsed, s.sqlWork, s.sqlDepth = nil, nil, 0
-	if unread {
-		s.report, s.work = &analysis.AnalysisReport{}, new(int)
-		_, c.values, _, _, c.named = s.callArgumentsKW(c.call)
-		s.report, s.work = nil, &b.work
-	}
 	c.flow, s.budget = s, b
 	m.noted = append(m.noted, c)
 }
@@ -230,10 +226,17 @@ func (s *pythonSet) runNoted(c notedCall) (out *analysis.AnalysisReport) {
 	s.completeUses = 0
 	defer func() {
 		if cause := recover(); cause != nil {
-			out.Uses = out.Uses[:s.completeUses]
+			out.Uses = out.Uses[:min(s.completeUses, len(out.Uses))]
 			out.Gaps = append(out.Gaps, s.failed("following a method", cause, parse.Span(c.flow.module.file, c.call)))
 		}
 	}()
+	if f := c.flow; c.unread {
+		// Only now, because reading them marks what they call as followed. Only the values count.
+		work := f.work
+		f.report, f.work = &analysis.AnalysisReport{}, new(int)
+		_, c.values, _, _, c.named = f.callArgumentsKW(c.call)
+		f.work, f.configuredLogs, s.completeUses = work, &parse.ConfiguredLogging{}, 0
+	}
 	f, values := c.flow, c.values
 	f.report = out
 	if c.target.bound {

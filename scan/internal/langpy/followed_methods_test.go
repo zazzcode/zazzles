@@ -188,6 +188,7 @@ func TestFollowedMethods(t *testing.T) {
 		{"method that gets the name of a template", "from store import Store\n" + methodRoute + "    Store().send('page.html', value=word)\n", found, map[string]string{"store.py": strings.Replace(object, "find(self", "send(self, page", 1), "templates/page.html": "<p>hello</p>"}},
 		{"class below a class of an imported package", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "model.py": "import peewee\nclass Safe(peewee.Model):\n    def find(self, value):\n        pass\n"}},
 		{"base that names its fields", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from collections import namedtuple\n" + strings.Replace(object, "Store:", "Base:", 1) + "class Store(namedtuple('Store', 'find id'), Base):\n    pass\n"}},
+		{"base that a call of the language makes", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from typing import NamedTuple\n" + strings.Replace(object, "Store:", "Base:", 1) + "class Store(NamedTuple('Store', [('find', object)]), Base):\n    pass\n"}},
 		{"metaclass of the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
 		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
 		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
@@ -345,6 +346,21 @@ func TestFollowedMethodsCountOnce(t *testing.T) {
 				t.Errorf("%d records and %d limits, want %d and %d: %s", n, limits, tc.records, tc.limit, got)
 			}
 		})
+	}
+}
+
+// A function that the entry leaves out at its limit keeps its own records, also when the
+// arguments of a noted call reach it.
+func TestFollowedMethodsKeepFunctionsThatAreLeftOut(t *testing.T) {
+	got, r := methodRecords(t, map[string]string{"templates/w.html": "<p>hello</p>",
+		"store.py": "import db\ndef step(value):\n    pass\ndef inner(value):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_b = '%s'\" % value)\n    return value\ndef outer(value):\n    return inner(value)\nclass Mailer:\n" +
+			method("def send(self, page, value):", "a"),
+		"app.py": methodHead + "from store import Mailer, outer, step\n" + methodRoute + strings.Repeat("    step(word)\n", 24) + "    Mailer().send('w.html', {'u': outer(word)})\n"})
+	if !strings.Contains(got, "/r a") {
+		t.Errorf("the method has no record: %q", got)
+	}
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return strings.Contains(u.Sink.Text, "MARK_b") }) {
+		t.Error("the function that was left out has no record")
 	}
 }
 

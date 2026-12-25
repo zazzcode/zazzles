@@ -225,9 +225,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
-	f.sqlTextExcerpts(u)
-	f.sqlTextDefinitions(u)
-	f.sqlTextSurroundings(u)
+	notWhole := f.sqlTextSource(u)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
 	}
@@ -242,6 +240,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		u.Gaps = append(u.Gaps, f.gap(kind, "No complete business-policy enforcement established for "+d.container+"."+d.key, n))
 	}
 	c := &analysis.Completeness{ClaimKind: "injection", Required: []string{"input_source", "sink_binding", "invoked_callable", "control_flow"}, Evidence: map[string][]analysis.Evidence{"sink_binding": binding, "invoked_callable": {f.route.module.evidence("invoked_callable", f.route.fn)}, "control_flow": append([]analysis.Evidence{f.module.evidence("operation", n)}, f.context...)}, Blockers: []analysis.Gap{}, Coverage: append([]analysis.Gap{}, u.Gaps...), Scope: "Bounded Python source-to-operation flow; SQL statement text recognized without a driver contract; SQL text and bound parameters have separate roles."}
+	c.Coverage = append(c.Coverage, notWhole...)
 	for _, d := range all.deps {
 		if d.dep.Source.Kind == "input_source" {
 			c.Evidence["input_source"] = append(c.Evidence["input_source"], d.dep.Source)
@@ -364,88 +363,6 @@ func pyPathGoesOn(p, d analysis.Dependency) bool {
 		}
 	}
 	return true
-}
-
-// sqlTextEvidenceKinds are the context kinds the judge sends for a text record.
-var sqlTextEvidenceKinds = map[string]bool{"handler": true, "invoked_callable": true, "helper_definition": true, "selected_callable": true,
-	"validation_schema": true, "validation_control": true, "condition_helper": true, "referenced_definition": true, parse.SQLTextSourceExcerptKind: true}
-
-func sqlTextCovered(context []analysis.Evidence, sp analysis.Span) bool {
-	for _, e := range context {
-		if sqlTextEvidenceKinds[e.Kind] && e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-			return true
-		}
-	}
-	return false
-}
-
-// sqlTextAttach adds the source of the file of a place that the record needs:
-// see pythonModule.relevantSource.
-func (f *pythonFlow) sqlTextAttach(u *analysis.CandidateUse, sp analysis.Span, around bool) {
-	if m := f.set.modules[sp.File]; m != nil {
-		u.Context = appendNewSource(u.Context, m.relevantSource(sp, f.set.entryPlaces[sp.File], f.set.importedElsewhere(m), around))
-	}
-}
-
-// appendNewSource leaves out a block that the context has.
-func appendNewSource(context, blocks []analysis.Evidence) []analysis.Evidence {
-	for _, b := range blocks {
-		if !slices.ContainsFunc(context, func(e analysis.Evidence) bool { return e.Kind == b.Kind && e.Span == b.Span }) {
-			context = append(context, b)
-		}
-	}
-	return context
-}
-
-// sqlTextExcerpts attaches the source the judge reads, which reads no file: that of
-// the operation, and that of each source, transfer and call of the path that no
-// context evidence of the record covers.
-func (f *pythonFlow) sqlTextExcerpts(u *analysis.CandidateUse) {
-	f.sqlTextAttach(u, u.Sink.Span, true)
-	add := func(list ...analysis.Evidence) {
-		for _, e := range list {
-			if e.Span.File != "" && e.Span.EndByte != 0 && !sqlTextCovered(u.Context, e.Span) {
-				f.sqlTextAttach(u, e.Span, true)
-			}
-		}
-	}
-	for _, d := range u.Dependencies {
-		add(d.Source)
-		add(d.Transfers...)
-	}
-	add(u.CallPath...)
-}
-
-// sqlTextSurroundings attaches the source of the files of the handler and of the
-// other functions of the record. Without a selection their own evidence stays,
-// with what it depends on by name.
-func (f *pythonFlow) sqlTextSurroundings(u *analysis.CandidateUse) {
-	// The files of the handler and of the functions on the way are an addition to
-	// what was sent before this rule. They get parse.SQLTextExcerptWholeFileLimit
-	// bytes in all; past it a place keeps its own evidence.
-	size := func() (n int) {
-		for _, e := range u.Context {
-			if e.Kind == parse.SQLTextSourceExcerptKind && e.Span.File != u.Sink.Span.File {
-				n += len(e.Text)
-			}
-		}
-		return n
-	}
-	for _, e := range slices.Clone(u.Context) {
-		if sqlTextEvidenceKinds[e.Kind] && e.Kind != parse.SQLTextSourceExcerptKind {
-			before := u.Context
-			f.sqlTextAttach(u, e.Span, false)
-			if e.Span.File != u.Sink.Span.File && size() > parse.SQLTextExcerptWholeFileLimit {
-				u.Context = before
-			}
-		}
-	}
-	u.Context = parse.MergeSourceExcerpts(u.Context, func(file string) (parse.SourceFile, bool) {
-		if m := f.set.modules[file]; m != nil {
-			return m.sourceFile(), true
-		}
-		return parse.SourceFile{}, false
-	})
 }
 
 func isPyLiteralNode(k string) bool {

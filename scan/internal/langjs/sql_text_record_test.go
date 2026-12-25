@@ -7,6 +7,7 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Specification 21: a call that passes SQL statement text is recorded whatever the
@@ -285,7 +286,7 @@ func TestSQLTextRecordExcerptOfAnotherFile(t *testing.T) {
 	}
 	for _, d := range u.Dependencies {
 		for _, e := range append([]analysis.Evidence{d.Source}, d.Transfers...) {
-			if e.Span.File != u.Sink.Span.File && !sqlTextCovered(u.Context, e.Span) {
+			if e.Span.File != u.Sink.Span.File && !parse.SQLTextCovered(u.Context, e.Span) {
 				t.Errorf("evidence in %s is covered by no context evidence", e.Span.File)
 			}
 		}

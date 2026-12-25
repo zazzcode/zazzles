@@ -2,18 +2,34 @@ package parse
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // RelevantSourceStatementLimit is the largest number of statements that one call
-// of RelevantSource selects.
+// of RelevantClosure selects.
 const RelevantSourceStatementLimit = 64
+
+// SQLTextBodyLeftOut stands in the text for the model after the first lines of
+// a statement whose rest was left out. It is no code and no comment in any
+// language, so it is the same in each of them and survives comment masking.
+const SQLTextBodyLeftOut = "[body left out]"
+
+// SQLTextEvidenceKinds are the context kinds the judge sends for a SQL text record.
+var SQLTextEvidenceKinds = map[string]bool{"handler": true, "invoked_callable": true, "helper_definition": true, "selected_callable": true,
+	"validation_schema": true, "validation_control": true, "condition_helper": true, "referenced_definition": true, SQLTextSourceExcerptKind: true}
+
+// sqlTextPlaceKinds are context kinds that the judge does not send by themselves:
+// they reach the request as the source of their file.
+var sqlTextPlaceKinds = map[string]bool{"middleware_handler": true, "middleware_registration": true, "http_hook": true}
 
 // SourceFile is a parsed file from which RelevantSource selects.
 type SourceFile struct {
@@ -31,10 +47,9 @@ type SourceFile struct {
 	// enclosing scope, as an assignment under a global statement does. Its
 	// statement is taken with the file-level bindings of the name. nil: none.
 	WritesOuter func(name string, x Binding) bool
-	// External reports a function of the file, by the range of its statement,
-	// that something outside the file uses by name, as an import of it by
-	// another file of the project. Such a function stays. nil: none.
-	External func(from, to uint) bool
+	// Entries are the byte ranges of the top-level statements that are an entry,
+	// such as a route with its handler, and nothing more.
+	Entries [][2]int
 	// Comments are the comments of the file. With them a block carries its text
 	// for the model with the comment prose blanked, as other evidence does.
 	Comments []SourceComment
@@ -45,8 +60,8 @@ type SourceFile struct {
 // RelevantClosure returns the least source that a place depends on by name in its
 // own file: the top-level statement that holds the place, the top-level statements
 // that bind the names it reads at file level, and so on for those. It is what is
-// added to the excerpt around a place when RelevantSource has no selection. A name with several such
-// bindings brings each of them: which one holds is not decided here. A name that
+// added to the lines around a place when RelevantSource has no selection. A name with
+// several such bindings brings each of them: which one holds is not decided here. A name that
 // is for sure local where it is read brings nothing.
 //
 // The blocks are whole lines in file order, as SQLTextSourceExcerptKind evidence.
@@ -64,14 +79,14 @@ func RelevantClosure(f SourceFile, sp analysis.Span) (blocks []analysis.Evidence
 		return nil, false
 	}
 	selected, seen := []*sitter.Node{first}, map[uint]bool{first.StartByte(): true}
-	var lines [][2]int
+	var lines []sourceLines
 	total := 0
 	for i := 0; i < len(selected); i++ {
 		from, to := f.wholeLines(selected[i])
 		if total += to - from; total > SQLTextExcerptWholeFileLimit {
 			return nil, false
 		}
-		lines = append(lines, [2]int{from, to})
+		lines = append(lines, sourceLines{from: from, to: to})
 		for _, at := range f.fileBindingsReadIn(selected[i]) {
 			if s := topLevelStatement(f.Root, at); s != nil && !seen[s.StartByte()] {
 				seen[s.StartByte()] = true
@@ -85,17 +100,32 @@ func RelevantClosure(f SourceFile, sp analysis.Span) (blocks []analysis.Evidence
 	return f.blocks(sp.File, lines), true
 }
 
+// sourceLines is a byte range of whole lines. cut says that they are the first
+// lines of a statement whose rest is left out.
+type sourceLines struct {
+	from, to int
+	cut      bool
+}
+
 // blocks builds the excerpts of line ranges: in file order, with ranges that
-// overlap, touch or have only blank lines between them joined.
-func (f SourceFile) blocks(file string, lines [][2]int) (blocks []analysis.Evidence) {
-	slices.SortFunc(lines, func(a, b [2]int) int { return a[0] - b[0] })
+// overlap, touch or have only blank lines between them joined. Nothing is joined
+// over a body that is left out: the lines of a block follow each other in the
+// file, and the next block has its own first line.
+func (f SourceFile) blocks(file string, lines []sourceLines) (blocks []analysis.Evidence) {
+	if len(lines) == 0 {
+		return nil
+	}
+	slices.SortFunc(lines, func(a, b sourceLines) int { return cmp.Or(a.from-b.from, a.to-b.to) })
 	merged := lines[:1]
 	for _, l := range lines[1:] {
 		last := &merged[len(merged)-1]
-		if l[0] <= last[1] || len(bytes.TrimSpace(f.Src[last[1]:l[0]])) == 0 {
-			last[1] = max(last[1], l[1])
-		} else {
+		if l.from > last.to && (last.cut || len(bytes.TrimSpace(f.Src[last.to:l.from])) > 0) {
 			merged = append(merged, l)
+			continue
+		}
+		if l.to >= last.to {
+			last.cut = l.cut || l.to == last.to && last.cut
+			last.to = l.to
 		}
 	}
 	hash := f.Hash
@@ -104,13 +134,32 @@ func (f SourceFile) blocks(file string, lines [][2]int) (blocks []analysis.Evide
 	}
 	line, counted := 1, 0
 	for _, l := range merged {
-		line += bytes.Count(f.Src[counted:l[0]], []byte("\n"))
-		end := line + bytes.Count(f.Src[l[0]:l[1]], []byte("\n"))
-		blocks = append(blocks, analysis.Evidence{Kind: SQLTextSourceExcerptKind, Text: string(f.Src[l[0]:l[1]]), SHA256: hash, ModelText: f.modelText(l[0], l[1]),
-			Span: analysis.Span{File: file, StartLine: line, EndLine: end, StartByte: l[0], EndByte: l[1]}})
-		line, counted = end, l[1]
+		line += bytes.Count(f.Src[counted:l.from], []byte("\n"))
+		end := line + bytes.Count(f.Src[l.from:l.to], []byte("\n"))
+		e := analysis.Evidence{Kind: SQLTextSourceExcerptKind, Text: string(f.Src[l.from:l.to]), SHA256: hash, ModelText: f.modelText(l.from, l.to),
+			Span: analysis.Span{File: file, StartLine: line, EndLine: end, StartByte: l.from, EndByte: l.to}}
+		if l.cut {
+			e.ModelText = strings.TrimRight(sentText(e), " \t\r") + " " + SQLTextBodyLeftOut
+		}
+		blocks = append(blocks, e)
+		line, counted = end, l.to
 	}
 	return blocks
+}
+
+// sentText is what the model gets of an excerpt.
+func sentText(e analysis.Evidence) string {
+	if e.ModelText != "" {
+		return e.ModelText
+	}
+	return e.Text
+}
+
+func sentBytes(blocks []analysis.Evidence) (n int) {
+	for _, b := range blocks {
+		n += len(sentText(b))
+	}
+	return n
 }
 
 // modelText is the text of a block for the model: the source with comment
@@ -125,61 +174,67 @@ func (f SourceFile) modelText(from, to int) string {
 	return ""
 }
 
-// RelevantSource returns the source of a file for a record with a place in it:
-// the file without what the place cannot depend on. Two kinds of top-level
-// statement are left out, and nothing else:
+// RelevantSource returns the source of a file for a record with places in it. A
+// file of at most limit bytes comes whole. Of a larger one two kinds of top-level
+// statement are cut to their first lines (firstLines), and nothing else:
 //
 //   - a statement that is one function and nothing more, when no statement that
-//     stays reads its name. A function that only such a function calls goes with
-//     it. A definition that is exported, decorated or assigned stays: something
-//     outside the file, or the thing it is registered on, can call it.
-//   - a statement that is another entry and nothing more (other), such as the
-//     registration of another route, when no statement that stays reads a name
-//     that it binds or writes.
+//     stays reads its name. A definition that is exported, decorated or assigned
+//     stays.
+//   - a statement that is another entry and nothing more (Entries), when no
+//     statement that stays reads a name that it binds or writes.
 //
-// Everything else at file level stays, read or not: imports, assignments, calls
-// that register or set something, classes. What such a statement does to the
-// request or to an object of the record is not decided here. Comments between
-// statements are left out.
+// A cut statement can matter all the same: another file can call the function,
+// or it can register a check. That is not decided here. The first lines and
+// SQLTextBodyLeftOut show the model that it is there.
 //
-// ok is false when there is no selection: the file did not parse without errors,
-// no top-level statement holds the place, or what stays exceeds
-// SQLTextExcerptWholeFileLimit bytes. The caller then keeps the excerpt around
-// the place and adds RelevantClosure.
-func RelevantSource(f SourceFile, sp analysis.Span, other func(from, to int) bool) (blocks []analysis.Evidence, ok bool) {
-	if f.Root == nil || f.Root.HasError() || sp.StartByte < 0 || sp.EndByte <= sp.StartByte {
-		return nil, false
+// Everything else at file level stays, read or not. Comments between statements
+// are left out of a larger file.
+//
+// ok is false when there is no selection: the file is larger and did not parse
+// without errors, no top-level statement holds a place, or the result exceeds
+// limit bytes.
+func RelevantSource(f SourceFile, file string, places []analysis.Span, limit int) (blocks []analysis.Evidence, ok bool) {
+	if len(f.Src) <= limit {
+		return f.blocks(file, []sourceLines{{to: len(f.Src)}}), true
 	}
-	own := topLevelStatement(f.Root, uint(sp.StartByte))
-	if own == nil || own.EndByte() < uint(sp.EndByte) {
+	if f.Root == nil || f.Root.HasError() {
 		return nil, false
 	}
 	// waiting holds the statements that stay only when something that stays reads
 	// a name that they bind or write, by the place of the statement.
 	waiting, stays := map[uint]*sitter.Node{}, []*sitter.Node{}
+	held := make([]bool, len(places))
 	for i := uint(0); i < f.Root.NamedChildCount(); i++ {
 		s := f.Root.NamedChild(i)
 		from, to := s.StartByte(), s.EndByte()
+		own := false
+		for i, p := range places {
+			if p.StartByte < int(to) && int(from) < p.EndByte {
+				own, held[i] = true, true
+			}
+		}
 		switch {
-		case from == own.StartByte():
+		case own:
 			stays = append(stays, s)
 		case s.Kind() == "comment" || len(bytes.Trim(f.Src[from:to], "; \t\r\n")) == 0:
-		case other != nil && other(int(from), int(to)):
-			waiting[from] = s
-		case f.Bindings.function(from, to) && (f.External == nil || !f.External(from, to)):
+		case slices.Contains(f.Entries, [2]int{int(from), int(to)}) || f.Bindings.function(from, to):
 			waiting[from] = s
 		default:
 			stays = append(stays, s)
 		}
 	}
-	var lines [][2]int
+	if slices.Contains(held, false) {
+		return nil, false
+	}
+	var lines []sourceLines
 	total := 0
 	for i := 0; i < len(stays); i++ {
 		from, to := f.wholeLines(stays[i])
-		if total += to - from; total > SQLTextExcerptWholeFileLimit {
+		if total += to - from; total > limit {
 			return nil, false
 		}
-		lines = append(lines, [2]int{from, to})
+		lines = append(lines, sourceLines{from: from, to: to})
 		if len(waiting) == 0 {
 			continue
 		}
@@ -190,7 +245,152 @@ func RelevantSource(f SourceFile, sp analysis.Span, other func(from, to int) boo
 			}
 		}
 	}
-	return f.blocks(sp.File, lines), true
+	for _, s := range waiting {
+		lines = append(lines, f.firstLines(s))
+	}
+	blocks = f.blocks(file, lines)
+	return blocks, sentBytes(blocks) <= limit
+}
+
+// firstLines returns the lines of a statement down to the one on which its last
+// outermost function begins: the def line under its decorators, the registration
+// of a route down to its handler. A statement with no function gives its first
+// line. A statement that ends there is not cut.
+func (f SourceFile) firstLines(n *sitter.Node) sourceLines {
+	at := n.StartByte()
+	functions := f.Bindings.functions
+	if i := sort.Search(len(functions), func(i int) bool { return functions[i][0] >= n.EndByte() }); i > 0 && functions[i-1][0] > at {
+		at = functions[i-1][0]
+	}
+	from, to := f.wholeLines(n)
+	if i := bytes.IndexByte(f.Src[at:to], '\n'); i >= 0 {
+		return sourceLines{from, int(at) + i, true}
+	}
+	return sourceLines{from: from, to: to}
+}
+
+// sourcePlace is a place of a record whose file is sent. A needed place is in the
+// request in any case: the operation (rank 0), and what no other evidence that is
+// sent shows (rank 1).
+type sourcePlace struct {
+	span analysis.Span
+	rank int
+}
+
+// sourceAround is what is sent of a file with no selection: the lines around each
+// needed place, and what the places depend on by name (RelevantClosure) while that
+// fits limit bytes.
+func (f SourceFile) sourceAround(file string, places []sourcePlace, limit int) []analysis.Evidence {
+	var lines []sourceLines
+	seen, total := map[sourceLines]bool{}, 0
+	for _, p := range places {
+		if p.rank < 2 {
+			_, from, to := sqlTextWindow(f.Src, p.span)
+			lines = append(lines, sourceLines{from: from, to: to})
+		}
+		blocks, _ := RelevantClosure(f, p.span)
+		var more []sourceLines
+		size := 0
+		for _, b := range blocks {
+			if l := (sourceLines{from: b.Span.StartByte, to: b.Span.EndByte}); !seen[l] {
+				more, size = append(more, l), size+l.to-l.from
+			}
+		}
+		if total+size > limit {
+			continue
+		}
+		total += size
+		for _, l := range more {
+			seen[l] = true
+		}
+		lines = append(lines, more...)
+	}
+	return f.blocks(file, lines)
+}
+
+// AttachSQLTextSource adds to a SQL text record the source that the judge sends,
+// which reads no file: that of the file of the operation, and of each file with a
+// source, a transfer, a call of the path, a definition that the text was read
+// through (definitions), or other evidence of the record. file returns a parsed
+// file of the project.
+//
+// The file of the operation gets SQLTextExcerptWholeFileLimit bytes, and all other
+// files together get as many, in this order: along the call path, then by name. A
+// file for which that is too little gets less, and a gap returned here says so:
+// the caller adds it to the coverage of the record.
+func AttachSQLTextSource(use *analysis.CandidateUse, definitions []analysis.Span, file func(name string) (SourceFile, bool)) (gaps []analysis.Gap) {
+	places := map[string][]sourcePlace{}
+	add := func(sp analysis.Span, rank int) {
+		if sp.File != "" && sp.EndByte > sp.StartByte && !slices.Contains(places[sp.File], sourcePlace{sp, rank}) {
+			places[sp.File] = append(places[sp.File], sourcePlace{sp, rank})
+		}
+	}
+	need := func(sp analysis.Span) {
+		if !SQLTextCovered(use.Context, sp) {
+			add(sp, 1)
+		}
+	}
+	add(use.Sink.Span, 0)
+	for _, d := range use.Dependencies {
+		need(d.Source.Span)
+		for _, t := range d.Transfers {
+			need(t.Span)
+		}
+	}
+	order := []string{use.Sink.Span.File}
+	for _, call := range use.CallPath {
+		need(call.Span)
+		order = append(order, call.Span.File)
+	}
+	for _, sp := range definitions {
+		need(sp)
+	}
+	for _, e := range use.Context {
+		if SQLTextEvidenceKinds[e.Kind] || sqlTextPlaceKinds[e.Kind] {
+			add(e.Span, 2)
+		}
+	}
+	order = append(order, slices.Sorted(maps.Keys(places))...)
+	left := SQLTextExcerptWholeFileLimit // for the other files
+	for i, name := range order {
+		f, ok := file(name)
+		if !ok || len(places[name]) == 0 || slices.Contains(order[:i], name) {
+			continue
+		}
+		at := places[name]
+		slices.SortFunc(at, func(a, b sourcePlace) int {
+			return cmp.Or(a.rank-b.rank, a.span.StartByte-b.span.StartByte, a.span.EndByte-b.span.EndByte)
+		})
+		limit := SQLTextExcerptWholeFileLimit
+		if i > 0 {
+			limit = max(left, 0)
+		}
+		spans := make([]analysis.Span, 0, len(at))
+		for _, p := range at {
+			spans = append(spans, p.span)
+		}
+		blocks, ok := RelevantSource(f, name, spans, limit)
+		if !ok {
+			blocks = f.sourceAround(name, at, limit)
+		}
+		if i > 0 {
+			left -= sentBytes(blocks)
+		}
+		use.Context = append(use.Context, blocks...)
+		if !ok || limit < len(f.Src) && len(f.Src) <= SQLTextExcerptWholeFileLimit {
+			gaps = append(gaps, analysis.Gap{Kind: "evidence_omitted_for_size", At: at[0].span, Detail: fmt.Sprintf(
+				"The source of %s was not sent whole: its excerpts hold %d of %d bytes. The file of the operation gets %d bytes, and all other files of the record together get as many. Code of this file that is not in an excerpt is neither absent nor safe.",
+				name, sentBytes(blocks), len(f.Src), SQLTextExcerptWholeFileLimit)})
+		}
+	}
+	return gaps
+}
+
+// SQLTextCovered reports evidence that the judge sends and that holds a place.
+func SQLTextCovered(context []analysis.Evidence, sp analysis.Span) bool {
+	return slices.ContainsFunc(context, func(e analysis.Evidence) bool {
+		return SQLTextEvidenceKinds[e.Kind] && e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte
+	})
 }
 
 // topLevelStatement returns the named child of the root that holds a byte.
@@ -310,73 +510,4 @@ func surelyLocal(local []Binding, at uint) bool {
 		sure = sure || !own
 	}
 	return sure
-}
-
-// MergeSourceExcerpts joins the source excerpts of a record that overlap, touch
-// or have only blank lines between them in one file, so that no line is sent
-// twice. The joined excerpt stands where the first of them stood. source returns
-// a file, or false to leave its excerpts as they are.
-func MergeSourceExcerpts(context []analysis.Evidence, source func(file string) (SourceFile, bool)) []analysis.Evidence {
-	type key struct{ file, sha string }
-	byFile := map[key][]int{}
-	for i, e := range context {
-		if e.Kind == SQLTextSourceExcerptKind {
-			k := key{e.Span.File, e.SHA256}
-			byFile[k] = append(byFile[k], i)
-		}
-	}
-	drop := map[int]bool{}
-	for k, at := range byFile {
-		f, ok := source(k.file)
-		src := f.Src
-		if len(at) < 2 || !ok {
-			continue
-		}
-		order := slices.Clone(at)
-		slices.SortFunc(order, func(a, b int) int { return context[a].Span.StartByte - context[b].Span.StartByte })
-		group := []int{order[0]}
-		flush := func() {
-			if len(group) < 2 {
-				return
-			}
-			first, from, to, line := slices.Min(group), len(src), 0, 0
-			for _, i := range group {
-				sp := context[i].Span
-				if sp.StartByte < from {
-					from, line = sp.StartByte, sp.StartLine
-				}
-				to = max(to, sp.EndByte)
-				drop[i] = i != first
-			}
-			e := context[first]
-			e.Text, e.ModelText = string(src[from:to]), f.modelText(from, to)
-			e.Span = analysis.Span{File: k.file, StartLine: line, EndLine: line + bytes.Count(src[from:to], []byte("\n")), StartByte: from, EndByte: to}
-			context[first] = e
-		}
-		end := context[order[0]].Span.EndByte
-		for _, i := range order[1:] {
-			sp := context[i].Span
-			if sp.EndByte > len(src) || end > len(src) {
-				group = nil
-				break
-			}
-			if sp.StartByte <= end || len(bytes.TrimSpace(src[end:sp.StartByte])) == 0 {
-				group, end = append(group, i), max(end, sp.EndByte)
-				continue
-			}
-			flush()
-			group, end = []int{i}, sp.EndByte
-		}
-		flush()
-	}
-	if len(drop) == 0 {
-		return context
-	}
-	out := context[:0:0]
-	for i, e := range context {
-		if !drop[i] {
-			out = append(out, e)
-		}
-	}
-	return out
 }

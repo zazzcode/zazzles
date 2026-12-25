@@ -3,6 +3,7 @@ package judge
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 
@@ -42,6 +43,9 @@ const sqlTextStatementTask = " statement is the statement text as the scanner re
 // sqlTextTemplateTask is added for a tagged template (evidence template_tag): the
 // scanner does not know what the tag does with the substitutions.
 const sqlTextTemplateTask = " The call is a tagged template: the tag function receives the literal parts and the substituted values apart, and what reaches the database depends on that function. Decide from its definition in source when it is supplied, otherwise from what the source shows the tag to be."
+
+// sqlTextLeftOutTask is added when an excerpt ends with parse.SQLTextBodyLeftOut.
+const sqlTextLeftOutTask = " " + parse.SQLTextBodyLeftOut + " in source is no code: it stands where the rest of a function or route of the file was left out of this request."
 
 // sqlTextStatement is the scanner's reading of the statement text.
 type sqlTextStatement struct {
@@ -111,8 +115,7 @@ func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	var source []analysis.Evidence
 	for _, e := range use.Context {
-		switch e.Kind {
-		case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", "source_excerpt":
+		if parse.SQLTextEvidenceKinds[e.Kind] {
 			source = append(source, e)
 		}
 	}
@@ -219,6 +222,9 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 		if e.Kind == "referenced_definition" && !strings.HasSuffix(task, documentDefinitionsTask) {
 			task += documentDefinitionsTask
 		}
+	}
+	if slices.ContainsFunc(kept, func(e analysis.Evidence) bool { return strings.HasSuffix(e.ModelText, parse.SQLTextBodyLeftOut) }) {
+		task += sqlTextLeftOutTask
 	}
 	// The calls of the path, as places in the supplied source. A call that no
 	// excerpt holds is left out: the request names no code that it does not show.

@@ -50,7 +50,7 @@ func sinks(uses []analysis.CandidateUse) []string {
 
 // sinkCovered reports the judge's requirement: the sink lies inside one context
 // evidence of an allowed kind with the same file string.
-func sinkCovered(u analysis.CandidateUse) bool { return sqlTextCovered(u.Context, u.Sink.Span) }
+func sinkCovered(u analysis.CandidateUse) bool { return parse.SQLTextCovered(u.Context, u.Sink.Span) }
 
 func contextOf(u analysis.CandidateUse, kind string) []analysis.Evidence {
 	var out []analysis.Evidence
@@ -156,7 +156,7 @@ func TestSQLTextFollowHelper(t *testing.T) {
 // holds reports a context evidence of an allowed kind, in file, that contains text.
 func holds(u analysis.CandidateUse, file, text string) bool {
 	for _, e := range u.Context {
-		if sqlTextEvidenceKinds[e.Kind] && e.Span.File == file && strings.Contains(e.Text, text) {
+		if parse.SQLTextEvidenceKinds[e.Kind] && e.Span.File == file && strings.Contains(e.Text, text) {
 			return true
 		}
 	}
@@ -270,7 +270,7 @@ func TestSQLTextFollowOtherModule(t *testing.T) {
 				}
 				found := false
 				for _, e := range u.Context {
-					if sqlTextEvidenceKinds[e.Kind] && e.Span.File == other && strings.Contains(e.Text, "SELECT") {
+					if parse.SQLTextEvidenceKinds[e.Kind] && e.Span.File == other && strings.Contains(e.Text, "SELECT") {
 						found = true
 					}
 				}

@@ -3,6 +3,7 @@ package parse
 import (
 	"crypto/sha256"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -166,36 +167,27 @@ func TestRelevantSourceLimits(t *testing.T) {
 	}
 }
 
-func TestMergeSourceExcerpts(t *testing.T) {
-	src := []byte("one\ntwo\n\nthree\nfour\nfive\nsix\n")
-	at := func(kind string, from, to, line int) analysis.Evidence {
-		return analysis.Evidence{Kind: kind, Text: string(src[from:to]), SHA256: "s", Span: analysis.Span{File: "a", StartLine: line, EndLine: line + strings.Count(string(src[from:to]), "\n"), StartByte: from, EndByte: to}}
+// relevantPadding is source of at least size bytes: functions that nothing reads,
+// with first lines that count for little.
+func relevantPadding(size int) string {
+	var b strings.Builder
+	for i := 0; b.Len() < size; i++ {
+		fmt.Fprintf(&b, "\ndef padding_%d():\n    return '%s'\n", i, strings.Repeat("x", 1000))
 	}
-	context := []analysis.Evidence{
-		at("handler", 0, 3, 1),
-		at(SQLTextSourceExcerptKind, 9, 19, 4),  // three, four
-		at(SQLTextSourceExcerptKind, 0, 7, 1),   // one, two: a blank line before three
-		at(SQLTextSourceExcerptKind, 25, 28, 7), // six: five lies between
-		at(SQLTextSourceExcerptKind, 15, 19, 5), // four: inside
-	}
-	other := at(SQLTextSourceExcerptKind, 0, 3, 1)
-	other.Span.File = "b"
-	got := MergeSourceExcerpts(append(context, other), func(file string) (SourceFile, bool) {
-		return SourceFile{Src: src}, file == "a"
-	})
-	var out []string
-	for _, e := range got {
-		out = append(out, fmt.Sprintf("%s %s:%d-%d %q", e.Kind, e.Span.File, e.Span.StartLine, e.Span.EndLine, e.Text))
-	}
-	want := []string{`handler a:1-1 "one"`, `source_excerpt a:1-5 "one\ntwo\n\nthree\nfour"`, `source_excerpt a:7-7 "six"`, `source_excerpt b:1-1 "one"`}
-	if !slices.Equal(out, want) {
-		t.Errorf("merged\n got %q\nwant %q", out, want)
-	}
+	return b.String()
 }
 
-// TestRelevantSourceOfAFile: the file without what the place cannot depend on.
-// Only a statement that is one function nobody reads, and the statement of
-// another entry, are left out.
+func sentOf(blocks []analysis.Evidence) string {
+	out := ""
+	for _, b := range blocks {
+		out += sentText(b) + "\n"
+	}
+	return out
+}
+
+// TestRelevantSourceOfAFile: a file up to the limit comes whole. In a larger one
+// the statement of a function nobody reads and that of another entry are cut to
+// their first lines, and say so.
 func TestRelevantSourceOfAFile(t *testing.T) {
 	const src = `import sqlite3
 # a note
@@ -206,8 +198,12 @@ db = None
 def unused():
     return helper_of_unused()
 
-def helper_of_unused():
+def helper_of_unused(
+    first,
+):
     return 1
+
+def short(): return 1
 
 def clean(value):
     return shape(value)
@@ -226,48 +222,171 @@ class Repo:
     def other(self):
         return 2
 
+@route("/other")
+@guard(key=1)
 def other_entry():
     return db.execute("SELECT 2")
 
 def entry(value):
     return db.execute("SELECT 1" + clean(value))
 `
-	f := relevantFile(t, src)
-	at := strings.LastIndex(src, "db.execute")
-	other := strings.Index(src, "def other_entry")
-	skip := func(from, to int) bool { return from <= other && other < to }
-	blocks, ok := RelevantSource(f, analysis.Span{File: "a.py", StartByte: at, EndByte: at + 10}, skip)
+	place := func(src, text string) []analysis.Span {
+		at := strings.LastIndex(src, text)
+		return []analysis.Span{{File: "a.py", StartByte: at, EndByte: at + len(text)}}
+	}
+	entries := func(f SourceFile) SourceFile {
+		at := strings.Index(string(f.Src), "@route")
+		f.Entries = [][2]int{{at, at + strings.Index(string(f.Src[at:]), "\n\ndef entry")}}
+		return f
+	}
+	const operation = "db.execute(\"SELECT 1\""
+	blocks, ok := RelevantSource(entries(relevantFile(t, src)), "a.py", place(src, operation), SQLTextExcerptWholeFileLimit)
+	if !ok || len(blocks) != 1 || blocks[0].Text != src || blocks[0].ModelText != "" {
+		t.Errorf("a small file does not come whole: %v %+v", ok, blocks)
+	}
+	large := src + relevantPadding(SQLTextExcerptWholeFileLimit)
+	blocks, ok = RelevantSource(entries(relevantFile(t, large)), "a.py", place(large, operation), SQLTextExcerptWholeFileLimit)
 	if !ok {
 		t.Fatal("no selection")
 	}
-	shown := ""
-	for _, b := range blocks {
-		if b.Text != src[b.Span.StartByte:b.Span.EndByte] || b.Span.StartLine != 1+strings.Count(src[:b.Span.StartByte], "\n") {
-			t.Errorf("block %+v is not its source", b.Span)
+	for i, b := range blocks {
+		text, marked := strings.CutSuffix(sentText(b), " "+SQLTextBodyLeftOut)
+		if b.Text != large[b.Span.StartByte:b.Span.EndByte] || b.Span.StartLine != 1+strings.Count(large[:b.Span.StartByte], "\n") || text != b.Text {
+			t.Errorf("block %+v is not its source: %q", b.Span, sentText(b))
 		}
-		shown += b.Text + "\n"
+		if i > 0 && blocks[i-1].Span.EndByte >= b.Span.StartByte {
+			t.Errorf("block %+v overlaps the one before", b.Span)
+		}
+		if strings.Contains(text, "padding_") && !marked {
+			t.Errorf("cut without a mark: %q", text)
+		}
 	}
-	for _, want := range []string{"import sqlite3", "ALLOWED = set()", `ALLOWED.add("name")`, "db = None", "def clean(value)", "def shape(value)",
-		"@hook\ndef before():", "def check():", "class Repo:", "def entry(value)"} {
+	shown := sentOf(blocks)
+	for _, want := range []string{"import sqlite3", "ALLOWED = set()\nALLOWED.add(\"name\")\ndb = None", "def clean(value):\n    return shape(value)\n\ndef shape(value):\n    return value.strip()",
+		"@hook\ndef before():\n    check()\n\ndef check():\n    pass", "class Repo:\n    def other(self):\n        return 2", "def entry(value):\n    return db.execute(\"SELECT 1\" + clean(value))",
+		"def unused(): [body left out]\n", "def helper_of_unused( [body left out]\n", "def short(): return 1\n", "@route(\"/other\")\n@guard(key=1)\ndef other_entry(): [body left out]\n", "def padding_3(): [body left out]\n"} {
 		if !strings.Contains(shown, want) {
-			t.Errorf("left out: %q", want)
+			t.Errorf("not shown: %q in\n%s", want, shown)
 		}
 	}
-	for _, not := range []string{"def unused", "def helper_of_unused", "def other_entry", "# a note"} {
+	for _, not := range []string{"return helper_of_unused()", "SELECT 2", "# a note", "xxx", "return 1 " + SQLTextBodyLeftOut} {
 		if strings.Contains(shown, not) {
-			t.Errorf("kept: %q", not)
+			t.Errorf("shown: %q", not)
 		}
 	}
-	// What stays is too large: no selection, whatever the size of what is left out.
-	large := relevantFile(t, src+"TABLE = [\n"+strings.Repeat("    'a value that the place may depend on',\n", 400)+"]\n")
-	if _, ok := RelevantSource(large, analysis.Span{File: "a.py", StartByte: at, EndByte: at + 10}, skip); ok {
-		t.Error("a selection over the size limit")
+	// What has to stay is too large, or the first lines are.
+	for name, more := range map[string]string{
+		"statements":  "TABLE = [\n" + strings.Repeat("    'a value that the place may depend on',\n", 400) + "]\n",
+		"first lines": strings.Repeat("\ndef f():\n    return 1\n", 700),
+	} {
+		if _, ok := RelevantSource(relevantFile(t, src+more), "a.py", place(src, operation), SQLTextExcerptWholeFileLimit); ok {
+			t.Errorf("%s: a selection over the size limit", name)
+		}
 	}
-	padded := src
-	for i := range 400 {
-		padded += fmt.Sprintf("\ndef unused_%03d(text):\n    return text.strip().title()\n", i)
+	// Two places: the statement of each stays.
+	blocks, ok = RelevantSource(relevantFile(t, large), "a.py", append(place(large, operation), place(large, "helper_of_unused()")...), SQLTextExcerptWholeFileLimit)
+	if shown := sentOf(blocks); !ok || !strings.Contains(shown, "    return helper_of_unused()") || !strings.Contains(shown, "SELECT 1") {
+		t.Errorf("not both places: %v\n%s", ok, shown)
 	}
-	if blocks, ok := RelevantSource(relevantFile(t, padded), analysis.Span{File: "a.py", StartByte: at, EndByte: at + 10}, skip); !ok || len(padded) < SQLTextExcerptWholeFileLimit {
-		t.Errorf("unread functions decide the size: %v, %d blocks, %d bytes", ok, len(blocks), len(padded))
+}
+
+// TestAttachSQLTextSourceLimits: the files beside that of the operation share one
+// limit. A file on the call path is served before one that is not, then the name
+// decides, never the order of the context. What did not fit is stated.
+func TestAttachSQLTextSourceLimits(t *testing.T) {
+	const filler = "SETTING = 'a value that stays in the file'\n"
+	route := "def route(value):\n    # a note\n    return middle(value)\n"
+	middle := "def middle(value):\n    return read(value)\n"
+	sources := map[string]string{
+		"store.py": "def read(value):\n    return run(value)\n",
+		// 10,000 bytes each: one fits whole.
+		"z_route.py": route + relevantPadding(10000-len(route)),
+		"b_check.py": "def check():\n    return 1\n" + strings.Repeat(filler, 230),
+		"a_check.py": middle + relevantPadding(10000-len(middle)),
+	}
+	files := map[string]SourceFile{}
+	for name, src := range sources {
+		f := relevantFile(t, src)
+		f.Comments = SourceComments(f.Root, f.Src, true)
+		files[name] = f
+	}
+	at := func(kind, file, text string) analysis.Evidence {
+		from := strings.Index(sources[file], text)
+		if from < 0 {
+			t.Fatalf("missing %q in %s", text, file)
+		}
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: file, StartLine: 1 + strings.Count(sources[file][:from], "\n"), StartByte: from, EndByte: from + len(text)}}
+	}
+	context := []analysis.Evidence{at("middleware_handler", "b_check.py", "return 1"), at("helper_definition", "a_check.py", middle[:len(middle)-1]),
+		at("handler", "z_route.py", route[:len(route)-1]), at("helper_definition", "store.py", "def read(value):\n    return run(value)")}
+	run := func(context []analysis.Evidence, path ...analysis.Evidence) ([]analysis.Evidence, []analysis.Gap) {
+		use := analysis.CandidateUse{Sink: at("sink", "store.py", "run(value)"), Context: slices.Clone(context), CallPath: path}
+		gaps := AttachSQLTextSource(&use, nil, func(name string) (SourceFile, bool) { f, ok := files[name]; return f, ok })
+		return use.Context[len(context):], gaps
+	}
+	of := func(blocks []analysis.Evidence, file string) []analysis.Evidence {
+		return slices.DeleteFunc(slices.Clone(blocks), func(e analysis.Evidence) bool { return e.Span.File != file })
+	}
+	stated := func(gaps []analysis.Gap) (out []string) {
+		for _, g := range gaps {
+			if g.Kind != "evidence_omitted_for_size" || !strings.HasPrefix(g.Detail, "The source of "+g.At.File+" was not sent whole") {
+				t.Errorf("gap %+v", g)
+			}
+			out = append(out, g.At.File)
+		}
+		return out
+	}
+	path := at("helper_call", "z_route.py", "middle(value)")
+	blocks, gaps := run(context, path)
+	reversed := slices.Clone(context)
+	slices.Reverse(reversed)
+	if again, more := run(reversed, path); !reflect.DeepEqual(blocks, again) || !slices.Equal(gaps, more) {
+		t.Errorf("the order of the context decides:\n%+v\n%+v", gaps, more)
+	}
+	if got := of(blocks, "store.py"); len(got) != 1 || got[0].Text != sources["store.py"] {
+		t.Errorf("file of the operation: %+v", got)
+	}
+	if got := of(blocks, "z_route.py"); len(got) != 1 || got[0].Text != sources["z_route.py"] || strings.Contains(got[0].ModelText, "note") {
+		t.Errorf("the file on the call path does not come whole with its comments blanked: %d blocks", len(got))
+	}
+	if shown := sentOf(of(blocks, "a_check.py")); !strings.Contains(shown, middle) || !strings.Contains(shown, "def padding_0(): "+SQLTextBodyLeftOut) || strings.Contains(shown, "xxx") {
+		t.Errorf("the second file is not cut to first lines:\n%s", shown)
+	}
+	// Its statements do not fit. What its place depends on by name still does.
+	if shown := sentOf(of(blocks, "b_check.py")); shown != "def check():\n    return 1\n" {
+		t.Errorf("the third file:\n%s", shown)
+	}
+	if got := stated(gaps); !slices.Equal(got, []string{"a_check.py", "b_check.py"}) {
+		t.Errorf("stated for %v", got)
+	}
+	total := 0
+	for _, b := range blocks {
+		if b.Span.File != "store.py" {
+			total += len(sentText(b))
+		}
+	}
+	if total > SQLTextExcerptWholeFileLimit {
+		t.Errorf("%d bytes of other files", total)
+	}
+	// Without the path the names decide: a_check.py comes whole.
+	blocks, gaps = run(context)
+	if got := of(blocks, "a_check.py"); len(got) != 1 || got[0].Text != sources["a_check.py"] {
+		t.Errorf("the first file by name does not come whole: %d blocks", len(got))
+	}
+	if got := stated(gaps); !slices.Equal(got, []string{"b_check.py", "z_route.py"}) {
+		t.Errorf("stated for %v", got)
+	}
+	// A place that no other evidence shows keeps the lines around it.
+	files["wide.py"] = relevantFile(t, "TABLE = [\n"+strings.Repeat("    'a value',\n", 2000)+"]\n")
+	sources["wide.py"] = string(files["wide.py"].Src)
+	place := at("helper_call", "wide.py", "'a value'")
+	place.Span.StartByte += 1000 * len("    'a value',\n")
+	place.Span.EndByte, place.Span.StartLine, place.Span.EndLine = place.Span.StartByte+9, 1002, 1002
+	blocks, gaps = run(context, place)
+	if got := of(blocks, "wide.py"); len(got) != 1 || got[0].Span.StartLine != 942 || got[0].Span.EndLine != 1062 {
+		t.Errorf("no lines around the call: %+v", got)
+	}
+	if got := stated(gaps); !slices.Contains(got, "wide.py") {
+		t.Errorf("stated for %v", got)
 	}
 }

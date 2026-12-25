@@ -749,12 +749,6 @@ func (m *sourceModule) writesOuter(name string, x parse.Binding) bool {
 	})
 }
 
-// holdsEntry reports a top-level statement, by its byte range, that registers
-// the handler of an entry and does nothing more.
-func holdsEntry(places [][2]int) func(from, to int) bool {
-	return func(from, to int) bool { return slices.Contains(places, [2]int{from, to}) }
-}
-
 // entryStatement returns the range of the top-level statement of an entry whose
 // handler is at [from, to), when that statement is one call with the handler as
 // an argument: app.get('/x', (req, res) => { … }). A handler in a function, a
@@ -789,22 +783,6 @@ func (m *sourceModule) entryStatement(from, to int) ([2]int, bool) {
 		return [2]int{}, false
 	}
 	return [2]int{int(statement.StartByte()), int(statement.EndByte())}, true
-}
-
-// relevantSource returns the source of this file for a record with a place in
-// it (parse.RelevantSource). Without a selection it returns the excerpt around
-// the place, when around is set, and what the place depends on by name.
-func (m *sourceModule) relevantSource(sp analysis.Span, entries [][2]int, around bool) []analysis.Evidence {
-	f := m.sourceFile()
-	if blocks, ok := parse.RelevantSource(f, sp, holdsEntry(entries)); ok {
-		return blocks
-	}
-	var out []analysis.Evidence
-	if e, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok && around {
-		out = append(out, e)
-	}
-	blocks, _ := parse.RelevantClosure(f, sp)
-	return append(out, blocks...)
 }
 
 var jsAssigns = map[string]bool{"assignment_expression": true, "augmented_assignment_expression": true, "update_expression": true}

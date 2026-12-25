@@ -521,23 +521,23 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 	return hole, true
 }
 
-// sqlTextDefinitions attaches the source of the definitions the reading of the
-// text followed, when no context evidence of the record holds it: a
-// referenced_definition for another place of the same file, source excerpts for
-// another file. The judge reads no file.
-func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) {
-	if f.sqlWork == nil {
-		return
-	}
-	for _, r := range f.sqlWork.refs {
-		sp := parse.Span(r.module.file, r.node)
-		switch {
-		case sqlTextCovered(u.Context, sp):
-		case r.module.file == f.module.file:
-			u.Context = append(u.Context, f.module.evidence("referenced_definition", r.node))
-		default:
-			f.sqlTextAttach(u, sp, true)
+// sqlTextSource attaches the source that the judge reads (parse.AttachSQLTextSource),
+// also that of the definitions that the reading of the text followed.
+func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse) []analysis.Gap {
+	var definitions []analysis.Span
+	if f.sqlWork != nil {
+		for _, r := range f.sqlWork.refs {
+			definitions = append(definitions, parse.Span(r.module.file, r.node))
 		}
 	}
 	f.sqlWork = nil
+	return parse.AttachSQLTextSource(u, definitions, func(name string) (parse.SourceFile, bool) {
+		m := f.set.modules[name]
+		if m == nil {
+			return parse.SourceFile{}, false
+		}
+		file := m.sourceFile()
+		file.Entries = f.set.entryPlaces[name]
+		return file, true
+	})
 }

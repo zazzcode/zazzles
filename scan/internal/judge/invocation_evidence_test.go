@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // The expectations in this file come from the fixture source, never from the
@@ -575,8 +577,10 @@ func invWordByte(s string, i int) bool {
 }
 
 // placeExcerpt finds the excerpt in the program: its text must stand at its line.
+// The mark at its end is no source: it says that a body was left out there.
 func placeExcerpt(p *invProgram, e invExcerpt) (invRange, bool) {
 	src := p.files[e.File]
+	e.Text = strings.TrimSuffix(e.Text, " "+parse.SQLTextBodyLeftOut)
 	for from := 0; e.Text != "" && from < len(src); {
 		i := strings.Index(src[from:], e.Text)
 		if i < 0 {

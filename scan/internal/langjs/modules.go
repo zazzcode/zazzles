@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
@@ -23,7 +24,9 @@ type sourceModule struct {
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
-	top   *topNames // see topLevel
+	// source is what parse.RelevantSource reads of this file, built once.
+	source *sourceCache
+	top    *topNames // see topLevel
 	// claimBody is the function of a function entry while one record of it is assembled; see
 	// functionBody.
 	claimBody analysis.Span
@@ -265,7 +268,7 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 	if len(recovered) == 0 && s.nextProjectFor(file) != nil && (strings.HasSuffix(file, ".ts") || strings.HasSuffix(file, ".tsx")) {
 		tree, awaited = reparseTypedAwaits(parser, tree, parseSource)
 	}
-	m := &sourceModule{awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
+	m := &sourceModule{source: &sourceCache{}, awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
 		funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, commandNames: map[string]importBinding{}, fsNames: map[string]importBinding{}}
 	s.modules[file] = m
 	top := tree.RootNode()
@@ -683,47 +686,109 @@ func exportMemberAssigned(m *sourceModule, obj, key string) bool {
 // which node is the name of a value, which places only read a name, and which
 // binding in a function writes a name that the function does not declare.
 func (m *sourceModule) sourceFile() parse.SourceFile {
-	return parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Bindings: m.nameBindings(),
-		// { db } reads db, and the type in db: Pool names an imported class.
-		Name: func(kind, _, _ string) bool {
-			return kind == "identifier" || kind == "shorthand_property_identifier" || kind == "shorthand_property_identifier_pattern" || kind == "type_identifier"
-		},
-		Reads: func(parent, _ string) bool {
-			return parent == "class_heritage" || parent == "extends_clause" || parent == "decorator"
-		},
-		// db = connect(), or ({ db } = await connect()), in a function that does not
-		// declare db writes the db of the file.
-		WritesOuter: func(name string, x parse.Binding) bool {
-			at := x.Parent
-			for at != nil && jsPatterns[at.Kind()] {
-				at = at.Parent()
-			}
-			if at == nil || !jsAssigns[at.Kind()] {
-				return false
-			}
-			fn := at
-			for fn != nil && !jsBindingForms.Functions[fn.Kind()] {
-				fn = fn.Parent()
-			}
-			if fn == nil {
-				return false
-			}
-			return !slices.ContainsFunc(m.nameBindings().All(name), func(o parse.Binding) bool {
-				decl := o.Parent
-				for decl != nil && jsPatterns[decl.Kind()] {
-					decl = decl.Parent()
-				}
-				return uint(fn.StartByte()) <= o.At && o.At < uint(fn.EndByte()) && decl != nil && !jsAssigns[decl.Kind()]
-			})
-		},
+	cache := m.source
+	if cache == nil {
+		cache = &sourceCache{} // a module made without one, as in a test
 	}
+	cache.once.Do(func() {
+		var mu sync.Mutex
+		outer := map[uint]bool{} // by the place of a binding
+		cache.file = parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Hash: m.hash, Bindings: m.nameBindings(),
+			Comments: parse.SourceComments(m.tree.RootNode(), m.src, false),
+			// { db } reads db, and the type in db: Pool names an imported class.
+			Name: func(kind, _, _ string) bool {
+				return kind == "identifier" || kind == "shorthand_property_identifier" || kind == "shorthand_property_identifier_pattern" || kind == "type_identifier"
+			},
+			Reads: func(parent, _ string) bool {
+				return parent == "class_heritage" || parent == "extends_clause" || parent == "decorator"
+			},
+			// db = connect(), or ({ db } = await connect()), in a function that does
+			// not declare db writes the db of the file.
+			WritesOuter: func(name string, x parse.Binding) bool {
+				mu.Lock()
+				defer mu.Unlock()
+				if known, ok := outer[x.At]; ok {
+					return known
+				}
+				outer[x.At] = m.writesOuter(name, x)
+				return outer[x.At]
+			},
+		}
+	})
+	return cache.file
 }
 
-// holdsEntry reports a byte range of a file that holds the handler of an entry.
-func holdsEntry(places [][2]int) func(from, to int) bool {
-	return func(from, to int) bool {
-		return slices.ContainsFunc(places, func(at [2]int) bool { return from <= at[0] && at[1] <= to })
+// sourceCache holds the parse.SourceFile of a module. The module points to it,
+// so a copy of the module shares it.
+type sourceCache struct {
+	once sync.Once
+	file parse.SourceFile
+}
+
+func (m *sourceModule) writesOuter(name string, x parse.Binding) bool {
+	at := x.Parent
+	for at != nil && jsPatterns[at.Kind()] {
+		at = at.Parent()
 	}
+	if at == nil || !jsAssigns[at.Kind()] {
+		return false
+	}
+	fn := at
+	for fn != nil && !jsBindingForms.Functions[fn.Kind()] {
+		fn = fn.Parent()
+	}
+	if fn == nil {
+		return false
+	}
+	return !slices.ContainsFunc(m.nameBindings().All(name), func(o parse.Binding) bool {
+		decl := o.Parent
+		for decl != nil && jsPatterns[decl.Kind()] {
+			decl = decl.Parent()
+		}
+		return uint(fn.StartByte()) <= o.At && o.At < uint(fn.EndByte()) && decl != nil && !jsAssigns[decl.Kind()]
+	})
+}
+
+// holdsEntry reports a top-level statement, by its byte range, that registers
+// the handler of an entry and does nothing more.
+func holdsEntry(places [][2]int) func(from, to int) bool {
+	return func(from, to int) bool { return slices.Contains(places, [2]int{from, to}) }
+}
+
+// entryStatement returns the range of the top-level statement of an entry whose
+// handler is at [from, to), when that statement is one call with the handler as
+// an argument: app.get('/x', (req, res) => { … }). A handler in a function, a
+// class, a condition or a chain of calls has a statement that holds more than
+// the entry, and that stays.
+func (m *sourceModule) entryStatement(from, to int) ([2]int, bool) {
+	// The place of an entry is its function, the body of it, or the call that
+	// registers it.
+	n := m.tree.RootNode().NamedDescendantForByteRange(uint(from), uint(to))
+	if n == nil {
+		return [2]int{}, false
+	}
+	call := n
+	if call.Kind() == "expression_statement" && call.NamedChildCount() == 1 {
+		call = call.NamedChild(0)
+	}
+	if call.Kind() != "call_expression" {
+		fn := n
+		for fn != nil && !jsBindingForms.Functions[fn.Kind()] {
+			fn = fn.Parent()
+		}
+		if fn == nil || fn.Parent() == nil || fn.Parent().Kind() != "arguments" {
+			return [2]int{}, false
+		}
+		call = fn.Parent().Parent()
+	}
+	if call == nil || call.Kind() != "call_expression" {
+		return [2]int{}, false
+	}
+	statement := call.Parent()
+	if statement == nil || statement.Kind() != "expression_statement" || statement.Parent() == nil || statement.Parent().Parent() != nil {
+		return [2]int{}, false
+	}
+	return [2]int{int(statement.StartByte()), int(statement.EndByte())}, true
 }
 
 // relevantSource returns the source of this file for a record with a place in

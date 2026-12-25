@@ -180,11 +180,8 @@ func TestMergeSourceExcerpts(t *testing.T) {
 	}
 	other := at(SQLTextSourceExcerptKind, 0, 3, 1)
 	other.Span.File = "b"
-	got := MergeSourceExcerpts(append(context, other), func(file string) []byte {
-		if file == "a" {
-			return src
-		}
-		return nil
+	got := MergeSourceExcerpts(append(context, other), func(file string) (SourceFile, bool) {
+		return SourceFile{Src: src}, file == "a"
 	})
 	var out []string
 	for _, e := range got {

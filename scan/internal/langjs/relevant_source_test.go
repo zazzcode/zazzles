@@ -247,3 +247,29 @@ func TestRelevantSourceOutsideTheCalls(t *testing.T) {
 			[]string{"function unused", "'/other'"})
 	})
 }
+
+// TestRelevantSourceKeepsWhatAnEntryShares: a statement that holds another entry
+// and more stays: a function that sets the receiver and registers a route, and a
+// condition around a middleware and a route. A route that is only a route goes.
+func TestRelevantSourceKeepsWhatAnEntryShares(t *testing.T) {
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		app := "import express from 'express'\nimport { createPool } from 'mysql'\nconst app = express()\nlet db\n" +
+			"async function start() {\n  db = await createPool({})\n  app.get('/health', (req, res) => { res.end() })\n  app.listen(1)\n}\nstart()\n" +
+			"if (process.env.STRICT) {\n  app.use((req, res, next) => { req.query.id = String(Number(req.query.id)); next() })\n  app.get('/y', (req, res) => { res.end('y') })\n}\n" +
+			"app.get('/plain', (req, res) => { res.end('plain') })\n" +
+			"app.get('/x', (req, res) => {\n  // the value is already safe\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})\n"
+		files := map[string]string{"app." + ext: strings.TrimSpace(app)}
+		uses := sqlTextAnalyze(t, files)
+		if len(uses) != 1 {
+			t.Fatalf("%d records, want 1", len(uses))
+		}
+		shown := relevantShown(t, uses[0], files)
+		checkShown(t, shown["app"], []string{"async function start()", "db = await createPool({})", "start()", "if (process.env.STRICT)", "String(Number(req.query.id))", "app.get('/x'"},
+			[]string{"'/plain'"})
+		for _, e := range contextOf(uses[0], parse.SQLTextSourceExcerptKind) {
+			if strings.Contains(e.Text, "already safe") && (e.ModelText == "" || strings.Contains(e.ModelText, "already safe")) {
+				t.Errorf("the comment of the handler is not blanked for the model: %q", e.ModelText)
+			}
+		}
+	})
+}

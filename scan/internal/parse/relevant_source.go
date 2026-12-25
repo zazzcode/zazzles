@@ -31,6 +31,15 @@ type SourceFile struct {
 	// enclosing scope, as an assignment under a global statement does. Its
 	// statement is taken with the file-level bindings of the name. nil: none.
 	WritesOuter func(name string, x Binding) bool
+	// External reports a function of the file, by the range of its statement,
+	// that something outside the file uses by name, as an import of it by
+	// another file of the project. Such a function stays. nil: none.
+	External func(from, to uint) bool
+	// Comments are the comments of the file. With them a block carries its text
+	// for the model with the comment prose blanked, as other evidence does.
+	Comments []SourceComment
+	// Hash is the digest of Src, when the caller has it.
+	Hash string
 }
 
 // RelevantClosure returns the least source that a place depends on by name in its
@@ -43,8 +52,8 @@ type SourceFile struct {
 // The blocks are whole lines in file order, as SQLTextSourceExcerptKind evidence.
 // One of them holds the place. ok is false when there is no selection, and the
 // caller keeps what it has: the file did not parse without errors, no top-level
-// statement holds the place, the lines of a statement exceed
-// SQLTextExcerptWholeFileLimit bytes, or there are more than
+// statement holds the place, the selected lines exceed
+// SQLTextExcerptWholeFileLimit bytes in all, or there are more than
 // RelevantSourceStatementLimit statements.
 func RelevantClosure(f SourceFile, sp analysis.Span) (blocks []analysis.Evidence, ok bool) {
 	if f.Root == nil || f.Root.HasError() || sp.StartByte < 0 || sp.EndByte <= sp.StartByte {
@@ -56,9 +65,10 @@ func RelevantClosure(f SourceFile, sp analysis.Span) (blocks []analysis.Evidence
 	}
 	selected, seen := []*sitter.Node{first}, map[uint]bool{first.StartByte(): true}
 	var lines [][2]int
+	total := 0
 	for i := 0; i < len(selected); i++ {
 		from, to := f.wholeLines(selected[i])
-		if to-from > SQLTextExcerptWholeFileLimit {
+		if total += to - from; total > SQLTextExcerptWholeFileLimit {
 			return nil, false
 		}
 		lines = append(lines, [2]int{from, to})
@@ -88,16 +98,31 @@ func (f SourceFile) blocks(file string, lines [][2]int) (blocks []analysis.Evide
 			merged = append(merged, l)
 		}
 	}
-	hash := fmt.Sprintf("%x", sha256.Sum256(f.Src))
+	hash := f.Hash
+	if hash == "" {
+		hash = fmt.Sprintf("%x", sha256.Sum256(f.Src))
+	}
 	line, counted := 1, 0
 	for _, l := range merged {
 		line += bytes.Count(f.Src[counted:l[0]], []byte("\n"))
 		end := line + bytes.Count(f.Src[l[0]:l[1]], []byte("\n"))
-		blocks = append(blocks, analysis.Evidence{Kind: SQLTextSourceExcerptKind, Text: string(f.Src[l[0]:l[1]]), SHA256: hash,
+		blocks = append(blocks, analysis.Evidence{Kind: SQLTextSourceExcerptKind, Text: string(f.Src[l[0]:l[1]]), SHA256: hash, ModelText: f.modelText(l[0], l[1]),
 			Span: analysis.Span{File: file, StartLine: line, EndLine: end, StartByte: l[0], EndByte: l[1]}})
 		line, counted = end, l[1]
 	}
 	return blocks
+}
+
+// modelText is the text of a block for the model: the source with comment
+// prose blanked, or nothing when it is the source itself.
+func (f SourceFile) modelText(from, to int) string {
+	if len(f.Comments) == 0 {
+		return ""
+	}
+	if text := ModelSource(f.Src, uint(from), uint(to), f.Comments); text != string(f.Src[from:to]) {
+		return text
+	}
+	return ""
 }
 
 // RelevantSource returns the source of a file for a record with a place in it:
@@ -108,7 +133,9 @@ func (f SourceFile) blocks(file string, lines [][2]int) (blocks []analysis.Evide
 //     stays reads its name. A function that only such a function calls goes with
 //     it. A definition that is exported, decorated or assigned stays: something
 //     outside the file, or the thing it is registered on, can call it.
-//   - a statement that holds another entry (other), such as another route.
+//   - a statement that is another entry and nothing more (other), such as the
+//     registration of another route, when no statement that stays reads a name
+//     that it binds or writes.
 //
 // Everything else at file level stays, read or not: imports, assignments, calls
 // that register or set something, classes. What such a statement does to the
@@ -127,8 +154,8 @@ func RelevantSource(f SourceFile, sp analysis.Span, other func(from, to int) boo
 	if own == nil || own.EndByte() < uint(sp.EndByte) {
 		return nil, false
 	}
-	// waiting holds the functions that stay only when something that stays reads
-	// their name, by the place of the statement.
+	// waiting holds the statements that stay only when something that stays reads
+	// a name that they bind or write, by the place of the statement.
 	waiting, stays := map[uint]*sitter.Node{}, []*sitter.Node{}
 	for i := uint(0); i < f.Root.NamedChildCount(); i++ {
 		s := f.Root.NamedChild(i)
@@ -136,8 +163,10 @@ func RelevantSource(f SourceFile, sp analysis.Span, other func(from, to int) boo
 		switch {
 		case from == own.StartByte():
 			stays = append(stays, s)
-		case s.Kind() == "comment" || other != nil && other(int(from), int(to)):
-		case f.Bindings.function(from, to):
+		case s.Kind() == "comment" || len(bytes.Trim(f.Src[from:to], "; \t\r\n")) == 0:
+		case other != nil && other(int(from), int(to)):
+			waiting[from] = s
+		case f.Bindings.function(from, to) && (f.External == nil || !f.External(from, to)):
 			waiting[from] = s
 		default:
 			stays = append(stays, s)
@@ -286,8 +315,8 @@ func surelyLocal(local []Binding, at uint) bool {
 // MergeSourceExcerpts joins the source excerpts of a record that overlap, touch
 // or have only blank lines between them in one file, so that no line is sent
 // twice. The joined excerpt stands where the first of them stood. source returns
-// the bytes of a file, or nil to leave its excerpts as they are.
-func MergeSourceExcerpts(context []analysis.Evidence, source func(file string) []byte) []analysis.Evidence {
+// a file, or false to leave its excerpts as they are.
+func MergeSourceExcerpts(context []analysis.Evidence, source func(file string) (SourceFile, bool)) []analysis.Evidence {
 	type key struct{ file, sha string }
 	byFile := map[key][]int{}
 	for i, e := range context {
@@ -298,8 +327,9 @@ func MergeSourceExcerpts(context []analysis.Evidence, source func(file string) [
 	}
 	drop := map[int]bool{}
 	for k, at := range byFile {
-		src := source(k.file)
-		if len(at) < 2 || src == nil {
+		f, ok := source(k.file)
+		src := f.Src
+		if len(at) < 2 || !ok {
 			continue
 		}
 		order := slices.Clone(at)
@@ -319,7 +349,7 @@ func MergeSourceExcerpts(context []analysis.Evidence, source func(file string) [
 				drop[i] = i != first
 			}
 			e := context[first]
-			e.Text = string(src[from:to])
+			e.Text, e.ModelText = string(src[from:to]), f.modelText(from, to)
 			e.Span = analysis.Span{File: k.file, StartLine: line, EndLine: line + bytes.Count(src[from:to], []byte("\n")), StartByte: from, EndByte: to}
 			context[first] = e
 		}

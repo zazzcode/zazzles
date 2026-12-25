@@ -383,7 +383,7 @@ func sqlTextCovered(context []analysis.Evidence, sp analysis.Span) bool {
 // see pythonModule.relevantSource.
 func (f *pythonFlow) sqlTextAttach(u *analysis.CandidateUse, sp analysis.Span, around bool) {
 	if m := f.set.modules[sp.File]; m != nil {
-		u.Context = appendNewSource(u.Context, m.relevantSource(sp, f.set.entryPlaces[sp.File], around))
+		u.Context = appendNewSource(u.Context, m.relevantSource(sp, f.set.entryPlaces[sp.File], f.set.importedElsewhere(m), around))
 	}
 }
 
@@ -420,16 +420,31 @@ func (f *pythonFlow) sqlTextExcerpts(u *analysis.CandidateUse) {
 // other functions of the record. Without a selection their own evidence stays,
 // with what it depends on by name.
 func (f *pythonFlow) sqlTextSurroundings(u *analysis.CandidateUse) {
+	// The files of the handler and of the functions on the way are an addition to
+	// what was sent before this rule. They get parse.SQLTextExcerptWholeFileLimit
+	// bytes in all; past it a place keeps its own evidence.
+	size := func() (n int) {
+		for _, e := range u.Context {
+			if e.Kind == parse.SQLTextSourceExcerptKind && e.Span.File != u.Sink.Span.File {
+				n += len(e.Text)
+			}
+		}
+		return n
+	}
 	for _, e := range slices.Clone(u.Context) {
 		if sqlTextEvidenceKinds[e.Kind] && e.Kind != parse.SQLTextSourceExcerptKind {
+			before := u.Context
 			f.sqlTextAttach(u, e.Span, false)
+			if e.Span.File != u.Sink.Span.File && size() > parse.SQLTextExcerptWholeFileLimit {
+				u.Context = before
+			}
 		}
 	}
-	u.Context = parse.MergeSourceExcerpts(u.Context, func(file string) []byte {
+	u.Context = parse.MergeSourceExcerpts(u.Context, func(file string) (parse.SourceFile, bool) {
 		if m := f.set.modules[file]; m != nil {
-			return m.src
+			return m.sourceFile(), true
 		}
-		return nil
+		return parse.SourceFile{}, false
 	})
 }
 

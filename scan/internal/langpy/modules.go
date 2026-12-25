@@ -9,9 +9,11 @@ package langpy
 import (
 	"crypto/sha256"
 	"fmt"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	python "github.com/tree-sitter/tree-sitter-python/bindings/go"
@@ -47,6 +49,8 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// source is what parse.RelevantSource reads of this file, built once.
+	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
 	locals map[uintptr]*localNames
 	owners map[uintptr]*pythonOwner
@@ -64,7 +68,8 @@ type pythonSet struct {
 	root         string
 	parser       *sitter.Parser
 	modules      map[string]*pythonModule
-	// entryPlaces holds, by file, the byte ranges of the handlers of all routes.
+	// entryPlaces holds, by file, the byte ranges of the top-level statements that
+	// are the handler of a route and nothing more.
 	entryPlaces   map[string][][2]int
 	files         []string
 	gaps          []analysis.Gap
@@ -141,7 +146,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 		if tree == nil {
 			continue
 		}
-		m := &pythonModule{file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree, imports: map[string]pythonImport{}, vars: map[string]*sitter.Node{}, funcs: map[string]*sitter.Node{}}
+		m := &pythonModule{source: &pySourceCache{}, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree, imports: map[string]pythonImport{}, vars: map[string]*sitter.Node{}, funcs: map[string]*sitter.Node{}}
 		s.modules[file] = m
 		if tree.RootNode().HasError() {
 			s.gaps = append(s.gaps, analysis.Gap{Kind: "parse_error", Detail: "Python syntax errors; module omitted", At: parse.Span(file, tree.RootNode())})
@@ -479,8 +484,18 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	out.LoggingPrivacyChecks = logging
 	s.entryPlaces = map[string][][2]int{}
 	for _, r := range routes {
-		if r.module != nil && r.fn != nil {
-			s.entryPlaces[r.module.file] = append(s.entryPlaces[r.module.file], [2]int{int(r.fn.StartByte()), int(r.fn.EndByte())})
+		if r.module == nil || r.fn == nil {
+			continue
+		}
+		// The statement of a handler at file level: the function, with its
+		// decorators. A handler inside a class, a function or a condition has a
+		// statement that holds more than the entry, and that stays.
+		at := r.fn
+		if p := at.Parent(); p != nil && p.Kind() == "decorated_definition" {
+			at = p
+		}
+		if p := at.Parent(); p != nil && p.Parent() == nil {
+			s.entryPlaces[r.module.file] = append(s.entryPlaces[r.module.file], [2]int{int(at.StartByte()), int(at.EndByte())})
 		}
 	}
 	for _, r := range routes {
@@ -538,21 +553,74 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 // name of a value, which places only read a name, and which binding in a
 // function writes a name of the file (global, nonlocal).
 func (m *pythonModule) sourceFile() parse.SourceFile {
-	return parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Bindings: pyLine{f: &pythonFlow{module: m}}.bindings(),
-		Name: func(kind, parent, field string) bool {
-			return kind == "identifier" && !(parent == "attribute" && field == "attribute") && !(parent == "keyword_argument" && field == "name")
-		},
-		Reads: func(parent, _ string) bool {
-			return parent == "decorator" || parent == "dictionary_splat" || parent == "await"
-		},
-		WritesOuter: func(name string, x parse.Binding) bool {
-			for n := x.Parent; n != nil; n = n.Parent() {
-				if n.Kind() == "function_definition" {
-					return pyDeclaresOuter(m, n, name)
+	cache := m.source
+	if cache == nil {
+		cache = &pySourceCache{} // a module made without one, as in a test
+	}
+	cache.once.Do(func() {
+		var mu sync.Mutex
+		outer := map[uint]bool{} // by the place of a binding
+		cache.file = parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Hash: m.hash, Bindings: pyLine{f: &pythonFlow{module: m}}.bindings(),
+			Comments: parse.SourceComments(m.tree.RootNode(), m.src, true),
+			Name: func(kind, parent, field string) bool {
+				return kind == "identifier" && !(parent == "attribute" && field == "attribute") && !(parent == "keyword_argument" && field == "name")
+			},
+			Reads: func(parent, _ string) bool {
+				return parent == "decorator" || parent == "dictionary_splat" || parent == "await"
+			},
+			WritesOuter: func(name string, x parse.Binding) bool {
+				mu.Lock()
+				defer mu.Unlock()
+				if known, ok := outer[x.At]; ok {
+					return known
+				}
+				for n := x.Parent; n != nil; n = n.Parent() {
+					if n.Kind() == "function_definition" {
+						outer[x.At] = pyDeclaresOuter(m, n, name)
+						return outer[x.At]
+					}
+				}
+				outer[x.At] = false
+				return false
+			},
+		}
+	})
+	return cache.file
+}
+
+// pySourceCache holds the parse.SourceFile of a module. The module points to
+// it, so a copy of the module shares it.
+type pySourceCache struct {
+	once sync.Once
+	file parse.SourceFile
+}
+
+// importedElsewhere reports, for the statement of a function of m, that another
+// file of the project imports the function by name or imports the module of m
+// whole: a call from there is not a read in this file.
+func (s *pythonSet) importedElsewhere(m *pythonModule) func(from, to uint) bool {
+	stem := strings.TrimSuffix(path.Base(m.file), ".py")
+	if stem == "__init__" {
+		stem = path.Base(path.Dir(m.file))
+	}
+	return func(from, to uint) bool {
+		fn := m.tree.RootNode().NamedDescendantForByteRange(from, to)
+		if fn == nil || fn.Kind() != "function_definition" {
+			return false
+		}
+		name := pyText(m, fn.ChildByFieldName("name"))
+		for _, other := range s.modules {
+			if other == m {
+				continue
+			}
+			for _, imp := range other.imports {
+				parts := strings.Split(imp.module, ".")
+				if imp.name == name || imp.name == "*" || imp.name == "" && parts[len(parts)-1] == stem {
+					return true
 				}
 			}
-			return false
-		},
+		}
+		return false
 	}
 }
 
@@ -574,18 +642,18 @@ func pyDeclaresOuter(m *pythonModule, n *sitter.Node, name string) bool {
 	return false
 }
 
-// holdsEntry reports a byte range of a file that holds the handler of a route.
+// holdsEntry reports a top-level statement, by its byte range, that is the
+// handler of a route with its decorators and nothing more.
 func holdsEntry(places [][2]int) func(from, to int) bool {
-	return func(from, to int) bool {
-		return slices.ContainsFunc(places, func(at [2]int) bool { return from <= at[0] && at[1] <= to })
-	}
+	return func(from, to int) bool { return slices.Contains(places, [2]int{from, to}) }
 }
 
 // relevantSource returns the source of this file for a record with a place in
 // it (parse.RelevantSource). Without a selection it returns the excerpt around
 // the place, when around is set, and what the place depends on by name.
-func (m *pythonModule) relevantSource(sp analysis.Span, entries [][2]int, around bool) []analysis.Evidence {
+func (m *pythonModule) relevantSource(sp analysis.Span, entries [][2]int, external func(from, to uint) bool, around bool) []analysis.Evidence {
 	f := m.sourceFile()
+	f.External = external
 	if blocks, ok := parse.RelevantSource(f, sp, holdsEntry(entries)); ok {
 		return blocks
 	}

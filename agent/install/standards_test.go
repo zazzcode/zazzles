@@ -18,6 +18,7 @@ const (
 	testsPHP        = ".zazzles/standards/writing-tests-php.md"
 	projectSettings = ".zazzles/settings.yaml"
 	fieldPolicy     = ".zazzles/policies/pii-redacted-fields.yaml"
+	slugPolicy      = ".zazzles/policies/sensitive-data-slugs.yaml"
 	loggingStandard = ".zazzles/standards/sensitive-data-logging.md"
 	standardsIndex  = ".zazzles/standards/index.yaml"
 )
@@ -26,7 +27,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 	source, target := filepath.Join("..", ".."), fixtureTarget(t)
 	preview := invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".zazzles")
-	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy} {
+	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, slugPolicy} {
 		if !strings.Contains(preview, "would add "+file) {
 			t.Errorf("preview omitted %s", file)
 		}
@@ -93,7 +94,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 }
 
 func TestOwnerStandardsSurviveInstallation(t *testing.T) {
-	for _, owner := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy} {
+	for _, owner := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, slugPolicy} {
 		t.Run(filepath.Base(owner), func(t *testing.T) {
 			source, target := fixtureSource(t), fixtureTarget(t)
 			missing := loggingStandard
@@ -131,7 +132,7 @@ func TestOwnerStandardsSurviveInstallation(t *testing.T) {
 }
 
 func TestStandardsRejectUnsafePaths(t *testing.T) {
-	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, projectSettings, fieldPolicy} {
+	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, projectSettings, fieldPolicy, slugPolicy} {
 		t.Run(p, func(t *testing.T) {
 			source, target, other := fixtureSource(t), fixtureTarget(t), t.TempDir()
 			full := filepath.Join(target, p)

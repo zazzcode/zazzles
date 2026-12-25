@@ -71,7 +71,7 @@ application, so it holds no secrets.
 | Request | Edit |
 |---|---|
 | Change the fixed replacement text | `.zazzles/settings.yaml` |
-| Protect a project field or alias | `.zazzles/policies/pii-redacted-fields.yaml` |
+| Protect a project field or alias | `.zazzles/policies/sensitive-data-slugs.yaml` |
 | Change the implementation rule | `.zazzles/standards/sensitive-data-logging.md` |
 | Route a new activity to a standard | `.zazzles/standards/index.yaml` |
 

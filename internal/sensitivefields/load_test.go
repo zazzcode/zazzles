@@ -42,6 +42,10 @@ func TestWhichListCounts(t *testing.T) {
 			if tc.Source == sensitivefields.FromFoundation {
 				wantPath = ""
 			}
+			if tc.Form == "folder link" {
+				problem = sensitivefields.SlugsFile + " was not used: " + tc.Problem
+				ignored = sensitivefields.File
+			}
 			if tc.Ignored {
 				ignored = sensitivefields.OldFile
 			}
@@ -168,5 +172,52 @@ func TestSummaryValidation(t *testing.T) {
 		if edit(&s); s.Validate() == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func TestSlugsPrecedence(t *testing.T) {
+	const own = "version: 1\ncredentials: [blueCode]\n"
+	for _, tc := range []struct {
+		name, preferred string
+		invalid         bool
+	}{
+		{"custom", own, false},
+		{"invalid", "version: 1\nunknown: [blueCode]\n", true},
+		{"empty", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := openRoot(t)
+			if err := root.MkdirAll(".zazzles/policies", 0700); err != nil {
+				t.Fatal(err)
+			}
+			for path, body := range map[string]string{sensitivefields.SlugsFile: tc.preferred, sensitivefields.File: "version: 1\nidentifiers: [greenCode]\n", sensitivefields.OldFile: "version: 1\nidentifiers: [olderCode]\n"} {
+				if err := root.WriteFile(path, []byte(body), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var seen []string
+			list := sensitivefields.Load(root, func(name string, raw []byte, before, after fs.FileInfo) { seen = append(seen, name+" "+string(raw)) })
+			s := list.Summary()
+			if !slices.Equal(seen, []string{sensitivefields.SlugsFile + " " + tc.preferred}) || s.Validate() != nil || s.IgnoredPath != sensitivefields.File {
+				t.Fatalf("observed %q, path %q ignored %q", seen, s.Path, s.IgnoredPath)
+			}
+			if tc.invalid {
+				if s.Source != sensitivefields.FromFoundation || s.Path != "" || !strings.HasPrefix(s.Problem, sensitivefields.SlugsFile+" was not used: ") {
+					t.Fatal("invalid slugs must report a foundation fallback")
+				}
+			} else if s.Source != sensitivefields.FromProject || s.Path != sensitivefields.SlugsFile || s.Problem != "" {
+				t.Fatal("wrong policy source")
+			}
+			for _, key := range []string{"blueCode", "greenCode", "olderCode", "password"} {
+				_, ok := list.Match(key)
+				if ok != (key == "blueCode" && !tc.invalid || key == "password" && tc.invalid) {
+					t.Errorf("unexpected membership for %s", key)
+				}
+			}
+			s.IgnoredPath = sensitivefields.SlugsFile
+			if s.Validate() == nil {
+				t.Fatal("accepted preferred name as an ignored path")
+			}
+		})
 	}
 }

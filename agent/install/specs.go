@@ -67,7 +67,6 @@ var starters = []starter{
 	{specsDir + "/specs-index.md", specsIndex},
 	{runsDir + "/README.md", runsReadme},
 	{".zazzles/settings.yaml", settings},
-	{sensitivefields.File, sensitivefields.FoundationFile()},
 	{".zazzles/standards/index.yaml", standards},
 	{".zazzles/standards/README.md", standardsGuide},
 	{".zazzles/standards/project-preferences.md", preferences},
@@ -88,7 +87,7 @@ type starterPlan struct {
 	// updates replace an earlier starter text that nobody changed; kept says which files stay and why.
 	updates []starterUpdate
 	kept    []string
-	// notes say what happens with the old list of sensitive fields.
+	// notes explain migration or an invalid sensitive field list.
 	notes []string
 }
 
@@ -106,11 +105,12 @@ func (t target) planStarters() (starterPlan, error) {
 			return plan, err
 		}
 	}
+	if err := plan.planFieldLists(t); err != nil {
+		return starterPlan{}, err
+	}
 	for _, template := range starters {
 		info, err := t.root.Lstat(template.path)
 		switch {
-		case errors.Is(err, fs.ErrNotExist) && template.path == sensitivefields.File:
-			plan.planFieldList(t)
 		case errors.Is(err, fs.ErrNotExist):
 			plan.files = append(plan.files, template)
 		case err != nil:
@@ -133,18 +133,36 @@ func (t target) planStarters() (starterPlan, error) {
 	return plan, nil
 }
 
-// planFieldList adds the list of sensitive fields. A project that has only the
-// old list keeps it, and its names go into the new one.
-func (p *starterPlan) planFieldList(t target) {
-	body, old, err := sensitivefields.NewFile(t.root)
-	switch {
-	case err != nil:
-		p.notes = append(p.notes, fmt.Sprintf("%v. %s is not written. Correct or delete the old file, then install again.", err, sensitivefields.File))
-		return
-	case old:
-		p.notes = append(p.notes, fmt.Sprintf("The names of %s go into %s. The old file stays. Delete it only when you will not go back to the earlier version.", sensitivefields.OldFile, sensitivefields.File))
+// Project lists are never starter updates. Read the source once so both
+// missing names receive identical bytes, including any migrated names.
+func (p *starterPlan) planFieldLists(t target) error {
+	var missing []string
+	for _, path := range []string{sensitivefields.SlugsFile, sensitivefields.File} {
+		info, err := t.root.Lstat(path)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			missing = append(missing, path)
+		case err != nil:
+			return err
+		case !info.Mode().IsRegular():
+			return fmt.Errorf("%s is not a regular file", path)
+		}
 	}
-	p.files = append(p.files, starter{sensitivefields.File, body})
+	if len(missing) == 0 {
+		return nil
+	}
+	body, old, err := sensitivefields.NewFile(t.root)
+	if err != nil {
+		p.notes = append(p.notes, fmt.Sprintf("%v. Skipping %s. Correct the source file and install again.", err, strings.Join(missing, ", ")))
+		return nil
+	}
+	if old {
+		p.notes = append(p.notes, fmt.Sprintf("The names of %s go into both project lists. The old file stays. Delete it only when you will not go back to the earlier version.", sensitivefields.OldFile))
+	}
+	for _, path := range missing {
+		p.files = append(p.files, starter{path, body})
+	}
+	return nil
 }
 
 func (p starterPlan) seed(t target) error {

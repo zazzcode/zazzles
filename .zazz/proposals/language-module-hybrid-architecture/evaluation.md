@@ -4,7 +4,7 @@ A structural change has two obligations. Preserve observable behavior and make e
 
 ## Real-application baseline
 
-Before production edits, freeze a comparison set of authorized real application revisions covering Python, JavaScript, TypeScript and PHP. Record any missing coverage explicitly. Use existing comparable saved outputs where available. Include Capital in the coordination record with Fable. Keep application source and private reports out of the proposal. Use offline, repeatable comparisons. No application execution or live model calls are required by this proposal.
+Before production edits, freeze a comparison set of pinned real-application revisions covering Python, JavaScript, TypeScript and PHP. Record any missing coverage explicitly. Use existing comparable saved outputs where available. Include Capital in the coordination record with Fable. Keep application source and private reports out of the proposal. Use offline, repeatable comparisons. No application execution or live model calls are required by this proposal.
 
 1. Pin the exact `stage` commit, PR base and head, each application revision, inputs, toolchain, configuration, exclusions and output schema. Record the evidence version and whether assessments are present. Require identical conditions for a pair.
 2. Establish repeatability on the base first. List any varying fields, explain why each is incidental and preserve the originals. Keep IDs, source locations, ordering where contractual, evidence and statuses in scope. If the base is unstable, resolve that before claiming parity.

@@ -21,7 +21,7 @@ The first test of success is a **cheaper change with identical results**. Improv
 | 5. Coordinate with Fable | Map both forthcoming analyzer specs to owners and dependencies before choosing a pilot. Reserve overlapping behavior for the owning spec. [Ownership process](shared-analyzers.md#coordinate-with-fable) |
 | 6. Challenge the design independently | Give a fresh reviewer the same sources and measurements. Require a credible simpler alternative, a PHP counterexample and a written recommendation before wider adoption. [Decision process](migration-strategy.md#independent-decision) |
 
-**Authority to stop or simplify.** The new lead may shrink, replace or reject any proposed abstraction, including the hybrid design itself. Preserve the evidence, explain the alternative and keep the simpler working design if the added layer cannot prove its value. These six requirements still apply.
+**Astra owns the design decision.** The new lead may shrink, replace or reject any proposed abstraction, including the hybrid design itself. Preserve the evidence, explain the alternative and keep the simpler working design if the added layer cannot prove its value. These six requirements still apply.
 
 ## PHP and future languages
 

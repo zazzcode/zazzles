@@ -2,7 +2,7 @@
 
 Use this page as the assignment brief. Start in the owner's existing `scan-astra-research` worktree. The proposal branch is `scan-astra-hybrid-architecture`. Verify the current path, branch, worktree list, status, remote heads and [agent instructions](../../../AGENTS.md) before editing. Preserve unrelated work. The older invocation handoff belongs to a different branch.
 
-## Mission and authority
+## Mission
 
 **Run unattended through implementation, verification and independent review.** The goal is to deliver one working, behavior-preserving extraction that measurably reduces duplication and complexity in existing Code Scan code. Begin work in the same session. Continue past the proposal, plan, spec, test harness and first promising result.
 
@@ -20,7 +20,7 @@ Use the [latest available models for each role](../../standards/project-preferen
 | Optional implementation subagents | Latest Sol | Bounded implementation, routine refactoring, fixture preparation, test work, documentation checks and other less complex tasks |
 | Independent reviewers | Latest Astra | Challenge the design, review the specification, code and measurements, and verify corrections independently of the implementer |
 
-Use subagents as needed for implementation, parallel independent work and fresh review. The lead decides when delegation helps. Give each Sol contributor a precise task, owned files, acceptance checks and limits. Assign disjoint files in the same worktree. Serialize edits to shared files. Return uncertainty and scope decisions to Astra. The lead reviews the diffs and reruns the relevant checks. No contributor approves its own work. Michael controls Fable review and merges.
+Use subagents as needed for implementation, parallel independent work and fresh review. The lead decides when delegation helps. Give each Sol contributor a precise task, owned files, acceptance checks and limits. Assign disjoint files in the same worktree. Serialize edits to shared files. Return uncertainty and scope decisions to Astra. The lead reviews the diffs and reruns the relevant checks. No contributor approves its own work.
 
 ## First decisions
 
@@ -34,15 +34,19 @@ Use subagents as needed for implementation, parallel independent work and fresh 
 
 ## Unattended decisions and recovery
 
-**Do not ask Michael for decisions or wait for a reply during this run.** Michael will be unavailable for hours. Make the best decision within your authority, document it and press on. This applies to difficult tradeoffs as well as routine choices. Consider the evidence, prefer a reversible course when practical and record the alternatives, rationale, risk and result. Continue immediately. Keep the current revision, experiments, failures, decisions and next safe step in a local run log under `.zazz/ephemeral/`. Keep the implementation contract and acceptance evidence in tracked project documents.
+**Do not ask Michael for decisions or wait for a reply during this run.** Michael will be unavailable for hours. You own the decisions. Use your best judgment, document the decision and press on. This applies to difficult tradeoffs as well as routine choices. Consider the evidence, prefer a reversible course when practical and record the alternatives, rationale, risk and result. Continue immediately. Keep the current revision, experiments, failures, decisions and next safe step in a local run log under `.zazz/ephemeral/`. Keep the implementation contract and acceptance evidence in tracked project documents.
 
 - **An approach stalls.** Save the smallest failing example and checkpoint your work. Identify the failed assumption. Try a materially different design on the same inputs and criteria. Prefer a direct helper if the adapter adds cost. If one candidate cannot satisfy the PHP or maintenance tests, investigate another genuine shared rule before concluding that the architecture lacks value.
 - **A dependency is missing.** Check available project records, branches and prior outputs. If Fable's specs are unavailable, reserve the disputed work and choose a demonstrably independent task. If a comparable application record is unavailable, continue other baseline comparisons, inventory, test design and independent review. Keep incomplete gates visible.
 - **A test or CI job fails.** Reproduce it, compare the pinned parent and distinguish infrastructure failures from code regressions. Change the cause, then rerun the affected checks. Preserve failing evidence. Never relax a test, drop an application or silently redefine a measure to pass.
-- **A step exceeds your authority.** Choose the best permitted alternative. If none exists, set aside only that step, record the constraint and your recommendation in the morning report and continue all independent work. Silence grants no extra permissions. Respect repository review limits, authorization boundaries and unrelated edits. No merge, history rewrite, closure of earlier PRs, Fable review request or paid model run.
+- **A step remains blocked.** Choose another path. Set aside only the blocked step, preserve the evidence and keep independent work moving. Revisit it when the prerequisite changes.
 
-Stop when the implementation has been demonstrated and reviewed, when tested alternatives provide evidence for rejecting the design, or when a concrete external dependency prevents every remaining authorized step. Explain partial results and the smallest decision needed to resume. A single failed approach does not end the assignment.
+Finish when the implementation has been demonstrated and reviewed, when tested alternatives provide evidence for rejecting the design, or when a concrete external dependency prevents all further progress. Explain partial results and what would allow work to resume. A single failed approach does not end the assignment.
+
+## Scope of this run
+
+Leave merges, closure of earlier PRs and Fable review to Michael. Preserve branch history and unrelated edits. Keep evaluation offline, retain protected snapshots and follow the repository's review limits.
 
 ## Handoff to Michael
 
-Return a short recommendation with the strongest contrary evidence, a per-application record reconciliation, before and after maintenance measurements, the PHP result, the independent verdict, links to any specs and drafts, and unresolved owner decisions. Preserve the original branches and PRs until Michael decides their disposition.
+Return a short recommendation with the strongest contrary evidence, a per-application record reconciliation, before and after maintenance measurements, the PHP result, the independent verdict, links to any specs and drafts, and a summary of the decisions you made and why.

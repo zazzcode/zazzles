@@ -17,7 +17,7 @@ The [invocation repair study](https://github.com/zazzcode/zazzles/blob/354a41d1a
 | Correct answers on intended targets, both decisions required | 10 of 24 | 21 of 24 |
 | Correct on the same 12 scorable targets | 10 of 12 | 12 of 12 |
 
-The original Python comparison had two scorable targets out of eight. Both were correct. The candidate answered seven of eight correctly. Across languages, the same assigned numeric example remained wrong. The 39 paid attempts belong to that completed experiment. Reuse its results. No live evaluation is authorized here.
+The original Python comparison had two scorable targets out of eight. Both were correct. The candidate answered seven of eight correctly. Across languages, the same assigned numeric example remained wrong. The 39 paid attempts belong to that completed experiment. Reuse its results. Keep this pilot offline.
 
 The historical repair also changed one Python record and nine record occurrences across four JS captures. IDs, request digests and related references changed even where use counts did not. The [CI run at 354a41d1a](https://github.com/zazzcode/zazzles/actions/runs/51752576103) failed the two protected comparisons. Preserve these as examples of why totals alone cannot establish compatibility.
 

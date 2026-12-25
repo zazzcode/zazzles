@@ -155,25 +155,36 @@ func TestCheckImpact(t *testing.T) {
 	}
 }
 
-// TestOneRepairComparator is trap T6 of the design check: the readers rank
-// homes with RankRepairHomes only and keep no comparator of their own.
+// TestOneRepairComparator checks that each reader delegates ranking once
+// and that no part of a split reader restores a local comparator.
 func TestOneRepairComparator(t *testing.T) {
-	for file, gone := range map[string][]string{
+	for pattern, gone := range map[string][]string{
 		"../../agent/internal/codescan/packet_homes.go": {"compareRepair", "repairKindRank"},
-		"../../scan/internal/analysis/homes.go":         {"compareSettingGroups", "Cards, func(a, b Card)", "func (h *Homes) Start()"},
+		"../../scan/internal/analysis/homes*.go":        {"compareSettingGroups", "Cards, func(a, b Card)", "func (h *Homes) Start()"},
 	} {
-		raw, err := os.ReadFile(filepath.FromSlash(file))
+		files, err := filepath.Glob(filepath.FromSlash(pattern))
 		if err != nil {
 			t.Fatal(err)
 		}
-		src := string(raw)
-		if !strings.Contains(src, "scanmeaning.RankRepairHomes(") {
-			t.Errorf("%s does not rank with scanmeaning.RankRepairHomes", file)
-		}
-		for _, name := range gone {
-			if strings.Contains(src, name) {
-				t.Errorf("%s still holds %q", file, name)
+		calls := 0
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
 			}
+			raw, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src := string(raw)
+			calls += strings.Count(src, "scanmeaning.RankRepairHomes(")
+			for _, name := range gone {
+				if strings.Contains(src, name) {
+					t.Errorf("%s still holds %q", file, name)
+				}
+			}
+		}
+		if calls != 1 {
+			t.Errorf("%s has %d calls to scanmeaning.RankRepairHomes, want one", pattern, calls)
 		}
 	}
 }

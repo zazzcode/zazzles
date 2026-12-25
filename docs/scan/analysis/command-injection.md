@@ -41,7 +41,10 @@ evidence validation checks those answers against the source facts before classif
   or an enclosing allow-list test. A rejecting branch with no `return`/`throw` does not count; a
   type test, cast, annotation, length limit, blacklist replacement, exception handling or unrelated
   hashing never counts. Presence-only tests (`is not None`, truthiness, method/version checks) are
-  not guards. Fixed absolute executables avoid PATH selection; a bare name stays unresolved.
+  not guards. A read by key, such as `request.args.get("token")`, is no test of the operand. With the
+  operand as the key, `allowed.get(value)`, it is a lookup of the operand and is recorded as a control,
+  like `value in allowed`; the same holds for paths, redirects, outbound requests and evaluated code.
+  Fixed absolute executables avoid PATH selection; a bare name stays unresolved.
 - Guards are collected by one shared lexical engine for JavaScript, TypeScript and Python. A
   condition counts for the operand it mentions (or a value computed from it) only in the polarity the
   code gives it: an `if` whose body always ends the request (`return`, `throw`, `process.exit`, a

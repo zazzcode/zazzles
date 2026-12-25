@@ -363,3 +363,58 @@ func TestJavaLoggingHeader(t *testing.T) {
 		t.Fatalf("unexpected protocol evidence: %+v", u)
 	}
 }
+
+func TestJavaLoggerDeclarators(t *testing.T) {
+	const fields = `final java.util.logging.Logger A = java.util.logging.Logger.getLogger("a"), B = java.util.logging.Logger.getLogger("b"), C = null;`
+	for _, tc := range []struct {
+		extra string
+		want  []string
+	}{
+		{"", []string{"A.info(label)", "B.info(label)"}},
+		{"int A;", []string{"B.info(label)"}},
+		{"int java;", nil},
+	} {
+		report := loggingReport(t, httpImports+`@RestController class Demo {
+ `+fields+tc.extra+`
+ @GetMapping("/blue") public void blue(@RequestParam("token") String label) {
+ A.info(label); B.info(label); C.info(label);
+ }
+ }`)
+		var got []string
+		for _, u := range report.Uses {
+			got = append(got, u.Sink.Text)
+			if !slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == "logger_binding" && e.Text == fields }) {
+				t.Fatal("field evidence")
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Fatalf("%s: %v", tc.extra, got)
+		}
+	}
+}
+
+func BenchmarkWideLoggerFields(b *testing.B) {
+	for _, width := range []int{32, 128, 512} {
+		b.Run(fmt.Sprint(width), func(b *testing.B) {
+			var names []string
+			for i := range width {
+				names = append(names, fmt.Sprintf("n%d", i))
+			}
+			raw := []byte("class Demo { int " + strings.Join(names, ",") + "; }")
+			parser, err := parse.OpenParser(java.Language())
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer parser.Close()
+			tree := parser.Parse(raw, nil)
+			defer tree.Close()
+			c := &class{src: &source{raw: raw}, node: tree.RootNode().NamedChild(0)}
+			b.ReportAllocs()
+			for b.Loop() {
+				if len(loggerFields(c)) != width {
+					b.Fatal("missing declarations")
+				}
+			}
+		})
+	}
+}

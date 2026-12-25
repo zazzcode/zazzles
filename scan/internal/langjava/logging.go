@@ -16,12 +16,20 @@ type loggers map[string]*sitter.Node
 
 func loggerFields(c *class) loggers {
 	fields := make(loggers)
+	type candidate struct {
+		name, namespace string
+		decl            *sitter.Node
+	}
+	var candidates []candidate
 	// Collect names before resolving initializers. A field can shadow the
 	// factory receiver even when declared after the logger.
 	for _, field := range parse.Children(c.node.ChildByFieldName("body")) {
 		if field.Kind() != "field_declaration" {
 			continue
 		}
+		typ := c.resolve(c.src.text(field.ChildByFieldName("type")))
+		namespace, ok := strings.CutSuffix(typ, ".Logger")
+		eligible := ok && namespace != "" && finalLoggerField(field)
 		for _, decl := range parse.Children(field) {
 			if decl.Kind() != "variable_declarator" {
 				continue
@@ -29,24 +37,17 @@ func loggerFields(c *class) loggers {
 			name := c.src.text(decl.ChildByFieldName("name"))
 			if _, duplicate := fields[name]; duplicate {
 				fields[name] = nil
-			} else {
+			} else if eligible && decl.ChildByFieldName("dimensions") == nil {
 				fields[name] = decl
+				candidates = append(candidates, candidate{name, namespace, decl})
+			} else {
+				fields[name] = nil
 			}
 		}
 	}
-	for name, decl := range fields {
-		if decl == nil {
-			continue
-		}
-		fields[name] = nil
-		field := decl.Parent()
-		if decl.ChildByFieldName("dimensions") != nil || !finalLoggerField(field) {
-			continue
-		}
-		typ := c.resolve(c.src.text(field.ChildByFieldName("type")))
-		namespace, ok := strings.CutSuffix(typ, ".Logger")
-		if ok && namespace != "" && loggerFactory(c, decl.ChildByFieldName("value"), namespace, fields) {
-			fields[name] = decl
+	for _, item := range candidates {
+		if fields[item.name] != nil && !loggerFactory(c, item.decl.ChildByFieldName("value"), item.namespace, fields) {
+			fields[item.name] = nil
 		}
 	}
 	return fields

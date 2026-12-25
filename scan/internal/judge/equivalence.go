@@ -20,7 +20,8 @@ func (c *Client) EquivalenceSignature(u analysis.CandidateUse) (string, error) {
 		return "", err
 	}
 	if documentOperation(u) || sqlTextOperation(u) {
-		// The request names no route or invocation: equal requests are equivalent.
+		// The request names no route. It names the calls of its path (SQL text),
+		// so two invocations differ in bytes: equal requests are equivalent.
 		digest := sha256.Sum256(payload)
 		return hex.EncodeToString(digest[:]), nil
 	}

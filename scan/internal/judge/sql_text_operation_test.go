@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -433,5 +434,64 @@ func TestSQLTextTemplateTagFinding(t *testing.T) {
 	tagged.Completeness.Evidence["template_tag_definition"] = []analysis.Evidence{{Kind: "template_tag_definition"}}
 	if a := answer(tagged); a.FindingStatus != "confirmed_vulnerability" {
 		t.Fatalf("tag in source: %s", a.FindingStatus)
+	}
+}
+
+// TestSQLTextOperationCallPath: the request names the calls through which the
+// values reach the operation, as places in the supplied source. Without a call
+// path the request is byte for byte the one before.
+func TestSQLTextOperationCallPath(t *testing.T) {
+	plain := sqlTextUse(false)
+	c, err := New("gemini", "gemini-decision-1", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := c.payloadForm(plain, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reached := func(use analysis.CandidateUse) ([]documentSpan, string, []string) {
+		_, order, input := sqlTextBuild(t, "openai", use)
+		var calls []documentSpan
+		var task string
+		json.Unmarshal(input["reached_through"], &calls)
+		json.Unmarshal(input["task"], &task)
+		return calls, task, order
+	}
+	ev := func(kind, file, text string, line, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: start, EndByte: start + len(text)}}
+	}
+	first, second := ev("helper_call", "app.js", "read(req.query.id)", 8, 290), ev("call_binding", "app.js", "run(value)", 9, 320)
+	use := sqlTextUse(false)
+	use.CallPath = []analysis.Evidence{first, second}
+	calls, task, order := reached(use)
+	if len(calls) != 2 || calls[0] != (documentSpan{"app.js", 8, "read(req.query.id)"}) || calls[1] != (documentSpan{"app.js", 9, "run(value)"}) {
+		t.Errorf("calls, outermost first: %+v", calls)
+	}
+	if !strings.HasSuffix(task, sqlTextPathTask) || strings.Join(order, ",") != "task,query_language,entry,call,reached_through,request_values,source" {
+		t.Errorf("task or field order: %v %q", order, task)
+	}
+	// A call outside every supplied excerpt is not named.
+	use.CallPath = []analysis.Evidence{ev("helper_call", "other.js", "read(x)", 3, 40), first}
+	if calls, _, _ := reached(use); len(calls) != 1 || calls[0].Text != "read(req.query.id)" {
+		t.Errorf("a call that the source does not show: %+v", calls)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "other.js", "read(x)", 3, 40)}
+	if calls, task, _ := reached(use); len(calls) != 0 || task != sqlTextTask {
+		t.Errorf("no call in the supplied source: %+v %q", calls, task)
+	}
+	// Two calls of one helper give different requests; no call path gives the old bytes.
+	a, b := sqlTextUse(false), sqlTextUse(false)
+	a.CallPath, b.CallPath = []analysis.Evidence{first}, []analysis.Evidence{second}
+	pa, _ := c.payloadForm(a, true)
+	pb, _ := c.payloadForm(b, true)
+	after, _ := c.payloadForm(plain, true)
+	if bytes.Equal(pa, pb) || !bytes.Equal(before, after) || bytes.Equal(pa, before) {
+		t.Error("request bytes: two paths differ, no path is unchanged")
+	}
+	sa, _ := c.EquivalenceSignature(a)
+	sb, _ := c.EquivalenceSignature(b)
+	if sa == sb {
+		t.Error("two invocations share one answer")
 	}
 }

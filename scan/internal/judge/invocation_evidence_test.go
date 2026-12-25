@@ -1,0 +1,438 @@
+package judge
+
+import (
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+type invocationProgram struct {
+	name   string
+	files  map[string]string
+	pairs  []invocationPair
+	unused []string
+}
+
+type invocationPair struct {
+	call, operation                    documentSpan
+	callByte, operationByte, inputByte int
+	input, conversion, assignment      string
+	absent                             bool
+	required                           []documentSpan
+}
+
+func (p invocationPair) label() string {
+	return fmt.Sprintf("%s:%d %s -> %s:%d", p.call.File, p.call.Line, p.input, p.operation.File, p.operation.Line)
+}
+
+type invocationQuestion struct {
+	Call       documentSpan     `json:"call"`
+	Values     []string         `json:"request_values"`
+	Source     []sqlTextExcerpt `json:"source"`
+	Invocation documentSpan     `json:"invocation"`
+}
+
+func invocationSources(t *testing.T, ext, name string) map[string]string {
+	t.Helper()
+	file, section := name[:1]+"-"+ext, name
+	if name == "assignment" {
+		file, section = "variants-A", "A1b-"+ext
+	}
+	if name == "reversed" {
+		file, section = "A-"+ext, "A1b"
+	}
+	data, err := os.ReadFile("../../cli/testdata/language-modules/" + file + ".txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := "== " + section + "\n"
+	_, body, ok := strings.Cut(string(data), header)
+	if !ok || strings.Count(string(data), header) != 1 {
+		t.Fatalf("missing or ambiguous %s", section)
+	}
+	body, _, _ = strings.Cut(body, "\n== ")
+	files := map[string]string{}
+	for _, piece := range strings.Split(body, "\n-- ")[1:] {
+		path, source, ok := strings.Cut(piece, " --\n")
+		if !ok || files[path] != "" || source == "" {
+			t.Fatalf("invalid file %q", path)
+		}
+		files[path] = strings.TrimSuffix(source, "\n") + "\n"
+	}
+	if len(files) != 2 || files["app."+ext] == "" || files["store."+ext] == "" {
+		t.Fatalf("unexpected files %v", files)
+	}
+	if name == "reversed" {
+		path := "app." + ext
+		lines := strings.Split(files[path], "\n")
+		first := 5
+		if ext == "py" {
+			first++
+		}
+		lines[first], lines[first+1] = lines[first+1], lines[first]
+		files[path] = strings.Join(lines, "\n")
+	}
+	return files
+}
+
+func invocationCases(t *testing.T) []invocationProgram {
+	t.Helper()
+	var programs []invocationProgram
+	for _, name := range []string{"A1a", "A1b", "B2a", "B2b", "assignment", "reversed"} {
+		for _, ext := range []string{"py", "js", "ts"} {
+			programs = append(programs, invocationCase(t, ext, name))
+		}
+	}
+	return programs
+}
+
+// Derive offsets from the final files. The descriptive rows above the files
+// play no role in matching, including after the in-memory reversal.
+func invocationAnchor(t *testing.T, file, source, pattern string) (documentSpan, int) {
+	t.Helper()
+	matches := regexp.MustCompile("(?m)"+pattern).FindAllStringIndex(source, -1)
+	if len(matches) != 1 {
+		t.Fatalf("%s: expected one %q, found %d", file, pattern, len(matches))
+	}
+	start, end := matches[0][0], matches[0][1]
+	return documentSpan{file, strings.Count(source[:start], "\n") + 1, source[start:end]}, start
+}
+
+func invocationCase(t *testing.T, ext, name string) invocationProgram {
+	t.Helper()
+	p := invocationProgram{name: ext + "/" + name, files: invocationSources(t, ext, name)}
+	app, store := "app."+ext, "store."+ext
+	caller, helper := p.files[app], p.files[store]
+	inputs := []string{"name", "shelf"}
+	method, operation := "read", "db.query"
+	if ext == "py" {
+		operation = "db.execute"
+	}
+	var operations []string
+	switch name {
+	case "assignment":
+		inputs = []string{"rack", "title"}
+		operations = []string{"books"}
+	case "B2a", "B2b":
+		inputs = []string{"aisle", "section"}
+		method = "inventory"
+		operations = []string{"items", "stock"}
+	default:
+		operations = []string{"items"}
+	}
+	for _, input := range inputs {
+		base := invocationCaller(t, app, caller, input, method)
+		for _, table := range operations {
+			pair := base
+			pair.operation, pair.operationByte = invocationAnchor(t, store, helper, regexp.QuoteMeta(operation)+`\(.* FROM `+table+` .*\)`)
+			pair.absent = name == "B2a" && input == "section" && table == "stock"
+			if method == "inventory" {
+				flag := input != "section" || name != "B2a"
+				if !strings.HasSuffix(strings.ToLower(pair.call.Text), fmt.Sprintf(", %t)", flag)) {
+					t.Fatalf("unexpected branch argument %s", pair.call.Text)
+				}
+			}
+			pair.required = append(slices.Clone(base.required), invocationHelper(t, store, helper, method, pair.operation)...)
+			p.pairs = append(p.pairs, pair)
+		}
+	}
+	return p
+}
+
+func invocationCaller(t *testing.T, file, source, input, method string) invocationPair {
+	t.Helper()
+	var p invocationPair
+	anchor := func(pattern string) documentSpan {
+		span, _ := invocationAnchor(t, file, source, pattern)
+		return span
+	}
+	p.input = "req.query." + input
+	if strings.HasSuffix(file, ".py") {
+		p.input = "request.args.get('" + input + "')"
+	}
+	p.inputByte = strings.Index(source, p.input)
+	p.call, p.callByte = invocationAnchor(t, file, source, method+`\(.*\b`+input+`\b.*\)`)
+	binding := p.call
+	if input == "rack" || input == "title" {
+		binding = anchor(`^.*\b` + input + `\b.* = .*\b` + input + `\b.*$`)
+		p.assignment = binding.Text
+		if binding.Line >= p.call.Line || p.call.Text != "read("+input+")" {
+			t.Fatalf("invalid assignment %s", binding.Text)
+		}
+	}
+	if !strings.Contains(binding.Text, p.input) || strings.Count(source, p.input) != 1 {
+		t.Fatalf("missing input %s in %s", p.input, binding.Text)
+	}
+	if input != "shelf" && input != "rack" && (strings.Contains(binding.Text, "int(") || strings.Contains(binding.Text, "Number(")) {
+		t.Fatalf("unexpected conversion in %s", binding.Text)
+	}
+	if input == "shelf" || input == "rack" {
+		conversion := "Number"
+		if strings.HasSuffix(file, ".py") {
+			conversion = "int"
+		}
+		p.conversion = anchor(conversion + `\(` + regexp.QuoteMeta(p.input) + `( as string)?\)`).Text
+		if !strings.Contains(binding.Text, p.conversion) {
+			t.Fatalf("conversion detached from %s", p.call.Text)
+		}
+	}
+	route := "one"
+	if input == "section" || input == "shelf" && strings.Contains(source, "'/two'") {
+		route = "two"
+	}
+	header := anchor(`^.*app\.get\('/` + route + `'.*$`)
+	registration := header
+	if strings.HasSuffix(file, ".py") {
+		header = anchor(`^def ` + route + `\(\):$`)
+	}
+	p.required = []documentSpan{anchor(`^.*\bstore\b.*$`), header, p.call}
+	if strings.HasSuffix(file, ".py") {
+		p.required = append(p.required, registration)
+	}
+	if p.assignment != "" {
+		p.required = append(p.required, binding)
+	}
+	if header.Line >= p.call.Line || strings.Contains(source[strings.Index(source, header.Text)+len(header.Text):p.callByte], "app.get(") {
+		t.Fatalf("wrong handler for %s", p.call.Text)
+	}
+	return p
+}
+
+func invocationHelper(t *testing.T, file, source, method string, op documentSpan) []documentSpan {
+	t.Helper()
+	anchor := func(pattern string) documentSpan {
+		span, _ := invocationAnchor(t, file, source, pattern)
+		return span
+	}
+	required := []documentSpan{anchor(`^.*(import|require).*(mysql|sqlite3).*$`), anchor(`^.*db = .*$`), anchor(`^.*(def|function) ` + method + `\(.*$`), op}
+	if method == "inventory" && op.Line == 6 {
+		required = append(required, anchor(`^.*if .*includeExtra.*$`))
+	}
+	return required
+}
+
+func TestInvocationEvidenceCases(t *testing.T) {
+	programs := invocationCases(t)
+	reachable, absent := 0, 0
+	for _, program := range programs {
+		seen := map[string]bool{}
+		for _, pair := range program.pairs {
+			if seen[pair.label()] {
+				t.Fatalf("repeated %s %s", program.name, pair.label())
+			}
+			seen[pair.label()] = true
+			if pair.absent {
+				absent++
+			} else {
+				reachable++
+			}
+			t.Logf("%s %s at bytes %d,%d conversion=%q assignment=%q absent=%t", program.name, pair.label(), pair.callByte, pair.operationByte, pair.conversion, pair.assignment, pair.absent)
+		}
+	}
+	if len(programs) != 18 || reachable != 45 || absent != 3 {
+		t.Fatalf("got %d programs, %d reachable, %d absent", len(programs), reachable, absent)
+	}
+}
+
+// An excerpt may start within a line. A fact must occur at its original
+// location, with the complete expression, rather than anywhere in the prompt.
+func (q invocationQuestion) supplies(fact documentSpan) bool {
+	for _, block := range q.Source {
+		if block.File != fact.File || fact.Line < block.StartLine {
+			continue
+		}
+		lines := strings.Split(block.Text, "\n")
+		i := fact.Line - block.StartLine
+		if i >= len(lines) {
+			continue
+		}
+		line := strings.TrimSpace(lines[i])
+		for _, statement := range strings.Split(line, ";") {
+			if strings.TrimPrefix(strings.TrimSpace(statement), "return ") == strings.TrimSuffix(strings.TrimSpace(fact.Text), ";") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (q invocationQuestion) missing(pair invocationPair) []documentSpan {
+	var omitted []documentSpan
+	for _, fact := range pair.required {
+		if !q.supplies(fact) {
+			omitted = append(omitted, fact)
+		}
+	}
+	return omitted
+}
+
+func (p invocationPair) accepts(input string) bool {
+	return input == p.input || strings.HasSuffix(p.call.File, ".py") && input == "request.args"
+}
+
+func (q invocationQuestion) target(program invocationProgram) int {
+	match := -1
+	for i, pair := range program.pairs {
+		if q.Call != pair.operation || !q.supplies(pair.call) {
+			continue
+		}
+		if q.Invocation.File != "" && (q.Invocation.File != pair.call.File || q.Invocation.Line != pair.call.Line || q.Invocation.Text != "" && q.Invocation.Text != pair.call.Text) {
+			continue
+		}
+		if len(q.Values) != 1 || !pair.accepts(q.Values[0]) {
+			continue
+		}
+		if match >= 0 {
+			return -1
+		}
+		match = i
+	}
+	return match
+}
+
+type invocationMatches map[int]int
+
+func (seen invocationMatches) add(program invocationProgram, q invocationQuestion) int {
+	i := q.target(program)
+	if i >= 0 {
+		seen[i]++
+	}
+	return i
+}
+
+func matchesInvocations(program invocationProgram, questions []invocationQuestion) bool {
+	seen := invocationMatches{}
+	for _, q := range questions {
+		i := seen.add(program, q)
+		if i < 0 || seen[i] > 1 || program.pairs[i].absent || len(q.missing(program.pairs[i])) != 0 {
+			return false
+		}
+	}
+	for i, pair := range program.pairs {
+		if !pair.absent && seen[i] == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func invocationExamples(program invocationProgram) []invocationQuestion {
+	var questions []invocationQuestion
+	for _, pair := range program.pairs {
+		if pair.absent {
+			continue
+		}
+		q := invocationQuestion{Call: pair.operation, Values: []string{pair.input}, Invocation: pair.call}
+		for _, file := range []string{pair.call.File, pair.operation.File} {
+			q.Source = append(q.Source, sqlTextExcerpt{file, 1, program.files[file]})
+		}
+		questions = append(questions, q)
+	}
+	return questions
+}
+
+func TestInvocationEvidenceMutations(t *testing.T) {
+	p := invocationCase(t, "py", "A1b")
+	for _, tc := range []struct {
+		name   string
+		change func([]invocationQuestion)
+	}{
+		{"swapped_input", func(q []invocationQuestion) { q[0].Values, q[1].Values = q[1].Values, q[0].Values }},
+		{"duplicate_body", func(q []invocationQuestion) { q[1] = q[0] }},
+		{"changed_call", func(q []invocationQuestion) { q[0].Invocation = q[1].Invocation }},
+		{"ambiguous_handler", func(q []invocationQuestion) {
+			for i := range q {
+				q[i].Invocation = documentSpan{}
+				q[i].Values = []string{"request.args"}
+			}
+		}},
+		{"partial_input", func(q []invocationQuestion) { q[0].Values = []string{"request.arg"} }},
+		{"wrapped_input", func(q []invocationQuestion) {
+			q[0].Source[0].Text = strings.Replace(q[0].Source[0].Text, p.pairs[0].input, "int("+p.pairs[0].input+")", 1)
+		}},
+		{"missing_conversion", func(q []invocationQuestion) {
+			q[1].Source[0].Text = strings.Replace(q[1].Source[0].Text, p.pairs[1].conversion, p.pairs[1].input, 1)
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := invocationExamples(p)
+			tc.change(actual)
+			if matchesInvocations(p, actual) {
+				t.Fatal("accepted changed evidence")
+			}
+		})
+	}
+	actual := invocationExamples(p)
+	extra := invocationExamples(p)
+	extra[0].Source[0].Text += "\n"
+	if matchesInvocations(p, append(actual, extra[0])) {
+		t.Error("accepted a second, different question for the same target")
+	}
+	if matchesInvocations(p, actual[:1]) {
+		t.Error("accepted missing second call")
+	}
+	slices.Reverse(actual)
+	if !matchesInvocations(p, actual) {
+		t.Error("rejected reordered questions")
+	}
+	for i := range actual {
+		actual[i].Invocation = documentSpan{}
+	}
+	if !matchesInvocations(p, actual) {
+		t.Error("rejected exact inputs linked to distinct calls")
+	}
+	b := invocationCase(t, "js", "B2b")
+	ops := invocationExamples(b)
+	ops[0].Call = ops[1].Call
+	if matchesInvocations(b, ops) {
+		t.Error("accepted changed target with both operations in the block")
+	}
+	testInvocationContext(t)
+	testSameLineInvocations(t, p)
+}
+
+func testInvocationContext(t *testing.T) {
+	t.Helper()
+	for _, name := range []string{"A1a", "assignment"} {
+		p := invocationCase(t, "py", name)
+		for i, pair := range p.pairs {
+			for _, fact := range pair.required {
+				actual := invocationExamples(p)
+				block := &actual[i].Source[0]
+				if fact.File == pair.operation.File {
+					block = &actual[i].Source[1]
+				}
+				block.Text = strings.Replace(block.Text, fact.Text, "", 1)
+				if matchesInvocations(p, actual) {
+					t.Errorf("accepted shorter question missing %q", fact.Text)
+				}
+			}
+		}
+	}
+}
+
+func testSameLineInvocations(t *testing.T, p invocationProgram) {
+	t.Helper()
+	first, second := p.pairs[0].call, p.pairs[1].call
+	source := p.files[first.File]
+	source = strings.Replace(source, first.Text+"\n    "+second.Text, first.Text+"; "+second.Text, 1)
+	p.files[first.File] = source
+	p.pairs[1].call.Line = first.Line
+	p.pairs[1].callByte = strings.Index(source, second.Text)
+	p.pairs[1].inputByte = strings.Index(source, p.pairs[1].input)
+	p.pairs[1].required[2] = p.pairs[1].call
+	actual := invocationExamples(p)
+	if !matchesInvocations(p, actual) {
+		t.Fatal("distinct expressions on one line should match")
+	}
+	for i := range actual {
+		actual[i].Invocation.Text = ""
+		actual[i].Values = []string{"request.args"}
+	}
+	if matchesInvocations(p, actual) {
+		t.Fatal("line alone identified two different calls")
+	}
+}

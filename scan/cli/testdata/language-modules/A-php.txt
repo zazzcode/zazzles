@@ -1,0 +1,170 @@
+== A1a
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 shelf two.php:3 reach
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['shelf']));
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A1b
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+one.php one.php:1 one.php:4 read store.php:3 store.php:5 shelf one.php:4 reach
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+read(intval($_GET['shelf']));
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A2a
+one.php one.php:1 one.php:4 read store.php:4 store.php:6 name - reach
+two.php two.php:1 two.php:4 read store.php:4 store.php:6 shelf two.php:4 reach
+-- one.php --
+<?php
+require_once 'store.php';
+use function Catalog\read as first;
+first($_GET['name']);
+-- two.php --
+<?php
+require_once 'store.php';
+use function Catalog\read as second;
+second(intval($_GET['shelf']));
+-- store.php --
+<?php
+namespace Catalog;
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A2b
+one.php one.php:1 one.php:4 read store.php:4 store.php:6 name - reach
+one.php one.php:1 one.php:4 read archive.php:4 archive.php:6 - - absent
+two.php two.php:1 two.php:4 read store.php:4 store.php:6 - - absent
+two.php two.php:1 two.php:4 read archive.php:4 archive.php:6 shelf two.php:4 reach
+-- one.php --
+<?php
+require_once 'store.php';
+use function Catalog\read as first;
+first($_GET['name']);
+-- two.php --
+<?php
+require_once 'archive.php';
+use function Archive\read as second;
+second(intval($_GET['shelf']));
+-- store.php --
+<?php
+namespace Catalog;
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+-- archive.php --
+<?php
+namespace Archive;
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A3a
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 shelf two.php:3 reach
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['shelf']));
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A3b
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 shelf two.php:3 reach
+@read store.php:3 one.php:4 read store.php:3 store.php:5 - - handover
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+register_shutdown_function('read', 'sample');
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['shelf']));
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A4a
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 shelf two.php:3 reach
+three.php three.php:1 three.php:3 read store.php:3 store.php:5 code - reach
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['shelf']));
+-- three.php --
+<?php
+require_once 'store.php';
+read($_GET['code']);
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}
+== A4b
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 name - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 shelf two.php:3 reach
+three.php three.php:1 three.php:4 read store.php:3 store.php:5 code - unresolved
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['name']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['shelf']));
+-- three.php --
+<?php
+require_once 'store.php';
+$handlers = ['read' => 'read', 'skip' => fn($value) => null];
+$handlers[$_GET['action']]($_GET['code']);
+-- store.php --
+<?php
+$db = new \PDO('sqlite:items.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT * FROM items WHERE name = '" . $value . "'");
+}

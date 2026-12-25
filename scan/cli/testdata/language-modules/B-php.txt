@@ -1,0 +1,164 @@
+== B1a
+one.php one.php:1 one.php:3 lookup store.php:2 store.php:4 shelf one.php:3 reach
+two.php two.php:1 two.php:3 lookup store.php:2 store.php:4 bin - reach
+-- store.php --
+<?php
+function lookup($value) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+lookup(intval($_GET['shelf']));
+-- two.php --
+<?php
+require_once 'store.php';
+lookup($_GET['bin']);
+== B1b
+one.php one.php:1 one.php:3 lookup store.php:2 store.php:4 shelf - reach
+two.php two.php:1 two.php:3 lookup store.php:2 store.php:4 bin two.php:3 reach
+-- store.php --
+<?php
+function lookup($value) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+lookup($_GET['shelf']);
+-- two.php --
+<?php
+require_once 'store.php';
+lookup(intval($_GET['bin']));
+== B2a
+one.php one.php:1 one.php:3 inventory store.php:2 store.php:4 aisle - reach
+one.php one.php:1 one.php:3 inventory store.php:2 store.php:6 aisle - reach
+two.php two.php:1 two.php:3 inventory store.php:2 store.php:4 section - reach
+two.php two.php:1 two.php:3 inventory store.php:2 store.php:6 - - absent
+-- store.php --
+<?php
+function inventory($value, $includeExtra) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+    if ($includeExtra) {
+        $db->query('SELECT id FROM stock WHERE id = ' . $value);
+    }
+}
+-- one.php --
+<?php
+require_once 'store.php';
+inventory($_GET['aisle'], true);
+-- two.php --
+<?php
+require_once 'store.php';
+inventory($_GET['section'], false);
+== B2b
+one.php one.php:1 one.php:3 inventory store.php:2 store.php:4 aisle - reach
+one.php one.php:1 one.php:3 inventory store.php:2 store.php:6 aisle - reach
+two.php two.php:1 two.php:3 inventory store.php:2 store.php:4 section - reach
+two.php two.php:1 two.php:3 inventory store.php:2 store.php:6 section - reach
+-- store.php --
+<?php
+function inventory($value, $includeExtra) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+    if ($includeExtra) {
+        $db->query('SELECT id FROM stock WHERE id = ' . $value);
+    }
+}
+-- one.php --
+<?php
+require_once 'store.php';
+inventory($_GET['aisle'], true);
+-- two.php --
+<?php
+require_once 'store.php';
+inventory($_GET['section'], true);
+== B3a
+one.php one.php:1 one.php:3 catalog store.php:5 store.php:8 rear - reach
+two.php two.php:1 two.php:3 catalog store.php:5 store.php:8 upper - reach
+-- store.php --
+<?php
+function arrange($first, $second) {
+    return ['left' => $second, 'right' => $first];
+}
+function catalog($first, $second, $slot) {
+    $db = new PDO('sqlite:items.db');
+    $value = arrange($first, $second)[$slot];
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+catalog($_GET['front'], $_GET['rear'], 'left');
+-- two.php --
+<?php
+require_once 'store.php';
+catalog($_GET['upper'], $_GET['lower'], 'right');
+== B3b
+one.php one.php:1 one.php:3 catalog store.php:5 store.php:8 front - reach
+two.php two.php:1 two.php:3 catalog store.php:5 store.php:8 lower - reach
+-- store.php --
+<?php
+function arrange($first, $second) {
+    return ['left' => $second, 'right' => $first];
+}
+function catalog($first, $second, $slot) {
+    $db = new PDO('sqlite:items.db');
+    $value = arrange($first, $second)[$slot];
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+catalog($_GET['front'], $_GET['rear'], 'right');
+-- two.php --
+<?php
+require_once 'store.php';
+catalog($_GET['upper'], $_GET['lower'], 'left');
+== B4a
+one.php one.php:1 one.php:5 details store.php:2 store.php:4 volume one.php:4 reach
+two.php two.php:1 two.php:5 details store.php:2 store.php:4 edition two.php:4 reach
+-- store.php --
+<?php
+function details($value) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+$chosen = $_GET['volume'];
+$chosen = intval($chosen);
+details($chosen);
+-- two.php --
+<?php
+require_once 'store.php';
+$chosen = $_GET['edition'];
+$chosen = intval($chosen);
+details($chosen);
+== B4b
+one.php one.php:1 one.php:7 details store.php:2 store.php:4 volume ?one.php:5 reach
+two.php two.php:1 two.php:5 details store.php:2 store.php:4 edition two.php:4 reach
+-- store.php --
+<?php
+function details($value) {
+    $db = new PDO('sqlite:items.db');
+    $db->query('SELECT id FROM items WHERE id = ' . $value);
+}
+-- one.php --
+<?php
+require_once 'store.php';
+$chosen = $_GET['volume'];
+if ($_GET['sample'] === 'yes') {
+    $chosen = intval($chosen);
+}
+details($chosen);
+-- two.php --
+<?php
+require_once 'store.php';
+$chosen = $_GET['edition'];
+$chosen = intval($chosen);
+details($chosen);

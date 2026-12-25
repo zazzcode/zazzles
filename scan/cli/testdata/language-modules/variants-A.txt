@@ -1,0 +1,223 @@
+== A1b-js
+/one app.js:4 app.js:6 read store.js:3 store.js:4 rack app.js:5 reach
+/one app.js:4 app.js:8 read store.js:3 store.js:4 title - reach
+-- app.js --
+const express = require('express');
+const { read } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  const rack = Number(req.query.rack);
+  read(rack);
+  const title = req.query.title;
+  read(title);
+  res.end();
+});
+-- store.js --
+const { createPool } = require('mysql');
+const db = createPool({ host: 'localhost' });
+function read(value) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+module.exports = { read };
+== A1b-ts
+/one app.ts:4 app.ts:6 read store.ts:3 store.ts:4 rack app.ts:5 reach
+/one app.ts:4 app.ts:8 read store.ts:3 store.ts:4 title - reach
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { read } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  const rack: number = Number(req.query.rack);
+  read(rack);
+  const title: string = req.query.title as string;
+  read(title);
+  res.end();
+});
+-- store.ts --
+import { createPool } from 'mysql';
+const db = createPool({ host: 'localhost' });
+export function read(value: string | number) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+== A1b-py
+/one app.py:4 app.py:7 read store.py:3 store.py:4 rack app.py:6 reach
+/one app.py:4 app.py:9 read store.py:3 store.py:4 title - reach
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    rack = int(request.args.get('rack'))
+    read(rack)
+    title = request.args.get('title')
+    read(title)
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('books.db')
+def read(value):
+    return db.execute("SELECT id FROM books WHERE title = '" + str(value) + "'")
+== A1b-php
+one.php one.php:1 one.php:4 read store.php:3 store.php:5 rack one.php:3 reach
+one.php one.php:1 one.php:6 read store.php:3 store.php:5 title - reach
+-- one.php --
+<?php
+require_once 'store.php';
+$rack = intval($_GET['rack']);
+read($rack);
+$title = $_GET['title'];
+read($title);
+-- store.php --
+<?php
+$db = new \PDO('sqlite:books.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT id FROM books WHERE title = '" . $value . "'");
+}
+== A2a-php
+one.php one.php:1 one.php:4 read store.php:4 store.php:6 title - reach
+two.php two.php:1 two.php:4 read store.php:4 store.php:6 rack two.php:4 reach
+-- one.php --
+<?php
+use function Library\{read as byTitle};
+require_once 'store.php';
+byTitle($_GET['title']);
+-- two.php --
+<?php
+use function Library\{read as byRack};
+require_once 'store.php';
+byRack(intval($_GET['rack']));
+-- store.php --
+<?php
+namespace Library;
+$db = new \PDO('sqlite:books.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT id FROM books WHERE title = '" . $value . "'");
+}
+== A3b-php
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 title - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 rack two.php:3 reach
+@read store.php:3 two.php:4 read store.php:3 store.php:5 - - handover
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['title']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['rack']));
+register_shutdown_function(read(...), 'sample');
+-- store.php --
+<?php
+$db = new \PDO('sqlite:books.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT id FROM books WHERE title = '" . $value . "'");
+}
+== A4b-js
+/one app.js:4 app.js:5 read store.js:3 store.js:4 title - reach
+/two app.js:8 app.js:9 read store.js:3 store.js:4 rack app.js:9 reach
+/three app.js:12 app.js:14 read store.js:3 store.js:4 label - unresolved
+-- app.js --
+const express = require('express');
+const { read } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  read(req.query.title);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  read(Number(req.query.rack));
+  res.end();
+});
+app.get('/three', (req, res) => {
+  const selected = req.query.mode === 'full' ? read : () => null;
+  selected(req.query.label);
+  res.end();
+});
+-- store.js --
+const { createPool } = require('mysql');
+const db = createPool({ host: 'localhost' });
+function read(value) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+module.exports = { read };
+== A4b-ts
+/one app.ts:4 app.ts:5 read store.ts:3 store.ts:4 title - reach
+/two app.ts:8 app.ts:9 read store.ts:3 store.ts:4 rack app.ts:9 reach
+/three app.ts:12 app.ts:14 read store.ts:3 store.ts:4 label - unresolved
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { read } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  read(req.query.title as string);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  read(Number(req.query.rack));
+  res.end();
+});
+app.get('/three', (req: Request, res: Response) => {
+  const selected: typeof read | (() => null) = req.query.mode === 'full' ? read : () => null;
+  selected(req.query.label as string);
+  res.end();
+});
+-- store.ts --
+import { createPool } from 'mysql';
+const db = createPool({ host: 'localhost' });
+export function read(value: string | number) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+== A4b-py
+/one app.py:4 app.py:6 read store.py:3 store.py:4 title - reach
+/two app.py:8 app.py:10 read store.py:3 store.py:4 rack app.py:10 reach
+/three app.py:12 app.py:15 read store.py:3 store.py:4 label - unresolved
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    read(request.args.get('title'))
+    return 'ok'
+@app.get('/two')
+def two():
+    read(int(request.args.get('rack')))
+    return 'ok'
+@app.get('/three')
+def three():
+    selected = read if request.args.get('mode') == 'full' else lambda value: None
+    selected(request.args.get('label'))
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('books.db')
+def read(value):
+    return db.execute("SELECT id FROM books WHERE title = '" + str(value) + "'")
+== A4b-php
+one.php one.php:1 one.php:3 read store.php:3 store.php:5 title - reach
+two.php two.php:1 two.php:3 read store.php:3 store.php:5 rack two.php:3 reach
+three.php three.php:1 three.php:4 read store.php:3 store.php:5 label - unresolved
+-- one.php --
+<?php
+require_once 'store.php';
+read($_GET['title']);
+-- two.php --
+<?php
+require_once 'store.php';
+read(intval($_GET['rack']));
+-- three.php --
+<?php
+require_once 'store.php';
+$selected = $_GET['mode'] === 'full' ? 'read' : fn($value) => null;
+$selected($_GET['label']);
+-- store.php --
+<?php
+$db = new \PDO('sqlite:books.db');
+function read($value) {
+    global $db;
+    return $db->query("SELECT id FROM books WHERE title = '" . $value . "'");
+}

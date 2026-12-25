@@ -54,14 +54,16 @@ were reached from every entry. That requires an independently supported entry or
    unrelated class and conditional binding do not become certain registrations. Keep conditional execution unknown.
 2. In `TestJavaRegistrationOwnership` in the pipeline, compare a known handoff, a direct call and a mixed report
    with an external script. Use existing collector controls for own-line, same-object and untied rows. Require
-   only the ties supported by each fixture. An unmatched receiver stays untied. The project-call check must
+   only the ties supported by each fixture. A bound object without matching entries stays untied. The project-call check must
    exclude the registration's own line and preserve independent calls. Do not infer a route from a shared name.
 3. In `TestJavaRegistrationReceipts` generate a CLI pair. Include a supported HTTP handler in a separate
    top-level class in the same file. In a class with no handlers, bind a project object `bus` in an earlier
    statement. Pass `bus.install(this::observe)` where `observe` is a unique, otherwise uncalled private method
-   with no arguments. No entry uses `bus`. Require exactly one untied candidate in both readers. Check its
-   definition, handoff, object binding, `ObjectTieNone` and empty `EntryIDs`. Add `this.observe()` on another
-   line while retaining the handoff. Both readers must then show zero saved candidates for that method.
+   with no arguments. No entry uses `bus`. Require exactly one untied row in `shared_code.registrations` in both
+   readers. Check the definition, handoff, object binding, `ObjectTieNone` and empty `EntryIDs`. Add
+   `this.observe()` on another line while retaining the handoff. Both readers must then show zero saved
+   registration rows for that method. Repeat the original case with an unresolved receiver and require zero
+   saved rows for it. Candidates kept in memory for judgment do not count as saved registrations.
    Verify bounded totals when calls or files are unread.
    Require both readers to reject inconsistent digests, invalid ranges and false object ties. Show that adding
    registration evidence alone cannot change a judgment, control or a proven invocation. Compare debug output
@@ -82,3 +84,5 @@ blocks the initial fixture.
 Initial plan for the middleware evidence requested alongside shared Java methods.
 
 Required one saved untied method, independent direct-call suppression and a file map.
+
+Distinguished saved rows from candidates retained only in memory. Added the unresolved receiver control.

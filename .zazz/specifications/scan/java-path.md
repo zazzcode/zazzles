@@ -31,10 +31,17 @@ Recheck the map against the integrated base before editing. Record any change of
 | Add | `scan/internal/pipeline/java_path_test.go` | Test mixed selection, filters and workers. |
 | Add | `scan/internal/judge/java_path_request_test.go` | Compare request evidence, guidance and bytes. |
 | Add | `agent/cli/scan_java_path_test.go` | Generate CLI pairs and exercise both readers. |
-| Edit | `scan/internal/report/docs_lists_test.go` | Check documented coverage against the catalog. |
+| Edit | `scan/internal/report/finding_types.go` | Describe the bounded Java read in path coverage and preserve the existing language limits. |
+| Edit | `docs/scan/detection-capabilities.md` | Regenerate the class table and explain the Java scope. |
 | Edit | `docs/scan/analysis/path-traversal.md`, `docs/scan/detection-capabilities/path-traversal.md` | Document verified forms and exclusions. |
-| Edit | `docs/scan/running-scans.md` | Explain the expanded Java selection. |
+| Edit | `docs/scan/running-scans.md` | Regenerate the family table and explain the Java selection. |
+| Edit | `.zazz/architecture/analysis-packs.md` | Identify the enabled Java binding in the catalog map. |
 | Edit | `.zazz/specifications/scan/java-path.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
+
+After activation, the lead runs `go test ./scan/internal/report -run TestGeneratedLists -update` and checks
+both tables and the Java scope paragraphs. The class inherits the family languages in
+`scan/internal/report/docs_lists_test.go`. Keep that rule. Require `go test ./scan/internal/report -run TestGeneratedLists`
+to pass without an update. Verify that the rendered path coverage names the Java read without implying Java writes.
 
 ## Decisions
 
@@ -85,3 +92,5 @@ Return failing and passing controls to the lead for the run log. No open questio
 Initial contract for one Java path operand. No implementation or measured detection result yet.
 
 Pinned logging before and after the nested call and mapped implementation files.
+
+Assigned the generated class and family tables to the lead and added a finding coverage check.

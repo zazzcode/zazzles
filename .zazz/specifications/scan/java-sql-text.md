@@ -30,10 +30,17 @@ Recheck the map against the integrated base before editing. Record any change of
 | Add | `scan/internal/pipeline/java_sql_text_test.go` | Test mixed selection, filters and workers. |
 | Add | `scan/internal/judge/java_sql_text_request_test.go` | Compare request evidence, guidance and bytes. |
 | Add | `agent/cli/scan_java_sql_text_test.go` | Generate CLI pairs and exercise both readers. |
-| Edit | `scan/internal/report/docs_lists_test.go` | Check documented coverage against the catalog. |
+| Edit | `docs/scan/detection-capabilities.md` | Regenerate the class table and explain the Java scope. |
 | Edit | `docs/scan/analysis/database-injection.md`, `docs/scan/detection-capabilities/sql-injection.md` | Document verified forms and exclusions. |
-| Edit | `docs/scan/running-scans.md` | Explain the expanded Java selection. |
+| Edit | `docs/scan/running-scans.md` | Regenerate the family table and explain the Java selection. |
+| Edit | `.zazz/architecture/analysis-packs.md` | Identify the enabled Java binding in the catalog map. |
 | Edit | `.zazz/specifications/scan/java-sql-text.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
+
+After activation, the lead runs `go test ./scan/internal/report -run TestGeneratedLists -update` and checks
+both tables and the Java scope paragraphs. The class inherits the family languages in
+`scan/internal/report/docs_lists_test.go`. Keep that rule. Require `go test ./scan/internal/report -run TestGeneratedLists`
+to pass without an update. Check `scan/internal/report/finding_types.go`. The existing SQL coverage says “bounded analysis” and
+requires no language list. Verify it still fits the text-only binding.
 
 ## Decisions and dependency
 
@@ -87,3 +94,5 @@ the run log and integration. No decision is needed to prepare the inert examples
 Initial contract. The source and invocation prerequisites are external to this binding.
 
 Specified the statement types, compatibility checks and implementation files.
+
+Assigned the generated class and family tables to the lead and added a finding coverage check.

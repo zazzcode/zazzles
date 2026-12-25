@@ -157,6 +157,20 @@ func TestFollowedMethods(t *testing.T) {
 		{"two bases with the method", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": strings.Replace(object, "Store", "One", 1) + strings.Replace(object[10:], "Store", "Two", 1) + "class Store(One, Two):\n    pass\n"}},
 		{"base with two bindings", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"base.py": strings.Replace(object, "Store", "Base", 1), "store.py": "try:\n    from fast import Base\nexcept ImportError:\n    from base import Base\nclass Store(Base):\n    pass\n"}},
 		{"metaclass of the language", "from store import Store\n" + methodRoute + "    Store.find(word)\n", found, map[string]string{"store.py": "from abc import ABCMeta\n" + strings.Replace(static, "Store:", "Store(metaclass=ABCMeta):", 1)}},
+		{"class below an alias of the class", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nBase = Store\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class below a renamed import of a package with import *", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "lib/__init__.py": "from store import *\n", "below.py": "from lib import Store as Base\nclass Safe(Base):\n    def find(self, value):\n        pass\n"}},
+		{"class below the result of a call", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nclass Safe(traced(Store)):\n    def find(self, value):\n        pass\n"}},
+		{"class that type() makes", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nSafe = type('Safe', (Store,), {'find': other})\n"}},
+		{"class below in a file with a syntax error", typed("from store import Store", "Store"), "", map[string]string{"store.py": object, "below.py": "from store import Store\nclass Safe(Store):\n    def find(self, value):\n        pass\ndef broken(:\n"}},
+		{"class of a package with the same method", typed("from store import Store", "Store"), found, map[string]string{"store.py": object, "below.py": "from package import Model\nclass Safe(Model):\n    def find(self, value):\n        pass\nclass Fault(Exception):\n    def find(self, value):\n        pass\n"}},
+		{"protocol as the declared type", typed("from store import Store", "Store"), "", map[string]string{"store.py": "from typing import Protocol\n" + strings.Replace(object, "Store:", "Store(Protocol):", 1)}},
+		{"object of a module that another file replaces", "import store\n" + methodRoute + "    store.current.find(word)\n", "", map[string]string{"store.py": object + "current = Store()\n", "setup.py": "import store\nstore.current = other()\n"}},
+		{"object of a module with a field of its name", "import store\n" + methodRoute + "    store.current.find(word)\n", found, map[string]string{"store.py": object + "current = Store()\n", "setup.py": "class Setup:\n    def __init__(self, x):\n        self.current = x\n"}},
+		{"class with __new__", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": object + "    def __new__(cls):\n        return other()\n"}},
+		{"class with __getattribute__ in its base", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Base:\n    def __getattribute__(self, name):\n        return other\n" + strings.Replace(object, "Store:", "Store(Base):", 1)}},
+		{"metaclass of the project on the base", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": "class Base(metaclass=Registry):\n    pass\n" + strings.Replace(static, "Store:", "Store(Base):", 1)}},
+		{"cached property", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "from functools import cached_property\n" + strings.Replace(object, "    def find", "    @cached_property\n    def find", 1)}},
+		{"method under an if", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store:\n    if old:\n        def find(self, value):\n            db.cursor().execute(\"SELECT * FROM t WHERE MARK_a = '%s'\" % value)\n"}},
 		{"metaclass of the project", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": strings.Replace(static, "Store:", "Store(metaclass=Registry):", 1)}},
 		{"class that extends itself", "from store import Store\n" + methodRoute + "    Store().find(word)\n", "", map[string]string{"store.py": "class Store(Other):\n    pass\nclass Other(Store):\n    pass\n"}},
 		{"two definitions", "from store import Store\n" + methodRoute + "    Store.find(word)\n", "", map[string]string{"store.py": static + "    @staticmethod\n    def find(value):\n        pass\n"}},
@@ -194,6 +208,27 @@ func TestFollowedMethods(t *testing.T) {
 
 // A handler that a framework gives its objects: the parameter counts as data from outside, but
 // the object of the method does not.
+// The arguments of a noted call were read before. They keep the value and the records that they
+// had, however they are written, and a second value at a known operation is a record of its own.
+func TestFollowedMethodArguments(t *testing.T) {
+	store := "import db\nclass Store:\n    @staticmethod\n" + method("def find(value):", "a") +
+		"def norm(value, *, upper=False):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_b = '%s'\" % value)\n    out = {}\n    out['x'] = value\n    return out\n" +
+		"def load(value):\n    db.cursor().execute(\"SELECT * FROM t WHERE MARK_c = %s\" % value)\nclass Reader:\n    @staticmethod\n    def find(value):\n        load(value)\n"
+	for name, tc := range map[string]struct{ body, want string }{
+		"in the call": {"    Store.find(norm(word))\n", "/r a request.args; /r b request.args"},
+		"before it":   {"    v = norm(word)\n    Store.find(v)\n", "/r a request.args; /r b request.args"},
+		"nested":      {"    Store.find(norm(norm(norm(word))))\n", "/r a request.args; /r b request.args; /r b request.args; /r b request.args"},
+		"known place": {"    load(int(word))\n    Reader.find(word)\n", "/r c request.args; /r c request.args"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, _ := methodRecords(t, map[string]string{"store.py": store, "app.py": methodHead + "from store import Reader, Store, load, norm\n" + methodRoute + tc.body})
+			if got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestFollowedMethodOfADeclaredParameter(t *testing.T) {
 	head := "from fastapi import FastAPI, Depends\nfrom typing import Annotated, Optional\nfrom repo import Repo as Items\napp = FastAPI()\n"
 	repo := "import db\nclass Base:\n    def __init__(self, conn):\n        self.conn = conn\nclass Repo(Base):\n" + method("async def remove(self, *, value):", "a") +

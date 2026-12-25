@@ -128,12 +128,24 @@ method removes the branches that cannot run. The text of an HTTP response is a s
 | A parameter with a declared type | `repo: Repo`, `repo: "Repo"`, `Optional[Repo]`, `Repo \| None`, `Annotated[Repo, ...]` |
 | `self` or `cls` in a method that is followed | `self.other(x)` |
 
-The operation then has one record for each route that calls it, beside the record of the method itself. The method must be the only one that can run. The call is
-not followed when a subclass can replace the method, a decorator or a base class of a package can change it, or any file assigns it
-(`Repo.find = other`). Not followed either: a call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`), a call or
-a method with `*args` or `**kwargs`, and the value that a method returns.
+The operation then has a record for each route that calls it, beside the record of the method itself. A route that reaches one operation with two values,
+`load(int(q))` and `load(q)` in a method, gets both.
+
+The method must be the only one that can run. The call is not followed, and keeps its gap, when one of these is true:
+
+- A subclass can replace the method, or the project has another class with this method whose base class is not known.
+- A decorator, a metaclass, `__new__` or `__getattribute__` of the class or its project bases can change what runs, or the method stands under an `if` in the class.
+- Any file assigns an attribute with the name of the method, on any object: `Repo.find = other`, `form.find = 1`.
+- The file of the call or of the class uses `eval`, `exec`, `globals`, `locals`, `vars` or `setattr`.
+- For a declared type and for `self`: a file of the project cannot be read, or a class is made with `type(name, bases, fields)`.
+
+Not followed either: a call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`) or on the name of a `with` statement, `super().find(x)`,
+a nested class, `Repo[User]` as a declared type, a call or a method with `*args` or `**kwargs`, and the value that a method returns.
+
+One case is not seen: a function that gets a class as an argument and sets its methods by a computed name. The record then shows the method as it is written.
 
 A function with a bare `*` among its parameters, `def find(conn, *, name)`, is followed as well, from a route only.
+Its result stays unknown, and a value that the call gives by name, `norm(value=q)`, is then missing from that result.
 
 <a id="python-stored-values"></a>
 

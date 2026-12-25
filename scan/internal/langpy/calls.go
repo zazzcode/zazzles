@@ -366,7 +366,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	usesBefore := len(f.report.Uses)
 	h := f.clone()
 	h.module = m
-	h.repeats = false
+	h.entered, h.repeats = 0, false
 	h.selectionActive = f.selectionActive || f.selectorMatches(callable, values)
 	h.depth++
 	h.env = map[string]pythonValue{}

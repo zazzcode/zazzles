@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -166,8 +167,31 @@ func scopeAround(n *sitter.Node) *sitter.Node {
 // so does what can change the name from elsewhere: a global or nonlocal statement, and in the
 // module an import * after it.
 func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Node {
+	if m.scoped == nil {
+		m.scoped = map[string]*scopedBindings{}
+	}
+	found := m.scoped[name]
+	if found == nil {
+		found = m.scopedBindings(name)
+		m.scoped[name] = found
+	}
+	in := found.in[0]
+	if scope != nil {
+		in = found.in[scope.Id()]
+	}
+	return slices.Concat(in, found.anywhere)
+}
+
+// scopedBindings are the bindings of one name by the ID of their function or class, 0 for the
+// module, and those that count in each.
+type scopedBindings struct {
+	in       map[uintptr][]*sitter.Node
+	anywhere []*sitter.Node
+}
+
+func (m *pythonModule) scopedBindings(name string) *scopedBindings {
 	names := pyLine{f: &pythonFlow{module: m}}.bindings()
-	var out []*sitter.Node
+	out := &scopedBindings{in: map[uintptr][]*sitter.Node{}}
 	for _, b := range names.All(name) {
 		at := b.Parent
 		in := scopeAround(at)
@@ -177,21 +201,23 @@ func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Nod
 				in = at
 			}
 		case "global_statement", "nonlocal_statement":
-			in = scope
+			out.anywhere = append(out.anywhere, at)
+			continue
 		case "lambda":
 			in = at
-		}
-		if (in == nil) != (scope == nil) || in != nil && in.Id() != scope.Id() {
-			continue
 		}
 		for p := at; p != nil; p = p.Parent() {
 			if k := p.Kind(); k == "import_statement" || k == "import_from_statement" {
 				at = p
 			}
 		}
-		out = append(out, at)
-		if in == nil && names.Opened(b.At) {
-			out = append(out, at)
+		if in != nil {
+			out.in[in.Id()] = append(out.in[in.Id()], at)
+			continue
+		}
+		out.in[0] = append(out.in[0], at)
+		if names.Opened(b.At) {
+			out.in[0] = append(out.in[0], at)
 		}
 	}
 	return out

@@ -26,6 +26,7 @@ type pythonImport struct {
 	node         *sitter.Node
 }
 type pythonModule struct {
+	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool

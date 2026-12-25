@@ -73,8 +73,8 @@ been done once by instruction in chat.
   confirmed scope includes it.
 - **Who prepares the text.** At first the lead's own agent did it before the run. The installed skill has this step now, so a
   run that does it beforehand cannot show whether the skill leads an agent to it.
-- **Marking ready.** The lead marks a finished pull request ready when the scope that the owner confirmed at the start says
-  so.
+- **Marking ready.** After the phase 8 check, the lead sends each draft back to its `pr-review-fix-loop` lead to finish.
+  Only that loop can mark it ready. Honor any instruction from the owner to keep it in draft.
 - **Worktrees.** A worktree belongs to an independent stack, inside the scope confirmed at the start, and not to an agent.
   This keeps the delegated agent rules of `AGENTS.md`.
 - **Code Scan gaps during a run.** The pilot guide corrects a tool gap during the pilot. In this loop all applications must

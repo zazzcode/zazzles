@@ -87,6 +87,14 @@ func checkStaticImport(t *testing.T, set *pythonSet, want analysis.Span, strictO
 	if len(result.deps) != 1 {
 		t.Fatalf("expected one input dependency, got %+v", result.deps)
 	}
+	app := string(route.module.src)
+	source := fixtureSubspan(fixtureSpan(t, "app.py", app, "view(item)"), "view(", "item")
+	argument := fixtureSubspan(fixtureSpan(t, "app.py", app, "label(item)"), "label(", "item")
+	dep := result.deps[0].dep
+	if dep.Source.Kind != "input_source" || dep.Source.Span != source ||
+		len(dep.Transfers) == 0 || dep.Transfers[0].Kind != "value_reference" || dep.Transfers[0].Span != argument {
+		t.Fatalf("expected input at %+v and argument at %+v, got %+v", source, argument, dep)
+	}
 	if want == (analysis.Span{}) {
 		if len(result.gaps) != 1 || result.gaps[0].Kind != "python_call_unresolved" ||
 			result.gaps[0].At != parse.Span(route.module.file, call) || result.deps[0].protection != "unknown" ||

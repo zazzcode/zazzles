@@ -8,6 +8,11 @@ One independent test draft, `scan-python-context-tests` against `stage` at `23f6
 
 Read [design principles](../../standards/design-principles.md#4-nothing-fragile), [tracing](../../standards/tracing.md#following-more-code-only-adds-records), [testing](../../standards/testing.md#3-table-driven-tests), [structure](../../standards/code-structure.md#1-package-layout), the [orientation](../../docs/zazzles-agent-orientation.md#code-structure) and [standards index](../../standards/index.yaml). Check existing route identity, dynamic registration, closed summary, finite selection and unread call tests first. A dynamic import alias limit does not exercise the static definition lookup bound.
 
+The changed paths are this contract, [the specification index](../spec-index.md) and two tests under `scan/internal/langpy/`.
+`TestPythonCallContext` in `call_context_test.go` checks criteria 1–2. It pairs each helper and caller span with its role.
+`TestPythonStaticImportBounds` in `import_bounds_test.go` checks criterion 3, including the input source and argument
+coordinates on each expression it evaluates. Run both with the package checks in criterion 4.
+
 ## Acceptance and verification
 
 1. Compare direct, renamed and explicitly imported functions with a same-named decoy. Assert source file and exact range of the resolved definition, the handler, the argument and its parameter where the reader exposes them. Use the nearest existing reader interface and no new production hook.
@@ -24,4 +29,4 @@ Start with the two-route case on the pinned code. Prove the swap fails before ex
 
 ## Implementation and review change log
 
-No changes recorded.
+Pass 1 made the mapping from criteria to test files explicit. Require the two context roles independently of order and verify retained input by its exact source and reference. No change to the supported boundary.

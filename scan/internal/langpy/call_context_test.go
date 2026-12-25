@@ -93,14 +93,17 @@ func readCallLinks(t *testing.T, set *pythonSet) []callLink {
 		seen[ctx.ID] = true
 		link := callLink{route: entry.Name, registration: entry.Location.Span, handler: handler.Definition.Span,
 			caller: parse.Span(f.module.file, call), definition: parse.Span(c.module.file, c.fn)}
-		var bindings []analysis.Span
+		var definitions, callers []analysis.Span
 		for _, evidence := range f.context {
-			if evidence.Kind == "helper_definition" || evidence.Kind == "call_binding" {
-				bindings = append(bindings, evidence.Span)
+			switch evidence.Kind {
+			case "helper_definition":
+				definitions = append(definitions, evidence.Span)
+			case "call_binding":
+				callers = append(callers, evidence.Span)
 			}
 		}
-		if !slices.Equal(bindings, []analysis.Span{link.definition, link.caller}) {
-			t.Fatalf("%s: helper context %+v", entry.Name, bindings)
+		if !slices.Equal(definitions, []analysis.Span{link.definition}) || !slices.Equal(callers, []analysis.Span{link.caller}) {
+			t.Fatalf("%s: helper definitions %+v, call bindings %+v", entry.Name, definitions, callers)
 		}
 		switch {
 		case len(ret.deps) == 1 && !ret.constant:

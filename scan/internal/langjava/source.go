@@ -13,12 +13,13 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
-	raw       []byte
-	file      analysis.Evidence
-	fields    *sensitivefields.List
-	imports   map[string]importBinding
-	masked    []byte
-	remaining int
+	raw           []byte
+	file          analysis.Evidence
+	fields        *sensitivefields.List
+	imports       map[string]importBinding
+	masked        []byte
+	remaining     int
+	registrations *registrationCollector
 }
 
 type importBinding struct {
@@ -162,6 +163,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		if def.Definition.Kind == "java_method" {
 			byStart[def.Definition.Span.StartByte] = def
 		}
+	}
+	if s.registrations != nil && bytes.Contains(s.raw, []byte("::")) {
+		s.registrations.collect(s, root, byStart)
 	}
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {

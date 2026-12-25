@@ -2,7 +2,7 @@
 
 ## Capability and scope
 
-Planned. Show a line that passes a project method as a value to other code. A line such as
+Show a line that passes a project method as a value to other code. A line such as
 `bus.install(this::observe)` can establish that handoff when the method and receiver are known.
 It does not tell the scanner when the framework runs the method or which routes it protects.
 Preserve the report's existing distinction between a registration and a traced call.
@@ -38,7 +38,12 @@ Use the same inventory and registration debug listing as the other readers. Capt
 is open. Keep only immutable spans, names, bindings and file digests between files. Use the existing sorted
 `parse.HoldsUse` check wherever an enclosing argument can repeat a collected value.
 
-Start with a method reference passed directly as a call argument inside a top-level class. Require a uniquely
+Start with a method reference passed directly as a call argument inside a top-level class.
+The initial case is a private instance method without parameters or type parameters. The receiver is a
+`final` local with one declarator, constructed without arguments from a top-level class in the same file.
+Reject inherited member-type ambiguity and shadowing. Exclude uncertain Unicode preprocessing. Check
+independent calls throughout the containing class, including nested classes. A same-name call on an
+unresolved receiver can suppress an untied row, but it cannot prove a call target. Require a uniquely
 resolved project method on `this` and an unambiguous, source-backed receiver binding for the registration object.
 Restrict the initial proof to a single file and non-overridable method. Do not resolve by spelling across files.
 A direct invocation, a method reference assigned elsewhere or a reference to a library method cannot establish
@@ -86,3 +91,23 @@ Initial plan for the middleware evidence requested alongside shared Java methods
 Required one saved untied method, independent direct-call suppression and a file map.
 
 Distinguished saved rows from candidates retained only in memory. Added the unresolved receiver control.
+
+### 2026-12-25 · Java method references
+
+The reader shares the callable table built by HTTP discovery. It collects a direct reference on a simple
+receiver inside an instance method. A supported call inside an `if` retains the conditional limit. A nested
+block that declares locals is outside the first binding. Owners with a superclass or implemented interfaces
+are excluded because inherited types can hide the name of a receiver. A separate call inside the same class
+or its nest suppresses the row. A candidate with no resolved object stays in memory.
+
+`TestJavaRegistrationFacts` and `TestJavaRegistrationIdentity` check the four ranges and independent owners.
+`TestJavaRegistrationOwnership` checks routes and the separate browser entry. `TestJavaRegistrationListing`
+compares the optional listing and the saved rows. `TestJavaRegistrationReceipts` checks both readers, including
+three damaged records and a valid report beside an unread file. These tests run with
+`go test -run '^TestJavaRegistration' ./scan/internal/langjava ./scan/internal/pipeline ./scan/cli ./agent/cli`.
+
+On one inert file, five repetitions with no references cost one additional allocation per run at the median.
+At 128 references the reader with registration used 17,669 allocations against 3,644 with collection disabled.
+The saved rows stopped at 64 while the collector retained the candidates for the existing in-memory protocol.
+These trials measure the cost of collecting evidence. They do not evaluate judgment accuracy or establish
+which entries run a callback.

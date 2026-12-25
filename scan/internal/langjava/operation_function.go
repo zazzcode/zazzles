@@ -32,20 +32,32 @@ var returns = parse.ReturnGrammar{
 
 // Run inventories Java callables and follows supported HTTP handler inputs.
 func Run(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
-	return run(inv, entry, nil)
+	out, _, err := RunWithRegistrations(inv, entry)
+	return out, err
+}
+
+// RunWithRegistrations also returns the collector rows used by the debug listing.
+// A saved handoff does not create an entry or invoke the registered method.
+func RunWithRegistrations(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.Registrations, error) {
+	var registrations registrationCollector
+	out, err := run(inv, entry, nil, &registrations)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	return out, registrations.save(out), nil
 }
 
 // Routes reads the same HTTP declarations without following calls.
 func Routes(inv parse.Inventory) ([]analysis.Route, []analysis.Gap, error) {
 	var routes []analysis.Route
-	out, err := run(inv, "", &routes)
+	out, err := run(inv, "", &routes, nil)
 	if err != nil {
 		return nil, nil, err
 	}
 	return routes, out.Gaps, nil
 }
 
-func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis.AnalysisReport, error) {
+func run(inv parse.Inventory, entry string, routes *[]analysis.Route, registrations *registrationCollector) (*analysis.AnalysisReport, error) {
 	root, err := os.OpenRoot(inv.Root)
 	if err != nil {
 		return nil, err
@@ -84,7 +96,10 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 			inv.Inputs.ObserveError(file.Path, "java_syntax", err)
 			return nil, fmt.Errorf("read Java source %q: %w", file.Path, err)
 		}
-		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{}, remaining: maxExpansion}
+		src := source{
+			raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{},
+			remaining: maxExpansion, registrations: registrations,
+		}
 		src.readCallables(parser, out, file.Path, routes)
 	}
 	if len(out.Entries) > 0 {
@@ -157,6 +172,9 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 		defer tree.Close()
 	}
 	if tree == nil || tree.RootNode().HasError() || !utf8.Valid(raw) {
+		if s.registrations != nil {
+			s.registrations.unread(path, parse.UnreadSyntax)
+		}
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_syntax_error", Detail: "Java syntax could not be read.", At: file.Span})
 		return
 	}
@@ -166,6 +184,9 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 	start := len(out.Callables)
 	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil) {
 		out.Callables = out.Callables[:start]
+		if s.registrations != nil {
+			s.registrations.unread(path, parse.UnreadFailed)
+		}
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Java syntax exceeds the node or nesting limit.", At: file.Span})
 		return
 	}

@@ -19,43 +19,89 @@ Eighteen programs, 45 reachable pairs of an invocation and an operation, three p
 - **Unresolved:** in JavaScript and TypeScript the operation that a literal `false` argument rules out is still asked about (B2a). A rule that decided the branch was built and removed after review; the contract records why.
 - A reader who saw only the 45 decoded requests of slice 2, and no code or identifier of the scanner, named the same pair for each and found none missing, repeated or misattributed.
 
-## Offline: unrelated source
+## Offline: the source that is sent
 
-A1a with unused functions appended to the helper file. Request bytes of the first question.
+**The rule now.** Each file of a record is cut into its top-level statements, whatever its size. A statement is sent whole when it has a place of the record, runs when the file is loaded, is another route that the same request may reach, or gives a value to a name that such a statement reads. All other statements are named in one line. A function that mounts the router or registers the route is sent in part: what can run before the mount, and the names of the rest. The details, limits and dropped forms are in the [contract, slice 3](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus).
 
-| Copy | Unused functions added | Shown before | Shown after | Request bytes before | After |
+### Padded helper files
+
+Bytes of the first request of A1a. The helper file is as it is, or padded with functions that share nothing with the record. "Baseline" is the scanner before the repair.
+
+| Copy | Functions added | Shown, baseline | Shown now | Request bytes, baseline | Now |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Python control | 0 | 0 | 0 | 4,355 | 4,761 |
-| Python 14,500 | 173 | 173 | 0 | 20,098 | 4,761 |
-| Python 17,500 | 210 | 15 | 0 | 5,717 | 4,761 |
-| JavaScript control | 0 | 0 | 0 | 4,631 | 5,048 |
-| JavaScript 14,500 | 146 | 146 | 0 | 20,399 | 5,048 |
-| JavaScript 17,500 | 177 | 12 | 0 | 5,887 | 5,048 |
-| TypeScript control | 0 | 0 | 0 | 4,632 | 5,101 |
-| TypeScript 14,500 | 126 | 126 | 0 | 20,256 | 5,101 |
-| TypeScript 17,500 | 152 | 12 | 0 | 6,113 | 5,101 |
+| Python, unpadded | 0 | 0 | 0 | 4,355 | 5,099 |
+| Python 14,500 | 173 | 173 | 0 | 20,098 | 7,195 |
+| Python 17,500 | 210 | 15 | 0 | 5,717 | 7,195 |
+| JavaScript, unpadded | 0 | 0 | 0 | 4,631 | 5,477 |
+| JavaScript 14,500 | 146 | 146 | 0 | 20,399 | 7,450 |
+| JavaScript 17,500 | 177 | 12 | 0 | 5,887 | 7,450 |
+| TypeScript, unpadded | 0 | 0 | 0 | 4,632 | 5,444 |
+| TypeScript 14,500 | 126 | 126 | 0 | 20,256 | 7,540 |
+| TypeScript 17,500 | 152 | 12 | 0 | 6,113 | 7,540 |
 
-No required fact is missing in any copy. A request without padding grows by about 400 bytes: it now names the call and the value read, and shows the route statement and the imports of the handler's file. The effect of the final selection rule on the repository's own fixtures was not measured; the earlier name-following rule cut 224 records from 345,912 to about 75,000 excerpt bytes and was dropped because it lost code.
+- No copy misses a required fact, and the focus check has no known discrepancy.
+- Padding that reads the receiver of the record gives nearly the same sizes: 7,188 and 7,190 bytes in Python, 7,458 and 7,459 in JavaScript, 7,534 and 7,534 in TypeScript.
+- The line of names has a limit of 2,000 bytes, so the request stops growing: 7,190 bytes with 300 and with 900 Python functions that read the receiver.
+- **The cost:** a request without padding is 744 to 846 bytes larger than at the baseline, and the copies of 17,500 bytes are larger too. At the baseline these had only the 60 lines on each side of the operation.
 
-## After the third review: the selection rule was narrowed (2026-12-25)
+### Three real programs
 
-A third review proved that the selection above still dropped code that decides the answer: a catch-all route before the record's route, an application factory that registers a hook, and a function another file imports. The rule was changed instead of repaired ([contract, slice 3](../specifications/scan/invocation-evidence-repair.md)): a file of at most 16,000 bytes is sent whole with comment prose blanked; of a larger file the same statements are cut, and each keeps its first lines and the mark `[body left out]`.
+All SQL text records. "Before" is the same rule without opened functions and counted labels, not the pushed version and not the baseline. An excerpt is counted as JSON with its file, line and text. A request is the complete body for `gemini-decision-1`.
 
-This replaces the "Shown after" and "After" columns of the table above. The gain in request size is gone:
+| Program | Records | Excerpts before | Excerpts now | Largest record now | Requests before | Requests now | Largest request now |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vulnerable-node` | 20 | 86,578 | 72,944 | 7,292 | 198,489 | 185,081 | 15,836 |
+| `vulnapp-python` | 14 | 17,344 | 17,344 | 2,094 | 78,207 | 78,585 | 6,880 |
+| `capital` | 7 | 11,909 | 11,909 | 2,023 | 86,545 | 86,707 | 14,829 |
 
-| Copy | Unused functions shown | Request bytes |
-| --- | --- | ---: |
-| Python 14,500 | 173, whole | 20,606 |
-| Python 17,500 | 210, first line only | 25,914 |
-| JavaScript 14,500 | 146, whole | 20,918 |
-| JavaScript 17,500 | 177, first line only | 23,968 |
-| TypeScript 14,500 | 126, whole | 20,856 |
-| TypeScript 17,500 | 152, first line only | 23,832 |
+- The requests of `vulnerable-node` are 6.8 % smaller. Its `server.js` mounts the routers in one function.
+- The two Python programs have no mount as evidence, so nothing is opened. They grow because one sentence of the task is 27 bytes longer.
+- `pygoat` and `NodeGoat` have no SQL text record.
 
-- No padded copy misses a required fact. The six copies are recorded as known discrepancies of the focus check.
-- A file of many very small functions is larger above the limit than below it, because each cut ends an excerpt.
-- **The paid comparison below was not repeated.** All 59 measured requests differ in bytes from the ones it used. In the one compared in full (Python A1b, first question) the difference is two blank lines; the other unpadded requests differ in a few items. Whether the answers hold was not measured.
-- A cut that a size limit causes is stated on the record (`evidence_omitted_for_size`) and is not sent to the model.
+### How it was measured
+
+Everything in this section is offline, with no model call. The padded copies come from committed tests:
+
+```sh
+go test -count=1 -v -run '^TestInvocationRequest(Focus|SharedReceiver)$' ./scan/internal/judge
+```
+
+The three programs were scanned and each request was built with `Client.Preview`; the tests hold its body equal to the body that is sent. No committed test reproduces that table. Independent reviewers measured the excerpts and requests of the "now" columns again and got the same numbers. Nobody repeated the "before" columns.
+
+### Earlier forms of the rule
+
+Request bytes of the first question for the same padded copies. Neither form is in the code now.
+
+| Copy | Silent omission | Small files whole |
+| --- | ---: | ---: |
+| Python 14,500 | 4,761 | 20,606 |
+| Python 17,500 | 4,761 | 25,914 |
+| JavaScript 14,500 | 5,048 | 20,918 |
+| JavaScript 17,500 | 5,048 | 23,968 |
+| TypeScript 14,500 | 5,101 | 20,856 |
+| TypeScript 17,500 | 5,101 | 23,832 |
+
+- **Silent omission** was the smallest. A review proved that it dropped code that decides the answer and did not say so.
+- **Small files whole** sent a file of up to 16,000 bytes in full, and the first lines of every function of a larger one. The owner rejected it for its size: a request has a hard limit of 64 KiB.
+- The very first form, which followed names only, cut 224 fixture records from 345,912 to about 75,000 excerpt bytes and lost code. The present rule was not measured on these fixtures.
+
+### Gates on the final tree (2026-12-25)
+
+Run by the lead.
+
+| Command | Result |
+| --- | --- |
+| `gofmt`, `go vet ./scan/...` | Clean |
+| `go test -count=1 ./scan/...` | Exactly ten tests fail, listed below |
+| `ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s\|Focus)$' ./scan/internal/judge` | Only B2a in JavaScript and TypeScript fails |
+| `tools/docguard`, `tools/mdlint` | Pass for the changed files |
+
+The ten tests pin saved excerpts or request digests, which are not refreshed without the owner:
+
+- `scan/cli`: `TestArchitectureBaseline`, `TestExposureRoundTrip`, `TestRegistrationCapture`, `TestSharedCodeCapture`, `TestStrategyCapture`
+- `judge`: `TestCommandPredecessorRequests`, `TestSQLDiscoveryBaseline`
+- `langjs`: `TestAnalysisGolden`, `TestCheckedEvidenceGolden`
+- `langpy`: `TestPythonInputPredecessorBaseline`
 
 ## One question before and after (Python A1b, second call)
 
@@ -78,9 +124,11 @@ source app.py from line 1: imports, app = Flask(__name__), @app.get('/one') and 
 source store.py from line 1: import sqlite3, db = sqlite3.connect('items.db'), def read(value)
 ```
 
-JavaScript and TypeScript have the same shape with `read(Number(req.query.shelf))` and `req.query.shelf`.
+JavaScript and TypeScript have the same shape with `read(Number(req.query.shelf))` and `req.query.shelf`. In JavaScript the export of the helper file is only named: `[not shown in full in this file: module.exports = { read }]`.
 
 ## Paid comparison
+
+**Made on other request bytes.** This run used the requests of an earlier form of the source rule. It was not repeated for the present rule, and no model saw the new requests.
 
 Fixed before the first send: the same 12 programs for both builds (A1a, A1b, its reversal and the assignment variant in three languages), `gemini-decision-1`, SQL family only, one request at a time. Expected answer of `request_control`: `statement_text` for a raw value, `data_only` for a value through `int` or `Number`. Eight pairs per language.
 
@@ -103,19 +151,21 @@ Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200.
 
 ## What this does and does not show
 
-- **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. Unused functions are shown again since the rule was narrowed.
-- **Shown on 12 programs, one model, one run:** with that evidence the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
-- **Not shown:** accuracy on real applications; an effect of the smaller source on answers; other families than SQL text; PHP.
+- **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. No unused function is shown, and the request names what it leaves out of a file that it covers.
+- **Shown on 12 programs, one model, one run, with earlier request bytes:** the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
+- **Not shown:** that the answers hold with the present requests, since the paid result (24 of 24 pairs) was not repeated; accuracy on real applications; an effect of the smaller source on answers; other families than SQL text; PHP.
+- **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-fable-invocation-focus) are in the contract.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.
 
 ## Design result
 
 - **Evidence quality** needed three corrections with one meaning: a record is one operation reached through one sequence of calls. Python and JavaScript each lost it in their own code and each got one small fix at its owner (`langpy/sql_text.go` with `pythonFlow.path`; `langjs/sql_text_record.go` with `flow.path`). The request and the source selection are shared.
-- **Language-specific facts that were needed:** how each flow knows its open calls, and three syntax answers for the source selection. Everything else is language-neutral.
-- **Architecture.** No new module type or adapter table was needed. The existing `BindingForms` was used a second time, by `parse.RelevantSource`. `CandidateUse.CallPath` is the one new shared fact. A simpler shared correction alone (the request change without the module fixes) does not work: Python would send two equal questions and JavaScript two questions with the same wrong input.
+- **Language-specific facts that were needed:** how each flow knows its open calls, and a few syntax answers for the source selection, such as which statements only define something and which route an entry has. Everything else is language-neutral.
+- **Architecture.** No new module type or adapter table was needed. The source selection (`parse.AttachSQLTextSource`) reuses the existing `BindingForms`. `CandidateUse.CallPath` is the one new shared fact. A simpler shared correction alone (the request change without the module fixes) does not work: Python would send two equal questions and JavaScript two questions with the same wrong input.
 
 | Agent | Role | Model |
 | --- | --- | --- |
 | Fable | Lead, design, integration, paid comparison | Fable 5.2 |
 | Measure, Py-identity, JS-identity, Focus | Bounded implementation | Opus 5.6, medium |
-| Blind reader, two code reviews | Independent verification | Opus 5.6 |
+| Blind reader, code reviews of the earlier forms | Independent verification | Opus 5.6 |
+| Five review passes on the present form, and their fixer | Independent review and repair | Opus 5.6 |

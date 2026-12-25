@@ -34,8 +34,10 @@ import (
 type sqlTextState struct {
 	mu    sync.Mutex
 	infos map[string]*sqlTextInfo
-	// entries holds, by file, the places of the handlers of all entries.
-	entries map[string][][2]int
+	// entries holds, by file, the statements of all entries, and routes the route of
+	// each entry by its ID.
+	entries map[string][]parse.EntryStatement
+	routes  map[string]parse.EntryRoute
 	memo    map[string]sqlTextRead
 }
 
@@ -487,27 +489,32 @@ func (s *moduleSet) sqlTextBinding(use analysis.CandidateUse) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("sink_binding", fn)}
 }
 
-// sqlTextEntries keeps, by file, the top-level statements that register the
-// handler of an entry of a report and do nothing more: such a statement of
-// another entry is no source of a record.
+// sqlTextEntries keeps the route of each entry of a report and, by file, the
+// top-level statements that register the handler of one and do nothing more.
 func (s *moduleSet) sqlTextEntries(entries []analysis.EntryPoint) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
-	s.sqlText.entries = map[string][][2]int{}
+	s.sqlText.entries, s.sqlText.routes = map[string][]parse.EntryStatement{}, map[string]parse.EntryRoute{}
 	for _, e := range entries {
 		at := e.Location.Span
-		if m := s.modules[at.File]; m != nil && at.EndByte > at.StartByte {
-			if statement, ok := m.entryStatement(at.StartByte, at.EndByte); ok {
-				s.sqlText.entries[at.File] = append(s.sqlText.entries[at.File], statement)
-			}
+		m := s.modules[at.File]
+		if m == nil || at.EndByte <= at.StartByte {
+			continue
+		}
+		call := m.entryCall(at.StartByte, at.EndByte)
+		route := m.literalRoute(e, call)
+		s.sqlText.routes[e.ID] = route
+		if statement := onlyCallOf(call); statement != nil {
+			s.sqlText.entries[at.File] = append(s.sqlText.entries[at.File], parse.EntryStatement{From: int(statement.StartByte()), To: int(statement.EndByte()), EntryRoute: route})
 		}
 	}
 }
 
-func (s *moduleSet) sqlTextEntryPlaces(file string) [][2]int {
+// sqlTextRoutes returns the route of an entry, and the entries of a file.
+func (s *moduleSet) sqlTextRoutes(entry, file string) (parse.EntryRoute, []parse.EntryStatement) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
-	return s.sqlText.entries[file]
+	return s.sqlText.routes[entry], s.sqlText.entries[file]
 }
 
 // sqlTextFinish applies the text record's claim rules after the shared claim
@@ -575,13 +582,14 @@ func (s *moduleSet) sqlTextFinish(use *analysis.CandidateUse, info *sqlTextInfo)
 			c.Coverage = append(c.Coverage, g)
 		}
 	}
-	c.Coverage = append(c.Coverage, parse.AttachSQLTextSource(use, info.defs, func(name string) (parse.SourceFile, bool) {
+	route, _ := s.sqlTextRoutes(use.EntryID, "")
+	c.Coverage = append(c.Coverage, parse.AttachSQLTextSource(use, info.defs, route, func(name string) (parse.SourceFile, bool) {
 		m := s.modules[name]
 		if m == nil {
 			return parse.SourceFile{}, false
 		}
 		file := m.sourceFile()
-		file.Entries = s.sqlTextEntryPlaces(name)
+		_, file.Entries = s.sqlTextRoutes("", name)
 		return file, true
 	})...)
 }

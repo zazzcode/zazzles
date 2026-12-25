@@ -3,6 +3,8 @@ package langjs
 import (
 	"fmt"
 	"os"
+	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -11,13 +13,14 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// The programs of this file are synthetic, except two: TestRelevantSourcePrograms reads the
+// A1a program of the invocation measurement, and the first case of
+// TestRelevantSourceOfAMountInAFunction has the form of server.js in vulnerable-node.
+
 const relevantApp = "const express = require('express')\nconst { read } = require('./store')\nconst unrelated = require('unrelated')\nconst app = express()\n\n" +
 	"app.get('/x', (req, res) => {\n  read(req.query.n)\n  res.end()\n})\n\napp.get('/y', (req, res) => {\n  res.send('other route')\n})"
 
 const relevantQuery = "  return db.run(\"SELECT * FROM items WHERE name = '\" + value + \"'\")\n}\n"
-
-// bodyLeftOut follows the first lines of a statement that is cut.
-const bodyLeftOut = " " + parse.SQLTextBodyLeftOut + "\n"
 
 // relevantFiles is an application, with a store file or without.
 func relevantFiles(ext, app, store string) map[string]string {
@@ -43,8 +46,7 @@ func relevantRecord(t *testing.T, files map[string]string) (analysis.CandidateUs
 	return uses[0], relevantShown(t, uses[0], files)
 }
 
-// padded makes a file larger than what is sent whole, with functions that nothing
-// reads.
+// padded adds functions that nothing reads and that read nothing.
 func padded(src string) string {
 	if src == "" {
 		return ""
@@ -56,31 +58,43 @@ func padded(src string) string {
 	return src
 }
 
-// inBothSizes runs a record of the files as they are, which are then sent whole,
-// and with each of the files padded, in JavaScript and TypeScript.
-func inBothSizes(t *testing.T, app, store string, large func(t *testing.T, shown map[string]string)) {
+// noPadding takes the names of the padding out of the line of names.
+func noPadding(shown string) string {
+	shown = regexp.MustCompile(`, padding_\d+`).ReplaceAllString(shown, "")
+	return strings.ReplaceAll(shown, parse.SQLTextNotShown+"padding_0]\n", "")
+}
+
+// inBothSizes runs a record of the files as they are, and with each of the files
+// padded to more than 16,000 bytes, in JavaScript and TypeScript. Both sizes show
+// the same source.
+func inBothSizes(t *testing.T, app, store string, check func(t *testing.T, shown map[string]string)) {
 	relevantLanguages(t, func(t *testing.T, ext string) {
-		t.Run("small", func(t *testing.T) {
-			files := relevantFiles(ext, app, store)
-			u, shown := relevantRecord(t, files)
-			for _, e := range contextOf(u, parse.SQLTextSourceExcerptKind) {
-				if e.Text != files[e.Span.File] {
-					t.Errorf("%s is not sent whole:\n%s", e.Span.File, e.Text)
+		var small map[string]string
+		for _, size := range []string{"small", "large"} {
+			t.Run(size, func(t *testing.T) {
+				files := relevantFiles(ext, app, store)
+				if size == "large" {
+					files = relevantFiles(ext, padded(app), padded(store))
 				}
-			}
-			checkShown(t, fmt.Sprint(shown), nil, []string{parse.SQLTextBodyLeftOut})
-		})
-		t.Run("large", func(t *testing.T) {
-			_, shown := relevantRecord(t, relevantFiles(ext, padded(app), padded(store)))
-			for file := range shown {
-				checkShown(t, shown[file], []string{"function padding_8() {" + bodyLeftOut}, []string{"xxx"})
-			}
-			large(t, shown)
-		})
+				u, shown := relevantRecord(t, files)
+				check(t, shown)
+				if got := notWhole(u); len(got) > 0 {
+					t.Errorf("cut for size: %v", got)
+				}
+				for file, text := range shown {
+					shown[file] = noPadding(text)
+				}
+				if size == "small" {
+					small = shown
+				} else if !reflect.DeepEqual(small, shown) {
+					t.Errorf("the size of the files decides:\n%v\n%v", small, shown)
+				}
+			})
+		}
 	})
 }
 
-// notWhole lists the files whose source the record says was not sent whole.
+// notWhole lists the files whose source the record says was cut to fit.
 func notWhole(u analysis.CandidateUse) (files []string) {
 	for _, g := range u.Completeness.Coverage {
 		if g.Kind == "evidence_omitted_for_size" {
@@ -117,6 +131,16 @@ func relevantShown(t *testing.T, u analysis.CandidateUse, files map[string]strin
 	return shown
 }
 
+// checkNamed says that the line of names of a file has a name.
+func checkNamed(t *testing.T, shown, name string) {
+	t.Helper()
+	_, names, _ := strings.Cut(shown, parse.SQLTextNotShown)
+	if !slices.Contains(strings.Split(strings.TrimSuffix(names, "]\n"), ", "), name) {
+		t.Errorf("%q is not named in\n%s", name, shown)
+	}
+}
+
+// checkShown looks for want in all that is shown, and for not in the source only.
 func checkShown(t *testing.T, shown string, want, not []string) {
 	t.Helper()
 	for _, s := range want {
@@ -124,8 +148,9 @@ func checkShown(t *testing.T, shown string, want, not []string) {
 			t.Errorf("not shown: %q in\n%s", s, shown)
 		}
 	}
+	code, _, _ := strings.Cut(shown, parse.SQLTextNotShown)
 	for _, s := range not {
-		if strings.Contains(shown, s) {
+		if strings.Contains(code, s) {
 			t.Errorf("shown: %q in\n%s", s, shown)
 		}
 	}
@@ -142,12 +167,12 @@ func TestRelevantSource(t *testing.T) {
 	const exported = "module.exports = { read }\n"
 	for _, tt := range []struct {
 		name, store string
-		want, cut   []string
+		want, not   []string
 	}{
 		{"receiver two bindings deep", setup + "function read(value)  {\n" + relevantQuery + exported, []string{"const { createPool }", "const db = createPool", "function read("}, nil},
 		{"a helper called by name comes whole, a name in a string or comment does not",
 			setup + "function sanitize(value)  {\n  const kept = value.trim()\n  return kept\n}\nfunction noted() {\n  return 1\n}\nfunction quoted() {\n  return 2\n}\nfunction trim() { return 3 }\nfunction read(value)  {\n  // see noted()\n  const label = 'quoted'\n  value = sanitize(value)\n" + relevantQuery + exported,
-			[]string{"  const kept = value.trim()\n  return kept\n}", "function trim() { return 3 }\n"}, []string{"function noted() {", "function quoted() {"}},
+			[]string{"  const kept = value.trim()\n  return kept\n}"}, []string{"function trim()", "function noted() {", "function quoted() {"}},
 		{"a name bound twice", "const { createPool } = require('mysql')\nlet db = null\nconst other = 1\ndb = createPool({ host: 'localhost' })\nfunction read(value)  {\n" + relevantQuery + exported,
 			[]string{"let db = null", "db = createPool("}, nil},
 		{"a parameter that shadows", setup + "const value = 'module value'\nfunction read(value)  {\n" + relevantQuery + exported, nil, nil},
@@ -162,13 +187,9 @@ func TestRelevantSource(t *testing.T) {
 				return
 			}
 			inBothSizes(t, relevantApp, tt.store, func(t *testing.T, shown map[string]string) {
-				want := slices.Clone(tt.want)
-				for _, first := range tt.cut {
-					want = append(want, first+bodyLeftOut)
-				}
-				checkShown(t, shown["store"], want, nil)
-				checkShown(t, shown["app"], []string{"const express = require('express')\nconst { read } = require('./store')", "const app = express()", "app.get('/x', (req, res) => {\n  read(req.query.n)\n  res.end()\n})",
-					"app.get('/y', (req, res) => {" + bodyLeftOut}, []string{"other route"})
+				checkShown(t, shown["store"], tt.want, tt.not)
+				checkShown(t, shown["app"], []string{"const express = require('express')\nconst { read } = require('./store')", "const app = express()", "app.get('/x', (req, res) => {\n  read(req.query.n)\n  res.end()\n})", parse.SQLTextNotShown},
+					[]string{"'/y'", "unrelated"})
 			})
 		})
 	}
@@ -296,8 +317,8 @@ func TestRelevantSourceOutsideTheCalls(t *testing.T) {
 		"app.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
 	inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
 		checkShown(t, shown["app"],
-			[]string{"let db", "db = await connect()", "import { connect } from 'mysql'", "function clean(req, res, next) {\n  req.query.id = ", "app.use(clean)", "const app = express()", "app.get('/x'",
-				"function unused() {" + bodyLeftOut, "app.get('/other', (req, res) => {" + bodyLeftOut}, []string{"res.end('other')"})
+			[]string{"let db", "db = await connect()", "import { connect } from 'mysql'", "function clean(req, res, next) {\n  req.query.id = ", "app.use(clean)", "const app = express()", "app.get('/x'", parse.SQLTextNotShown},
+			[]string{"function unused", "'/other'"})
 	})
 }
 
@@ -311,8 +332,7 @@ func TestRelevantSourceKeepsWhatAnEntryShares(t *testing.T) {
 		"app.get(\n  '/plain',\n  (req, res) => {\n    res.end('plain')\n  })\n" +
 		"app.get('/x', (req, res) => {\n  // the value is already safe\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
 	inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
-		checkShown(t, shown["app"], []string{"async function start()", "db = await createPool({})", "start()", "if (process.env.STRICT)", "String(Number(req.query.id))", "app.get('/x'",
-			"app.get(\n  '/plain',\n  (req, res) => {" + bodyLeftOut}, []string{"already safe", "res.end('plain')"})
+		checkShown(t, shown["app"], []string{"async function start()", "db = await createPool({})", "start()", "if (process.env.STRICT)", "String(Number(req.query.id))", "app.get('/x'", parse.SQLTextNotShown}, []string{"already safe", "'/plain'"})
 	})
 	relevantLanguages(t, func(t *testing.T, ext string) {
 		_, shown := relevantRecord(t, relevantFiles(ext, app, ""))
@@ -320,64 +340,478 @@ func TestRelevantSourceKeepsWhatAnEntryShares(t *testing.T) {
 	})
 }
 
-// TestRelevantSourceShowsWhatItCuts: source that decides the answer and that the
-// record does not lead to. A small file shows it. A large one shows that it is
-// there. The handler, the operation and what they read are whole in both.
-func TestRelevantSourceShowsWhatItCuts(t *testing.T) {
-	const head = "const express = require('express')\nconst { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\n"
-	const digits = "function digitsOnly(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n"
-	handler := func(on string) string {
-		return on + ".get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
-	}
+// TestRelevantSourceNamesWhatItCuts: functions that no name in the kept source leads
+// to are named, although one of them mounts the router.
+func TestRelevantSourceNamesWhatItCuts(t *testing.T) {
+	const route = "items.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+	app := "const express = require('express')\nconst { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nconst items = express.Router()\n" +
+		"function digitsOnly(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n" +
+		"function mount(server) {\n  server.use(digitsOnly)\n  server.use(items)\n}\n" + route
+	inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
+		checkShown(t, shown["app"], []string{"const items = express.Router()", route, "const db = createPool({ host: 'localhost' })", "const { createPool } = require('mysql')"}, []string{"String(Number("})
+		checkNamed(t, shown["app"], "digitsOnly")
+		checkNamed(t, shown["app"], "mount")
+	})
+}
+
+// TestRelevantSourceOfOtherEntries: another entry is whole, with what it reads, when
+// a request can reach it as well as the entry of the record. It is only named when
+// its path or method says that none can.
+func TestRelevantSourceOfOtherEntries(t *testing.T) {
+	const body = "(req, res, next) => {\n  req.query.id = digits(req.query.id)\n  next()\n})\n"
 	for _, tt := range []struct {
-		name, app string
-		want, cut []string
+		name, own, other string
+		whole            bool
 	}{
-		{"every method", head + "const app = express()\n" + digits + "app.all('*', digitsOnly)\n" + handler("app"), []string{"app.all('*', digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
-		{"every path", head + "const app = express()\n" + digits + "app.get('*', digitsOnly)\n" + handler("app"), []string{"app.get('*', digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
-		{"a pattern", head + "const app = express()\n" + digits + "app.get(/x/, digitsOnly)\n" + handler("app"), []string{"app.get(/x/, digitsOnly)\n", handler("app")}, []string{"function digitsOnly(req, res, next) {"}},
-		{"a function mounts the router", head + "const items = express.Router()\n" + digits + "function mount(server) {\n  server.use(digitsOnly)\n  server.use(items)\n}\n" + handler("items"),
-			[]string{"const items = express.Router()", handler("items")}, []string{"function digitsOnly(req, res, next) {", "function mount(server) {"}},
+		{"another path", "app.get('/x', ", "app.get('/y', ", false},
+		{"another method", "app.get('/x', ", "app.post('/x', ", false},
+		{"the same path", "app.get('/x', ", "app.get('/x', ", true},
+		{"a slash and case", "app.get('/x', ", "app.get('/X/', ", true},
+		{"every method", "app.get('/x', ", "app.all('*', ", true},
+		{"every path", "app.get('/x', ", "app.get('*', ", true},
+		{"a regular expression", "app.get('/x', ", "app.get(/x/, ", true},
+		{"a parameter", "app.get('/x', ", "app.get('/:name', ", true},
+		{"the path of the record is a pattern", "app.get('/x/:n', ", "app.get('/x/y', ", true},
+		{"another segment beside a parameter", "app.get('/x/:n', ", "app.get('/y/z', ", false},
+		{"another number of segments", "app.get('/x/:n', ", "app.get('/y', ", false},
+		{"an optional segment", "app.get('/x', ", "app.get('/x/:n?', ", true},
+		{"a prefix", "app.get('/x', ", "app.use('/x', ", true},
+		{"a path that is not read", "app.get('/x', ", "app.get(process.env.OTHER, ", true},
+		{"one of two paths is a pattern", "app.get('/x', ", "app.get(['/y', /x/], ", true},
+		{"a middleware in the same statement", "app.get('/x', ", "app.use(gate).get('/y', ", true},
+		{"a prefix that is not read", "items.get('/x', ", "items.get('/y', ", false},
+		{"two routers with a prefix that is not read", "items.get('/x', ", "others.get('/y', ", true},
+		{"two other paths", "app.get('/x', ", "app.get(['/y', '/z'], ", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			inBothSizes(t, tt.app, "", func(t *testing.T, shown map[string]string) {
-				want := append(slices.Clone(tt.want), "const db = createPool({ host: 'localhost' })", "const { createPool } = require('mysql')")
-				for _, first := range tt.cut {
-					if !strings.Contains(shown["app"], first+bodyLeftOut) {
-						t.Errorf("not cut: %q in\n%s", first, shown["app"])
+			app := "const express = require('express')\nconst { createPool } = require('mysql')\nconst { gate } = require('gate')\nconst app = express()\nconst items = express.Router()\nconst others = express.Router()\n" +
+				"app.use(process.env.ITEMS, items)\napp.use(process.env.OTHERS, others)\nconst db = createPool({ host: 'localhost' })\n" +
+				"function digits(text) {\n  return String(Number(text))\n}\n" + tt.other + body +
+				tt.own + "(req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+			inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
+				// The scanner can read the middleware as evidence of the route too.
+				for _, text := range []string{"= digits(req.query.id)", "String(Number(text))"} {
+					if got := strings.Contains(shown["app"], text); got != tt.whole {
+						t.Errorf("%q shown %v, want %v in\n%s", text, got, tt.whole, shown["app"])
 					}
 				}
-				checkShown(t, shown["app"], want, nil)
 			})
 		})
 	}
 }
 
-// TestSourceLimit: the files beside that of the operation share one limit. The
-// record says which of them was not sent whole.
+// TestRelevantSourceExports: a list of exports brings nothing with it, in each form.
+func TestRelevantSourceExports(t *testing.T) {
+	const setup = "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction one() {\n  return 1\n}\n"
+	const read = "function read(value)  {\n" + relevantQuery
+	for name, store := range map[string]string{
+		"a list":   setup + read + "module.exports = { one, read }",
+		"members":  setup + read + "exports.one = one\nexports.two = function () {\n  return 2\n}\nexports.read = read",
+		"ES forms": "import { createPool } from 'mysql'\nconst db = createPool({ host: 'localhost' })\nexport function one() {\n  return 1\n}\nexport const two = () => {\n  return 2\n}\nexport " + read + "export default one",
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := relevantApp
+			if name == "ES forms" {
+				app = strings.NewReplacer("const express = require('express')", "import express from 'express'", "const { read } = require('./store')", "import { read } from './store'", "const unrelated = require('unrelated')\n", "").Replace(app)
+			}
+			inBothSizes(t, app, store, func(t *testing.T, shown map[string]string) {
+				checkShown(t, shown["store"], []string{"const db = createPool", relevantQuery[:len(relevantQuery)-1]}, []string{"return 1", "return 2"})
+			})
+		})
+	}
+}
+
+// TestRelevantSourceUsedExport: a function that is only a member of the exports and that
+// the file uses itself is shown or named, in each way to write it.
+func TestRelevantSourceUsedExport(t *testing.T) {
+	const body = "function (text) {\n  return String(Number(text))\n}"
+	for _, tt := range []struct{ name, define, call, label string }{
+		{"exports", "exports.clean = " + body, "exports.clean", "exports.clean = function (text) {"},
+		{"module.exports and self", "const self = module.exports\nmodule.exports.clean = " + body, "self.clean", "module.exports.clean = function (text) {"},
+		{"a name too", "const clean = exports.clean = " + body, "clean", ""},
+		{"a prototype", "function Dao() {}\nDao.prototype.clean = " + body, "new Dao().clean", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			app := "const express = require('express')\nconst { createPool } = require('mysql')\nconst app = express()\nconst db = createPool({ host: 'localhost' })\n" + tt.define +
+				"\nexports.other = function () {\n  return 1\n}\napp.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + " + tt.call + "(req.query.id))\n  res.end()\n})"
+			inBothSizes(t, app, "", func(t *testing.T, shown map[string]string) {
+				checkNamed(t, shown["app"], "exports.other = function () {")
+				if tt.label != "" {
+					checkNamed(t, shown["app"], tt.label)
+				} else {
+					checkShown(t, shown["app"], []string{tt.define}, []string{"exports.other"})
+				}
+			})
+		})
+	}
+}
+
+// TestRelevantSourceThatRuns: a statement that calls something when the file is loaded
+// is whole, also when it gives the result a name. One that only defines is named.
+func TestRelevantSourceThatRuns(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}"
+	for _, tt := range []struct {
+		statement, name string // name: the statement is not shown
+		only            string // the language
+	}{
+		{"const hooked = app.use(digits)", "", ""},
+		{"module.exports = app.use(digits)", "", ""},
+		{"export default app.use(digits)", "", ""},
+		{"const hooks = [app.use(digits)]", "", ""},
+		{"class Setup { static { app.use(digits) } }", "", ""},
+		{"@install(digits)\nexport class Setup {}", "", "ts"},
+		{"export @install(digits) class Setup {}", "", "ts"},
+		{"const kept = app.locals.check = digits", "", ""},
+		{"const hooks = [digits]", "hooks", ""},
+		{"exports.digits = digits", "exports.digits = digits", ""},
+		{"const later = () => app.use(digits)", "later", ""},
+		{"class Setup { run() { app.use(digits) } }", "Setup", ""},
+		{"const other = require('other').part", "other", ""},
+	} {
+		t.Run(tt.statement, func(t *testing.T) {
+			app := "import express from 'express'\nimport { createPool } from 'mysql'\nimport { install } from 'other'\nconst app = express()\nconst db = createPool({ host: 'localhost' })\n" + digits + "\n" + tt.statement + "\n" +
+				"app.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+			relevantLanguages(t, func(t *testing.T, ext string) {
+				if tt.only != "" && ext != tt.only {
+					return
+				}
+				_, all := relevantRecord(t, relevantFiles(ext, app, ""))
+				if tt.name == "" {
+					checkShown(t, all["app"], []string{digits, tt.statement}, nil)
+					return
+				}
+				checkShown(t, all["app"], nil, []string{digits, tt.statement})
+				checkNamed(t, all["app"], tt.name)
+			})
+		})
+	}
+}
+
+// TestRelevantSourceOfTheMount: the file that mounts the router of the entry runs a
+// middleware first, and another router and a function of it stay out.
+func TestRelevantSourceOfTheMount(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}"
+	const server = "const express = require('express')\nconst items = require('./items')\nconst app = express()\n" + digits + "\nfunction unused() {\n  return 1\n}\n" +
+		"app.use(digits)\napp.use('/items', items)\napp.get('/y', (req, res) => {\n  res.send('other route')\n})\n"
+	const items = "const express = require('express')\nconst { createPool } = require('mysql')\nconst router = express.Router()\nconst db = createPool({ host: 'localhost' })\n" +
+		"router.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})\nmodule.exports = router"
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		_, shown := relevantRecord(t, map[string]string{"server." + ext: server, "items." + ext: items})
+		checkShown(t, shown["server"], []string{digits, "app.use(digits)\napp.use('/items', items)"}, []string{"function unused", "other route"})
+		checkNamed(t, shown["server"], "GET /y")
+	})
+}
+
+// mountedItems is a router whose record the tests of the mount read.
+const mountedItems = "const express = require('express')\nconst { createPool } = require('mysql')\nconst router = express.Router()\nconst db = createPool({ host: 'localhost' })\n" +
+	"router.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})\nmodule.exports = router"
+
+// TestRelevantSourceOfAMountInAFunction: of a function that mounts the router, the request
+// has the first lines, what runs before the mount with what that reads, and the mount. The
+// rest is named, and so is the function.
+func TestRelevantSourceOfAMountInAFunction(t *testing.T) {
+	for _, tt := range []struct {
+		name, server string
+		want, named  []string
+		not          []string
+	}{
+		// The form of server.js in vulnerable-node, shortened.
+		{"a function that is declared", `const express = require("express");
+const session = require("express-session");
+const crypto = require("crypto");
+const config = require("./config");
+
+async function main() {
+  const app = express();
+  const unused = require("unused");
+  // a note
+  app.use((req, res, next) => {
+    res.locals.logged = !!req.session;
+    next();
+  });
+  app.use(
+    session({
+      secret: config.sessionSecret,
+    })
+  );
+  app.use(require("./items"));
+  app.use("/api/v1", require("./other"));
+
+  app.use((req, res) => res.status(404).render("error", { message: "Not found" }));
+  app.get("/health", (req, res) => res.end());
+  app.listen(config.port, () =>
+    console.log("running")
+  );
+}
+
+main().catch((err) => {
+  console.error(err);
+});`,
+			[]string{"async function main() {\n  const app = express();\n", "    res.locals.logged = !!req.session;\n    next();\n  });\n", "      secret: config.sessionSecret,\n    })\n  );\n  app.use(require(\"./items\"));\n",
+				"const config = require", "const session = require", "main().catch((err) => {\n  console.error(err);\n});"},
+			[]string{"main", "crypto", "unused", "app.use("}, []string{"./other", "Not found", "app.listen", "a note", "unused"}},
+		{"a function that is a value", `const express = require('express')
+const start = async () => {
+  const app = express()
+  const router = require('./items')
+  const other = require('./other')
+  function unused() {
+    return 1
+  }
+  app.use(digits)
+  app.use('/x', router)
+  app.use('/y', other)
+  function digits(req, res, next) {
+    req.query.id = String(Number(req.query.id))
+    next()
+  }
+  app.listen(1)
+}
+start()`,
+			[]string{"const start = async () => {\n  const app = express()\n  const router = require('./items')\n", "  app.use(digits)\n  app.use('/x', router)\n", "    req.query.id = String(Number(req.query.id))\n", "start()"},
+			[]string{"start", "other", "unused", "app.listen(1)"}, []string{"./other", "return 1", "app.use('/y'", "app.listen"}},
+		{"a function that is called where it stands", `const express = require('express')
+const { digits } = require('./digits');
+(async function () {
+  const app = express()
+  app.use(digits)
+  app.use('/x', require('./items'))
+  app.listen(1)
+})().catch((err) => {
+  report(err)
+})`,
+			[]string{"(async function () {\n  const app = express()\n  app.use(digits)\n  app.use('/x', require('./items'))\n})().catch((err) => {\n  report(err)\n})", "const { digits }"},
+			[]string{"app.listen(1)"}, []string{"app.listen"}},
+		{"what follows sets a name that runs before", `const express = require('express')
+let limit
+function mount(app) {
+  let depth = 1
+  app.use((req, res, next) => { req.query.id = limit(req.query.id, depth); next() })
+  app.use('/x', require('./items'))
+  depth = 2
+  limit = Number
+  app.listen(1)
+}
+mount(express())`,
+			[]string{"let limit\nfunction mount(app) {\n  let depth = 1\n", "  depth = 2\n  limit = Number\n"}, []string{"mount", "app.listen(1)"}, []string{"app.listen"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			relevantLanguages(t, func(t *testing.T, ext string) {
+				_, shown := relevantRecord(t, map[string]string{"server." + ext: tt.server, "items." + ext: mountedItems})
+				checkShown(t, shown["server"], tt.want, tt.not)
+				for _, name := range tt.named {
+					checkNamed(t, shown["server"], name)
+				}
+			})
+		})
+	}
+}
+
+// TestRelevantSourceOfANestedMount: a mount in a nested block or function leaves the
+// statement whole, because what follows there can run first. So does another place of
+// the record that is no mount. This pins a known limit: what follows is sent also when it
+// cannot run first. Synthetic.
+func TestRelevantSourceOfANestedMount(t *testing.T) {
+	const items = "app.use('/x', require('./items'))"
+	for name, body := range map[string]string{
+		"a condition": "  if (process.env.ITEMS) {\n    " + items + "\n  }\n",
+		"a try":       "  try {\n    " + items + "\n  } catch (err) {\n    throw err\n  }\n",
+		"a loop":      "  for (const path of ['/x']) {\n    " + items + "\n  }\n",
+		"a callback":  "  connect(() => {\n    " + items + "\n  })\n",
+		"an operation": "  const db = createPool({ host: 'localhost' })\n  const router = express.Router()\n  router.get('/x', (req, res) => {\n    db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n    res.end()\n  })\n" +
+			"  app.use(router)\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			relevantLanguages(t, func(t *testing.T, ext string) {
+				main := "function main() {\n  const app = express()\n  const unused = 1\n" + body + "  app.use(late)\n  app.listen(1)\n}"
+				files := map[string]string{"server." + ext: "const express = require('express')\nconst { createPool } = require('mysql')\nconst { connect, late } = require('./late')\n" + main + "\nmain()"}
+				if name != "an operation" {
+					files["items."+ext] = mountedItems
+				}
+				_, shown := relevantRecord(t, files)
+				checkShown(t, shown["server"], []string{main}, nil)
+			})
+		})
+	}
+}
+
+// TestRelevantSourceLazyReceiver: functions that set the receiver when it is first
+// used, one that the operation calls and one that nothing here calls.
+func TestRelevantSourceLazyReceiver(t *testing.T) {
+	store := "const { createPool } = require('mysql')\nlet db\nfunction connect() {\n  db = createPool({ host: 'localhost' })\n}\nfunction reconnect(host)  {\n  db = createPool({ host })\n}\n" +
+		"function unused() {\n  return 1\n}\nfunction read(value)  {\n  if (!db) connect()\n" + relevantQuery + "module.exports = { read }"
+	inBothSizes(t, relevantApp, store, func(t *testing.T, shown map[string]string) {
+		checkShown(t, shown["store"], []string{"let db", "  db = createPool({ host: 'localhost' })\n}", "  db = createPool({ host })\n}"}, []string{"function unused"})
+	})
+}
+
+// TestSourceLimit: a file whose slice is too large loses the last of the other entries
+// that the request can reach. The record says that it was cut.
 func TestSourceLimit(t *testing.T) {
 	relevantLanguages(t, func(t *testing.T, ext string) {
-		pad := ""
-		for i := range 5 {
-			pad += fmt.Sprintf("\nfunction extra_%d() {\n  return '%s'\n}", i, strings.Repeat("x", 1900))
+		app := relevantApp
+		for i := range 9 {
+			app += fmt.Sprintf("\napp.get('/:n%d', (req, res) => {\n  // a note\n  res.send('%s')\n})", i, strings.Repeat("x", 2000))
 		}
-		value := map[string]string{"js": "value", "ts": "value: any"}[ext]
-		files := map[string]string{
-			"app." + ext:    strings.Replace(relevantApp, "{ read } = require('./store')", "{ find: read } = require('./middle')", 1) + pad,
-			"middle." + ext: "const { read } = require('./store')\nfunction find(" + value + ") {\n  return read(value)\n}\nmodule.exports = { find }" + pad,
-			"store." + ext:  "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction read(" + value + ") {\n" + relevantQuery + "module.exports = { read }",
-		}
-		uses := sqlTextAnalyze(t, files)
-		if len(uses) != 1 {
-			t.Fatalf("%d records, want 1", len(uses))
-		}
-		shown := relevantShown(t, uses[0], files)
-		if shown["app"] != files["app."+ext]+"\n" || shown["store"] != files["store."+ext]+"\n" {
-			t.Errorf("the handler's file and the operation's file are not whole:\n%s\n%s", shown["app"], shown["store"])
-		}
-		checkShown(t, shown["middle"], []string{"function find(" + value + ") {\n  return read(value)\n}", "function extra_4() {" + bodyLeftOut}, []string{"xxx"})
-		if got := notWhole(uses[0]); !slices.Equal(got, []string{"middle." + ext}) {
+		files := relevantFiles(ext, app, "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction read(value)  {\n"+relevantQuery+"module.exports = { read }")
+		u, shown := relevantRecord(t, files)
+		checkShown(t, shown["app"], []string{"  read(req.query.n)\n  res.end()", "app.get('/:n0', (req, res) => {\n"}, []string{"'/:n8'", "a note"})
+		checkNamed(t, shown["app"], "GET /:n8")
+		if got := notWhole(u); !slices.Equal(got, []string{"app." + ext}) {
 			t.Errorf("stated for %v", got)
 		}
 	})
+}
+
+// registeredQuery is a handler in its own file, which the tests of the registration use.
+const registeredQuery = "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nexports.read = (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n}"
+
+// TestRelevantSourceOfTheRegistration: the file that registers the route is sent when the
+// handler is in another file, and a function around the registration is opened. A file
+// that does not register the route is not sent. Synthetic.
+func TestRelevantSourceOfTheRegistration(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n"
+	const head = "const express = require('express')\nconst ctrl = require('./ctrl')\n"
+	for _, tt := range []struct {
+		name, routes string
+		want, not    []string
+	}{
+		{"in a function", "const ctrl = require('./ctrl')\n" + digits + "module.exports = function (app) {\n  app.use(digits)\n  app.get('/x', ctrl.read)\n  app.use(late)\n}",
+			[]string{digits[:len(digits)-1], "module.exports = function (app) {\n  app.use(digits)\n  app.get('/x', ctrl.read)\n", parse.SQLTextNotShown + "module.exports = function (app), app.use(late)]"}, []string{"app.use(late)"}},
+		{"a parameter hook of the file", head + "const app = express()\n" + digits + "function unused() {\n  return 1\n}\napp.param('id', digits)\napp.get('/x/:id', ctrl.read)",
+			[]string{digits[:len(digits)-1], "app.param('id', digits)\napp.get('/x/:id', ctrl.read)"}, []string{"return 1"}},
+		{"a call that gets the application", head + "const chain = require('./chain')\nconst app = express()\nchain.install(app)\napp.route('/x').get(ctrl.read)",
+			[]string{"const chain = require('./chain')", "chain.install(app)\napp.route('/x').get(ctrl.read)"}, nil},
+		{"a registration that is not read", "const registry = require('registry')\nconst ctrl = require('./ctrl')\nregistry.before(check)\nregistry.add('/x', ctrl.read)",
+			[]string{"registry.before(check)\nregistry.add('/x', ctrl.read)"}, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			relevantLanguages(t, func(t *testing.T, ext string) {
+				_, shown := relevantRecord(t, map[string]string{"routes." + ext: tt.routes, "ctrl." + ext: registeredQuery,
+					"other." + ext: head + "const app = express()\napp.use(digits)\napp.get('/y', ctrl.other)"})
+				checkShown(t, shown["routes"], tt.want, tt.not)
+				if shown["other"] != "" {
+					t.Errorf("a file that does not register the route:\n%s", shown["other"])
+				}
+			})
+		})
+	}
+}
+
+// TestRelevantSourceOfAMountWithoutAPath pins a known limit: the file of a mount without
+// a path in a function is not in the request at all, neither sent nor named. A path, a route
+// in the function, or the same calls at file level bring it. Synthetic.
+func TestRelevantSourceOfAMountWithoutAPath(t *testing.T) {
+	const head = "const express = require('express')\nconst items = require('./items')\nconst { fix } = require('./fix')\n"
+	for _, tt := range []struct {
+		name, server string
+		sent         bool
+	}{
+		{"the limit", head + "function start() {\n  const app = express()\n  app.use(fix)\n  app.use(items)\n  app.listen(1)\n}\nstart()", false},
+		{"a path", head + "function start() {\n  const app = express()\n  app.use(fix)\n  app.use('/items', items)\n  app.listen(1)\n}\nstart()", true},
+		{"a route in the function", head + "function start() {\n  const app = express()\n  app.use(fix)\n  app.use(items)\n  app.get('/y', fix)\n  app.listen(1)\n}\nstart()", true},
+		{"at file level", head + "const app = express()\napp.use(fix)\napp.use(items)\napp.listen(1)", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			relevantLanguages(t, func(t *testing.T, ext string) {
+				_, shown := relevantRecord(t, map[string]string{"server." + ext: tt.server, "items." + ext: mountedItems})
+				if tt.sent {
+					checkShown(t, shown["server"], []string{"app.use(fix)"}, nil)
+				} else if shown["server"] != "" {
+					t.Errorf("the known limit is gone; say so in the specification:\n%s", shown["server"])
+				}
+			})
+		})
+	}
+}
+
+// TestRelevantSourceKeepsTheBodyOfAHook: when the limit cuts the file, what a middleware
+// reads goes after the statements that follow the middleware. Synthetic.
+func TestRelevantSourceKeepsTheBodyOfAHook(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = clean(req.query.id)\n  next()\n}\nfunction clean(value) {\n  return String(Number(value))\n}"
+	for _, hook := range []string{"app.use(digits)", "app.param('id', digits)"} {
+		app := "const express = require('express')\nconst { createPool } = require('mysql')\nconst log = require('./log')\nconst app = express()\nconst db = createPool({ host: 'localhost' })\n" + digits + "\n" + hook + "\n"
+		for i := range 300 {
+			app += fmt.Sprintf("log.info('the value %d is a line that runs when the file is loaded')\n", i)
+		}
+		app += "app.get('/x', (req, res) => {\n  db.query('SELECT * FROM items WHERE id = ' + req.query.id)\n  res.end()\n})"
+		relevantLanguages(t, func(t *testing.T, ext string) {
+			_, shown := relevantRecord(t, relevantFiles(ext, app, ""))
+			checkShown(t, shown["app"], []string{digits, hook, "'the value 0 is"}, []string{"'the value 299 is"})
+		})
+	}
+}
+
+// TestRelevantSourceExportWithAComment: a comment behind an export, with or without a
+// semicolon, changes nothing. Synthetic.
+func TestRelevantSourceExportWithAComment(t *testing.T) {
+	const store = "const { createPool } = require('mysql')\nconst db = createPool({ host: 'localhost' })\nfunction one() {\n  return 1\n}\nfunction read(value)  {\n" + relevantQuery + "module.exports = { one, read }"
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		for plain, commented := range map[string][]string{"": {" // note", " /* note */"}, ";": {"; // note", " /* note */;"}} {
+			_, want := relevantRecord(t, relevantFiles(ext, relevantApp, store+plain))
+			checkShown(t, want["store"], []string{"const db = createPool"}, []string{"return 1"})
+			for _, end := range commented {
+				files := relevantFiles(ext, relevantApp, store+end)
+				u, _ := relevantRecord(t, files)
+				for _, e := range contextOf(u, parse.SQLTextSourceExcerptKind) {
+					if strings.Contains(e.Text, "return 1") {
+						t.Errorf("%q brings a function that nothing reads:\n%s", end, e.Text)
+					}
+				}
+			}
+		}
+	})
+}
+
+// TestRelevantSourceOfRoutesInAFunction: another route in an opened function is another
+// entry, as at file level. It is named, so a middleware behind many of them stays, and one
+// that the request can reach is sent. Synthetic.
+func TestRelevantSourceOfRoutesInAFunction(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n"
+	routes := ""
+	for i := range 20 {
+		routes += fmt.Sprintf("  app.get('/v%d', (req, res) => {\n    res.send('%s')\n  })\n", i, strings.Repeat("x", 850))
+	}
+	const wide, own, late = "  app.get('*', (req, res, next) => {\n    next('wide')\n  })\n", "  app.use(digits)\n  app.get('/x', ctrl.read)\n", "  app.get('/:any', (req, res) => {\n    res.send('late')\n  })\n"
+	relevantLanguages(t, func(t *testing.T, ext string) {
+		u, shown := relevantRecord(t, map[string]string{"ctrl." + ext: registeredQuery,
+			"routes." + ext: "const ctrl = require('./ctrl')\n" + digits + "module.exports = function (app) {\n" + routes + wide + own + late + "}"})
+		checkShown(t, shown["routes"], []string{digits, wide, own}, []string{"xxx", "'late'"})
+		for _, name := range []string{"GET /v0", "GET /v19", "GET /:any"} {
+			checkNamed(t, shown["routes"], name)
+		}
+		if got := notWhole(u); len(got) > 0 {
+			t.Errorf("cut for size: %v", got)
+		}
+	})
+}
+
+// TestRelevantSourceOfALateCheck pins a known limit: about 16,000 bytes of other code that
+// runs before a check are enough to cut its body, at file level and in an opened function.
+// The check is named, and the record has the gap. Synthetic.
+func TestRelevantSourceOfALateCheck(t *testing.T) {
+	const digits = "function digits(req, res, next) {\n  req.query.id = String(Number(req.query.id))\n  next()\n}\n"
+	const head = "const joi = require('joi')\nconst ctrl = require('./ctrl')\n" + digits
+	for name, form := range map[string][2]string{
+		"file level":  {head + "const app = require('express')()\n", "app.param('id', digits)\napp.get('/x/:id', ctrl.read)\n"},
+		"in function": {head + "module.exports = function (app) {\n", "app.param('id', digits)\napp.get('/x/:id', ctrl.read)\n}\n"},
+	} {
+		for n, kept := range map[int]bool{17: true, 20: false} {
+			t.Run(fmt.Sprintf("%s-%d", name, n), func(t *testing.T) {
+				relevantLanguages(t, func(t *testing.T, ext string) {
+					other := ""
+					for i := range n {
+						other += fmt.Sprintf("const s%d = joi.object('%s')\n", i, strings.Repeat("x", 770))
+					}
+					u, shown := relevantRecord(t, map[string]string{"ctrl." + ext: registeredQuery, "routes." + ext: form[0] + other + form[1]})
+					if strings.Contains(shown["routes"], digits) != kept || len(notWhole(u)) == 0 != kept {
+						t.Errorf("the body of the check is not shown %v; cut: %v", kept, notWhole(u))
+					}
+					if !kept {
+						checkNamed(t, shown["routes"], "digits")
+					}
+				})
+			})
+		}
+	}
 }

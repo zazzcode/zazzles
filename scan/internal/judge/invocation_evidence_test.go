@@ -408,6 +408,9 @@ func identifyInvocation(p *invProgram, q invQuestion) invVerdict {
 	r := &invReader{p: p}
 	v := invVerdict{}
 	for _, e := range q.source {
+		if strings.HasPrefix(e.Text, parse.SQLTextNotShown) {
+			continue // names, no source
+		}
 		if at, ok := placeExcerpt(p, e); ok {
 			r.supplied = append(r.supplied, at)
 		} else {
@@ -577,10 +580,8 @@ func invWordByte(s string, i int) bool {
 }
 
 // placeExcerpt finds the excerpt in the program: its text must stand at its line.
-// The mark at its end is no source: it says that a body was left out there.
 func placeExcerpt(p *invProgram, e invExcerpt) (invRange, bool) {
 	src := p.files[e.File]
-	e.Text = strings.TrimSuffix(e.Text, " "+parse.SQLTextBodyLeftOut)
 	for from := 0; e.Text != "" && from < len(src); {
 		i := strings.Index(src[from:], e.Text)
 		if i < 0 {

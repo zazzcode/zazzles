@@ -199,6 +199,7 @@ func rankRepairCalls(t *testing.T, file string, raw []byte) int {
 	if err != nil {
 		t.Fatal(err)
 	}
+	names := make(map[string]bool)
 	for _, imp := range reader.Imports {
 		path, err := strconv.Unquote(imp.Path.Value)
 		if err != nil || path != "github.com/zazzcode/zazzles/internal/scanmeaning" {
@@ -208,27 +209,30 @@ func rankRepairCalls(t *testing.T, file string, raw []byte) int {
 		if imp.Name != nil {
 			name = imp.Name.Name
 		}
-		calls := 0
-		for node := range ast.Preorder(reader) {
-			call, ok := node.(*ast.CallExpr)
-			if !ok {
-				continue
+		names[name] = true
+	}
+	if len(names) == 0 {
+		return 0
+	}
+	calls := 0
+	for node := range ast.Preorder(reader) {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			continue
+		}
+		switch fun := ast.Unparen(call.Fun).(type) {
+		case *ast.SelectorExpr:
+			pkg, ok := ast.Unparen(fun.X).(*ast.Ident)
+			if ok && names[pkg.Name] && fun.Sel.Name == "RankRepairHomes" {
+				calls++
 			}
-			switch fun := ast.Unparen(call.Fun).(type) {
-			case *ast.SelectorExpr:
-				pkg, ok := ast.Unparen(fun.X).(*ast.Ident)
-				if ok && pkg.Name == name && fun.Sel.Name == "RankRepairHomes" {
-					calls++
-				}
-			case *ast.Ident:
-				if name == "." && fun.Name == "RankRepairHomes" {
-					calls++
-				}
+		case *ast.Ident:
+			if names["."] && fun.Name == "RankRepairHomes" {
+				calls++
 			}
 		}
-		return calls
 	}
-	return 0
+	return calls
 }
 
 func TestRankRepairCalls(t *testing.T) {
@@ -247,6 +251,19 @@ func TestRankRepairCalls(t *testing.T) {
 		if got := rankRepairCalls(t, "reader.go", []byte(src)); got != tc.want {
 			t.Errorf("%s: counted %d calls, want %d", tc.body, got, tc.want)
 		}
+	}
+}
+
+func TestRankRepairCallsMultipleImports(t *testing.T) {
+	const src = `package p
+import "github.com/zazzcode/zazzles/internal/scanmeaning"
+import ranking "github.com/zazzcode/zazzles/internal/scanmeaning"
+func f() {
+	scanmeaning.RankRepairHomes(a)
+	ranking.RankRepairHomes(b)
+}`
+	if got := rankRepairCalls(t, "reader.go", []byte(src)); got != 2 {
+		t.Errorf("counted %d calls across two import names, want 2", got)
 	}
 }
 

@@ -34,6 +34,41 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 	}
 }
 
+// nameCode says what a text and a call look like, for the rule in parse/page_names.go.
+func (f *pythonFlow) nameCode() parse.NameCode {
+	return parse.NameCode{
+		MapCode: f.mapCode(),
+		Text:    func(n *sitter.Node) (string, bool) { text := pyPageText(f.module, n); return text, text != "" },
+		Default: func(n *sitter.Node) *sitter.Node { // name or 'list.html'
+			if n != nil && n.Kind() == "boolean_operator" && n.ChildByFieldName("operator").Kind() == "or" {
+				return n.ChildByFieldName("right")
+			}
+			return nil
+		},
+		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
+			if n.Kind() != "call" {
+				return nil, nil, false, false
+			}
+			callee := n.ChildByFieldName("function")
+			if callee.Kind() == "attribute" {
+				on = callee.ChildByFieldName("object")
+			}
+			return on, pyValues(n.ChildByFieldName("arguments")), f.ofLanguage(callee, maxPageMakers), true
+		},
+	}
+}
+
+// pyValues are the values of arguments, with those that have a name.
+func pyValues(arguments *sitter.Node) []*sitter.Node {
+	out := pyNamed(arguments)
+	for i, a := range out {
+		if a.Kind() == "keyword_argument" {
+			out[i] = a.ChildByFieldName("value")
+		}
+	}
+	return out
+}
+
 func pyNamed(n *sitter.Node) (out []*sitter.Node) {
 	for _, c := range parse.Children(n) {
 		if c.Kind() != "comment" {
@@ -71,12 +106,28 @@ func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 	switch {
 	case kind == "assignment" && is("left"):
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
+	case (kind == "function_definition" || kind == "class_definition") && is("name"), kind == "delete_statement", kind == "global_statement", kind == "nonlocal_statement", kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), kind == "aliased_import", kind == "dotted_name" && strings.HasPrefix(p.Parent().Kind(), "import_"):
+		out.Rebinds = true
 	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
 		kind == "pattern_list", kind == "as_pattern_target", (kind == "for_statement" || kind == "for_in_clause") && is("left"):
 		out.Gives = true
 	}
-	out.Declares = out.Gives
+	if out.Declares = out.Gives; out.Gives && inClassBody(p) {
+		return parse.Mention{} // a field of the class, which the functions in it do not see under this name
+	}
 	return out
+}
+
+func inClassBody(n *sitter.Node) bool {
+	for ; n != nil; n = n.Parent() {
+		switch n.Kind() {
+		case "function_definition", "lambda":
+			return false
+		case "class_definition":
+			return true
+		}
+	}
+	return false
 }
 
 // dictParts are the parts of a dictionary that the code writes: { 'q': q, **more } and dict(q=q).

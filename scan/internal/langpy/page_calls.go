@@ -18,6 +18,7 @@ import (
 //	show('estimate', model=model)                 the call gets the name and the values
 //	page.put('q', q); page.show('list.pt')        values set first on the object
 //	t = pages.load('list.mako'); t.fill(q=q)      the page named first
+//	show = make(file('list.pt')); show(q=q)       the same, and the page is a function then
 //	@shown(renderer='templates/slot.pt') ... return {'remarks': remarks}
 //	                                              a decorator has the name
 //	render(request, 'desk/a.html', {'text': text})  a render that the reader knows, for the
@@ -56,6 +57,12 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	texts := f.pageTexts(args)
 	var handed []pageHanded
 	var given [][]pageHanded
+	var fromRequest []*sitter.Node
+	for i, a := range slices.Concat(nodes, kwNodes) {
+		if a != nil && fromOutside(slices.Concat(values, kwValues)[i]) {
+			fromRequest = append(fromRequest, a)
+		}
+	}
 	for i, a := range nodes {
 		if _, ok := pyLiteral(f.module, a); !ok && a.Kind() != "keyword_argument" && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue("", a, values[i])...)
@@ -70,14 +77,14 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	}
 	p := pagePlace{at: n}
 	object, key, since := f.pageObject(fn)
-	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) || slices.ContainsFunc(append(slices.Clone(values), kwValues...), fromOutside)
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) || len(fromRequest) > 0
 	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
-		page, ok = f.calledPage(texts)
+		page, ok = f.calledPage(args, parse.ValueNames(handed), fromRequest...)
 	}
 	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
@@ -90,11 +97,17 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	}
 	var shown *sitter.Node // the object of a page that this call is on
 	if object != nil {
-		if made := f.madeBy(object); made != nil {
-			if of, found := f.calledPage(f.pageTexts(made.ChildByFieldName("arguments"))); found && (!ok || of.Writes(texts[0])) {
+		if made := f.madeBy(object, parse.ValueNames(set)); made != nil {
+			if of, found := f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(set)); found && (!ok || of.Writes(texts[0])) {
 				p.named, page, ok, handed = made, of, true, set
 				shown = object
 			}
+		}
+	} else if !ok {
+		// show(q=q) after show = compile('list.pt'). Each call of the function makes a page of its own.
+		if made := f.madeFrom(f.set.pageMaps.Only(f.mapCode(), fn), parse.ValueNames(handed)); made != nil {
+			page, ok = f.calledPage(made.ChildByFieldName("arguments"), parse.ValueNames(handed))
+			p.named = made
 		}
 	}
 	if ok {
@@ -280,8 +293,9 @@ func (f *pythonFlow) pageReturn(expr *sitter.Node, v pythonValue, start int) {
 		if d.Kind() != "decorator" || d.NamedChildCount() == 0 || d.NamedChild(0).Kind() != "call" {
 			continue
 		}
-		if page, ok := f.calledPage(f.pageTexts(d.NamedChild(0).ChildByFieldName("arguments"))); ok {
-			f.recordPage(pagePlace{at: expr, named: d}, page, f.handedValue("", expr, v), start)
+		handed := f.handedValue("", expr, v)
+		if page, ok := f.calledPage(d.NamedChild(0).ChildByFieldName("arguments"), parse.ValueNames(handed)); ok {
+			f.recordPage(pagePlace{at: expr, named: d}, page, handed, start)
 			return
 		}
 	}
@@ -315,13 +329,13 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) {
 		return
 	}
-	var names []string
-	for _, h := range handed {
-		if h.Name != "" {
-			names = append(names, h.Name)
-		}
+	extra := f.set.pages.Source(page.Search, page.Folder, page.Page, parse.ValueNames(handed))
+	for _, n := range page.Way.Values {
+		extra = append(extra, f.module.evidence(parse.PageCallKind, n))
 	}
-	extra := f.set.pages.Source(page.Search, page.Folder, page.Page, names)
+	for _, call := range page.Way.Calls {
+		extra = append(append(extra, f.module.evidence(parse.PageNameCallKind, call)), f.projectFunction(call)...)
+	}
 	span := parse.Span(f.module.file, p.at)
 	recorded, whole := parse.PageRecorded(f.report.Uses[:start], f.report.Uses[start:], span, extra, p.known)
 	if whole {
@@ -385,10 +399,8 @@ func (f *pythonFlow) recordValues(p pagePlace, handed []pageHanded, held bool, e
 
 // calleeEvidence shows what a call calls: the function of the project, or the import.
 func (f *pythonFlow) calleeEvidence(call *sitter.Node) []analysis.Evidence {
-	if fn := call.ChildByFieldName("function"); fn != nil {
-		if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil {
-			return []analysis.Evidence{m.evidence("helper_definition", m.funcs[key])}
-		}
+	if out := f.projectFunction(call); len(out) > 0 {
+		return out
 	}
 	for step := 0; call != nil && step < maxPageMakers; step++ {
 		if line := f.module.importOf(call); len(line) > 0 {
@@ -414,6 +426,16 @@ func (f *pythonFlow) calleeEvidence(call *sitter.Node) []analysis.Evidence {
 			return nil
 		}
 		call = given[0]
+	}
+	return nil
+}
+
+// projectFunction shows the function of the project that a call calls.
+func (f *pythonFlow) projectFunction(call *sitter.Node) []analysis.Evidence {
+	if fn := call.ChildByFieldName("function"); fn != nil {
+		if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil {
+			return []analysis.Evidence{m.evidence("helper_definition", m.funcs[key])}
+		}
 	}
 	return nil
 }
@@ -458,7 +480,7 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 		}
 	}
 	switch a.Kind() {
-	case "binary_operator":
+	case "binary_operator": // ROOT / 'list.html'
 		add(a.ChildByFieldName("right"))
 	case "call":
 		if name := pyText(m, a.ChildByFieldName("function")); name == "join" || strings.HasSuffix(name, ".join") {
@@ -470,21 +492,24 @@ func pyPageText(m *pythonModule, a *sitter.Node) string {
 	return parse.JoinedPage(parts)
 }
 
-func (f *pythonFlow) calledPage(texts [2][]string) (parse.CalledPage, bool) {
+// calledPage is the page that the arguments of a call name. values are the names of what the call hands over, and
+// fromRequest the arguments with a value of the request, which name no page.
+func (f *pythonFlow) calledPage(args *sitter.Node, values []string, fromRequest ...*sitter.Node) (parse.CalledPage, bool) {
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
-	for _, list := range texts {
-		if page, ok := f.set.pages.Called(in, list); ok {
-			return page, true
-		}
-	}
-	return parse.CalledPage{}, false
+	texts := f.pageTexts(args)
+	return f.set.pages.Called(in, parse.CallNames{Texts: texts[0], Followed: f.set.pageMaps.Follow(f.nameCode(), pyValues(args), fromRequest), Options: texts[1]}, values)
 }
 
 // namesPage reports arguments with a text that names a page of the project.
 func (s *pythonSet) namesPage(m *pythonModule, args *sitter.Node) bool {
 	in := parse.PageSearch{From: m.file, Top: s.pageFinder().Application(m.file)}
 	texts := pageTextsOf(m, args)
-	return s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1])
+	if s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1]) {
+		return true
+	}
+	return slices.ContainsFunc(s.pageMaps.Follow((&pythonFlow{set: s, module: m}).nameCode(), pyValues(args), nil), func(n parse.PageName) bool {
+		return s.pages.NamesPage(in, []string{n.Text})
+	})
 }
 
 // pageObject is the object that a method is called on, the key of what is set on it, and where its
@@ -523,7 +548,7 @@ func (f *pythonFlow) setElement(at, left *sitter.Node, v pythonValue) {
 }
 
 // madeBy is the call that made an object: the object itself, or what its only assignment gives it. In load('list').put('q', q) that is load('list').
-func (f *pythonFlow) madeBy(object *sitter.Node) *sitter.Node {
+func (f *pythonFlow) madeBy(object *sitter.Node, values []string) *sitter.Node {
 	if object.Kind() == "identifier" {
 		given := f.given(object)
 		if len(given) != 1 {
@@ -531,13 +556,18 @@ func (f *pythonFlow) madeBy(object *sitter.Node) *sitter.Node {
 		}
 		object = given[0]
 	}
+	return f.madeFrom(object, values)
+}
+
+// madeFrom is the call in a value that names a page, or else the first one. values are the names of what the page gets.
+func (f *pythonFlow) madeFrom(object *sitter.Node, values []string) *sitter.Node {
 	for object != nil {
 		switch object.Kind() {
 		case "await", "parenthesized_expression":
 			object = object.NamedChild(0)
 		case "call":
 			fn := object.ChildByFieldName("function")
-			if _, ok := f.calledPage(f.pageTexts(object.ChildByFieldName("arguments"))); ok || fn == nil || fn.Kind() != "attribute" {
+			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), values); ok || fn == nil || fn.Kind() != "attribute" {
 				return object
 			}
 			object = fn.ChildByFieldName("object") // load('list').put('a', a).put('b', b)

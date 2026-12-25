@@ -107,6 +107,18 @@ func NamedOperationChoices(contract string) []map[string]string {
 	}
 }
 
+// PageNameQuestion adds to the question of a page call what to do with calls that get the name of the page first, as
+// themed('list.html') does. The scanner found the file by the text in such a call and does not judge what the call
+// does with it. When another name comes back, render_output shows the wrong page, and only unknown is right.
+func PageNameQuestion(instructions string, choices []map[string]string) (string, []map[string]string) {
+	for _, c := range choices {
+		if c["value"] == OperationUnknown {
+			c["description"] += " Or the calls of page_name_goes_through turn the name into the name of another file, so that this code renders another page than render_output shows."
+		}
+	}
+	return instructions + " The scanner took the file from a text inside of the calls of page_name_goes_through. First follow that text through them, with the code of the functions that the source shows. A call that adds a folder or an extension, or that finds, reads, loads or compiles the file, keeps it. A call that replaces the name or a part of it, or that uses it as a key to look something up, gives another file. When the code of a function is not shown, go by its name.", choices
+}
+
 // IsNamedOperation reports the answer that says that the code is the operation of the
 // contract.
 func IsNamedOperation(contract, answer string) bool {

@@ -129,6 +129,8 @@ The page is the file `web/list.mst`:
 ```
 
 1. **The scanner finds the call by the page.** `'list'` names exactly one page file of the project, the call hands it a value of the request, and the page uses `q`. No name of a library is needed.
+   When the name stands somewhere else, as in `const show = pug.compileFile('list.pug')` before `show({ q })`, the scanner follows it to the one place that gives it.
+   When the name goes through a function on the way, as in `show(res, themed('list'), …)`, the scanner does not guess what comes out. The model gets the code of the function and is asked whether it is still the same page.
 2. **It shows the model the code and the page, and asks two things:** does this code show that page, and what does the page do with the value? A log or a cache can use the name of a page too, so the first question is needed.
 3. **Only a clear answer gives a Confirmed vulnerability:** the code shows the page, and the page writes the value raw or not escaped enough. No answer to these questions makes the finding Protected.
 
@@ -137,10 +139,11 @@ A value that may have been replaced before the page is shown stays in Review, an
 **What is still missed or not connected to its page:**
 
 - a page that a class names, such as `template_name` in Django;
-- a page that is named where it is compiled, `const show = pug.compileFile('list.pug')`, and not in the call `show({ q })`;
-- a page with tags of its own, such as `[[q]]`.
+- a page function that another file exports, or that is kept on an object, such as `this.show`;
+- a page whose text the code changes itself, such as `html.replace('[[q]]', q)`.
 
-On ten applications that were not used to build this, 11 of 24 weak places were Confirmed, 2 before, and none of 32 safe ones (one run with `gemini-decision-1`, 2026-12-24). A finding on a call that shows a weak and a safe value counts as right.
+Two sets of ten applications each, not used to build this, were judged once with `gemini-decision-1` (2026-12-24). In the first, 11 of 24 weak places and none of 32 safe ones were Confirmed. In the second, 14 of 24 weak and 6 of 31 safe ones, with somewhat wider rules for counting.
+The goals are 60 % of the weak and at most 10 % of the safe places, so there is work left. Following a name to another place gave the model more to go by, and changed neither number in the second set. A finding on a call that shows a weak and a safe value counts as right.
 The rule in full is in the [guide for cross-site scripting](../analysis/xss.md), and more missed forms are in [issue 544](https://github.com/zazzcode/zazzles/issues/544).
 
 ## The price of the general rule

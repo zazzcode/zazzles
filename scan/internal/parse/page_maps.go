@@ -26,6 +26,10 @@ type Mention struct {
 	// A place that is no variable, as in v.page = value, has a Value and no Name.
 	Gives, Declares bool
 	Value           *sitter.Node
+	// Rebinds: the name can have another value because of this place, and it is no plain assignment: name += 'x', a
+	// function, a class or an import of the same name, or an argument of PHP, which a function can take by reference.
+	// Only a name that is followed asks for it (PageMaps.Only).
+	Rebinds bool
 }
 
 // MapPart is one part of a map that the code writes: a key with its value, or all keys of another map (Spread).

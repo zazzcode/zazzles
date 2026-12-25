@@ -32,6 +32,42 @@ func (f *phpFlow) mapCode() parse.MapCode {
 	}
 }
 
+// nameCode says what a text and a call look like, for the rule in parse/page_names.go.
+func (f *phpFlow) nameCode() parse.NameCode {
+	return parse.NameCode{
+		MapCode: f.mapCode(),
+		Text:    func(n *sitter.Node) (string, bool) { text := phpPageText(f.module, n); return text, text != "" },
+		Default: func(n *sitter.Node) *sitter.Node { return phpDefault(f.module, n) },
+		Call: func(n *sitter.Node) (on *sitter.Node, arguments []*sitter.Node, fixed, ok bool) {
+			switch n.Kind() {
+			case "function_call_expression":
+				name := f.callName(n)
+				fixed = phpBuiltinFunction(name) && f.builtin(strings.TrimPrefix(name, `\`))
+			case "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+				fixed = f.languageObject(n, maxPageMakers)
+			default:
+				return nil, nil, false, false
+			}
+			for _, a := range phpArguments(f.module, phpField(n, "arguments")) {
+				arguments = append(arguments, a.value)
+			}
+			return phpField(n, "object"), arguments, fixed, true
+		},
+	}
+}
+
+// phpDefault is $b in $a ?? $b and $a ?: $b, or nil. In PHP, $a || $b is true or false.
+func phpDefault(m *phpModule, n *sitter.Node) *sitter.Node {
+	switch {
+	case n == nil:
+	case n.Kind() == "binary_expression" && phpText(m, phpField(n, "operator")) == "??":
+		return phpField(n, "right")
+	case n.Kind() == "conditional_expression" && phpField(n, "body") == nil:
+		return phpField(n, "alternative")
+	}
+	return nil
+}
+
 func phpInner(n *sitter.Node) *sitter.Node {
 	for n != nil && n.Kind() == "parenthesized_expression" && n.NamedChildCount() == 1 {
 		n = n.NamedChild(0)
@@ -41,13 +77,28 @@ func phpInner(n *sitter.Node) *sitter.Node {
 
 func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	p := n.Parent()
-	if name, ok := phpStringLiteral(f.module, n); ok && p != nil && p.Kind() == "argument" && f.isCompact(p.Parent().Parent()) {
-		return parse.Mention{Name: name} // compact('q') is ['q' => $q]
+	if name, ok := phpStringLiteral(f.module, n); ok && p != nil && p.Kind() == "argument" {
+		switch call := p.Parent().Parent(); {
+		case f.isCompact(call):
+			return parse.Mention{Name: name} // compact('q') is ['q' => $q]
+		case f.callName(call) == "define" && phpArgs(call)[0].Id() == n.Id() && len(phpArgs(call)) > 1:
+			return parse.Mention{Name: phpConstant + name, Gives: true, Value: phpArgs(call)[1]}
+		}
 	}
 	if p == nil {
 		return parse.Mention{}
 	}
 	assigned := p.Kind() == "assignment_expression" && phpField(p, "left") != nil && phpField(p, "left").Id() == n.Id()
+	if n.Kind() == "name" && p.Kind() != "variable_name" { // PAGE after const PAGE = 'list.tpl'
+		out := parse.Mention{Name: phpConstant + phpText(f.module, n)}
+		if p.Kind() == "const_element" && p.NamedChild(0).Id() == n.Id() {
+			if p.Parent().Parent().Kind() == "declaration_list" {
+				return parse.Mention{} // of a class
+			}
+			out.Gives, out.Value = true, p.NamedChild(1)
+		}
+		return out
+	}
 	if n.Kind() != "variable_name" {
 		if assigned {
 			return parse.Mention{Value: phpField(p, "right")}
@@ -61,10 +112,16 @@ func (f *phpFlow) mention(n *sitter.Node) parse.Mention {
 	case strings.HasSuffix(kind, "_parameter"), kind == "list_literal", kind == "catch_clause", kind == "unset_statement",
 		kind == "foreach_statement" && p.NamedChild(0).Id() != n.Id():
 		out.Gives = true
+	case kind == "augmented_assignment_expression", kind == "reference_assignment_expression", kind == "by_ref", kind == "global_declaration", kind == "argument",
+		kind == "pair" && p.Parent().Kind() == "foreach_statement":
+		out.Rebinds = true // choose($page) can take it by reference, and which functions do is not always in the project
 	}
 	out.Declares = out.Gives
 	return out
 }
+
+// phpConstant stands before the name of a constant, which is another name than that of a variable.
+const phpConstant = "const "
 
 func (f *phpFlow) isCompact(call *sitter.Node) bool {
 	return call != nil && call.Kind() == "function_call_expression" && f.callName(call) == "compact" && f.builtin("compact")

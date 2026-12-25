@@ -129,7 +129,13 @@ func (s *pythonSet) dangerousFunctions() (holds map[string]bool, sites map[strin
 				if !s.namesPage(m, n) {
 					return
 				}
-				for _, key := range enclosingFunctions(m, n) {
+				around := enclosingFunctions(m, n)
+				if len(around) == 0 { // show = compile('list.pt') in the file: the functions that use show
+					for _, use := range s.pageMaps.MadeWith((&pythonFlow{set: s, module: m}).mapCode(), n) {
+						around = append(around, enclosingFunctions(m, use)...)
+					}
+				}
+				for _, key := range around {
 					named[key] = true
 				}
 				for p := n.Parent(); p != nil; p = p.Parent() {

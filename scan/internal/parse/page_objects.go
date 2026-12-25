@@ -55,7 +55,7 @@ func LastBefore(given []*sitter.Node, at uint) (last uint) {
 }
 
 // pageOf are the kinds of evidence that say which page a call names and what sets the page up.
-var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind}
+var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind, PageNameCallKind}
 
 // settlePageCalls gives one value one record when the result of a page call reaches an output that
 // has its own record, as in res.send(show('list', { q })) or body = show(...); return body. The
@@ -155,7 +155,7 @@ func showPage(out, call *analysis.CandidateUse) {
 		shown = append(shown, named)
 	}
 	for _, e := range shown {
-		if slices.Contains(pageOf, e.Kind) && !slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span }) {
+		if slices.Contains(pageOf, e.Kind) && !InContext(context, e) {
 			context = append(context, e)
 		}
 	}

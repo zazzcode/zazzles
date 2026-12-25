@@ -4,6 +4,7 @@ package cli_test
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
@@ -345,4 +346,34 @@ func checkStandaloneJava(t *testing.T, r javaObject, want int) {
 		t.Errorf("standalone Scan exit %d, want %d: %.200s", code, want, log.String())
 	}
 	runScanInspect(t, map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir}, want)
+}
+
+func TestJavaRegistrationCut(t *testing.T) {
+	for _, entry := range []string{"A.java", "./A.java", "src/../A.java"} {
+		t.Run(entry, func(t *testing.T) {
+			r, m := javaBundle(t, entry)
+			inputs := m["target"].(javaObject)["inputs"].([]any)
+			applied := m["scope"].(javaObject)["applied"].(javaObject)
+			// Move the unrelated file's registration cut onto the selected source.
+			// Keep the input and applied cuts consistent and in canonical order.
+			for _, rows := range [][]any{inputs, applied["exclusions"].([]any)} {
+				changed := false
+				for _, v := range rows {
+					row := v.(javaObject)
+					if row["path"] == "B.java" && row["reason"] == "entry_not_selected" {
+						row["path"] = "A.java"
+						changed = true
+					}
+				}
+				if !changed {
+					t.Fatal("missing registration cut for B.java")
+				}
+			}
+			slices.SortStableFunc(inputs, func(a, b any) int {
+				x, y := a.(javaObject), b.(javaObject)
+				return cmp.Or(cmp.Compare(x["path"].(string), y["path"].(string)), cmp.Compare(x["state"].(string), y["state"].(string)))
+			})
+			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+		})
+	}
 }

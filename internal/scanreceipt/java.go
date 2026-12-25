@@ -31,7 +31,15 @@ func JavaScope(runners []string, entry string) JavaInventory {
 // Observe records a whole source read. Other roles can share the same bytes.
 func (j *JavaInventory) Observe(file, state string, roles []string, digest *string, size *int64) bool {
 	syntax := slices.Contains(roles, "java_syntax")
-	selected := j.selected && (j.entry == "" || j.entry == file) && strings.EqualFold(path.Ext(file), ".java")
+	if !j.selected || !strings.EqualFold(path.Ext(file), ".java") {
+		return !syntax
+	}
+	selected := j.entry == "" || j.entry == file
+	// An applied selector can be redacted. Use the normalized report path
+	// for both halves of selection, including zero-method files.
+	if state == "excluded" && slices.Contains(roles, "registration") {
+		return !selected && !syntax
+	}
 	// A generic read cannot replace a selected Java file, even when the
 	// file has no callables. Directory observations have no digest.
 	if !syntax {

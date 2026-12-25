@@ -44,3 +44,5 @@ The initial estimate of 22–32 grew to 40–48 after tracing both public schema
 The user extended mixed web layout verification to Java, Python and PHP during review. The same JS/TS owner serves each backend. Exercise both colocated scripts and a sibling UI in the existing pipeline tests.
 
 Pass 1 moved Java dispatch eligibility into `scan/internal/analysis/entry_validation.go` and `agent/internal/codescan/wire_evidence.go` for standalone and paired reports. Verify both readers on a mixed dispatch and a full run with the second, zero-method file downgraded to an ordinary source read. Extract the Agent receipt comparison from selector policy.
+
+Pass 2 added `TestJavaRegistrationCut` to the paired CLI controls. A redacted selector still has a normalized path in the report. Use that path for both reads and registration exclusions. Exercise plain, dot-prefixed and parent-segment spellings.

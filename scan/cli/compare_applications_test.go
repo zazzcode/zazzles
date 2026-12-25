@@ -43,7 +43,10 @@ func TestCompareApplications(t *testing.T) {
 	}
 	// The earlier file is read first, so that naming it as the output too cannot hide a difference.
 	var before []string
-	with := os.Getenv("ZAZZLES_COMPARE_WITH")
+	with, equal := os.Getenv("ZAZZLES_COMPARE_WITH"), os.Getenv("ZAZZLES_COMPARE_EQUAL") != ""
+	if equal && with == "" {
+		t.Fatal("ZAZZLES_COMPARE_EQUAL needs ZAZZLES_COMPARE_WITH")
+	}
 	if with != "" {
 		raw, err := os.ReadFile(with)
 		if err != nil {
@@ -78,10 +81,12 @@ func TestCompareApplications(t *testing.T) {
 		return
 	}
 	gone, added := lineDifference(before, lines)
-	equal := os.Getenv("ZAZZLES_COMPARE_EQUAL") != ""
-	reports := 0
+	// A report with another digest has a gone line and a new one. Alone, a gone
+	// report line is an application that is missing.
+	changed := map[string]bool{}
 	for _, line := range added {
-		if strings.HasPrefix(line, "report\t") {
+		if fields := strings.Split(line, "\t"); fields[0] == "report" {
+			changed[fields[1]] = true
 			continue
 		}
 		if equal {
@@ -90,15 +95,20 @@ func TestCompareApplications(t *testing.T) {
 			t.Logf("new:  %s", line)
 		}
 	}
+	reports := 0
 	for _, line := range gone {
-		if fields := strings.Split(line, "\t"); fields[0] == "report" && !equal {
+		if fields := strings.Split(line, "\t"); fields[0] == "report" && changed[fields[1]] {
 			reports++
-			t.Logf("report changed: %s (%s)", fields[1], fields[2])
+			if equal {
+				t.Errorf("report changed: %s (%s)", fields[1], fields[2])
+			} else {
+				t.Logf("report changed: %s (%s)", fields[1], fields[2])
+			}
 			continue
 		}
 		t.Errorf("gone: %s", line)
 	}
-	t.Logf("%d lines gone, %d lines new, of them %d reports with another digest", len(gone), len(added), reports)
+	t.Logf("%d lines gone and %d lines new, with %d reports that have another digest", len(gone), len(added), reports)
 }
 
 // applicationLines scans one application without a model and gives its lines,
@@ -200,8 +210,10 @@ func applicationLines(t *testing.T, application, root string) []string {
 // recordDigest is the digest of a saved record and its finding without their
 // links to other records, which may change when a record is added elsewhere.
 // The finding that stands for a group also counts the group in its summary,
-// from " This row " on. The requests that a PHP page sends from the server
-// (Authorization.ServerSideRequests) name records too and stay in the digest.
+// from " This row " on. Two more fields name records and stay in the digest:
+// the requests that a PHP page sends from the server
+// (Authorization.ServerSideRequests), and the XSS record of the same
+// navigation (Redirect.RelatedUse, with a sentence in the summary).
 func recordDigest(t *testing.T, u analysis.CandidateUse, f analysis.Finding) string {
 	t.Helper()
 	u.Assessment.DeduplicatedFrom = ""

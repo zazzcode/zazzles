@@ -182,6 +182,9 @@ name the file of the first run in the second. It writes one line for each record
 gap, and one with the digest of each report. A record, entry or gap line that is gone fails the run.
 New lines and reports with another digest are listed and counted; with `ZAZZLES_COMPARE_EQUAL=1` any
 difference fails. The three paths must be absolute, because the test runs in `scan/cli`.
+When a change may add records in one language only, put the applications without that language in a
+folder of their own and run them with `ZAZZLES_COMPARE_EQUAL=1`; for an application with several
+languages, read the new lines by their language, which is that of the file with the operation.
 
 ```bash
 ZAZZLES_COMPARE_APPS=<folder with one folder for each application> ZAZZLES_COMPARE_OUT=<file> \

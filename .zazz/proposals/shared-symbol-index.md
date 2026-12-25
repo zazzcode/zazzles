@@ -64,7 +64,7 @@ samples. What it repairs is this:
 
 | | Direct repairs in `langpy` | Index |
 |---|---|---|
-| New lines without tests, estimated | 380 to 510 | 610 to 790, and it removes about 200 old ones |
+| New lines without tests, estimated | 380 to 500 | 610 to 780, and it removes about 200 old ones |
 | Risk | Low to medium. Each repair is local, but each needs its own guard against a wrong target | Medium. The move must not change an answer |
 | JavaScript gets | Nothing | One rule with Python for the strict lookup. No new record in step 1 |
 | The next consumer | Writes its own lookup for each language, or calls `langpy` | Asks the index |
@@ -76,10 +76,10 @@ their helpers).
 |---|---:|---:|---:|
 | 1a | 330 to 400: about 200 shared, 65 to 100 for each language | 10 to 20 | 450 |
 | 1b | 80 to 100: declared types, bases, overriding | 100 to 130, with the bare `*` and a report of its own | 260 |
-| 1b, shared `parse` | 0 | 20 to 40: [controls and IDs](#the-one-rule-for-new-following) | 60 |
-| 1c | 40 to 50: the star rule | 10 to 20 | 90 |
+| 1b, shared `parse` | 0 | 10 to 20: [controls](#the-one-rule-for-new-following) | 30 |
+| 1c | 40 to 50: the star rule | 20 to 30, with the entry that is replaced | 100 |
 | 1d | 0 | 20 to 30 | 50 |
-| All | 450 to 550 | 160 to 240 | 910 |
+| All | 450 to 550 | 160 to 230 | 890 |
 
 **For Python alone the index does not pay for itself.** It costs about 1.6 times the code for the same records, and two rules of ours are against it: an adapter needs [two languages that write the form differently](language-adapters.md#the-test-is-an-adapter-needed), and code that one language uses
 [stays in that language's package](../standards/code-structure.md#1-package-layout). So the first pull request moves the strict lookup of **both** languages. It touches no JavaScript flow, so JavaScript and TypeScript reports and requests stay byte for byte.
@@ -92,9 +92,9 @@ A complete choice, without steps 1a, 2 and 3. It obeys the same [one rule for ne
    shown for an unread call does not change, and the rows "import of everything" and "import of everything after the function" keep their answers.
 2. **Methods, about 160 to 220 lines.** `followedDefinition` also accepts a parameter with a declared type, a call on the class itself and a method of a project base. It refuses a method that a class below defines again (`overridden`), or that
    any project file replaces. New following binds what comes after a bare `*` by keyword.
-3. **Star imports, about 60 to 70 lines.** `boundBy` and `definitionAround` look a name up in the project modules that are imported with a star.
+3. **Star imports, about 70 to 80 lines.** `boundBy` and `definitionAround` look a name up in the project modules that are imported with a star. An entry is replaced as in 1c.
 4. **Constants, about 40 to 50 lines.** A name without a value in the file is looked up with `boundTo`, literal text is used, and a write from any project file refuses it.
-5. **The one rule, about 60 to 90 lines:** a report of its own in `langpy`, and the change in `parse`.
+5. **The one rule, about 50 to 70 lines:** a report of its own in `langpy`, and the change in `parse`.
 
 **Its gates.** The table `TestUnreadCallDefinition` of `langpy` and `TestArchitectureBaseline` pass unchanged after every repair. The [cases](#acceptance-cases) and the [comparison](#the-comparison) of 1b, 1c and 1d hold.
 
@@ -191,10 +191,10 @@ Its decision 4 recommends its own steps 1 to 4 before any new adapter. This work
 ### The one rule for new following
 
 **Everything that the old path produces is taken from the old path, unchanged:** each record with its ID and request bytes; the inputs, controls and gaps of each entry; the value, gap and guards of each call; the counters and the shared tables.
-**The new following only adds records, under its own counters.**
+**The new following only adds records and entries, under its own counters.**
 
 The rule holds for 1b, 1c and the direct repairs. It is the [tracing rule](../standards/tracing.md#following-more-code-only-adds-records) in a form that can be checked, because attempts to use the new result [lost records](../learnings/detection-generalization/following-calls.md#what-happened). 1d breaks it on purpose
-([decision 5](#decisions-for-the-owner)). As in the parity contract, only links between records, such as `grouped_into`, may change. The rows below follow from it. A new case is checked against the rule, not against the rows.
+([decision 5](#decisions-for-the-owner)). **1c has one named exception:** what says today that the handler of a route is not read is replaced by the entry with the handler. That is an entry with the gap `unresolved_handler`, or the gap `python_registration_unresolved` of the registration. Such an entry is never analyzed and has no record, so no record is lost. As in the parity contract, only links between records, such as `grouped_into`, may change. The rows below follow from it. A new case is checked against the rule, not against the rows.
 
 | Old result | What follows | Case |
 |---|---|---|
@@ -202,8 +202,8 @@ The rule holds for 1b, 1c and the direct repairs. It is the [tracing rule](../st
 | A call by name of a function with a bare `*` | Today `helperFrame` stops at the `*` and gives an unknown value with the gap `python_parameter_unresolved`. Both stay. Entering the function because the `*` can now be bound is new following | S18 |
 | The 24 helper calls of a handler (`flow.go`, `calls`) | New following, with all that runs inside it, has its own 24, with depth 3 as today. Routes found through a star are read after all old ones, so that they use up no old limit | S7 |
 | Records | New following writes into a report of its own, which is added after all old records when the old path has finished the whole application. Finishing stages such as `finishValidation`, `functionRoots` and `linkStorage` never mix the two. It adds nothing where the **old path** has a record of the same entry, kind and place. All its other records are kept, also two at one place | S8, S19 |
-| Inputs, controls, gaps and invocation ID of an entry | They come from old records only. Today `enrichInvocationEvidence` (`parse/entry_context.go`) collects controls from every record, and `rekeyInvocations` puts them into every record ID of the route; many requests send both. This **changes shared `parse` code**: both skip records marked as added. A check inside the new function stays in the `Context` of its own record | S8, 4 |
-| Tables that other entries read (`writes`, `followed` of `pythonSet`) | New following leaves them as they were | S20 |
+| Inputs, controls, gaps and invocation ID of an entry | They come from old records only. Today `enrichInvocationEvidence` (`parse/entry_context.go`) collects controls from every record, and `rekeyInvocations` puts them into every record ID of the route; many requests send both. This **changes shared `parse` code**: `enrichInvocationEvidence` collects controls from old records only; in an entry that only new following made, from all its records. Added records and entries carry a mark for that, which is not saved. `rekeyInvocations` stays as it is. A check inside the new function stays in the `Context` of its own record | S8, 4 |
+| Tables that other entries read, for example `writes` and `followed` of `pythonSet` | New following leaves them as they were | S20 |
 
 **`self` is an unknown value without a source** in a newly followed method. In a FastAPI handler every parameter counts as a request source, so `repo` carries one too. It must not enter as `self`. What the fields of an object hold is for parity 07.
 
@@ -237,8 +237,8 @@ Each row is one pull request. 0b shares its own with the [contract](#relation-to
 | **0a Comparison** | The test that [compares applications](#the-comparison). It has to be on `stage` first, because it runs on the old commit too | Two runs on one commit are equal | |
 | **0b Census and trial** | Results page only. **Census:** calls and names that lead to a project definition but are not resolved, by form, language and reason; the four counts of "Seen in", on `stage`. **Trial:** a throwaway 1a for both languages, not merged | **Census:** each form of step 1 occurs in at least two applications outside tests, or costs a route. **Trial:** the page lists its lines (new: shared, Python, JavaScript, callers; removed; kept or moved, for each language) and every difference in the two tables, the baseline and the comparison. Then decision 1 | A form does not occur. It is left out, and the page says so |
 | **1a Move** | `parse/symbols.go` and two adapters. `calledDefinition` of both languages asks the index. Only the forms that its language reads today. Each later slice adds its own, and `calledDefinition` refuses them by `Steps` until step 2 | Both `TestUnreadCallDefinition` tables pass unchanged. `TestArchitectureBaseline` passes without a new golden. The comparison shows no difference | A row or a byte changes and the reason is the shared rule. A ninth question. Too many lines. Then make the direct repairs |
-| **1b Methods** | `calls.go` runs a method that the index finds. The bare `*` is bound | The cases of 1b. The comparison: **every old line is still there,** so old request digests are equal. The added lines are counted | An old line is lost in a second form after one repair |
-| **1c Star imports** | The handler of a route and a called function are found through a star | The same, every old line and old request digest included, with the cases of 1c. Nine routes of pygoat have their handler | The same |
+| **1b Methods** | `calls.go` runs a method that the index finds. The bare `*` is bound | The cases of 1b. The comparison: **every old line is still there,** so old records, entries and request digests are equal. The added lines are counted | An old line is lost in a second form after one repair |
+| **1c Star imports** | The handler of a route and a called function are found through a star | The same, with the cases of 1c. The only old lines that may go are those of the named exception; each is listed with the entry that replaces it. Nine routes of pygoat have their handler | The same |
 | **1d Constants** | Literal text of a name from another project file | The comparison: every changed line is listed and read. A small paid check | A status moves to Protected and the value could change at run time |
 | **2 Next consumer** | One that is ready: the cross-file tier of the source slice when pull request 643 is merged, or the code shown for an unread call through a star or a declared type | It changes requests, so it needs its own paid check and your word | No consumer is ready. Then do not build |
 | **3 JavaScript and TypeScript** | One old lookup at a time moves behind the same questions, `typedMethods` first and `resolve` last | The comparison shows no difference, the module tests unchanged | A move is not equal. The old lookup stays, and the page says why |
@@ -254,15 +254,18 @@ ZAZZLES_COMPARE_APPS=<folder with one folder for each application> ZAZZLES_COMPA
   go test ./scan/cli -run TestCompareApplications -count=1 -timeout 60m
 ```
 
-- **What it writes:** one line for each record: application, language, entry, kind, file and place, request sources, offline status, record ID, digest of the request. And one line for each application with the digest of its report. `architectureSnapshot` (`scan/cli`) makes the digests today. No model and no key.
-- **Before and after:** it runs on the `stage` commit from which the branch starts, and on the head. With `ZAZZLES_COMPARE_WITH=<file of the first run>` the second run prints the lines of records that are gone and those that are new, counted one by one: when two equal lines become one, one is lost.
+- **What it writes,** each line with application and language:
+  - for each **record:** entry, kind, file and place, request sources, offline status, record ID, digest of the request, and digest of the saved record without its links to other records;
+  - for each **entry:** route, place, handler, gaps and invocation IDs, which hold its inputs and controls;
+  - for each **gap of the report** its kind and place, and for each application the digest of the whole report. `architectureSnapshot` (`scan/cli`) makes the digests of requests and reports today. No model and no key.
+- **Before and after:** it runs on the `stage` commit from which the branch starts, and on the head. With `ZAZZLES_COMPARE_WITH=<file of the first run>` the second run prints the lines that are gone and those that are new, counted one by one: when two equal lines become one, one is lost.
 - **No difference** (1a, step 3): the two files are the same.
-- **Every old line is still there** (1b, 1c): nothing is gone. ID and digest are in the line, so this covers old requests too. The report digests of applications with Python may differ.
+- **Every old line is still there** (1b, 1c): nothing is gone, apart from the named exception of 1c. Only the report digests of applications with Python may differ.
 - **JavaScript, TypeScript and PHP** in 1b to 1d: their lines are the same, and so is the report digest of each application without Python.
 - **Applications:** all 12 of the [sample list](../project/vulnerable-sample-apps.md#applications) at the revisions pinned there, and pygoat, DVGA and NodeGoat at the commits [above](#the-evidence).
 - **Result:** counts and explained differences go to `.zazz/evaluation/shared-symbol-index.md`, with both commits. The files themselves are not committed.
 
-**Generated cases.** A field `symbolsOff` on `pythonSet`, set only by tests as `lookupOff` is in `langjs/modules.go`, switches new following off. A test like `TestModuleLookupOnlyAdds` requires that every line of the run with the switch off is there with it on
+**Generated cases.** A field `symbolsOff` on `pythonSet`, set only by tests as `lookupOff` is in `langjs/modules.go`, switches new following off. A test like `TestModuleLookupOnlyAdds` requires the same: every line of the run with the switch off is there with it on
 ([why](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)).
 
 ### What may change
@@ -271,6 +274,7 @@ In step 1, no JavaScript, TypeScript or PHP report or request. In Python:
 
 - **1b and 1c add a second record beside the old one,** by the [one rule](#the-one-rule-for-new-following). The operation keeps its record under `function X` and gets one under the route. A method keeps its own record today because `functionUses` does not resolve `repo.remove(…)` and marks every method
   with that name as `unclear`, and `isRoot` then reads it on its own. For a handler found through a star, `functionRoots` would skip the function, so 1c leaves the list of known routes for that step as it was. Read in the code, not run.
+- **1c replaces an entry without a handler** by the one with it, the [named exception](#the-one-rule-for-new-following). Otherwise the report would show the route twice, once with a statement that is no longer true.
 - **The price:** one more judged request for each added record, in capital 20 to 30 if each call leads to one operation. 1b and 1c count them ([decision 9](#decisions-for-the-owner)). Old requests stay as they are, so no paid check is due.
 - **1d is different.** A name that becomes known takes a gap away, which is less uncertainty, not a new record, and the request of an old record changes. For constants, `can_change` also covers a write from any other project file (`config.UPLOADS = x`).
 
@@ -283,11 +287,11 @@ Steps 1b and 1c, and the direct repairs just as much, follow new code before the
 | 03a, the work budget, before any specification that walks code (section 2) | Starts without it. A test counts steps on hostile input, as the contract asks |
 | 03b, the two walks, before any that follows code in the second walk (section 2) | Starts without it |
 | A second walk with its own caches and a scratch report (section 1, rule 2) | One walk. New following runs at the call, on a copy of the state, into a report of its own |
-| An add-only merge by entry, kind and place (the same rule) | The same comparison. New sources of an operation that has an old record are not shown, because `added_dependencies` is not built |
+| An add-only merge by entry, kind and place (the same rule) | The same comparison. New sources of an operation that has an old record are not shown, because `added_dependencies` is not built. 1c replaces an entry without a handler |
 | Inputs, controls, gaps and IDs from the first walk only (03, section 4.3) | Kept, by the change in `parse`. What only new following finds for an old entry is not saved |
 | The second walk may use 256 calls and depth 8 (section 2) | 24 calls and depth 3 |
 
-**The other way: build the Python part of 03b first.** Then the one rule holds by construction. Our estimate, not measured: 600 to 900 new lines, against 60 to 90 here: the runner, copies of the tables and caches, the merge, the saved lists `added_dependencies`, `added_inputs` and `added_controls`, the policy check
+**The other way: build the Python part of 03b first.** Then the one rule holds by construction. Our estimate, not measured: 600 to 900 new lines, against 50 to 70 here: the runner, copies of the tables and caches, the merge, the saved lists `added_dependencies`, `added_inputs` and `added_controls`, the policy check
 and both report readers. 03a comes before it, and it needs a specification, a prototype and a review of its own. It pays when the other parity specifications follow soon.
 
 **What it takes over from [parity 07, section 4.3](../specifications/scan/detection-parity/package-1-following-code/07-bindings-and-objects.md#43-objects-that-the-code-creates), for Python only:** finding the method of an object that the code creates, in the function or once in a module, also in a base class of the project, and running
@@ -306,7 +310,7 @@ The shape comes from real code. Every name of an application, route, class, fiel
 | 1 | 1b | capital `app/api/routes/comments.py:77`, to `app/db/repositories/comments.py:80` | `repo: Repo = Depends(get_repository(Repo))`, `await repo.remove(item=item)`, `async def remove(self, *, item)`; the class has a project base | `Annotated[Repo, Depends(…)]`; `Optional[Repo]`; type in quotes; class imported under another name | The operation in the method has a record with the route and the request value. The one under the function stays |
 | 2 | 1b | capital `app/services/articles.py:9` | The typed parameter is in a helper that the handler calls | The helper is in the same file | As 1 |
 | 3 | 1b | DVGA `core/views.py:105`, to `core/models.py:38` | `Log.add(info)`, a class method called on an imported class | Static method; called through the module, `models.Log.add(…)` | The method is entered |
-| 4 | 1c | pygoat `challenge/urls.py:2` and `:6` | `from django.urls import path`, `from .views import *`, handlers in a list of routes | Named import; star through an `__init__.py`; a module with `__all__` | Each route has its handler, and the operation has one record under the route. The one under the function stays, with ID and request digest |
+| 4 | 1c | pygoat `challenge/urls.py:2` and `:6` | `from django.urls import path`, `from .views import *`, handlers in a list of routes | Named import; star through an `__init__.py`; a module with `__all__` | Each route has its handler, and the operation has one record under the route. The one under the function stays, with the same line in the comparison. The entry without a handler is gone, and no route stands twice |
 | 5 | 1c | DVGA `app.py:23` and `:30`, `core/views.py:41` | An object made in `app`, then a star import of a module that itself imports that object from `app` | The star import stands first | One definition, and the search ends |
 | 6 | 1d | DVGA `config.py:12`, to `core/helpers.py:4` and `:25` | `from config import FOLDER`, `open(FOLDER + name)` | `import config` and `config.FOLDER` | The text is known. The record keeps its request source |
 | 7 | 1d | vulnapp-python `portal/config.py`, to `portal/routers/documents.py:50` | `Path(FOLDER) / "notes" / name`, with other settings of that file read from the environment | A setting with a default from the environment | The literal is known. The environment value stays open |
@@ -323,7 +327,7 @@ The shape comes from real code. Every name of an application, route, class, fiel
 | S5 | 1a | A chain one longer than today's limit: 9 imports in Python, the one in the calling file included; 5 `export … from` in JavaScript | Must end, and the limits stay | `limit`. One shorter: the definition |
 | S6 | 1d | `X = 'a'` and then `X = 'b'` under an `if`; a write from a third file | A constant must be sure | `several_definitions`; `can_change` |
 | S7 | 1b | A handler with 24 helper calls and one method call before them | The old calls must keep their budget | Every old record is there |
-| S8 | 1b | A newly followed method that contains a check, returns a constant, reads a field of the request, and has an operation behind an `if`. The route has records of its own | None of it may touch an old record | Each old record of the route has the same ID, status and request digest |
+| S8 | 1b | A newly followed method that contains a check, returns a constant, reads a field of the request, and has an operation behind an `if`. The route has records of its own | None of it may touch an old record | Each old record of the route, and its entry, has the same line in the comparison |
 | S9 | 1b | A method with a name that `calls.go` knows: `repo.get(name)`, `repo.join(name)` | The old path answers by the name | The method is entered; the value of the call is as today |
 | S10 | 1b | The entered method calls `self.other()`, and a class below defines `other` again | Rule 4 | `overridden` for `other`; the first method is entered |
 | S11 | 1b | A class whose base is not resolved, but has the name of the declared type, defines the method | Rule 4 | `overridden` |
@@ -388,7 +392,7 @@ The [design principles](../standards/design-principles.md#before-you-build-five-
 | 9 | 1b | One operation in a function that is now followed, or that a route is now known to run: two records, or one? | Keep the record under the function and add one under the route; replace the first when every call of the function is resolved | **Two in step 1.** One record saves requests, but breaks the one rule. For it, `functionsNamedIn` would ask the index as well. Look at it again with the counted requests |
 | 10 | 0a | May step 0 start, with the comparison test and the throwaway trial, once this page is merged? | Yes; no | **Yes. Decided by the lead.** It changes no shipped behavior |
 
-**Decided by the lead** on the owner's direction to follow the recommendation, 2026-12-25, and reversible: decision 10, the one rule for new following, and its change in shared `parse` code.
+**Decided by the lead** on the owner's direction to follow the recommendation, 2026-12-25, and reversible: decision 10, the one rule for new following with its named exception in 1c, and its change in shared `parse` code.
 
 ## For the builder
 
@@ -424,7 +428,7 @@ git --git-dir=.bare worktree add scan-symbol-index -b scan-symbol-index origin/s
 4. `scan/internal/langpy/calls.go` (from line 240), `general_entries.go` (`owner`, `ownArguments`), `general_routes.go` (`handed`), `values.go` (`identifier`)
 5. `scan/internal/langjs/module_lookup_property_test.go`: a lookup that was added before, with its switch and its off-and-on test. `lookupOnlyCall` (`helper_resolution.go`) is how its result is left unused
 6. `scan/internal/langpy/function_uses.go` (`functionUses`, `functionsNamedIn`) and `function_roots.go` (`functionRoots`, `covered`, `isRoot`): why a function keeps its own record
-7. `scan/internal/parse/entry_context.go` (`FinalizeEntries`): how a record changes the IDs of its route
+7. `scan/internal/parse/entry_context.go` (`FinalizeEntries`): how a record changes the IDs of its route. `general_entries.go` (`generalEntries`) and `general_routes.go` (`generalRoute`): the entry without a handler
 
 **First test.** `TestSymbols`, once in `langpy` and once in `langjs`, because the module sets are not exported. Both have the same rows: "function of the file", "renamed import", "object of an imported file", "two definitions" and "method that is replaced". Each row
 has the same name and the same expected answer in both. It does not compile before 1a.
@@ -435,7 +439,7 @@ has the same name and the same expected answer in both. It does not compile befo
 
 - its slices are merged, or stopped with their numbers on the results page;
 - the cases 1 to 8 and S1 to S20 pass, each "another way" included, apart from those of a stopped slice;
-- the comparison on all applications shows every old line still there, apart from the listed ones of 1d, and no difference in JavaScript, TypeScript and PHP;
+- the comparison on all applications shows every old line still there, apart from the listed ones of the named exception in 1c and of 1d, and no difference in JavaScript, TypeScript and PHP;
 - [Python support](../../docs/scan/python-support.md) says which forms are followed and which are not.
 
 With the index, the strict lookup also exists once, and its old code is deleted in both languages. With the direct repairs, `calledDefinition` gives the same answers as before; S5 is not tested, and the cases that expect a reason expect today's record.

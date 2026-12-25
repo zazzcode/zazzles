@@ -160,47 +160,37 @@ export function read(value) {
 	})
 }
 
-// TestLiteralArgumentDecidesHelperBranch: a parameter bound to true or false that
-// the helper does not write decides an if on it. Everything else can go both ways.
-func TestLiteralArgumentDecidesHelperBranch(t *testing.T) {
-	inventory := func(params, before, test string) string {
-		return "export function inventory(" + params + ") {\n  db.query('SELECT id FROM items WHERE id = ' + value);\n  " + before + "\n  if (" + test + ") {\n" +
-			"    db.query('SELECT id FROM stock WHERE id = ' + value)\n  }\n}"
+// TestLiteralArgumentLeavesBranchOpen: an argument that is a literal false does
+// not rule out the branch it would skip. The operation in it is recorded for
+// that caller too. Deciding the branch was tried and dropped: the search for
+// functions without a caller then reads the operation again, and keeping it from
+// that hides an operation that a recursive call or an unread call still reaches.
+func TestLiteralArgumentLeavesBranchOpen(t *testing.T) {
+	const inventory = "export function inventory(value, includeExtra) {\n  db.query('SELECT id FROM items WHERE id = ' + value);\n  if (includeExtra) {\n" +
+		"    db.query('SELECT id FROM stock WHERE id = ' + value)\n  }\n}"
+	runCallPathCases(t, []callPathCase{{"true and false",
+		callPathHandler("one", "inventory(req.query.aisle, true)") + callPathHandler("two", "inventory(req.query.section, false)"), inventory,
+		[]string{"4 via 5: req.query.aisle", "4 via 9: req.query.section", "6 via 5: req.query.aisle", "6 via 9: req.query.section"}}})
+}
+
+// TestCallPathOfACallbackEntry: a function that a helper hands to another
+// component is an entry of its own. Its context is copied from the code around
+// it and holds the call of that helper; its values do not pass through that call,
+// so its record has no call path.
+func TestCallPathOfACallbackEntry(t *testing.T) {
+	for _, ext := range []string{"js", "ts"} {
+		store := "export function setup(bus) {\n  bus.on('job', (msg) => db.query(\"SELECT * FROM items WHERE name = '\" + msg.id + \"'\"))\n}"
+		files := callPathProgram(ext, callPathHandler("one", "setup(app.bus)"), store)
+		t.Run(ext, func(t *testing.T) {
+			records := callPathRecords(t, files)
+			if len(records) == 0 {
+				t.Fatal("no record of the callback's operation")
+			}
+			for _, line := range records {
+				if !strings.Contains(line, " via : ") {
+					t.Errorf("a callback entry with a call path: %s", line)
+				}
+			}
+		})
 	}
-	calls := func(first, second string) string {
-		return callPathHandler("one", "inventory(req.query.aisle"+first+")") + callPathHandler("two", "inventory(req.query.section"+second+")")
-	}
-	const params = "value, includeExtra"
-	first := []string{"4 via 5: req.query.aisle", "4 via 9: req.query.section"}
-	all := append(slices.Clone(first), "7 via 5: req.query.aisle", "7 via 9: req.query.section")
-	one := append(slices.Clone(first), "7 via 5: req.query.aisle")
-	two := append(slices.Clone(first), "7 via 9: req.query.section")
-	runCallPathCases(t, []callPathCase{
-		{"true and false", calls(", true", ", false"), inventory(params, "", "includeExtra"), one},
-		{"both true", calls(", true", ", true"), inventory(params, "", "includeExtra"), all},
-		{"negated", calls(", true", ", false"), inventory(params, "", "!includeExtra"), two},
-		{"negated in parentheses", calls(", true", ", false"), inventory(params, "", "!(includeExtra)"), two},
-		{"request value", calls(", true", ", req.query.flag"), inventory(params, "", "includeExtra"),
-			all},
-		{"variable", calls(", true", ", app.enabled"), inventory(params, "", "includeExtra"), all},
-		{"comparison", calls(", true", ", false"), inventory(params, "", "includeExtra === true"), all},
-		{"reassigned", calls(", true", ", false"), inventory(params, "includeExtra = true", "includeExtra"), all},
-		{"reassigned in a pattern", calls(", true", ", false"), inventory(params, "[includeExtra] = [true]", "includeExtra"), all},
-		{"written through arguments", calls(", true", ", false"), inventory(params, "arguments[1] = true", "includeExtra"), all},
-		{"declared again inside", calls(", true", ", false"), inventory(params, "if (value) { const includeExtra = true; value.x = includeExtra }", "includeExtra"), all},
-		{"default value and no argument", calls(", true", ""), inventory(params+" = false", "", "includeExtra"), all},
-		{"default value and an argument", calls(", true", ", false"), inventory(params+" = true", "", "includeExtra"), all},
-		{"comment between arguments", calls(", true", ", /* extra */ true"), inventory(params+", skip", "", "!skip"), all},
-	})
-	const early = "export function inventory(value, includeExtra) {\n  if (includeExtra) return\n  db.query('SELECT id FROM items WHERE id = ' + value)\n}"
-	const other = "export function inventory(value, includeExtra) {\n  if (includeExtra) {\n    db.query('SELECT id FROM items WHERE id = ' + value)\n  } else {\n    db.query('SELECT id FROM stock WHERE id = ' + value)\n  }\n}"
-	const below = "export function read(value) {\n  db.query('SELECT id FROM items WHERE id = ' + value)\n}\nexport function inventory(value, includeExtra) {\n  if (includeExtra) {\n    read(value)\n  }\n}"
-	const nested = "export function read(value, includeExtra) {\n  if (includeExtra) {\n    db.query('SELECT id FROM items WHERE id = ' + value)\n  }\n}\nexport function inventory(value, includeExtra) {\n  read(value, true)\n}"
-	runCallPathCases(t, []callPathCase{
-		{"early return", calls(", true", ", false"), early, []string{"5 via 9: req.query.section"}},
-		{"else", calls(", true", ", false"), other, []string{"5 via 5: req.query.aisle", "7 via 9: req.query.section"}},
-		{"helper below the branch", calls(", true", ", false"), below, []string{"4 via 5>8: req.query.aisle"}},
-		{"only false", callPathHandler("one", "inventory(req.query.aisle, false)"), below, []string{}},
-		{"inner call has its own", calls(", true", ", false"), nested, []string{"5 via 5>9: req.query.aisle", "5 via 9>9: req.query.section"}},
-	})
 }

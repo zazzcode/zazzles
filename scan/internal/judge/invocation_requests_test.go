@@ -315,6 +315,9 @@ var knownInvocationDiscrepancies = map[string][]string{
 		"missing rack -> store.py:4 [assembly: the record holds the input at app.py:6, the preview is ambiguous]",
 		"missing title -> store.py:4 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
 	},
+	// A literal false argument does not rule out the branch it skips.
+	"B2a-js": {"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]"},
+	"B2a-ts": {"request 4 is extra: section -> store.ts:6 is not reachable [discovery to recorded use: a record already joins them]"},
 }
 
 func TestInvocationRequests(t *testing.T) {

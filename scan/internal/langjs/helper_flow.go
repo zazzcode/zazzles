@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -30,8 +29,6 @@ type helperExpansion struct {
 	// pageMethods and pageEntered hold the methods of a class page by name, and those read by place.
 	pageMethods map[string]originRef
 	pageEntered map[string]bool
-	// open marks a walk in which no literal argument decides a condition (walkOpen).
-	open bool
 }
 
 type boundParam struct {
@@ -139,6 +136,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		entry:          f.entry, invocation: f.invocation,
 		env:        map[string]value{},
 		context:    append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		path:       append(slices.Clip(f.path), f.module.evidence("helper_call", call)),
 		gaps:       append(append([]analysis.Gap{}, f.gaps...), byName...),
 		depth:      f.depth + 1,
 		helpers:    f.helpers,
@@ -156,9 +154,6 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		f.helpers.pageEntered[key] = true
 		child.pageClasses, child.env["this"] = f.pageClasses, f.env["this"]
 		child.unreadThis(helper)
-	}
-	if !f.helpers.open {
-		child.literals = bindLiterals(call, hm, helper, params)
 	}
 	unbound := false
 	response := map[int]bool{} // the positions bound to the response of the route
@@ -206,10 +201,8 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	if x := f.outside; x != nil && x.reached != nil {
 		x.passes(hm, helper, args, response) // function_roots.go
 	}
-	if child.literals != nil && f.outside != nil && f.outside.reached != nil {
-		child.walkOpen(helper.ChildByFieldName("body"))
-	}
 	child.statements(helper.ChildByFieldName("body"))
+	stampCallPath(child.uses, child.path)
 	f.uses = append(f.uses, child.uses...)
 	for _, g := range child.gaps[before:] {
 		switch g.Kind {
@@ -256,20 +249,6 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		summaryShadow(f, call, hm, helper, args, ret, true, child.uses)
 	}
 	return ret, true, true
-}
-
-// walkOpen walks the body of an entered helper with every condition open and keeps
-// nothing but the places it comes to (rootSearch.note). The search for functions
-// without a caller reads a dangerous call again, with unknown values, when the flow
-// of an entry does not come to it. A call in a branch that a literal argument rules
-// out was looked at: it is no such call.
-func (f flow) walkOpen(body *sitter.Node) {
-	helpers := *f.helpers
-	helpers.open = true
-	helpers.stack, helpers.storeWrites, helpers.aliases, helpers.pageEntered = maps.Clone(helpers.stack), maps.Clone(helpers.storeWrites), maps.Clone(helpers.aliases), maps.Clone(helpers.pageEntered)
-	f.helpers, f.literals, f.facts, f.conditions = &helpers, nil, newInputFacts(), nil
-	f.env, f.context, f.gaps = copyValues(f.env), slices.Clip(f.context), slices.Clip(f.gaps)
-	f.statements(body)
 }
 
 // summaryShadow, when set by a test, observes every inline expansion so the

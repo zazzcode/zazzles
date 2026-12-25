@@ -43,7 +43,7 @@ The SQL text request gains, in `judge/sql_text_operation.go` only:
 - One sentence in the task says where the calls are and that another call of the same function is a separate question. It does not claim that the list is complete or that a value passes through each call.
 - Excerpts are ordered along the path: the handler's file first, the operation's file last.
 
-This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision:** the wire version is pinned in four fixture files and the Agent module, so the bump is left for the owner and this draft does not merge without it.
+This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision (approved 2026-12-25, done):** the wire version is `evidence-v9` in the scanner, the Agent module, the run manifest schema and the four judged fixture manifests, and the pinned request digests are refreshed by the tests' own commands. No other request changed, so the shared body of the other families keeps `evidence_version` 8. Both readers accept only the version of their build, as before.
 
 Acceptance: strict measurement passes all 18 programs. A reviewer who sees only one decoded request names the pair.
 
@@ -94,3 +94,4 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | Lead, from the measurement | Three slices. Identity in each module, request and selection shared. Wire version and golden changes left to the owner. |
 | 2026-12-25 | Paid comparison, Python | The converted value of the assignment variant was answered as text at 0.70 while JavaScript and TypeScript, whose requests name the read, were right. `request_values` now names the read in every language. |
 | 2026-12-25 | Independent review of slices 1 and 2 | The JavaScript literal rule could hide a reachable operation: removed, recorded above. The JavaScript call path is kept on the flow, as in Python. |
+| 2026-12-25 | Owner | Wire version bump and golden refresh approved. Slice 2 is `evidence-v9`; only request digests, the version and the values derived from them changed. |

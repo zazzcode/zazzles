@@ -15,7 +15,8 @@ requests are kept small is in [request size](request-size-and-evidence-relevance
 ## What a request contains
 
 `payloadWith` (`client.go`) builds one JSON body for each record. `wireBundle` (`bundle.go`) projects the record into it, with
-`evidence_version` 8, for every language.
+`evidence_version` 8, for every language. The [request version](../../docs/scan/interpreting-results.md#evidence-wire-versions-and-historical-judgments)
+of the build is 9: that change was in the SQL text request only, which has a body of its own.
 
 | Part | Content |
 | --- | --- |

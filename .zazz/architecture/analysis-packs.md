@@ -141,7 +141,8 @@ lossless compaction. Excess material or a still-oversize body remains unresolved
 required content is never truncated. Measurements of November 2026 are in the [migration
 results](../evaluation/analysis-pack-migration-results.md).
 
-Fresh analysis JSON uses schema 4 and model-facing evidence version 8. The protocol of each family is in the
+Fresh analysis JSON uses schema 4 and model-facing evidence version 9, which the run manifest records. Version 9 changed only the SQL text request, so the
+body that the other families share still carries `evidence_version` 8. The protocol of each family is in the
 [analyzer table](#current-implementation-status); a record outside every family uses `candidate-use-v11`. Resolution questions carry their own
 versions (`flow-gap-v2`, `stored-origin-v2`, `witness-citation-v2`, `bypass-citation-v2`,
 `needed-evidence-v1`); a change to one bumps its family protocol.

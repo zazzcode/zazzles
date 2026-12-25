@@ -268,7 +268,7 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 	gaps := append(append([]analysis.Gap{}, f.gaps...), claims...)
 	gaps = append(gaps, notes...)
 	gaps = append(gaps, analysis.Gap{Kind: "log_destination_unresolved", Detail: "access-log stream destination, retention and readers are not modeled", At: parse.Span(m.file, use)})
-	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("log:%s:%s:%d", f.invocation.ID, m.file, use.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "log_sink_candidate", SensitiveFieldEntries: entries, Sink: m.evidence("log_sink_candidate", use), Dependencies: deps, Context: context, Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
+	f.addUse(analysis.CandidateUse{ID: fmt.Sprintf("log:%s:%s:%d", f.invocation.ID, m.file, use.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "log_sink_candidate", SensitiveFieldEntries: entries, Sink: m.evidence("log_sink_candidate", use), Dependencies: deps, Context: context, Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
 }
 
 // requestLogger finds `<receiver>.use(morgan(format))` in the route's own function

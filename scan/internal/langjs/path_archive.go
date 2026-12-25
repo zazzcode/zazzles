@@ -111,7 +111,7 @@ func (f *flow) archiveExtract(call, fn, args *sitter.Node) bool {
 		}
 	}
 	gaps := append(append([]analysis.Gap{}, f.gaps...), b.gaps...)
-	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, m.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
+	f.addUse(analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, m.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
 		Kind: "path_traversal_candidate", Sink: m.evidence("path_traversal_candidate", call), Dependencies: b.deps, Context: context, Gaps: gaps,
 		Path: b.facts, APIModel: analysispacks.PathContract(analysispacks.AdmZipContract), Assessment: analysis.Assessment{Status: "not_run"}})
 	return true

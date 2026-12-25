@@ -41,7 +41,6 @@ func (f *flow) storeSide(run func(child *flow)) {
 	run(&child)
 	restore()
 	f.helpers.sideWalks = child.helpers.sideWalks
-	stampCallPath(child.uses, child.path)
 	for _, u := range child.uses {
 		if _, ok := storeKinds[u.Kind]; !ok {
 			continue

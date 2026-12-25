@@ -11,9 +11,24 @@ Follow [the Java sequence](../../project/scan-language-foundation.md#java-after-
 [the shared registration contract](../report-shared-code-middleware/06-middleware.md#2-invariants-and-cross-branch-contract)
 and [what was tried](../../learnings/report-shared-code-middleware/README.md#verdicts).
 Use one PR and the [common gates](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
-The Java implementer owns new `registrations.go`, `value_uses.go` and their tests under `scan/internal/langjava`.
-The lead integrates with that reader's file walk, `scan/internal/pipeline`, both CLI test suites, the package map
-and middleware coverage. Do not add a second route finder, grading rule, provider list or general resolver.
+Keep the existing route finder, collector and grading rules.
+
+## Implementation files
+
+Assign the first two rows to a dedicated Java implementer. The lead owns the rest.
+Recheck the map against the integrated base before editing. Record any change of scope here.
+
+| Action | Repository files | Purpose |
+|---|---|---|
+| Add | `scan/internal/langjava/value_uses.go`, `scan/internal/langjava/value_uses_test.go` | Implementer collects references and checks source ranges. |
+| Add | `scan/internal/langjava/registrations.go`, `scan/internal/langjava/registrations_test.go` | Implementer supplies the collector facts and verifies object identity. |
+| Edit | `scan/internal/langjava/operation_function.go`, `scan/internal/langjava/source.go` | Lead collects facts before tree release and saves selected rows. |
+| Edit | `scan/internal/pipeline/pipeline.go` | List Java registrations through the existing debug switch. |
+| Add | `scan/internal/pipeline/java_registration_test.go` | Check ties, suppression and mixed selection. |
+| Add | `scan/cli/java_registration_test.go`, `agent/cli/scan_java_registration_test.go` | Check the listing and exercise both saved readers. |
+| Edit | `.zazz/architecture/README.md`, `.zazz/architecture/saved-results.md` | Describe package ownership and saved Java rows. |
+| Edit | `docs/scan/how-it-works/middleware-by-language.md`, `docs/scan/running-scans.md` | State supported references and limits. |
+| Edit | `.zazz/specifications/scan/java-registration.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
 
 ## Decisions
 
@@ -41,8 +56,13 @@ were reached from every entry. That requires an independently supported entry or
    with an external script. Use existing collector controls for own-line, same-object and untied rows. Require
    only the ties supported by each fixture. An unmatched receiver stays untied. The project-call check must
    exclude the registration's own line and preserve independent calls. Do not infer a route from a shared name.
-3. In `TestJavaRegistrationReceipts` generate a CLI pair. Verify the saved definition and handoff where selected
-   by the collector, the current behavior for untied rows, and bounded totals when calls or files are unread.
+3. In `TestJavaRegistrationReceipts` generate a CLI pair. Include a supported HTTP handler in a separate
+   top-level class in the same file. In a class with no handlers, bind a project object `bus` in an earlier
+   statement. Pass `bus.install(this::observe)` where `observe` is a unique, otherwise uncalled private method
+   with no arguments. No entry uses `bus`. Require exactly one untied candidate in both readers. Check its
+   definition, handoff, object binding, `ObjectTieNone` and empty `EntryIDs`. Add `this.observe()` on another
+   line while retaining the handoff. Both readers must then show zero saved candidates for that method.
+   Verify bounded totals when calls or files are unread.
    Require both readers to reject inconsistent digests, invalid ranges and false object ties. Show that adding
    registration evidence alone cannot change a judgment, control or a proven invocation. Compare debug output
    and saved records independently.
@@ -60,3 +80,5 @@ blocks the initial fixture.
 ## Implementation and review change log
 
 Initial plan for the middleware evidence requested alongside shared Java methods.
+
+Required one saved untied method, independent direct-call suppression and a file map.

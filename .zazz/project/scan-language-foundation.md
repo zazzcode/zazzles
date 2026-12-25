@@ -86,7 +86,9 @@ documentation. Give each analyzer its own implementation agent for reader-local 
 independent reviewer on every pass. Work on disjoint files only. Integrate shared edits one at a time. Re-read
 [language binding](../standards/analyzers.md#bind-another-language), [general detection](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
 and [saved results](../architecture/saved-results.md#the-two-readers). Keep a local append-only run log of pins,
-failed experiments, results, limits and restart steps. Never change an existing baseline to conceal a difference.
+failed experiments, results, limits and restart steps. Keep the architecture baseline in
+`scan/cli/testdata/architecture-baseline.json` unchanged. If activation needs a new baseline, document the
+difference and get separate authorization for that update before enabling the change.
 
 1. Prove source ranges and the receiver, input and operation on inert code. Include fixed input, uncertain
    resolution, UTF-8, comments, reversed caller order and two unrelated methods with the same name. Keep the

@@ -11,9 +11,30 @@ Follow [the Java sequence](../../project/scan-language-foundation.md#java-after-
 [the path analysis](../../../docs/scan/analysis/path-traversal.md#what-is-verified),
 [language binding](../../standards/analyzers.md#bind-another-language) and
 [the common gates](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
-One PR. A dedicated implementation agent owns new `scan/internal/langjava/path.go` and `path_test.go`.
-The lead owns the bounded change in `langjava/invocation.go`, catalog and guidance under
-`scan/internal/analysispacks` and `scan/internal/guidelines`, request and reader tests and public coverage.
+One PR. Keep the path protocol and its common evidence types.
+
+## Implementation files
+
+Assign the first row to a dedicated Java implementer. The lead owns the rest.
+Recheck the map against the integrated base before editing. Record any change of scope here.
+
+| Action | Repository files | Purpose |
+|---|---|---|
+| Add | `scan/internal/langjava/path.go`, `scan/internal/langjava/path_test.go` | Implementer extracts and tests the path operand. |
+| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/invocation_test.go` | Lead bounds expression handling and checks continuation. |
+| Edit | `scan/internal/langjava/operation_function.go` | Describe partial coverage on supported reports. |
+| Edit | `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/select.go` | Restrict Java activation to the supported operation and HTTP dispatch. |
+| Edit | `scan/internal/analysispacks/path.go`, `scan/internal/analysispacks/path_descriptors.go` | Register the verified read contract, operand and assumptions. |
+| Edit | `scan/internal/guidelines/path.go` | Load Java guidance only for this binding. |
+| Add | `scan/internal/guidelines/path_java.md` | Describe the read and path transform. |
+| Add | `scan/internal/analysispacks/java_path_test.go` | Check selection and exclusions across languages. |
+| Add | `scan/internal/pipeline/java_path_test.go` | Test mixed selection, filters and workers. |
+| Add | `scan/internal/judge/java_path_request_test.go` | Compare request evidence, guidance and bytes. |
+| Add | `agent/cli/scan_java_path_test.go` | Generate CLI pairs and exercise both readers. |
+| Edit | `scan/internal/report/docs_lists_test.go` | Check documented coverage against the catalog. |
+| Edit | `docs/scan/analysis/path-traversal.md`, `docs/scan/detection-capabilities/path-traversal.md` | Document verified forms and exclusions. |
+| Edit | `docs/scan/running-scans.md` | Explain the expanded Java selection. |
+| Edit | `.zazz/specifications/scan/java-path.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
 
 ## Decisions
 
@@ -37,7 +58,12 @@ normalization and additional guards are outside this binding.
    A fixed literal has no request source. Shadowed types, an unrelated reader and an unproved overload must
    never yield a verified filesystem contract. Show the applicable gap or unresolved state.
 2. In `TestJavaPathBoundaries`, swap two callers at equal counts. Verify the second caller cannot inherit the
-   first caller's argument. Compare preceding and subsequent logging with the parent on the supported prefix.
+   first caller's argument. Keep preceding logging identical to the parent. In a separate
+   straight-line fixture, bind `@RequestParam("token") String message` and `@RequestHeader("file") String file`.
+   Follow `Files.readString(Path.of(file))` with `LOG.info(message)` on a verified logger. The parent stops
+   at the nested call and records zero subsequent logs. Require one path use of `file` and one subsequent
+   log of `message` from `token` after the change. Replace the read with `Files.readString(other(file))`.
+   Both versions must stop with zero path uses and zero subsequent logs.
    Exercise comments, wide arguments, malformed syntax, a guarded branch and exhaustion. Preserve existing
    bounds. Skip no unsupported expressions to manufacture reachability. Reuse the per-file expansion budget.
 3. In `TestJavaPathSelection` check the Java HTTP selector, correct file slot, path transform, declared limits
@@ -57,3 +83,5 @@ Return failing and passing controls to the lead for the run log. No open questio
 ## Implementation and review change log
 
 Initial contract for one Java path operand. No implementation or measured detection result yet.
+
+Pinned logging before and after the nested call and mapped implementation files.

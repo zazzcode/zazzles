@@ -121,7 +121,7 @@ Bytes of the first request of A1a. The helper file is as it is, or padded to 14,
 |---|---:|---:|---:|
 | Python | 5,099 | 7,195 and 7,195 | 7,188 and 7,190 |
 | JavaScript | 5,477 | 7,450 and 7,450 | 7,458 and 7,459 |
-| TypeScript | 5,444 | 7,540 and 7,540 | 7,534 and 7,534 |
+| TypeScript | 5,434 | 7,530 and 7,530 | 7,524 and 7,524 |
 
 With 50, 100, 140, 150, 300 and 900 Python functions that read the receiver the request has 5,738, 6,288, 6,728, 6,838, 7,190 and 7,190 bytes (`TestInvocationRequestSharedReceiver`).
 
@@ -129,7 +129,7 @@ All SQL text records of three real programs. An excerpt is counted as JSON with 
 
 | Program | Records | Excerpts before | Excerpts now | Largest record now | Requests before | Requests now | Largest request now |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `vulnerable-node` | 20 | 86,578 | 72,944 | 7,292 | 198,489 | 185,081 | 15,836 |
+| `vulnerable-node` | 20 | 86,578 | 72,944 | 7,292 | 198,489 | 185,005 | 15,836 |
 | `vulnapp-python` | 14 | 17,344 | 17,344 | 2,094 | 78,207 | 78,585 | 6,880 |
 | `capital` | 7 | 11,909 | 11,909 | 2,023 | 86,545 | 86,707 | 14,829 |
 
@@ -246,4 +246,4 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | Owner | The refresh of slice 3 approved. Slices 2 and 3 share `evidence-v9`. If slice 2 is released alone, slice 3 needs version 10. |
 | 2026-12-25 | Lead, from the refresh | No gap for a file whose code is all shown, and no "cut to fit" where size did not decide. The report shows the line of names as a note, SARIF as a message; an Agent packet does not list it. |
 | 2026-12-25 | First pass on slice 1 after the rebase | A query in a callback inside a helper lost its text reading, and a helper called in such a callback got the input of the wrong call. Each JavaScript record now gets its path when it is made, as in Python. Slice table, limits and the order of a revert added. |
-| 2026-12-25 | First pass on slice 2 after the rebase | `request_values` could hold a conversion, a check or a joined text that is written after the read. The name now goes by what a step is, not by where it begins. The operation's file is last also when it holds a call of the path. |
+| 2026-12-25 | First pass on slice 2 after the rebase | `request_values` could hold a conversion, a check or a joined text that is written after the read. The name now goes by what a step is, not by where it begins. 9 of the 30 requests of the paid comparison, all TypeScript, lost the type assertion `as string` from the name and were not sent again. The operation's file is last also when it holds a call of the path. |

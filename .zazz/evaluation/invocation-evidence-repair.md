@@ -35,12 +35,12 @@ Bytes of the first request of A1a. The helper file is as it is, or padded with f
 | JavaScript, unpadded | 0 | 0 | 0 | 4,631 | 5,477 |
 | JavaScript 14,500 | 146 | 146 | 0 | 20,399 | 7,450 |
 | JavaScript 17,500 | 177 | 12 | 0 | 5,887 | 7,450 |
-| TypeScript, unpadded | 0 | 0 | 0 | 4,632 | 5,444 |
-| TypeScript 14,500 | 126 | 126 | 0 | 20,256 | 7,540 |
-| TypeScript 17,500 | 152 | 12 | 0 | 6,113 | 7,540 |
+| TypeScript, unpadded | 0 | 0 | 0 | 4,632 | 5,434 |
+| TypeScript 14,500 | 126 | 126 | 0 | 20,256 | 7,530 |
+| TypeScript 17,500 | 152 | 12 | 0 | 6,113 | 7,530 |
 
 - No copy misses a required fact, and the focus check has no known discrepancy.
-- Padding that reads the receiver of the record gives nearly the same sizes: 7,188 and 7,190 bytes in Python, 7,458 and 7,459 in JavaScript, 7,534 and 7,534 in TypeScript.
+- Padding that reads the receiver of the record gives nearly the same sizes: 7,188 and 7,190 bytes in Python, 7,458 and 7,459 in JavaScript, 7,524 and 7,524 in TypeScript.
 - The line of names has a limit of 2,000 bytes, so the request stops growing: 7,190 bytes with 300 and with 900 Python functions that read the receiver.
 - **The cost:** a request without padding is 744 to 846 bytes larger than at the baseline, and the copies of 17,500 bytes are larger too. At the baseline these had only the 60 lines on each side of the operation.
 
@@ -50,10 +50,11 @@ All SQL text records. "Before" is the same rule without opened functions and cou
 
 | Program | Records | Excerpts before | Excerpts now | Largest record now | Requests before | Requests now | Largest request now |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `vulnerable-node` | 20 | 86,578 | 72,944 | 7,292 | 198,489 | 185,081 | 15,836 |
+| `vulnerable-node` | 20 | 86,578 | 72,944 | 7,292 | 198,489 | 185,005 | 15,836 |
 | `vulnapp-python` | 14 | 17,344 | 17,344 | 2,094 | 78,207 | 78,585 | 6,880 |
 | `capital` | 7 | 11,909 | 11,909 | 2,023 | 86,545 | 86,707 | 14,829 |
 
+- After the first pass on slice 2, `request_values` holds the read only. This made the requests of `vulnerable-node` 76 bytes smaller, in 6 records. Nobody has repeated this last count.
 - The requests of `vulnerable-node` are 6.8 % smaller. Its `server.js` mounts the routers in one function.
 - The two Python programs have no mount as evidence, so nothing is opened. They grow because one sentence of the task is 27 bytes longer.
 - `pygoat` and `NodeGoat` have no SQL text record.
@@ -146,7 +147,9 @@ Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200.
 
 ### Paid comparison on the present rule
 
-Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sends the same bytes, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
+**9 of these 30 requests have changed since.** After the review of slice 2, `request_values` names the read without a TypeScript type assertion: `req.query.name`, where the paid request had `req.query.name as string`. This is the only difference. It is in all TypeScript requests but one: both of A1a, A1b, its reversal and the padded copy, and the raw call of the variant. They were not sent again, so the answers below do not cover their present bytes. The other 21 requests, all of Python and JavaScript among them, are the same byte for byte.
+
+Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sent the same bytes, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
 
 | Programs | Requests | Right | Wrong | No answer |
 | --- | ---: | ---: | ---: | ---: |
@@ -155,7 +158,7 @@ Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sends
 
 - **12 of the 24 requests have the bytes of the first run's final build**: A1b, its reversal and the variant in Python and TypeScript, where the rule sends the same source and no line of names. Their answers are the same.
 - **18 requests are new bytes**: all of A1a and the padded copies, and A1b, its reversal and the variant in JavaScript. Each carries a line of names.
-- **The padded copies** are 7,195 to 7,607 bytes with 126 to 173 unused functions named and none shown. The converted value was answered `data_only` at 0.88, 0.84 and 0.77, against 0.97, 0.88 and 0.84 without padding. The raw value was answered `statement_text` at 0.97 or more in all six.
+- **The padded copies** were 7,195 to 7,607 bytes with 126 to 173 unused functions named and none shown. The converted value was answered `data_only` at 0.88, 0.84 and 0.77, against 0.97, 0.88 and 0.84 without padding. The raw value was answered `statement_text` at 0.97 or more in all six.
 - **Lowest confidence of a right answer:** 0.77, the converted value of the padded TypeScript copy.
 
 Attempts: 30 requests, each with one saved trace and HTTP 200. The runs wrote no manifest, so a retry before a success cannot be ruled out from the records; none was reported.
@@ -164,7 +167,7 @@ Attempts: 30 requests, each with one saved trace and HTTP 200. The runs wrote no
 
 - **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. No unused function is shown, and the request names what it leaves out of a file that it covers.
 - **Shown on 12 programs, one model, one run, with earlier request bytes:** the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
-- **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 30 requests; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
+- **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 30 requests; the 9 TypeScript requests whose bytes changed after the run; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
 - **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-sql-invocation-focus) are in the contract.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.
 

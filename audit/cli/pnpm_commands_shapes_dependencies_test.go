@@ -23,8 +23,9 @@ func pnpmParentAndPeerShapes() []pnpmShape {
 				"package zz-child":     "template_unverified",
 				"set refresh-in-range": "template_unverified",
 			}},
-		// Another package depends on the copy. Right on both versions in a single project, and
-		// in a workspace the copy stayed on pnpm 11 (two shapes below).
+		// Both versions handled this single project. In "workspace dependent in
+		// another member" pnpm 11 retained the copy. Compare "workspace dependent
+		// in the same member", where both versions removed it.
 		{name: "single with a dependent of the copy",
 			files: files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-user":"1.0.0"}`)},
 			first: with(zzAFirst, releases{"zz-user": {release("1.0.0", "zz-a", "^1.0.0")}}),

@@ -8,7 +8,10 @@ and [the standards index](../../standards/index.yaml).
 
 ## Scope
 
-One implementer owns only the shape tests in `audit/cli`. The lead owns the listing and independent checks.
+One implementer updates the `audit/cli/pnpm_commands_shapes_test.go` entry point and adds seven
+`audit/cli/pnpm_commands_shapes_*_test.go` files for related scenarios and input builders. The lead adds
+this contract at `audit/pnpm-fixture-layout.md` under the specifications directory and updates the
+[specification index](../spec-index.md) so reviewers can find the acceptance checks.
 Keep the integration build constraint, package, original entry point, example names, case order, literal values,
 expected commands and reasons. Group related cases under named test helpers. Keep seeded generation and
 external trial loading separate from static cases. Leave production code and third-party sources untouched.

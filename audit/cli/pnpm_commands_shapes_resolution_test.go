@@ -4,8 +4,6 @@ package cli
 
 func pnpmReplacementShapes() []pnpmShape {
 	return []pnpmShape{
-		// The shapes of review pass 1, each a form in which a printed command did something other than
-		// its row says, and shapes beside them that are right.
 		{name: "target depends back on old copy",
 			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
 			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},

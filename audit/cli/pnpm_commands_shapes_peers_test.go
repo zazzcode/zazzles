@@ -4,8 +4,6 @@ package cli
 
 func pnpmPeerResolutionShapes() []pnpmShape {
 	return []pnpmShape{
-		// The shapes of review pass 2: peers that pnpm resolves again at any install, project files
-		// that differ from the lockfile, and a workspace file with patterns and no member.
 		{name: "packages peer higher copy elsewhere",
 			files: files{"package.json": `{
   "name": "zz-app",
@@ -508,10 +506,6 @@ snapshots:
 
 func pnpmPeerMetadataShapes() []pnpmShape {
 	return []pnpmShape{
-		// The shapes of review pass 3: a peer that a release names only in peerDependenciesMeta, project
-		// files the capture did not compare with the lockfile, two rows that are each right alone, the
-		// empty section pnpm 11 deletes, and an optional dependency that had no matching version when
-		// the lockfile was written (on pnpm 11 a later command installs it and a counted copy can stay).
 		{name: "target has a peer only in peerDependenciesMeta",
 			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-h": "1.0.0", "zz-keep": "1.0.0"}}`},
 			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-c": {{Version: "1.0.0"}}, "zz-h": {{Version: "1.0.0", Deps: map[string]string{"zz-c": "1.0.0"}}}, "zz-keep": {{Version: "1.0.0"}}},

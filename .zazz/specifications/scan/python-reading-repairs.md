@@ -46,7 +46,7 @@ only adds records, entries and gaps. Links between records, such as one row that
 1. While the old path reads an entry, a call that only the new rules resolve is **noted** with a copy of the state at the call. Its value, gap and guards stay those of today.
 2. When every old record of the application is finished, the noted calls run, each into a report of its own.
 3. A record is added when the entry has no old record of the same kind at the same place with the same values. A route that calls `load(int(q))` and, in a method, `load(q)` shows both: the checked
-   value alone would make it look safe. This fits [640](https://github.com/zazzcode/zazzles/pull/640), which gives each way to an operation a record.
+   value alone would make it look safe. This fits [670](https://github.com/zazzcode/zazzles/pull/670), which gives each way to an operation a record.
    The arguments of a noted call keep the value and the records that they had before.
 4. In `parse`, the inputs, controls and IDs of an entry are taken from the old records only. A check inside the new method stays in the context of its own record.
 
@@ -59,10 +59,10 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 | Slice | Branch | Base | Est. counted files | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
 | Contract | `python-reading-repairs` | `stage` | 5 | none | Links resolve |
-| 1. Methods, with the bare `*` | `python-class-methods` | `stage` | 12 | Contract | Cases 1 to 3, S1 to S3, S7 to S11, S13 to S15, S18 to S20; the comparison |
+| 1. Methods, with the bare `*` | `python-class-methods` | `stage` | 12 | Contract | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
 | 2. Imports of everything | `python-star-imports` | `stage` | 8 | Slice 1, for the noted calls | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | `python-framework-functions` | `stage` | to be estimated | A design of its own, approved by the owner | Set by that design |
-| 4. Constants | `python-file-constants` | `stage` | 7 | Slice 1, for the list of attributes that any file writes | Cases 6 and 7, S6; its own rules below |
+| 4. Constants | `python-file-constants` | `stage` | 7 | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
 
 The cases are the [acceptance cases of the proposal](../../proposals/shared-symbol-index.md#acceptance-cases). Where one of them expects a reason such as `overridden`, today's record is expected. S14 has no `limit`: a base at any level is found.
 
@@ -77,14 +77,14 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 | A parameter with a declared type: `X`, `"X"`, `mod.X`, `Optional[X]`, `X \| None`, `Annotated[X, …]` | `repo: Repo = Depends(…)` | capital |
 | The first parameter of a method, `self` or `cls` | `self.other()` in an entered method | capital |
 
-- **One method or none.** The class must have one definition of the method, directly in its body, or the first of its project bases that has it. A base from a package that stands before it, a decorator that can replace it,
-  and two bases that give different methods all mean: not entered. The same holds when the class or a project base has a metaclass that is not from `abc`, `__new__` or `__getattribute__`, or stands in a file that sets names by their text
-  (`setattr`, `globals()`, `exec`).
+- **The method that the class statements name.** The class must have one definition of the method, directly in its body, or the first of its project bases that has it. A base from a package that stands before it, a decorator that is not known
+  to keep the code, and two bases that give different methods all mean: not entered.
 - **A class below can replace it.** For a declared type and for `self` or `cls`, every project class below must find the same method. A class whose base is not known can be below any class, so it must not have a method of this name.
-  A file that cannot be read and a class made with `type(…)` mean: not entered.
-- **Code can replace it.** An assignment to an attribute of that name on any object (`Repo.find = other`, `x.find = 1`), or `setattr` with that name, in any project file that is no test, means: not entered.
-  This is wider than needed. It costs records, never a wrong target.
-- **Known limit:** a function that gets the class as an argument and sets its methods by a computed name is not seen.
+  A file that cannot be read means: not entered.
+- **Code that changes at run time which method runs is not read, and not looked for** (owner decision, 2026-12-25): `Store.find = other`, `setattr`, `type(…)`, a metaclass, `__new__`, `self.__class__ = Other`. Three reviews of a search for them each found
+  further ways. The rule on the name of the method was measured too: it is still wrong for 8 of 14 new ways and loses `create`, `get` and `save`. PHP and JavaScript follow the named method in the same way.
+  - **Cost of a wrong target:** a record under the route for code that this route does not run, and at most one request. No old record changes.
+  - **Cost of a call that is not entered:** the request value is missing, and the weakness can be missing. Six of the 25 records that slice 1 adds in the samples are the only record of their SQL call.
 - **The bare `*`:** parameters after it are bound by keyword. This also holds for a plain function that is called by name. A real `*args` or `**kwargs`, in the function or in the call, is not entered.
 - **`self` and `cls` are unknown values without a source.**
 - **Routes only.** A call is followed from an entry that has a route. The record under the function already treats its parameters as outside data.
@@ -95,7 +95,7 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 - **When:** the file does not bind the name, or binds it before the star.
 - **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
-- **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. With 643, which reads the list of entries for each request, the new entries join that list only then.
+- **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. With 672, which reads the list of entries for each request, the new entries join that list only then.
 - **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
 - **Case S16:** the function is followed, and `calledDefinition` gives nothing.
 
@@ -116,7 +116,8 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 | File | Change |
 |---|---|
-| `scan/internal/langpy/followed_methods.go` | New. All of the new following: which method, noting a call, running it, adding records |
+| `scan/internal/langpy/followed_methods.go` | New. Noting a call, running it, adding records |
+| `scan/internal/langpy/followed_classes.go` | New. The method that a class has. A file of its own, because one file would pass 700 lines |
 | `scan/internal/langpy/calls.go`, `flow.go`, `modules.go` | One line to note a call, the bare `*` when parameters are bound, fields of the state, one line to run what was noted |
 | `scan/internal/langpy/unread_calls.go` | The search for the binding of a name becomes a function of its own. No answer changes |
 | `scan/internal/parse/entry_context.go`, `scan/internal/analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
@@ -131,24 +132,21 @@ Slice 2 changes `langpy/unread_calls.go`, `modules.go`, `general_entries.go`, `f
 
 The state is that of 2026-12-25. Nothing in these pull requests or their branches is touched by this work.
 
-The three are parts of one stack: 627 → 634 → 635 → 639 → 640 → 642 → 643. Each part has the one before it as its base, so 640 reaches `stage` after 627, 634, 635 and 639.
-A trial merge with slice 1 (`git merge-tree`) gave the conflicts.
+Pull requests 639, 640, 642 and 643 were closed. The stack 669 → 670 → 671 → 672 replaces them, without the language adapters of 627, 634 and 635, which the owner decided to drop.
+A trial merge of slice 1 with the top of the stack (`git merge-tree`) gave the conflicts.
 
 | Pull request | Shared files | What meets |
 |---|---|---|
-| [635](https://github.com/zazzcode/zazzles/pull/635), language adapters | `langpy/unread_calls.go` | No conflict. It rewrites `readUnreadCalls`, slice 1 changes `boundTo`, further down |
-| [640](https://github.com/zazzcode/zazzles/pull/640), one SQL use for each call path | `analysis/analysis.go`, `langpy/flow.go`, `langpy/calls.go` | **Two small conflicts:** both add a field to `CandidateUse` and one to `pythonFlow`, at the same place. Keep both. `calls.go` merges by itself, and an added record gets its call path from the line that 640 adds in `helperFrame` |
-| [642](https://github.com/zazzcode/zazzles/pull/642), the call path in the question | Saved results in `agent/cli` and `scan/cli/testdata` | No conflict, but digests: generate them again |
-| [643](https://github.com/zazzcode/zazzles/pull/643), a slice of source for SQL text | `langpy/modules.go`, saved results | **One conflict** in a saved result, `page-pin.json`: generate it again. In `report()` it notes the entries before the routes are analyzed, slice 1 adds its call at the end |
-| [644](https://github.com/zazzcode/zazzles/pull/644), another way to do 640 | `langpy/calls.go`, `flow.go` | No conflict |
+| [670](https://github.com/zazzcode/zazzles/pull/670), one SQL use for each call path | `analysis/analysis.go`, `langpy/flow.go`, `langpy/calls.go` | **Two conflicts:** both add a field to `CandidateUse` and to `pythonFlow`. Keep both. An added record must get its call path, and one call must not give two records |
+| [672](https://github.com/zazzcode/zazzles/pull/672), a slice of source for SQL text | `langpy/modules.go`, `agent/internal/codescan/wire_shape_test.go`, saved results | **One conflict** in the test. Generate the saved results again |
 
 **Proposal for the merge, for the owner to decide:**
 
-1. The slices merge to `stage` when they are ready. They do not wait for the stack, and the stack does not wait for them.
-2. When a slice is on `stage` first, the stack takes it in at its lowest open branch and passes it upward. The session of the stack does that; the table says what to keep. When a part of the stack is first, the slice takes in the new `stage`.
-3. A slice then runs the [comparison](../../../docs/contributing.md#verification) against the new `stage`: nothing may be gone. In 642 and 643 requests change on purpose, and the digest of a request is part of the line. There a gone line counts as lost only when no new line has the same entry, kind and place.
+1. Slice 1 merges to `stage` first. Its base is `stage`, and it does not wait for the stack.
+2. The session of the stack then takes in `stage` at its lowest open branch and passes it upward. When a part of the stack is first, the slice takes in the new `stage`.
+3. The second one runs the [comparison](../../../docs/contributing.md#verification) against the new `stage`: nothing may be gone, and no call may have two records. Where the stack changes requests on purpose, a gone line counts as lost only when no new
+   line has the same entry, kind and place.
 4. Saved results are generated again after each merge, never merged by hand.
-5. Slice 1 creates no adapter file. When 635 is on `stage`, `followed_methods.go` stays in `langpy` as one piece, and a later change can move the part that reads forms.
 
 ## Out of scope
 
@@ -156,7 +154,7 @@ A trial merge with slice 1 (`git merge-tree`) gave the conflicts.
   [parity 07](detection-parity/package-1-following-code/07-bindings-and-objects.md).
 - JavaScript, TypeScript and PHP. Their reports do not change.
 - The shared symbol index.
-- An import that stands in both branches of an `if`: [issue 655](https://github.com/zazzcode/zazzles/issues/655), a pull request of its own. It takes away a guess of the old path, so it cannot follow the one rule.
+- An import that stands in both branches of an `if`: [issue 655](https://github.com/zazzcode/zazzles/issues/655), a pull request of its own. It takes away a guess of the old path, so it cannot follow the one rule. [Issue 674](https://github.com/zazzcode/zazzles/issues/674), two imports of one package that count as one name, goes with it.
 - A user's own check (`--checks`) on a record that only new following adds.
 
 ## Exception to the parity contract
@@ -167,7 +165,7 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 
 ## Acceptance
 
-1. **The cases** of each slice pass as tests, each "another way" included. Names of samples do not enter fixtures.
+1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
 2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
 3. **Off and on:** with new following switched off by a test, each line of a report is still there when it is on. For slice 1, each case of `TestFollowedMethods` compares both reports.
 4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
@@ -185,4 +183,4 @@ The [design principles](../../standards/design-principles.md#before-you-build-fi
 2. **Rule and three cases:** one binding for each name on the way, or nothing. Cases 1, 3 and S1.
 3. **Every language:** JavaScript and PHP follow methods already. No adapter is needed: the forms are read in Python only.
 4. **Simplest version:** only the class itself, which is dvpwa. It would leave capital, whose methods issue 645 needs to enter. capital gets no new record from slice 1: its SQL runs through an object of a package that has no operation today.
-5. **How it fails:** a call that is not resolved keeps today's gap on its record. A call beyond the limit is counted in the report. A wrong target would show the wrong code, and its record names the steps.
+5. **How it fails:** a call that is not resolved keeps today's gap on its record. A call beyond the limit is counted in the report. Where other code replaces the method at run time, the record shows the method that the source names, and it names the steps. A reader sees it there. No old record changes.

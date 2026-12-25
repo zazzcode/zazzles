@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-25
 ---
 
 # Analyzers
@@ -183,22 +183,33 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 
 ## Bind another language
 
+Language support MUST distinguish recognized files, runnable entry modes and enabled families.
+A grammar test can show that a reader parses Java syntax. To claim analyzer support, the
+specification for each analyzer MUST identify the supported entries and the evidence for each
+binding. An independent reviewer MUST trace the producer through selection to the saved record
+and check that evidence
+([review passes](pr-process.md#review-passes-run-in-series)).
+
+- [ ] **Reuse.** Compare the existing readers first. Keep shared decisions in their current owner.
+  When two bindings repeat a rule, compare a shared implementation against both before changing it.
+  Measure repeated work and the effect on existing requests before claiming an optimization.
 - [ ] **Producer.** One file in the language package, on the shared kind and fact type, called from that package's analysis.
   A wanted operation that the engine cannot reach is an engine change, made first.
-- [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
-  read.
+- [ ] **Family.** Add the language to `Languages` in `families.go`. Check `entryIDs` and enforce the language's entry restrictions
+  in `select.go`. For example, `PythonHTTPOnly` and `PHPHTTPOnly` allow HTTP and explicit function entries.
 - [ ] **Guidance.** Add the component that `languageID` names, in the [place for the family](#where-guidance-and-input-components-live).
   Without it the catalog is invalid and every scan fails.
 - [ ] **Input component.** Only when the [test](#where-guidance-and-input-components-live) shows that one is needed.
 - [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
-  Name it with the prefix `python-` or `php-`: `select.go` checks it for several families, and lists the
-  Symfony contracts by name. Some policies list
+  Use the language naming rule enforced by the family selector. For example, `select.go` checks `python-` for operand families
+  and `php-` for PHP API contracts, with named Symfony exceptions and shared IDs covered by `anyLanguage`. Some policies list
   accepted contracts by name (`judge/exposure.go`, `authorization.go`, `account.go`); add the new one there.
 - [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
   file.
 - [ ] **Requests of the others unchanged.** `TestExistingFamilyRequestsUnchanged`, `TestFamilyDigestIsolation` and the predecessor
   tests stay green without new goldens.
-- [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`
+- [ ] **Tests** for each enabled binding in the language package, a new entry in
+  `scan/cli/testdata/architecture-baseline.json`
   (`go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline`), and the paid check.
 - [ ] **Documents.** Analysis guide, coverage page and language support page. The class table in `docs/scan/detection-capabilities.md` is
   generated: put the languages of the class into `weaknessClasses` in `scan/internal/report/docs_lists_test.go`, then run

@@ -1,11 +1,15 @@
 package scanmeaning
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -176,7 +180,7 @@ func TestOneRepairComparator(t *testing.T) {
 				t.Fatal(err)
 			}
 			src := string(raw)
-			calls += strings.Count(src, "scanmeaning.RankRepairHomes(")
+			calls += rankRepairCalls(t, file, raw)
 			for _, name := range gone {
 				if strings.Contains(src, name) {
 					t.Errorf("%s still holds %q", file, name)
@@ -185,6 +189,63 @@ func TestOneRepairComparator(t *testing.T) {
 		}
 		if calls != 1 {
 			t.Errorf("%s has %d calls to scanmeaning.RankRepairHomes, want one", pattern, calls)
+		}
+	}
+}
+
+func rankRepairCalls(t *testing.T, file string, raw []byte) int {
+	t.Helper()
+	reader, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, imp := range reader.Imports {
+		path, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || path != "github.com/zazzcode/zazzles/internal/scanmeaning" {
+			continue
+		}
+		name := "scanmeaning"
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		calls := 0
+		for node := range ast.Preorder(reader) {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				continue
+			}
+			switch fun := ast.Unparen(call.Fun).(type) {
+			case *ast.SelectorExpr:
+				pkg, ok := ast.Unparen(fun.X).(*ast.Ident)
+				if ok && pkg.Name == name && fun.Sel.Name == "RankRepairHomes" {
+					calls++
+				}
+			case *ast.Ident:
+				if name == "." && fun.Name == "RankRepairHomes" {
+					calls++
+				}
+			}
+		}
+		return calls
+	}
+	return 0
+}
+
+func TestRankRepairCalls(t *testing.T) {
+	for _, tc := range []struct {
+		alias, body string
+		want        int
+	}{
+		{"", "scanmeaning.RankRepairHomes(a) // scanmeaning.RankRepairHomes(b)", 1},
+		{"", "scanmeaning.RankRepairHomes(a); scanmeaning.RankRepairHomes /* initial */ (b)", 2},
+		{"", `_ = "scanmeaning.RankRepairHomes(a)"`, 0},
+		{"", "_ = scanmeaning.RankRepairHomes; other.RankRepairHomes(a)", 0},
+		{"meaning", "(meaning.RankRepairHomes)(a)", 1},
+		{".", "RankRepairHomes(a)", 1},
+	} {
+		src := "package p\nimport " + tc.alias + " \"github.com/zazzcode/zazzles/internal/scanmeaning\"\nfunc f(){\n" + tc.body + "\n}"
+		if got := rankRepairCalls(t, "reader.go", []byte(src)); got != tc.want {
+			t.Errorf("%s: counted %d calls, want %d", tc.body, got, tc.want)
 		}
 	}
 }

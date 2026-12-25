@@ -1,6 +1,6 @@
 # Zazzles proposal index
 
-**Updated 2026-12-24.** Start here to compare proposals and find the decision each one needs.
+**Updated 2026-12-25.** Start here to compare proposals and find the decision each one needs.
 The [implementation plan](../project/implementation-plan.md) records delivery status.
 
 ## Under consideration
@@ -10,6 +10,7 @@ The [implementation plan](../project/implementation-plan.md) records delivery st
 | [Reducing agent context costs](agent-context-tools.md) | Claude Code, Codex and Antigravity share one persistent QMD index in each of three active worktrees. Refresh changed documents automatically across 5–10 stacked PRs and prioritize each layer's active specs and standards. | Start with gopls, pilot QMD in one stack, then expand to all three. Measure tokens per correct task before deciding on Graphicle. |
 | [Language Adapters](language-adapters.md) | Most detection holds for every language. Where a language writes something in its own way, a small adapter answers the question of one shared function. Four such adapters exist without the name. They stay in today's language packages, with tests that keep them small and alike. | Approve the meaning, the place in the code and the first four steps, which change no result. |
 | [Python checks: one check for all languages, Language Adapters where they are needed](python-checks.md) | 138 of the 194 known Python weaknesses that Code Scan misses have no check for their kind. 89 of them fit a check that exists for another language or is already specified. One check serves all languages, on top of the Language Adapters. | Approve the order, and start with the arguments of a call. Decide whether secrets in the code come back into scope. |
+| [A shared symbol index](shared-symbol-index.md) | One lookup in `parse` says what a name refers to, the same way in every language: the definition of a name, what a module exports, and the class of a value with its method. Each language fills one adapter. It first closes three gaps in how Python code is read (methods of a project class, star imports, imported constants). A stack graph and a SCIP index were tested or weighed and rejected. | Build the index with a first step that must replace two existing lookups without changing any answer, or make three direct repairs in `langpy`; and whether new following may start before the parity work budget |
 | [A local OSV database for signed remediation runs](local-osv-database.md) | Signed Agent runs need advisory evidence Audit cannot produce today. Options: the Agent accepts Audit's existing live-feed before-predicate basis; or Audit runs OSV-Scanner offline against a pinned, hashed OSV snapshot and writes its own receipts, so the detector can be re-run later; or unsigned rehearsals; or defer. Any snapshot lives with the runtime, never in the target application. Parked by the owner; not needed to finish Audit. | Lead recommends choosing between accepting live-feed evidence and building the local database (receipts A or B), deferred until a user needs signed proof on a real application. |
 
 ### Agent tooling at a glance

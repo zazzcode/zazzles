@@ -186,6 +186,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
 | 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
+| 129 | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | Organize the pnpm integration cases while preserving their order and exact inputs | 2026-12-25 | In work |
 
 <a id="3-remediation-skills-agent"></a>
 

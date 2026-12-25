@@ -1521,7 +1521,7 @@
           "else": {
             "properties": {
               "provider": {"enum": ["openai", "gemini", "jev"]},
-              "wire_version": {"const": "evidence-v8"}
+              "wire_version": {"const": "evidence-v9"}
             }
           }
         },

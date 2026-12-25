@@ -1,8 +1,19 @@
 # Language Modules for Code Scan
 
-**Proposal · 24 December 2026.** Give each supported language a clear place to handle its own syntax and execution semantics. Let one pipeline select the work a project needs. Keep the meaning of evidence, the security decision and the report consistent across languages.
+**Proposal · 24 December 2026.** Give the decision model the code it needs to judge a specific operation for a specific caller. Keep the Go rules that understand a language together in its module, so a developer can change one rule and test it in one place.
 
-**Owner direction.** Start with [64 shared-code scenarios and separate isolation checks](evaluation.md). Plan the call-argument pilot before any wider reorganization. This proposal changes no scanner behavior. It does not authorize a rewrite, model calls or a change to Dependency Audit.
+**Owner direction.** Start with [64 shared-code scenarios and separate isolation checks](evaluation.md). Use Python to [demonstrate better evidence selection](evaluation.md#prove-the-improvement-in-python), then check the same requirement in JavaScript and TypeScript. Keep the call-argument pilot ahead of any wider reorganization. This proposal authorizes no rewrite, live model calls or change to Dependency Audit.
+
+## Two calls to the same Python helper
+
+A handler passes two values to the same helper. Each invocation reaches the same database operation.
+
+```python
+read(request.args.get('name'))
+read(int(request.args.get('shelf')))
+```
+
+A request containing both lines and the words `request.args` can still leave the model guessing which value to judge. For each invocation, the question and source together should identify the call site, the argument, its path through the helper, the receiver and the operation. Only the second value goes through `int`. Preserve any checks that apply to that path and make missing evidence visible. The model judges the effect on the operation.
 
 | Read next | Decision it informs |
 | --- | --- |
@@ -53,7 +64,15 @@ A **Language Module** is an existing language package with a tested set of capab
 | Connector | Add a documented library or framework fact when general evidence is insufficient. Keep names and versions local. | [General detection standard](../../standards/general-detection.md) |
 | Shared engine | Define a fact, collect comparable evidence within bounds, preserve caller context, apply analyzer policy and decide what is shown | [Code Scan architecture](../../architecture/README.md) |
 
-A Python-specific algorithm is appropriate when Python determines the meaning of a binding. Put it in the Python module. If the shared engine needs one syntax answer, expose that answer through an adapter. A second grammar may support the same fact by a different algorithm. Both answers need the same meaning and evidence. A framework name, a confidence threshold and a decision to suppress a record have no place in a syntax adapter.
+A shared function can ask a Language Adapter for a syntax answer. Each language can reach that answer differently. The meaning of the fact and the required evidence stay the same. Keep framework names, confidence thresholds and suppression decisions out of syntax adapters.
+
+## Keep each language rule in one place
+
+Write language-specific behavior directly in Go. A Language Module can own an algorithm as well as syntax tables. Give each behavior a clear owner and focused tests. Start with the existing reader for that responsibility. Split readers when their responsibilities differ, and reuse a reader wherever the same rule applies.
+
+For example, a Python handler can import a different `read` from the one imported at the top of the file. The Python scope reader should identify the declaration that binds the name at this call site. The argument reader uses that answer to associate values with parameters. Both readers can preserve uncertainty. If the binding is ambiguous, keep the possible sources and the limitation.
+
+The shared code uses these facts to keep invocations distinct and assemble the evidence for each question. A change to Python import semantics should have one home in `langpy`. The pipeline, request builder and report writer should never have to resolve the import themselves. When several languages need the same missing fact, define its meaning once and test how each module supplies it. Keep framework conventions in their connectors.
 
 ## What a module delivers
 
@@ -88,8 +107,8 @@ The [review](https://github.com/zazzcode/zazzles/pull/627#issuecomment-803989571
 
 **Goal of the first new check.** Find weaknesses caused by options given to a call or left out. A library call may create a registered value, receive request data, or set a response value. [Contract 10](../../specifications/report-shared-code-middleware/10-call-options.md) defines the exact three places. Go names no library or option.
 
-1. Measure callers, controls, handovers and isolation first. Compare missing capabilities separately. The programs locate gaps. They do not decide whether to build the pilot.
-2. Prepare [adapter steps 1–4](../language-adapters.md#how-to-get-there). Explain the three unused PHP bindings. Check the existing producers without rewriting them. A small route selection change can proceed separately if it preserves all evidence. Measure unread calls before proposing any new output.
+1. Measure callers, controls, handovers and isolation first. Compare missing capabilities separately. Trace missing evidence through to the recorded question. The programs locate gaps. They do not decide whether to build the pilot.
+2. Prepare [adapter steps 1–4](../language-adapters.md#how-to-get-there). Explain the three unused PHP bindings. Check the existing producers without rewriting them. A small route selection change can proceed separately if it preserves all evidence. Use the Python example and JS/TS comparison to test evidence selection and ownership. Measure unread calls before proposing any new output.
 3. Check the [series prerequisites](../../specifications/report-shared-code-middleware/README.md#pull-requests), including [issue 328](https://github.com/zazzcode/zazzles/issues/328). Planning 10a before a wider refactor leaves the order relative to step 13 to the owner.
 4. **10a** tests one shared collector and small syntax adapters in all three packages. First count against the hand inventory, volume, size and time limits. Stop on a failed gate. Only after a pass save whole calls and argument definitions under a new rule with both readers. No new finding, page change or request.
 5. **10b** asks Gemini Decision 1 a closed question about each saved call. Only an eligible complete input path can give a Confirmed vulnerability. Review and Poor practice remain distinct. The separate paid test needs owner approval and has a proposed ceiling of 250 requests. Choose an unused Python application before judging generalization.

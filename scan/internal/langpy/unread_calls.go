@@ -166,6 +166,9 @@ func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Nod
 	for _, b := range names.All(name) {
 		at := b.Parent
 		in := scopeAround(at)
+		if at.Kind() == "dotted_name" && at.NamedChild(0).StartByte() != b.At {
+			continue // import a.b binds a
+		}
 		switch at.Kind() {
 		case "function_definition", "class_definition":
 			if b.Field != "name" {

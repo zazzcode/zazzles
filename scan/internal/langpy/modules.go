@@ -24,6 +24,7 @@ import (
 type pythonImport struct {
 	module, name string
 	node         *sitter.Node
+	others       []pythonImport // earlier imports of the same name that can apply instead
 }
 type pythonModule struct {
 	witnessBindingsUnsafe *bool
@@ -348,9 +349,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 					alias = strings.Split(name, ".")[0]
 					mod = alias
 				}
-				m.imports[alias] = pythonImport{mod, "", n}
+				m.addImport(alias, pythonImport{module: mod, node: n})
 			} else {
-				m.imports[alias] = pythonImport{from, name, n}
+				m.addImport(alias, pythonImport{module: from, name: name, node: n})
 			}
 		}
 		return
@@ -395,37 +396,23 @@ func (s *pythonSet) importModule(m *pythonModule, module string) *pythonModule {
 	}
 	return nil
 }
+
+// resolve returns the module and the name in it that a name stands for. It gives no module when
+// two imports can apply and lead to different code of the project, and after 8 imports.
 func (s *pythonSet) resolve(m *pythonModule, name string, depth int) (*pythonModule, string) {
-	if depth > 8 {
+	at := s.places(m, name, depth)
+	if len(at) == 0 {
 		return nil, ""
 	}
-	parts := strings.Split(name, ".")
-	imp, ok := m.imports[parts[0]]
-	if !ok {
-		return m, name
-	}
-	if imp.name != "" {
-		path := imp.module
-		if !strings.HasSuffix(path, ".") {
-			path += "."
-		}
-		path += imp.name
-		if target := s.importModule(m, path); target != nil {
-			return s.resolve(target, strings.Join(parts[1:], "."), depth+1)
+	last := at[len(at)-1]
+	for _, p := range at[:len(at)-1] {
+		if !p.outside && !last.outside {
+			return nil, ""
 		}
 	}
-	if target := s.importModule(m, imp.module); target != nil {
-		rest := imp.name
-		if len(parts) > 1 {
-			if rest != "" {
-				rest += "."
-			}
-			rest += strings.Join(parts[1:], ".")
-		}
-		return s.resolve(target, rest, depth+1)
-	}
-	return m, name
+	return last.module, last.name
 }
+
 func (s *pythonSet) qualified(m *pythonModule, name string) string {
 	target, key := s.resolve(m, name, 0)
 	if target == nil {

@@ -16,18 +16,21 @@ func (s *pythonSet) indexStaticMutations() {
 		}
 		assignments := map[string]int{}
 		mark := func(name string) {
-			target, key := s.resolve(m, name, 0)
-			for depth := 0; target != nil && depth < 8; depth++ {
-				s.staticInvalid[target.file+":"+key] = true
-				v := target.vars[key]
-				if v == nil || v.Kind() != "identifier" {
-					break
+			// With several imports of the name, each of them can be what changes.
+			for _, p := range s.places(m, name, 0) {
+				target, key := p.module, p.name
+				for depth := 0; target != nil && depth < 8; depth++ {
+					s.staticInvalid[target.file+":"+key] = true
+					v := target.vars[key]
+					if v == nil || v.Kind() != "identifier" {
+						break
+					}
+					next, k := s.resolve(target, pyText(target, v), 0)
+					if next == target && k == key {
+						break
+					}
+					target, key = next, k
 				}
-				next, k := s.resolve(target, pyText(target, v), 0)
-				if next == target && k == key {
-					break
-				}
-				target, key = next, k
 			}
 			s.staticInvalid[m.file+":"+name] = true
 		}

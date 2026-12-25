@@ -125,8 +125,8 @@ func (g *generalReader) findMounts() {
 					g.mounts = append(g.mounts, pathMount{target.file, "", m, outer})
 				}
 			} else if what.Kind() == "identifier" || what.Kind() == "attribute" {
-				if target, key := g.set.resolve(m, pyText(m, what), 0); target != nil {
-					g.mounts = append(g.mounts, pathMount{target.file, key, m, outer})
+				for _, p := range g.set.places(m, pyText(m, what), 0) {
+					g.mounts = append(g.mounts, pathMount{p.module.file, p.name, m, outer})
 				}
 			}
 		})

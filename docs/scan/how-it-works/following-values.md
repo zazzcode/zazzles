@@ -126,6 +126,11 @@ and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It
 can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
 such a value stays in Review.
 
+Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. When they lead to
+different code of the project, a call of the name is not followed and stays visible as a gap. A later import that always runs
+replaces the earlier ones. When the last import names a file of the project and the others name packages, the file is followed.
+An import under `if TYPE_CHECKING:` never runs, so it counts only when no other import gives the name.
+
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and
 extensions of libraries. A call that could not be read and a limit that was reached stay visible as gaps and never count as protection.

@@ -21,6 +21,7 @@ real Maven and Gradle builds write, and the open details of the design. No produ
 |---|---|
 | Real Maven | `maven:3.9.12-eclipse-temurin-25`, digest `sha256:4f82a03a7d6679281952d628131299b1be88d7030a49c6a2b7d2ba2642e44e3e`, 712 MB. Maven 3.9.12 on Java 25 |
 | Real Gradle | `gradle:8.5.0-jdk17`, digest `sha256:7704366590930c03de7e514008ba3d7b7031b92591bd5a74fae79c16f3a17726`, 1.12 GB. Gradle 8.5 on Java 17 |
+| Not saved | The sizes and digests of the two images above were read in the session and are in no saved file |
 | Isolation | Containers with all capabilities dropped, no credentials, on copies of the samples made with `git archive`. The checkouts were not touched |
 | Truth for Maven | `maven-dependency-plugin:3.11.0:tree -DoutputType=json`: package, version and scope of every node |
 | Inventories | `cyclonedx-maven-plugin:2.9.3` (`makeAggregateBom`, `makeBom`), `cyclonedx-gradle-plugin:3.6.1` through an init script |
@@ -130,12 +131,13 @@ On verademo, after the first resolution, in the same process.
 
 ## `osv-scanner fix`
 
-`osv-scanner fix --strategy override -M pom.xml --format json` on a copy of verademo's `pom.xml`.
+`osv-scanner fix --strategy override -M pom.xml --format json` on a copy of verademo's `pom.xml`. The files of this
+run are in `out/osv-fix/` of the raw outputs.
 
 | Question | Result |
 |---|---|
 | How long does it take? | 286 s |
-| What does it propose? | One patch with three changes. It clears 45 of the 162 advisories. 11 advisories are marked as not actionable |
+| What does it propose? | One patch. It changes one thing in the file: `tomcat-embed-core` managed at 9.0.124, which clears 45 of the 162 advisories. The JSON also lists two packages at the versions the file already declares. 11 advisories are marked as not actionable |
 | Is the run complete? | No. stderr holds 8 errors, each a failed request to OSV: a reset connection, a closed connection or a timeout |
 | Does it leave the file alone? | No. It wrote a `dependencyManagement` block into the `pom.xml` |
 

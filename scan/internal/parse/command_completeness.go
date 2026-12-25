@@ -78,8 +78,21 @@ var presenceWords = regexp.MustCompile(`\b(not|is|None|and|or|typeof|null|undefi
 // select a path but never constrain the content of an operand.
 var environmentTests = regexp.MustCompile(`[\w.]*\.(method|VERSION)[\w\[\]]*\s*(==|!=|<=|>=|<|>)\s*("[^"]*"|'[^']*'|\d+)`)
 
-// requestAccessors are keyed reads such as request.GET.get("x"): a read, not a constraint.
-var requestAccessors = regexp.MustCompile(`[\w.]+\.get\([^)]*\)`)
+// keyedReads are reads by key such as request.GET.get("x"). A read whose key
+// does not involve the checked value is no constraint on that value. With the
+// value as the key, `allowed.get(line)`, it is a lookup of the value.
+var keyedReads = regexp.MustCompile(`[\w.]+\.get\([^)]*\)`)
+
+// withoutKeyedReads removes each keyed read whose key mentions none of names.
+func withoutKeyedReads(condition string, names []string) string {
+	return keyedReads.ReplaceAllStringFunc(condition, func(read string) string {
+		// The receiver holds no parenthesis, so the first one opens the key.
+		if MentionsAny(read[strings.Index(read, "("):], names) {
+			return read
+		}
+		return ""
+	})
+}
 
 var stringLiterals = regexp.MustCompile(`"[^"]*"|'[^']*'`)
 
@@ -89,7 +102,7 @@ var presencePunct = regexp.MustCompile(`[\s()!=<>'"&|]`)
 // operands exist, are non-empty or have a runtime type. Such a test does not
 // constrain content and is never recorded as a guard.
 func PresenceOnlyCondition(condition string, names []string) bool {
-	rest := requestAccessors.ReplaceAllString(condition, "")
+	rest := withoutKeyedReads(condition, names)
 	ordered := append([]string{}, names...)
 	// Longest names first so a container prefix never splits a projection.
 	sort.Slice(ordered, func(i, j int) bool { return len(ordered[i]) > len(ordered[j]) })

@@ -28,6 +28,7 @@ The access draft [#646](https://github.com/zazzcode/zazzles/pull/646), `.zazz/sp
 3. **Extract one rule.** Given the existing sorted same-file spans, find the first start at or after the argument start. Accept any span starting strictly before the exclusive end and ending at or before it. A negative answer says only that this bucket has no such span. Keep uncertainty in the existing records. Verify nil, equality, nesting, adjacent ranges, partial overlaps, equal starts in either order and the empty right edge in `TestHoldsUse`. Check all four call paths with Go references and the mutations from criterion 2.
 4. **Compare maintenance and compatibility.** Repeat criterion 1 against the immediate reviewed parent and pinned stage. Require no lost records or changed bytes, fewer independent implementations beyond the first and fewer total control sites. Compare the unchanged, direct and callback versions under the same protocol below. Publish a per-application reconciliation and any evidence limits. Incomplete producer coverage blocks broad adoption and any claim of full parity.
 5. **Verify and challenge.** Run `go test ./...`, `go test -race ./...`, `go vet ./...`, changed-file `gofmt -l`, `git diff --check`, repository Markdown lint, size checks and CI on each final head as applicable. Run the historical synthetic CLI panel separately and compare its strict diagnostics. A fresh Astra reviewer must independently check paths, PHP counterexample, smaller alternative, raw results, costs and recommendation.
+6. **Protect source order.** A JS or TS reader can meet a named reference before an earlier inline function. Add `TestCallValueSourceOrder` to the existing JS argument test file. In both languages observe the two distinct held values and no extra call value. Preserve all parent assertions. Prove both cases fail with just the JS bucket sort removed in a disposable overlay, then pass on stage and both trial designs with sorting intact. Document the counterexample, the limits of the offline comparison and guidance for another language. Make no additional production change.
 
 | Reader | Held inside argument | Independent control and uncertainty |
 | --- | --- | --- |
@@ -61,9 +62,9 @@ Rehearse changing inclusive end equality to strict and separately changing only 
 | Slice | Branch | Base | Estimated counted files | Prerequisite and boundary |
 | --- | --- | --- | ---: | --- |
 | Contract and regression tests | `scan-astra-hybrid-contract` | `stage` | 14 | Existing proposal directory and its index, this contract, spec index, three new `scan/internal/lang{py,js,php}/argument_use_test.go` files. Criteria 1, 2 and relevant checks in 5. No production changes. |
-| Structural change and results | `scan-astra-hybrid-architecture` | Reviewed contract tip | 6 | Criteria 3–5. Change only `scan/internal/{langpy,langjs,langphp,parse}/value_uses.go`, `scan/internal/parse/value_uses_test.go` and `.zazz/evaluation/argument-use-containment.md`. |
+| Structural change and results | `scan-astra-hybrid-architecture` | Reviewed contract tip | 11 | Criteria 3–6. Change `scan/internal/{langpy,langjs,langphp,parse}/value_uses.go`, `scan/internal/parse/value_uses_test.go` and `.zazz/evaluation/argument-use-containment.md`. The follow-up adds to `scan/internal/langjs/argument_use_test.go`, refines this contract and adds the lesson in `.zazz/learnings/argument-use-containment/README.md` with its two index entries. |
 
-The lower ref is a checkpoint in the assigned worktree. Alone it leaves stage behavior unchanged. The upper uses exactly the lower tests. No schema change. Record exact tips in the PR evidence. Revert the extraction commit to restore the old readers while retaining the tests.
+The lower ref is a checkpoint in the assigned worktree. Alone it leaves stage behavior unchanged. The upper preserves the lower tests and adds the order regression after the original comparison. No schema change. Record exact tips in the PR evidence. Revert the extraction commit to restore the old readers while retaining the tests.
 
 ```mermaid
 sequenceDiagram
@@ -98,3 +99,4 @@ Work from the assigned repository root. The lead serializes shared edits and int
 | UTC | Source | Sections and effect |
 | --- | --- | --- |
 | 2026-12-25 08:52 | Owner assignment and independent design review | 1–4. Limit the pilot to containment. Separate neutral production measurements from historical saved records. |
+| 2026-12-25 14:15 | Owner follow-up and [sort control](https://github.com/zazzcode/zazzles/pull/649#issuecomment-8062148787) | 2–3. Keep the shared predicate. Add the missing order case and record lessons on adding languages. Leave broader cleanup for separate review. |

@@ -866,7 +866,7 @@ func (s *phpSet) noteValuesOf(m *phpModule, call *sitter.Node, objects map[analy
 		if value.Kind() == "variadic_unpacking" && value.NamedChildCount() > 0 {
 			value = value.NamedChild(0)
 		}
-		if phpGrammarLiteral(value) || holdsUse(held, parse.Span(m.file, a)) {
+		if phpGrammarLiteral(value) || parse.HoldsUse(held, parse.Span(m.file, a)) {
 			continue
 		}
 		cv := parse.CallValue{Value: parse.Span(m.file, a), Line: parse.Span(m.file, call), Receiver: receiver, ReceiverAt: at, Conditional: phpConditional(call)}
@@ -975,18 +975,6 @@ func (s *phpSet) packageValue(m *phpModule, n *sitter.Node) bool {
 			n = n.NamedChild(0)
 		default:
 			return false
-		}
-	}
-	return false
-}
-
-// holdsUse reports a value that holds the value of a use: such a value names a
-// definition of the project. held is sorted by start.
-func holdsUse(held []analysis.Span, value analysis.Span) bool {
-	i, _ := slices.BinarySearchFunc(held, value.StartByte, func(h analysis.Span, start int) int { return h.StartByte - start })
-	for ; i < len(held) && held[i].StartByte < value.EndByte; i++ {
-		if held[i].EndByte <= value.EndByte {
-			return true
 		}
 	}
 	return false

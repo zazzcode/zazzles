@@ -1089,7 +1089,7 @@ func (s *pythonSet) noteValuesOf(m *pythonModule, call *sitter.Node, objects map
 	}
 	known := objects[*at]
 	for _, a := range args {
-		if pyGrammarLiteral(a) || pyModuleAttribute(m, a) || holdsUse(held, parse.Span(m.file, a)) {
+		if pyGrammarLiteral(a) || pyModuleAttribute(m, a) || parse.HoldsUse(held, parse.Span(m.file, a)) {
 			continue
 		}
 		value := parse.CallValue{Value: parse.Span(m.file, a), Line: parse.Span(m.file, call), Receiver: receiver, ReceiverAt: at, Conditional: pyConditional(call)}
@@ -1150,18 +1150,6 @@ func pyLeftmostName(n *sitter.Node) *sitter.Node {
 		}
 	}
 	return nil
-}
-
-// holdsUse reports a value that holds the value of a use: such a value names a
-// definition of the project. held is sorted by start.
-func holdsUse(held []analysis.Span, value analysis.Span) bool {
-	i, _ := slices.BinarySearchFunc(held, value.StartByte, func(h analysis.Span, start int) int { return h.StartByte - start })
-	for ; i < len(held) && held[i].StartByte < value.EndByte; i++ {
-		if held[i].EndByte <= value.EndByte {
-			return true
-		}
-	}
-	return false
 }
 
 // calledInProject reports whether the project calls a definition: a function or a method

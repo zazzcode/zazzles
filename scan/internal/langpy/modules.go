@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -55,14 +56,16 @@ type pythonModule struct {
 type pythonSet struct {
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
 	// (definitionIn). Nil outside that walk.
-	defsIn        map[defInKey]defInResult
-	acquisition   *analysis.InputRecorder
-	witnessPlans  map[string]*pythonWitnessPlan
-	summaries     map[string]*parse.ClosedCallable
-	inputs        map[string]map[analysis.Evidence]pythonInputSource
-	root          string
-	parser        *sitter.Parser
-	modules       map[string]*pythonModule
+	defsIn       map[defInKey]defInResult
+	acquisition  *analysis.InputRecorder
+	witnessPlans map[string]*pythonWitnessPlan
+	summaries    map[string]*parse.ClosedCallable
+	inputs       map[string]map[analysis.Evidence]pythonInputSource
+	root         string
+	parser       *sitter.Parser
+	modules      map[string]*pythonModule
+	// entryPlaces holds, by file, the byte ranges of the handlers of all routes.
+	entryPlaces   map[string][][2]int
 	files         []string
 	gaps          []analysis.Gap
 	text          *parse.TextSources
@@ -474,6 +477,12 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		"Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
 	}}
 	out.LoggingPrivacyChecks = logging
+	s.entryPlaces = map[string][][2]int{}
+	for _, r := range routes {
+		if r.module != nil && r.fn != nil {
+			s.entryPlaces[r.module.file] = append(s.entryPlaces[r.module.file], [2]int{int(r.fn.StartByte()), int(r.fn.EndByte())})
+		}
+	}
 	for _, r := range routes {
 		if entry != "" && r.module.file != entry {
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
@@ -523,4 +532,67 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		return nil, err
 	}
 	return out, nil
+}
+
+// sourceFile gives parse.RelevantSource the Python answers: which node is the
+// name of a value, which places only read a name, and which binding in a
+// function writes a name of the file (global, nonlocal).
+func (m *pythonModule) sourceFile() parse.SourceFile {
+	return parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Bindings: pyLine{f: &pythonFlow{module: m}}.bindings(),
+		Name: func(kind, parent, field string) bool {
+			return kind == "identifier" && !(parent == "attribute" && field == "attribute") && !(parent == "keyword_argument" && field == "name")
+		},
+		Reads: func(parent, _ string) bool {
+			return parent == "decorator" || parent == "dictionary_splat" || parent == "await"
+		},
+		WritesOuter: func(name string, x parse.Binding) bool {
+			for n := x.Parent; n != nil; n = n.Parent() {
+				if n.Kind() == "function_definition" {
+					return pyDeclaresOuter(m, n, name)
+				}
+			}
+			return false
+		},
+	}
+}
+
+// pyDeclaresOuter reports a global or nonlocal statement for a name in a function.
+func pyDeclaresOuter(m *pythonModule, n *sitter.Node, name string) bool {
+	if k := n.Kind(); k == "global_statement" || k == "nonlocal_statement" {
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if pyText(m, n.NamedChild(i)) == name {
+				return true
+			}
+		}
+		return false
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if pyDeclaresOuter(m, n.NamedChild(i), name) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsEntry reports a byte range of a file that holds the handler of a route.
+func holdsEntry(places [][2]int) func(from, to int) bool {
+	return func(from, to int) bool {
+		return slices.ContainsFunc(places, func(at [2]int) bool { return from <= at[0] && at[1] <= to })
+	}
+}
+
+// relevantSource returns the source of this file for a record with a place in
+// it (parse.RelevantSource). Without a selection it returns the excerpt around
+// the place, when around is set, and what the place depends on by name.
+func (m *pythonModule) relevantSource(sp analysis.Span, entries [][2]int, around bool) []analysis.Evidence {
+	f := m.sourceFile()
+	if blocks, ok := parse.RelevantSource(f, sp, holdsEntry(entries)); ok {
+		return blocks
+	}
+	var out []analysis.Evidence
+	if e, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok && around {
+		out = append(out, e)
+	}
+	blocks, _ := parse.RelevantClosure(f, sp)
+	return append(out, blocks...)
 }

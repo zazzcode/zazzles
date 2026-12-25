@@ -521,39 +521,23 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 	return hole, true
 }
 
-// sqlTextDefinitions returns the source of the definitions the reading of the
+// sqlTextDefinitions attaches the source of the definitions the reading of the
 // text followed, when no context evidence of the record holds it: a
-// referenced_definition for another place of the same file, a source excerpt for
+// referenced_definition for another place of the same file, source excerpts for
 // another file. The judge reads no file.
-func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) []analysis.Evidence {
+func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) {
 	if f.sqlWork == nil {
-		return nil
-	}
-	var out []analysis.Evidence
-	covered := func(sp analysis.Span) bool {
-		for _, list := range [][]analysis.Evidence{u.Context, out} {
-			for _, e := range list {
-				switch e.Kind {
-				case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", parse.SQLTextSourceExcerptKind:
-					if e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-						return true
-					}
-				}
-			}
-		}
-		return false
+		return
 	}
 	for _, r := range f.sqlWork.refs {
 		sp := parse.Span(r.module.file, r.node)
-		if covered(sp) {
-			continue
-		}
-		if r.module.file == f.module.file {
-			out = append(out, f.module.evidence("referenced_definition", r.node))
-		} else if e, ok := parse.SQLTextExcerptEvidence(r.module.src, sp); ok {
-			out = append(out, e)
+		switch {
+		case sqlTextCovered(u.Context, sp):
+		case r.module.file == f.module.file:
+			u.Context = append(u.Context, f.module.evidence("referenced_definition", r.node))
+		default:
+			f.sqlTextAttach(u, sp, true)
 		}
 	}
 	f.sqlWork = nil
-	return out
 }

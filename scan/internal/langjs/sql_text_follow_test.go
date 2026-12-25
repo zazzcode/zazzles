@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -186,9 +187,13 @@ func TestSQLTextFollowDefinitionEvidence(t *testing.T) {
 		files := map[string]string{"server.js": "const express=require('express');const app=express();\nconst BASE = 'SELECT * FROM users WHERE id = '\n" + pad +
 			"app.get('/x', async (req, res) => {\n  await db.run(BASE + req.query.id)\n})\n" + pad}
 		u := expectOne(t, sqlTextAnalyze(t, files), "sql_text")
-		defs := contextOf(u, "referenced_definition")
-		if len(defs) != 1 || !strings.Contains(defs[0].Text, "const BASE") || defs[0].Span.File != u.Sink.Span.File {
-			t.Fatalf("referenced_definition %+v", defs)
+		// The constant is held as its own definition or by the source selected for
+		// the operation, which reads it.
+		held := append(contextOf(u, "referenced_definition"), contextOf(u, "source_excerpt")...)
+		if !slices.ContainsFunc(held, func(e analysis.Evidence) bool {
+			return strings.Contains(e.Text, "const BASE") && e.Span.File == u.Sink.Span.File
+		}) {
+			t.Fatalf("the constant's definition is not held: %+v", held)
 		}
 		if !sinkCovered(u) {
 			t.Errorf("sink not covered")

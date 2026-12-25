@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -677,3 +678,73 @@ func exportMemberAssigned(m *sourceModule, obj, key string) bool {
 	visit(m.tree.RootNode())
 	return assigned || wholeWrites > 1
 }
+
+// sourceFile gives parse.RelevantSource the JavaScript and TypeScript answers:
+// which node is the name of a value, which places only read a name, and which
+// binding in a function writes a name that the function does not declare.
+func (m *sourceModule) sourceFile() parse.SourceFile {
+	return parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Bindings: m.nameBindings(),
+		// { db } reads db, and the type in db: Pool names an imported class.
+		Name: func(kind, _, _ string) bool {
+			return kind == "identifier" || kind == "shorthand_property_identifier" || kind == "shorthand_property_identifier_pattern" || kind == "type_identifier"
+		},
+		Reads: func(parent, _ string) bool {
+			return parent == "class_heritage" || parent == "extends_clause" || parent == "decorator"
+		},
+		// db = connect(), or ({ db } = await connect()), in a function that does not
+		// declare db writes the db of the file.
+		WritesOuter: func(name string, x parse.Binding) bool {
+			at := x.Parent
+			for at != nil && jsPatterns[at.Kind()] {
+				at = at.Parent()
+			}
+			if at == nil || !jsAssigns[at.Kind()] {
+				return false
+			}
+			fn := at
+			for fn != nil && !jsBindingForms.Functions[fn.Kind()] {
+				fn = fn.Parent()
+			}
+			if fn == nil {
+				return false
+			}
+			return !slices.ContainsFunc(m.nameBindings().All(name), func(o parse.Binding) bool {
+				decl := o.Parent
+				for decl != nil && jsPatterns[decl.Kind()] {
+					decl = decl.Parent()
+				}
+				return uint(fn.StartByte()) <= o.At && o.At < uint(fn.EndByte()) && decl != nil && !jsAssigns[decl.Kind()]
+			})
+		},
+	}
+}
+
+// holdsEntry reports a byte range of a file that holds the handler of an entry.
+func holdsEntry(places [][2]int) func(from, to int) bool {
+	return func(from, to int) bool {
+		return slices.ContainsFunc(places, func(at [2]int) bool { return from <= at[0] && at[1] <= to })
+	}
+}
+
+// relevantSource returns the source of this file for a record with a place in
+// it (parse.RelevantSource). Without a selection it returns the excerpt around
+// the place, when around is set, and what the place depends on by name.
+func (m *sourceModule) relevantSource(sp analysis.Span, entries [][2]int, around bool) []analysis.Evidence {
+	f := m.sourceFile()
+	if blocks, ok := parse.RelevantSource(f, sp, holdsEntry(entries)); ok {
+		return blocks
+	}
+	var out []analysis.Evidence
+	if e, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok && around {
+		out = append(out, e)
+	}
+	blocks, _ := parse.RelevantClosure(f, sp)
+	return append(out, blocks...)
+}
+
+var jsAssigns = map[string]bool{"assignment_expression": true, "augmented_assignment_expression": true, "update_expression": true}
+
+// jsPatterns are the nodes between a name and the assignment or declaration
+// that binds it through a pattern.
+var jsPatterns = map[string]bool{"object_pattern": true, "array_pattern": true, "pair_pattern": true, "object_assignment_pattern": true,
+	"assignment_pattern": true, "rest_pattern": true, "parenthesized_expression": true, "shorthand_property_identifier_pattern": true}

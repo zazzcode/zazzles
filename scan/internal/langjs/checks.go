@@ -367,6 +367,7 @@ func (s *moduleSet) queryBinding(use analysis.CandidateUse) []analysis.Evidence 
 // buildChecks evaluates each registration independently, including missing-sink
 // and persistence checks. Scope and helper limits cannot leak from sibling entries.
 func (s *moduleSet) buildChecks(report *analysis.AnalysisReport, checks []analysis.Check) {
+	s.sqlTextEntries(report.Entries)
 	selected := []analysis.CandidateUse{}
 	var recordedContexts map[string]*analysis.InvocationContext
 	if s.inputs != nil {

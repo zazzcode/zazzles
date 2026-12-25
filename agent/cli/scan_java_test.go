@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	scancli "github.com/zazzcode/zazzles/scan/cli"
@@ -109,7 +110,11 @@ func javaBundle(t *testing.T, entry string) (javaObject, javaObject) {
 		"app.js":  "const a = 1;",
 		"main.go": "package main",
 	}
-	if entry == "deploy" {
+	if entry == "only" {
+		fixture = map[string]string{"app.js": "const a = 1;", "Only.java": "interface Only {}"}
+	} else if entry == "nested" {
+		fixture = map[string]string{"app.js": "const a = 1;", "src.java/Only.JAVA": "interface Only {}"}
+	} else if entry == "deploy" {
 		// Only the deploy list is capped. The last file still reaches Java.
 		for i := range 200 {
 			fixture[fmt.Sprintf("Dockerfile.%03d", i)] = "FROM scratch"
@@ -128,7 +133,11 @@ func javaBundle(t *testing.T, entry string) (javaObject, javaObject) {
 		args = append(args, "--entry", entry)
 	}
 	for file, body := range fixture {
-		if err := os.WriteFile(filepath.Join(root, file), []byte(body), 0600); err != nil {
+		path := filepath.Join(root, file)
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -269,7 +278,7 @@ func javaReadDigest(rows []any) string {
 	field("scan-inputs/v1")
 	for _, v := range rows {
 		input := v.(javaObject)
-		if input["state"] == "read" {
+		if input["state"] == "read" && input["sha256"] != nil {
 			field(input["path"].(string))
 			field(input["sha256"].(string))
 		}
@@ -461,6 +470,52 @@ func TestJavaListedSource(t *testing.T) {
 		return v.(javaObject)["span"].(javaObject)["file"] == "B.java"
 	})
 	checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+}
+
+func TestJavaMissingInventoryOutcome(t *testing.T) {
+	for _, tc := range []struct {
+		entry, path string
+	}{
+		{"only", "Only.java"},
+		{"nested", "src.java/Only.JAVA"},
+		{"app.js", "B.java"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			r, m := javaBundle(t, tc.entry)
+			target := m["target"].(javaObject)
+			applied := m["scope"].(javaObject)["applied"].(javaObject)
+			// Leave the root and nested walk listings intact.
+			missing := func(v any) bool { return v.(javaObject)["path"] == tc.path }
+			inputs := target["inputs"].([]any)
+			kept := slices.DeleteFunc(inputs, missing)
+			if len(kept) != len(inputs)-1 {
+				t.Fatal("expected one inventory outcome")
+			}
+			target["inputs"] = kept
+			if tc.entry == "app.js" {
+				cuts := applied["exclusions"].([]any)
+				remaining := slices.DeleteFunc(cuts, missing)
+				if len(remaining) != len(cuts)-1 {
+					t.Fatal("expected one applied Java exclusion")
+				}
+				applied["exclusions"] = remaining
+			} else {
+				// Remove all Java evidence from the full run, including the runner.
+				target["inputs_sha256"] = javaReadDigest(kept)
+				applied["runners"] = []any{"javascript"}
+				r["files"] = slices.DeleteFunc(r["files"].([]any), func(v any) bool {
+					return v.(javaObject)["kind"] == "java_source"
+				})
+				r["limitations"] = slices.DeleteFunc(r["limitations"].([]any), func(v any) bool {
+					return strings.Contains(v.(string), "Java coverage")
+				})
+				coverage := m["coverage"].(javaObject)
+				coverage["events"], coverage["rows"] = []any{}, []any{}
+				coverage["counts"].(javaObject)["rows"] = 0
+			}
+			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+		})
+	}
 }
 
 func TestJavaDeploymentList(t *testing.T) {

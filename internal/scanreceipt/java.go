@@ -83,11 +83,10 @@ func (j *JavaInventory) Observe(file, state string, roles []string, reason, dige
 	return true
 }
 
-// Child reconciles the recorded walk with the inventory, even if both
-// the read and the pin of a zero-method file were dropped. Legacy receipts
-// without a Java runner retain their original directory checks.
+// Child checks the walk independently of the declared runners. Every regular
+// Java file needs a read or an exclusion, including legacy unsupported files.
 func (j *JavaInventory) Child(dir, name, kind string) bool {
-	if !j.selected || !strings.EqualFold(path.Ext(name), ".java") {
+	if !strings.EqualFold(path.Ext(name), ".java") {
 		return true
 	}
 	return j.paths[path.Join(dir, name)].regular == (kind == "file")

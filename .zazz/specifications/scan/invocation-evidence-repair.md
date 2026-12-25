@@ -29,9 +29,9 @@ Three stacked drafts. Each has its own acceptance and can be reverted alone.
 - `langjs`: the flow keeps the open calls in `path`, set where a function of the project is entered, and each record gets the path of the flow that made it when that function returns. The text reading that `sqlTextTwin` and `sqlTextRecord` keep for a record is stored and read by the record's ID and call path. The context cannot serve here either: a callback that is an entry of its own copies the calls around it.
 - No saved field, no request text and no golden changes. Reports of programs with two such calls gain or correct a record; that is the repair.
 
-**Owner decision: save the call path.** A saved Python report still cannot tell which of two calls a record belongs to, so the 64-program comparison lists `2.ambiguous` for A1b. Saving `call_path` is a schema change that touches golden reports.
+**Owner decision: save the call path.** A saved Python report still cannot tell which of two calls a record belongs to, so the 64-program comparison of the Language Modules drafts, which this stack does not hold, lists `2.ambiguous` for A1b. Saving `call_path` is a schema change that touches golden reports.
 
-Acceptance: the strict measurement passes A1b, its reversal and the variant in JavaScript and TypeScript. Python records two SQL uses with the right input each (the question stays ambiguous until slice 2). Unit tests at each owner: a second call in one handler, a helper two calls deep, the reversed order. The 64 originals and 17 variants keep their saved relationships except where a row was wrong before.
+Acceptance: the strict measurement passes A1b, its reversal and the variant in JavaScript and TypeScript. Python records two SQL uses with the right input each (the question stays ambiguous until slice 2). Unit tests at each owner: a second call in one handler, a helper two calls deep, the reversed order. The 64 originals and 17 variants of those drafts kept their saved relationships except where a row was wrong before; this was checked before the rebase onto `stage`.
 
 ### Slice 2 · The question names its invocation (`fable-invocation-request`)
 
@@ -77,9 +77,9 @@ PHP and Java. Families other than SQL text. The call-argument pilot. #636. Promp
 ```sh
 go test -count=1 -run '^TestInvocation' ./scan/internal/judge
 ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s|Focus)$' ./scan/internal/judge
-go test -count=1 ./scan/... 
+go test -count=1 ./scan/...
 go vet ./scan/...
-go test -count=1 ./tools/docguard && go run ./tools/mdlint -base scan-astra-modules
+go test -count=1 ./tools/docguard && go run ./tools/mdlint -base stage
 ```
 
 ## Paid evaluation

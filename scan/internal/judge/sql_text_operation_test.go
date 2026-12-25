@@ -525,3 +525,28 @@ func TestSQLTextOperationSourceOrder(t *testing.T) {
 		t.Errorf("along the call path: %s", got)
 	}
 }
+
+// TestSQLTextOperationValueAsRead: a request value is named as the source reads
+// it. A module that records the container of the values (request.args) and the
+// read of one key as the first step of the path gets the read named; a
+// conversion around it is not part of the name.
+func TestSQLTextOperationValueAsRead(t *testing.T) {
+	ev := func(kind, text string, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "app.py", StartLine: 8, EndLine: 8, StartByte: start, EndByte: start + len(text)}}
+	}
+	key := ev("field_projection", "shelf", 120) // the key alone: not the source at its span
+	key.Span.EndByte = 145
+	container := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{
+		ev("field_projection", "request.args.get('shelf')", 120), key, ev("numeric_conversion", "int(request.args.get('shelf'))", 116), ev("argument_to_parameter", "value", 300)}}
+	if got := sqlTextValue(container); got != "request.args.get('shelf')" {
+		t.Errorf("the read of one key: %q", got)
+	}
+	whole := analysis.Dependency{Source: ev("input_source", "req.query.shelf", 163), Transfers: []analysis.Evidence{ev("call_argument_dependency", "Number(req.query.shelf)", 156)}}
+	if got := sqlTextValue(whole); got != "req.query.shelf" {
+		t.Errorf("a source that is the read already: %q", got)
+	}
+	later := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{ev("assignment", "q = request.args", 116), ev("field_projection", "request.args.get('x')", 120)}}
+	if got := sqlTextValue(later); got != "request.args" {
+		t.Errorf("a step elsewhere ends the name: %q", got)
+	}
+}

@@ -124,6 +124,7 @@ Specifications live in [`scan/`](scan/).
 | 78.18 | [A call that names a page is recorded, and the decision model says whether it renders](scan/page-calls.md) | A page output is found although no reader knows the call that renders the page, in every language | 2026-12-23 | In work |
 | 78.19 | [A page is found when its name does not stand in the call](scan/pages-named-elsewhere.md) | A page is connected to its call when a constant, a function made earlier or a class names it, in every language | 2026-12-24 | In work |
 | 78.20 | [Which arguments contain a collected use?](scan/argument-use-containment.md) | Compare one byte-range rule across Python, JS, typed TS and PHP | 2026-12-25 | Pilot |
+| 78.21 | [Runner names and single-entry reports](scan/runner-ownership.md) | Align recorded scope with runner slots and share single-entry bookkeeping | 2026-12-25 | In work |
 
 ### Planned
 

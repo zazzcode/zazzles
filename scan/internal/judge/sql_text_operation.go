@@ -128,8 +128,9 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 		return nil, errors.New("sql text operation has no source excerpt that holds the call")
 	}
 	// With a call path the files come in its order: the file of the first call,
-	// which is the handler's, then each file a call leads into, and the file of
-	// the operation last. A file that is not on the path comes before that one.
+	// which is the handler's, then each file a call leads into, then a file that
+	// is not on the path. The file of the operation is last, also when it holds a
+	// call of the path, unless it is the file of the first call.
 	rank := map[string]int{}
 	if len(use.CallPath) > 0 {
 		for i, call := range use.CallPath {
@@ -137,7 +138,7 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 				rank[call.Span.File] = i
 			}
 		}
-		if _, ok := rank[sink.File]; !ok {
+		if sink.File != use.CallPath[0].Span.File {
 			rank[sink.File] = len(use.CallPath) + 1
 		}
 	}

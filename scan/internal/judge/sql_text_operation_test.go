@@ -519,6 +519,20 @@ func TestSQLTextOperationSourceOrder(t *testing.T) {
 	}
 	if got := files(); got != "app.js a_store.js m_other.js z_service.js" {
 		t.Errorf("without a call path the order is unchanged: %s", got)
+	// Two calls deep, and the function called first is in the operation's file.
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5)}
+	if got := files(); got != "app.js m_other.js z_service.js a_store.js" {
+		t.Errorf("the operation's file holds a call of the path: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("the path leaves the operation's file and comes back: %s", got)
+	}
+	// The handler's file stays first when it also holds the operation.
+	use.Sink.Span.File = "app.js"
+	if got := files(); got != "app.js a_store.js z_service.js m_other.js" {
+		t.Errorf("the operation is in the handler's file: %s", got)
+	}
 	}
 	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "z_service.js", 5)}
 	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {

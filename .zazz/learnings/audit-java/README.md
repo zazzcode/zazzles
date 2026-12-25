@@ -29,7 +29,7 @@ of 500 packages,** once five things in our own glue were right. It gives the gra
 | A Gradle inventory with the classpaths named in the init script | Yes | Equal to Gradle's own runtime and test classpaths. The default is not |
 | Audit runs Maven or Gradle | No | Both run code of the repository before any goal. No flag prevents it |
 | Trivy, Grype, OWASP Dependency-Check, cdxgen as a second or other detector | No | The same advisory data, or matching by product name, or a build that is run anyway |
-| `osv-scanner fix` for recommendations | No | 4 minutes, timeouts, one patch for 162 advisories, and it rewrites the file |
+| `osv-scanner fix` for recommendations | No | 286 s, 8 failed requests, one patch that clears 45 of 162 advisories, and it rewrites the file |
 | Maven recommendations by resolving the changed project again | Yes, on paper | Measured: what a trial costs. Not measured: a recommendation |
 
 ## The setting
@@ -137,13 +137,14 @@ four through one property.
 
 ## The other tools
 
-Read from each project's own pages on 2026-12-25. None was run.
+Read from each project's own pages on 2026-12-25. Only `osv-scanner fix` was run.
 
 | Tool | What we learned | Why it is not used |
 |---|---|---|
 | Trivy | Resolves a `pom.xml` itself and skips `provided` and `test`. Reads a JAR or WAR only with `trivy rootfs`, not `trivy fs`. Identifies a JAR by its metadata, then by SHA-1 in its own database. In March 2026 its releases and its GitHub Action tags were replaced by malicious ones | The same advisory data as OSV-Scanner, no graph for recommendations, a second parser |
 | Grype and Syft | A `pom.xml` gives direct declarations unless transitive resolution is turned on. The lookup by SHA-1 is off by default | A second opinion on archives at most |
 | OWASP Dependency-Check | Matches files to NVD product names by evidence from manifests and package names. Needs Java 11 and, in practice, an NVD key. Gives no fixed version | Wrong and missed matches by design. NIST reduced the enrichment of NVD records in April 2026 |
+| `osv-scanner fix` | Run once on verademo, see the [results](../../evaluation/audit-java-step-0.md#osv-scanner-fix). It adds managed versions to the `pom.xml` and has no mode that only reports | One patch for 45 of 162 advisories in 286 s, with 8 failed requests. It writes the file |
 | cdxgen | Runs Maven or Gradle, by the project's wrapper unless told otherwise | It does not remove the risk of running a build |
 | `mvn dependency:tree -DoutputType=json` | Exact, with scope and graph, and needs POMs only, no JARs. Used here as the truth | Maven only. It stays the way to check our resolver |
 | Maven lockfiles | No official one. `maven-lockfile` is a small community project | Not something projects have |
@@ -198,3 +199,4 @@ Read from each project's own pages on 2026-12-25. None was run.
 | 2026-12-25 | Proposal written. Two independent reviews against the Audit code; their findings are in the proposal |
 | 2026-12-25 | Step 0: real Maven and Gradle in containers, the probe, the comparison. [Results](../../evaluation/audit-java-step-0.md) |
 | 2026-12-25 | A third independent review recomputed the results from the saved files. The runs were repeated with the final program and the pages corrected |
+| 2026-12-25 | Review passes on [pull request 682](https://github.com/zazzcode/zazzles/pull/682), where their findings and outcomes are posted |

@@ -20,8 +20,8 @@ real Maven and Gradle builds write, and the open details of the design. No produ
 
 | Part | Detail |
 |---|---|
-| Real Maven | `maven:3.9.12-eclipse-temurin-25`, digest `sha256:4f82a03a…e44e3e`, 712 MB. Maven 3.9.12 on Java 25 |
-| Real Gradle | `gradle:8.5.0-jdk17`, digest `sha256:77043665…17726`, 1.12 GB. Gradle 8.5 on Java 17 |
+| Real Maven | `maven:3.9.12-eclipse-temurin-25`, digest `sha256:4f82a03a7d6679281952d628131299b1be88d7030a49c6a2b7d2ba2642e44e3e`, 712 MB. Maven 3.9.12 on Java 25 |
+| Real Gradle | `gradle:8.5.0-jdk17`, digest `sha256:7704366590930c03de7e514008ba3d7b7031b92591bd5a74fae79c16f3a17726`, 1.12 GB. Gradle 8.5 on Java 17 |
 | Isolation | Containers with all capabilities dropped, no credentials, on copies of the samples made with `git archive`. The checkouts were not touched |
 | Truth for Maven | `maven-dependency-plugin:3.11.0:tree -DoutputType=json`: package, version and scope of every node |
 | Inventories | `cyclonedx-maven-plugin:2.9.3` (`makeAggregateBom`, `makeBom`), `cyclonedx-gradle-plugin:3.6.1` through an init script |
@@ -85,24 +85,26 @@ Real Maven ran on Java 25. The resolver was also run with the version each proje
 |---|---|---|---|---|
 | 25 | Equal | Equal | Equal | Equal |
 | The declared one: 1.8, 25, 8, 17 | Equal | Equal | Equal | Equal |
-| None | Equal | Equal | Equal | `slf4j-api` missing in `lib` |
+| None | Equal | Equal | Equal | `slf4j-api` missing in `lib` and in `app` |
 
-Only the probe has a profile that depends on the Java version, and it is active for 17 and for 25. So these runs do
+WebGoat declares 25, so its row is the final run. Only the probe has a profile that depends on the Java version, and
+it is active for 17 and for 25. So these runs do
 not test a project that is built on another version than it declares.
 
 ### What it reads
 
 | | verademo | WebGoat | BenchmarkJava |
 |---|---:|---:|---:|
-| Documents, without relocation lookups | 137 (1.5 MB) | 401 (4.1 MB) | 219 (2.8 MB) |
-| Time, without relocation lookups | 3.7 s | 11.5 s | 6.1 s |
+| Documents, as the first run, without relocation lookups | 137 (1.5 MB) | 401 (4.1 MB) | 219 (2.8 MB) |
+| Time, as the first run | 3.6 s | 11.7 s | 5.9 s |
 | Documents, final program | 229 (2.0 MB) | 804 (7.0 MB) | 436 (4.2 MB) |
 | Time, final program | 6.2 s | 36.3 s | 11.9 s |
+| Real Maven, the tree | 15.2 s | 19.7 s | 10.2 s |
+| Real Maven, the inventory | 8.7 s | 21.0 s | 7.4 s |
 
 The final program looks up the POM of every requirement to see whether it is relocated, also of those that lose.
-That doubles the documents. Looking up only the packages that win was not tried. For comparison, real Maven took 10
-to 20 s for the tree and 7 to 21 s for the inventory of each sample, and its local repository grew to 562 MB. The
-rows without relocation lookups and the times of real Maven are from the session, not from the saved files.
+That doubles the documents. Looking up only the packages that win was not tried. Real Maven's times are from its
+saved logs. Its local repository grew to 562 MB; that size was seen in the session and is not saved.
 
 ## OSV-Scanner's command line
 
@@ -114,7 +116,7 @@ rows without relocation lookups and the times of real Maven are from the session
 | Test scope, WebGoat and BenchmarkJava | 52 and 5 test packages | 11 and 2 are marked |
 | Paths | | None, in any output format |
 | probe, `lib/pom.xml` | 17 packages | 16. `slf4j-api` is missing |
-| probe, `app/pom.xml`, which depends on `lib` | 30 packages | Resolution fails, because `probe-lib` is not on Maven Central. The output holds 6 packages, with the exit code of a good run |
+| probe, `app/pom.xml`, which depends on `lib` | 30 packages | Resolution fails, because `probe-lib` is not on Maven Central. The output holds 6 packages. The exit code was 1, as for a run that found advisories; it was seen in the session and is not saved |
 | A `pom.xml` that declares `mysql:mysql-connector-java:8.0.33` | `com.mysql:mysql-connector-j` 8.0.33 and `protobuf-java` | The old coordinates only |
 
 ## Trials
@@ -126,6 +128,17 @@ On verademo, after the first resolution, in the same process.
 | The same project again | 0.07 s | 0 | The same 78 packages |
 | `tomcat-embed-core` managed at 9.0.124 | 0.11 s | 2 | That package moves. Its three sibling packages stay at 9.0.36 |
 | Parent raised from 2.3.1.RELEASE to 2.7.18 | 2.4 s | 100 | 35 of 78 versions change. No package is added or removed |
+
+## `osv-scanner fix`
+
+`osv-scanner fix --strategy override -M pom.xml --format json` on a copy of verademo's `pom.xml`.
+
+| Question | Result |
+|---|---|
+| How long does it take? | 286 s |
+| What does it propose? | One patch with three changes. It clears 45 of the 162 advisories. 11 advisories are marked as not actionable |
+| Is the run complete? | No. stderr holds 8 errors, each a failed request to OSV: a reset connection, a closed connection or a timeout |
+| Does it leave the file alone? | No. It wrote a `dependencyManagement` block into the `pom.xml` |
 
 ## Detection
 
@@ -149,7 +162,7 @@ version and package URL only), the inventory that the real build wrote, and the 
 | Is the aggregate inventory right for each module? | No. The probe's aggregate holds `commons-collections4` 4.4 and 4.1. Read from the `app` module, both are reachable, but `app` resolves 4.1 only |
 | Is `makeBom`, one inventory per module, right? | Yes. `lib` 17 components with 4.4, `app` 30 with 4.1, as Maven's trees |
 | Does it follow a relocation? | Yes. It holds `com.mysql:mysql-connector-j` only |
-| Does the Gradle init script work without a change to the build? | Yes. `cyclonedxBom` wrote the inventory in 33 s on the first run, 9 s on the second. The Gradle home grew to 275 MB |
+| Does the Gradle init script work without a change to the build? | Yes. `cyclonedxBom` wrote the inventory in 32 s on the first run, 9 s on the second. The Gradle home grew to 275 MB, a size seen in the session and not saved |
 | Does the Gradle inventory mark test packages? | Yes. Every component has the property `cdx:maven:package:test` |
 | Is the default Gradle inventory right? | No. It holds every configuration: 150 entries of 147 packages. 40 of them are in neither the runtime nor the test classpath, such as Checkstyle and JaCoCo, and 39 of the 40 are marked as not test. They bring 6 more vulnerable packages that the application does not ship |
 | Is it right when the init script names the classpaths? | Yes. With `includeConfigs` set to `runtimeClasspath` and `testRuntimeClasspath`: 110 entries, 27 with the test mark. The 83 without it are exactly Gradle's `runtimeClasspath`, and all 110 its `testRuntimeClasspath` |
@@ -158,7 +171,9 @@ version and package URL only), the inventory that the real build wrote, and the 
 
 ## The built archive
 
-`mvn package` built `verademo.war`, 28 MB, in 11 s. OSV-Scanner read it with `--x-plugins java/archive`.
+`mvn package` built `verademo.war`, 28 MB. The 11 s it took were seen in the session and are not saved. The WAR is
+kept with the raw outputs, so the counts below can be computed again. OSV-Scanner read it with
+`--x-plugins java/archive`.
 
 | Question | Result |
 |---|---|

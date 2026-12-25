@@ -4,15 +4,15 @@
 measurement, is done: [results](../evaluation/audit-java-step-0.md), [research and learnings](../learnings/audit-java/README.md).
 
 [Decision](#decision-requested) · [Measured](#what-was-measured) · [Learnings](#research-and-learnings) · [Tools](#the-tools) · [Design](#the-design) ·
-[Recommendations](#upgrade-recommendations) · [Every capability](#every-capability-tool-or-our-own-code) ·
-[Go integration](#how-the-go-code-calls-the-tools) · [Samples](#what-the-three-samples-get) · [Gaps and risks](#gaps-and-risks) ·
+[Recommendations](#upgrade-recommendations) · [Every capability and the Go integration](audit-java-capabilities.md) ·
+[Samples](#what-the-three-samples-get) · [Gaps and risks](#gaps-and-risks) ·
 [Order](#the-order) · [Open questions](#open-questions-for-the-owner) · [Sources](#sources)
 
 ## Decision requested
 
 1. **The goal is everything Audit does for npm, pnpm and Yarn, for Java,** in the same report. Python and PHP have
    less than the Node ecosystems today: no copies, no digest rows, no overrides, no release age. Java aims at the
-   fuller set. [Every capability](#every-capability-tool-or-our-own-code) says where each one comes from.
+   fuller set. [Every capability](audit-java-capabilities.md) says where each one comes from.
 2. **Tools do two things: resolve and detect.** OSV-Scanner, which Audit already runs, detects. Google's Go libraries
    for Maven, which OSV-Scanner is built on, resolve a `pom.xml` inside Audit. No tool recommends upgrades. That stays
    Audit's own engine, as for every ecosystem.
@@ -46,19 +46,15 @@ numbers that the design rests on:
 |---|---|
 | Does Google's resolver, called from Go, equal real Maven? | Yes, after five repairs in our own glue code: 500 of 500 packages, versions and scopes, on verademo, WebGoat, BenchmarkJava and a two-module project written to be hard. Called as OSV-Scanner calls it, it differed in four of the five modules |
 | Does it give the graph? | Yes. Each edge has the version that was asked for and the Maven scope. In all five modules the edges equal those of the build's own inventory |
-| What does it read, and how fast? | Maven Central only: 229 to 804 documents, 2 to 7 MB, 6 to 36 s. Half of the documents are lookups for relocation. Real Maven took 10 to 20 s and filled 562 MB |
 | Can a change be tried? | Yes. The same project again, from memory: 0.07 s. One managed version raised: 0.11 s. The parent raised by four minor lines: 2.4 s, 100 new requests, 35 of 78 versions change |
-| Does OSV-Scanner's command line equal real Maven? | On the three samples, yes. On the hard project, no: it missed a dependency from a parent's profile and a relocated package, and failed on the module that depends on its sibling module |
-| Does OSV-Scanner give paths, or the right scope? | No path in any format. It marks 11 of WebGoat's 52 test packages and 2 of BenchmarkJava's 5 |
+| Does OSV-Scanner's command line equal real Maven? | On the three samples, yes. On the hard project, no: it missed a dependency from a parent's profile and a relocated package, and failed on the module that depends on its sibling module. It gives no path in any format, and marks 11 of WebGoat's 52 test packages |
 | Does OSV-Scanner read an inventory that Audit writes? | Yes. On three samples the findings equal those from the build's own inventory |
 | Does OSV-Scanner read a built WAR correctly? | No. 30 of verademo's 77 JARs have no Maven metadata. It gives 24 of them a made-up group, and 11 of the 32 shipped vulnerable packages are lost |
 | Can such a JAR be named? | Yes. The deps.dev API finds the package by the SHA-1 of the file. Tried on one JAR |
 | Does a Maven build write a usable inventory? | Yes, one per module with `makeBom`. The aggregate file is wrong for a single module, and no file carries Maven scope |
 | Does a Gradle build write one without a change to the build? | Yes, through an init script. It must name the classpaths: the default adds 40 entries of the build's own tools, 39 of them as if they were shipped |
-| VulnerableApp, from that inventory | 110 packages, 15 vulnerable, 43 advisories. All 15 are in the runtime classpath |
 | Are `provided` libraries shipped? | In verademo's WAR, all 9 |
-| Where do release dates come from? | deps.dev, one request for a package: 347 versions of `spring-core`, each with its date. It agrees with Maven Central's file date |
-| Can `osv-scanner fix` supply the upgrade plan? | No. 4 minutes, timeouts, one patch for 162 advisories, and it rewrote the file |
+| Can `osv-scanner fix` supply the upgrade plan? | No. 286 s, 8 failed requests, one patch that clears 45 of 162 advisories, and it rewrote the file |
 
 **The five repairs,** all in our code and none in Google's libraries: scope by Maven's own rule; the profiles of
 each parent POM, activated with a Java version; a requirement on a relocated package is replaced by one on its new
@@ -103,8 +99,8 @@ All are free and Apache-2.0. Facts are from each project's own pages, read on 20
 | cdxgen (OWASP) | Runs Maven or Gradle and writes an inventory | Yes, and Node.js | Not used. It runs the project's wrapper by default |
 | `osv-scanner fix` | A Maven patch that adds managed versions | No | Not used. [Measured](#what-was-measured) |
 
-Three statements in the pasted research are wrong: `trivy fs app.war` does not scan the WAR, Trivy and OSV-Scanner do
-not read `build.gradle`, and Grype does not resolve a `pom.xml` unless it is configured to.
+Three statements that are easy to find about these tools are wrong: `trivy fs app.war` does not scan the WAR, Trivy
+and OSV-Scanner do not read `build.gradle`, and Grype does not resolve a `pom.xml` unless it is configured to.
 
 **Why not two scanners.** For Maven packages Trivy, Grype and OSV-Scanner all read the GitHub Advisory Database. A
 second scanner adds a second parser and a second set of disagreements, and no new advisories.
@@ -143,7 +139,7 @@ input C, Audit still resolves the `pom.xml`, because scope and trials come from 
 package, the report shows the built version and holds the recommendation for that package.
 
 **An archive** is audited only when a flag names it. Two of the three samples keep a wrapper JAR in the repository,
-and built archives lie in `build/` and `target/`, which discovery skips. Audit names each JAR in it: by its
+and built archives lie in `build/`, which discovery skips today, and in `target/`, which it will skip. Audit names each JAR in it: by its
 `pom.properties`, or else by the SHA-1 of the file at deps.dev. A JAR that neither names is listed as not
 identified and is never counted as clean.
 
@@ -158,7 +154,7 @@ A Gradle project with no lockfile and no inventory is `no_lockfile`. The reason 
 | 3. Only the owner's build | Yes | It is the truth | The build fails | Whatever the build contacts | Yes |
 
 **Recommended: way 2,** with way 3 as the more exact input when the owner supplies it. Way 2 is the only one that
-supports recommendations without running a build. It costs 11 more Go modules in the build, and about 700 lines of
+supports recommendations without running a build. It links 11 more Go modules into the build, and about 700 lines of
 ours for the registry client and the glue.
 
 ### Who runs the build
@@ -171,7 +167,8 @@ gradle cyclonedxBom --init-script <output>/gradle-cyclonedx.init.gradle
 audit run --target . --java-inventory .=target/bom.json
 ```
 
-Both commands ran on the samples in step 0. `makeBom` writes one file for each module; the aggregate goal is wrong
+The Gradle command ran on VulnerableApp in step 0. `makeBom` ran on the two-module probe; the three Maven samples,
+which have one module each, were run with the aggregate goal. `makeBom` writes one file for each module; the aggregate goal is wrong
 for a single module. Audit writes the Gradle init script into the output folder, never into the target. The script
 applies the plugin without a change to `build.gradle` and names the classpaths: `runtimeClasspath` and
 `testRuntimeClasspath`. It needs Gradle 8.4 or later; VulnerableApp uses 8.5.
@@ -303,151 +300,18 @@ edit: the file, the element or property, the old and the new value. It adds the 
 `mvn dependency:tree -Dincludes=<package>`. Audit follows its Yarn rule: a command is printed only after recorded
 runs of the real tool confirmed it.
 
-## Every capability: tool or our own code
+## Every capability, and the Go integration
 
-**Tool** = an existing tool or Google library does the work. **Shared** = Audit code that needs no Java knowledge,
-sometimes after a list is opened. **Ours** = new Go code with Java knowledge. Lines are rough, without tests.
+The [companion page](audit-java-capabilities.md) has a row for each of Audit's 32 capabilities. It says whether a
+tool, shared Audit code or new Go code of ours supplies it for Maven and for Gradle, how large our part is, and in
+which step it comes. It also has the commands, the packages that change, what is saved in a run, and the wrong
+defaults to remove first.
 
-| Capability | Maven | Gradle | Where it comes from | Ours, about | Step |
-|---|---|---|---|---|---|
-| Discovery, `--ecosystems`, modules as members | Yes | Projects only | Ours: read `<modules>`; Gradle members come from the inventory | 250 | 2, 4 |
-| `--member` | Yes | With input C | Shared. Ours: selection reads the graph before the audit runs, so a Maven project is resolved first | 80 | 3 |
-| Detection, production and development scope | Yes | Yes | Tool: OSV-Scanner. Ours: write the inventory, read the result, scope from the graph | 500 | 2, 4 |
-| Resolved versions | Resolved in Audit, or exact with input C | Exact with input B or C | Tool: Google's resolver, the CycloneDX plugins. Ours: registry client and glue, saved documents, the two readers | 1,000 | 2, 4 |
-| Coverage statuses and limits | Yes | Yes | Shared, after the status and lockfile-name lists are opened and the inventory reference exists | 250 | 1 |
-| Advisory detail: OSV, NVD, KEV, EPSS | Yes | Yes | Shared. Ours: Maven fix ranges. NVD cannot match a Maven package by name, so it adds scores by CVE only | 120 | 2 |
-| Fix target, last affected version | Yes | Yes | Tool: `deps.dev/util/semver` for the order. Ours: the policy around it | 150 | 2 |
-| Copies, paths, `remediation.json`, `query copy` and `why` | Yes | With input C | Shared, after its Node-only gates are opened | 250 | 3 |
-| `evidence.json`, `audit compare` | Yes | Yes | Shared, after its gates. Ours: the consistency check compares each version with its declared range and must skip Maven's soft versions | 250 | 3 |
-| Candidates and trials | Yes | Targets and move kinds | Ours: the candidate source, the trial evaluator on Google's resolver, the four moves | 1,800 | 5, 7 |
-| Consolidated plan, edit targets | Yes | Move kinds only | Ours: the plan from trials, the edit target in the record | 900 | 6 |
-| Overrides | Managed versions | Constraints, named only | Ours: read the managed table and where each entry comes from | 300 | 5 |
-| Digest rows, `dependencies.jsonl` | Yes | Yes, without forecast | Shared, after the gate. Ours: the placement rule and the edit steps | 400 | 6 |
-| Release age, young dependencies | Yes | Yes | Shared, after six Node-only gates. Ours: the publish date, and the check on a trial graph. Maven and Gradle have no project setting for it | 250 | 6 |
-| Package freshness | Dates and newer releases | The same | Shared. Ours: the registry answers. Maven has no deprecation mark; relocation stands in | 150 | 8 |
-| Support dates of direct dependencies | Yes | Yes | Shared. Data: the snapshot has 57 products and none from Maven. Spring Boot, Spring Framework and Tomcat have public schedules | Data | 8 |
-| Publishers' own advisories | Yes | Yes | Shared. Ours: the repository address from the POM's `scm` element | 60 | 8 |
-| Abandoned packages | As relocation | As relocation | See package freshness | in 8 | 8 |
-| Runtime lifecycle rows, target and fallback | Yes | Yes | Ours: where the Java level is declared, and a schedule. [Open question](#open-questions-for-the-owner) on which schedule | 400 | 8 |
-| Which Java a candidate release needs | A stated limit, then exact | The same | A POM does not state it. The class files do. Step 9 reads them from the archive | in 9 | 9 |
-| Database and image declarations, OS findings | Yes | Yes | Shared as it stands | 0 | — |
-| MongoDB driver compatibility | Yes | Yes | Data: the Java driver's compatibility table | Data | 8 |
-| Usage scan | Yes | Yes | Ours: `import` lines of Java and Kotlin files, and which Java packages a JAR holds, read from its file list | 500 | 9 |
-| Vendored copies, `--inspect-artifacts` | Shaded and fat JARs | The same | Ours: list archives. Shares the archive reader of input D | 400 | 9 |
-| Archive input (JAR, WAR, EAR) | Yes | Yes | Ours: list the archive and name each JAR, by its metadata or by its hash at deps.dev. Tool: OSV-Scanner on the inventory | in 9 | 9 |
-| Lock drift | Not applicable: no lockfile | Lockfile against input C | Ours, small | 80 | 4 |
-| Lockfile generation prompt | Not applicable | Hint only | Writing a Gradle lockfile runs the build | 0 | — |
-| Python projection, pins that must move | Not applicable | Not applicable | Python only | 0 | — |
-| SBOM | Yes | Yes | Shared. Ours: the name check rejects `:` today | 40 | 2 |
-| Replay, ingest, `enrich`, `query`, `--fail-on`, SARIF, HTML, `summary.md` | Yes | Yes | Shared, after closed lists are opened | 150 | 1, 2 |
-| `audit tools` | Yes | Yes | Ours: one line | 20 | 2 |
-| Agent intake | Yes | Yes | Ours: recognise the Java inputs. Three closed lists in the Agent, and its rule for the lockfile digest | 250 | 10 |
-
-In total about 8,600 lines of our own Go, without tests. The recommendations are the largest part, about 3,600
-lines. For comparison, the recommendation code of the existing ecosystems is more than 10,000 lines, and it is not
-replaced.
-What we do **not** write: a Maven model, a Maven resolver, a version order, an advisory matcher, an inventory
-writer for builds.
-
-## How the Go code calls the tools
-
-### OSV-Scanner
-
-One command for every input, on a private copy in a scratch directory outside the target:
-
-```text
-osv-scanner scan source --lockfile <scratch>/bom.cdx.json --format json --all-packages --no-resolve
-```
-
-The environment is the isolated one of today's Python lockfile run: `HOME` and the cache directories point at the
-scratch directory. The invocation is new code. Today's function writes one named lockfile and adds `--no-resolve`
-itself, and its callers treat every OSV-Scanner project that is not Yarn as Python. A project's `osv-scanner.toml`
-is copied beside the input and gets a limit, as for Yarn.
-
-### Google's libraries
-
-```go
-import (
-    "deps.dev/util/maven"         // Project, MergeParent, MergeProfiles, Interpolate, ProcessDependencies
-    "deps.dev/util/resolve"       // Client, Graph, VersionKey
-    resolver "deps.dev/util/resolve/maven"
-    "deps.dev/util/semver"        // semver.Maven: order and ranges
-)
-```
-
-Audit implements the four questions of `resolve.Client` (does this version exist, which versions exist, what does
-it require, which versions match) over its own HTTP client. That client reads Maven Central only, through Audit's
-shared cache, and saves every document it read. A replay answers the same four questions from the saved documents.
-The repositories a `pom.xml` names are counted in a limit and never contacted.
-
-The glue does six things that step 0 showed are needed, and that OSV-Scanner's own glue does not do:
-
-1. It gives the modules of the build to the client, so that a module finds its sibling and its parent.
-2. It activates the profiles of each parent POM before the child inherits, with the Java version the project
-   declares.
-3. It replaces a requirement on a relocated package by one on its new coordinates.
-4. It keeps a package that Maven Central does not hold in the graph, without dependencies, and names it. Only the
-   answer "not found" counts; a timeout fails the run.
-5. It computes each package's scope from the graph by Maven's rule.
-6. It counts a profile condition that the library cannot read, and goes on.
-
-### The deps.dev API
-
-Two plain HTTPS requests, with no gRPC: the releases of a package with their dates, and the package for the SHA-1 of
-a JAR file. Both go through the shared cache and are saved with the run.
-
-### Packages
-
-| Path | New or changed | What it does |
-|---|---|---|
-| `audit/internal/run/detect.go` | Changed | Java build files make a `maven` or `gradle` project. A `target/` directory beside a `pom.xml` is skipped |
-| `audit/internal/run/java.go` | New | The snapshot, the tool check and the invocation |
-| `audit/internal/parse/maven/` | New | The registry client, the resolution, and the graph. Wraps Google's libraries |
-| `audit/internal/parse/gradle/` | New | Reads `gradle.lockfile`: coordinate, version, configurations |
-| `audit/internal/parse/cyclonedx/` | New | Reads a CycloneDX JSON inventory into a graph, and writes the file for OSV-Scanner |
-| `audit/internal/parse/osvscanner/maven.go` | New | Reads the Maven records of the output. The readers today accept PyPI and npm only, and one result per file |
-| `audit/internal/model/` | Changed | The ecosystems, the Maven version policy, the evidence level of a project |
-| `audit/cli/java.go` | New | `runJava`, the flags, replay |
-| `audit/cli/run.go`, `manifest.go`, `ingest.go` | Changed | The dispatch by ecosystem, the saved passes and their validation |
-| `audit/cli/copy_evidence.go`, `query_copies.go`, `member_selection.go`, `compare.go`, `compare_capture.go`, `internal/evidence/`, `internal/compare/` | Changed | The places that admit only Node today, for copies, evidence and comparison. 32 files test for a Node ecosystem; the specification of each step lists its own |
-| `audit/cli/digest_output.go`, `recommendation_release_age.go`, `internal/digest/`, `internal/report/release_age.go` | Changed | The same for digest rows and release age |
-| `audit/internal/facts/` | Changed and new | The trial evaluator for Maven, and the edit target in the recommendation record |
-| `audit/internal/freshness/` | Changed | The Maven candidate source: releases, requirements, dates |
-| `audit/internal/enrich/osv.go`, `aliases.go`, `fix.go` | Changed | Maven fix ranges. Today a version that is not three numbers loses its fix |
-| `audit/internal/sbom/cyclonedx.go` | Changed | Names with `:`, and the inventory of each input |
-| `audit/internal/report/`, `digest/` | Changed | Labels, the evidence level, the notes. No new layout |
-| `audit/internal/lifecycle/`, `support/`, `publisher/`, `platform/`, `usage/` | Changed | Steps 8 and 9 |
-| `audit/schema/`, `docs/audit/schema/` | Changed | The new values |
-| `agent/internal/intake/` | New and changed | `source_java.go`, the closed lists in `recommendations.go`, `coverage.go` and `source_diagnostic.go`, and the lockfile digest rule |
-| `docs/audit/` | Changed | Java in how it works, the rules, tool setup and network activity |
-
-### What is saved in the run
-
-Two things do not fit how a run is saved today, and both need a schema change.
-
-- **The lockfile.** A saved project must name a lockfile of the target, with a fixed file name, and copies, digest,
-  usage and support dates read it. A Maven project has none, and an inventory from a build is not committed. So a
-  project gets a separate **inventory** reference: its source (`resolved`, `lockfile`, `build`, `archive`), its level
-  and its digest. `Lockfile` stays for `gradle.lockfile`. The Agent expects the digest of a committed lockfile; its
-  rule for a Java project is part of step 10.
-- **The registry documents.** A replay loads only the files that `raw/run.json` declares, and the Agent copies only
-  declared files. So the documents are one declared, compressed archive per project, closed after the last trial, as
-  `raw/remediation-inputs.json.gz` is today. The sizes measured, 1.5 and 4.1 MB before compression, are far below the
-  limits.
-
-### Wrong defaults to remove first
-
-At least nine places take an unknown ecosystem for npm, or for Python, and give an answer instead of an error: the version
-policy, the range matcher of `audit compare`, the advisory lookup of candidates, the registry key, the name rules of
-publisher advisories and others. One counts an unknown ecosystem as covered. Step 1 makes each of them fail for an
-ecosystem it does not know. Without it, Java would get wrong answers that look right.
-
-### What a failed resolution looks like
-
-A package that Maven Central does not hold is an error on its node in the graph. The project is then `failed` with
-its records kept, as Python, PHP and Yarn projects are today, and the reason names the packages. Audit has no status
-for "incomplete". `--offline` keeps its meaning: it concerns advisory detail. Input A needs Maven Central or the
-shared cache, as the detectors need their registries today.
+- **In total about 8,600 lines of our own Go, without tests.** The recommendations are the largest part, about 3,600
+  lines. The recommendation code of the existing ecosystems is more than 10,000 lines, and it is not replaced.
+- **What we do not write:** a Maven model, a Maven resolver, a version order, an advisory matcher, an inventory
+  writer for builds.
+- **Not applicable to Java:** the lockfile generation prompt, the Python projection and pins that must move.
 
 ## What the three samples get
 
@@ -457,7 +321,7 @@ The numbers are from step 0, where the throwaway resolver and OSV-Scanner produc
 |---|---|---|---|---|
 | verademo | Maven, Spring Boot 2.3.1 parent, WAR | Report and bundle, `resolved`, with paths: 78 packages, 33 vulnerable, 162 advisories | `built`: the same 78 packages | Recommendations with trials |
 | WebGoat | Maven, Spring Boot parent, 79 declarations | Report and bundle, `resolved`, with paths: 243 packages, 3 vulnerable, 38 advisories | `built`: the same 243 packages | Recommendations with trials |
-| VulnerableApp | Gradle, versions from the Spring Boot plugin, no lockfile | `no_lockfile`, with the two commands | `built`, with paths: 110 packages, 15 vulnerable, 43 advisories | Targets and move kinds |
+| VulnerableApp | Gradle, versions from the Spring Boot plugin, no lockfile | `no_lockfile`, with the reason | `built`, with paths: 110 packages, 15 vulnerable, 43 advisories | Targets and move kinds |
 
 BenchmarkJava, a fourth Maven checkout that the trial code was not written for, gives 132 packages, 15 vulnerable
 and 48 advisories.
@@ -472,7 +336,7 @@ and 48 advisories.
 | **Relocation lookups double the documents** | The trial program reads the POM of every requirement, also of those that lose: 804 documents and 36 s for WebGoat | The specification looks up only the packages that win, and measures it against the probe |
 | **The Java version for profiles** | Not tested with a difference: every sample gave the same result with its declared version | A limit names the version that was used. A sample that is built on another version is needed |
 | **Private packages** | Audit reads Maven Central only. A company's own library is kept in the graph, but its own dependencies are not known | The project is `failed` with records kept, and the reason names the packages. Input C is the way out. A flag for a mirror is a later decision; credentials are never read |
-| **gRPC in the build** | `deps.dev/util/resolve` imports Google's API client, so 11 modules join a `go.mod` that has 8 | Accept and pin. The other choice is to copy the resolver's three files, which we would then maintain |
+| **gRPC in the build** | `deps.dev/util/resolve` imports Google's API client, so the trial binary links 11 more modules than `audit` does today | Accept and pin. The other choice is to copy the resolver's three files, which we would then maintain |
 | **The libraries have no release numbers** | They are versioned by date | Pin the versions OSV-Scanner 2.7.1 uses. An update is its own change, with the goldens |
 | **Gradle trials** | Audit cannot say what a Gradle change does to the tree | Stated in every Gradle recommendation |
 | **The recommendation code is npm-shaped** | Records, placement and gates assume ranges and a lockfile | A separate evaluator, a general edit target, and gates listed per step. This is the largest uncertainty in the estimate |
@@ -487,6 +351,7 @@ and 48 advisories.
 | **A Gradle inventory does not name the project** | Its root is `unspecified`, and `build.gradle` is not read | Saved with its SHA-256 only. The report says that the file is the owner's word |
 | **The inventory is the owner's word** | Audit cannot prove that a supplied file belongs to this commit | Saved with its SHA-256. For Maven, its root must match the project's coordinates, and every direct declaration must be in it |
 | **JARs without Maven metadata** | Measured: 30 of 77 in verademo's WAR, among them the Spring JARs | Audit names them by SHA-1 at deps.dev. Tried on one JAR; a shaded or hand-built JAR has no match and is shown as not identified, never as clean |
+| **A JAR with several `pom.properties`** | A shaded JAR can hold the metadata of the packages it swallowed. Which one names the file is not decided | The specification of step 9 decides it: each one is a package inside the JAR, and the JAR itself is named by its hash |
 | **A second Google service** | deps.dev gets package names for release dates, and file hashes for archives | Listed in the network guide. Both answers are saved with the run |
 | **Advisories that only NVD holds** | OSV for Maven is the GitHub Advisory Database | Stated in the advisory sources guide. Trivy and Grype have the same limit |
 | **Network** | Input A reads 229 to 804 small documents from Maven Central in the samples, then sends names and versions to OSV | Listed in the network guide. Step 0 saw no rate limit |

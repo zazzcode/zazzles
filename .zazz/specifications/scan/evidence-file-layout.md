@@ -19,6 +19,27 @@ display and CLI verification separate.
 - In `scan/cli`, separate cases and helpers in `registrations_test.go`, `registrations_capture_test.go` and
   `shared_code_test.go`. Keep flags registered once, existing capture paths, test names and data unchanged.
 
+## File scope
+
+Modify each original and add its siblings in the same package. The responsibilities above define what moves.
+
+| Modified file | New files beside it |
+|---|---|
+| `analysis/homes.go` | `homes_index.go`, `homes_problems.go`, `homes_order.go` |
+| `analysis/homes_test.go` | `homes_cards_test.go`, `homes_pages_test.go` |
+| `report/homes.go` | `homes_start.go`, `homes_cards.go`, `homes_entries.go`, `homes_settings.go`, `homes_evidence.go` |
+| `report/homes_test.go` | `homes_counts_test.go`, `homes_script_test.go`, `homes_groups_test.go` |
+| `report/homes_rebuild_test.go` | `homes_rebuild_saved_test.go`, `homes_rebuild_text_test.go` |
+| `parse/registrations.go` | `registrations_entries.go`, `registrations_ties.go`, `registrations_saved.go` |
+| `scan/cli/registrations_test.go` | `registrations_blind_test.go`, `registrations_marks_test.go`, `registrations_ties_test.go`, `registrations_output_test.go` |
+| `scan/cli/registrations_capture_test.go` | `registrations_mutations_test.go`, `registrations_card_mutations_test.go`, `registrations_cards_test.go` |
+| `scan/cli/shared_code_test.go` | `shared_code_exports_test.go`, `shared_code_page_pin_test.go`, `shared_code_settings_test.go` |
+
+Update `internal/scanmeaning/impact_test.go` at repository root for the shared ranking check.
+Correct the card-rendering reference in [saved results](../../architecture/saved-results.md).
+Add this contract as `scan/evidence-file-layout.md` in the specifications directory and list it in the
+[specification index](../spec-index.md).
+
 ## Acceptance
 
 1. Split by concern inside the existing packages. Aim below the 700-line guidance for each resulting file

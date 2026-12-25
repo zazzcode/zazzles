@@ -89,8 +89,9 @@ work.
 ./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/app
 ```
 
-With `--entry` on a server file, browser code in the target is still analyzed. Add `--entry-kind http` to
-leave it out.
+With `--entry` on a JS/TS server file, the JS/TS reader can still analyze browser code in the target.
+Add `--entry-kind http` to leave it out. A Java, Python or PHP file selection runs only its own reader.
+See [mixed web projects](#mixed-web-projects).
 
 <a id="route-to-string-use-analysis"></a>
 
@@ -164,6 +165,26 @@ id=$(jq -er '[.entries[] | select(.graphql.type == "Query" and
 - At the end, scan the integrated revision for the whole original goal.
   [Batch verification](../agent/code-scan-evidence.md#batch-on-a-selected-repair) ·
   [Final verification](../agent/code-scan-evidence.md#final-on-the-integrated-tree)
+
+## Mixed web projects
+
+Scan the common project root to include both the backend and external browser scripts. For a single-page
+application (SPA) with `api/` and `ui/`, scanning just `api/` leaves the UI outside the scan. Use a browser
+filter on the common root to keep only browser entries after discovery.
+
+```bash
+./bin/scan --analyze --json --output-dir "" /path/to/project
+./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/project
+```
+
+The same JavaScript and TypeScript reader handles scripts in an MVC project and in a separate UI module.
+Examples include Java static resources, Python static directories, Drupal theme scripts and Symfony assets.
+Selecting a Java, Python or PHP backend file with `--entry` omits the separate JS/TS runner. The Python reader
+can also [read supported inline scripts in templates](python-support.md#entries-and-request-values).
+
+Finding an external script does not establish that a template loads it or that its requests reach a particular
+server route. The layout examples cover external source files. They make no claim about Drupal library manifests,
+Twig rendering, Java view engines or links across separate repositories.
 
 ## Java scan scope and coverage
 

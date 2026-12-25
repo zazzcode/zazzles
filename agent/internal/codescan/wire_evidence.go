@@ -3,6 +3,8 @@ package codescan
 import (
 	"encoding/json"
 	"reflect"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 type savedTransport struct {
@@ -49,9 +51,10 @@ func validateNativeCatalog(r report, i reportIndex) error {
 		}
 	}
 	for _, b := range r.Dispatch {
+		target := i.callables[b.CallableID]
 		if !put(b.ID) || i.entries[b.EntryID].ID == "" || i.registrations[b.RegistrationID].EntryID != b.EntryID ||
 			b.Mechanism == "" || b.Stage != nil && *b.Stage < 0 || !nativeSources(b.Conditions) ||
-			b.CallableID != "" && i.callables[b.CallableID].ID == "" {
+			b.CallableID != "" && (target.ID == "" || !scanreceipt.CanDispatch(target.Language, target.Definition.Kind)) {
 			return referenceError("invalid dispatch ownership or provenance")
 		}
 		switch b.Resolution {

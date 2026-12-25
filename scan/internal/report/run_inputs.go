@@ -430,9 +430,9 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			entry = ""
 		}
 	}
-	java := scanreceipt.JavaInventory{}
+	java := scanreceipt.JavaScope(m.Scope.Applied.Runners, entry)
 	for _, o := range m.Target.Inputs {
-		if !java.Observe(entry, o.Path, o.State, o.Roles, o.SHA256, o.Bytes) {
+		if !java.Observe(o.Path, o.State, o.Roles, o.SHA256, o.Bytes) {
 			return runFormat("invalid_reference", "invalid Java source read")
 		}
 	}
@@ -441,18 +441,13 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			return runFormat("invalid_reference", "invalid Java file pin")
 		}
 	}
-	if !java.Matches(m.Scope.Applied.Runners) {
+	if !java.Matches() {
 		return runFormat("invalid_reference", "Java runner disagrees with syntax reads")
 	}
 	for _, c := range saved.Callables {
 		d := c.Definition
-		if !java.Callable(c.ID, c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
+		if !java.Callable(c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
 			return runFormat("invalid_reference", "invalid Java callable pin")
-		}
-	}
-	for _, binding := range saved.DispatchBindings {
-		if !java.CanDispatch(binding.CallableID) {
-			return runFormat("invalid_reference", "Java syntax cannot be a dispatch target")
 		}
 	}
 	if slices.Equal(m.Scope.Applied.Runners, []string{"java"}) && (len(saved.Entries) > 0 || len(m.Scope.Applied.EligibleEntries) > 0) {

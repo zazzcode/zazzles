@@ -48,7 +48,11 @@ func TestJavaReceipts(t *testing.T) {
 				for _, v := range r["callables"].([]any) {
 					callable := v.(obj)
 					if callable["language"] == "java" {
-						reject(r["dispatch_bindings"].([]any)[0].(obj), "callable_id", callable["id"])
+						binding := r["dispatch_bindings"].([]any)[0].(obj)
+						checkStandaloneJava(t, r, 0)
+						reject(binding, "callable_id", callable["id"])
+						binding["callable_id"] = callable["id"]
+						checkStandaloneJava(t, r, 1)
 						return
 					}
 				}
@@ -109,11 +113,11 @@ func javaBundle(t *testing.T, entry string) (javaObject, javaObject) {
 			args = append(args, "--route", "/one")
 		}
 	} else if entry != "" {
+		if entry == "malformed" {
+			fixture["A.java"] = "class A {"
+			entry = "A.java"
+		}
 		args = append(args, "--entry", entry)
-	}
-	if entry == "malformed" {
-		fixture["A.java"] = "class A {"
-		args = append(args[:4], "--entry", "A.java")
 	}
 	for file, body := range fixture {
 		if err := os.WriteFile(filepath.Join(root, file), []byte(body), 0600); err != nil {
@@ -189,7 +193,6 @@ func checkLegacyJava(t *testing.T, r, m javaObject) {
 	}
 	applied["runners"] = []any{"java"}
 	checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
-
 }
 
 func checkJavaSources(t *testing.T, entry string, r, target javaObject, runners []any) ([]javaObject, javaObject) {
@@ -260,7 +263,6 @@ func rejectJavaPins(target, pin javaObject, reject javaMutation) {
 	target["inputs_sha256"] = oldDigest
 	reject(pin, "roles", []any{"source"})
 	reject(pin, "roles", []any{"source", "java_syntax"})
-
 }
 
 func rejectJavaEvidence(entry string, r javaObject, sources []javaObject, reject javaMutation) {
@@ -280,7 +282,6 @@ func rejectJavaEvidence(entry string, r javaObject, sources []javaObject, reject
 	if entry != "" && entry != "filtered" {
 		reject(sources[0]["span"].(obj), "file", "Other.java")
 	}
-
 }
 
 func checkJavaCoverage(t *testing.T, coverage javaObject, reject javaMutation) {
@@ -315,5 +316,33 @@ func checkJavaCoverage(t *testing.T, coverage javaObject, reject javaMutation) {
 			reject(item, dimension, "extra")
 		}
 	}
+}
 
+func TestJavaMissingSyntaxRead(t *testing.T) {
+	r, m := javaBundle(t, "")
+	// B has no methods. A valid pin for A must not cover both files.
+	for _, v := range m["target"].(javaObject)["inputs"].([]any) {
+		input := v.(javaObject)
+		if input["path"] == "B.java" {
+			input["roles"] = []any{"source"}
+		}
+	}
+	r["files"] = slices.DeleteFunc(r["files"].([]any), func(v any) bool {
+		return v.(javaObject)["span"].(javaObject)["file"] == "B.java"
+	})
+	checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+}
+
+func checkStandaloneJava(t *testing.T, r javaObject, want int) {
+	t.Helper()
+	dir := t.TempDir()
+	p := filepath.Join(dir, "findings.json")
+	if err := os.WriteFile(p, scanJSON(t, r), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	if code := scancli.Run([]string{"--export-sarif", p}, &log, &log); code != want {
+		t.Errorf("standalone Scan exit %d, want %d: %.200s", code, want, log.String())
+	}
+	runScanInspect(t, map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir}, want)
 }

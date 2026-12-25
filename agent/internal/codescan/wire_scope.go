@@ -70,33 +70,8 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 	if err := validateManifestRunners(a, r.Entries, file); err != nil {
 		return err
 	}
-	java := scanreceipt.JavaInventory{}
-	for _, o := range m.Target.Inputs {
-		if !java.Observe(file, o.Path, o.State, o.Roles, o.Digest, o.Size) {
-			return referenceError("invalid Java source read")
-		}
-	}
-	for _, source := range r.Files {
-		if !java.File(source.Span.File, source.Kind, source.SHA256, source.Span.StartByte, source.Span.EndByte) {
-			return referenceError("invalid Java file pin")
-		}
-	}
-	if !java.Matches(a.Runners) {
-		return referenceError("Java runner disagrees with syntax reads")
-	}
-	for _, c := range r.Callables {
-		d := c.Definition
-		if !java.Callable(c.ID, c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
-			return referenceError("invalid Java callable pin")
-		}
-	}
-	for _, binding := range r.Dispatch {
-		if !java.CanDispatch(binding.CallableID) {
-			return referenceError("Java syntax cannot be a dispatch target")
-		}
-	}
-	if slices.Equal(a.Runners, []string{"java"}) && (len(r.Entries) > 0 || len(a.EligibleEntries) > 0) {
-		return referenceError("Java syntax cannot create entries")
+	if err := validateJavaScope(a, m.Target.Inputs, r, file); err != nil {
+		return err
 	}
 	registered := map[string]bool{}
 	if filtered && file != "" {
@@ -121,6 +96,33 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 		}
 	}
 	return verifyManifestExclusions(m.Target.Inputs, a, m.Limits, filtered, file != "" || redacted && inventoryLimited)
+}
+
+func validateJavaScope(a AppliedScope, inputs []inputObservation, r report, file string) error {
+	java := scanreceipt.JavaScope(a.Runners, file)
+	for _, o := range inputs {
+		if !java.Observe(o.Path, o.State, o.Roles, o.Digest, o.Size) {
+			return referenceError("invalid Java source read")
+		}
+	}
+	for _, source := range r.Files {
+		if !java.File(source.Span.File, source.Kind, source.SHA256, source.Span.StartByte, source.Span.EndByte) {
+			return referenceError("invalid Java file pin")
+		}
+	}
+	if !java.Matches() {
+		return referenceError("Java runner disagrees with syntax reads")
+	}
+	for _, c := range r.Callables {
+		d := c.Definition
+		if !java.Callable(c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
+			return referenceError("invalid Java callable pin")
+		}
+	}
+	if slices.Equal(a.Runners, []string{"java"}) && (len(r.Entries) > 0 || len(a.EligibleEntries) > 0) {
+		return referenceError("Java syntax cannot create entries")
+	}
+	return nil
 }
 
 // validateExpectedScope checks the independent request's shape before comparing

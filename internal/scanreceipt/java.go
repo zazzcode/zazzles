@@ -12,8 +12,9 @@ import (
 // one saved run. Scan and Agent decode different wire types, but the required
 // evidence is identical. Even an empty class needs its own source pin.
 type JavaInventory struct {
-	sources map[string]javaSource
-	ids     map[string]bool
+	sources  map[string]javaSource
+	entry    string
+	selected bool
 }
 
 type javaSource struct {
@@ -22,12 +23,21 @@ type javaSource struct {
 	listed bool
 }
 
+// JavaScope records which source paths require a syntax read.
+func JavaScope(runners []string, entry string) JavaInventory {
+	return JavaInventory{entry: entry, selected: slices.Contains(runners, "java")}
+}
+
 // Observe records a whole source read. Other roles can share the same bytes.
-func (j *JavaInventory) Observe(entry, file, state string, roles []string, digest *string, size *int64) bool {
-	if !slices.Contains(roles, "java_syntax") {
-		return true
+func (j *JavaInventory) Observe(file, state string, roles []string, digest *string, size *int64) bool {
+	syntax := slices.Contains(roles, "java_syntax")
+	selected := j.selected && (j.entry == "" || j.entry == file) && strings.EqualFold(path.Ext(file), ".java")
+	// A generic read cannot replace a selected Java file, even when the
+	// file has no callables. Directory observations have no digest.
+	if !syntax {
+		return !selected || state != "read" || digest == nil
 	}
-	if state != "read" || digest == nil || *digest == "" || size == nil || *size < 0 || !strings.EqualFold(path.Ext(file), ".java") || entry != "" && file != entry {
+	if !selected || state != "read" || digest == nil || *digest == "" || size == nil || *size < 0 {
 		return false
 	}
 	if _, seen := j.sources[file]; seen {
@@ -55,31 +65,27 @@ func (j *JavaInventory) File(file, kind, digest string, start, end int) bool {
 }
 
 // Callable checks that a Java definition belongs to the selected source.
-func (j *JavaInventory) Callable(id, language, file, kind, digest string, start, end int) bool {
+func (j *JavaInventory) Callable(language, file, kind, digest string, start, end int) bool {
 	javaKind := kind == "java_method" || kind == "java_returned_lambda"
 	pin := j.sources[file]
 	if language != "java" {
 		return !javaKind && !pin.listed
 	}
-	if !javaKind || !pin.listed || pin.digest != digest || start < 0 || end <= start || int64(end) > pin.size {
-		return false
-	}
-	if j.ids == nil {
-		j.ids = make(map[string]bool)
-	}
-	j.ids[id] = true
-	return true
+	return javaKind && pin.listed && pin.digest == digest && start >= 0 && end > start && int64(end) <= pin.size
 }
 
-// CanDispatch excludes syntax definitions from the set of execution targets.
-func (j *JavaInventory) CanDispatch(id string) bool { return !j.ids[id] }
+// CanDispatch is checked in both native catalogs, including reports that
+// have no receipt. Java definitions currently provide syntax only.
+func CanDispatch(language, kind string) bool {
+	return language != "java" && kind != "java_method" && kind != "java_returned_lambda"
+}
 
 // Matches requires a nonempty inventory exactly when Java was selected.
-func (j *JavaInventory) Matches(runners []string) bool {
+func (j *JavaInventory) Matches() bool {
 	for _, pin := range j.sources {
 		if !pin.listed {
 			return false
 		}
 	}
-	return slices.Contains(runners, "java") == (len(j.sources) > 0)
+	return j.selected == (len(j.sources) > 0)
 }

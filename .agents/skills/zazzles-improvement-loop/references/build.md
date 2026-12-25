@@ -63,7 +63,8 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
 - The lead is the "author's lead" of the standard. Give the lead the text of an issue for each extension that a review
   proposes. Report these two and wait before that pull request goes on: a finding that you reject, with your evidence; the
   last allowed pass, if it still found something that needs a change, with what is open.
-- Finish the review of one pull request before you stack the next on it. Leave each one in draft.
+- Finish the review of one pull request before you stack the next on it. Pause in draft until the lead's
+  phase 8 check. Then resume the Ready step of `pr-review-fix-loop` for that PR.
 - When you end, delete your scratch files: temporary builds, clones and caches that only you used. Reviewers do the same.
 - Pass an explicit model to every agent you start, and begin its description with that model.
 

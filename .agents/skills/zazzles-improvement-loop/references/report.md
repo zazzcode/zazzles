@@ -6,7 +6,7 @@ The first line says whether the owner can merge now. Then the merge order, then 
 branch names alone.
 
 ```markdown
-**<N> pull requests are ready to merge. <M> are not finished.**
+**<N> pull requests are ready for human review. <M> remain drafts.**
 
 ## Merge in this order
 | Step | Pull request | What it does | Base | Before you merge it |
@@ -34,8 +34,7 @@ branch names alone.
 | Agent | Role | Model |
 ```
 
-If the agreed scope leaves finished pull requests as drafts, say so in the first line and put "mark it ready" in the last
-column.
+List held drafts under "Not ready" with the reason. After the owner lifts a hold, resume `pr-review-fix-loop`.
 
 Before you send it:
 

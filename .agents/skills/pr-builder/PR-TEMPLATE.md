@@ -9,14 +9,13 @@ Use repo templates or `AGENTS.md` when a team needs stricter or more specific re
 - Primary work item:
 - Deliverable specification / tracker record:
 - Additional governing link(s):
-- PR status: Draft by default / Ready for review only after Deliverable Owner confirmation
+- PR status: Draft for a new PR. Use the confirmed status for an existing PR.
 
 Put the most authoritative link first.
 Use the repo's actual system of record for this change, such as a specification, a GitHub issue or another project tracker.
 Do not dump every related link into the PR.
 If the project uses a tracker but the final URL or ID is not yet available, leave a clear placeholder such as `TODO: add issue URL`.
-If the PR is draft, make that obvious here and briefly state what remains before the
-Deliverable Owner can mark it ready for formal review.
+For a draft, briefly state what remains before human review.
 
 ## Why
 Explain why this PR exists.
@@ -36,9 +35,9 @@ Avoid file-by-file inventories unless a specific file or subsystem deserves revi
 - Author-side automated review:
 - Critical or important findings still open:
 - Evidence still missing:
-- Deliverable Owner action needed before marking ready:
+- Pending owner decisions, if any:
 
-Remove this section only when the Deliverable Owner has explicitly confirmed the PR is ready for formal review.
+Remove this section for an already ready PR or when preparing the final text under [Draft PR Handling](SKILL.md#draft-pr-handling).
 
 ## Stack Map (When Relevant)
 - Stack position:

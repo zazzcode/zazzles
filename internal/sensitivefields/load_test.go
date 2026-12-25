@@ -43,7 +43,7 @@ func TestWhichListCounts(t *testing.T) {
 				wantPath = ""
 			}
 			if tc.Form == "folder link" {
-				problem = sensitivefields.SlugsFile + " was not used: " + tc.Problem
+				problem = sensitivefields.ProjectFile + " was not used: " + tc.Problem
 				ignored = sensitivefields.File
 			}
 			if tc.Ignored {
@@ -175,7 +175,7 @@ func TestSummaryValidation(t *testing.T) {
 	}
 }
 
-func TestSlugsPrecedence(t *testing.T) {
+func TestProjectFilePrecedence(t *testing.T) {
 	const own = "version: 1\ncredentials: [blueCode]\n"
 	for _, tc := range []struct {
 		name, preferred string
@@ -190,7 +190,7 @@ func TestSlugsPrecedence(t *testing.T) {
 			if err := root.MkdirAll(".zazzles/policies", 0700); err != nil {
 				t.Fatal(err)
 			}
-			for path, body := range map[string]string{sensitivefields.SlugsFile: tc.preferred, sensitivefields.File: "version: 1\nidentifiers: [greenCode]\n", sensitivefields.OldFile: "version: 1\nidentifiers: [olderCode]\n"} {
+			for path, body := range map[string]string{sensitivefields.ProjectFile: tc.preferred, sensitivefields.File: "version: 1\nidentifiers: [greenCode]\n", sensitivefields.OldFile: "version: 1\nidentifiers: [olderCode]\n"} {
 				if err := root.WriteFile(path, []byte(body), 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -198,14 +198,14 @@ func TestSlugsPrecedence(t *testing.T) {
 			var seen []string
 			list := sensitivefields.Load(root, func(name string, raw []byte, before, after fs.FileInfo) { seen = append(seen, name+" "+string(raw)) })
 			s := list.Summary()
-			if !slices.Equal(seen, []string{sensitivefields.SlugsFile + " " + tc.preferred}) || s.Validate() != nil || s.IgnoredPath != sensitivefields.File {
+			if !slices.Equal(seen, []string{sensitivefields.ProjectFile + " " + tc.preferred}) || s.Validate() != nil || s.IgnoredPath != sensitivefields.File {
 				t.Fatalf("observed %q, path %q ignored %q", seen, s.Path, s.IgnoredPath)
 			}
 			if tc.invalid {
-				if s.Source != sensitivefields.FromFoundation || s.Path != "" || !strings.HasPrefix(s.Problem, sensitivefields.SlugsFile+" was not used: ") {
-					t.Fatal("invalid slugs must report a foundation fallback")
+				if s.Source != sensitivefields.FromFoundation || s.Path != "" || !strings.HasPrefix(s.Problem, sensitivefields.ProjectFile+" was not used: ") {
+					t.Fatal("invalid fields file must report a foundation fallback")
 				}
-			} else if s.Source != sensitivefields.FromProject || s.Path != sensitivefields.SlugsFile || s.Problem != "" {
+			} else if s.Source != sensitivefields.FromProject || s.Path != sensitivefields.ProjectFile || s.Problem != "" {
 				t.Fatal("wrong policy source")
 			}
 			for _, key := range []string{"blueCode", "greenCode", "olderCode", "password"} {
@@ -214,7 +214,7 @@ func TestSlugsPrecedence(t *testing.T) {
 					t.Errorf("unexpected membership for %s", key)
 				}
 			}
-			s.IgnoredPath = sensitivefields.SlugsFile
+			s.IgnoredPath = sensitivefields.ProjectFile
 			if s.Validate() == nil {
 				t.Fatal("accepted preferred name as an ignored path")
 			}

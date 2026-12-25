@@ -11,13 +11,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-func TestSensitiveDataSlugsAcrossLanguages(t *testing.T) {
+func TestSensitiveDataFieldsAcrossLanguages(t *testing.T) {
 	const preferred = "version: 1\ncredentials: [blueCode]\n"
 	const compatibility = "version: 1\ncredentials: [greenCode]\n"
 	for _, tc := range []struct {
 		name, path, ignored, text, key string
 	}{
-		{"preferred", sensitivefields.SlugsFile, sensitivefields.File, preferred, "blueCode"},
+		{"preferred", sensitivefields.ProjectFile, sensitivefields.File, preferred, "blueCode"},
 		{"compatibility", sensitivefields.File, "", compatibility, "greenCode"},
 		{"foundation", "", "", string(sensitivefields.FoundationFile()), ""},
 	} {
@@ -43,8 +43,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 			if tc.path != "" {
 				files[sensitivefields.File] = compatibility
 			}
-			if tc.path == sensitivefields.SlugsFile {
-				files[sensitivefields.SlugsFile] = preferred
+			if tc.path == sensitivefields.ProjectFile {
+				files[sensitivefields.ProjectFile] = preferred
 			}
 			r, err := Analyze(writeFixture(t, files), "")
 			if err != nil {

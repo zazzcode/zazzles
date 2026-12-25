@@ -636,7 +636,7 @@
       "required": ["source", "entries", "sha256"],
       "properties": {
         "source": {"enum": ["foundation", "project_file", "foundation_and_old_file"]},
-        "path": {"enum": [".zazzles/policies/sensitive-data-slugs.yaml", ".zazzles/policies/pii-redacted-fields.yaml", ".zazzles/policies/redacted-fields.yaml"]},
+        "path": {"enum": [".zazzles/policies/sensitive-data-fields.yaml", ".zazzles/policies/pii-redacted-fields.yaml", ".zazzles/policies/redacted-fields.yaml"]},
         "entries": {
           "description": "The names in use, by group.",
           "type": "object",

@@ -137,7 +137,7 @@ func (t target) planStarters() (starterPlan, error) {
 // missing names receive identical bytes, including any migrated names.
 func (p *starterPlan) planFieldLists(t target) error {
 	var missing []string
-	for _, path := range []string{sensitivefields.SlugsFile, sensitivefields.File} {
+	for _, path := range []string{sensitivefields.ProjectFile, sensitivefields.File} {
 		info, err := t.root.Lstat(path)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):

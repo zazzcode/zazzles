@@ -78,7 +78,7 @@ func TestLoggingCheck(t *testing.T) {
 			}
 			if tc.name == "preferred" || tc.name == "invalid preferred" {
 				file(".zazzles/policies/pii-redacted-fields.yaml", strings.Replace(policy, ", loginProof", "", 1))
-				file(".zazzles/policies/sensitive-data-slugs.yaml", tc.keys)
+				file(".zazzles/policies/sensitive-data-fields.yaml", tc.keys)
 			} else {
 				file(".zazzles/policies/pii-redacted-fields.yaml", tc.keys)
 			}

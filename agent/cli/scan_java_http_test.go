@@ -84,10 +84,10 @@ func javaHTTPBundle(t *testing.T, options []string) (javaObject, javaObject) {
 		t.Fatal(err)
 	}
 	for name, text := range map[string]string{
-		"Demo.java":               javaHTTPSource,
-		sensitivefields.SlugsFile: "version: 1\ncredentials: [token]\n",
-		sensitivefields.File:      "version: 1\ncredentials: [color]\n",
-		"app.js":                  "const express=require('express'); const app=express(); app.get('/one',(req,res)=>res.send('ok'));",
+		"Demo.java":                 javaHTTPSource,
+		sensitivefields.ProjectFile: "version: 1\ncredentials: [token]\n",
+		sensitivefields.File:        "version: 1\ncredentials: [color]\n",
+		"app.js":                    "const express=require('express'); const app=express(); app.get('/one',(req,res)=>res.send('ok'));",
 	} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0600); err != nil {
 			t.Fatal(err)
@@ -108,8 +108,8 @@ func javaHTTPBundle(t *testing.T, options []string) (javaObject, javaObject) {
 	_, m := savedScanObject(t, dir, "scan-run.json")
 	checkStandaloneJava(t, r, 0)
 	summary := r["sensitive_fields"].(javaObject)
-	pin := rowsBy(m["target"].(javaObject), "inputs", "path")[sensitivefields.SlugsFile]
-	if summary["path"] != sensitivefields.SlugsFile || summary["ignored_path"] != sensitivefields.File || summary["sha256"] != pin["sha256"] || !slices.Contains(pin["roles"].([]any), any("sensitive_fields")) {
+	pin := rowsBy(m["target"].(javaObject), "inputs", "path")[sensitivefields.ProjectFile]
+	if summary["path"] != sensitivefields.ProjectFile || summary["ignored_path"] != sensitivefields.File || summary["sha256"] != pin["sha256"] || !slices.Contains(pin["roles"].([]any), any("sensitive_fields")) {
 		t.Fatal("missing selected policy or digest")
 	}
 	return r, m
@@ -211,7 +211,7 @@ func rejectJavaHTTPBindings(t *testing.T, r, m javaObject, entries map[string]ja
 	origin := rowsBy(r, "registrations", "entry_id")[id]["origin"].(javaObject)
 	reject(blue, "mechanism", "other")
 	summary := r["sensitive_fields"].(javaObject)
-	reject(summary, "ignored_path", sensitivefields.SlugsFile)
+	reject(summary, "ignored_path", sensitivefields.ProjectFile)
 	reject(summary, "path", ".zazzles/policies/unknown.yaml")
 	ctx := rowsBy(r, "invocation_contexts", "entry_id")[id]
 	inp := tableRows(ctx, "inputs")[0]

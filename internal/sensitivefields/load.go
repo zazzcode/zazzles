@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	// SlugsFile is the preferred project list. File is retained for older clients.
-	SlugsFile = ".zazzles/policies/sensitive-data-slugs.yaml"
-	File      = ".zazzles/policies/pii-redacted-fields.yaml"
+	// ProjectFile is the preferred project list. File is retained for older clients.
+	ProjectFile = ".zazzles/policies/sensitive-data-fields.yaml"
+	File        = ".zazzles/policies/pii-redacted-fields.yaml"
 	// OldFile held whole names for the Agent alone. It counts together with the
 	// foundation list, and only without either project file.
 	OldFile = ".zazzles/policies/redacted-fields.yaml"
@@ -97,7 +97,7 @@ func (l *List) describe(source, path string, file []byte) *List {
 // be used never stops the caller: the foundation list counts then, and the
 // summary has the reason.
 func Load(root *os.Root, observe Observer) *List {
-	paths := []string{SlugsFile, File, OldFile}
+	paths := []string{ProjectFile, File, OldFile}
 	for i, name := range paths[:2] {
 		raw, entries, err := load(root, name, observe)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -165,7 +165,7 @@ func missing(entries []entry) []string {
 // Without either name, migrate whole names from OldFile into the foundation.
 // The bool indicates that migration. Never seed from an invalid file.
 func NewFile(root *os.Root) (body []byte, old bool, err error) {
-	for _, name := range []string{SlugsFile, File} {
+	for _, name := range []string{ProjectFile, File} {
 		raw, _, err := load(root, name, nil)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -248,8 +248,8 @@ func (s *Summary) Validate() error {
 		return nil
 	}
 	path := map[string]string{FromProject: File, FromOldFile: OldFile}[s.Source]
-	if s.Source == FromProject && s.Path == SlugsFile {
-		path = SlugsFile
+	if s.Source == FromProject && s.Path == ProjectFile {
+		path = ProjectFile
 	}
 	switch {
 	case s.Source != FromFoundation && path == "":
@@ -260,7 +260,7 @@ func (s *Summary) Validate() error {
 		return errors.New("sha256: invalid digest")
 	case s.Problem != "" && (path != "" || !problemText.MatchString(s.Problem)):
 		return errors.New("problem: expected one line, and the foundation list in use")
-	case s.IgnoredPath != "" && s.IgnoredPath != OldFile && !(s.IgnoredPath == File && (path == SlugsFile || strings.HasPrefix(s.Problem, SlugsFile+" was not used: "))):
+	case s.IgnoredPath != "" && s.IgnoredPath != OldFile && !(s.IgnoredPath == File && (path == ProjectFile || strings.HasPrefix(s.Problem, ProjectFile+" was not used: "))):
 		return errors.New("ignored_path: expected a lower priority file")
 	case len(s.Missing) > 0 && s.Source != FromProject:
 		return errors.New("missing_foundation_entries: only a project file can miss entries")

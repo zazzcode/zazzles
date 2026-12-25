@@ -11,7 +11,7 @@ import (
 func TestInstallListOfSensitiveFields(t *testing.T) {
 	foundation := string(sensitivefields.FoundationFile())
 	const own = "version: 1\ncredentials: [\"*_pin\"]\n"
-	const slugs = "# Keep this comment\r\nversion: 1\r\ncredentials: [customName]\r\n"
+	const customList = "# Keep this comment\r\nversion: 1\r\ncredentials: [customName]\r\n"
 	const invalid = "version: 1\ncredentials: [unwantedmarker, unwantedmarker]\n"
 	const old = "version: 1\ncredentials: [password, loginProof]\nidentifiers: [member_code]\ntax_ids: []\n"
 	for _, tc := range []struct {
@@ -22,8 +22,8 @@ func TestInstallListOfSensitiveFields(t *testing.T) {
 	}{
 		{name: "new installation", want: foundation},
 		{name: "compatibility only", current: own, want: own},
-		{name: "preferred only", preferred: slugs, want: slugs},
-		{name: "both project lists", preferred: slugs, current: own},
+		{name: "preferred only", preferred: customList, want: customList},
+		{name: "both project lists", preferred: customList, current: own},
 		{name: "invalid compatibility", current: invalid, says: "it has the same name twice"},
 		{name: "invalid preferred", preferred: invalid, old: old, says: "it has the same name twice"},
 		{name: "both files", current: own, old: old, want: own},
@@ -32,7 +32,7 @@ func TestInstallListOfSensitiveFields(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			source, target := fixtureSource(t), fixtureTarget(t)
-			original := map[string]string{sensitivefields.SlugsFile: tc.preferred, sensitivefields.File: tc.current, sensitivefields.OldFile: tc.old}
+			original := map[string]string{sensitivefields.ProjectFile: tc.preferred, sensitivefields.File: tc.current, sensitivefields.OldFile: tc.old}
 			for name, text := range original {
 				if text != "" {
 					writeFixture(t, target, name, text, 0o640)
@@ -80,7 +80,7 @@ func TestInstallListOfSensitiveFields(t *testing.T) {
 					}
 				}
 			}
-			for _, path := range []string{sensitivefields.SlugsFile, sensitivefields.File} {
+			for _, path := range []string{sensitivefields.ProjectFile, sensitivefields.File} {
 				if original[path] == "" {
 					original[path] = written
 				}

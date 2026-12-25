@@ -110,7 +110,7 @@ do not count either.
 
 ## Add the names of your project
 
-Put `.zazzles/policies/sensitive-data-slugs.yaml` in the project you scan. The remediation Agent and Code Scan
+Put `.zazzles/policies/sensitive-data-fields.yaml` in the project you scan. The remediation Agent and Code Scan
 read the same YAML. The [installer](../../agent/installing.md) creates it. To start without the Agent, copy the
 [foundation list](../../../internal/sensitivefields/foundation.yaml) to that path. For example, a small project list can contain
 
@@ -145,7 +145,7 @@ Zazzles.
 **The report says which list was used**, with its path, its number of entries and its SHA-256. A log record shows the entry that found the
 field. When Code Scan cannot use your file, the scan still runs with the foundation list, and the report says why.
 
-Without `sensitive-data-slugs.yaml`, the scanner looks for `pii-redacted-fields.yaml` in the same directory.
+Without `sensitive-data-fields.yaml`, the scanner looks for `pii-redacted-fields.yaml` in the same directory.
 With neither file it combines the original `redacted-fields.yaml`, if present, with the foundation list.
 An invalid preferred list produces a warning and the foundation list applies. The scanner never merges two project lists.
 Keep `pii-redacted-fields.yaml` for older tools. Changes to one file do not update the other.

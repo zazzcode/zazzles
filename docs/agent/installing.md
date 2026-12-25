@@ -188,7 +188,7 @@ override rows and unreferenced removal; see
 The installer seeds missing project settings, field names and standards.
 Files that you edited survive updates. Rollback and removal leave all of these files as they are.
 
-The Agent and Code Scan read `.zazzles/policies/sensitive-data-slugs.yaml`.
+The Agent and Code Scan read `.zazzles/policies/sensitive-data-fields.yaml`.
 [Add the names of your project](../scan/detection-capabilities/sensitive-data-logging.md#project-list)
 explains the YAML format. The installer also keeps `pii-redacted-fields.yaml` for older clients.
 

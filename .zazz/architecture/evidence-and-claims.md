@@ -74,7 +74,7 @@ A helper is expanded in place, with the actual arguments, up to a bound:
 | --- | --- | --- | --- |
 | JavaScript, TypeScript | 3 | 24 for each handler | `langjs/helper_flow.go` |
 | Python | 3 | 24 for each route | `langpy/calls.go` |
-| PHP | 4 | 256 for each entry | `langphp/calls.go` |
+| PHP | 4 | 256 for each entry | `langphp/call_helpers.go` |
 
 A value keeps at most 64 dependencies, and in JavaScript a handler at most 10,000 steps of evaluation. A reached bound, a
 recursion and an unknown call are recorded as gaps. They never support protection.

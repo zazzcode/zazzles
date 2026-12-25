@@ -15,6 +15,7 @@ topics on one page.
 | [Remediation framework](remediation-framework/README.md) | Turning scan findings into verified repairs: outcomes of the pilots, why repairs stay incomplete, reviews, stacks, isolation and unattended runs |
 | [Held-back findings](held-back-findings/README.md) | Asking the decision model about findings that our own code kept in Review: designs for helper functions and pages, and which ones failed and why |
 | [Page calls](page-calls/README.md) | Template XSS without a framework list, and where it stopped: view objects that are filled first and rendered later. Five static rules, a question to the model, why right answers still confirmed safe sinks, and why counting took the place of two lists |
+| [Sharing a rule across language readers](argument-use-containment/README.md) | How one byte comparison replaced three copies, why sorting matters and what to check when adding another language |
 | [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
 
 ## How to add to this

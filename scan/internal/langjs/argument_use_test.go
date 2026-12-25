@@ -55,3 +55,26 @@ func TestArgumentUseContainment(t *testing.T) {
 		})
 	}
 }
+
+func TestCallValueSourceOrder(t *testing.T) {
+	for _, file := range []string{"app.js", "app.ts"} {
+		t.Run(file, func(t *testing.T) {
+			// The reader can collect keep before the earlier arrow.
+			const input = "function keep(x) { return x }\nconst bus = make()\nbus.use(x => x, keep)\n"
+			got := valueUsesOf(t, map[string]string{file: input})
+			if len(got.Uses) != 2 {
+				t.Fatalf("uses: %+v, want two", got.Uses)
+			}
+			for _, arg := range []string{"x => x", "keep"} {
+				start := strings.LastIndex(input, arg)
+				want := analysis.Span{File: file, StartLine: 3, EndLine: 3, StartByte: start, EndByte: start + len(arg)}
+				if got.Uses[0].Value != want && got.Uses[1].Value != want {
+					t.Errorf("uses: %+v, want %q at %v", got.Uses, arg, want)
+				}
+			}
+			if len(got.Values) != 0 {
+				t.Errorf("unexpected call values: %+v", got.Values)
+			}
+		})
+	}
+}

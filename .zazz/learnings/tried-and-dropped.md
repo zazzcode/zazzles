@@ -94,6 +94,7 @@ These did not fail as a whole. They wait for a need or for a better result.
 
 | Idea | State |
 |---|---|
+| Share the receiver and span index through a language callback | Saved eight more control sites than a direct function but no extra edits on the rehearsed changes. Revisit if file grouping or sort order needs to change across readers ([argument containment](argument-use-containment/README.md)) |
 | Let the model judge a whole log line | It cleared about two thirds of the harmless lines and none of 57 others. No line in 13 applications needed it ([the test](detection-generalization/log-line-question.md)) |
 | Let another tool trace the values | OpenGrep found 571 of 583 small weak programs, where we have 515. On 19 applications it added two real misses, and missed 255 places that we trace, partly because its rules were short. In the product it would be a second engine with its own lists ([the numbers](detection-generalization/same-weakness-same-result.md#another-tool-as-a-yardstick)) |
 | Ask what a middleware does, then whether that is weak | 19 of 21 weaknesses found, but 8 of 39 functions had a wrong claim, where the limit was 10 % ([the test](detection-generalization/middleware-behavior-questions.md)) |

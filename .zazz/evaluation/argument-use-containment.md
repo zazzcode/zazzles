@@ -129,3 +129,20 @@ This timing series ran alongside builds and tests. Each repetition started seven
 | Index with callback | 1,356 (1,020–1,678) | 63.27 (58.70–69.33) |
 
 Under contention, the direct helper’s median elapsed time was 5.9% higher. A sequential microbenchmark also varied with load. Both versions of the predicate allocated zero bytes per call. On arm64 the disassembly differed only in address loading and the symbol of the stack-growth jump. A paired check alternated the two functions in one process on 128 sorted spans. Each of 20 measured pairs made 1,024,000 calls per function with 509,000 positives. Median user CPU time was 13.80 ns per call for the original and 13.13 ns for the direct helper. These observations do not establish a speed improvement.
+
+## Follow-up on ordering and parity
+
+**The sort is necessary.** The JS reader can encounter a named reference before an inline function that appears earlier in source order. With the bucket sort removed in a disposable build, the original focused cases stayed green. The application comparison detected 40 extra argument values in Capital JS and 20 in Goof. One saved Goof object changed. We kept the production sorts.
+
+The [additional test](../../scan/internal/langjs/argument_use_test.go) puts the inline function before the named reference in a single call. It asserts the two exact source spans independently of collection order and requires zero extra call values. Both JS and TS failed when only the JS reader's bucket sort was removed. Both passed on the original, direct and callback implementations. This adds 23 test lines to the original comparison, with the parent tests intact. Run `go test -count=1 -run '^TestCallValueSourceOrder$' ./scan/internal/langjs`. The [design lessons](../learnings/argument-use-containment/README.md) explain how the example applies to another reader.
+
+### What the two comparisons establish
+
+On 25 December 2026 we repeated the offline comparison between pinned stage and [the first reviewed head](https://github.com/zazzcode/zazzles/commit/980fde252eb52af23a3344792d9fb521f81e88a7). The follow-up changes only tests and documentation. In the production diff, each removed function matches the shared function byte for byte after renaming. Each call retains the original arguments.
+
+| Comparison | What was generated on both sides | Result |
+| --- | --- | --- |
+| Four pinned applications and the extra saved report | Fresh value and registration collection for four trees, final serialization on fixed evidence, five saved-reader round trips | All 42 files matched in each of three runs per revision. All 629 record and scalar comparison rows balanced, including repeated representations. No changed, missing, extra, ambiguous or duplicate records. |
+| 81 synthetic programs, each in two file creation orders | Fresh CLI reports and run manifests for each test binary, three runs per revision | All 162 report pairs matched exactly, including 408 entry and 406 finding occurrences. All 764 coverage rows and 408 coverage events matched. The only manifest difference was the producer executable hash, verified against each test binary. |
+
+The 162 comparisons include two orders for each program. Counts are per repetition. The historical application manifests were inputs. Their 134 entries, 328 coverage rows and 278 judgment rows do not constitute a new run of the application pipeline. No complete application output pair from the pinned producers was available. A claim about fresh end-to-end behavior on those applications remains open.

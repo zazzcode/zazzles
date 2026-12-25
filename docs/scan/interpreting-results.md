@@ -917,7 +917,7 @@ holds the answers of its own scan, each with the question version it was asked u
 
 | Version | What changed in the request |
 | --- | --- |
-| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it, and orders the source along those calls. Every other request is the same as in version 8 |
+| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it where the read follows directly, and orders the source along those calls. Every other request is the same as in version 8 |
 | 8 | Repeated identifiers and source lines are sent once, under short names |
 
 The run manifest of a judged scan records the version as `evidence-v9`. `--validate-run`, an export with

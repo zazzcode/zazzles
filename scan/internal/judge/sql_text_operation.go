@@ -3,6 +3,7 @@ package judge
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -166,22 +167,32 @@ func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	return kept, nil
 }
 
+// sqlTextRead is what one read adds to the text of the value it reads from: a
+// field, one key or index in brackets, or a call of get or getlist. The list is
+// closed because the scanner also records field_projection for a slice and, in
+// Python, for a method it does not know (request.get_data().decode()). A form
+// that is missing here makes the name shorter; it never adds a conversion.
+var sqlTextRead = regexp.MustCompile(`(?s)^(?:(?:\.|->)\w+|\[\s*(?:'[^']*'|"[^"]*"|\$?\w+)\s*\]|(?:\.|->)get(?:list)?\(.*\))$`)
+
 // sqlTextValue is a value as the source reads it: the text of the dependency's
-// source, or of a longer expression that begins at the same place, when the
-// first steps of the path are such expressions (request.args, then
+// source, extended over the reads that directly follow it (request.args, then
 // request.args.get('name')). The module that records only the container still
-// gets the read named. A step that begins elsewhere, as a conversion around
-// the read, ends it: what is done to the value is read from source.
+// gets the read named. The first step that is not such a read ends the name: a
+// conversion, a check or a joined text is read from source.
 func sqlTextValue(d analysis.Dependency) string {
 	text, at := d.Source.Text, d.Source.Span
 	for _, t := range d.Transfers {
-		if t.Span.File != at.File || t.Span.StartByte != at.StartByte || t.Span.EndByte < at.EndByte {
+		if t.Kind != "field_projection" || t.Span.File != at.File || t.Span.StartByte != at.StartByte {
 			break
 		}
-		// A step whose text is not the source at its span says something else.
-		if len(t.Text) == t.Span.EndByte-t.Span.StartByte && t.Span.EndByte > at.EndByte {
-			text, at = t.Text, t.Span
+		if t.Span == at {
+			continue // the key alone, recorded beside the read
 		}
+		added, follows := strings.CutPrefix(t.Text, text)
+		if !follows || !sqlTextRead.MatchString(added) {
+			break
+		}
+		text, at = t.Text, t.Span
 	}
 	return text
 }

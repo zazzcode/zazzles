@@ -514,6 +514,11 @@ func TestSQLTextOperationSourceOrder(t *testing.T) {
 	}
 	if got := files(); got != "app.js a_store.js m_other.js z_service.js" {
 		t.Errorf("without a call path the order is unchanged: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("along the call path: %s", got)
+	}
 	// Two calls deep, and the function called first is in the operation's file.
 	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5)}
 	if got := files(); got != "app.js m_other.js z_service.js a_store.js" {
@@ -528,11 +533,6 @@ func TestSQLTextOperationSourceOrder(t *testing.T) {
 	if got := files(); got != "app.js a_store.js z_service.js m_other.js" {
 		t.Errorf("the operation is in the handler's file: %s", got)
 	}
-	}
-	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "z_service.js", 5)}
-	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
-		t.Errorf("along the call path: %s", got)
-	}
 }
 
 // TestSQLTextOperationValueAsRead: a request value is named as the source reads
@@ -545,10 +545,21 @@ func TestSQLTextOperationValueAsRead(t *testing.T) {
 	}
 	key := ev("field_projection", "shelf", 120) // the key alone: not the source at its span
 	key.Span.EndByte = 145
+	keyed := func(after ...analysis.Evidence) analysis.Dependency {
+		return analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: append([]analysis.Evidence{ev("field_projection", "request.args.get('shelf')", 120), key}, after...)}
+	}
 	container := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{
 		ev("field_projection", "request.args.get('shelf')", 120), key, ev("numeric_conversion", "int(request.args.get('shelf'))", 116), ev("argument_to_parameter", "value", 300)}}
 	if got := sqlTextValue(container); got != "request.args.get('shelf')" {
 		t.Errorf("the read of one key: %q", got)
+	}
+	// The first step that is not a read ends the name, also when a read follows it.
+	split := ev("string_transform", "request.args.get('shelf').split(',')", 120)
+	if got := sqlTextValue(keyed(split, ev("field_projection", split.Text+"[0]", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a transform after the read: %q", got)
+	}
+	if got := sqlTextValue(keyed(ev("a_kind_added_later", "request.args.get('shelf').x()", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a kind that is not known: %q", got)
 	}
 	whole := analysis.Dependency{Source: ev("input_source", "req.query.shelf", 163), Transfers: []analysis.Evidence{ev("call_argument_dependency", "Number(req.query.shelf)", 156)}}
 	if got := sqlTextValue(whole); got != "req.query.shelf" {

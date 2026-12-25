@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 // validateAppliedManifestScope joins recorded scope to the saved report and
@@ -55,13 +57,46 @@ func validateAppliedManifestScope(m manifest, r report, i reportIndex) error {
 			}
 		}
 	}
+	// Match the runner's normalized path after verifying the saved spelling.
+	file = path.Clean(file)
+	if file == "." {
+		file = ""
+	}
 	filtered := route != "" || kind != "" || id != ""
 	inventoryLimited := slices.Contains(m.Limits, "entry_inventory_unrecorded")
 	if r.SelectedRoute != route || file != "" && !inventoryLimited || !a.DiscoverRoutes && len(r.Discovery) != 0 {
 		return referenceError("inconsistent reported route or registration scope")
 	}
-	if err := validateManifestRunners(a.Runners, r.Entries, file); err != nil {
+	if err := validateManifestRunners(a, r.Entries, file); err != nil {
 		return err
+	}
+	java := scanreceipt.JavaInventory{}
+	for _, o := range m.Target.Inputs {
+		if !java.Observe(file, o.Path, o.State, o.Roles, o.Digest, o.Size) {
+			return referenceError("invalid Java source read")
+		}
+	}
+	for _, source := range r.Files {
+		if !java.File(source.Span.File, source.Kind, source.SHA256, source.Span.StartByte, source.Span.EndByte) {
+			return referenceError("invalid Java file pin")
+		}
+	}
+	if !java.Matches(a.Runners) {
+		return referenceError("Java runner disagrees with syntax reads")
+	}
+	for _, c := range r.Callables {
+		d := c.Definition
+		if !java.Callable(c.ID, c.Language, d.Span.File, d.Kind, d.SHA256, d.Span.StartByte, d.Span.EndByte) {
+			return referenceError("invalid Java callable pin")
+		}
+	}
+	for _, binding := range r.Dispatch {
+		if !java.CanDispatch(binding.CallableID) {
+			return referenceError("Java syntax cannot be a dispatch target")
+		}
+	}
+	if slices.Equal(a.Runners, []string{"java"}) && (len(r.Entries) > 0 || len(a.EligibleEntries) > 0) {
+		return referenceError("Java syntax cannot create entries")
 	}
 	registered := map[string]bool{}
 	if filtered && file != "" {
@@ -99,7 +134,7 @@ func validateExpectedScope(s AppliedScope) error {
 		return invalid
 	}
 	for _, runner := range s.Runners {
-		if !oneOf(runner, "javascript", "php", "python") {
+		if !oneOf(runner, "java", "javascript", "php", "python") {
 			return invalid
 		}
 	}
@@ -158,14 +193,20 @@ func validManifestRoute(route string) bool {
 		!strings.ContainsFunc(route, func(r rune) bool { return r < ' ' || r == 127 })
 }
 
-func validateManifestRunners(runners []string, entries []entry, file string) error {
+func validateManifestRunners(a AppliedScope, entries []entry, file string) error {
+	runners := a.Runners
 	for _, runner := range runners {
-		if !oneOf(runner, "javascript", "python", "php") {
+		if !oneOf(runner, "java", "javascript", "php", "python") {
 			return referenceError("unsupported applied runner")
 		}
 	}
 	if file != "" {
 		runner := manifestRunner(file)
+		if runner == "java" && slices.ContainsFunc(a.Exclusions, func(c Exclusion) bool {
+			return c.Stage == "runner" && c.Reason == "runner_unsupported" && str(c.Path) == file
+		}) {
+			runner = "javascript"
+		} // Legacy writers treated Java as inventory only.
 		if runner == "" {
 			runner = "javascript"
 		}
@@ -189,6 +230,8 @@ func manifestRunner(file string) string {
 	switch strings.ToLower(path.Ext(file)) {
 	case ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue":
 		return "javascript"
+	case ".java":
+		return "java"
 	case ".py":
 		return "python"
 	case ".php", ".phtml":
@@ -275,7 +318,7 @@ func validManifestPathCut(c manifestPathCut, a AppliedScope, limits []string, en
 		return entryScope && str(a.Entry) != c.file
 	case "runner":
 		if c.reason == "runner_unsupported" {
-			return oneOf(strings.ToLower(path.Ext(c.file)), ".go", ".java")
+			return strings.EqualFold(path.Ext(c.file), ".go") || manifestRunner(c.file) == "java" && !slices.Contains(a.Runners, "java")
 		}
 		runner := manifestRunner(c.file)
 		return entryScope && runner != "" && !slices.Contains(a.Runners, runner)

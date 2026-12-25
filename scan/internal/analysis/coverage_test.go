@@ -37,7 +37,7 @@ func TestCoverageMatrix(t *testing.T) {
 	events := report.ObserveCoverageScope([]Check{
 		{ID: "absent-one"}, {ID: "absent-two"},
 	})
-	events = append(events, CoverageUnsupported(scope.Exclusions)...)
+	events = append(events, RunnerCoverage(scope)...)
 	events = append(events,
 		Observation{Surface: "http", EntryID: e.ID, InvocationContextID: ctx.ID, CheckID: "empty", State: "completed"},
 		Observation{Surface: "http", EntryID: e.ID, InvocationContextID: ctx.ID, CheckID: "fail", State: "failed"},
@@ -123,7 +123,7 @@ func TestCoverageOperationEvidence(t *testing.T) {
 	t.Run("explicit empty dimension", func(t *testing.T) {
 		goFile := "main.go"
 		scope.Exclusions = []InputExclusion{{Stage: "runner", Path: &goFile, Reason: "runner_unsupported"}}
-		matrix := testBuildCoverage(t, report, append(report.ObserveCoverageScope(nil), CoverageUnsupported(scope.Exclusions)...))
+		matrix := testBuildCoverage(t, report, append(report.ObserveCoverageScope(nil), RunnerCoverage(scope)...))
 		for i := range matrix.Events {
 			if matrix.Events[i].State == "unsupported" {
 				empty := ""

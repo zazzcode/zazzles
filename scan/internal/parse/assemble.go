@@ -1,25 +1,33 @@
 package parse
 
 import (
-	"cmp"
-	"fmt"
+	"errors"
 	"maps"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// Assemble merges language reports in the fixed JS/TS, Python, PHP order and
-// finalizes the merge once. A nil report is a language that did not run. A
-// Python or PHP entry returns the runner's finalized report after applying the
-// registration budget, counting stored writes and retaining unresolved origin facts.
-func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) (*analysis.AnalysisReport, error) {
+var errSingleEntry = errors.New("assemble: a report without JS/TS needs exactly one other entry report")
+
+// Assemble combines the JS/TS base with other runners in slot order. Explicit
+// entries without a base supply exactly one already finalized report.
+func Assemble(entry string, inputs *analysis.InputRecorder, js *analysis.AnalysisReport, others ...*analysis.AnalysisReport) (*analysis.AnalysisReport, error) {
 	if js == nil {
-		if entry == "" || (py == nil) == (php == nil) {
-			return nil, fmt.Errorf("assemble: a report without JS/TS needs exactly one Python or PHP entry report")
+		var out *analysis.AnalysisReport
+		for _, other := range others {
+			if other == nil {
+				continue
+			}
+			if out != nil {
+				return nil, errSingleEntry
+			}
+			out = other
 		}
-		out := cmp.Or(py, php)
+		if entry == "" || out == nil {
+			return nil, errSingleEntry
+		}
 		out.BudgetRegistered()
-		CensusStoredWrites(out, recorders...)
+		CensusStoredWrites(out, inputs)
 		KeepStoredOriginFacts(out)
 		return out, nil
 	}
@@ -30,7 +38,7 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 	for _, file := range out.Files {
 		listed[file.Span.File] = file.SHA256
 	}
-	for _, more := range []*analysis.AnalysisReport{py, php} {
+	for _, more := range others {
 		if more == nil {
 			continue
 		}
@@ -52,7 +60,7 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		} else {
 			maps.Copy(out.UnreadCalls, more.UnreadCalls) // the files of the languages differ
 		}
-		if len(more.Entries) > 0 {
+		if more.SyntaxOnly || len(more.Entries) > 0 {
 			out.Limitations = append(out.Limitations, more.Limitations...)
 			out.AnalysisGuidelines = append(out.AnalysisGuidelines, more.AnalysisGuidelines...)
 		}
@@ -65,7 +73,7 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		return nil, err
 	}
 	blockUnlinkedStoredOrigins(out)
-	CensusStoredWrites(out, recorders...)
+	CensusStoredWrites(out, inputs)
 	KeepStoredOriginFacts(out)
 	linkNavigationClaims(out)
 	return out, nil

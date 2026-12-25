@@ -20,6 +20,7 @@ func TestRecordedRunnerNames(t *testing.T) {
 		"index.php":  "<?php $x = 1;",
 		"view.PHTML": "<?php $x = 1;",
 		"Main.java":  "class Main {}",
+		"main.go":    "package fixture",
 	})
 	php := writeFixture(t, map[string]string{"index.php": "<?php $x = 1;"})
 	for _, tc := range []struct {
@@ -33,10 +34,11 @@ func TestRecordedRunnerNames(t *testing.T) {
 		{"python", mixed, "main.py", []int{pythonRunner}, []string{"python"}, ""},
 		{"php", mixed, "index.php", []int{phpRunner}, []string{"php"}, ""},
 		{"phtml", mixed, "view.PHTML", []int{phpRunner}, []string{"php"}, ""},
-		{"mixed", mixed, "", []int{javascriptRunner, pythonRunner, phpRunner}, []string{"javascript", "php", "python"}, ""},
+		{"mixed", mixed, "", []int{javascriptRunner, pythonRunner, phpRunner, javaRunner}, []string{"java", "javascript", "php", "python"}, ""},
 		{"php only", php, "", []int{javascriptRunner, phpRunner}, []string{"javascript", "php"}, ""},
-		{"java fallback", mixed, "Main.java", []int{javascriptRunner}, []string{"javascript"},
-			"entry must be a selected JS/TS file relative to target root: Main.java"},
+		{"java", mixed, "Main.java", []int{javaRunner}, []string{"java"}, ""},
+		{"go fallback", mixed, "main.go", []int{javascriptRunner}, []string{"javascript"},
+			"entry must be a selected JS/TS file relative to target root: main.go"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			inputs := analysis.NewInputRecorder(tc.root)
@@ -75,7 +77,8 @@ func TestRecordedRunnerNames(t *testing.T) {
 					}
 				}
 				want := map[string]string{
-					"Main.java": "runner_unsupported",
+					"Main.java": "runner_not_selected",
+					"main.go":   "runner_unsupported",
 					"main.js":   "runner_not_selected",
 					"typed.ts":  "runner_not_selected",
 					"main.py":   "runner_not_selected",

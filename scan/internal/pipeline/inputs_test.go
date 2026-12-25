@@ -588,10 +588,15 @@ func TestInputUnsupportedRunner(t *testing.T) {
 					cuts[*cut.Path] = cut.Reason
 				}
 			}
-			for _, path := range []string{"untouched.go", "Untouched.java"} {
-				if cuts[path] != "runner_unsupported" {
-					t.Errorf("%s exclusion = %q", path, cuts[path])
-				}
+			if cuts["untouched.go"] != "runner_unsupported" {
+				t.Errorf("Go cut = %q", cuts["untouched.go"])
+			}
+			wantJava := ""
+			if entry != "" {
+				wantJava = "runner_not_selected"
+			}
+			if cuts["Untouched.java"] != wantJava {
+				t.Errorf("Java cut = %q, want %q", cuts["Untouched.java"], wantJava)
 			}
 			if entry != "" {
 				validateObservedMutation(t, bundle, m, []observedMutation{{

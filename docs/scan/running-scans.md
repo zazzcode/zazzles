@@ -69,7 +69,7 @@ finding in the selected entries is judged.
 
 | Select | Effect |
 | --- | --- |
-| `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. This limits the work early |
+| `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. For a Java file, see [Java scan scope and coverage](#java-scan-scope-and-coverage) |
 | `--route '/orders/:id'` | Entries with exactly this HTTP path pattern, [as a report shows it](#route-paths). Several methods can share it |
 | `--entry-kind graphql` | `http`, `browser`, `graphql`, `grpc` or `function` entries |
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
@@ -111,8 +111,8 @@ discovery](analysis/node-inputs.md#opt-in-model-assisted-discovery)
 ./bin/scan --routes --json /path/to/app > routes.json
 ```
 
-`--list` prints the source files it recognizes and a count for each language. Go and Java files are
-listed and not analyzed. Folders such as `node_modules`, `vendor`, `dist` and `build` are left out.
+`--list` prints the source files it recognizes and a count for each language. It lists both Go and Java files.
+Folders such as `node_modules`, `vendor`, `dist` and `build` are left out.
 
 `--routes` prints `METHOD path file:line` for each route, then the gaps. It is a quick list and not
 the list of entries of a scan:
@@ -164,6 +164,29 @@ id=$(jq -er '[.entries[] | select(.graphql.type == "Query" and
 - At the end, scan the integrated revision for the whole original goal.
   [Batch verification](../agent/code-scan-evidence.md#batch-on-a-selected-repair) ·
   [Final verification](../agent/code-scan-evidence.md#final-on-the-integrated-tree)
+
+## Java scan scope and coverage
+
+For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands save the findings and run manifest.
+
+```bash
+./bin/scan --analyze --entry A.java --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+./bin/scan --analyze --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+```
+
+- With `--entry A.java`, only Java runs and only `A.java` supplies [callables](detection-capabilities.md).
+  The manifest excludes `B.java` with `entry_not_selected`. With `--entry app.js`, both Java files get `runner_not_selected`.
+- The full scan lists `java` and `javascript` in `scope.applied.runners` in `scan-run.json`. Both Java files have
+  `java_source` evidence in `findings.json`, even if `B.java` declares only abstract methods. Go stays excluded
+  with `runner_unsupported`.
+- Adding `--route /one` to the full scan keeps only callables referenced by matching entries. If `app.js` registers
+  `/one`, the Java source evidence stays and the Java definitions drop out. Java supplies no entries.
+- For each run that selects Java, `coverage.events` has a `java` event with state `syntax_only` and no entry,
+  invocation or check. The corresponding row in `coverage.rows` has state `unsupported`, reason `syntax_only` and `complete: false`.
+  Java has no security analyzer. A syntax error or traversal limit leaves a gap and no definitions for that file.
+  A source file over 2 MiB stops the Java run with a read error.
+- Older saved runs can still show `runner_unsupported` for Java with no Java runner. Validate the original pair
+  with `--validate-run` and read the coverage recorded at the time.
 
 <a id="explicit-route-validation-checks"></a>
 
@@ -407,7 +430,7 @@ Write a flag with one or two dashes. Usage forms and the family names are at the
 | `--checks` | `string` | JSON file declaring route/method/field security requirements for --analyze |
 | `--discover-routes` | — | opt-in model-assisted Node route proposals; unverified bindings remain provisional |
 | `--discovery-limit` | `int` | maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times (default 3) |
-| `--entry` | `string` | relative JS/TS/Python/PHP registration file for --analyze |
+| `--entry` | `string` | relative JS/TS/Python/PHP registration file or Java syntax file for --analyze |
 | `--entry-id` | `string` | select an exact snapshot entry ID for --analyze |
 | `--entry-kind` | `string` | select http, browser, graphql, grpc or function entries for --analyze |
 | `--export-html` | `value` | render saved evidence JSON as HTML without API calls |

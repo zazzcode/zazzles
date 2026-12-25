@@ -99,7 +99,8 @@ func newStoreCensus(report *analysis.AnalysisReport, recorders ...*analysis.Inpu
 	seen := map[string]bool{}
 	for _, f := range report.Files {
 		path := f.Span.File
-		if seen[path] || report.Root == "" {
+		// Java files supply syntax only. They cannot establish writes in another reader.
+		if f.Kind == "java_source" || seen[path] || report.Root == "" {
 			continue
 		}
 		seen[path] = true

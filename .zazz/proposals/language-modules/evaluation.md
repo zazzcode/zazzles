@@ -4,6 +4,24 @@
 
 **The first implementation is a test suite.** Compare two independent sets of synthetic programs on unchanged scanner code. Report where the first fact went missing. The study can finish with reproducible failures. Those failures guide the next decision.
 
+## Prove the improvement in Python
+
+Start with [the two Python calls](README.md#two-calls-to-the-same-python-helper). Write the expected caller, argument, conversion, control, helper, receiver and operation locations from the source before inspecting the output. Capture what the scheduler actually sends with an offline recording transport. Account for any invocation that gets no question, including the reason. A report can improve while every request stays identical.
+
+| Case | What a reviewer must be able to establish from the question and supplied code |
+| --- | --- |
+| Two handlers each call the helper once | Each assessment uses the matching handler and its own input. |
+| One handler calls twice | Both invocations are accounted for. The conversion applies only to `shelf`. |
+| Reverse the two lines | The conversion follows the value when its position changes. |
+| An input is converted before the call | The relevant assignment and its link to the argument survive. |
+| A local import shadows a module import | The evidence identifies the declaration used at the call, or preserves the ambiguity without discarding a possible input. |
+
+Keep new controls separate from the 64 originals. Compare the answerable facts before and after the change. Identify the first loss at discovery, binding, evidence assembly or scheduling. Count missed and misattributed invocations, irrelevant excerpts, duplicate questions and bytes. A different ID, shorter prompt or additional send alone cannot demonstrate improvement. Offline inspection measures the evidence provided. Measuring model accuracy requires a separate authorized evaluation.
+
+**Check maintainability in the same experiment.** Show where the Python rule is implemented and tested. Try a second binding case. Can the same reader handle it without adding Python rules to other readers or shared code? Compare with a simpler shared correction. If shared logic alone solves the problem, credit that change and leave the value of a language-specific solution open.
+
+**Confirm transfer in JavaScript and TypeScript.** Apply the same caller and conversion checks with `Number` and typed inputs. Report results separately. JS and TS share a module, so the two grammars give one additional implementation. State what the shared code reused unchanged and what each language supplied. A future Java module would independently test the cost of adding a new language.
+
 ## Read the evidence first
 
 Read the [previous attempts](../../learnings/tried-and-dropped.md), [shared-code research](../../learnings/report-shared-code-middleware/README.md), [general detection experiments](../../learnings/detection-generalization/README.md) and [held-back findings](../../learnings/held-back-findings/README.md). Record which prior result motivates each assertion, its limits and what evidence could change the conclusion. Compare the [adapter proposal](../language-adapters.md) with the [existing reporting contracts](../../specifications/report-shared-code-middleware/README.md).
@@ -14,7 +32,7 @@ Two authors each develop four pairs independently. Each pair has two contrasting
 
 | Set | Pair | What changes between the two programs | What to check |
 | --- | --- | --- | --- |
-| A | 1. Caller identity | Two distinct entries call the helper, then one entry calls twice | Only distinct followed entries count toward a shared card |
+| A | 1. Caller identity | Two distinct entries call the helper, then one entry calls twice | Distinguish both invocations in decision evidence. Only distinct followed entries count toward a shared card |
 | A | 2. Definition identity | Two aliases of one definition, then two definitions with equal names in separate files | Preserve the first group and keep the second separate |
 | A | 3. Call or registration | Two route callers, then both plus a handover | Keep both callers. Check the function entry, handover evidence and any eligible saved row separately. Never invent a route |
 | A | 4. Unread call | A third direct call becomes a runtime-selected call | Separate proven reach, proven non-reach and unresolved dispatch. Count missing diagnostics |
@@ -28,12 +46,13 @@ Report the original A1–A3 and B1–B3 as a 48-program core with the revised as
 1. Pin the product revision, offline runner, environment and result format. Each author writes an expected table from source before execution. Include entry, definition, call or handover, operation, control, expected result or absence and supporting locations.
 2. Freeze sources and expectations independently. Exchange manifest digests and counts. Each author runs their own 32 before seeing the other results. Keep unsupported cases in the denominator and mark the limitation.
 3. Exchange both sets and verify the digests. Each author reruns all 64 on the same test revision. Preserve disagreements and any corrected expectations alongside the originals. The two observations of a program still count as one case. Once exchanged, these programs no longer qualify as unseen.
-4. Publish a eight-row, four-column comparison. Each cell identifies both members and every difference from expectation, marking the first. Report both authors’ results, unresolved disagreements and totals out of 16 per language. Keep diagnostics reproducible without turning a known defect into the expected answer.
+4. Publish an eight-row, four-column comparison. Each cell identifies both members and every difference from expectation, marking the first. Report both authors’ results, unresolved disagreements and totals out of 16 per language. Keep diagnostics reproducible without turning a known defect into the expected answer.
 
 ## What to score
 
 - **Discovery.** Compare the manually identified calls, definitions and handovers with the recorded ones. Count missing and invented relationships separately.
 - **Analysis.** Compare the input, invocation, operation and controls. Distinguish a missing analyzer, a missing syntax fact and missing context. First prove that swapping two callers’ controls and outcomes with identical totals fails the comparison. A harmless request and a false confirmation are different measurements.
+- **Decision input.** Match each eligible invocation to the recorded question and supplied source. Check omissions and duplicates even when the saved relationships are correct. Use the [Python comparison](#prove-the-improvement-in-python).
 - **Presentation.** Derive expected groups a second time using only the relationships the scanner actually recorded. Check false merges, splits, duplicate callers, wrong results and missing rows. Compare saved and computed cards. Check each report format and the repair reader against the fields it promises.
 - **Stability.** Validate a full bundle through `--validate-run`, Agent import and coverage comparison. Repeat on identical inputs with different enumeration order. Check IDs, caller order and evidence. Record fixture or harness errors separately from product failures.
 

@@ -127,13 +127,14 @@ can flow there, not that a row exists. Joins, ORM calls and the other database d
 such a value stays in Review.
 
 Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. The last one in the
-file decides what the name stands for. A call of the name is followed into a function only when no other import can lead to
-different code of the project. Otherwise the call has a gap. What happens in the function is then recorded under the function, not
-under the entry that calls it. A request value that the function of the last import hands back is kept, and it never counts as protected.
+file is followed. When another import can lead to different code of the project, the entry has a gap at the call that says so. An operation
+that the entry shows from such a function happens only when the last import applies. What the function hands back never counts as
+protected, and the arguments of the call stay in the result, because the other function can hand them back. The other function is not
+followed from this entry; an operation in it is recorded under the function itself.
 
 - A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
 - An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.
-- An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last of several that lead to different code, the call is not followed.
+- An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last one, it is followed, with the gap when the others lead to different code.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),

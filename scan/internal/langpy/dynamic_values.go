@@ -36,7 +36,7 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 		return &pythonStaticValue{module: m, known: true}
 	}
 	if fn := m.funcs[key]; fn != nil {
-		if (f.proof || f.entering) && !f.set.certainFunction(f.module, name) {
+		if f.proof && !f.set.certainFunction(f.module, name) {
 			return staticUnknown()
 		}
 		if fn.Parent() != nil && fn.Parent().Kind() == "decorated_definition" {

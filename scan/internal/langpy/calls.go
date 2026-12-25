@@ -245,17 +245,11 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
 		if _, shadow := f.env[strings.Split(name, ".")[0]]; !shadow && !f.set.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] && !f.set.staticInvalid[target.file+":"+key] {
-			if f.trying != n.Id() && !f.set.certainFunction(m, name) {
-				given := map[uintptr]pythonValue{}
-				for i, a := range slices.Concat(nodes, kwNodes) {
-					given[a.Id()] = slices.Concat(values, kwValues)[i]
-				}
-				return f.openCall(n, given, all)
-			}
+			open := f.importOpen(n, fn)
 			if callable := f.staticCallable(n); callable != nil {
-				return pythonValue{callable: callable}
+				return pythonValue{callable: callable.opened(open)}
 			}
-			return f.helper(n, target, target.funcs[key], values, kwValues)
+			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: open}, values, kwValues)
 		}
 	}
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
@@ -317,9 +311,9 @@ func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
 }
-func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values, named []pythonValue) pythonValue {
-	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values, named...)
-	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) {
+func (f *pythonFlow) helper(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue) pythonValue {
+	v := f.boundHelper(call, callable, values, named...)
+	if s := f.route.selecting; s != nil && s.same(callable) {
 		if len(values) != 2 || !fromRequestPath(values[0]) || !fromRequestPath(values[1]) {
 			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
 			return v
@@ -331,6 +325,10 @@ func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node,
 
 // boundHelper runs a project function. named are the values of its named arguments.
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, named ...pythonValue) pythonValue {
+	if open := callable.open; open != nil {
+		v := f.boundHelper(call, callable.opened(nil), values, named...)
+		return openValue(withArguments(v, slices.Concat(values, named)), open, f.module.evidence("call_argument_dependency", call), 0)
+	}
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())

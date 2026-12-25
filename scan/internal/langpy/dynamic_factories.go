@@ -258,7 +258,7 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 	count := 0
 	routes := []pythonRoute{}
-	h := &pythonStatic{set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &routes, entering: true}
+	h := &pythonStatic{set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &routes}
 	for k, v := range f.env {
 		if v.constant {
 			h.env[k] = staticText(v.literal)

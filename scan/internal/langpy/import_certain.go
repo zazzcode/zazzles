@@ -7,12 +7,12 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A name can have several imports, as in if and else, or try and except. resolve takes the last
-// one. This file answers one more question, only where the value flow enters the function of the
-// project that a call names: is it certain that this import applies?
+// one, and its function is followed. This file answers one more question where the value flow
+// enters that function: can another import give other code? Then the entry has a gap, and the
+// result of the function never counts as protected.
 
 // addImport notes an import of a name. The last one is the import of the name, with the earlier
 // ones behind it.
@@ -120,40 +120,54 @@ func (s *pythonSet) importedPlace(m *pythonModule, imp pythonImport, rest string
 	return pythonPlace{target, strings.Trim(imp.name+"."+rest, ".")}, target != nil
 }
 
-// importOpen leaves a gap at a call, or at a name that is handed over, whose function is not
-// entered because another import can apply. The entry shows it, also when no value gets there.
-func (f *pythonFlow) importOpen(n, name *sitter.Node) analysis.Gap {
-	gap := f.gap("python_call_unresolved", "more than one import can give this name: "+pyText(f.module, name), n)
+// importOpen returns the gap of a call, or of a name that is handed over, when another import can
+// give another function, else nil. The function of the last import is followed all the same. The
+// entry shows the gap, also when no value gets there.
+func (f *pythonFlow) importOpen(n, name *sitter.Node) *analysis.Gap {
+	if f.set.certainFunction(f.module, pyText(f.module, name)) {
+		return nil
+	}
+	gap := f.gap("python_call_unresolved", "more than one import can give this name, the last one is followed: "+pyText(f.module, name), n)
 	f.keepGaps([]analysis.Gap{gap})
-	return gap
+	return &gap
 }
 
-// openCall is a call of a function that is not certain. Nothing that happens in the function is
-// recorded. The value has all that the call was given, and what the function of the last import
-// hands back, so that a request value that it reads is not lost. Nothing counts as protected.
-// given are the values of the arguments by their nodes, so that they are read once.
-func (f *pythonFlow) openCall(n *sitter.Node, given map[uintptr]pythonValue, all pythonValue) pythonValue {
-	gap := f.importOpen(n, n.ChildByFieldName("function"))
-	trying, read, followed, logs := f.trying, f.witnessValues, f.set.followed, f.configuredLogs
-	f.trying, f.witnessValues, f.set.followed, f.configuredLogs = n.Id(), given, nil, &parse.ConfiguredLogging{}
-	back := f.quiet(n)
-	f.trying, f.witnessValues, f.set.followed, f.configuredLogs = trying, read, followed, logs
-	back.deps = slices.DeleteFunc(slices.Clone(back.deps), func(d pythonDep) bool {
-		return slices.ContainsFunc(all.deps, func(g pythonDep) bool { return g.dep.Source.Span == d.dep.Source.Span })
-	})
-	v := openValue(pyCombine(all, back), gap, f.module.evidence("call_argument_dependency", n), 0)
-	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
-	return v
+// opened returns the function with another answer to whether another one can stand in its place.
+func (c *pythonBoundCallable) opened(gap *analysis.Gap) *pythonBoundCallable {
+	if c == nil || c.open == gap {
+		return c
+	}
+	out := *c
+	out.open = gap
+	return &out
 }
 
-// openValue takes from a value, and from its fields, what only the code of the function shows.
-func openValue(v pythonValue, gap analysis.Gap, call analysis.Evidence, depth int) pythonValue {
+// withArguments adds to the result of a function the arguments that it does not hand back: the
+// function of another import can.
+func withArguments(v pythonValue, arguments []pythonValue) pythonValue {
+	var missing []pythonDep
+	for _, a := range arguments {
+		for _, d := range a.deps {
+			if !slices.ContainsFunc(v.deps, func(have pythonDep) bool { return have.dep.Source.Span == d.dep.Source.Span }) {
+				missing = append(missing, d)
+			}
+		}
+	}
+	return pyCombine(v, pythonValue{deps: missing})
+}
+
+// openValue takes from the result of a function that is not certain, and from its fields, what
+// holds for that function only: a text that is known, a proof and a protection. What a function
+// that it hands back returns is not certain either.
+func openValue(v pythonValue, gap *analysis.Gap, call analysis.Evidence, depth int) pythonValue {
 	v = pyTransfer(pyProtect(v, "unknown"), call)
 	v.configuration = v.configuration.Transfer(call, analysis.ConfiguredUnknownContent)
 	v.constant, v.literal, v.choices, v.rendered, v.unknown = false, "", nil, false, true
-	v.gaps = append(slices.Clone(v.gaps), gap)
-	if v.binding != wsgiItemBinding {
-		v.callable = nil
+	v.finite, v.regex = nil, nil
+	v.gaps = append(slices.Clone(v.gaps), *gap)
+	v.callable, v.others = v.callable.opened(gap), slices.Clone(v.others)
+	for i, other := range v.others {
+		v.others[i] = other.opened(gap)
 	}
 	if v.templateEscape != "" {
 		v.templateEscape = "unknown"

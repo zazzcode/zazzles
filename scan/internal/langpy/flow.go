@@ -22,6 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
+	open     *analysis.Gap // another import can give another function (importOpen), else nil
 }
 
 type pythonValue struct {
@@ -78,7 +79,6 @@ type pythonFlow struct {
 	settledQuiet  bool
 	templateUsed  map[string]bool
 	witnessValues map[uintptr]pythonValue
-	trying        uintptr // the open call that openCall reads now
 	set           *pythonSet
 	module        *pythonModule
 	route         pythonRoute

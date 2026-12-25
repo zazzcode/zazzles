@@ -155,12 +155,8 @@ func (f *pythonFlow) wsgiFunction(v pythonValue, n *sitter.Node) pythonValue {
 		}
 		m, key := f.set.resolve(f.module, name, 0)
 		known := !f.hidden(name) && m != nil && !f.set.staticInvalid[f.module.file+":"+root] && !f.set.staticInvalid[m.file+":"+key]
-		if known && !f.set.certainFunction(f.module, name) {
-			f.importOpen(n, n)
-			known = false
-		}
 		if known && m.funcs[key] != nil {
-			v.others, v.replaced = []*pythonBoundCallable{{module: m, fn: m.funcs[key]}}, false
+			v.others, v.replaced = []*pythonBoundCallable{{module: m, fn: m.funcs[key], open: f.importOpen(n, n)}}, false
 		} else {
 			v.replaced = !known || key != "" && (m.vars[key] == nil || !plainValue[m.vars[key].Kind()])
 		}

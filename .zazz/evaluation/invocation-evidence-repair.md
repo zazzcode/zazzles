@@ -54,7 +54,7 @@ All SQL text records. "Before" is the same rule without opened functions and cou
 | `vulnapp-python` | 14 | 17,344 | 17,344 | 2,094 | 78,207 | 78,585 | 6,880 |
 | `capital` | 7 | 11,909 | 11,909 | 2,023 | 86,545 | 86,707 | 14,829 |
 
-- After the first pass on slice 2, `request_values` holds the read only. This made the requests of `vulnerable-node` 76 bytes smaller, in 6 records. Nobody has repeated this last count.
+- After the first pass on slice 2, `request_values` holds the read only. This made the requests of `vulnerable-node` 76 bytes smaller, in 6 records. A reviewer repeated this count: 20 records, 185,005 bytes, the largest request 15,836.
 - The requests of `vulnerable-node` are 6.8 % smaller. Its `server.js` mounts the routers in one function.
 - The two Python programs have no mount as evidence, so nothing is opened. They grow because one sentence of the task is 27 bytes longer.
 - `pygoat` and `NodeGoat` have no SQL text record.
@@ -147,7 +147,9 @@ Attempts: 78 by this run (0 retries), 39 by the other overnight run, 117 of 200.
 
 ### Paid comparison on the present rule
 
-**9 of these 30 requests have changed since.** After the review of slice 2, `request_values` names the read without a TypeScript type assertion: `req.query.name`, where the paid request had `req.query.name as string`. This is the only difference. It is in all TypeScript requests but one: both of A1a, A1b, its reversal and the padded copy, and the raw call of the variant. They were not sent again, so the answers below do not cover their present bytes. The other 21 requests, all of Python and JavaScript among them, are the same byte for byte.
+**40 requests in two parts, all answered as expected.** The first part was 30 requests. After the review of slice 2, `request_values` names the read without a TypeScript type assertion: `req.query.name`, where these requests had `req.query.name as string`. That changed 9 of the 30, all TypeScript, and nothing else in them. So the five TypeScript programs were [sent again](#the-typescript-programs-again). The present code, with `stage` merged at `7142f4853`, builds the 20 Python and JavaScript requests of the first part and the 10 TypeScript requests of the second byte for byte.
+
+#### All 15 programs
 
 Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sent the same bytes, the same day, with the same settings and the answers fixed before the first run: the same 12 programs, whose files are equal by SHA-256 to those of the first run, and the three A1a copies whose helper file is padded to 14,500 bytes. Two requests for each program, 30 in all.
 
@@ -159,15 +161,31 @@ Run on `b03d4b40b`, which is `94472ba85` since the rebase onto `stage` and sent 
 - **12 of the 24 requests have the bytes of the first run's final build**: A1b, its reversal and the variant in Python and TypeScript, where the rule sends the same source and no line of names. Their answers are the same.
 - **18 requests are new bytes**: all of A1a and the padded copies, and A1b, its reversal and the variant in JavaScript. Each carries a line of names.
 - **The padded copies** were 7,195 to 7,607 bytes with 126 to 173 unused functions named and none shown. The converted value was answered `data_only` at 0.88, 0.84 and 0.77, against 0.97, 0.88 and 0.84 without padding. The raw value was answered `statement_text` at 0.97 or more in all six.
-- **Lowest confidence of a right answer:** 0.77, the converted value of the padded TypeScript copy.
+- **Lowest confidence of a right answer in this part:** 0.77, the converted value of the padded TypeScript copy.
 
-Attempts: 30 requests, each with one saved trace and HTTP 200. The runs wrote no manifest, so a retry before a success cannot be ruled out from the records; none was reported.
+#### The TypeScript programs again
+
+Run on `04ee830cb` the same day, with the same settings and the same expected answers: 10 requests, 10 right. 9 have the new bytes. One, the converted call of the variant, has the bytes that were sent before.
+
+| Program | Converted value, `data_only` | Raw value, `statement_text` |
+| --- | ---: | ---: |
+| A1a | 0.73 | 0.95 |
+| A1a, padded | 0.78 | 0.98 |
+| A1b | 0.93 | 0.98 |
+| A1b, reversed | 0.91 | 0.98 |
+| A1b, variant (`rack`, `title`) | 0.96 | 0.99 |
+
+- **Lowest confidence of a right answer now:** 0.73, the converted value of A1a. With the longer name this request had 0.84.
+
+#### Attempts
+
+30 and 10, together 40 requests, each with one saved trace and HTTP 200. The runs wrote no manifest, so a retry before a success cannot be ruled out from the records; none was reported.
 
 ## What this does and does not show
 
 - **Shown offline, three languages:** each reachable pair has its own question that names its call and its value, in either order. No unused function is shown, and the request names what it leaves out of a file that it covers.
 - **Shown on 12 programs, one model, one run, with earlier request bytes:** the answers followed the conversion on each call. Without it, one question's answer stood for two calls.
-- **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 30 requests; the 9 TypeScript requests whose bytes changed after the run; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
+- **Not shown:** accuracy on real applications; an effect of the smaller source on answers beyond these 40 requests; a function that mounts the router, which no paid request held; other families than SQL text; PHP.
 - **Not shown above 64 KiB.** The largest request of the three programs has 15,836 bytes, so the budget that cuts larger requests was exercised by synthetic programs only. Its [known limits](../specifications/scan/invocation-evidence-repair.md#slice-3--a-slice-with-the-names-of-the-rest-sql-invocation-focus) are in the contract.
 - **One wording risk remains.** The question says "one such input on one path is enough" beside a task that asks about one path. The answers here followed the path. The question text was not changed.
 

@@ -186,6 +186,7 @@ type madeEntry struct {
 // openCall is a dangerous call.
 type openCall struct {
 	key     string
+	call    string // the call alone (operationPlace)
 	place   analysis.Span
 	fn      originRef   // the function around it
 	at      []originRef // the functions to look at next
@@ -249,7 +250,7 @@ func (x *rootSearch) unreached() []*openCall {
 				}
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
 					if fn := functionAround(sink); fn != nil && x.counts(m, fn, u) {
-						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies), page: u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract}
+						c := &openCall{key: key, call: operationPlace(u), place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies), page: u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract}
 						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
 						open = append(open, c)
 					}
@@ -858,8 +859,13 @@ func (x *rootSearch) finish(calls []*openCall) {
 	}
 	left := 0
 	var at analysis.Span
+	counted := map[string]bool{} // a call with a record for one of its values has one
+	for _, u := range out.Uses {
+		counted[operationPlace(u)] = true
+	}
 	for _, c := range calls {
-		if len(x.pick.existing[c.key]) == 0 && !recorded[c.key] {
+		if !counted[c.call] {
+			counted[c.call] = true
 			if left++; left == 1 {
 				at = c.place
 			}

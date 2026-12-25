@@ -458,6 +458,12 @@ func TestValueSetEarlier(t *testing.T) {
 		"for (;;) { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                         "q",
 		"do { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } } while ($b);":                   "q",
 		"try { $v->put('q', $a); return b(); } catch (E $e) { $v->show('list.tpl'); }":                      "q",
+		"if ($b) { b(); } elseif ($v->put('q', $a)) { b(); } else { $v->show('list.tpl'); }":                "q",
+		"if ($b) { $this->v->put('q', $a); return; } $this->v->show('list.tpl');":                           "held",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"array_map(function ($x) use ($v, $a) { if (!$x) { $v->put('q', $a); return; } $v->show('list.tpl'); }, $b);":                         "q",
+		"array_map(function ($x) use ($a) { if (!$x) { $this->v->put('q', $a); return; } $this->v->show('list.tpl'); }, $b);":                 "q",
+		"array_map(function ($x) use ($a) { $w = new Made\\Up\\Pages(); if (!$x) { $w->put('q', $a); return; } $w->show('list.tpl'); }, $b);": "held",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n} {$user}</p>", "web/error.tpl": "<p>{$q}</p>",
 			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})

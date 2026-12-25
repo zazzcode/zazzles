@@ -414,6 +414,11 @@ func TestValueSetEarlier(t *testing.T) {
 		"for x in b:\n        if x:\n            v.put('q', a)\n            break\n        return b\n    return v.show('list')": "q",
 		"try:\n        v.put('q', a)\n    except E:\n        b()\n    else:\n        return v.show('list')":                     "q",
 		"try:\n        v.put('q', a)\n        return b()\n    except E:\n        return v.show('list')":                         "q",
+		"if b:\n        b()\n    elif v.put('q', a):\n        b()\n    else:\n        return v.show('list')":                    "q",
+		"match b:\n        case 1 if v.put('q', a):\n            b()\n        case _:\n            return v.show('list')":       "q",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"def each(x):\n        if not x:\n            v.put('q', a)\n            return ''\n        return v.show('list')\n    return [each(x) for x in b]":                              "q",
+		"def each(x):\n        w = made_up.pages()\n        if not x:\n            w.put('q', a)\n            return ''\n        return w.show('list')\n    return [each(x) for x in b]": "held",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n} ${user}</p>", "web/error.pt": "<p>${q}</p>",
 			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})

@@ -66,7 +66,7 @@ type objectUse struct {
 // prepare(view). shown is the object that the page call is on.
 func (m *PageMaps) Asked(c MapCode, given, show *sitter.Node, object, shown PageObject) bool {
 	from, to := given.EndByte(), show.StartByte()
-	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode || !c.reaches(given, show) {
+	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode || !c.reaches(given, show) && !m.runsAgain(c, given, object) {
 		return false
 	}
 	uses := m.objectUses(c, show)
@@ -80,6 +80,30 @@ func (m *PageMaps) Asked(c MapCode, given, show *sitter.Node, object, shown Page
 		}
 	}
 	return true
+}
+
+// runsAgain reports a function inside another one that uses an object from outside, as in rows.forEach((row) => { … }). The code around
+// it can call it again with the same object, and then a line that has ended its call still has given the value.
+func (m *PageMaps) runsAgain(c MapCode, given *sitter.Node, object PageObject) bool {
+	fn := c.functionAround(given)
+	if !c.Function(fn) || !c.Function(c.functionAround(fn)) {
+		return false
+	}
+	variable := c.variableOf(given, object.Path[0])
+	return variable == nil || !slices.ContainsFunc(m.mentions(c, c.Mention(variable).Name, given), func(v mention) bool { return v.Declares && v.fn == stretchOf(fn) })
+}
+
+// variableOf is the place in a node that names a variable, or nil: this is no variable, and no function owns it.
+func (c MapCode) variableOf(n *sitter.Node, name string) *sitter.Node {
+	if path := c.Object(n); len(path) == 1 && path[0] == name && c.Mention(n).Name != "" {
+		return n
+	}
+	for _, child := range Children(n) {
+		if found := c.variableOf(child, name); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 type functionPlace struct {

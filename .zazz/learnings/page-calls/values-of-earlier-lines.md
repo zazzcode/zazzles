@@ -59,8 +59,10 @@ Two functions in each of three languages, each with a page in six branches (6 pr
 
 - **The model does not follow the end of a branch.** The `return` or `break` was in the code that it got. It looks for a line that replaces the value, and there is none.
 - **Asking only about the last line of a name is no repair.** Where the own branch gives nothing, the last line is that of an ended branch.
-- **It is a fact, so no question is needed.** `parse/page_reach.go` walks up from the line and looks for a statement that leaves. Each language has a table of about ten kinds of statements. What the table does not name counts as a way to the page call, so a gap in it leads
-  to a question and not to a lost finding.
+- **It is a fact, so no question is needed.** `parse/page_reach.go` walks up from the line and looks for a statement that leaves. Each language has a table of about ten kinds of statements.
+  A statement that leaves and is missing in it, such as a `throw` that PHP writes as an expression, only costs a question. A loop, a `switch` or a `try` that is missing holds a value that can arrive, so all of them must be there.
+- **The walk is about one run of a function.** `rows.forEach((row) => { if (!row.ok) { view.set('q', q); return; } view.show('list'); })` shows the value in the next run. So the walk decides nothing in a function inside another one when the object comes from outside.
+  A handler inside `module.exports = (app) => { … }` gets its object as a parameter and keeps the rule.
 
 ## What it does not do
 

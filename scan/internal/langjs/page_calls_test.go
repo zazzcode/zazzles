@@ -506,6 +506,15 @@ func TestValueSetEarlier(t *testing.T) {
 		"try { v.put('q', a); b(); return; } catch (e) { b(e); } return v.show('list');":                                             "q",
 		"try { v.put('q', a); b(); return; } catch (e) { v.show('list'); }":                                                          "q",
 		"try { if (b) { v.put('q', a); return; } v.show('list'); } catch (e) { b(e); }":                                              "held",
+		"switch (b) { case 1: try { v.put('q', a); break; } finally { v.show('list'); } }":                                           "q",
+		"if (b) { this.v.put('q', a); return; } return this.v.show('list');":                                                         "held",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"b.forEach((x) => { if (!x) { v.put('q', a); return; } v.show('list'); });":                                                "q",
+		"b.forEach((x) => { if (x) { v.put('q', a); } else { v.show('list'); } });":                                                "q",
+		"b.forEach((x) => { if (!x) { this.v.put('q', a); return; } this.v.show('list'); });":                                      "q",
+		"b.forEach((x) => { const w = pages.open(x); if (!x) { w.put('q', a); return; } w.show('list'); });":                       "held",
+		"b.forEach((w) => { if (a.n) { w.put('q', a); return; } w.show('list'); });":                                               "held",
+		"b.forEach((x) => { const w = pages.open(x); x.forEach((y) => { if (y) { w.put('q', a); return; } w.show('list'); }); });": "q",
 	} {
 		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }} {{ user }}</p>", "web/error.mst": "<p>{{ q }}</p>",
 			"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res); " + body + " };"})
@@ -545,21 +554,31 @@ func TestPageValueCode(t *testing.T) {
 	}
 }
 
-// TestPageValueRecordsGiveWay: many values at one page call do not use the budget of evidence of the other page calls.
-func TestPageValueRecordsGiveWay(t *testing.T) {
-	body := ""
+// TestPageCallsWithinTheBudget: when a function has more records than the budget of evidence has room for, a value of an earlier line
+// takes no room from the other page calls, and the gap counts the page calls without a record, not their values.
+func TestPageCallsWithinTheBudget(t *testing.T) {
+	const five = " v.put('q', a); v.put('n', a); v.put('user', a); v.put('title', a); v.put('msg', a);\n"
+	long, short := "", " v.put('q', a); v.put('n', a);\n"
 	for i := range 8 {
-		body += strings.Repeat(" log('"+strings.Repeat("x", 60)+"');\n", 20) + " v.put('q', a); v.put('n', a); v.put('user', a); v.put('title', a); v.put('msg', a);\n" + fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
+		long += strings.Repeat(" log('"+strings.Repeat("x", 60)+"');\n", 20) + five + fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
 	}
-	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "{{{ q }}} {{{ n }}} {{{ user }}} {{{ title }}} {{{ msg }}}",
-		"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res);\n" + body + "};"})
-	calls, text := map[int]int{}, 0
-	for _, u := range uses {
-		calls[u.Sink.Span.StartLine]++
-		text += evidenceText(u)
+	for i := range 150 {
+		short += fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
 	}
-	if len(calls) != 8 || text > maxEntryEvidence || text < maxEntryEvidence/2 {
-		t.Errorf("records by page call: %v, %d bytes", calls, text)
+	for name, tt := range map[string]struct {
+		body        string
+		calls, with int
+	}{"many values": {long, 8, 8}, "many page calls": {short, 150, 78}} { // 78 have one when nothing is asked, too
+		r := scanAll(t, map[string]string{"package.json": "{}", "web/list.mst": "{{{ q }}} {{{ n }}} {{{ user }}} {{{ title }}} {{{ msg }}}",
+			"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res);\n" + tt.body + "};"})
+		calls := map[int]bool{}
+		for _, u := range r.Uses {
+			calls[u.Sink.Span.StartLine] = true
+		}
+		gap := fmt.Sprintf("%d dangerous calls that no known entry reaches have no record", tt.calls-tt.with)
+		if len(calls) != tt.with || !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return strings.HasPrefix(g.Detail, gap) }) {
+			t.Errorf("%s: %d page calls with a record, want %d and the gap %q: %v", name, len(calls), tt.with, gap, r.Gaps)
+		}
 	}
 }
 

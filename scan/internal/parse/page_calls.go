@@ -601,8 +601,8 @@ func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, de
 			certain[h.Name].Add(d)
 		}
 	}
-	var earlier []PageRecord[V]
-	for _, h := range rest {
+	var earlier []PageRecord[V] // of too many values the last ones, which are the nearest to the call
+	for _, h := range slices.Backward(rest) {
 		h.Value = with(h.Value, func(d analysis.Dependency) bool { return !certain[h.Name].Has(d) })
 		switch {
 		case !h.Unsettled && (!PageUses(templates, h.Name) || len(deps(h.Value)) == 0):
@@ -612,6 +612,8 @@ func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, de
 			earlier = append(earlier, PageRecord[V]{Values: []PageValue[V]{h}, Earlier: true})
 		}
 	}
+	slices.Reverse(earlier)
+	slices.Reverse(held.Values)
 	return append(append([]PageRecord[V]{sure}, earlier...), held)
 }
 

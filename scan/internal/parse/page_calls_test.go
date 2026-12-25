@@ -446,7 +446,7 @@ func TestPageRecords(t *testing.T) {
 	for i := range maxEarlierValues + 2 {
 		name := fmt.Sprintf("n%d", i)
 		all += "{{ " + name + " }}"
-		many = append(many, PageValue[list]{Name: name, Value: list{at(1)}, Given: given})
+		many = append(many, PageValue[list]{Name: name, Value: list{at(1 + i/maxEarlierValues)}, Given: given})
 	}
 	page[0].ModelText += all
 	for name, tt := range map[string]struct {
@@ -461,9 +461,10 @@ func TestPageRecords(t *testing.T) {
 		"two earlier values":          {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given}, {Name: "n", Value: list{at(2)}, Given: given}, {Name: "n", Value: list{at(3)}}}, "3|1|2|"},
 		"earlier, and certain now":    {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given}, {Name: "q", Value: list{at(1)}}}, "1|"},
 		"earlier, not in the page":    {[]PageValue[list]{{Name: "title", Value: list{at(1)}, Given: given}}, "|"},
+		"held values in their order":  {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Unsettled: true}, {Name: "n", Value: list{at(2)}, Unsettled: true}}, "|12"},
 		"earlier and held":            {[]PageValue[list]{{Name: "q", Value: list{at(1)}, Given: given, Unsettled: true}}, "|1"},
 		"code that cannot be shown":   {[]PageValue[list]{{Name: "q", Value: list{at(9)}, Given: given}}, "|9"},
-		"more than the limit":         {many, strings.Repeat("|1", maxEarlierValues) + "|11"},
+		"more than the limit":         {many, strings.Repeat("|1", maxEarlierValues-2) + "|2|2|11"}, // the last ones are asked about
 	} {
 		records := PageRecords(tt.handed, page, func(v list) []analysis.Dependency { return v }, func(v list, keep func(analysis.Dependency) bool) list {
 			return slices.DeleteFunc(slices.Clone(v), func(d analysis.Dependency) bool { return !keep(d) })

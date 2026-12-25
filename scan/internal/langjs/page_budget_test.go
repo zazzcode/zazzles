@@ -26,6 +26,7 @@ func TestEarlierValuesGiveWay(t *testing.T) {
 		"none of another entry":               {2, 9, "a1x a1y b1x b2x b3x", "a1x a1y b1x b2x"},
 		"of another entry for a whole scan":   {9, 3, "a1x a1y a1z b1x", "a1x a1y b1x"},
 		"a record that costs nothing stays":   {9, 2, "a1x a1y r1x r1y b1x", "a1x r1x r1y b1x"},
+		"nothing for a record too large":      {3, 9, "a1x a1y a2x a2y! a3x!", "a1x a1y a2x"},
 		"the same call of two entries is two": {9, 2, "a1x a1y b1x", "a1x b1x"},
 	} {
 		p := newRecordPicker(&analysis.AnalysisReport{}, func(entry string) bool { return entry != "r" })
@@ -33,12 +34,17 @@ func TestEarlierValuesGiveWay(t *testing.T) {
 		for _, r := range strings.Fields(tt.add) {
 			line := int(r[1] - '0')
 			u := analysis.CandidateUse{ID: r, EntryID: r[:1], Kind: "xss_candidate", Sink: analysis.Evidence{Text: strings.Repeat("s", 100), Span: analysis.Span{File: "a.js", StartLine: line, StartByte: line, EndByte: line + 1}}}
+			if strings.HasSuffix(r, "!") { // larger than the whole budget
+				u.Sink.Text = strings.Repeat("s", 1000)
+			}
 			if value := r[2:]; value != "" {
 				u.Context = []analysis.Evidence{{Kind: analysis.PageValueName, Text: value}, {Kind: analysis.PageValueGiven, Text: "g", Span: analysis.Span{File: "a.js", EndByte: int(value[0])}}}
 			} else {
 				u.Context = []analysis.Evidence{{Text: "xx"}}
 			}
-			size = evidenceText(u)
+			if size == 0 {
+				size = evidenceText(u)
+			}
 			maxEntryEvidence, maxScanEvidence = tt.entry*size, tt.scan*size
 			p.add(u, 0, 0, false)
 		}
@@ -49,5 +55,13 @@ func TestEarlierValuesGiveWay(t *testing.T) {
 		if left := len(strings.Fields(tt.add)) - len(got); fmt.Sprint(got) != "["+tt.want+"]" || p.overBudget != left || (left > 0) != (len(p.dropped) > 0) {
 			t.Errorf("%s: %v, want %s; %d left out", name, got, tt.want, p.overBudget)
 		}
+	}
+}
+
+// TestEvidenceTextOfAValue: the code around an earlier value is a part of the function, which the record has already.
+func TestEvidenceTextOfAValue(t *testing.T) {
+	u := analysis.CandidateUse{Context: []analysis.Evidence{{Kind: "function", Text: "0123456789"}, {Kind: analysis.PageValueBefore, Text: "01234"}, {Kind: analysis.PageValueCode, Text: "567"}}}
+	if n := evidenceText(u); n != 10 {
+		t.Errorf("%d bytes, want 10", n)
 	}
 }

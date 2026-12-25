@@ -56,8 +56,9 @@ The rules of page calls stay, except where one is changed here.
    when both do not fit, the question points to the other one. When the request is still too large, the finding stays in Review. Next to the code are the lines that say the name again or name the variable of the object.
    They are found as text and only point: the question says that other lines can matter too. The scanner draws no conclusion from any of it.
 5. **Held in Review, without a question**, because the answer is known or the request would not hold the data for it:
-   - the program cannot get from the line to the page call: after the line, its branch returns, throws or breaks, or the page call stands in another arm of the same `if` or `match`. A loop around both, a `try`, and everything
-     that the reader does not name count as a way to the page call, and the model is asked (`parse/page_reach.go`);
+   - the program cannot get from the line to the page call: after the line, its branch returns, throws or breaks, or the page call stands in another arm of the same `if` or `match` (`parse/page_reach.go`). A loop around both and a `try` can lead there, and
+     so can the next run of a function inside another one, when the object comes from outside: `rows.forEach((row) => { … view.show('list') })`. Then the model is asked. Such an object in a function that stands in no other one,
+     `this.view` or a variable of the file, stays in Review;
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
    - the code between the two lines uses the object itself and does not only call it or write to it: `prepare(view)`, `w = view`, `[view]`;
    - an object that the scanner cannot follow to a variable, and so knows by its text only: `load(id).view`, `views[0]`, `new View()`, `(await x)`, `$$name`;
@@ -80,6 +81,12 @@ such as `const w = keep(v)` and a function that clears a module variable. The re
 - `v.view.set('q', q); if (b) { v = load() } v.view.show('list')` had lost its finding of `stage`. It is asked about now.
 - The first repair of the many records asked only about the last lines of a name. A test with a page in each branch showed the real cause: the lines of ended branches were asked about, and the model answered `arrives` for 39 of 51.
   Whether a program gets from one line to another is a fact of the code, so the scanner decides it, and no limit for a name is needed ([numbers](../../learnings/page-calls/values-of-earlier-lines.md#a-branch-that-has-ended)).
+
+**Changed after review pass 4, 2026-12-25.**
+- In a very large JavaScript function, 70 of 150 page calls had a record and 78 on `stage`: the text of the code around the value was charged to the budget a second time. It is not charged now.
+- The gap of that budget counted the values as dangerous calls. It counts the page calls that have no record.
+- A function that runs for each row was taken for one that runs once, so a value of the row before was held. It is asked about now (rule 5).
+- Smaller: of more than 30 values the nearest are asked about, and a value given in the condition of an `elif` or under a `try` with `finally` is asked about.
 
 ## 2. Goals and pass rules, fixed before the build
 

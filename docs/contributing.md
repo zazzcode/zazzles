@@ -176,6 +176,16 @@ go test -race ./... -count=1
 The race run skips `skipUnderRace` tests. `go run ./tools/testselect -all` ends with the
 `go test -run` command for each such package; run it without `-race` to cover them. The format
 check should print nothing. Use `gofmt -w path/to/changed.go` to format a changed file.
+To compare two builds on whole applications without a model, run the comparison on each build and
+name the file of the first run in the second. It writes one line for each record, entry and report
+gap, and one with the digest of each report. A line that is gone fails the run; new lines are listed.
+
+```bash
+ZAZZLES_COMPARE_APPS=<folder with one folder for each application> ZAZZLES_COMPARE_OUT=<file> \
+  ZAZZLES_COMPARE_WITH=<file of the first run> \
+  go test ./scan/cli -run 'TestCompareApplications$' -count=1 -timeout 60m -v
+```
+
 Keep test evidence proportional to the change: source and policy changes need vulnerable,
 protected, and unresolved controls. Provider changes use local stubs; do not introduce live calls
 into unit tests. Changes to request content must account for exact-replay compatibility.

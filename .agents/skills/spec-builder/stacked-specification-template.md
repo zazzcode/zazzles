@@ -368,7 +368,7 @@ No changes recorded. Delete this line when adding the first change-log entry.
 
 **Source.** {{ Deliverable Owner steering, QA/UAT, PR review, implementation-discovered bug, or other source. }}
 
-**Changed Sections.** {{ Links or section numbers, e.g. [§2 Cross-Branch Contract](#2-cross-branch-contract), [§3 Branch](#3-branch-lower-branch). }}
+**Changed Sections.** {{ Links or section numbers, e.g. [§2 Cross-Branch Contract](#2-cross-branch-contract), [§0 Stacked-Branch Model](#0-stacked-branch-model). }}
 
 **Rationale.** {{ Why the accepted change was needed. }}
 

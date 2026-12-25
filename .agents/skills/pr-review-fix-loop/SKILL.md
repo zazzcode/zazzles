@@ -12,7 +12,7 @@ standard wins.
 
 | Role | Who | Does |
 |---|---|---|
-| Lead | The session that opened the draft or that the owner assigned | Starts each pass, verifies the outcome and alone marks the draft ready in [Ready](#ready) |
+| Lead | Opener or designated session | Starts each pass, verifies the outcome and alone marks the draft ready in [Ready](#ready) |
 | Reviewer | A different, fresh subagent for every pass | Reviews the whole change, checks earlier fixes and reports findings. Never writes or fixes the change |
 | Fixer | The author or another agent outside the review team | Resolves findings, tests, pushes and posts the outcome |
 
@@ -24,7 +24,7 @@ in the reserved model of that table. A loop does not close when the first or sec
 
 ## Start
 
-- When GitHub confirms a draft that an agent opened, the lead starts this loop in the same session. Do not stop at the link.
+- Once GitHub confirms an agent opened a draft, its lead starts this loop in the same session. Do not stop at the link.
 - An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
   it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
   goes through the one who gave the brief.
@@ -36,8 +36,8 @@ in the reserved model of that table. A loop does not close when the first or sec
   the bottom up, each against its own parent.
 - An edited description, a pushed fix or a comment does not start a second loop. A review that the lead or the
   owner asks for outside the series is posted like a pass. If it finds something that needs a change, it counts as a pass
-  from then on, before any fix, with the same limits.
-  Stop when the owner says to pause.
+  from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
+  feedback cannot substitute for an independent pass. Stop when the owner says to pause.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - The loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
   merge, force-push or publish anything else.
@@ -63,7 +63,8 @@ in the reserved model of that table. A loop does not close when the first or sec
 2. **Review.** Start a **new reviewer subagent for this pass**, even if the head is unchanged or the session restarted.
    Never reuse a prior reviewer or anyone who wrote or fixed the change. Give it the [brief](#reviewer-brief), a unique
    public role label and the contract. If there is no contract, use the stated purpose of the PR.
-   Standards and Spec are two axes of this one pass. Return incomplete work to that reviewer for the missing axis,
+   If even the purpose is missing, report that gap. Never count a pass without both Standards and Spec.
+   Return incomplete work to that reviewer for the missing axis,
    evidence or criteria table. If unavailable, have a fresh reviewer redo the whole unfinished pass under the same number.
 3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged.
    Include reviewer label, model and both commits.
@@ -128,9 +129,9 @@ pass leave a `[sand]` as it is.
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
 | A finding that a halt condition of `pr-fix-findings` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
-| Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
+| Base or head moved | Recheck the diff, conflicts and evidence. Apply the PR process exceptions for integration merges. If the reviewed change differs outside those exceptions, run another pass. Otherwise update the pins and continue down the table |
 | Fewer passes than the least number | Another pass, also when nothing was found |
-| A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. The rejection does not hold up a pass, but the pull request is not ready |
+| A rejected finding waits for the owner | Wait. The comment on the pull request is the question; if nobody answers, end with your report. An evidence-backed rejection allows an otherwise due pass, but blocks Ready until the owner agrees |
 | None of these | Check readiness |
 
 ## Ready

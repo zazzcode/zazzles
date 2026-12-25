@@ -30,7 +30,7 @@ and [the delivery plan](../../project/scan-language-foundation.md#java-analyzer-
 
 One PR against `stage`, estimated 7–11 counted files. Roll back the PR as a unit. Keep production work in
 `scan/internal/langjava`. Use the same checkout. The logging implementer owns the new enclosing-method adapter
-and tests. The lead owns `operation_function.go`, the final merge, the specification and index, and the
+and tests. The lead owns `operation_function.go`, its benchmark caller in `logging_test.go`, the final merge, the specification and index, and the
 [architecture page](../../architecture/saved-results.md#function-around-an-operation) and
 [coverage page](../../../docs/scan/detection-capabilities/sensitive-data-logging.md#java-handlers).
 The pipeline tester owns `scan/internal/pipeline/java_shared_test.go`. The saved-report tester owns
@@ -43,7 +43,7 @@ Keep tests in those packages. No shared production edits, schema changes, fixtur
    the imports and logger helpers in that package. Check a direct call and repeated calls from two handlers
    to the same private helper. Require the full method's byte range, file digest, qualified class and method
    name and `analysis.FunctionID`. Include UTF-8, CRLF, two classes with a method of the same name, unsupported
-   overloads and an unsavable label. No invented row when ownership is unknown. The route listing, files
+   overloads and an unsavable label. Check the same qualified label in two files in a mixed run. No invented row when ownership is unknown. The route listing, files
    with no uses and rejected syntax must acquire no references.
 2. **Grouping.** In `TestJavaSharedMethod` use the existing pipeline web fixtures. Two callers reach one helper.
    One argument reaches the first log site from both callers, another reaches a second site from just one.
@@ -79,4 +79,6 @@ the initial test.
 
 ## Implementation and review change log
 
-Initial contract for the owner's request to account for Java shared code and preserve route context.
+- 2026-12-25. Initial contract for the owner's request to account for Java shared code and preserve route context.
+- 2026-12-25. Call-site inspection found a second caller in the logging benchmark. Include its error check
+  in scope and check that the final merge keeps distinct files with the same method name. Estimate unchanged.

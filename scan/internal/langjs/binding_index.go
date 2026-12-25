@@ -22,6 +22,7 @@ import sitter "github.com/tree-sitter/go-tree-sitter"
 //   - prototypes holds the names whose .prototype the module mentions: what
 //     gets it can replace a method of the class.
 type bindingIndex struct {
+	members    map[string][]*sitter.Node // static module-level member writes by receiver and property
 	assigned   map[string]bool
 	written    map[string]bool
 	aliased    map[string]bool
@@ -40,7 +41,7 @@ func (m *sourceModule) bindingWrites() *bindingIndex {
 }
 
 func buildBindingIndex(root *sitter.Node, src []byte) *bindingIndex {
-	idx := &bindingIndex{assigned: map[string]bool{}, written: map[string]bool{}, aliased: map[string]bool{}, escapes: map[string][]byteSpan{}, prototypes: map[string]bool{}}
+	idx := &bindingIndex{members: map[string][]*sitter.Node{}, assigned: map[string]bool{}, written: map[string]bool{}, aliased: map[string]bool{}, escapes: map[string][]byteSpan{}, prototypes: map[string]bool{}}
 	cursor := root.Walk()
 	defer cursor.Close()
 	for {
@@ -52,21 +53,21 @@ func buildBindingIndex(root *sitter.Node, src []byte) *bindingIndex {
 					idx.assigned[left.Utf8Text(src)] = true
 				}
 				idx.addWrite(left.Utf8Text(src))
-				idx.targets = append(idx.targets, left)
+				idx.addTarget(left, src)
 			}
 		case "update_expression":
 			if arg := n.ChildByFieldName("argument"); arg != nil {
 				idx.addWrite(arg.Utf8Text(src))
-				idx.targets = append(idx.targets, arg)
+				idx.addTarget(arg, src)
 			}
 		case "for_in_statement":
 			if left := n.ChildByFieldName("left"); left != nil && n.ChildByFieldName("kind") == nil {
-				idx.targets = append(idx.targets, left)
+				idx.addTarget(left, src)
 			}
 		case "unary_expression":
 			op, arg := n.ChildByFieldName("operator"), n.ChildByFieldName("argument")
 			if op != nil && op.Kind() == "delete" && arg != nil {
-				idx.targets = append(idx.targets, arg)
+				idx.addTarget(arg, src)
 			}
 		case "member_expression":
 			if key, ok := memberKey(n, src); ok && key == "prototype" {
@@ -98,6 +99,13 @@ func buildBindingIndex(root *sitter.Node, src []byte) *bindingIndex {
 				return idx
 			}
 		}
+	}
+}
+
+func (idx *bindingIndex) addTarget(n *sitter.Node, src []byte) {
+	idx.targets = append(idx.targets, n)
+	if key := staticModuleMember(n, src); key != "" && enclosingFunction(n) == nil {
+		idx.members[key] = append(idx.members[key], n)
 	}
 }
 
@@ -134,4 +142,16 @@ func (idx *bindingIndex) contractStable(name string, allowed []*sitter.Node) boo
 		}
 	}
 	return true
+}
+
+// Use tokens so spaces around the dot do not affect the lookup.
+func staticModuleMember(n *sitter.Node, src []byte) string {
+	if n == nil || n.Kind() != "member_expression" {
+		return ""
+	}
+	obj := n.ChildByFieldName("object")
+	if key, ok := memberKey(n, src); ok && obj != nil && obj.Kind() == "identifier" {
+		return obj.Utf8Text(src) + "." + key
+	}
+	return ""
 }

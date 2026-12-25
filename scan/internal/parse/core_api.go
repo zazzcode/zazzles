@@ -118,5 +118,5 @@ package parse
 // Inventory.Runners, Languages, NormalizeEntry, Options and Assemble.
 //
 // Invoked SQL operations (sql_invocation.go):
-//   - SQLSourceFile: the parsed tree and the language's declaration reader.
+//   - SQLSourceFile and SQLBindings: the tree and its declaration lookup.
 //   - SQLInvocationSources: attach the active calls and their source dependencies.

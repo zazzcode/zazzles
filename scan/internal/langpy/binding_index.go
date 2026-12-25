@@ -27,8 +27,7 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 		switch n.Kind() {
 		case "assignment", "augmented_assignment":
 			if left := pyField(n, "left"); left != nil && !declaresOnly(n) {
-				if left.Kind() == "attribute" && scopeAround(left) == nil {
-					key := pyText(m, left)
+				if key := m.moduleMember(left); key != "" && scopeAround(left) == nil {
 					idx.members[key] = append(idx.members[key], left)
 				}
 				idx.addTargets(m, left, n.Kind() == "assignment" && pyField(n, "right") != nil && pyField(n, "right").Kind() == "list")
@@ -86,4 +85,15 @@ func (idx *pythonBindingIndex) addPatternNames(m *pythonModule, n *sitter.Node) 
 // from a list literal, never aliased, in a module without dynamic writes.
 func (idx *pythonBindingIndex) list(name string) bool {
 	return !idx.dynamic && idx.writes[name] == 1 && idx.lists[name] && !idx.aliased[name]
+}
+
+// A static attribute has the same name across spacing and line breaks.
+func (m *pythonModule) moduleMember(n *sitter.Node) string {
+	if n.Kind() == "attribute" {
+		obj, attr := pyField(n, "object"), pyField(n, "attribute")
+		if obj != nil && obj.Kind() == "identifier" && attr != nil {
+			return pyText(m, obj) + "." + pyText(m, attr)
+		}
+	}
+	return ""
 }

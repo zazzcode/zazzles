@@ -7,15 +7,22 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// SQLSourceFile provides one already parsed module. Bindings returns the
-// same-file declarations a syntax node refers to, and reports ambiguity.
-// It owns scope, shadowing and import syntax. Evidence masks comment prose.
+// SQLBindings records all declarations found by one lexical lookup.
+// Ambiguous means multiple candidates are included. Incomplete means the
+// selection cannot replace the original excerpts.
+type SQLBindings struct {
+	Local                 []*sitter.Node
+	Imported              []analysis.Span
+	Ambiguous, Incomplete bool
+}
+
+// SQLSourceFile provides one parsed module. The reader owns scope,
+// shadowing and import syntax. Evidence masks comment prose.
 type SQLSourceFile struct {
 	Root           *sitter.Node
 	TrailingBranch func(*sitter.Node) bool
-	Imported       func(*sitter.Node) ([]analysis.Span, bool)
 	Evidence       func(string, *sitter.Node) analysis.Evidence
-	Bindings       func(*sitter.Node) ([]*sitter.Node, bool)
+	Bindings       func(*sitter.Node) SQLBindings
 }
 
 // SQLInvocationSources records active calls from the entry towards the sink.
@@ -134,16 +141,19 @@ func (w *sqlSourceWalk) follow(m SQLSourceFile, n *sitter.Node) {
 		return
 	}
 	w.remaining--
-	if m.Imported != nil {
-		refs, ambiguous := m.Imported(n)
-		w.ambiguous = w.ambiguous || ambiguous
-		for _, sp := range refs {
-			w.add(sp)
+	deps := m.Bindings(n)
+	if deps.Incomplete {
+		w.limited = true
+		return
+	}
+	w.ambiguous = w.ambiguous || deps.Ambiguous
+	for _, sp := range deps.Imported {
+		w.add(sp)
+		if w.limited {
+			return
 		}
 	}
-	nodes, ambiguous := m.Bindings(n)
-	w.ambiguous = w.ambiguous || ambiguous
-	for _, decl := range nodes {
+	for _, decl := range deps.Local {
 		w.enqueue(m, decl)
 		if w.limited {
 			return

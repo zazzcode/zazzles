@@ -13,14 +13,14 @@ Read the [measurement contract and source criteria](invocation-evidence.md#accep
 | Branch | Base | Estimated counted files | Prerequisite and responsibility |
 | --- | --- | ---: | --- |
 | scan-astra-invocation-evidence | scan-astra-modules | 5 | [#638](https://github.com/zazzcode/zazzles/pull/638) owns the offline comparator, unchanged source oracle and baseline |
-| scan-astra-invocation-repair | scan-astra-invocation-evidence | 37 | After parent review, own recording, targeted evidence, wire identity, reader checks and measured results |
+| scan-astra-invocation-repair | scan-astra-invocation-evidence | 39 | After parent review, own recording, targeted evidence, wire identity, reader checks and measured results |
 
 This single repair draft changes no product until merged. The measurement alone leaves existing behavior in place. Revert the repair as one unit to recover the parent, including its discrepancy list. Never combine with #636.
 
-Allowed files relative to the repository root, including focused tests in the specified packages, are below. The scope covers 37 files including the tests, issue ledger and documentation.
+Allowed files relative to the repository root, including focused tests in the specified packages, are below. The scope covers 40 files including the tests, issue ledger and documentation.
 
-- `scan/internal/langpy/{binding_index,calls,flow,sql_text,sql_text_follow,sql_invocation,sql_invocation_test}.go` for the active helper path, recording and Python source dependencies.
-- `scan/internal/langjs/{automatic_queries,dynamic_registrations,sql_text_record,checks,sql_invocation,sql_invocation_test,helper_condition,helper_condition_test}.go` for per-call association, literal branch handling and JS and TS source dependencies.
+- `scan/internal/langpy/{binding_index,calls,flow,sql_text,sql_text_follow,sql_invocation,adapter_sql_invocation,sql_invocation_test}.go` for the active helper path, recording and Python source dependencies.
+- `scan/internal/langjs/{adapter_sql_invocation,binding_index,automatic_queries,dynamic_registrations,sql_text_record,checks,sql_invocation,sql_invocation_test,helper_condition,helper_condition_test}.go` for per-call association, literal branch handling and JS and TS source dependencies.
 - `scan/internal/parse/{core_api,sql_invocation,sql_invocation_test}.go` for shared source selection and identity. `scan/internal/judge/{sql_text_operation,sql_invocation,sql_invocation_test,sql_source_test,invocation_requests_test,accounting}.go` for request assembly, offline verification and removal of resolved discrepancies. Keep `invocation_evidence_test.go` unchanged.
 - `scan/internal/analysis/{judgment,invocation_test}.go`, `agent/internal/codescan/{wire_judgment,wire_invocation_test,wire_shape_test}.go` and `docs/scan/schema/zazzles.scan.run.v1.schema.json` only for a new evidence wire identity and checks by both readers. `scan/cli/testdata/language-modules/issues.txt` only for independently verified removals.
 - This contract, `.zazz/evaluation/invocation-repair.md`, `.zazz/architecture/request-size-and-evidence-relevance.md`, `.zazz/architecture/saved-results.md`, `docs/scan/analysis/database-injection.md` and `docs/scan/interpreting-results.md` own the explanation and results.
@@ -90,6 +90,7 @@ The [measurement draft](https://github.com/zazzcode/zazzles/pull/638) passed ind
 | 2026-12-25 | [Parent review](https://github.com/zazzcode/zazzles/pull/638#issuecomment-8060213456) | Start the repair at 8395f9e73. Carry the independently verified candidate into the draft. Enforce zero differences for every invocation case and remove only the 14 verified obsolete module observations. |
 | 2026-12-25 | Independent negative cases | Follow static member assignments and imported declarations. Keep nested callers intact. Preserve the branch guard for a later operation and exclude a trailing independent branch on the earlier operation. |
 | 2026-12-25 | Manifest check | Re-audit the Agent shape and pin the reviewed public schema. Only the enabled wire version enum changes. Its nullable string shape and disabled rule stay intact. |
+| 2026-12-25 | AC4 source selection | Keep syntax callbacks in adapter files. Index static member assignments and return local and imported dependencies from one lookup. Preserve wider evidence when a lookup is incomplete. |
 
 ## Review evidence
 

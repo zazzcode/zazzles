@@ -91,7 +91,10 @@ general finding accuracy or the maintenance cost of additional languages.
 ## Compatibility checks
 
 Two protected comparisons detect intentional evidence changes. The architecture fixture for Python SQL text
-first differs at `extra/app.py:29` on an inner helper. Shared-code captures for JS, JS by kind, JS by route and
-the hostile-text fixture retain 7, 7, 3 and 6 uses respectively with changed helper evidence and identities.
+has one changed use at `extra/app.py:29` on an inner helper. Its ID, request digest and signature digest
+changed, along with the fixture report and SARIF digests. Shared-code captures for JS, JS by kind, JS by route
+and hostile text retain 7, 7, 3 and 6 uses respectively. Comparing decoded records found 3, 3, 1 and 2
+changed uses. Differences cover context, request digests, IDs and references to those IDs. No assessment
+answer changed in these four captures.
 Both checks remain enabled and the stored snapshots are unchanged. This draft needs a compatibility decision
 before it can pass all gates.

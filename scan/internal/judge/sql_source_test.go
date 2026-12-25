@@ -11,7 +11,13 @@ import (
 
 func TestSQLSourceDependencies(t *testing.T) {
 	for _, ext := range []string{"py", "js", "ts"} {
-		for _, shape := range []string{"nested", "member", "imported", "ordered"} {
+		shapes := []string{"nested", "member", "spaced", "competing", "shadow", "imported", "ordered"}
+		if ext == "py" {
+			shapes = append(shapes, "local", "duplicate", "qualified")
+		} else {
+			shapes = append(shapes, "namespace", "require", "missing")
+		}
+		for _, shape := range shapes {
 			t.Run(ext+"/"+shape, func(t *testing.T) {
 				files, want := sourceDependencies(ext, shape)
 				root := t.TempDir()
@@ -55,8 +61,9 @@ func TestSQLSourceDependencies(t *testing.T) {
 					if strings.Contains(source, "unrelated") {
 						t.Error("included unrelated function")
 					}
-					if strings.Contains(string(wire), "source_limits") {
-						t.Error("unexpected ambiguity")
+					limited := shape == "competing" || shape == "duplicate" || shape == "missing"
+					if strings.Contains(string(wire), "source_limits") != limited {
+						t.Errorf("want source limit %v, got %s", limited, source)
 					}
 				}
 				if count != 1 {
@@ -98,13 +105,65 @@ func sourceDependencies(ext, shape string) (map[string]string, []string) {
 		}
 		route += read
 		read = ""
-	case "member":
+	case "member", "spaced", "competing", "shadow":
+		setup := "client.db=storage.connect()"
+		if shape == "spaced" || shape == "competing" {
+			setup = "client . db=storage.connect()"
+			member = strings.Replace(member, "client.db=storage.connect()", setup, 1)
+		}
+		if shape == "competing" {
+			member += "client.db=other()\n"
+			want = append(want, "client.db=other()")
+		}
+		if shape == "shadow" {
+			if ext == "py" {
+				member += "def unrelated(client): client.db=other()\n"
+			} else {
+				member += "{const client={}; client.db=unrelated()}\n"
+			}
+		}
 		receiver = "const storage=require('storage');\n" + member
 		if ext == "py" {
 			receiver = "import storage\n" + member
 		}
 		read = strings.Replace(read, "db.", "client.db.", 1)
-		want = append(want, "client.db=storage.connect()", "storage")
+		want = append(want, setup)
+		if ext == "py" {
+			want = append(want, "import storage")
+		} else {
+			want = append(want, "require('storage')")
+		}
+	case "local", "duplicate", "qualified":
+		receiver = "from rules import db\n"
+		guard = "from rules import check\n    " + guard
+		if shape == "qualified" {
+			guard = "import rules\n    if not rules.check(v): return\n    "
+		}
+		if shape == "duplicate" {
+			rules += "def check(v): return v<20\n"
+			want = append(want, "return v<20")
+		}
+		files["rules.py"] = rules
+		read = strings.Replace(read, "db.", guard+"db.", 1)
+		want = append(want, "MIN=5", "return v>MIN", "db=storage.connect()", "import storage")
+	case "namespace", "require", "missing":
+		receiver = "import * as rules from './rules';\n"
+		if shape == "require" {
+			receiver = "const rules=require('./rules');\n"
+		} else {
+			rules = "import storage from 'storage';\nexport const db=storage.connect();\nexport function check(v){return v>0}\nfunction unrelated(){return 9}\n"
+		}
+		if ext == "ts" {
+			rules = strings.Replace(rules, "check(v)", "check(v:number)", 1)
+			read = strings.Replace(read, "read(v)", "read(v:number)", 1)
+		}
+		if shape == "missing" {
+			rules = strings.Replace(rules, "export const db", "const db", 1)
+		} else {
+			want = append(want, "db=storage.connect()", "'storage'", "return v>0")
+		}
+		files["rules."+ext] = rules
+		read = strings.Replace(read, "db.", "if(!rules.check(v)) return; rules.db.", 1)
 	case "imported":
 		files["rules."+ext] = rules
 		receiver = imp

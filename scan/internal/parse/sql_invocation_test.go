@@ -28,18 +28,18 @@ func TestSQLInvocationSources(t *testing.T) {
 		return ev("target", NodeAt(root, i, i+len(text)))
 	}
 	calls := []analysis.Evidence{witness("read(input)")}
-	for _, mode := range []string{"ordinary", "ambiguous", "missing", "budget"} {
+	for _, mode := range []string{"ordinary", "ambiguous", "missing", "incomplete", "budget"} {
 		t.Run(mode, func(t *testing.T) {
 			u := analysis.CandidateUse{Sink: witness("db.run(x)"), Completeness: &analysis.Completeness{}}
 			file := func(name string) SQLSourceFile {
 				if name != "a.py" {
 					return SQLSourceFile{}
 				}
-				return SQLSourceFile{Root: root, Evidence: ev, Bindings: func(n *sitter.Node) ([]*sitter.Node, bool) {
+				return SQLSourceFile{Root: root, Evidence: ev, Bindings: func(n *sitter.Node) SQLBindings {
 					if n.Utf8Text(src) == "db" {
-						return []*sitter.Node{root.NamedChild(0)}, mode == "ambiguous"
+						return SQLBindings{Local: []*sitter.Node{root.NamedChild(0)}, Ambiguous: mode == "ambiguous", Incomplete: mode == "incomplete"}
 					}
-					return nil, false
+					return SQLBindings{}
 				}}
 			}
 			var refs []analysis.Span
@@ -61,7 +61,7 @@ func TestSQLInvocationSources(t *testing.T) {
 			if (len(u.Completeness.Blockers) > 0) != (mode != "ordinary") {
 				t.Fatal(u.Completeness.Blockers)
 			}
-			if mode == "missing" {
+			if mode == "missing" || mode == "incomplete" {
 				if len(u.Context) != 1 {
 					t.Error("partial selection escaped")
 				}

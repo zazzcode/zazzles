@@ -268,4 +268,8 @@ at branches, assignments and unsupported expressions. It skips wildcard annotati
 overloads, formatted messages and runtime dispatch. A candidate records where the message goes in the source.
 The enabled levels, log destinations and retention remain unknown.
 
+When two handlers pass values to a helper such as `record`, the shared code card names the method and groups
+its logging statements. Each statement lists the callers that reach it. Filtering to one handler keeps that
+handler's records. The reader needs a method name that fits the saved label limit to group statements by method.
+
 Java evaluation used inert examples and offline request previews. Model judgment quality on Java has not been measured.

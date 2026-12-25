@@ -418,3 +418,48 @@ func BenchmarkWideLoggerFields(b *testing.B) {
 		})
 	}
 }
+
+func TestJavaLoggerLiteralShadow(t *testing.T) {
+	report := loggingReport(t, httpImports+`@RestController class Demo {
+ `+loggingField+`
+ @GetMapping("/blue") public void blue(@RequestParam("token") String label) {
+ save("blue", label); save("green", label);
+ }
+ private void save(String LOG, String message) {
+ LOG.info(message); this.LOG.info(message);
+ }
+ }`)
+	if len(report.Uses) != 2 || report.Uses[0].ID == report.Uses[1].ID {
+		t.Fatal("expected two distinct helper calls")
+	}
+	for _, u := range report.Uses {
+		if u.Sink.Text != "this.LOG.info(message)" {
+			t.Fatal(u.Sink.Text)
+		}
+	}
+}
+
+func BenchmarkLoggerFormals(b *testing.B) {
+	for _, n := range []int{16, 64, 256} {
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			raw := []byte(httpImports + `@RestController class Demo {
+ ` + loggingField + `
+ @GetMapping("/blue") public void blue(` + strings.Repeat("/* note */ ", n) + `@RequestParam("token") String label) {
+ ` + strings.Repeat("LOG.info(label);\n", n) + "} }")
+			parser, err := parse.OpenParser(java.Language())
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer parser.Close()
+			b.ReportAllocs()
+			for b.Loop() {
+				src := &source{raw: raw, imports: map[string]importBinding{}, remaining: maxExpansion}
+				report := &analysis.AnalysisReport{}
+				src.readCallables(parser, report, "C.java", nil)
+				if len(report.Uses) != n {
+					b.Fatalf("uses %d want %d", len(report.Uses), n)
+				}
+			}
+		})
+	}
+}

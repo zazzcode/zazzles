@@ -19,8 +19,12 @@ type argument struct {
 
 type invocation struct {
 	out *analysis.AnalysisReport
-	ctx analysis.InvocationContext
+	ctx *analysis.InvocationContext
 	log loggers
+	// Every formal has a binding, even when the actual is a fixed literal.
+	// A helper visit replaces both the bindings and their incoming call.
+	values map[string]argument
+	via    *sitter.Node
 }
 
 func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, log loggers) {
@@ -32,13 +36,11 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		}
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
-	frame := invocation{out, ctx, log}
-	frame.visit(m, values, nil)
+	frame := invocation{out: out, ctx: &ctx, log: log, values: values}
+	frame.visit(m)
 }
 
-// via is the call that entered this helper. Only the handler can follow a
-// call, and each helper visit keeps its own caller's argument order.
-func (f *invocation) visit(m *method, values map[string]argument, via *sitter.Node) {
+func (f *invocation) visit(m *method) {
 	src := m.class.src
 	if src.remaining < 0 {
 		return
@@ -54,17 +56,19 @@ func (f *invocation) visit(m *method, values map[string]argument, via *sitter.No
 			return
 		}
 		call := children[0]
-		args, ok := src.arguments(call, values)
+		args, ok := src.arguments(call, f.values)
 		if !ok {
 			return
 		}
 		receiver := call.ChildByFieldName("object")
 		if receiver == nil || receiver.Kind() == "this" {
-			if via == nil && call.ChildByFieldName("type_arguments") == nil {
+			if f.via == nil && call.ChildByFieldName("type_arguments") == nil {
 				target := m.class.methods[src.text(call.ChildByFieldName("name"))]
 				if target != nil && target != m {
 					if bound := target.bind(args); bound != nil {
-						f.visit(target, bound, call)
+						child := *f
+						child.values, child.via = bound, call
+						child.visit(target)
 					}
 				}
 			}
@@ -72,7 +76,7 @@ func (f *invocation) visit(m *method, values map[string]argument, via *sitter.No
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
-			f.recordLog(m, call, args, via)
+			f.recordLog(m, call, args)
 		}
 		if stmt.Kind() == "return_statement" || src.remaining < 0 {
 			return

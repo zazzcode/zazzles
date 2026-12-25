@@ -103,7 +103,7 @@ func loggerFactory(c *class, call *sitter.Node, namespace string, fields loggers
 	return count == 1
 }
 
-func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument, via *sitter.Node) {
+func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	if len(args) != 1 || args[0].key == "" || args[0].node == nil || args[0].node.Kind() != "identifier" || args[0].dep.Source.Kind != "input_source" {
 		return
 	}
@@ -122,10 +122,10 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument, vi
 	switch receiver.Kind() {
 	case "identifier":
 		id := src.text(receiver)
-		decl = f.log[id]
-		if decl != nil && loggerParameter(m, id) {
+		if _, shadowed := f.values[id]; shadowed {
 			return
 		}
+		decl = f.log[id]
 	case "field_access":
 		object := receiver.ChildByFieldName("object")
 		if object != nil && object.Kind() == "this" {
@@ -145,7 +145,7 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument, vi
 	context, ok := loggerEvidence(src, decl, receiver, name)
 	// The transfer names alone do not show which actual argument filled
 	// each formal. Include both lists in full or report the missing evidence.
-	if ok && via != nil {
+	if via := f.via; ok && via != nil {
 		params := m.node.ChildByFieldName("parameters")
 		ok = via.EndByte()-via.StartByte() <= maxExcerptBytes && params.EndByte()-m.node.StartByte() <= maxExcerptBytes
 		if ok {
@@ -216,16 +216,4 @@ func loggerEvidence(src *source, decl, receiver, name *sitter.Node) ([]analysis.
 		}
 	}
 	return context, true
-}
-
-// The flow stops at a local declaration. A formal parameter can still
-// shadow a field throughout the method, except for explicit this.field.
-func loggerParameter(m *method, name string) bool {
-	for _, parameter := range parse.Children(m.node.ChildByFieldName("parameters")) {
-		id := parameter.ChildByFieldName("name")
-		if id != nil && m.class.src.text(id) == name {
-			return true
-		}
-	}
-	return false
 }

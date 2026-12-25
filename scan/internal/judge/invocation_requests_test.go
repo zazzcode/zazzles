@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
@@ -85,7 +86,7 @@ func recordInvocations(t *testing.T, p invocationProgram) invocationRun {
 	return reconcileInvocations(t, p, uses, previews, traces, recorder.sent, account.Snapshot(report))
 }
 
-func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]analysis.CandidateUse, previews, traces map[string][]byte, sent [][]byte, account analysis.Judgment) invocationRun {
+func invocationCaptures(t *testing.T, uses map[string]analysis.CandidateUse, previews, traces map[string][]byte, sent [][]byte, account analysis.Judgment) map[string][]byte {
 	t.Helper()
 	if !sameModuleRequests(traces, sent) || len(account.Attempts) != len(sent) || len(account.Uses) != len(uses) || len(previews) != len(sent) {
 		t.Fatal("transport, trace or accounting mismatch")
@@ -105,6 +106,16 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 		captured[*attempt.UseID] = available[0]
 		bodies[attempt.RequestSHA256] = available[1:]
 	}
+	return captured
+}
+
+func validationObservation(u analysis.CandidateUse, row analysis.JudgmentUse) string {
+	return fmt.Sprintf("validation %s:%d byte %d %s %s", u.Sink.Span.File, u.Sink.Span.StartLine, u.Sink.Span.StartByte, row.Outcome, *row.Reason)
+}
+
+func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]analysis.CandidateUse, previews, traces map[string][]byte, sent [][]byte, account analysis.Judgment) invocationRun {
+	t.Helper()
+	captured := invocationCaptures(t, uses, previews, traces, sent, account)
 	var run invocationRun
 	var observations []string
 	observed := map[int]int{}
@@ -123,11 +134,7 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 				t.Fatalf("unexpected non-SQL observation %s", u.Kind)
 			}
 			run.facts = append(run.facts, "validation "+*row.Reason)
-			t.Logf("validation skip %s", *row.Reason)
-			if *row.Reason != "evidence_gate" {
-				t.Fatalf("unexpected validation gate %s", *row.Reason)
-			}
-
+			observations = append(observations, validationObservation(u, row))
 			continue
 		}
 		i := invocationUse(t, p, u)
@@ -150,46 +157,11 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 			continue
 		}
 		q := decodeInvocation(t, body)
-		j := matched.add(p, q)
-		count := 0
-		for _, name := range p.unused {
-			for _, block := range q.Source {
-				if strings.Contains(block.Text, name+"(") {
-					count++
-					break
-				}
-			}
-		}
-		if count > 0 {
-			observations = append(observations, fmt.Sprintf("unused %d", count))
-			for _, e := range u.Context {
-				if e.Kind == "source_excerpt" && strings.Contains(e.Text, p.unused[0]+"(") {
-					t.Logf("unused source already in recorded use %s:%d", e.Span.File, e.Span.StartLine)
-				}
-			}
-		}
 		if duplicate[string(body)] {
 			observations = append(observations, "duplicate")
 		}
 		duplicate[string(body)] = true
-		if j < 0 {
-			observations = append(observations, "ambiguous")
-			t.Log("invocation target lost between recorded use and preview")
-			if i >= 0 {
-				observations = append(observations, invocationOmissions(t, q, p.pairs[i], u)...)
-			}
-			continue
-		}
-		if matched[j] > 1 {
-			observations = append(observations, "repeated target "+p.pairs[j].label())
-		}
-		if i != j {
-			observations = append(observations, "misattributed "+p.pairs[j].label())
-		}
-		if p.pairs[j].absent {
-			observations = append(observations, "extra "+p.pairs[j].label())
-		}
-		observations = append(observations, invocationOmissions(t, q, p.pairs[j], u)...)
+		observations = append(observations, invocationScore(t, p, u, q, i, matched)...)
 	}
 	for i, pair := range p.pairs {
 		if observed[i] > 1 {
@@ -206,6 +178,48 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 	slices.Sort(run.facts)
 	run.differences = observations
 	return run
+}
+
+func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse, q invocationQuestion, i int, matched invocationMatches) []string {
+	t.Helper()
+	j, targetProblem := matched.add(p, q)
+	var observations []string
+	count := 0
+	for _, name := range p.unused {
+		for _, block := range q.Source {
+			if strings.Contains(block.Text, name+"(") {
+				count++
+				break
+			}
+		}
+	}
+	if count > 0 {
+		observations = append(observations, fmt.Sprintf("unused %d", count))
+		for _, e := range u.Context {
+			if e.Kind == "source_excerpt" && strings.Contains(e.Text, p.unused[0]+"(") {
+				t.Logf("unused source already in recorded use %s:%d", e.Span.File, e.Span.StartLine)
+			}
+		}
+	}
+	if j < 0 {
+		observations = append(observations, targetProblem)
+		t.Log("invocation target lost between recorded use and preview")
+		if i >= 0 {
+			observations = append(observations, invocationOmissions(t, q, p.pairs[i], u)...)
+		}
+		return observations
+	}
+	if matched[j] > 1 {
+		observations = append(observations, "repeated target "+p.pairs[j].label())
+	}
+	if i != j {
+		observations = append(observations, "misattributed "+p.pairs[j].label())
+	}
+	if p.pairs[j].absent {
+		observations = append(observations, "extra "+p.pairs[j].label())
+	}
+	observations = append(observations, invocationOmissions(t, q, p.pairs[j], u)...)
+	return observations
 }
 
 func (pair invocationPair) boundBy(u analysis.CandidateUse) bool {
@@ -242,11 +256,37 @@ func invocationUse(t *testing.T, p invocationProgram, u analysis.CandidateUse) i
 	return index
 }
 
+func invocationEnvelope(body []byte) (invocationQuestion, bool) {
+	var envelope struct {
+		Input, Model string
+		Questions    map[string]struct {
+			Type, Instructions string
+			Criteria           map[string]string
+		}
+	}
+	var q invocationQuestion
+	if json.Unmarshal(body, &envelope) != nil || envelope.Model != "gemini-decision-1" || len(envelope.Questions) != 2 || json.Unmarshal([]byte(envelope.Input), &q) != nil {
+		return q, false
+	}
+	for _, want := range analysispacks.SQLTextOperationQuestions() {
+		got := envelope.Questions[want.Name]
+		choices := analysispacks.SQLTextOperationChoices(want.Name)
+		if got.Type != "choice" || got.Instructions != want.Instructions || len(got.Criteria) != len(choices) {
+			return q, false
+		}
+		for _, choice := range choices {
+			if got.Criteria[choice["value"]] != choice["description"] {
+				return q, false
+			}
+		}
+	}
+	return q, q.Call.File != ""
+}
+
 func decodeInvocation(t *testing.T, body []byte) invocationQuestion {
 	t.Helper()
-	var envelope struct{ Input string }
-	var question invocationQuestion
-	if json.Unmarshal(body, &envelope) != nil || json.Unmarshal([]byte(envelope.Input), &question) != nil || question.Call.File == "" {
+	question, ok := invocationEnvelope(body)
+	if !ok {
 		t.Fatalf("cannot decode SQL request %s", body)
 	}
 	excerpt := 0
@@ -257,18 +297,23 @@ func decodeInvocation(t *testing.T, body []byte) invocationQuestion {
 	return question
 }
 
+func omissionLabel(stage string, pair invocationPair, fact documentSpan) string {
+	return fmt.Sprintf("%s omitted %s:%d %q for %s", stage, fact.File, fact.Line, fact.Text, pair.label())
+}
+
 func invocationOmissions(t *testing.T, q invocationQuestion, pair invocationPair, u analysis.CandidateUse) []string {
 	t.Helper()
 	var out []string
 	for _, fact := range q.missing(pair) {
 		stage := "source to use"
 		for _, e := range u.Context {
-			if e.Span.File == fact.File && e.Span.StartLine == fact.Line && strings.Contains(e.Text, fact.Text) {
+			record := invocationQuestion{Source: []sqlTextExcerpt{{e.Span.File, e.Span.StartLine, e.Text}}}
+			if record.supplies(fact) {
 				stage = "use to preview"
 			}
 		}
 		t.Logf("%s omitted %s:%d %s", stage, fact.File, fact.Line, fact.Text)
-		out = append(out, fmt.Sprintf("omitted %s:%d", fact.File, fact.Line))
+		out = append(out, omissionLabel(stage, pair, fact))
 	}
 	return out
 }
@@ -300,7 +345,8 @@ func invocationBaseline(p invocationProgram) []string {
 		if ext == "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
 			out = append(out, "missing "+pair.label())
 			if pair.call.Line > 7 {
-				out = append(out, "source to use "+pair.label(), "ambiguous")
+				out = append(out, "source to use "+pair.label(), "ambiguous "+p.pairs[0].label()+" or "+p.pairs[1].label(),
+					fmt.Sprintf("validation app.py:8 byte %d skipped evidence_gate", pair.inputByte))
 				continue
 			}
 		}
@@ -312,11 +358,19 @@ func invocationBaseline(p invocationProgram) []string {
 			}
 		}
 		// The handler body omits the app import and the registration.
-		header := pair.required[1]
-		if ext == "py" {
-			header = pair.required[3]
+		target := pair
+		if ext != "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
+			for _, candidate := range p.pairs {
+				if candidate.call.Line > pair.call.Line {
+					target = candidate
+				}
+			}
 		}
-		out = append(out, "omitted app."+ext+":2", fmt.Sprintf("omitted app.%s:%d", ext, header.Line))
+		header, stage := target.required[1], "use to preview"
+		if ext == "py" {
+			header, stage = target.required[3], "source to use"
+		}
+		out = append(out, omissionLabel("source to use", target, target.required[0]), omissionLabel(stage, target, header))
 	}
 	if len(p.unused) > 0 {
 		count := map[string]int{"py": 464, "js": 398, "ts": 398}[ext]
@@ -355,5 +409,68 @@ func TestInvocationRequestFocus(t *testing.T) {
 				checkInvocationDifferences(t, p, run.differences)
 			})
 		}
+	}
+}
+
+// The ordinary gate must distinguish a known ambiguous caller from a
+// different failure, even if the number of requests stays the same.
+func TestInvocationRequestMutations(t *testing.T) {
+	p := invocationCase(t, "py", "A1b")
+	q := invocationExamples(p)[0]
+	q.Values = []string{"request.args"}
+	q.Invocation = documentSpan{}
+	_, ambiguous := invocationMatches{}.add(p, q)
+	if !strings.HasPrefix(ambiguous, "ambiguous ") {
+		t.Fatal(ambiguous)
+	}
+	for _, change := range []func(*invocationQuestion){
+		func(q *invocationQuestion) { q.Call.Line = 99 },
+		func(q *invocationQuestion) { q.Values = nil },
+	} {
+		bad := q
+		change(&bad)
+		if i, why := (invocationMatches{}).add(p, bad); i >= 0 || !strings.HasPrefix(why, "no match") {
+			t.Fatalf("masked by ambiguity: %s", why)
+		}
+	}
+	client, err := New("gemini", "gemini-decision-1", "offline")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := client.sqlTextPayload(sqlTextUse(false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := invocationEnvelope(body); !ok {
+		t.Fatal("rejected intact questions")
+	}
+	for _, name := range []string{"operation", "request_control"} {
+		var wire struct {
+			Model, Input string
+			Questions    map[string]json.RawMessage
+		}
+		if err := json.Unmarshal(body, &wire); err != nil {
+			t.Fatal(err)
+		}
+		delete(wire.Questions, name)
+		bad, err := json.Marshal(wire)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := invocationEnvelope(bad); ok {
+			t.Errorf("accepted missing %s", name)
+		}
+	}
+	js := invocationCase(t, "js", "A1a")
+	pair := js.pairs[0]
+	q = invocationExamples(js)[0]
+	q.Source = q.Source[1:]
+	var use analysis.CandidateUse
+	early := invocationOmissions(t, q, pair, use)
+	use.Context = []analysis.Evidence{{Text: js.files["app.js"], Span: analysis.Span{File: "app.js", StartLine: 1}}}
+	late := invocationOmissions(t, q, pair, use)
+	header := pair.required[1]
+	if !slices.Contains(early, omissionLabel("source to use", pair, header)) || !slices.Contains(late, omissionLabel("use to preview", pair, header)) {
+		t.Error("first loss of handler changed without changing the observation")
 	}
 }

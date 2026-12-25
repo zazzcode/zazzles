@@ -262,7 +262,15 @@ func (q invocationQuestion) supplies(fact documentSpan) bool {
 func (q invocationQuestion) missing(pair invocationPair) []documentSpan {
 	var omitted []documentSpan
 	for _, fact := range pair.required {
-		if !q.supplies(fact) {
+		covered := q.supplies(fact)
+		if strings.HasPrefix(strings.TrimSpace(fact.Text), "if ") {
+			// The condition and the guarded operation must share a literal block.
+			covered = slices.ContainsFunc(q.Source, func(block sqlTextExcerpt) bool {
+				one := invocationQuestion{Source: []sqlTextExcerpt{block}}
+				return one.supplies(fact) && one.supplies(pair.operation)
+			})
+		}
+		if !covered {
 			omitted = append(omitted, fact)
 		}
 	}
@@ -273,40 +281,69 @@ func (p invocationPair) accepts(input string) bool {
 	return input == p.input || strings.HasSuffix(p.call.File, ".py") && input == "request.args"
 }
 
-func (q invocationQuestion) target(program invocationProgram) int {
-	match := -1
-	for i, pair := range program.pairs {
-		if q.Call != pair.operation || !q.supplies(pair.call) {
-			continue
+// These fixtures have no comments to mask. Every block must be a literal
+// range of the stated file, including indentation and interior line breaks.
+func (q invocationQuestion) faithful(p invocationProgram) bool {
+	for _, block := range q.Source {
+		src := p.files[block.File]
+		if block.StartLine < 1 || block.Text == "" {
+			return false
 		}
-		if q.Invocation.File != "" && (q.Invocation.File != pair.call.File || q.Invocation.Line != pair.call.Line || q.Invocation.Text != "" && q.Invocation.Text != pair.call.Text) {
-			continue
+		for n := 1; n < block.StartLine; n++ {
+			_, rest, ok := strings.Cut(src, "\n")
+			if !ok {
+				return false
+			}
+			src = rest
 		}
-		if len(q.Values) != 1 || !pair.accepts(q.Values[0]) {
-			continue
+		i := strings.Index(src, block.Text)
+		if i < 0 || strings.Contains(src[:i], "\n") {
+			return false
 		}
-		if match >= 0 {
-			return -1
-		}
-		match = i
 	}
-	return match
+	return true
+}
+
+func (q invocationQuestion) candidates(program invocationProgram) []int {
+	if !q.faithful(program) {
+		return nil
+	}
+	var matches []int
+	for i, pair := range program.pairs {
+		if q.Call != pair.operation || !q.supplies(pair.call) || len(q.Values) != 1 || !pair.accepts(q.Values[0]) {
+			continue
+		}
+		if q.Invocation != (documentSpan{}) && q.Invocation != pair.call {
+			continue
+		}
+		matches = append(matches, i)
+	}
+	return matches
 }
 
 type invocationMatches map[int]int
 
-func (seen invocationMatches) add(program invocationProgram, q invocationQuestion) int {
-	i := q.target(program)
-	if i >= 0 {
-		seen[i]++
+func (seen invocationMatches) add(program invocationProgram, q invocationQuestion) (int, string) {
+	indices := q.candidates(program)
+	switch len(indices) {
+	case 0:
+		return -1, fmt.Sprintf("no match for %v %v %v", q.Call, q.Values, q.Invocation)
+	case 1:
+		seen[indices[0]]++
+		return indices[0], ""
+	default:
+		var targets []string
+		for _, i := range indices {
+			targets = append(targets, program.pairs[i].label())
+		}
+		return -1, "ambiguous " + strings.Join(targets, " or ")
 	}
-	return i
 }
 
 func matchesInvocations(program invocationProgram, questions []invocationQuestion) bool {
 	seen := invocationMatches{}
 	for _, q := range questions {
-		i := seen.add(program, q)
+		i, _ := seen.add(program, q)
 		if i < 0 || seen[i] > 1 || program.pairs[i].absent || len(q.missing(program.pairs[i])) != 0 {
 			return false
 		}
@@ -367,7 +404,7 @@ func TestInvocationEvidenceMutations(t *testing.T) {
 	}
 	actual := invocationExamples(p)
 	extra := invocationExamples(p)
-	extra[0].Source[0].Text += "\n"
+	extra[0].Source[0].Text = strings.TrimSuffix(extra[0].Source[0].Text, "\n")
 	if matchesInvocations(p, append(actual, extra[0])) {
 		t.Error("accepted a second, different question for the same target")
 	}
@@ -389,6 +426,13 @@ func TestInvocationEvidenceMutations(t *testing.T) {
 	ops[0].Call = ops[1].Call
 	if matchesInvocations(b, ops) {
 		t.Error("accepted changed target with both operations in the block")
+	}
+	guarded := invocationCase(t, "py", "B2a")
+	moved := invocationExamples(guarded)
+	store := &moved[1].Source[1]
+	store.Text = strings.Replace(store.Text, "        db.execute(", "    db.execute(", 1)
+	if matchesInvocations(guarded, moved) {
+		t.Error("accepted a dedented operation outside its guard")
 	}
 	testInvocationContext(t)
 	testSameLineInvocations(t, p)

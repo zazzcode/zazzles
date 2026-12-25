@@ -267,7 +267,7 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 		return nil
 	}
 	method := s.methodIn(r.class, name)
-	if method.unsure || method.node == nil || s.replaced(r, name, method) {
+	if method.unsure || method.node == nil || r.below && s.overridden(r.class, name, method) {
 		return nil
 	}
 	t := &methodTarget{callable: &pythonBoundCallable{module: method.module, fn: method.node}}
@@ -308,9 +308,6 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 		}
 		if !ok || d.node.Kind() != "call" {
 			return methodReceiver{}, false
-		}
-		if left := d.node.Parent().ChildByFieldName("left"); scopeAround(d.node) == nil && s.classes().replaced[pyText(d.module, left)] {
-			return methodReceiver{}, false // another file can put another object in the module
 		}
 		made = d
 	}

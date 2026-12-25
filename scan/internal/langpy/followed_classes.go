@@ -1,17 +1,15 @@
 package langpy
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file finds the one method that an object of a project class has, for followed_methods.go.
-// It checks definitions, bases, decorators, plain assignments and setattr. Code that replaces a
-// method in another way while the program runs is not seen: such ways have no end, and a record
-// of the method as it is written hides nothing.
+// This file finds the method that an object of a project class has, for followed_methods.go: the
+// one that the class statements name. Code that changes at run time which method runs is not read,
+// and nothing here looks for it: the ways to do that have no end.
 
 // foundMethod is the one definition of a method in a class, or none. unsure: code that is not
 // read can give another one.
@@ -22,7 +20,7 @@ type foundMethod struct {
 
 type classMember struct{ class, name string }
 
-// methodIn finds the method that an object of exactly this class has.
+// methodIn finds the method that the statements of this class and its bases name.
 func (s *pythonSet) methodIn(class pythonDefinition, name string) foundMethod {
 	facts, key := s.classes(), classMember{class.key(), name}
 	if found, ok := facts.methods[key]; ok {
@@ -36,7 +34,8 @@ func (s *pythonSet) methodIn(class pythonDefinition, name string) foundMethod {
 
 func (s *pythonSet) findMethod(class pythonDefinition, name string) foundMethod {
 	m, unsure := class.module, foundMethod{unsure: true}
-	if s.openClass(class) || declaresName(m, class.node, name) {
+	// A class in a function can use the values of that function, which are not read here.
+	if scopeAround(class.node) != nil || !s.keepsCode(class) || declaresName(m, class.node, name) {
 		return unsure
 	}
 	if own := m.bindingsIn(class.node, name); len(own) > 0 {
@@ -105,34 +104,14 @@ func (s *pythonSet) keepsCode(d pythonDefinition) bool {
 	return true
 }
 
-// openClass reports a class whose code, or that of a project base, can decide at run time what a
-// name of it is or what making an object gives: then no method of it is certain.
-func (s *pythonSet) openClass(class pythonDefinition) bool {
-	facts, key := s.classes(), class.key()
-	if open, ok := facts.open[key]; ok {
-		return open
-	}
-	facts.open[key] = false // for a class that extends itself
-	m := class.module
-	// A class in a function can use the values of that function, which are not read here.
-	open := m.bindingIndex().dynamic || scopeAround(class.node) != nil || !s.keepsCode(class) || len(m.bindingsIn(class.node, "__new__")) > 0 || len(m.bindingsIn(class.node, "__getattribute__")) > 0
-	for _, b := range s.basesOf(class) {
-		open = open || b.kind == metaBase || b.kind == madeBase || b.kind == projectBase && s.openClass(b.class)
-	}
-	facts.open[key] = open
-	return open
-}
-
 // baseKind says what a base of a class can do to its methods.
 type baseKind int
 
 const (
 	projectBase  baseKind = iota // a class of the project
-	harmlessBase                 // it has no method that code calls, as object, ABC or an option True
+	harmlessBase                 // it has no method that code calls, as object or ABC
 	packageBase                  // a class of a package or of the language, which can have any method
-	unknownBase                  // a name that can stand for any class
-	madeBase                     // the result of a call: any class, with any metaclass
-	metaBase                     // no base but the metaclass or another option, which can change every method
+	unknownBase                  // a name or the result of a call, which can stand for any class
 )
 
 type classBase struct {
@@ -147,7 +126,7 @@ func (s *pythonSet) basesOf(class pythonDefinition) []classBase {
 	var out []classBase
 	m, list := class.module, class.node.ChildByFieldName("superclasses")
 	for i := uint(0); list != nil && i < list.NamedChildCount(); i++ {
-		if n := list.NamedChild(i); n.Kind() != "comment" {
+		if n := list.NamedChild(i); n.Kind() != "comment" && n.Kind() != "keyword_argument" {
 			out = append(out, s.baseOf(m, n))
 		}
 	}
@@ -155,16 +134,6 @@ func (s *pythonSet) basesOf(class pythonDefinition) []classBase {
 }
 
 func (s *pythonSet) baseOf(m *pythonModule, n *sitter.Node) classBase {
-	if n.Kind() == "keyword_argument" {
-		value := n.ChildByFieldName("value")
-		if value == nil {
-			return classBase{kind: metaBase}
-		}
-		if k := value.Kind(); k == "true" || k == "false" || k == "none" || strings.HasPrefix(s.qualified(m, pyText(m, value)), "abc.") {
-			return classBase{kind: harmlessBase}
-		}
-		return classBase{kind: metaBase}
-	}
 	if n.Kind() == "subscript" {
 		n = n.ChildByFieldName("value") // Generic[T]
 	}
@@ -183,9 +152,7 @@ func (s *pythonSet) baseOf(m *pythonModule, n *sitter.Node) classBase {
 		b.kind = harmlessBase
 	case q == "collections.namedtuple", called && plainBases[strings.Split(q, ".")[0]]:
 		b.kind = packageBase
-	case called:
-		b.kind = madeBase
-	case s.outsideBase(m, n, q != ""):
+	case !called && s.outsideBase(m, n, q != ""):
 		b.kind = packageBase
 	}
 	return b
@@ -221,32 +188,27 @@ func (s *pythonSet) outsideBase(m *pythonModule, n *sitter.Node, imported bool) 
 	return !project
 }
 
-// classFacts are the classes of the project outside its tests, and what its code writes to them.
+// classFacts are the classes of the project outside its tests.
 type classFacts struct {
 	methods map[classMember]foundMethod
-	open    map[string]bool // see openClass
-	// below keeps whether a class below one can have another method; see replacedBelow.
+	// below keeps whether a class below one can have another method; see overridden.
 	below map[classMember]bool
 	// extends are the classes below a class, by its key, and below the name of a package's class,
 	// which can be a file of the project that was not found.
 	extends, named map[string][]pythonDefinition
 	// loose are the classes with a base that is not known: it can be any class.
 	loose []pythonDefinition
-	// written are the names of attributes that any file sets on an object, and replaced those
-	// that it sets on another one than self.
-	written, replaced map[string]bool
-	// unread are the files that the parser could not read whole. anything: a class can exist that
-	// no statement shows.
-	unread   []*pythonModule
-	anything bool
+	// unread are the files that the parser could not read whole. missing: one could not be read at all.
+	unread  []*pythonModule
+	missing bool
 }
 
 func (s *pythonSet) classes() *classFacts {
 	if s.methods.facts != nil {
 		return s.methods.facts
 	}
-	facts := &classFacts{methods: map[classMember]foundMethod{}, open: map[string]bool{}, below: map[classMember]bool{}, extends: map[string][]pythonDefinition{},
-		named: map[string][]pythonDefinition{}, written: map[string]bool{}, replaced: map[string]bool{}}
+	facts := &classFacts{methods: map[classMember]foundMethod{}, below: map[classMember]bool{}, extends: map[string][]pythonDefinition{},
+		named: map[string][]pythonDefinition{}}
 	s.methods.facts = facts
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -254,72 +216,45 @@ func (s *pythonSet) classes() *classFacts {
 			continue
 		}
 		if m == nil {
-			facts.anything = true
+			facts.missing = true
 			continue
 		}
 		if m.tree.RootNode().HasError() {
 			facts.unread = append(facts.unread, m)
 		}
-		maps.Copy(facts.written, m.bindingIndex().attributes)
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) { facts.read(s, m, n) })
+		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			if n.Kind() == "class_definition" {
+				facts.read(s, pythonDefinition{m, n})
+			}
+		})
 	}
 	return facts
 }
 
-func (facts *classFacts) read(s *pythonSet, m *pythonModule, n *sitter.Node) {
-	switch n.Kind() {
-	case "class_definition":
-		class := pythonDefinition{m, n}
-		loose := false
-		for _, b := range s.basesOf(class) {
-			switch b.kind {
-			case projectBase:
-				facts.extends[b.class.key()] = append(facts.extends[b.class.key()], class)
-				loose = loose || !b.certain
-			case packageBase:
-				facts.named[b.name] = append(facts.named[b.name], class)
-			case unknownBase, madeBase:
-				loose = true
-			}
+func (facts *classFacts) read(s *pythonSet, class pythonDefinition) {
+	loose := false
+	for _, b := range s.basesOf(class) {
+		switch b.kind {
+		case projectBase:
+			facts.extends[b.class.key()] = append(facts.extends[b.class.key()], class)
+			loose = loose || !b.certain
+		case packageBase:
+			facts.named[b.name] = append(facts.named[b.name], class)
+		case unknownBase:
+			loose = true
 		}
-		if loose {
-			facts.loose = append(facts.loose, class)
-		}
-	case "assignment":
-		pyWalk(n.ChildByFieldName("left"), func(t *sitter.Node) {
-			if t.Kind() == "attribute" && pyText(m, t.ChildByFieldName("object")) != "self" {
-				facts.replaced[pyText(m, t.ChildByFieldName("attribute"))] = true
-			}
-		})
-	case "call":
-		args := pyArgs(n)
-		switch name := pyText(m, n.ChildByFieldName("function")); {
-		case name == "type" && len(args) == 3:
-			facts.anything = true
-		case name == "setattr" && len(args) > 1:
-			if name, ok := pyLiteral(m, args[1]); ok {
-				facts.written[name], facts.replaced[name] = true, true
-			} else if d, ok := s.definition(m, args[0]); ok && d.node.Kind() == "class_definition" {
-				facts.open[d.key()] = true
-			}
-		}
+	}
+	if loose {
+		facts.loose = append(facts.loose, class)
 	}
 }
 
-// replaced reports a method that other code can put in the place of this one: an assignment in
-// any file, or for an object of a class below, the method that this class has.
-func (s *pythonSet) replaced(r methodReceiver, name string, method foundMethod) bool {
-	facts := s.classes()
-	if facts.written[name] || facts.written[functionName(r.class)] {
-		return true
-	}
-	if !r.below {
-		return false
-	}
-	key := classMember{r.class.key(), name}
+// overridden reports that an object of a class below can have another method than this one.
+func (s *pythonSet) overridden(class pythonDefinition, name string, method foundMethod) bool {
+	facts, key := s.classes(), classMember{class.key(), name}
 	other, ok := facts.below[key]
 	if !ok {
-		other = s.replacedBelow(r.class, name, method)
+		other = s.replacedBelow(class, name, method)
 		facts.below[key] = other
 	}
 	return other
@@ -328,7 +263,7 @@ func (s *pythonSet) replaced(r methodReceiver, name string, method foundMethod) 
 // replacedBelow reports that a class below can exist that has not certainly the same method.
 func (s *pythonSet) replacedBelow(class pythonDefinition, name string, method foundMethod) bool {
 	facts := s.classes()
-	if facts.anything || slices.ContainsFunc(facts.unread, func(m *pythonModule) bool { return strings.Contains(string(m.src), name) }) {
+	if facts.missing || slices.ContainsFunc(facts.unread, func(m *pythonModule) bool { return strings.Contains(string(m.src), name) }) {
 		return true
 	}
 	// The classes that certainly extend it have the same method, and those that can extend it

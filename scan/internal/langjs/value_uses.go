@@ -1178,7 +1178,7 @@ func (x *rootSearch) noteValuesOf(m *sourceModule, call *sitter.Node, objects ma
 	known := objects[*at]
 	for i := uint(0); i < list.NamedChildCount(); i++ {
 		a := list.NamedChild(i)
-		if a.Kind() == "comment" || jsGrammarLiteral(unwrapTS(a)) || holdsUse(held, parse.Span(m.file, a)) {
+		if a.Kind() == "comment" || jsGrammarLiteral(unwrapTS(a)) || parse.HoldsUse(held, parse.Span(m.file, a)) {
 			continue
 		}
 		value := parse.CallValue{Value: parse.Span(m.file, a), Line: parse.Span(m.file, call), Receiver: receiver, ReceiverAt: at, Conditional: jsConditional(call)}
@@ -1230,18 +1230,6 @@ func (x *rootSearch) noteObjectsToParameters(m *sourceModule, call, list *sitter
 		x.set.valueUses.uses.Values = append(x.set.valueUses.uses.Values, parse.CallValue{Kind: parse.CallValueObject, Value: parse.Span(m.file, id), Line: parse.Span(m.file, call),
 			Receiver: textNode(p, fn.m.src), ReceiverAt: param, Object: object, Conditional: jsConditional(call)})
 	}
-}
-
-// holdsUse reports a value that holds the value of a use: such a value names a
-// definition of the project. held is sorted by start.
-func holdsUse(held []analysis.Span, value analysis.Span) bool {
-	i, _ := slices.BinarySearchFunc(held, value.StartByte, func(h analysis.Span, start int) int { return h.StartByte - start })
-	for ; i < len(held) && held[i].StartByte < value.EndByte; i++ {
-		if held[i].EndByte <= value.EndByte {
-			return true
-		}
-	}
-	return false
 }
 
 // calledInProject reports whether the project calls a definition: a function or a method

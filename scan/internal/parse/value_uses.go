@@ -215,6 +215,19 @@ const (
 	CallValueUnresolved = "unresolved"
 )
 
+// HoldsUse reports whether a collected use starts in value's half-open byte
+// range and ends at or before its end. The spans in held must come from
+// value's file and be sorted by StartByte.
+func HoldsUse(held []analysis.Span, value analysis.Span) bool {
+	i, _ := slices.BinarySearchFunc(held, value.StartByte, func(h analysis.Span, start int) int { return h.StartByte - start })
+	for ; i < len(held) && held[i].StartByte < value.EndByte; i++ {
+		if held[i].EndByte <= value.EndByte {
+			return true
+		}
+	}
+	return false
+}
+
 // CallValue is one direct argument of a call made on an object that the collection knows
 // (the receiver binding of one of its uses) that names no definition of the project, or
 // an object of that kind handed to a call on another binding of the project. One rule,

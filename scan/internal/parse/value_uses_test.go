@@ -188,3 +188,29 @@ func TestValueScope(t *testing.T) {
 		t.Error("a scope without a report reads a test, or not the application")
 	}
 }
+
+func TestHoldsUse(t *testing.T) {
+	span := func(start, end int) analysis.Span {
+		return analysis.Span{File: "app", StartByte: start, EndByte: end}
+	}
+	arg := span(10, 20)
+	for _, tc := range []struct {
+		name string
+		held []analysis.Span
+		want bool
+	}{
+		{"none", nil, false},
+		{"equal", []analysis.Span{arg}, true},
+		{"inside", []analysis.Span{span(11, 19)}, true},
+		{"touches", []analysis.Span{span(5, 10), span(20, 25)}, false},
+		{"overlaps", []analysis.Span{span(9, 15), span(12, 21)}, false},
+		{"skip wider", []analysis.Span{span(10, 21), span(10, 19)}, true},
+		{"first fits", []analysis.Span{span(10, 19), span(10, 21)}, true},
+		{"later ends exactly", []analysis.Span{span(9, 13), span(11, 22), span(12, 20)}, true},
+		{"empty at end", []analysis.Span{span(20, 20)}, false},
+	} {
+		if got := HoldsUse(tc.held, arg); got != tc.want {
+			t.Errorf("%s: HoldsUse(%v, %v) = %v, want %v", tc.name, tc.held, arg, got, tc.want)
+		}
+	}
+}

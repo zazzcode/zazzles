@@ -10,8 +10,9 @@ real Maven and Gradle builds write, and the open details of the design. No produ
   the libraries as OSV-Scanner does, differed in four of the five modules.
 - **Base:** `stage` at `a779ae61d`. OSV-Scanner 2.7.1, the version Audit tests.
 - **The trial code is not merged.** It is a throwaway program of 535 lines. The raw outputs, the scripts and the
-  program are in the ignored folder `.zazz/ephemeral/audit-java-step-0/` of the checkout that ran it. The tables
-  below are computed from the files in its `out/final/` folder, unless a row says otherwise.
+  program are in `<container>/_test-findings/audit-java-step-0/`, beside the worktrees and outside Git
+  ([run artifacts](../standards/run-artifacts.md)). The tables below are computed from the files in its `out/final/`
+  folder, unless a row says otherwise.
 - **An independent review** recomputed the numbers of the first version of this page from the saved files. It found
   wrong counts and results that were not saved. The measurements were run again and this page was corrected.
 

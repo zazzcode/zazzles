@@ -265,6 +265,26 @@ standards:
       specification, what counts as a file, the limits in .zazz/settings.yaml, how an exception is declared, and how
       stacked slices are counted and reviewed.
 
+  - file: run-artifacts.md
+    applies_to:
+      paths:
+        - .zazz/evaluation/
+        - .zazz/ephemeral/
+        - .gitignore
+      activities:
+        - running a scan, an audit, a measurement or a trial program, and saving what it produces
+        - building or running a sample application or a tool, also in a container
+        - deciding whether a file is committed, kept beside the worktrees or deleted
+        - adding a fixture or another large file to the repository
+        - writing or reviewing a results page under .zazz/evaluation/
+        - cleaning up after a run, and reporting what stays on the computer
+    purpose: >-
+      Where everything that a run produces is kept: conclusions and fixtures in Git, raw output in the
+      shared _test-findings folder beside the worktrees, task notes in .zazz/ephemeral/, and download
+      caches, container images and copies of samples outside Git and gone when the run ends. Also what a
+      results page must state about its files, the reason a large tracked file needs, and the cleanup
+      and the report at the end of a run.
+
   - file: agent-skills.md
     applies_to:
       paths:

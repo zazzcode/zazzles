@@ -20,4 +20,4 @@ Review the three examples first. Edit in place only where the current wording le
 
 ## Implementation and review change log
 
-No changes recorded.
+Review pass 1 identified the former HTTP-only wording as a real counterexample. Show both accepted entry kinds beside it. The scope is unchanged.

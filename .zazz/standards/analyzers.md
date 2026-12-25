@@ -196,7 +196,7 @@ and check that evidence
 - [ ] **Producer.** One file in the language package, on the shared kind and fact type, called from that package's analysis.
   A wanted operation that the engine cannot reach is an engine change, made first.
 - [ ] **Family.** Add the language to `Languages` in `families.go`. Check `entryIDs` and enforce the language's entry restrictions
-  in `select.go`. For example, `PythonHTTPOnly` and `PHPHTTPOnly` allow HTTP and explicit function entries.
+  in `select.go`. Check both allowed entry kinds in the example below.
 - [ ] **Guidance.** Add the component that `languageID` names, in the [place for the family](#where-guidance-and-input-components-live).
   Without it the catalog is invalid and every scan fails.
 - [ ] **Input component.** Only when the [test](#where-guidance-and-input-components-live) shows that one is needed.
@@ -214,6 +214,17 @@ and check that evidence
 - [ ] **Documents.** Analysis guide, coverage page and language support page. The class table in `docs/scan/detection-capabilities.md` is
   generated: put the languages of the class into `weaknessClasses` in `scan/internal/report/docs_lists_test.go`, then run
   `go test ./scan/internal/report -run TestGeneratedLists -update`. The `Coverage` text of the finding type in `scan/internal/report/finding_types.go`.
+
+### Desired ✅
+
+For an entry-bound family, test both HTTP and explicit function entries when setting
+`PythonHTTPOnly` or `PHPHTTPOnly`. The entry guards in `scan/internal/analysispacks/select.go` allow both.
+
+### Not desired ❌
+
+> Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are read.
+>
+> Earlier wording in `.zazz/standards/analyzers.md` at `23f6a3f3c`. This drops the function case.
 
 ### Where guidance and input components live
 

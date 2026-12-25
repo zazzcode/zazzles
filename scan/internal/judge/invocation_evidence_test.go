@@ -29,6 +29,11 @@ func (p invocationPair) label() string {
 }
 
 type invocationQuestion struct {
+	Task       string           `json:"task"`
+	Language   string           `json:"query_language"`
+	Entry      string           `json:"entry"`
+	Stored     []string         `json:"stored_values"`
+	Statement  sqlTextStatement `json:"statement"`
 	Call       documentSpan     `json:"call"`
 	Values     []string         `json:"request_values"`
 	Source     []sqlTextExcerpt `json:"source"`
@@ -308,12 +313,28 @@ func (q invocationQuestion) faithful(p invocationProgram) bool {
 	return true
 }
 
+// The panel uses one hole and two literal forms. Read the SQL projection
+// from the operation itself, independently of the scanner's statement reader.
+func (pair invocationPair) statement() sqlTextStatement {
+	_, tail, _ := strings.Cut(pair.operation.Text, "SELECT ")
+	prefix, value, _ := strings.Cut(tail, " = ")
+	prefix = "SELECT " + prefix + " = "
+	if strings.HasPrefix(value, "'\"") {
+		return sqlTextStatement{prefix + "'{1}'", []string{"{1}: inside a single-quoted literal"}}
+	}
+	return sqlTextStatement{prefix + "{1}", []string{"{1}: outside quotes"}}
+}
+
 func (q invocationQuestion) candidates(program invocationProgram) []int {
 	if !q.faithful(program) {
 		return nil
 	}
 	var matches []int
 	for i, pair := range program.pairs {
+		want := pair.statement()
+		if q.Statement.Text != want.Text || !slices.Equal(q.Statement.Parts, want.Parts) {
+			continue
+		}
 		if q.Call != pair.operation || !q.supplies(pair.call) || len(q.Values) != 1 || !pair.accepts(q.Values[0]) {
 			continue
 		}
@@ -328,7 +349,10 @@ func (q invocationQuestion) candidates(program invocationProgram) []int {
 type invocationMatches map[int]int
 
 func (seen invocationMatches) add(program invocationProgram, q invocationQuestion) (int, string) {
-	indices := q.candidates(program)
+	return seen.assign(program, q, q.candidates(program))
+}
+
+func (seen invocationMatches) assign(program invocationProgram, q invocationQuestion, indices []int) (int, string) {
 	switch len(indices) {
 	case 0:
 		return -1, fmt.Sprintf("no match for %v %v %v", q.Call, q.Values, q.Invocation)
@@ -366,7 +390,7 @@ func invocationExamples(program invocationProgram) []invocationQuestion {
 		if pair.absent {
 			continue
 		}
-		q := invocationQuestion{Call: pair.operation, Values: []string{pair.input}, Invocation: pair.call}
+		q := invocationQuestion{Call: pair.operation, Statement: pair.statement(), Values: []string{pair.input}, Invocation: pair.call}
 		for _, file := range []string{pair.call.File, pair.operation.File} {
 			q.Source = append(q.Source, sqlTextExcerpt{file, 1, program.files[file]})
 		}
@@ -427,6 +451,11 @@ func TestInvocationEvidenceMutations(t *testing.T) {
 	}
 	b := invocationCase(t, "js", "B2b")
 	ops := invocationExamples(b)
+	ops[0].Statement = ops[1].Statement
+	if matchesInvocations(b, ops) {
+		t.Fatal("accepted neighboring statement with the original operation")
+	}
+	ops = invocationExamples(b)
 	ops[0].Call = ops[1].Call
 	if matchesInvocations(b, ops) {
 		t.Error("accepted changed target with both operations in the block")
@@ -439,6 +468,7 @@ func TestInvocationEvidenceMutations(t *testing.T) {
 		t.Error("accepted a dedented operation outside its guard")
 	}
 	testInvocationContext(t)
+	testGuardSource(t)
 	testSameLineInvocations(t, p)
 }
 
@@ -461,12 +491,40 @@ func (q *invocationQuestion) omitLine(p invocationProgram, fact documentSpan) {
 	q.Source = kept
 }
 
+// These source lines are independent of the comparator's required
+// facts. Each row names the caller import, route, handler, assignment
+// (when present) and call, then the driver, receiver, helper and operation.
+func invocationProbeLines(p invocationProgram, i int) []documentSpan {
+	app := [][]int{{2, 5, 6, 7}, {2, 10, 11, 12}}
+	store := []int{1, 2, 4, 5}
+	if p.name == "py/assignment" {
+		app = [][]int{{2, 4, 5, 6, 7}, {2, 4, 5, 8, 9}}
+		store = []int{1, 2, 3, 4}
+	}
+	var facts []documentSpan
+	for _, file := range []string{"app.py", "store.py"} {
+		rows := app[i]
+		if file == "store.py" {
+			rows = store
+		}
+		lines := strings.Split(p.files[file], "\n")
+		for _, line := range rows {
+			value := lines[line-1]
+			if line == rows[len(rows)-1] {
+				value = strings.TrimPrefix(strings.TrimSpace(value), "return ")
+			}
+			facts = append(facts, documentSpan{file, line, value})
+		}
+	}
+	return facts
+}
+
 func testInvocationContext(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{"A1a", "assignment"} {
 		p := invocationCase(t, "py", name)
 		for i, pair := range p.pairs {
-			for _, fact := range pair.required {
+			for _, fact := range invocationProbeLines(p, i) {
 				actual := invocationExamples(p)
 				q := &actual[i]
 				q.omitLine(p, fact)
@@ -479,6 +537,35 @@ func testInvocationContext(t *testing.T) {
 				if matchesInvocations(p, actual) {
 					t.Errorf("accepted shorter question missing %q", fact.Text)
 				}
+			}
+		}
+	}
+}
+
+// Read the controlling line and its two neighbors directly from each
+// source. The mutation must still work if the oracle forgets the guard.
+func testGuardSource(t *testing.T) {
+	t.Helper()
+	for _, ext := range []string{"py", "js", "ts"} {
+		p := invocationCase(t, ext, "B2a")
+		file := "store." + ext
+		lines := strings.Split(p.files[file], "\n")
+		if !strings.Contains(lines[4], "includeExtra") || !strings.Contains(lines[5], "FROM stock") {
+			t.Fatalf("unexpected %s guarded block", file)
+		}
+		guard := documentSpan{file, 5, lines[4]}
+		for _, split := range []bool{false, true} {
+			qs := invocationExamples(p)
+			if !matchesInvocations(p, qs) {
+				t.Fatal("intact B2a rejected")
+			}
+			q := &qs[1]
+			q.omitLine(p, guard)
+			if split {
+				q.Source = append(q.Source, sqlTextExcerpt{file, 5, guard.Text})
+			}
+			if !q.faithful(p) || !slices.Equal(q.candidates(p), []int{1}) || !slices.Equal(q.missing(p.pairs[1]), []documentSpan{guard}) || matchesInvocations(p, qs) {
+				t.Errorf("%s: missed separated or absent stock guard, split=%v", ext, split)
 			}
 		}
 	}

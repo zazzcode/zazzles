@@ -185,7 +185,7 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 
 func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse, q invocationQuestion, i int, matched invocationMatches) []string {
 	t.Helper()
-	j, targetProblem := matched.add(p, q)
+	indices := q.candidates(p)
 	var observations []string
 	count := 0
 	for _, name := range p.unused {
@@ -204,14 +204,17 @@ func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse,
 			}
 		}
 	}
+	// Source coverage is independent of attribution. Inspect the recorded
+	// caller and every possible wire target even when these disagree.
+	for k := range p.pairs {
+		if k == i || slices.Contains(indices, k) {
+			observations = append(observations, invocationOmissions(t, q, p.pairs[k], u)...)
+		}
+	}
+	j, targetProblem := matched.assign(p, q, indices)
 	if j < 0 {
 		observations = append(observations, targetProblem)
 		t.Log("invocation target lost between recorded use and preview")
-		// An unresolved target earns no credit. Check every possible
-		// caller, including an assignment for the other input.
-		for _, k := range q.candidates(p) {
-			observations = append(observations, invocationOmissions(t, q, p.pairs[k], u)...)
-		}
 		return observations
 	}
 	if matched[j] > 1 {
@@ -223,7 +226,6 @@ func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse,
 	if p.pairs[j].absent {
 		observations = append(observations, "extra "+p.pairs[j].label())
 	}
-	observations = append(observations, invocationOmissions(t, q, p.pairs[j], u)...)
 	return observations
 }
 
@@ -302,6 +304,13 @@ func decodeInvocation(t *testing.T, body []byte) invocationQuestion {
 	question, ok := invocationEnvelope(body)
 	if !ok {
 		t.Fatalf("cannot decode SQL request %s", body)
+	}
+	entry := ""
+	if !strings.HasSuffix(question.Call.File, ".py") {
+		entry = documentEntryNotes["express"]
+	}
+	if question.Entry != entry || question.Language != analysispacks.SQLTextLanguage || question.Task != sqlTextTask+sqlTextStatementTask || len(question.Stored) != 0 {
+		t.Fatalf("unexpected instructions, entry or stored evidence for %s", question.Call.File)
 	}
 	excerpt := 0
 	for _, block := range question.Source {
@@ -388,20 +397,17 @@ func invocationBaseline(p invocationProgram) []string {
 				out = append(out, "duplicate", "misattributed "+pair.label(), "repeated target "+pair.label())
 			}
 		}
-		// The handler body omits the app import and the registration.
-		target := pair
-		if ext != "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
-			for _, candidate := range p.pairs {
-				if candidate.call.Line > pair.call.Line {
-					target = candidate
-				}
+		// Count coverage by source pair. The second JS/TS call appears
+		// both as its own recorded use and in the first call's request.
+		if ext == "py" {
+			out = append(out, omissionLabel("source to use", pair, pair.required[0]), omissionLabel("source to use", pair, pair.required[3]))
+		} else {
+			omitted := []string{omissionLabel("source to use", pair, pair.required[0]), omissionLabel("use to preview", pair, pair.required[1])}
+			out = append(out, omitted...)
+			if pair.call.Line > 6 && (name == "A1b" || name == "assignment" || name == "reversed") {
+				out = append(out, omitted...)
 			}
 		}
-		header, stage := target.required[1], "use to preview"
-		if ext == "py" {
-			header, stage = target.required[3], "source to use"
-		}
-		out = append(out, omissionLabel("source to use", target, target.required[0]), omissionLabel(stage, target, header))
 	}
 	if len(p.unused) > 0 {
 		count := map[string]int{"py": 464, "js": 398, "ts": 398}[ext]
@@ -518,7 +524,7 @@ func TestInvocationBaselineDrift(t *testing.T) {
 	title := p.pairs[1]
 	fact := documentSpan{title.call.File, title.inputLine, title.assignment}
 	q.omitLine(p, fact)
-	if !slices.Equal(score(), append(ambiguous, omissionLabel("source to use", title, fact))) {
+	if !slices.Equal(score(), append([]string{omissionLabel("source to use", title, fact)}, ambiguous...)) {
 		t.Error("missing assignment masked by known ambiguity")
 	}
 	for _, ext := range []string{"js", "ts"} {
@@ -532,6 +538,36 @@ func TestInvocationBaselineDrift(t *testing.T) {
 		dep.Source.Span.StartByte++
 		if slices.Contains(expected, bindingObservation(first, []analysis.Dependency{dep})) || slices.Contains(expected, bindingObservation(first, nil)) {
 			t.Errorf("%s accepted displaced or absent dependency", ext)
+		}
+	}
+}
+
+// Neither copy of a repeated question may silently lose the recorded
+// input's source, even when the wire identifies a different input.
+func TestInvocationRepeatedSource(t *testing.T) {
+	for _, ext := range []string{"js", "ts"} {
+		p := invocationCase(t, ext, "assignment")
+		app := "app." + ext
+		lines := strings.Split(p.files[app], "\n")
+		q := invocationExamples(p)[1]
+		q.Invocation = documentSpan{}
+		for _, line := range []int{5, 7} {
+			fact := documentSpan{app, line, lines[line-1]}
+			changed := q
+			changed.omitLine(p, fact)
+			if !changed.faithful(p) || !slices.Equal(changed.candidates(p), []int{1}) {
+				t.Fatal("changed the wire target")
+			}
+			seen := invocationMatches{}
+			for i := range p.pairs {
+				got := invocationScore(t, p, analysis.CandidateUse{}, changed, i, seen)
+				for k, pair := range p.pairs {
+					want := (k == i || k == 1) && pair.inputLine == line
+					if slices.Contains(got, omissionLabel("source to use", pair, fact)) != want {
+						t.Errorf("%s line %d recorded %d target %d: %v", ext, line, i, k, got)
+					}
+				}
+			}
 		}
 	}
 }

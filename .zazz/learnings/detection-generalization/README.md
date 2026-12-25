@@ -43,6 +43,7 @@ the general ways before specific code. This is what each has given so far:
 | Follow a call, helper or module that is not followed today | [Following calls](following-calls.md#what-happened) |
 | Find routes of a Node framework, or support a new one | [Routes of Node servers](finding-routes-of-node-servers.md#must-each-framework-have-its-own-code) |
 | Find out why safe code is confirmed | [False confirmations](false-confirmations.md#causes) |
+| Let a finding be Confirmed behind a check that is too weak, such as "starts with" | [Checks that read only a part of a text](partial-text-checks.md) (three ways failed) |
 | Decide whether to accept an answer that our rules held back | [When our rules overrule the model](overruled-answers.md) |
 | Correct a wrong answer of the model | [The order that worked](judge-model-comparison.md#how-to-use-this), then [what the errors were](document-operation-request.md#judging-what-the-experiments-showed) |
 | Decide what to send, or make a request smaller | [Judge requests](judge-requests.md#size) |
@@ -74,6 +75,7 @@ the general ways before specific code. This is what each has given so far:
 | Extracting the intent of code from its syntax | **No** | Three slices, each with open findings after three reviews | [False confirmations](false-confirmations.md#extracting-intent-from-syntax) |
 | Mongoose and MarsDB records moved to the generic request | **No** | Juice Shop 6 of 7 found became 4 of 7 (Gemini). Keep the evidence an existing contract computes | [Request wording](request-wording-and-agreement.md#baseline-and-the-four-variants) |
 | Accepting every answer "vulnerable" that our evidence rules held back | **No** | 9 more known weaknesses detected, 19 more false positives, on saved answers of six applications (Gemini) | [Overruled answers](overruled-answers.md) |
+| Confirming a command behind a check of only a part of its text | **No** | 6 of 6 weak programs Confirmed, and 3 of 6 safe ones (Gemini). A stricter rule still missed protections in three reviews, and covers 0 of 45 commands in 23 applications | [Checks of a part of a text](partial-text-checks.md) |
 | Confirm only when two wordings agree | **No** | 93.5% against 92.5%, four true findings lost, twice the requests | [Why agreement failed](request-wording-and-agreement.md#why-agreement-failed) |
 | A second question, or a second model, for weak answers | **No** | Both failed the rule fixed before the run | [False confirmations](false-confirmations.md#result-of-lead-1-the-second-question-2026-12-15) |
 | One general question about which records a request can reach | **No** | `gpt-6-luna` found 16 of 32 and closed 16; Gemini found 20 of 32 | [Record reach](record-reach.md) |
@@ -100,6 +102,7 @@ these pages were used for development unless a page says otherwise.
 | [Facts in a request](facts-in-requests.md) | Every fact tried in a request, kept or not | Seven attempts, each one run or a few; both models | 2026-11-25 to 2026-12-15 | It replaces "a fact helped once" |
 | [Request wording and agreement](request-wording-and-agreement.md) | What a change of text does to other answers; why asking twice does not help | Gemini, four variants, four applications | 2026-11-26 | Other facts were kept later |
 | [False confirmations](false-confirmations.md) | Why safe code is confirmed; confidence; the failed second question | `gpt-6-luna`, four applications, three languages, mostly one labeler | 2026-12-15 | |
+| [Checks that read only a part of a text](partial-text-checks.md) | Three ways to confirm a command behind a "starts with" check, and why each fell | 12 small programs, one run, Gemini; the other two ways only by review, without a model | 2026-12-24 | Nothing is built. The wrong allow-list text is open |
 | [Record reach](record-reach.md) | One question on record access that failed its test | Both models, 91 check records, mostly PHP | 2026-12-15 | |
 | [Judge model comparison](judge-model-comparison.md) | Gemini and `gpt-6-luna` on identical requests | Lab, NodeGoat, then 245 requests in four applications | 2026-11-26 to 2026-12-15 | The 2026-12-15 section replaces "one family only" |
 | [One question about a log line](log-line-question.md) | Whether the model can judge everything that a log call writes | `gpt-6-luna`, 101 requests, one wording, cases by the author of the question, no control | 2026-12-16 | |

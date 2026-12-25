@@ -25,8 +25,13 @@ import (
 //	ZAZZLES_COMPARE_APPS=<folder with one folder for each application>
 //	ZAZZLES_COMPARE_OUT=<file to write>
 //	ZAZZLES_COMPARE_WITH=<file of an earlier run>   (optional)
+//	ZAZZLES_COMPARE_EQUAL=1                         (optional)
 //
-// A line that is gone fails the test. New lines are listed and counted.
+// All three paths are absolute, because the test runs in its package folder. A
+// record, entry or gap line that is gone fails the test. New lines are listed
+// and counted, and so are the reports whose digest changed: an added record
+// changes the digest of its report, which is expected. With
+// ZAZZLES_COMPARE_EQUAL any difference fails.
 func TestCompareApplications(t *testing.T) {
 	folder := os.Getenv("ZAZZLES_COMPARE_APPS")
 	if folder == "" {
@@ -35,6 +40,16 @@ func TestCompareApplications(t *testing.T) {
 	out := os.Getenv("ZAZZLES_COMPARE_OUT")
 	if out == "" {
 		t.Fatal("ZAZZLES_COMPARE_OUT is not set")
+	}
+	// The earlier file is read first, so that naming it as the output too cannot hide a difference.
+	var before []string
+	with := os.Getenv("ZAZZLES_COMPARE_WITH")
+	if with != "" {
+		raw, err := os.ReadFile(with)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before = strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
 	}
 	applications, err := os.ReadDir(folder)
 	if err != nil {
@@ -52,26 +67,38 @@ func TestCompareApplications(t *testing.T) {
 		}
 		lines = append(lines, applicationLines(t, application.Name(), root)...)
 	}
+	if len(lines) == 0 {
+		t.Fatalf("%s holds no application", folder)
+	}
 	if err := os.WriteFile(out, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("%d lines written", len(lines))
-	with := os.Getenv("ZAZZLES_COMPARE_WITH")
 	if with == "" {
 		return
 	}
-	raw, err := os.ReadFile(with)
-	if err != nil {
-		t.Fatal(err)
-	}
-	gone, added := lineDifference(strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n"), lines)
+	gone, added := lineDifference(before, lines)
+	equal := os.Getenv("ZAZZLES_COMPARE_EQUAL") != ""
+	reports := 0
 	for _, line := range added {
-		t.Logf("new:  %s", line)
+		if strings.HasPrefix(line, "report\t") {
+			continue
+		}
+		if equal {
+			t.Errorf("new:  %s", line)
+		} else {
+			t.Logf("new:  %s", line)
+		}
 	}
 	for _, line := range gone {
+		if fields := strings.Split(line, "\t"); fields[0] == "report" && !equal {
+			reports++
+			t.Logf("report changed: %s (%s)", fields[1], fields[2])
+			continue
+		}
 		t.Errorf("gone: %s", line)
 	}
-	t.Logf("%d lines gone, %d lines new", len(gone), len(added))
+	t.Logf("%d lines gone, %d lines new, of them %d reports with another digest", len(gone), len(added), reports)
 }
 
 // applicationLines scans one application without a model and gives its lines,
@@ -108,8 +135,14 @@ func applicationLines(t *testing.T, application, root string) []string {
 	}
 	var lines []string
 	for _, u := range report.Uses {
-		request := "no request"
-		if trace, err := client.Preview(u); err == nil {
+		request := ""
+		switch trace, err := client.Preview(u); {
+		case err != nil:
+			request = "no request: " + oneLine(err.Error())
+		case len(trace.Groups) > 0:
+			// A request over the size limit is sent in parts; this digest covers all of them.
+			request = trace.RequestDigest
+		default:
 			request = sha256Hex(trace.Request)
 		}
 		var sources []string
@@ -122,6 +155,7 @@ func applicationLines(t *testing.T, application, root string) []string {
 	}
 	for _, e := range report.Entries {
 		var handlers, gaps, invocations []string
+		var bindings []analysis.DispatchBinding
 		for _, g := range e.Gaps {
 			gaps = append(gaps, g.Kind+" "+place(g.At))
 		}
@@ -129,6 +163,7 @@ func applicationLines(t *testing.T, application, root string) []string {
 			if b.EntryID != e.ID {
 				continue
 			}
+			bindings = append(bindings, b)
 			for _, g := range b.Gaps {
 				gaps = append(gaps, g.Kind+" "+place(g.At))
 			}
@@ -144,22 +179,34 @@ func applicationLines(t *testing.T, application, root string) []string {
 			}
 		}
 		lines = append(lines, line("entry", e.Location.Span.File,
-			entryName(e), place(e.Location.Span), sortedList(handlers), sortedList(gaps), sortedList(invocations)))
+			entryName(e), place(e.Location.Span), sortedList(handlers), sortedList(gaps), sortedList(invocations), sha256Hex(mustJSON(t, []any{e, bindings}))))
 	}
 	for _, g := range report.Gaps {
-		lines = append(lines, line("gap", g.At.File, g.Kind, place(g.At)))
+		lines = append(lines, line("gap", g.At.File, g.Kind, place(g.At), oneLine(g.Detail)))
 	}
-	lines = append(lines, line("report", "", sha256Hex(mustJSON(t, report))))
+	// The report line names the languages of the application in place of one language.
+	var languages []string
+	for _, f := range report.Files {
+		if l := sourceLanguage(f.Span.File); !slices.Contains(languages, l) {
+			languages = append(languages, l)
+		}
+	}
+	sort.Strings(languages)
+	lines = append(lines, strings.Join([]string{"report", application, strings.Join(languages, ","), sha256Hex(mustJSON(t, report))}, "\t"))
 	sort.Strings(lines)
 	return lines
 }
 
 // recordDigest is the digest of a saved record and its finding without their
 // links to other records, which may change when a record is added elsewhere.
+// The finding that stands for a group also counts the group in its summary,
+// from " This row " on. The requests that a PHP page sends from the server
+// (Authorization.ServerSideRequests) name records too and stay in the digest.
 func recordDigest(t *testing.T, u analysis.CandidateUse, f analysis.Finding) string {
 	t.Helper()
 	u.Assessment.DeduplicatedFrom = ""
 	f.LinkedUseIDs, f.RelatedFindings, f.GroupedUseIDs, f.GroupedInto = nil, nil, nil, ""
+	f.Summary, _, _ = strings.Cut(f.Summary, " This row ")
 	return sha256Hex(mustJSON(t, struct {
 		Use     analysis.CandidateUse
 		Finding analysis.Finding
@@ -254,6 +301,35 @@ func TestApplicationLinesAreEqualAcrossRuns(t *testing.T) {
 		if kinds["record"] == 0 || kinds["entry"] == 0 || kinds["report"] != 1 {
 			t.Fatalf("%s: lines by kind %v, want records, entries and one report", fixture, kinds)
 		}
+	}
+}
+
+// A second route that reaches the operation of the first adds lines and changes
+// the report. Every other line of the first route stays as it was.
+func TestApplicationLinesKeepARecordWhenAnotherEntryReachesItsOperation(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("helper.py", "import subprocess\n\ndef run(text):\n    subprocess.run(text, shell=True)\n")
+	write("first.py", "from flask import Flask, request\nimport helper\napp = Flask(__name__)\n\n@app.route('/first')\ndef first():\n    helper.run(request.args.get('text'))\n    return 'ok'\n")
+	before := applicationLines(t, "application", root)
+	write("second.py", "from flask import request\nimport helper\nfrom first import app\n\n@app.route('/second')\ndef second():\n    helper.run(request.args.get('text'))\n    return 'ok'\n")
+	gone, added := lineDifference(before, applicationLines(t, "application", root))
+	if len(gone) != 1 || !strings.HasPrefix(gone[0], "report\tapplication\tpython\t") {
+		t.Errorf("gone %q, want only the report line", gone)
+	}
+	records := 0
+	for _, line := range added {
+		if strings.HasPrefix(line, "record\t") && strings.Contains(line, "/second") {
+			records++
+		}
+	}
+	if records == 0 {
+		t.Errorf("new %q, want a record of the second route", added)
 	}
 }
 

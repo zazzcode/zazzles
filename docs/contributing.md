@@ -176,9 +176,12 @@ go test -race ./... -count=1
 The race run skips `skipUnderRace` tests. `go run ./tools/testselect -all` ends with the
 `go test -run` command for each such package; run it without `-race` to cover them. The format
 check should print nothing. Use `gofmt -w path/to/changed.go` to format a changed file.
+
 To compare two builds on whole applications without a model, run the comparison on each build and
 name the file of the first run in the second. It writes one line for each record, entry and report
-gap, and one with the digest of each report. A line that is gone fails the run; new lines are listed.
+gap, and one with the digest of each report. A record, entry or gap line that is gone fails the run.
+New lines and reports with another digest are listed and counted; with `ZAZZLES_COMPARE_EQUAL=1` any
+difference fails. The three paths must be absolute, because the test runs in `scan/cli`.
 
 ```bash
 ZAZZLES_COMPARE_APPS=<folder with one folder for each application> ZAZZLES_COMPARE_OUT=<file> \

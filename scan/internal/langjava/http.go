@@ -30,7 +30,7 @@ func httpHandler(m *method) (handler, bool) {
 	var mapping *sitter.Node
 	var verb string
 	for _, annotation := range httpAnnotations(modifiers) {
-		namespace, role := annotationRole(s, annotation)
+		namespace, role := annotationRole(s, m.resolve, annotation)
 		switch role {
 		case "GetMapping", "Get":
 			verb = "GET"
@@ -74,7 +74,7 @@ func readController(c *class) *controllerInfo {
 	var controller, prefix *sitter.Node
 	var namespace string
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
-		pkg, role := annotationRole(s, annotation)
+		pkg, role := annotationRole(s, c.resolve, annotation)
 		if pkg == "" || namespace != "" && namespace != pkg {
 			return &controllerInfo{}
 		}
@@ -127,7 +127,7 @@ func httpInputs(m *method, namespace string) ([]analysis.InputBinding, bool) {
 			return nil, false
 		}
 		typ := s.text(p.ChildByFieldName("type"))
-		if s.resolve(typ) != "java.lang.String" {
+		if m.resolve(typ) != "java.lang.String" {
 			return nil, false
 		}
 		name := s.text(p.ChildByFieldName("name"))
@@ -139,7 +139,7 @@ func httpInputs(m *method, namespace string) ([]analysis.InputBinding, bool) {
 		if len(annotations) != 1 {
 			return nil, false
 		}
-		pkg, role := annotationRole(s, annotations[0])
+		pkg, role := annotationRole(s, m.resolve, annotations[0])
 		if pkg != namespace {
 			return nil, false
 		}
@@ -189,8 +189,8 @@ func httpAnnotations(modifiers *sitter.Node) []*sitter.Node {
 	return annotations
 }
 
-func annotationRole(s *source, annotation *sitter.Node) (string, string) {
-	name := s.resolve(s.text(annotation.ChildByFieldName("name")))
+func annotationRole(s *source, resolve func(string) string, annotation *sitter.Node) (string, string) {
+	name := resolve(s.text(annotation.ChildByFieldName("name")))
 	index := strings.LastIndexByte(name, '.')
 	if index < 1 {
 		return "", ""

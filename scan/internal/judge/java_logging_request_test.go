@@ -104,3 +104,55 @@ import org.springframework.web.bind.annotation.RequestParam;
 		}
 	}
 }
+
+func TestJavaLoggingPreviewEvidence(t *testing.T) {
+	const imports = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+`
+	for _, tc := range []struct{ name, padding string }{
+		{"comments", ""}, {"long field", strings.Repeat("x", 300)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := imports + `@RestController class Demo {
+ final Logger LOG = /* FIELD_MARK ` + tc.padding + ` */ LoggerFactory.getLogger(Demo.class);
+ @GetMapping(/* MAPPING_MARK */ "/blue")
+ public void blue(@RequestParam(/* PARAMETER_MARK */ "token") String label) {
+  this.LOG /* CALLEE_MARK */ .info(/* CALL_MARK */ label);
+ }
+}`
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, "Demo.java"), []byte(src), 0600); err != nil {
+				t.Fatal(err)
+			}
+			report, err := pipeline.Analyze(root, "Demo.java")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(report.Uses) != 1 {
+				t.Fatalf("uses: %d", len(report.Uses))
+			}
+			use := report.Uses[0]
+			if !strings.Contains(use.Sink.Text, "CALL_MARK") {
+				t.Fatal("original call evidence missing")
+			}
+			preview := Client{provider: "openai", model: "fixture-model"}
+			trace, err := preview.Preview(use)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, mark := range []string{"MAPPING_MARK", "PARAMETER_MARK", "FIELD_MARK", "CALLEE_MARK", "CALL_MARK"} {
+				if strings.Contains(string(trace.Request), mark) {
+					t.Errorf("comment leaked: %s", mark)
+				}
+			}
+			for _, text := range []string{"import org.slf4j.Logger;", "import org.slf4j.LoggerFactory;", "LoggerFactory.getLogger(Demo.class)"} {
+				if !strings.Contains(string(trace.Request), text) {
+					t.Errorf("missing evidence: %s", text)
+				}
+			}
+		})
+	}
+}

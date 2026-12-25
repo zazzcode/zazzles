@@ -133,3 +133,32 @@ func TestHTTPDistinctRegistrations(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPScopedNames(t *testing.T) {
+	const source = httpImports + `@RestController class C {
+		@org.springframework.web.bind.annotation.GetMapping("/items") public void read(@RequestParam("term") String local) {}
+	}`
+	for _, tc := range []struct {
+		name, old, replacement string
+		want                   int
+	}{
+		{"sibling generic method", "@RestController", "class Other { <String> void other() {} } @RestController", 1},
+		{"sibling type declaration", "@RestController", "class Other { @interface RequestParam {} } @RestController", 1},
+		{"unrelated method type parameter", "{}", "{} <String> void other() {}", 1},
+		{"unrelated local class", "{}", "{} void other() { class String {} }", 1},
+		{"member type", "{}", "{} class String {}", 0},
+		{"member annotation", "{}", "{} @interface RestController {}", 0},
+		{"member parameter annotation", "{}", "{} @interface RequestParam {}", 0},
+		{"enclosing type parameter", "class C", "class C<String>", 0},
+		{"method type parameter", "public void", "public <String> void", 0},
+		{"qualified annotation shadow", "class C", "class C<org>", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := strings.Replace(source, tc.old, tc.replacement, 1)
+			r := httpReport(t, src)
+			if len(r.Entries) != tc.want {
+				t.Fatalf("got %d entries, want %d", len(r.Entries), tc.want)
+			}
+		})
+	}
+}

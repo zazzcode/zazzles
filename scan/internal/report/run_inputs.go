@@ -430,11 +430,18 @@ func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisRepor
 			entry = ""
 		}
 	}
+	var policy scanreceipt.FieldRead
 	java := scanreceipt.JavaScope(m.Scope.Applied.Runners, entry)
 	for _, o := range m.Target.Inputs {
+		if !policy.Observe(o.Path, o.State, o.Roles, o.SHA256) {
+			return runFormat("invalid_reference", "invalid sensitive field policy read")
+		}
 		if !java.Observe(o.Path, o.State, o.Roles, o.Reason, o.SHA256, o.Bytes) {
 			return runFormat("invalid_reference", "invalid Java source read")
 		}
+	}
+	if !policy.Matches(saved.SensitiveFields) {
+		return runFormat("invalid_reference", "sensitive fields disagree with recorded policy read")
 	}
 	for _, child := range m.Target.RootChildren {
 		if !java.Child("", child.Name, child.Type) {

@@ -117,7 +117,7 @@ func (c EntryCatalog) index() (entryCatalogIndex, error) {
 				return index, fmt.Errorf("invalid Java handler bindings")
 			}
 			for _, in := range ctx.Inputs {
-				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(ctx.EntryID, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
+				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(ctx.EntryID, in.Parameter, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
 					return index, fmt.Errorf("invalid Java handler input")
 				}
 			}

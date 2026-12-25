@@ -267,3 +267,5 @@ recognized factory. It can follow one call to a unique private, final or static 
 at branches, assignments and unsupported expressions. It skips wildcard annotation imports, dynamic paths,
 overloads, formatted messages and runtime dispatch. A candidate records where the message goes in the source.
 The enabled levels, log destinations and retention remain unknown.
+
+Java evaluation used inert examples and offline request previews. Model judgment quality on Java has not been measured.

@@ -4,9 +4,11 @@ package cli_test
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
@@ -20,7 +22,7 @@ import java.util.logging.Logger;
 @RestController public class Demo {
     private static final Logger LOG = Logger.getLogger("demo");
     @GetMapping("/blue") public void blue(@RequestParam("token") String label){LOG.info(label);}
-    @GetMapping("/green") public void green(@RequestParam("color") String label){LOG.info(label);}
+    @GetMapping("/green") public void green(@RequestParam("color") String label, @RequestParam("shade") String option){LOG.info(label);}
     private Runnable spare(){return () -> {};}
 }
 `
@@ -151,7 +153,11 @@ func checkJavaHTTPBinding(t *testing.T, r, entry javaObject, path string) {
 	if path == "/blue" {
 		key = "token"
 	}
-	if len(inputs) != 1 || inputs[0]["parameter"] != "label" || inputs[0]["role"] != "http.query" ||
+	wantInputs := 1
+	if path == "/green" {
+		wantInputs = 2
+	}
+	if len(inputs) != wantInputs || inputs[0]["parameter"] != "label" || inputs[0]["role"] != "http.query" ||
 		!slices.Equal(inputs[0]["projection"].([]any), []any{key}) || inputs[0]["origin"].(javaObject)["kind"] != "external" {
 		t.Fatalf("%s: inputs %v", path, inputs)
 	}
@@ -242,4 +248,45 @@ func rejectJavaHTTPBindings(t *testing.T, r, m javaObject, entries map[string]ja
 	target := m["target"].(javaObject)
 	pin := rowsBy(target, "inputs", "path")["Demo.java"]
 	rejectJavaPins(target, pin, manifestReject)
+}
+
+func TestJavaHTTPReaderMutations(t *testing.T) {
+	r, m := javaHTTPBundle(t, nil)
+	var ctx javaObject
+	for _, v := range tableRows(r, "invocation_contexts") {
+		if len(tableRows(v, "inputs")) == 2 {
+			ctx = v
+		}
+	}
+	inputs := tableRows(ctx, "inputs")
+	if len(inputs) != 2 {
+		t.Fatal("missing two-parameter handler")
+	}
+	a, b := inputs[0], inputs[1]
+	duplicate := maps.Clone(b)
+	duplicate["parameter"] = a["parameter"]
+	overlap := maps.Clone(b)
+	overlap["origin"] = a["origin"]
+	for name, values := range map[string][]any{"duplicate": {a, duplicate}, "overlap": {a, overlap}, "reversed": {b, a}} {
+		t.Run(name, func(t *testing.T) { javaHTTPReject(t, r, m, true)(ctx, "inputs", values) })
+	}
+	summary := r["sensitive_fields"].(javaObject)
+	t.Run("digest", func(t *testing.T) {
+		javaHTTPReject(t, r, m, false)(summary, "sha256", strings.Repeat("a", 64))
+	})
+	t.Run("path", func(t *testing.T) {
+		delete(summary, "ignored_path")
+		summary["path"] = sensitivefields.File
+		checkStandaloneJava(t, r, 0)
+		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+	})
+	t.Run("role", func(t *testing.T) {
+		summary["path"] = sensitivefields.ProjectFile
+		summary["ignored_path"] = sensitivefields.File
+		target := m["target"].(javaObject)
+		pin := rowsBy(target, "inputs", "path")[sensitivefields.ProjectFile]
+		pin["roles"] = []any{"source"}
+		target["inputs_sha256"] = javaReadDigest(target["inputs"].([]any))
+		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
+	})
 }

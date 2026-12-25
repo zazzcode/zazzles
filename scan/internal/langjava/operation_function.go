@@ -84,7 +84,7 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 			inv.Inputs.ObserveError(file.Path, "java_syntax", err)
 			return nil, fmt.Errorf("read Java source %q: %w", file.Path, err)
 		}
-		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]string{}, remaining: maxExpansion}
+		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{}, remaining: maxExpansion}
 		src.readCallables(parser, out, file.Path, routes)
 	}
 	if len(out.Entries) > 0 {
@@ -182,8 +182,12 @@ func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport
 		return false
 	}
 	node := cursor.Node()
-	s.declare(node)
+	if cursor.Depth() == 1 {
+		s.declare(node)
+	}
 	switch node.Kind() {
+	case "block_comment", "line_comment":
+		s.maskComment(node)
 	case "method_declaration":
 		body := node.ChildByFieldName("body")
 		if body == nil {

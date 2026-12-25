@@ -1,6 +1,7 @@
 package langjava
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -42,10 +43,10 @@ func loggerFields(c *class) loggers {
 		if decl.ChildByFieldName("dimensions") != nil || !finalLoggerField(field) {
 			continue
 		}
-		typ := c.src.resolve(c.src.text(field.ChildByFieldName("type")))
+		typ := c.resolve(c.src.text(field.ChildByFieldName("type")))
 		namespace, ok := strings.CutSuffix(typ, ".Logger")
-		if ok && namespace != "" && loggerFactory(c.src, decl.ChildByFieldName("value"), namespace, fields) {
-			fields[name] = field
+		if ok && namespace != "" && loggerFactory(c, decl.ChildByFieldName("value"), namespace, fields) {
+			fields[name] = decl
 		}
 	}
 	return fields
@@ -64,7 +65,8 @@ func finalLoggerField(field *sitter.Node) bool {
 	return false
 }
 
-func loggerFactory(src *source, call *sitter.Node, namespace string, fields loggers) bool {
+func loggerFactory(c *class, call *sitter.Node, namespace string, fields loggers) bool {
+	src := c.src
 	if call == nil || call.Kind() != "method_invocation" || src.text(call.ChildByFieldName("name")) != "getLogger" || call.ChildByFieldName("type_arguments") != nil {
 		return false
 	}
@@ -77,7 +79,7 @@ func loggerFactory(src *source, call *sitter.Node, namespace string, fields logg
 	if _, shadowed := fields[first]; shadowed {
 		return false
 	}
-	switch src.resolve(raw) {
+	switch c.resolve(raw) {
 	case namespace + ".Logger", namespace + ".LoggerFactory", namespace + ".LogManager":
 	default:
 		return false
@@ -100,48 +102,51 @@ func loggerFactory(src *source, call *sitter.Node, namespace string, fields logg
 	return count == 1
 }
 
-func logUse(m *method, fields loggers, ctx analysis.InvocationContext, call *sitter.Node, args []argument) (analysis.CandidateUse, bool) {
+func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	if len(args) != 1 || args[0].key == "" || args[0].node == nil || args[0].node.Kind() != "identifier" || args[0].dep.Source.Kind != "input_source" {
-		return analysis.CandidateUse{}, false
+		return
 	}
 	src := m.class.src
 	name := call.ChildByFieldName("name")
 	switch src.text(name) {
 	case "info", "warn", "warning", "error", "debug", "trace", "fine", "severe":
 	default:
-		return analysis.CandidateUse{}, false
+		return
 	}
 	receiver := call.ChildByFieldName("object")
 	if receiver == nil || call.ChildByFieldName("type_arguments") != nil {
-		return analysis.CandidateUse{}, false
+		return
 	}
-	var field *sitter.Node
+	var decl *sitter.Node
 	switch receiver.Kind() {
 	case "identifier":
 		id := src.text(receiver)
-		field = fields[id]
-		if field != nil && loggerParameter(m, id) {
-			return analysis.CandidateUse{}, false
+		decl = f.log[id]
+		if decl != nil && loggerParameter(m, id) {
+			return
 		}
 	case "field_access":
 		object := receiver.ChildByFieldName("object")
 		if object != nil && object.Kind() == "this" {
-			field = fields[src.text(receiver.ChildByFieldName("field"))]
+			decl = f.log[src.text(receiver.ChildByFieldName("field"))]
 		}
 	}
-	if field == nil {
-		return analysis.CandidateUse{}, false
+	if decl == nil {
+		return
 	}
+	ctx := f.ctx
 	arg := args[0]
 	dataClass, hint, entry := parse.LogDataClass(src.fields, arg.container, arg.key)
 	if dataClass != "hint" && dataClass != "protocol_credential" {
-		return analysis.CandidateUse{}, false
+		return
 	}
 	sink := src.evidence("log_sink_candidate", call)
-	callee := src.evidence("logger_callee", receiver)
-	callee.Span.EndByte = int(name.EndByte())
-	callee.Span.EndLine = int(name.EndPosition().Row) + 1
-	callee.Text = excerpt(src.raw, receiver.StartByte(), name.EndByte())
+	context, ok := loggerEvidence(src, decl, receiver, name)
+	if !ok || arg.dep.Source.Span.EndByte-arg.dep.Source.Span.StartByte > maxExcerptBytes {
+		f.out.Gaps = append(f.out.Gaps, analysis.Gap{At: sink.Span, Kind: "work_limit", Detail: "Java logging evidence exceeds the excerpt limit."})
+		return
+	}
+	arg.dep.Transfers = append(slices.Clone(arg.dep.Transfers), src.evidence("log_argument", arg.node))
 	label := "request " + arg.container + " field " + arg.key
 	claim := analysis.Gap{Kind: "log_sensitive_field_hint", Detail: label + " has a " + hint + " field-name hint and its content is written to the log", At: sink.Span}
 	if dataClass == "protocol_credential" {
@@ -156,15 +161,51 @@ func logUse(m *method, fields loggers, ctx analysis.InvocationContext, call *sit
 		path.WriteByte(':')
 		path.WriteString(strconv.Itoa(transfer.Span.StartByte))
 	}
-	return analysis.CandidateUse{
+	f.out.Uses = append(f.out.Uses, analysis.CandidateUse{
 		ID:      parse.SnapshotID("candidate", sink, ctx.ID, path.String()),
 		EntryID: ctx.EntryID, InvocationContextID: ctx.ID, Kind: "log_sink_candidate", Sink: sink,
 		Dependencies:          []analysis.Dependency{arg.dep},
-		Context:               []analysis.Evidence{src.evidence("logger_binding", field), src.evidence("logger_receiver", receiver), callee},
+		Context:               context,
 		Gaps:                  []analysis.Gap{claim, {Kind: "log_destination_unresolved", Detail: "logger handlers, formatters and retention are unresolved", At: sink.Span}},
 		SensitiveFieldEntries: parse.AddFieldEntry(nil, entry),
 		Assessment:            analysis.Assessment{Status: "not_run"},
-	}, true
+	})
+}
+
+// Keep the declaration and the exact call site. A comment can move the
+// initializer beyond the declaration excerpt, so include it separately.
+func loggerEvidence(src *source, decl, receiver, name *sitter.Node) ([]analysis.Evidence, bool) {
+	field := decl.Parent()
+	factory := decl.ChildByFieldName("value")
+	if decl.ChildByFieldName("name").EndByte()-field.StartByte() > maxExcerptBytes ||
+		factory.EndByte()-factory.StartByte() > maxExcerptBytes ||
+		name.EndByte()-receiver.StartByte() > maxExcerptBytes {
+		return nil, false
+	}
+	context := []analysis.Evidence{
+		src.evidence("logger_binding", field),
+		src.evidence("logger_receiver", receiver),
+		src.rangeEvidence("logger_callee", receiver, name),
+	}
+	if factory.EndByte()-field.StartByte() > maxExcerptBytes {
+		context = append(context, src.evidence("logger_initializer", factory))
+	}
+	typ := src.text(field.ChildByFieldName("type"))
+	owner := src.text(factory.ChildByFieldName("object"))
+	for _, simple := range []string{typ, owner} {
+		if strings.Contains(simple, ".") {
+			continue
+		}
+		imported, ok := src.importEvidence(simple)
+		if !ok || imported.Span.EndByte-imported.Span.StartByte > maxExcerptBytes {
+			return nil, false
+		}
+		context = append(context, imported)
+		if owner == typ {
+			break
+		}
+	}
+	return context, true
 }
 
 // The flow stops at a local declaration. A formal parameter can still

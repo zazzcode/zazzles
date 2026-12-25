@@ -1,6 +1,7 @@
 package langjava
 
 import (
+	"bytes"
 	"strings"
 	"unicode/utf8"
 
@@ -15,11 +16,18 @@ type source struct {
 	raw       []byte
 	file      analysis.Evidence
 	fields    *sensitivefields.List
-	imports   map[string]string
+	imports   map[string]importBinding
+	masked    []byte
 	remaining int
 }
 
+type importBinding struct {
+	name string
+	node *sitter.Node
+}
+
 type class struct {
+	shadows map[string]bool
 	src     *source
 	node    *sitter.Node
 	http    *controllerInfo
@@ -27,6 +35,7 @@ type class struct {
 }
 
 type method struct {
+	shadows    map[string]bool
 	class      *class
 	node, body *sitter.Node
 	callable   analysis.Callable
@@ -40,7 +49,49 @@ func (s *source) text(n *sitter.Node) string {
 }
 
 func (s *source) evidence(kind string, n *sitter.Node) analysis.Evidence {
-	return analysis.Evidence{Kind: kind, SHA256: s.file.SHA256, Span: parse.Span(s.file.Span.File, n), Text: excerpt(s.raw, n.StartByte(), n.EndByte())}
+	return s.rangeEvidence(kind, n, n)
+}
+
+func (s *source) rangeEvidence(kind string, first, last *sitter.Node) analysis.Evidence {
+	span := parse.Span(s.file.Span.File, first)
+	span.EndByte = int(last.EndByte())
+	span.EndLine = int(last.EndPosition().Row) + 1
+	e := analysis.Evidence{Kind: kind, SHA256: s.file.SHA256, Span: span, Text: excerpt(s.raw, first.StartByte(), last.EndByte())}
+	s.project(&e)
+	return e
+}
+
+// The bounded syntax walk supplies exact comment ranges even for text blocks
+// and truncated excerpts. Keep original bytes and offsets in local evidence.
+func (s *source) maskComment(n *sitter.Node) {
+	if s.masked == nil {
+		s.masked = bytes.Clone(s.raw)
+	}
+	part := s.masked[n.StartByte():n.EndByte()]
+	for i, c := range part {
+		if c != '\n' && c != '\r' && c != '\t' {
+			part[i] = ' '
+		}
+	}
+}
+
+func (s *source) project(e *analysis.Evidence) {
+	if s.masked == nil {
+		return
+	}
+	start := e.Span.StartByte
+	masked := s.masked[start : start+len(e.Text)]
+	if !bytes.Equal(masked, s.raw[start:start+len(e.Text)]) {
+		e.ModelText = string(masked)
+	}
+}
+
+func (s *source) importEvidence(name string) (analysis.Evidence, bool) {
+	binding := s.imports[name]
+	if binding.name == "" || binding.node == nil {
+		return analysis.Evidence{}, false
+	}
+	return s.evidence("java_import", binding.node), true
 }
 
 func excerpt(raw []byte, start, end uint) string {
@@ -51,8 +102,7 @@ func excerpt(raw []byte, start, end uint) string {
 	return string(text)
 }
 
-// Record explicit imports. A conflicting declaration anywhere in this
-// compilation unit makes a simple name unavailable.
+// Only direct children of the compilation unit contribute file-wide names.
 func (s *source) declare(n *sitter.Node) {
 	switch n.Kind() {
 	case "import_declaration":
@@ -62,18 +112,12 @@ func (s *source) declare(n *sitter.Node) {
 		}
 		full := s.text(parts[0])
 		name := s.text(parts[0].ChildByFieldName("name"))
-		if prev, ok := s.imports[name]; ok && prev != full {
+		if prev, ok := s.imports[name]; ok && prev.name != full {
 			full = ""
 		}
-		s.imports[name] = full
+		s.imports[name] = importBinding{full, n}
 	case "class_declaration", "annotation_type_declaration", "interface_declaration", "enum_declaration", "record_declaration":
-		s.imports[s.text(n.ChildByFieldName("name"))] = ""
-	case "type_parameter":
-		for _, p := range parse.Children(n) {
-			if p.Kind() == "type_identifier" {
-				s.imports[s.text(p)] = ""
-			}
-		}
+		s.imports[s.text(n.ChildByFieldName("name"))] = importBinding{}
 	}
 }
 
@@ -84,8 +128,8 @@ func (s *source) resolve(name string) string {
 		}
 		return name
 	}
-	if full, ok := s.imports[name]; ok {
-		return full
+	if binding, ok := s.imports[name]; ok {
+		return binding.name
 	}
 	if name == "String" {
 		return "java.lang.String"
@@ -95,7 +139,9 @@ func (s *source) resolve(name string) string {
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
 	byStart := make(map[int]analysis.Callable, len(defs))
-	for _, def := range defs {
+	for i := range defs {
+		s.project(&defs[i].Definition)
+		def := defs[i]
 		if def.Definition.Kind == "java_method" {
 			byStart[def.Definition.Span.StartByte] = def
 		}

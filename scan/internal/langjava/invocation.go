@@ -1,8 +1,6 @@
 package langjava
 
 import (
-	"slices"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -72,13 +70,7 @@ func (f *invocation) visit(m *method, values map[string]argument, follow bool) {
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
-			if len(args) == 1 && args[0].key != "" {
-				arg := &args[0]
-				arg.dep.Transfers = append(slices.Clone(arg.dep.Transfers), src.evidence("log_argument", arg.node))
-				if use, ok := logUse(m, f.log, f.ctx, call, args); ok {
-					f.out.Uses = append(f.out.Uses, use)
-				}
-			}
+			f.recordLog(m, call, args)
 		}
 		if stmt.Kind() == "return_statement" || src.remaining < 0 {
 			return
@@ -141,7 +133,7 @@ func (m *method) bind(args []argument) map[string]argument {
 	src := m.class.src
 	bound := map[string]argument{}
 	for i, p := range params {
-		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil || src.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
+		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil || m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
 			return nil
 		}
 		name := src.text(p.ChildByFieldName("name"))

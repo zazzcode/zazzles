@@ -220,3 +220,28 @@ func TestProjectFilePrecedence(t *testing.T) {
 		})
 	}
 }
+
+func TestIrregularPolicySiblings(t *testing.T) {
+	for _, link := range []bool{false, true} {
+		root := openRoot(t)
+		if err := root.MkdirAll(".zazzles/policies", 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := root.WriteFile(sensitivefields.File, []byte("version: 1\ncredentials: [greenCode]\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var err error
+		if link {
+			err = root.Symlink("pii-redacted-fields.yaml", sensitivefields.ProjectFile)
+		} else {
+			err = root.Mkdir(sensitivefields.ProjectFile, 0700)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := sensitivefields.Load(root, func(string, []byte, fs.FileInfo, fs.FileInfo) { t.Fatal("irregular policy read") }).Summary()
+		if s.Source != sensitivefields.FromFoundation || s.Problem == "" || s.IgnoredPath != sensitivefields.File || s.Validate() != nil {
+			t.Errorf("symlink %t: problem %q, ignored %q", link, s.Problem, s.IgnoredPath)
+		}
+	}
+}

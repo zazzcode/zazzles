@@ -95,7 +95,7 @@ func validateNativeCatalog(r report, i reportIndex) error {
 				return referenceError("invalid Java handler bindings")
 			}
 			for _, in := range v.Inputs {
-				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(v.EntryID, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
+				if len(in.Origin.Evidence) != 1 || in.Constant != nil || !java.Input(v.EntryID, in.Parameter, in.Role, in.Origin.Kind, in.Projection, javaSite(in.Origin.Evidence[0])) {
 					return referenceError("invalid Java HTTP provenance")
 				}
 			}

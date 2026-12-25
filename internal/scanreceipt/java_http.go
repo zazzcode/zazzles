@@ -22,6 +22,8 @@ type JavaCatalog map[string]*javaHandler
 type javaHandler struct {
 	mapping, method     Site
 	registered, invoked bool
+	parameters          map[string]bool
+	lastEnd             int
 }
 
 func (c JavaCatalog) Entry(id string, site Site, http bool) bool {
@@ -68,15 +70,26 @@ func (c JavaCatalog) Invocation(id string) bool {
 		return false
 	}
 	h.invoked = true
+	h.lastEnd = h.mapping.End
 	return true
 }
 
-func (c JavaCatalog) Input(id, role, origin string, projection []string, site Site) bool {
+func (c JavaCatalog) Input(id, parameter, role, origin string, projection []string, site Site) bool {
 	h := c[id]
 	if h == nil {
 		return true
 	}
-	return (role == "http.query" || role == "http.header") && origin == "external" && len(projection) == 1 && projection[0] != "" && site.Kind == "input_source" && h.method.contains(site) && site.Start >= h.mapping.End
+	if parameter == "" || h.parameters[parameter] || site.Start < h.lastEnd ||
+		(role != "http.query" && role != "http.header") || origin != "external" || len(projection) != 1 || projection[0] == "" ||
+		site.Kind != "input_source" || !h.method.contains(site) {
+		return false
+	}
+	if h.parameters == nil {
+		h.parameters = make(map[string]bool)
+	}
+	h.parameters[parameter] = true
+	h.lastEnd = site.End
+	return true
 }
 
 func (c JavaCatalog) Complete() bool {

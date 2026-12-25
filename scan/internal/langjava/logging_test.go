@@ -35,6 +35,7 @@ func loggingReport(t *testing.T, src string) *analysis.AnalysisReport {
 
 func TestJavaLoggerBinding(t *testing.T) {
 	shadowField := strings.Replace(loggingField, " LOG ", " token ", 1)
+	padding := "/*" + strings.Repeat("x", maxExcerptBytes) + "*/"
 	for _, tc := range []struct {
 		name, imports, field, body string
 		want                       int
@@ -44,6 +45,9 @@ func TestJavaLoggerBinding(t *testing.T) {
 		{"imported", "import org.slf4j.Logger; import org.slf4j.LoggerFactory;", "private static final Logger output = LoggerFactory.getLogger(C.class);", "output.debug(label);", 1},
 		{"independent namespace", "", "final example.color.Logger paint = example.color.LogManager.getLogger(C.class);", "paint.warn(label);", 1},
 		{"mutable", "", strings.Replace(loggingField, "final ", "", 1), "LOG.info(label);", 0},
+		{"oversized initializer", "", strings.Replace(loggingField, "getLogger(", "getLogger("+padding, 1), "LOG.info(label);", 0},
+		{"oversized callee", "", loggingField, "LOG" + padding + ".info(label);", 0},
+		{"shadowed type", "import org.slf4j.Logger; import org.slf4j.LoggerFactory;", "class Logger {} final Logger LOG = LoggerFactory.getLogger(C.class);", "LOG.info(label);", 0},
 		{"shadowed factory", "import org.slf4j.Logger; import org.slf4j.LoggerFactory;", "Printer LoggerFactory; final Logger LOG = LoggerFactory.getLogger(C.class);", "LOG.info(label);", 0},
 		{"wrong factory", "", strings.Replace(loggingField, "= java.util.logging.", "= example.color.", 1), "LOG.info(label);", 0},
 		{"ambiguous import", "", "final Logger LOG = Logger.getLogger(\"blue\");", "LOG.info(label);", 0},
@@ -69,6 +73,9 @@ func TestJavaLoggerBinding(t *testing.T) {
  }
  }`
 			report := loggingReport(t, src)
+			if strings.HasPrefix(tc.name, "oversized") && !slices.ContainsFunc(report.Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" && strings.Contains(g.Detail, "logging") }) {
+				t.Error("missing logger evidence limit")
+			}
 			if len(report.Uses) != tc.want {
 				t.Fatalf("uses = %d, want %d", len(report.Uses), tc.want)
 			}
@@ -334,5 +341,25 @@ func BenchmarkJavaLogArguments(b *testing.B) {
 				}
 			})
 		}
+	}
+}
+
+func TestJavaLoggingHeader(t *testing.T) {
+	report := loggingReport(t, httpImports+`import org.springframework.web.bind.annotation.RequestHeader;
+ @RestController class C {
+ `+loggingField+`
+ @GetMapping("/blue")
+ public void blue(@RequestHeader("Authorization") String label, @RequestHeader("Color") String shade) {
+ LOG.info(label);
+ LOG.info(shade);
+ }
+ }`)
+	if len(report.Uses) != 1 {
+		t.Fatalf("uses: %d", len(report.Uses))
+	}
+	u := report.Uses[0]
+	if u.Sink.Text != "LOG.info(label)" || len(u.SensitiveFieldEntries) != 0 ||
+		!slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "log_protocol_credential" }) {
+		t.Fatalf("unexpected protocol evidence: %+v", u)
 	}
 }

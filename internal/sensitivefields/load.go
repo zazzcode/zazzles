@@ -111,7 +111,7 @@ func Load(root *os.Root, observe Observer) *List {
 			l = unusable(name, err)
 			// The directory itself may be a link. Never inspect a sibling
 			// through a path that the policy reader refused to traverse.
-			if errors.Is(err, notPlainFile) {
+			if checkParents(root, name) != nil {
 				return l
 			}
 		}

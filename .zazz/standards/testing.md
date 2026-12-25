@@ -70,6 +70,16 @@ Parallel stages are tested for equivalence, not just for absence of races:
   input
 - never assert on goroutine counts, timing, or completion order
 
+For a Code Scan runner change, tests MUST cover full scans of single-language and mixed repositories
+and explicit entries for each affected reader. Assert one inventory walk, the exact runners called
+and the names recorded for each entry. Check unsupported files and supported files left unselected
+separately. Compare reports across worker counts and verify that the same runner error wins when
+several fail (`scan/internal/pipeline/pipeline_test.go`).
+
+A mixed scan alone can hide a swap of Python and PHP names because the recorder sorts them.
+The explicit entry cases in [the runner tests](https://github.com/zazzcode/zazzles/pull/651) require `python` for
+`main.py` and `php` for `index.php`.
+
 ## 7. Semantic adapter stubbing
 
 Current semantic judge adapters (`scan/internal/judge`) MUST be tested against a local `httptest`
@@ -99,5 +109,8 @@ gofmt -l .                       # must print nothing
 - the exact command(s) run and their result
 - for golden changes, the golden diff reviewed and explained
 - for concurrency changes, the `-race` result
+- for Code Scan runner changes, evidence that requests for unaffected languages match byte for byte
+  and, when saved results are affected, that both readers accept old and new bundles
+  ([runner trial](https://github.com/zazzcode/zazzles/pull/651))
 - for anything touching a semantic adapter, the stubbed-path results including the failure cases
 - no skipped tests left behind, and no test disabled to make the change land

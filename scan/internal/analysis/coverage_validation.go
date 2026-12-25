@@ -4,14 +4,15 @@ import (
 	"errors"
 	"maps"
 	"reflect"
+	"slices"
 
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
-// CoverageUnsupported returns observations of known inventory-only languages.
-func CoverageUnsupported(cuts []InputExclusion) []Observation {
+// RunnerCoverage distinguishes selected Java handlers, syntax and inventory cuts.
+func RunnerCoverage(scope AppliedRunScope, entries []EntryPoint) []Observation {
 	languages := map[lang.Language]bool{}
-	for _, cut := range cuts {
+	for _, cut := range scope.Exclusions {
 		if cut.Stage == "runner" && cut.Reason == "runner_unsupported" && cut.Path != nil {
 			language, _ := lang.Detect(*cut.Path)
 			languages[language] = true
@@ -22,6 +23,13 @@ func CoverageUnsupported(cuts []InputExclusion) []Observation {
 		if languages[language] {
 			events = append(events, Observation{Surface: string(language), State: "unsupported"})
 		}
+	}
+	if slices.Contains(scope.Runners, "java") {
+		state := "syntax_only"
+		if slices.ContainsFunc(entries, func(e EntryPoint) bool { return e.Location.Kind == "java_http_mapping" }) {
+			state = "partial"
+		}
+		events = append(events, Observation{Surface: "java", State: state})
 	}
 	return events
 }
@@ -52,9 +60,9 @@ func ValidateCoverage(coverage *Coverage, r *AnalysisReport, scope AppliedRunSco
 
 func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope AppliedRunScope) ([]Observation, error) {
 	catalog := newCoverageCatalog(r)
-	requiredUnsupported := map[string]bool{}
-	for _, event := range CoverageUnsupported(scope.Exclusions) {
-		requiredUnsupported[event.Surface] = true
+	requiredUnsupported := map[string]string{}
+	for _, event := range RunnerCoverage(scope, r.Entries) {
+		requiredUnsupported[event.Surface] = event.State
 	}
 	requiredExcluded := map[string]bool{}
 	for _, cut := range scope.Exclusions {
@@ -97,8 +105,8 @@ func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope A
 		o := Observation{wire.Surface, inputString(wire.EntryID), inputString(wire.InvocationContextID), inputString(wire.CheckID), wire.State}
 		key := coverageKey{surface: o.Surface, entry: o.EntryID, context: o.InvocationContextID, check: o.CheckID}
 		switch o.State {
-		case "unsupported":
-			if o.EntryID != "" || o.InvocationContextID != "" || o.CheckID != "" || !requiredUnsupported[o.Surface] {
+		case "unsupported", "syntax_only", "partial":
+			if o.EntryID != "" || o.InvocationContextID != "" || o.CheckID != "" || requiredUnsupported[o.Surface] != o.State {
 				return nil, errors.New("unsupported surface disagrees with the input inventory")
 			}
 			delete(requiredUnsupported, o.Surface)

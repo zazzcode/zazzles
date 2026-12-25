@@ -218,6 +218,9 @@ func languageNames(languages []lang.Language) string {
 	if slices.Contains(languages, lang.PHP) {
 		out = append(out, "PHP")
 	}
+	if slices.Contains(languages, lang.Java) {
+		out = append(out, "Java")
+	}
 	return strings.Join(out, ", ")
 }
 

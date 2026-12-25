@@ -68,7 +68,7 @@ Start: open the skill `zazzles-improvement-loop`, phase 9. The owner <has said g
   in `stage`, is in the decisions file.
 - **Not in this run:** deferred, rejected and issues, one line each.
 - **Decisions:** <path of decisions.md>. **Test bench:** <path of test-bench.md>. Applications that change, and why.
-- **Agreed scope:** what the owner confirmed: pushes, models, paid calls, marking ready. What must be asked again: <...>.
+- **Agreed scope:** what the owner confirmed: pushes, models, paid calls, any draft holds. What must be asked again: <...>.
 - **Test repositories:** <for each application the empty repository that the owner created, or "local only", or "the owner still
   has to create it">. Fill each one from the original source at the recorded start commit, like somebody who just cloned it.
 - **Before the start:** at least 100 GB of free disk space. Build caches and scratch folders grew to about 350 GB in one run.

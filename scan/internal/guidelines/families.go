@@ -169,6 +169,9 @@ func phpSQLSpec() projectionSpec {
 	}}
 }
 
+//go:embed logging_java.md
+var javaLoggingGuidelines string
+
 //go:embed logging_php.md
 var phpLoggingGuidelines string
 
@@ -176,6 +179,9 @@ var phpLoggingGuidelines string
 // language document for one claim family. Unmigrated families keep the full
 // document through Body.
 func FamilyBody(language lang.Language, family string) (AnalysisGuidelines, error) {
+	if language == lang.Java && family == "logging" {
+		return parse(javaLoggingGuidelines)
+	}
 	if language == lang.PHP && family == "logging" {
 		return parse(phpLoggingGuidelines)
 	}

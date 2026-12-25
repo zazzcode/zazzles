@@ -114,3 +114,4 @@ No open decision blocks the offline measurement. The first observed loss determi
 | 2026-12-24 | Owner clarification on focus | Added six off-panel size controls. Exclude irrelevant code while preserving every required fact. |
 | 2026-12-24 | Owner authorization | Allow the lead up to 200 total paid attempts for the overnight comparison after offline source review. Automated tests remain offline. |
 | 2026-12-25 | [Review 1](https://github.com/zazzcode/zazzles/pull/638#issuecomment-8054625502) | Verify literal source ranges, distinguish no target from ambiguity, and check question, stage and validation drift independently. |
+| 2026-12-25 | [Review 2](https://github.com/zazzcode/zazzles/pull/638#issuecomment-8054759825) | Isolate real source omissions even for ambiguous callers. Check the observed input range and validation skips independently of strict SQL differences. |

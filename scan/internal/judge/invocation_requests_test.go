@@ -117,7 +117,7 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 	t.Helper()
 	captured := invocationCaptures(t, uses, previews, traces, sent, account)
 	var run invocationRun
-	var observations []string
+	var observations, validations []string
 	observed := map[int]int{}
 	matched := invocationMatches{}
 	duplicate := map[string]bool{}
@@ -134,7 +134,7 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 				t.Fatalf("unexpected non-SQL observation %s", u.Kind)
 			}
 			run.facts = append(run.facts, "validation "+*row.Reason)
-			observations = append(observations, validationObservation(u, row))
+			validations = append(validations, validationObservation(u, row))
 			continue
 		}
 		i := invocationUse(t, p, u)
@@ -146,7 +146,7 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 				observations = append(observations, "absent use "+pair.label())
 			}
 			if !pair.boundBy(u) {
-				observations = append(observations, "wrong binding "+pair.label())
+				observations = append(observations, bindingObservation(pair, u.Dependencies))
 			}
 		}
 		if i < 0 {
@@ -173,6 +173,9 @@ func reconcileInvocations(t *testing.T, p invocationProgram, uses map[string]ana
 		if !pair.absent && matched[i] == 0 {
 			observations = append(observations, "missing "+pair.label())
 		}
+	}
+	if want := invocationValidations(p); !slices.Equal(validations, want) {
+		t.Errorf("expected validation records %v, measured %v", want, validations)
 	}
 	slices.Sort(observations)
 	slices.Sort(run.facts)
@@ -204,8 +207,10 @@ func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse,
 	if j < 0 {
 		observations = append(observations, targetProblem)
 		t.Log("invocation target lost between recorded use and preview")
-		if i >= 0 {
-			observations = append(observations, invocationOmissions(t, q, p.pairs[i], u)...)
+		// An unresolved target earns no credit. Check every possible
+		// caller, including an assignment for the other input.
+		for _, k := range q.candidates(p) {
+			observations = append(observations, invocationOmissions(t, q, p.pairs[k], u)...)
 		}
 		return observations
 	}
@@ -222,13 +227,22 @@ func invocationScore(t *testing.T, p invocationProgram, u analysis.CandidateUse,
 	return observations
 }
 
+func bindingObservation(pair invocationPair, deps []analysis.Dependency) string {
+	var got []string
+	for _, d := range deps {
+		sp := d.Source.Span
+		got = append(got, fmt.Sprintf("%s:%d-%d bytes %d-%d %q", sp.File, sp.StartLine, sp.EndLine, sp.StartByte, sp.EndByte, d.Source.Text))
+	}
+	return "wrong binding " + pair.label() + " to " + strings.Join(got, ", ")
+}
+
 func (pair invocationPair) boundBy(u analysis.CandidateUse) bool {
 	if len(u.Dependencies) != 1 {
 		return false
 	}
 	dep := u.Dependencies[0]
 	span := dep.Source.Span
-	return span.File == pair.call.File && span.StartByte == pair.inputByte && span.EndByte == pair.inputByte+len(dep.Source.Text) && pair.accepts(dep.Source.Text)
+	return span.File == pair.call.File && span.StartLine == pair.inputLine && span.EndLine == span.StartLine && span.StartByte == pair.inputByte && span.EndByte == pair.inputByte+len(dep.Source.Text) && pair.accepts(dep.Source.Text)
 }
 
 func invocationUse(t *testing.T, p invocationProgram, u analysis.CandidateUse) int {
@@ -332,6 +346,20 @@ func checkInvocationDifferences(t *testing.T, p invocationProgram, differences [
 	}
 }
 
+// The separate validation row survives in the original analysis when
+// the second caller has no SQL use. Check its disposition in both modes.
+func invocationValidations(p invocationProgram) []string {
+	switch p.name {
+	case "py/A1b", "py/assignment", "py/reversed":
+		for _, pair := range p.pairs {
+			if pair.call.Line > 7 {
+				return []string{fmt.Sprintf("validation app.py:8 byte %d skipped evidence_gate", pair.inputByte)}
+			}
+		}
+	}
+	return nil
+}
+
 func invocationBaseline(p invocationProgram) []string {
 	ext, name, _ := strings.Cut(p.name, "/")
 	var out []string
@@ -345,14 +373,17 @@ func invocationBaseline(p invocationProgram) []string {
 		if ext == "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
 			out = append(out, "missing "+pair.label())
 			if pair.call.Line > 7 {
-				out = append(out, "source to use "+pair.label(), "ambiguous "+p.pairs[0].label()+" or "+p.pairs[1].label(),
-					fmt.Sprintf("validation app.py:8 byte %d skipped evidence_gate", pair.inputByte))
-				continue
+				out = append(out, "source to use "+pair.label(), "ambiguous "+p.pairs[0].label()+" or "+p.pairs[1].label())
 			}
 		}
 		if ext != "py" && (name == "A1b" || name == "assignment" || name == "reversed") {
 			if pair.call.Line == 6 {
-				out = append(out, "wrong binding "+pair.label(), "missing "+pair.label())
+				other := p.pairs[0]
+				if other.call == pair.call {
+					other = p.pairs[1]
+				}
+				wrong := fmt.Sprintf("wrong binding %s to %s:%d-%d bytes %d-%d %q", pair.label(), other.call.File, other.inputLine, other.inputLine, other.inputByte, other.inputByte+len(other.input), other.input)
+				out = append(out, wrong, "missing "+pair.label())
 			} else {
 				out = append(out, "duplicate", "misattributed "+pair.label(), "repeated target "+pair.label())
 			}
@@ -472,5 +503,35 @@ func TestInvocationRequestMutations(t *testing.T) {
 	header := pair.required[1]
 	if !slices.Contains(early, omissionLabel("source to use", pair, header)) || !slices.Contains(late, omissionLabel("use to preview", pair, header)) {
 		t.Error("first loss of handler changed without changing the observation")
+	}
+}
+
+func TestInvocationBaselineDrift(t *testing.T) {
+	p := invocationCase(t, "py", "assignment")
+	q := invocationExamples(p)[0]
+	q.Invocation = documentSpan{}
+	q.Values = []string{"request.args"}
+	score := func() []string {
+		return invocationScore(t, p, analysis.CandidateUse{}, q, 0, invocationMatches{})
+	}
+	ambiguous := score()
+	title := p.pairs[1]
+	fact := documentSpan{title.call.File, title.inputLine, title.assignment}
+	q.omitLine(p, fact)
+	if !slices.Equal(score(), append(ambiguous, omissionLabel("source to use", title, fact))) {
+		t.Error("missing assignment masked by known ambiguity")
+	}
+	for _, ext := range []string{"js", "ts"} {
+		js := invocationCase(t, ext, "A1b")
+		first, second := js.pairs[0], js.pairs[1]
+		dep := analysis.Dependency{Source: analysis.Evidence{Text: second.input, Span: analysis.Span{File: second.call.File, StartLine: second.call.Line, EndLine: second.call.Line, StartByte: second.inputByte, EndByte: second.inputByte + len(second.input)}}}
+		expected := invocationBaseline(js)
+		if !slices.Contains(expected, bindingObservation(first, []analysis.Dependency{dep})) {
+			t.Errorf("%s second source unrecognized", ext)
+		}
+		dep.Source.Span.StartByte++
+		if slices.Contains(expected, bindingObservation(first, []analysis.Dependency{dep})) || slices.Contains(expected, bindingObservation(first, nil)) {
+			t.Errorf("%s accepted displaced or absent dependency", ext)
+		}
 	}
 }

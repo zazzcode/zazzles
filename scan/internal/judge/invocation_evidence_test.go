@@ -17,11 +17,11 @@ type invocationProgram struct {
 }
 
 type invocationPair struct {
-	call, operation                    documentSpan
-	callByte, operationByte, inputByte int
-	input, conversion, assignment      string
-	absent                             bool
-	required                           []documentSpan
+	call, operation                               documentSpan
+	callByte, operationByte, inputByte, inputLine int
+	input, conversion, assignment                 string
+	absent                                        bool
+	required                                      []documentSpan
 }
 
 func (p invocationPair) label() string {
@@ -154,6 +154,10 @@ func invocationCaller(t *testing.T, file, source, input, method string) invocati
 		p.input = "request.args.get('" + input + "')"
 	}
 	p.inputByte = strings.Index(source, p.input)
+	if p.inputByte < 0 {
+		t.Fatalf("missing %s", p.input)
+	}
+	p.inputLine = 1 + strings.Count(source[:p.inputByte], "\n")
 	p.call, p.callByte = invocationAnchor(t, file, source, method+`\(.*\b`+input+`\b.*\)`)
 	binding := p.call
 	if input == "rack" || input == "title" {
@@ -438,6 +442,25 @@ func TestInvocationEvidenceMutations(t *testing.T) {
 	testSameLineInvocations(t, p)
 }
 
+// Split at source boundaries so the only change is the omitted line.
+func (q *invocationQuestion) omitLine(p invocationProgram, fact documentSpan) {
+	var kept []sqlTextExcerpt
+	for _, block := range q.Source {
+		if block.File != fact.File {
+			kept = append(kept, block)
+			continue
+		}
+		lines := strings.Split(p.files[fact.File], "\n")
+		if fact.Line > 1 {
+			kept = append(kept, sqlTextExcerpt{fact.File, 1, strings.Join(lines[:fact.Line-1], "\n")})
+		}
+		if rest := strings.Join(lines[fact.Line:], "\n"); rest != "" {
+			kept = append(kept, sqlTextExcerpt{fact.File, fact.Line + 1, rest})
+		}
+	}
+	q.Source = kept
+}
+
 func testInvocationContext(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{"A1a", "assignment"} {
@@ -445,11 +468,14 @@ func testInvocationContext(t *testing.T) {
 		for i, pair := range p.pairs {
 			for _, fact := range pair.required {
 				actual := invocationExamples(p)
-				block := &actual[i].Source[0]
-				if fact.File == pair.operation.File {
-					block = &actual[i].Source[1]
+				q := &actual[i]
+				q.omitLine(p, fact)
+				if !q.faithful(p) || !slices.Equal(q.missing(pair), []documentSpan{fact}) {
+					t.Errorf("did not isolate omission of %q", fact.Text)
 				}
-				block.Text = strings.Replace(block.Text, fact.Text, "", 1)
+				if fact != pair.call && !slices.Equal(q.candidates(p), []int{i}) {
+					t.Errorf("omitting %q changed the target", fact.Text)
+				}
 				if matchesInvocations(p, actual) {
 					t.Errorf("accepted shorter question missing %q", fact.Text)
 				}
@@ -465,6 +491,7 @@ func testSameLineInvocations(t *testing.T, p invocationProgram) {
 	source = strings.Replace(source, first.Text+"\n    "+second.Text, first.Text+"; "+second.Text, 1)
 	p.files[first.File] = source
 	p.pairs[1].call.Line = first.Line
+	p.pairs[1].inputLine = first.Line
 	p.pairs[1].callByte = strings.Index(source, second.Text)
 	p.pairs[1].inputByte = strings.Index(source, p.pairs[1].input)
 	p.pairs[1].required[2] = p.pairs[1].call

@@ -22,7 +22,7 @@ import (
 // (parentheses, type wrappers, a branch of a conditional, an operand of an
 // operator whose value is one of its operands). A call of it, an argument
 // and any other place are not. The adapter sets it with Returned and its
-// ReturnGrammar; the walk has that one owner.
+// ReturnForms; the walk has that one owner.
 //
 // Bound is the plain name that the callable's own syntax binds in the function
 // around it: the name of its declaration, or the variable that is the whole left
@@ -41,7 +41,7 @@ type Callable struct {
 	Method           bool
 }
 
-// ReturnGrammar is what an adapter says of its grammar for Returned. It is a
+// ReturnForms is what an adapter says of its grammar for Returned. It is a
 // table of node kinds and field names of the language's syntax and names no
 // framework or library. Every form that Returned reads is one entry here,
 // with one row in the adapter's TestReturnedFunctionReference.
@@ -71,7 +71,7 @@ type Callable struct {
 // declaration of variables, an expression statement around an assignment, a
 // definition with its decorators. A kind that opens a block, a branch, a loop
 // or a label is never one.
-type ReturnGrammar struct {
+type ReturnForms struct {
 	Return    string
 	Name      string
 	Binding   map[string]bool
@@ -97,13 +97,13 @@ var AnyOperand = []Operand{{Any: true}}
 // Returned is the one walk behind Callable.Returned: it reports whether the
 // callable n is the value that the callable around it returns, by the
 // adapter's grammar g. It climbs from n while each node around it has the
-// value of the node below (ReturnGrammar.Value, ReturnGrammar.Operators)
+// value of the node below (ReturnForms.Value, ReturnForms.Operators)
 // and says yes at a return statement or at the expression body of a
 // callable. Any other node, such as a call, an argument list, an array or
 // an assignment, ends the climb with no. The test of the body field is
 // defence: a callable in a parameter default or a return type ends the
 // climb at its parameter or type node before it reaches the callable.
-func Returned(n *sitter.Node, g *ReturnGrammar) bool {
+func Returned(n *sitter.Node, g *ReturnForms) bool {
 	value := n
 	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
 		kind := p.Kind()
@@ -306,7 +306,7 @@ func (f *FunctionSource) functionAround(n *sitter.Node, steps int) (fn *sitter.N
 //   - the binding is a statement of fn's body: the definition, or the smallest
 //     node that holds it and the name, stands directly in the body, or directly
 //     in a statement there whose kind the grammar lists as nothing but a binding
-//     (ReturnGrammar.Binding). So it is in no block, branch, loop or other scope,
+//     (ReturnForms.Binding). So it is in no block, branch, loop or other scope,
 //     and it has run when a later statement of the body runs;
 //   - the text of the name stands on exactly two tokens of fn, of whatever kind:
 //     the bound one and, after it, the operand of a return statement that
@@ -490,7 +490,7 @@ type FunctionSource struct {
 	SHA256    string
 	Label     CallableLabel
 	Decorator Decorator
-	Returns   *ReturnGrammar
+	Returns   *ReturnForms
 }
 
 // FunctionCounts are the costs of AttachFunctions, for tests: syntax nodes

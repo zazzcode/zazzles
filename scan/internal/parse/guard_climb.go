@@ -32,10 +32,10 @@ type GuardSite struct {
 	End      uint
 }
 
-// guardLang adapts the lexical guard engine to one grammar: which node kinds
+// GuardForms adapts the lexical guard engine to one grammar: which node kinds
 // hold statement lists and functions, which statements cannot fall through, and
 // how a declaration or assignment names the variable it writes.
-type GuardLang struct {
+type GuardForms struct {
 	Src      []byte
 	Blocks   map[string]bool
 	Function func(*sitter.Node) bool
@@ -48,12 +48,12 @@ type GuardLang struct {
 	Writes func(*sitter.Node) []*sitter.Node
 }
 
-func (l GuardLang) text(n *sitter.Node) string { return n.Utf8Text(l.Src) }
+func (l GuardForms) text(n *sitter.Node) string { return n.Utf8Text(l.Src) }
 
 // climb visits every sibling terminating `if` before start in its enclosing
 // blocks and every enclosing `if`, innermost first, and returns the enclosing
 // function so callers can attribute a local helper's call sites.
-func (l GuardLang) Climb(start *sitter.Node, visit func(GuardSite)) *sitter.Node {
+func (l GuardForms) Climb(start *sitter.Node, visit func(GuardSite)) *sitter.Node {
 	child := start
 	for p := start.Parent(); p != nil; p = p.Parent() {
 		switch {
@@ -91,7 +91,7 @@ func (l GuardLang) Climb(start *sitter.Node, visit func(GuardSite)) *sitter.Node
 }
 
 // scope returns the function enclosing n, or the tree root when there is none.
-func (l GuardLang) Scope(n *sitter.Node) *sitter.Node {
+func (l GuardForms) Scope(n *sitter.Node) *sitter.Node {
 	scope := n
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		scope = p
@@ -106,7 +106,7 @@ func (l GuardLang) Scope(n *sitter.Node) *sitter.Node {
 // (`const rel = path.relative(root, full)`) so a check on the derived value is
 // attributed to the operand it came from; defs keeps each derived definition.
 // The closure is bounded to four rounds.
-func (l GuardLang) Derive(scope *sitter.Node, names map[string]bool, defs map[string]string, defNodes map[string]*sitter.Node) {
+func (l GuardForms) Derive(scope *sitter.Node, names map[string]bool, defs map[string]string, defNodes map[string]*sitter.Node) {
 	list := func() []string {
 		out := make([]string, 0, len(names))
 		for name := range names {
@@ -144,7 +144,7 @@ func (l GuardLang) Derive(scope *sitter.Node, names map[string]bool, defs map[st
 // value. Writes through members (`req.query.c = x`), destructuring, tuple
 // targets, walrus expressions and loop headers all count. A write that encloses
 // the call (`x = run(x)`) evaluates the call first, so the control still applies.
-func (l GuardLang) AssignedBetween(scope *sitter.Node, from, to uint, mentioned []string) bool {
+func (l GuardForms) AssignedBetween(scope *sitter.Node, from, to uint, mentioned []string) bool {
 	found := false
 	var identifiers func(*sitter.Node, func(string))
 	identifiers = func(n *sitter.Node, visit func(string)) {
@@ -210,14 +210,14 @@ func sortedNameList(names map[string]bool) []string {
 
 // guardSignature identifies a control across call sites by kind, polarity and
 // whitespace-normalized condition text.
-func (l GuardLang) guardSignature(g GuardSite) string {
+func (l GuardForms) guardSignature(g GuardSite) string {
 	return g.Kind + "|" + string(rune('0'+int(g.Polarity))) + "|" + strings.Join(strings.Fields(l.text(g.Cond)), " ")
 }
 
 // commonGuardSites keeps the controls present at every call site of a local
 // helper; with one site that site's controls apply unchanged. A control present
 // at only some callers does not protect the others.
-func (l GuardLang) commonGuardSites(perSite [][]GuardSite) []GuardSite {
+func (l GuardForms) commonGuardSites(perSite [][]GuardSite) []GuardSite {
 	if len(perSite) == 0 {
 		return nil
 	}

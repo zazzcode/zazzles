@@ -21,9 +21,12 @@ Rules:
   in `scan/internal/`.
 - A package owns one concern. If describing a package needs the word "and", split it.
 - Shared analysis records and provenance MUST live in `scan/internal/analysis`, independent of
-  Tree-sitter and HTTP. `parse` is the language core shared by the `scan/internal/lang*` adapters
-  (code at least two adapters, `Assemble` or `pipeline` use; code one language uses lives in
-  that language's package); the adapters own bounded flow/evidence assembly; `judge` owns
+  Tree-sitter and HTTP. `parse` is the core used by two or more language packages,
+  `Assemble` or `pipeline`. Each [Language Module](../architecture/README.md#capabilities-of-a-language-package)
+  owns its reader, bounded flow and evidence assembly. Its runners are functions. Put [syntax answers](analyzers.md#separate-syntax-answers-from-evidence-and-policy)
+  to a shared function in `adapter_*.go` and its `*Forms` type in `parse`.
+  Framework or library names belong in connectors. Python delegates embedded script analysis
+  to JavaScript and retains the host location. `judge` owns
   model transport and claim gates. `walk` MUST remain independent of those stages. Future
   IR/graph/flow packages require actual consumers and a scoped contract.
 - Import cycles are a design error. Fix the boundary rather than hiding it behind an interface.

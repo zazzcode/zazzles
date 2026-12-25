@@ -10,6 +10,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+func enclosingPHPCallable(root *sitter.Node, src []byte, start, end uint) (*sitter.Node, string, bool) {
+	fn, label, ok, _ := parse.EnclosingCallable(root, start, end, func(n *sitter.Node) (parse.Callable, bool) {
+		return phpCallable(n, src)
+	}, phpAttribute)
+	return fn, label, ok
+}
+
 // TestOperationFunctionPHP names the callable around the first sink() of
 // each source by PHP's syntax: the label and the exact bytes of the callable,
 // or no function. A callable without a name has its bytes and no label; the
@@ -73,9 +80,7 @@ func TestOperationFunctionPHP(t *testing.T) {
 			tree := parser.Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
-				return phpCallable(n, src)
-			}, phpAttribute)
+			fn, label, ok := enclosingPHPCallable(tree.RootNode(), src, uint(start), uint(start+len("sink()")))
 			got := ""
 			if ok {
 				got = c.src[fn.StartByte():fn.EndByte()]
@@ -147,9 +152,7 @@ func TestReturnedFunctionReference(t *testing.T) {
 			tree := parser.Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
-				return phpCallable(n, src)
-			}, phpAttribute)
+			fn, label, ok := enclosingPHPCallable(tree.RootNode(), src, uint(start), uint(start+len("sink()")))
 			got := ""
 			if ok {
 				got = c.src[fn.StartByte():fn.EndByte()]

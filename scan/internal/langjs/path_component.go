@@ -281,24 +281,3 @@ func capturedComponentWrite(m *sourceModule, scope *sitter.Node, name string) bo
 	visit(scope)
 	return found
 }
-
-// The component proof also cares about declarations that shadow a checked
-// local and update operators that replace its string value.
-func componentBindingLanguage(m *sourceModule) parse.GuardLang {
-	lang := m.guardLang()
-	writes := lang.Writes
-	lang.Writes = func(n *sitter.Node) []*sitter.Node {
-		switch n.Kind() {
-		case "variable_declarator":
-			if target := n.ChildByFieldName("name"); target != nil {
-				return []*sitter.Node{target}
-			}
-		case "update_expression":
-			if target := n.ChildByFieldName("argument"); target != nil {
-				return []*sitter.Node{target}
-			}
-		}
-		return writes(n)
-	}
-	return lang
-}

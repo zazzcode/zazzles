@@ -9,23 +9,21 @@ import (
 )
 
 func (s *pythonSet) readUnreadCalls(out *analysis.AnalysisReport) {
-	parse.ReadUnreadCalls(out, parse.UnreadCallForms{
-		Root: func(file string) *sitter.Node {
-			if m := s.modules[file]; m != nil {
-				return m.tree.RootNode()
-			}
+	forms := pyUnreadCallForms()
+	forms.Root = func(file string) *sitter.Node {
+		if m := s.modules[file]; m != nil {
+			return m.tree.RootNode()
+		}
+		return nil
+	}
+	forms.Definition = func(file string, call *sitter.Node) *analysis.Evidence {
+		m, definitions := s.calledDefinition(s.modules[file], call)
+		if m == nil {
 			return nil
-		},
-		Await: "await",
-		Later: map[string]bool{"lambda": true, "block": true, "generator_expression": true},
-		Definition: func(file string, call *sitter.Node) *analysis.Evidence {
-			m, definitions := s.calledDefinition(s.modules[file], call)
-			if m == nil {
-				return nil
-			}
-			return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
-		},
-	})
+		}
+		return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
+	}
+	parse.ReadUnreadCalls(out, forms)
 }
 
 // calledDefinition returns the function that a call runs, or for a method of the object's own

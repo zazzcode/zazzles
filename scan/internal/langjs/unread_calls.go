@@ -12,24 +12,21 @@ func (s *moduleSet) readUnreadCalls(out *analysis.AnalysisReport) {
 	// The facts of a call must not change which files the scan reads.
 	defer func(before bool) { s.summaryNoLoad = before }(s.summaryNoLoad)
 	s.summaryNoLoad = true
-	parse.ReadUnreadCalls(out, parse.UnreadCallForms{
-		Root: func(file string) *sitter.Node {
-			if m := s.modules[file]; m != nil {
-				return m.tree.RootNode()
-			}
+	forms := jsUnreadCallForms()
+	forms.Root = func(file string) *sitter.Node {
+		if m := s.modules[file]; m != nil {
+			return m.tree.RootNode()
+		}
+		return nil
+	}
+	forms.Definition = func(file string, call *sitter.Node) *analysis.Evidence {
+		m, definitions := s.calledDefinition(s.modules[file], call)
+		if m == nil {
 			return nil
-		},
-		Await: "await_expression",
-		Later: map[string]bool{"arrow_function": true, "function_expression": true, "function": true, "generator_function": true,
-			"method_definition": true, "class_body": true, "statement_block": true},
-		Definition: func(file string, call *sitter.Node) *analysis.Evidence {
-			m, definitions := s.calledDefinition(s.modules[file], call)
-			if m == nil {
-				return nil
-			}
-			return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
-		},
-	})
+		}
+		return parse.DefinitionEvidence(m.file, m.hash, m.src, definitions...)
+	}
+	parse.ReadUnreadCalls(out, forms)
 }
 
 // calledDefinition returns the statement or the member that defines the function which a call

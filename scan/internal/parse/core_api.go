@@ -66,12 +66,12 @@ package parse
 //   - SummaryReason: one refusal reason and its span.
 //
 // Guard engine (guard_climb.go, command_completeness.go, command_guards.go):
-//   - GuardLang (grammar hooks Src, Blocks, Function, Exits, Binding, Writes): the
+//   - GuardForms (grammar hooks Src, Blocks, Function, Exits, Binding, Writes): the
 //     lexical guard engine adapted to one grammar.
-//   - GuardLang.Climb: visits the controls that dominate or enclose a call.
-//   - GuardLang.Derive: extends names with values derived from them in a scope.
-//   - GuardLang.Scope: the function scope that encloses a node.
-//   - GuardLang.AssignedBetween: whether a name is written between a guard and a call.
+//   - GuardForms.Climb: visits the controls that dominate or enclose a call.
+//   - GuardForms.Derive: extends names with values derived from them in a scope.
+//   - GuardForms.Scope: the function scope that encloses a node.
+//   - GuardForms.AssignedBetween: whether a name is written between a guard and a call.
 //   - GuardSite: one control that dominates or encloses a call.
 //   - GuardPolarity: whether a guard rejects or enforces on its true branch.
 //   - GuardEnforcesWhenTrue: the polarity of a guard whose true branch holds the call.

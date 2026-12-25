@@ -531,13 +531,13 @@ func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse) []analysis.Gap {
 		}
 	}
 	f.sqlWork = nil
-	return parse.AttachSQLTextSource(u, definitions, func(name string) (parse.SourceFile, bool) {
+	return parse.AttachSQLTextSource(u, definitions, f.route.literalRoute(), func(name string) (parse.SourceFile, bool) {
 		m := f.set.modules[name]
 		if m == nil {
 			return parse.SourceFile{}, false
 		}
 		file := m.sourceFile()
-		file.Entries = f.set.entryPlaces[name]
+		file.Entries = f.set.entries[name]
 		return file, true
 	})
 }

@@ -273,9 +273,11 @@ measurements.
   `sql-text-operation-v1`.
 - **What is sent.** Notes on SQL as a query language, an entry note, the call, the request values, stored values under
   their own name, and source: the handler, the functions the values pass through, and the file of the call. In PHP that file is whole up
-  to 16,000 bytes, else 60 lines on each side of the call. In JavaScript, TypeScript and Python each file of the record is whole up to 16,000 bytes with comments
-  blanked. In a larger file a function or route that the kept code does not read is cut to its first lines with the mark `[body left out]`. When a file does not fit even so, or the files
-  other than that of the call exceed 16,000 bytes together, the record says so (`evidence_omitted_for_size`). The judge reads no file; the record carries the excerpts.
+  to 16,000 bytes, else 60 lines on each side of the call. In JavaScript, TypeScript and Python each file is a slice of its top-level statements, whatever its size, with
+  comments blanked. Whole: what holds the call or the path to it, what that reads by name, what runs when the file is loaded, and another route that the same request
+  can reach. The file that registers the route is included, and the file that mounts its router when the scanner has the mount as evidence. When the registration or the mount is a statement
+  of a function's own block, that function is sent in part: its first lines, what runs before it, what that reads, and the registration or mount. The rest is one line with the names,
+  `[not shown in full in this file: clean, Item, app.use( ×3, GET /y, … +12]`, where `×3` counts statements with the same label. A slice that exceeds 16,000 bytes is cut further and the record says so (`evidence_omitted_for_size`). The judge reads no file; the record carries the excerpts.
 - **What is asked.** Two closed questions. `operation`: does the call run SQL, or is it not a database operation (a log
   or print call that takes SQL text is recorded, and answered here). `request_control`: is there an input an attacker
   can send that changes the statement beyond the choices the code lists. The finding answers are `statement_text` and

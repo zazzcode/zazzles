@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -47,7 +48,7 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
-	// source is what parse.RelevantSource reads of this file, built once.
+	// source is what parse.AttachSQLTextSource reads of this file, built once.
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
 	locals map[uintptr]*localNames
@@ -66,9 +67,9 @@ type pythonSet struct {
 	root         string
 	parser       *sitter.Parser
 	modules      map[string]*pythonModule
-	// entryPlaces holds, by file, the byte ranges of the top-level statements that
-	// are the handler of a route and nothing more.
-	entryPlaces   map[string][][2]int
+	// entries holds, by file, the top-level statements that are the handler of a
+	// route and nothing more.
+	entries       map[string][]parse.EntryStatement
 	files         []string
 	gaps          []analysis.Gap
 	text          *parse.TextSources
@@ -480,22 +481,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		"Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
 	}}
 	out.LoggingPrivacyChecks = logging
-	s.entryPlaces = map[string][][2]int{}
-	for _, r := range routes {
-		if r.module == nil || r.fn == nil {
-			continue
-		}
-		// The statement of a handler at file level: the function, with its
-		// decorators. A handler inside a class, a function or a condition has a
-		// statement that holds more than the entry, and that stays.
-		at := r.fn
-		if p := at.Parent(); p != nil && p.Kind() == "decorated_definition" {
-			at = p
-		}
-		if p := at.Parent(); p != nil && p.Parent() == nil {
-			s.entryPlaces[r.module.file] = append(s.entryPlaces[r.module.file], [2]int{int(at.StartByte()), int(at.EndByte())})
-		}
-	}
+	s.entries = map[string][]parse.EntryStatement{}
+	s.noteEntries(routes)
 	for _, r := range routes {
 		if entry != "" && r.module.file != entry {
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
@@ -547,7 +534,71 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	return out, nil
 }
 
-// sourceFile gives parse.RelevantSource the Python answers: which node is the
+// noteEntries adds the statements of the handlers of routes to s.entries: the
+// function with its decorators. One in a function counts only when that function is opened
+// (parse.SourceFile.slice). A call that registers a route is not noted: by its shape
+// app.add_url_rule('/x', view) is no other than app.before('/x', check).
+func (s *pythonSet) noteEntries(routes []pythonRoute) {
+	read := map[string]bool{} // the registrations that are a route
+	for _, r := range routes {
+		if d := r.decorator; d != nil {
+			if d.Kind() == "decorator" && d.NamedChildCount() > 0 {
+				d = d.NamedChild(0)
+			}
+			read[fmt.Sprintf("%s:%d", r.registeredIn().file, d.StartByte())] = true
+		}
+	}
+	for _, r := range routes {
+		if r.module == nil || r.fn == nil {
+			continue
+		}
+		at, route := r.fn, r.literalRoute()
+		if p := at.Parent(); p != nil && p.Kind() == "decorated_definition" {
+			at = p
+			// Another mark of the same object, such as @app.before_request beside
+			// @app.get('/x'), is a further way to run the function.
+			for _, d := range decorators(r.fn) {
+				if object := pyDecoratorObject(r.module, d); object != "" && !read[fmt.Sprintf("%s:%d", r.module.file, d.StartByte())] &&
+					slices.ContainsFunc(decorators(r.fn), func(o *sitter.Node) bool {
+						return read[fmt.Sprintf("%s:%d", r.module.file, o.StartByte())] && pyDecoratorObject(r.module, o) == object
+					}) {
+					route = parse.EntryRoute{}
+				}
+			}
+		}
+		s.entries[r.module.file] = append(s.entries[r.module.file], parse.EntryStatement{From: int(at.StartByte()), To: int(at.EndByte()), EntryRoute: route})
+	}
+}
+
+// pyDecoratorObject returns app of @app.get('/x') and @app.before_request.
+func pyDecoratorObject(m *pythonModule, d *sitter.Node) string {
+	if d != nil && d.Kind() == "call" {
+		d = d.ChildByFieldName("function")
+	}
+	if d == nil || d.Kind() != "attribute" {
+		return ""
+	}
+	return pyText(m, d.ChildByFieldName("object"))
+}
+
+// literalRoute returns the route for parse.EntryRoute. The readers take a path only
+// from literal text.
+func (r pythonRoute) literalRoute() parse.EntryRoute {
+	if r.function != nil {
+		return parse.EntryRoute{}
+	}
+	route := parse.EntryRoute{Method: r.route.Method, Path: r.route.PathPattern}
+	if slices.ContainsFunc(r.gaps, func(g analysis.Gap) bool { return g.Kind == "route_mount_unresolved" }) {
+		m := r.registeredIn()
+		if route.Router = pyDecoratorObject(m, r.decorator); route.Router == "" {
+			route.Path = ""
+		}
+		route.Router = m.file + ":" + route.Router
+	}
+	return route
+}
+
+// sourceFile gives parse.AttachSQLTextSource the Python answers: which node is the
 // name of a value, which places only read a name, and which binding in a
 // function writes a name of the file (global, nonlocal).
 func (m *pythonModule) sourceFile() parse.SourceFile {
@@ -560,11 +611,15 @@ func (m *pythonModule) sourceFile() parse.SourceFile {
 		outer := map[uint]bool{} // by the place of a binding
 		cache.file = parse.SourceFile{Root: m.tree.RootNode(), Src: m.src, Hash: m.hash, Bindings: pyLine{f: &pythonFlow{module: m}}.bindings(),
 			Comments: parse.SourceComments(m.tree.RootNode(), m.src, true),
-			Name: func(kind, parent, field string) bool {
-				return kind == "identifier" && !(parent == "attribute" && field == "attribute") && !(parent == "keyword_argument" && field == "name")
+			// A type in quotes, item: 'Item', reads its names.
+			Name: func(n *sitter.Node, parent, field string) bool {
+				kind := n.Kind()
+				return kind == "identifier" && !(parent == "attribute" && field == "attribute") && !(parent == "keyword_argument" && field == "name") ||
+					kind == "string_content" && n.Parent().Parent().Kind() == "type"
 			},
-			Reads: func(parent, _ string) bool {
-				return parent == "decorator" || parent == "dictionary_splat" || parent == "await"
+			Reads: func(x parse.Binding) bool {
+				parent := x.Parent.Kind()
+				return parent == "decorator" || parent == "dictionary_splat" || parent == "await" || pyMember(x)
 			},
 			WritesOuter: func(name string, x parse.Binding) bool {
 				mu.Lock()
@@ -581,9 +636,64 @@ func (m *pythonModule) sourceFile() parse.SourceFile {
 				outer[x.At] = false
 				return false
 			},
-		}
+			Defines:   pyOnlyDefines,
+			Functions: pyBindingForms.Functions,
+			Block:     "block",
+		}.Indexed()
 	})
 	return cache.file
+}
+
+// pyMember reports a binding in the body of a class, outside its methods. It names a
+// member of the class and nothing of the file.
+func pyMember(x parse.Binding) bool {
+	n := x.Parent
+	if n.Kind() == "function_definition" || n.Kind() == "class_definition" {
+		n = n.Parent() // the name of the definition is a name of what is around it
+	}
+	for n != nil && n.Kind() != "function_definition" && n.Kind() != "class_definition" {
+		n = n.Parent()
+	}
+	return n != nil && n.Kind() == "class_definition"
+}
+
+// pyOnlyDefines reports a top-level statement that only gives something a name. A
+// decorated definition is none: a decorator can do more.
+func pyOnlyDefines(n *sitter.Node) bool {
+	switch n.Kind() {
+	case "import_statement", "future_import_statement", "function_definition", "class_definition":
+		return !pyRuns(n)
+	case "import_from_statement":
+		return n.NamedChildCount() == 0 || n.NamedChild(n.NamedChildCount()-1).Kind() != "wildcard_import"
+	case "expression_statement":
+		return n.NamedChildCount() == 1 && n.NamedChild(0).Kind() == "assignment" && !pyRuns(n)
+	}
+	return false
+}
+
+// pyRuns reports code that does more than make a value when the file is loaded: a
+// call, or a write to a member of an object. The body of a function does not run, and a
+// value in the body of a class is taken for a definition: id = Column(Integer).
+func pyRuns(n *sitter.Node) bool {
+	switch n.Kind() {
+	case "call":
+		return true
+	case "lambda", "function_definition", "decorated_definition":
+		return false
+	case "assignment", "augmented_assignment":
+		if body := n.Parent().Parent(); body.Kind() == "block" && body.Parent().Kind() == "class_definition" {
+			return false
+		}
+		if n.ChildByFieldName("left").Kind() != "identifier" {
+			return true
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if pyRuns(n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
 }
 
 // pySourceCache holds the parse.SourceFile of a module. The module points to

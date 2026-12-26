@@ -153,20 +153,20 @@ type Facts struct {
 	LastAffected int // its last range ends in a last affected version
 	// LastVersions has the last affected versions of LastAffected, each once, in order.
 	LastVersions []string
-	// Clear is set when no range of any advisory holds the version here.
+	// Clear is set when no range of any advisory of the installed version holds the version here.
 	Clear bool
 	// Listed is set when the release list of the package was there to read. Without it, nothing below is known.
 	Listed bool
-	// Next is the lowest release above the version here that may follow the installed one and begins the clean
-	// end of its major line: no range of any advisory of the package holds it, or a higher such release with
-	// the same major number. It is "" for none, and when Clear is set.
+	// Next is the newest release that may follow the installed one, of the lowest major line above the version
+	// here whose newest such release no range of any advisory of the installed version holds. It is "" for
+	// none, and when Clear is set.
 	Next string
 	// Line is the major number of Next.
 	Line string
 	// Change is the step from the installed version to Next.
 	Change string
-	// Newest is the newest release that may follow the installed version, when no line has a clean end. Then a
-	// range holds it. Without Next and Newest, there is no later release of the kind.
+	// Newest is the newest release that may follow the installed version, when there is no Next. Then a range
+	// holds it, and the newest release of every lower line. Without Next and Newest, there is no later release of the kind.
 	Newest string
 	// OtherKind is set when there is no Next, and the newest later stable release that may not follow the
 	// installed version, because of its kind, is outside every range.
@@ -174,8 +174,8 @@ type Facts struct {
 }
 
 // FactsOf reads the advisories of a package against its saved releases, which it finds by name.
-// Rule: Next is tested against every advisory, so that it never brings back what the target
-// cleared, and with every release after it in its major line, so that it never lies in a gap of that line.
+// Rule: Next is tested against every advisory of the installed version, so that it never brings back what the
+// target cleared. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
 func FactsOf(l model.Library, releases map[string][]string) Facts {
 	here := cmp.Or(l.Fix.Target, l.Version)
 	outside := func(version string) bool {
@@ -204,13 +204,11 @@ func FactsOf(l model.Library, releases map[string][]string) Facts {
 		}
 	}
 	slices.SortStableFunc(later, model.MavenCompare)
-	held := false // a range holds a higher release of the same line
-	for n, r := range slices.Backward(later) {
-		if n+1 < len(later) && model.MavenChange(r, later[n+1]) == "major" {
-			held = false
-		}
-		if held = held || !outside(r); !held {
+	for n, r := range later {
+		newest := n+1 == len(later) || model.MavenChange(r, later[n+1]) == "major" // of its line
+		if newest && outside(r) {
 			f.Next = r
+			break
 		}
 	}
 	switch {

@@ -79,6 +79,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"rank":                       displaySeverityRank,
 	"fixes":                      fixes,
 	"coverageNotBuilt":           coverageNotBuilt,
+	"unfixedNote":                unfixedNote,
 	"readerReason":               readerReason,
 	"limitText":                  limitText,
 	"publishersNotAsked":         publishersNotAsked,

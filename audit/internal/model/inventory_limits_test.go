@@ -29,7 +29,7 @@ func TestInventoryLimit(t *testing.T) {
 		"files_not_read":                  "3 parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out",
 		"declarations_not_read":           "",
 		"fixes_not_provided":              "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
-		"fixes_not_named":                 "3 vulnerable packages have no fix target: their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line",
+		"fixes_not_named":                 "3 vulnerable packages have no fix target: their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions",
 		"targets_not_audited":             "3 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
 		"components_not_maven":            "3 components of the supplied inventory have no Maven package URL and were not audited",
 		"packages_without_version":        "3 Maven packages of the supplied inventory were not audited: their package URLs do not name one version of a package",

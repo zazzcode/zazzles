@@ -180,7 +180,7 @@ has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. 
 trace is not needed and not read. Release checks need installed copies, so only npm, pnpm and
 Yarn projects are checked; a bundle or `--project` without one exits 3 with
 `{"error":"copies_not_computed"}`. `copy`, `why` and `release` give the same answer for a Maven or Gradle project, because Audit does not count its
-copies yet; read its vulnerable packages, with their paths and fix targets, in `findings.json`. The message also says when the project failed or was not audited. `deps` and `residual` have no line for such a
+copies yet; read its vulnerable packages, with their paths and fix targets, in `findings.json`. The message also says when no vulnerable package was found, or when the project failed or was not audited. `deps` and `residual` have no line for such a
 project. They print the lines of the other projects, exit 0 and write `{"note":"copies_not_computed"}` with a message to stderr. In a run
 that also has other projects, `copy` and `why` give `copies_not_computed` for a package that the inventory of a Maven or Gradle project
 names, and `unknown_id` for any other unknown name. For Composer and Python, read the assessments in

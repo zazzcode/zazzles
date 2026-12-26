@@ -64,11 +64,11 @@ func TestFixTargetNoteNeedsRecords(t *testing.T) {
 // themselves are tested in maveninv, and what a page may name in audit/cli.
 func TestFixReason(t *testing.T) {
 	const (
-		checked = " line on Maven Central of the same kind is inside the range of a known advisory of this package. " +
-			"This was checked only against the advisories of the installed version, and only by the ranges that they state. Such a release can still be affected when an advisory gives a last affected version and no fix."
-		open  = "The target is the lowest release that clears the other advisories. Of the unresolved, "
-		noFix = "No advisory states a fix for the range that holds this version. Of the advisories, "
-		none  = "Maven Central has no later stable release of the same kind."
+		newest  = "On Maven Central, the newest stable release of the same kind in the "
+		outside = "outside the range of every advisory listed for the installed version."
+		open    = "The target is the lowest release that clears the other advisories. Of the unresolved, "
+		noFix   = "No advisory states a fix for the range that holds this version. Of the advisories, "
+		none    = "Maven Central has no later stable release of the same kind."
 	)
 	advisory := func(affected, patched string) model.Advisory {
 		return model.Advisory{IDs: []string{affected}, Affected: affected, Patched: patched}
@@ -79,19 +79,19 @@ func TestFixReason(t *testing.T) {
 		releases     []string
 		want         string
 	}{
-		{"a later line", "5.3.30", []model.Advisory{advisory("<=5.3.39 || >=6.1.0 <6.1.9", ""), advisory("<=5.3.40 || >=6.0.0 <6.2.1", "")}, []string{"6.1.9", "6.2.1"},
-			open + "2 name a fixed version only for a later line. " + "From 6.2.1 (a major version) on, no stable release of the 6" + checked},
+		{"a later line", "5.3.30", []model.Advisory{advisory("<=5.3.39 || >=6.1.0 <6.1.9", ""), advisory("<=5.3.40 || >=6.0.0 <6.2.1", "")}, []string{"6.1.9", "6.2.1", "6.2.2", "7.0"},
+			open + "2 name a fixed version only for a later range of versions. " + newest + "6 line is 6.2.2 (a major version). It is " + outside},
 		{"above a gap of the line", "", []model.Advisory{advisory("<=5.3.39 || >=5.5 <5.6", "")}, []string{"5.4", "5.5", "5.6"},
-			noFix + "1 names a fixed version only for a later line. " + "From 5.6 on, no stable release of the 5" + checked},
+			noFix + "1 names a fixed version only for a later range of versions. " + newest + "5 line is 5.6. It is " + outside},
 		{"each other case", "5.3.30", []model.Advisory{advisory(">=0.0.0", ""), advisory("<=5.3.39", ""), advisory("<=5.3.30", ""), advisory("<5.2", ""), advisory("<5.4", ">=5.4")}, []string{"5.3.30"},
 			open + "1 gives no end of the affected versions; 2 give only a last affected version (5.3.30, 5.3.39); 1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear; " +
 				"1 is cleared by no later stable release of the same kind. " + none},
 		{"the newest release is affected", "", []model.Advisory{advisory("<=5.3.39 || >=5.5 <5.6", "")}, []string{"5.4", "5.5"},
-			noFix + "1 names a fixed version only for a later line. No later release is named here: the newest stable release of the same kind on Maven Central, 5.5, is inside the range of a known advisory of this package."},
+			noFix + "1 names a fixed version only for a later range of versions. No later release is named here: the newest stable release of the same kind on Maven Central, 5.5, is inside the range of an advisory listed for the installed version."},
 		{"no range", "", []model.Advisory{advisory("", "")}, []string{"9"},
 			noFix + "1 gives no version range that Audit can read. No later release is named here, because Audit cannot compare one with every advisory."},
 		{"the target is outside", "5.3.30", []model.Advisory{advisory("<5.2", "")}, []string{"9"},
-			open + "1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear. The target is outside the range of every known advisory of this package."},
+			open + "1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear. The target is " + outside},
 		{"no release list", "", []model.Advisory{advisory("<=5.3.39", "")}, nil,
 			noFix + "1 gives only a last affected version (5.3.39). No later release is named here: the list of releases is in the raw files of the run, in `raw/`."},
 		{"another kind", "", []model.Advisory{advisory("<=5.3.39", "")}, []string{"6.0-jre"}, noFix + "1 gives only a last affected version (5.3.39). " + none + " " + sameKind},

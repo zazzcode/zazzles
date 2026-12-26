@@ -252,15 +252,15 @@ func TestFactsOf(t *testing.T) {
 		releases                []string
 		want                    Facts
 	}{
-		{"the first release of a clean end, and not the first fixed one", "5.2.7.RELEASE", "5.2.20.RELEASE",
+		{"the newest release of the lowest clean line", "5.2.7.RELEASE", "5.2.20.RELEASE",
 			[]string{"<=5.3.40 || >=6.1.0 <6.1.14", later, "<5.2.20.RELEASE || >=6.2.19 <6.2.20 || >=7.0.8 <7.0.9"},
-			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9"}, Facts{Listed: true, Later: 2, Next: "7.0.9", Line: "7", Change: "major"}},
+			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9", "8.0"}, Facts{Listed: true, Later: 2, Next: "7.0.10", Line: "7", Change: "major"}},
 		{"between two ranges", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.1.0", "7.0.8"}, Facts{Listed: true, Later: 1, Next: "7.0.8", Line: "7", Change: "major"}},
 		{"the newest release is affected again", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0", "6.1.0", "7.0.7", "8.0-rc1"}, Facts{Listed: true, Later: 1, Newest: "7.0.7"}},
-		{"the clean end of the line of the target", "1.0", "1.2", []string{"<=1.4", "<1.2 || >=3.0 <3.1"}, []string{"1.2", "1.5", "2.0", "3.0", "3.1", "3.2"},
+		{"the newest release of the line of the target", "1.0", "1.2", []string{"<=1.4", "<1.2 || >=3.0 <3.1"}, []string{"1.2", "1.5", "2.0", "3.0", "3.1", "3.2"},
 			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}, Next: "1.5", Line: "1", Change: "minor"}},
-		{"the line of the target has none, and the next one begins with a gap", "1.0", "1.2", []string{"<=1.4 || >=1.6 <=1.7", "<1.2 || >=2.1 <2.3"},
-			[]string{"1.2", "1.5", "1.7", "2.0", "2.1", "2.3", "2.4", "3.0"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.7"}, Next: "2.3", Line: "2", Change: "major"}},
+		{"the newest release of the line of the target is held", "1.0", "1.2", []string{"<=1.4 || >=1.6 <=1.7", "<1.2 || >=2.1 <2.3"},
+			[]string{"1.2", "1.5", "1.7", "2.0", "2.1", "2.3", "2.4", "3.0"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.7"}, Next: "2.4", Line: "2", Change: "major"}},
 		{"a line with two digits follows one with one", "8.5", "9.0", []string{"<=9.4 || >=10.0 <10.2"}, []string{"10.0", "10.2", "11.0", "9.0", "9.4"},
 			Facts{Listed: true, Later: 1, Next: "10.2", Line: "10", Change: "major"}},
 		{"a last affected version", "1.0", "", []string{"<=1.2", "<=1.5", "<=1.2"}, []string{"1.2", "1.5", "1.6-rc1", "1.6"},

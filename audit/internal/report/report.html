@@ -67,7 +67,8 @@
 <ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$scope := $.Scope}}{{if index $.SelectedProjects $i}}{{$scope = "all"}}{{end}}{{$groups := groups $p.Libraries $scope}}
-{{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
+{{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}{{with $.Screen.LaterNote $p}}
+<p class="sub">{{inline .}}</p>{{end}}
 {{range $groups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="dependencies-{{$i}}-{{.Scope}}">
 <h4 class="dependency-heading" id="dependencies-{{$i}}-{{.Scope}}">{{.Title}}</h4>
@@ -82,7 +83,8 @@
 <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
 <tbody>{{range $k, $l := .}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{quantity (sub (len (abandoned $p.Libraries)) listCap) "more abandoned package"}}</summary><div class="table-wrap"><table><tbody>{{end}}<tr><td><code>{{clean $l.Name}}</code></td><td>{{$l.Version}}</td><td>{{$l.Scope}}</td><td>{{$l.Abandoned.Status}}</td><td>{{with $l.Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .) listCap}}</details>{{end}}</section>
 {{end}}{{end}}</section>{{end}}
-<h3>No fix available</h3>
+<h3>No fix available</h3>{{with unfixedNote .UnfixedGroups}}
+<p class="sub">{{inline .}}</p>{{end}}
 {{range .UnfixedGroups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="no-fix-{{.Scope}}">
 <h4 class="dependency-heading" id="no-fix-{{.Scope}}">{{.Title}}</h4>

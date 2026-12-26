@@ -106,31 +106,35 @@ func TestStateOf(t *testing.T) {
 		return i
 	}
 	const packages, failed = "; findings.json has each vulnerable package with its paths and fix target", "; the project failed, and its reason is in findings.json"
+	found := []model.Library{{Name: "g:a", Version: "1"}}
 	var all []NamedState
 	for _, c := range []struct {
 		name, ecosystem, status, reason string
+		libraries                       []model.Library
 		saved                           *inventory.Inventory
 		want                            InventoryState
 		where                           string
 	}{
-		{"audited", "maven", "audited", "", saved("", held), InventoryState{Packages: true}, packages},
-		{"empty", "maven", "audited", "", saved(""), InventoryState{}, ""},
-		{"unreadable", "maven", "audited", "", nil, InventoryState{Packages: true}, packages},
-		{"part", "maven", "failed", "x", saved("", held, missing), InventoryState{Packages: true, NotHeld: true}, packages + failed},
-		{"nothing", "maven", "failed", "x", saved("", missing), InventoryState{NotHeld: true}, failed},
-		{"parent", "maven", "failed", "Not on Maven Central, and Audit reads no other repository: g/p/1/p-1.pom", nil, InventoryState{NotHeld: true}, failed},
-		{"file", "maven", "failed", "x", saved(inventory.DeclarationsNotRead), InventoryState{NotRead: true}, failed},
-		{"repository", "maven", "audited", "", saved("repositories_not_contacted", held), InventoryState{Packages: true, OtherRepository: true}, packages},
-		{"gradle", "jvm", "unsupported", "x", nil, InventoryState{Unread: true}, ", and the project was not audited"},
+		{"audited", "maven", "audited", "", found, saved("", held), InventoryState{Packages: true}, packages},
+		{"clean", "maven", "audited", "", nil, saved("", held), InventoryState{Packages: true, Clean: true}, "; no vulnerable package was found"},
+		{"unchecked", "maven", "failed", "x", nil, saved("", held, missing), InventoryState{Packages: true, Clean: true, NotHeld: true}, failed},
+		{"empty", "maven", "audited", "", nil, saved(""), InventoryState{}, ""},
+		{"unreadable", "maven", "audited", "", found, nil, InventoryState{Packages: true}, packages},
+		{"part", "maven", "failed", "x", found, saved("", held, missing), InventoryState{Packages: true, NotHeld: true}, packages + failed},
+		{"nothing", "maven", "failed", "x", nil, saved("", missing), InventoryState{NotHeld: true}, failed},
+		{"parent", "maven", "failed", "Not on Maven Central, and Audit reads no other repository: g/p/1/p-1.pom", nil, nil, InventoryState{NotHeld: true}, failed},
+		{"file", "maven", "failed", "x", nil, saved(inventory.DeclarationsNotRead), InventoryState{NotRead: true}, failed},
+		{"repository", "maven", "audited", "", found, saved("repositories_not_contacted", held), InventoryState{Packages: true, OtherRepository: true}, packages},
+		{"gradle", "jvm", "unsupported", "x", nil, nil, InventoryState{Unread: true}, ", and the project was not audited"},
 	} {
 		c.want.Status = c.status
-		got := StateOf(model.Project{Dir: c.name, Ecosystem: c.ecosystem, Status: c.status, Reason: c.reason}, c.saved)
+		got := StateOf(model.Project{Dir: c.name, Ecosystem: c.ecosystem, Status: c.status, Reason: c.reason, Libraries: c.libraries}, c.saved)
 		if where := WhereInstead([]NamedState{{c.name, got}}); got != c.want || where != c.where {
 			t.Errorf("%s: %+v, %q", c.name, got, where)
 		}
 		all = append(all, NamedState{c.name, got})
 	}
-	if got, want := WhereInstead(all), "; findings.json has each vulnerable package of audited, unreadable, part and repository with its paths and fix target; part, nothing, parent and file failed, and the reason is in findings.json; Audit did not read gradle"; got != want {
+	if got, want := WhereInstead(all), "; findings.json has each vulnerable package of audited, unreadable, part and repository with its paths and fix target; no vulnerable package was found in clean; unchecked, part, nothing, parent and file failed, and the reason is in findings.json; Audit did not read gradle"; got != want {
 		t.Errorf("%q, want %q", got, want)
 	}
 }

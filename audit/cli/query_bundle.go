@@ -558,7 +558,15 @@ func (q *queryBundle) noCopies(project string) (reason string, only bool) {
 		p.Project.Status, p.Project.Reason = p.Outcome, p.OutcomeReason
 		projects = append(projects, p.Project)
 		if p.Project.Status != "excluded" && model.EcosystemOf(p.Project.Ecosystem).NeedsInventory() {
-			states = append(states, depdigest.NamedState{Dir: p.Project.Dir, InventoryState: depdigest.StateOf(p.Project, q.inventory(p))})
+			f, err := q.loadFindings()
+			for _, found := range f.Projects {
+				if found.Dir == p.Project.Dir && found.Ecosystem == p.Project.Ecosystem {
+					p.Project.Libraries = found.Libraries
+				}
+			}
+			state := depdigest.StateOf(p.Project, q.inventory(p))
+			state.Clean = state.Clean && err == nil
+			states = append(states, depdigest.NamedState{Dir: p.Project.Dir, InventoryState: state})
 		}
 	}
 	names, only := model.InventoryEcosystems(projects)

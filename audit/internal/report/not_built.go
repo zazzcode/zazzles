@@ -59,7 +59,7 @@ func openCases(f maveninv.Facts, here string) []string {
 		{f.LastAffected, "gives", "give", " only a last affected version (" + strings.Join(f.LastVersions, ", ") + ")"},
 		{f.Unread, "gives", "give", " no version range that Audit can read"},
 		{f.Outside, "has", "have", " ranges that do not hold " + here + ", but the whole record does not confirm that " + here + " is clear"},
-		{f.Later, "names", "name", " a fixed version only for a later line"},
+		{f.Later, "names", "name", " a fixed version only for a later range of versions"},
 		{f.Named, "is", "are", " cleared by no later stable release of the same kind"},
 	} {
 		if c.n > 0 {
@@ -69,11 +69,12 @@ func openCases(f maveninv.Facts, here string) []string {
 	return parts
 }
 
-// nextRelease says from which later release on no range holds one, if any.
+// nextRelease names the later release that no range holds, or says why there is none. Rule: it speaks only of
+// the advisories of the installed version, because the run asked for no others.
 func nextRelease(f maveninv.Facts, here string) string {
 	switch {
 	case f.Clear:
-		return strings.ToUpper(here[:1]) + here[1:] + " is outside the range of every known advisory of this package."
+		return strings.ToUpper(here[:1]) + here[1:] + " is " + outsideAll
 	case f.Unread > 0:
 		return "No later release is named here, because Audit cannot compare one with every advisory."
 	case !f.Listed:
@@ -81,7 +82,7 @@ func nextRelease(f maveninv.Facts, here string) string {
 	case f.Next == "":
 		text := "Maven Central has no later stable release of the same kind."
 		if f.Newest != "" {
-			text = "No later release is named here: the newest stable release of the same kind on Maven Central, " + f.Newest + ", is inside the range of a known advisory of this package."
+			text = "No later release is named here: the newest stable release of the same kind on Maven Central, " + f.Newest + ", is inside the range of an advisory listed for the installed version."
 		}
 		if f.OtherKind {
 			text += " " + sameKind
@@ -92,12 +93,35 @@ func nextRelease(f maveninv.Facts, here string) string {
 	if f.Change == "major" {
 		next += " (a major version)"
 	}
-	return "From " + next + " on, no stable release of the " + f.Line + " line on Maven Central of the same kind is inside the range of a known advisory of this package. " +
-		"This was checked only against the advisories of the installed version, and only by the ranges that they state. Such a release can still be affected when an advisory gives a last affected version and no fix."
+	return "On Maven Central, the newest stable release of the same kind in the " + f.Line + " line is " + next + ". It is " + outsideAll
 }
 
-// sameKind says which releases can follow the installed one.
-const sameKind = "A later release of another kind is outside every range. Audit does not count it: `-jre` is not followed by `-android`, a plain number not by `-jre`, and a number not by a date."
+const (
+	outsideAll = "outside the range of every advisory listed for the installed version."
+	sameKind   = "A later release of another kind is " + outsideAll + " Audit does not count it."
+	// laterNote explains the words of fixReason. It stands once above a table or a list, not in each row.
+	laterNote = "Releases of the same kind: `-jre` is not followed by `-android`, a plain number not by `-jre`, and a number not by a date. A line is all releases with the same major number. " +
+		"Where a later release is named, Audit compared it only with the advisories listed for the installed version, by the ranges that they state. " +
+		"A later version can have advisories of its own, which this audit did not ask for. Audit the project again after the change."
+)
+
+// LaterNote is the note above the packages of a project, "" when none of them has a reason.
+func (s screen) LaterNote(p model.Project) string {
+	if slices.ContainsFunc(p.Libraries, func(l model.Library) bool { return s.FixReason(p, l) != "" }) {
+		return laterNote
+	}
+	return ""
+}
+
+// unfixedNote is the note above the packages without a fix, "" when none of them has a reason.
+func unfixedNote(groups []unfixedGroup) string {
+	for _, g := range groups {
+		if slices.ContainsFunc(g.Libraries, func(l unfixedLibrary) bool { return l.Why != "" }) {
+			return laterNote
+		}
+	}
+	return ""
+}
 
 // coverageNotBuilt is what a report says instead of the saved reason of a requested project that needs an
 // inventory, "" for another one. That reason names a missing input, but no input is missing.

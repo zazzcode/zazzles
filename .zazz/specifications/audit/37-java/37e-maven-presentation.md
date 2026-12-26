@@ -64,15 +64,19 @@ Paths are under `audit/` unless they start with `docs/`.
   - For a package: `FactsOf` in `audit/internal/parse/maveninv`. It counts the open advisories by case and gives at most one later release.
   - For a project: `StateOf` in `audit/internal/digest`. It gives the status, whether a package was saved, and what kept packages from Audit.
     The reports and `audit query` word it, and the way out follows from it.
-- **At most one later release is named: the lowest one that begins the clean end of its own major line.** It is in the saved list, may follow the installed
-  version and is above the target (above the installed version without one). From it on, every such release with the same major number is outside
-  every saved range of every advisory of the package. The lines are read from the lowest upward. When no line has a clean end, the page names no release and says why.
+- **At most one later release is named: the newest one of the lowest major line whose newest one is outside every range of the listed advisories.** The
+  releases are in the saved list, may follow the installed version and are above the target (above the installed version without one). The listed
+  advisories are those that OSV gave for the installed version. The lines are read from the lowest upward. When no line has such a release, the page names none and says why.
   - Why not the lowest release outside every range: it can lie in a gap of its line, as `spring-core` 6.0.0 does before 6.1.0 to 6.1.21.
-  - Why not the clean end of the whole list: it skips lines that still get fixes. For `tomcat-embed-core` 8.5.50 it gave 11.0.25, where 9.0.121 begins the clean end of the 9 line.
+  - Why not the lowest release from which on the line is outside: it is the oldest one that the old advisories allow, and newer advisories sit there. In 13 runs
+    a known advisory held it for 15 of 85 packages, and the newest release of the same line for 1 of 85. Both rules name a release for the same packages.
+  - Why not the newest release of the whole list: it skips lines that still get fixes. For `tomcat-embed-core` 8.5.50 that is the 11 line, where the newest release of the 9 line is outside too.
   - Why every advisory: a release tested only against the unresolved ones could bring back what the target cleared.
   - Why no release with the fewest open: in the reviewed runs 57 packages have a named release and 31 have none. For those another version would not
     help: 15 have no later stable release, 6 have only releases of another kind outside, 6 have a range without an end, and for 4 every later release is affected.
-- **The page says what the named release is not.** It was compared with the advisories of the installed version only, by the ranges that they state.
+- **The page claims only what was compared.** The sentence speaks of the advisories listed for the installed version. One note above the table, and one above the list
+  of packages without a fix, says that a later version can have advisories of its own, which the audit did not ask for, and to audit again. Asking OSV about the
+  named release is the work of the plan (Audit 38).
 - **Without `raw/`** there is no release list, so the page names no release and says why.
 - **No new state.** Such a project keeps the state and the reason that it has in the data. The reports word it as "not built yet
   for Maven". Why: `no companion` speaks of a file that such a project never gets, and a new state would change saved data.
@@ -101,7 +105,7 @@ Paths are under `audit/` unless they start with `docs/`.
   save whether the cause is a misspelt element, a missing version or an unset property, and the report does not guess it from the words.
   So one sentence holds for all: correct the file, and use an inventory only when the build sets the value on its command line, in `settings.xml` or in `.mvn/maven.config`.
 - **What an unresolved advisory still names** comes from its saved ranges: no end, a last affected version, which the page gives, a fixed version for a
-  later line only, ranges that leave the target out, or no range that can be read.
+  later range of versions only, ranges that leave the target out, or no range that can be read.
 - **The counts say "not shown to be cleared by the target".** A target can lie outside every range of an advisory that stays unresolved, when the
   record lists versions that its ranges do not hold. 37d decides that, and these words hold either way.
 - **The mark `provided`** comes from the saved inventory when a report is written, so a replay shows the same mark. `findings.json` has no new field.
@@ -147,9 +151,10 @@ Paths are under `audit/` unless they start with `docs/`.
     has no marks. `TestReportWithoutRawFiles`.
 14. The reports of a run with only a Gradle project without an inventory name no option that does nothing, no lockfile and no plan.
     `TestUnreadGradleReports`.
-15. Over saved runs of every shape of ranges and releases, of projects that failed and of a page without `raw/`: for each release that a page names as a way on,
-    it and every higher release of the saved list with the same major number that may follow the installed version are outside every range of every advisory of the
-    package. It is above the target, and no lower release above the target begins a clean end of its line. A page that names none has none. No text points to packages that were not saved, names an option that does nothing or has a limit without words.
+15. Over every project of saved runs with each shape of ranges and releases, of projects that failed, of a run with several projects, of one with every option and of a page without `raw/`:
+    a release that a page names is the newest one of its major line in the saved list that may follow the installed version. It is above the target and outside every range of
+    the advisories of its row, and no lower major line above the target has such a newest release. A page that names none gives the true reason. The note on what was
+    compared stands once above the packages of a project. No text points to packages that were not saved or are not vulnerable, names an option that does nothing or has a limit without words.
     `TestJavaReportsKeepTheirProperties` in `audit/cli`; `TestStateOf` in `audit/internal/digest`.
 
 ## 6. Test strategy
@@ -229,4 +234,11 @@ Paths are under `audit/` unless they start with `docs/`.
   - Sand 9: the note that a fix is a fix target names only an ecosystem with a vulnerable package in the run. `TestFixTargetNoteNeedsRecords`.
   - Sand 10: `copy` and `why` give the plain `unknown_id` for a name that no saved Java inventory holds.
 - **2026-12-26, after pass 3: the named release leaves the gaps.** The first form of the rule named the lowest release outside every range, and the second the first release of the
-  clean end of the whole list. The final form names the lowest release that begins the clean end of its own major line. Each form names a release for the same 57 packages of the reviewed runs.
+  clean end of the whole list. The third form named the lowest release that begins the clean end of its own major line. Each form named a release for the same 57 packages of the reviewed runs.
+- **2026-12-26, review pass 4: 1 rock, 2 pebbles, 3 sand.**
+  - Rock 1: the page said that no known advisory holds the named release, but only the advisories of the installed version were compared. The sentence now claims
+    that and no more, the note says what was not asked, and the rule names the newest release of the line and not the lowest.
+  - Pebble 2: a later range of an advisory is no longer called a line, on the page, in the limit `fixes_not_named` and in the guide.
+  - Sand 4: the notes stand once above the table and once above the list, not in each row.
+  - Sand 6: the queries for copies say when no vulnerable package was found.
+  - Sand 5 stays: the property test uses the product's own rule for which release may follow. The test now recomputes the reason for "no release" and reads every project of a run.

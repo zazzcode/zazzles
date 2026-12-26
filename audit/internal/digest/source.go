@@ -42,6 +42,8 @@ type InventoryState struct {
 	Packages bool
 	// Unread is set when Audit cannot read the project without an inventory of its build.
 	Unread bool
+	// Clean is set when a package was saved and the findings have no vulnerable one.
+	Clean bool
 	// NotHeld is set when Maven Central does not hold a package or a parent that the project needs. The run
 	// does not say whether the name is wrong or the package is private.
 	NotHeld bool
@@ -57,7 +59,7 @@ func StateOf(p model.Project, saved *inventory.Inventory) InventoryState {
 	row := model.EcosystemOf(p.Ecosystem)
 	s := InventoryState{Status: p.Status, Packages: p.Status == "audited", Unread: p.Status == "unsupported" && row.Unread != ""}
 	if saved == nil {
-		s.NotHeld = row.Inventory && mavenproject.NamesNotHeld(p.Reason)
+		s.Clean, s.NotHeld = s.Packages && len(p.Libraries) == 0, row.Inventory && mavenproject.NamesNotHeld(p.Reason)
 		return s
 	}
 	s.Packages = false
@@ -66,6 +68,7 @@ func StateOf(p model.Project, saved *inventory.Inventory) InventoryState {
 			s.Packages, s.NotHeld = s.Packages || p.Missing == "", s.NotHeld || p.Missing != ""
 		}
 	}
+	s.Clean = s.Packages && len(p.Libraries) == 0
 	if file, _ := saved.SuppliedFile(); file != "" {
 		return s // The build has already given its inventory.
 	}
@@ -98,10 +101,17 @@ func WhereInstead(states []NamedState) string {
 		return andList(dirs), n
 	}
 	text := ""
-	if names, n := named(func(s NamedState) bool { return s.Packages }); n > 0 {
+	if names, n := named(func(s NamedState) bool { return s.Packages && !s.Clean }); n > 0 {
 		text = "; findings.json has each vulnerable package with its paths and fix target"
 		if n < len(states) {
 			text = "; findings.json has each vulnerable package of " + names + " with its paths and fix target"
+		}
+	}
+	// A project that failed can have packages that were not checked.
+	if names, n := named(func(s NamedState) bool { return s.Clean && s.Status == "audited" }); n > 0 {
+		text += "; no vulnerable package was found"
+		if n < len(states) {
+			text += " in " + names
 		}
 	}
 	if names, n := named(func(s NamedState) bool { return s.Status == "failed" }); len(states) == 1 && n == 1 {

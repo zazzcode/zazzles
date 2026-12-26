@@ -515,7 +515,7 @@ clears its advisories with a fixed version. Audit finds it in three steps:
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
 The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
-version's range does not move the target, also when it names a fixed version for a later line. When the target is above that version, advisory detail can settle it.
+version's range does not move the target, also when it names a fixed version for a later range of versions. When the target is above that version, advisory detail can settle it.
 
 Every vulnerable package is counted in one of three limits:
 
@@ -523,14 +523,20 @@ Every vulnerable package is counted in one of three limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
+| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
 
-When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. It is
-the lowest release of step 1 above the target, or above the installed version, from which on **every** release of step 1 with the same major number is outside
-the ranges of **every** known advisory of the package. So no release above it in its own major line is affected. A release of a higher line can be.
-The page also says when it is a new major version. When no major line ends in such releases, or there is no later release, the page names none and says so. Such a release is no fix target: Audit tested it only against the ranges that the advisories of the
-installed version state. An advisory that ends in a last affected version does not say that the next release is fixed. Without `raw/` the page
-has no list of releases and names none.
+When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. A **line**
+is all releases with the same major number. Audit starts with the line of the target, or of the installed version without one, and goes up. It takes the
+first line whose newest release of step 1 is outside the ranges of every advisory listed for the installed version, and names that release. The page also
+says when it is a new major version. When no line has such a release, the page names none and says why.
+
+Such a release is no fix target:
+
+- It was compared only with the advisories listed for the installed version, by the ranges that they state. **A later version can have advisories of its
+  own**, which this audit did not ask for. Audit the project again after the change.
+- An advisory that ends in a last affected version does not say that the next release is fixed.
+
+Without `raw/` the page has no list of releases and names none.
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.

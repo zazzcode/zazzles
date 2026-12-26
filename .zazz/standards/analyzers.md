@@ -10,13 +10,13 @@ must touch. How the analyzers work today and which ones exist is in
 [scan design](scan-design.md); rules for requests and questions are in
 [requests to the decision model](decision-model-requests.md). This standard links them and does not repeat them.
 
-File names below were read on `origin/stage` at `85ba6329`. Where the code has moved, follow the code and correct this page.
+Check the [family declarations](../../scan/internal/analysispacks/families.go) for enabled languages and
+[FamilyBody](../../scan/internal/guidelines/families.go) for the selection of Java and PHP logging guidance.
 
 ## What an analyzer is
 
-An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
-not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
-analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
+An **analyzer** finds and judges one weakness, such as mass assignment, in the languages with a binding for it.
+A language, framework or library adapter supplies facts to the analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
 that share a pack and a policy. `--only-family` accepts its CLI name from `FamilySlugForKind`: the family name, except
 `input-validation` for the family `validation`.
 

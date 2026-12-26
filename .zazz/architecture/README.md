@@ -201,8 +201,9 @@ For a new operation, put a known operation before and after repeated calls in th
 still be present when the extra work runs out. If an earlier call received the same value and could
 affect reachability, keep its evidence and the uncertainty. Repeat with an unrelated value as a control.
 
-**Keep language details local.** For argument containment each reader supplies spans from the same file,
-ordered by start byte, to [parse.HoldsUse](../../scan/internal/parse/value_uses.go). For a returned function
+**Keep language details local.** For containment the [JS/TS](../../scan/internal/langjs/value_call_facts.go),
+[Python](../../scan/internal/langpy/value_call_facts.go) and [PHP](../../scan/internal/langphp/value_call_facts.go)
+collectors pass spans from one file, ordered by start byte, to [parse.HoldsUse](../../scan/internal/parse/value_uses.go). For a returned function
 the [shared walk](../../scan/internal/parse/operation_function.go) needs syntax information. [Python](../../scan/internal/langpy/operation_function.go)
 and [Java](../../scan/internal/langjava/operation_function.go) each supply a `ReturnGrammar`. Reuse an
 existing function when its inputs already express the rule.

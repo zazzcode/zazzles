@@ -32,7 +32,7 @@ Rules:
   consumer and the types crossing that boundary. Keep each syntax adapter small and test it beside
   the reader. Explain each dependency on another reader with a concrete use. For example,
   `langpy` delegates literal inline scripts to `langjs` in `scan/internal/langpy/browser.go`.
-  For argument containment, each reader selects the argument and calls `parse.HoldsUse` with
+  For argument containment, the JS/TS, Python and PHP collectors call `parse.HoldsUse` with
   `[]analysis.Span` and `analysis.Span` (`scan/internal/parse/value_uses.go`).
 - Import cycles are a design error. Fix the boundary rather than hiding it behind an interface.
 - Interfaces are declared by the consumer, not the producer, and stay small — one or two methods.

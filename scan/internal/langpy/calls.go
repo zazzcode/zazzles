@@ -260,10 +260,8 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
-	if v.constant {
-		// The call can return anything: open('card.html').read() is not the text 'card.html'.
-		v.constant, v.literal, v.choices, v.unknown = false, "", nil, true
-	}
+	v.passed = v.constant // the text of an argument, not surely what the call returns
+	v.file = ""
 	if v.binding == wsgiItemBinding {
 		// What an unknown call makes of the selected function is not that function.
 		v.binding, v.callable = "", nil

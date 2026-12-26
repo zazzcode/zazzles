@@ -389,7 +389,7 @@ func TestEnclosingGuard(t *testing.T) {
 	})
 	t.Run("a value made with a text of the file", func(t *testing.T) {
 		inner := strings.Replace(strings.ReplaceAll(file, "        ", "            "), "            p =", "        def load(ROOT):\n            p =", 1)
-		for argument, want := range map[string]bool{"ROOT": true, "ROOT + os.environ['R']": false} {
+		for argument, want := range map[string]bool{"ROOT": true, "ROOT + os.environ['R']": false, "abort(ROOT)": false} {
 			if got := evidence("ROOT = '/srv/files/'\n", "", inner+"        return load("+argument+")\n", "wire()\n", "constant_base"); got > 0 != want {
 				t.Errorf("load(%s): the constant of the file is shown %d times", argument, got)
 			}
@@ -515,8 +515,51 @@ func TestEnclosingList(t *testing.T) {
 	checkEntries(t, around(aroundFlask, "", "    rows = []\n", "        rows.append(request.args['q'])\n        return '<p>' + ''.join(rows)\n", ""), "GET /v0 xss=raw")
 }
 
-// TestUnknownCall holds that a call which is not read gives no known text: the template is not the
-// argument of the call.
+// TestTwoTemplates holds that a text which went through a call says nothing about the next page.
+func TestTwoTemplates(t *testing.T) {
+	checkEntries(t, around(aroundFlask+aroundCard+"from textwrap import dedent\n", "", "", "        x = render_template_string(dedent(card), q=request.args['q'])\n"+aroundPage, ""), "GET /v0 xss=unknown xss=encoded")
+}
+
+// TestUnreadCallValue holds that only a template asks whether its text went through a call which
+// is not read. Every other value of such a call is read as before.
+func TestUnreadCallValue(t *testing.T) {
+	t.Run("a query that a call returns", func(t *testing.T) {
+		checkEntries(t, "import sqlite3\nfrom textwrap import dedent\nfrom flask import Flask\napp = Flask(__name__)\n@app.get('/v0')\ndef v0():\n    row = sqlite3.connect('d').execute(dedent('SELECT bio FROM users')).fetchone()\n    return '<p>' + row[0]\n", "GET /v0 xss=raw")
+	})
+	t.Run("a translated title beside a raw value", func(t *testing.T) {
+		r := pythonReport(t, map[string]string{
+			"app.py":           "from django.shortcuts import render\nfrom django.urls import path\nfrom django.utils.translation import gettext as _\ndef v(request):\n    ctx = {'title': _('Hello'), 'q': request.GET['q']}\n    return render(request, 'a.html', ctx)\nurlpatterns = [path('v', v)]\n",
+			"templates/a.html": "<h1>{{ title }}</h1><p>{{ q|safe }}</p>\n",
+		})
+		uses := usesOf(r, "xss_candidate", "templates/a.html")
+		if len(uses) == 0 || len(uses) != len(usesOf(r, "xss_candidate", "")) {
+			t.Errorf("%d records in the template of %d", len(uses), len(usesOf(r, "xss_candidate", "")))
+		}
+		for _, u := range uses {
+			if u.XSS.Protection != "raw" {
+				t.Errorf("the output is %s, want raw", u.XSS.Protection)
+			}
+		}
+	})
+	t.Run("an address in a safe page", func(t *testing.T) {
+		checkEntries(t, "from flask import Flask, request, url_for\nfrom markupsafe import escape\napp = Flask(__name__)\n@app.get('/v0')\ndef v0():\n    return f\"<a href='{url_for('v0')}'>x</a><p>{escape(request.args['q'])}</p>\"\n", "GET /v0 xss=encoded")
+	})
+	t.Run("a translated text for a command", func(t *testing.T) {
+		r := pythonReport(t, map[string]string{"app.py": "import os\nfrom flask import Flask\nfrom flask_babel import gettext as _\napp = Flask(__name__)\ndef show(t):\n    os.system('x ' + t)\n@app.get('/v0')\ndef v0():\n    show(_('Hello'))\n    return 'x'\n"})
+		if len(r.Entries) != 1 || len(usesOf(r, "command_execution_candidate", "")) != 0 {
+			t.Errorf("%d entries and %d commands, want 1 and 0", len(r.Entries), len(usesOf(r, "command_execution_candidate", "")))
+		}
+	})
+	t.Run("an address of a person in a log", func(t *testing.T) {
+		r := pythonReport(t, map[string]string{"app.py": "import logging\nfrom flask import Flask\nfrom flask_babel import gettext as _\napp = Flask(__name__)\n@app.get('/v0')\ndef v0():\n    logging.info(_('write to ann@example.com'))\n    return 'x'\n"})
+		if got := kindsOf(r)["log_sink_candidate"]; got != 1 {
+			t.Errorf("%d log records, want 1", got)
+		}
+	})
+}
+
+// TestUnknownCall holds that the text of an argument is not the template which a call returns
+// that is not read.
 func TestUnknownCall(t *testing.T) {
 	page := func(call string) string {
 		return "        return render_template_string(" + call + ", q=request.args['q'])\n"
@@ -547,6 +590,8 @@ func TestUnknownTemplateInFunction(t *testing.T) {
 // TestUnknownTemplate holds that these pages with request data and a template that is not known
 // are records for review. Without data, or with a number only, there is none.
 func TestUnknownTemplate(t *testing.T) {
+	const texts = "import m, pathlib\nfrom textwrap import dedent\nfrom flask_babel import gettext as _\nfrom markupsafe import Markup\nfrom pages import PAGE\n" +
+		"A = '<p>{{ q }}</p>'\nB = '<b>{{ q }}</b>'\nRAW = '<p>{{ q|safe }}</p>'\nSIDE = '<h1>x</h1>' '<p>{{ q }}</p>'\nBRACKETS = ('<p>{{ q }}</p>')\nSAME = A\n"
 	for _, tt := range []struct{ template, handed, want string }{
 		{"os.environ['T']", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"m.page('t')", ", q=request.args['q']", "GET /v0 xss=unknown"},
@@ -563,11 +608,27 @@ func TestUnknownTemplate(t *testing.T) {
 		{"A if request.args.get('x') else B", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"A.replace('@', 'x')", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"A.format('x')", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		// The cost too: one text that is written in a way the scan does not read.
+		{"SIDE", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"BRACKETS", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"SAME", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"f'<p>{{{{ q }}}}</p>'", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		// A text that goes through a call which is not read: what is raw in it stays raw.
+		{"dedent(A)", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"dedent(RAW)", ", q=request.args['q']", "GET /v0 xss=raw"},
+		{"A.rstrip()", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"RAW.rstrip()", ", q=request.args['q']", "GET /v0 xss=raw"},
+		{"_(A)", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"_(RAW)", ", q=request.args['q']", "GET /v0 xss=raw"},
+		{"dedent(A)", ", q=Markup(request.args['q'])", "GET /v0 xss=raw"},
+		{"dedent(A)", ", q=int(request.args['q'])", "GET /v0 xss=encoded"},
+		{"A if request.args.get('x') else dedent(A)", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"'<p>' + dedent(A)", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"'<p>{{ q }}</p>'", ", q=request.args['q']", "GET /v0 xss=encoded"},
 		{"'<p>{{ q|safe }}</p>'", ", q=request.args['q']", "GET /v0 xss=raw"},
 	} {
 		t.Run(tt.template+tt.handed, func(t *testing.T) {
-			r := checkEntries(t, aroundFlask+"import m, pathlib\nfrom pages import PAGE\nA = '<p>{{ q }}</p>'\nB = '<b>{{ q }}</b>'\n@app.get('/v0')\ndef v0():\n    return render_template_string("+tt.template+tt.handed+")\n", tt.want)
+			r := checkEntries(t, aroundFlask+texts+"@app.get('/v0')\ndef v0():\n    return render_template_string("+tt.template+tt.handed+")\n", tt.want)
 			for _, u := range usesOf(r, "xss_candidate", "") {
 				if u.XSS.Protection == "unknown" && !namesValue(u, tt.template) {
 					t.Errorf("no gap names the template: %v", u.Gaps)

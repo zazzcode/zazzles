@@ -36,6 +36,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
 	a.taken = a.taken && b.taken
+	a.passed = a.passed || b.passed
 	if a.file != b.file {
 		a.file = ""
 	}

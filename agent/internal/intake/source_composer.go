@@ -84,7 +84,7 @@ func (d *CoverageDiagnostic) composerProjectDiagnostic(snapshot *committedSnapsh
 	}
 	project.Passes = make([]diagnosticPass, 0, len(scopes))
 	for _, scope := range scopes {
-		project.Passes = append(project.Passes, composerPassDiagnostic(lockName, scope, d.CaptureMode, bound, run, report))
+		project.Passes = append(project.Passes, passDiagnostic(lockName, scope, d.CaptureMode, composerPass, bound, run, report))
 	}
 	if slices.ContainsFunc(project.Passes, func(pass diagnosticPass) bool { return pass.Status != "audited" }) {
 		if len(manifest.Reasons) == 0 {
@@ -114,8 +114,14 @@ func bindComposerSource(in *diagnosticInput, raw *evidence, role string) bool {
 	return true
 }
 
-func composerPassDiagnostic(source, scope, mode string, bound bool, run *projectRun, report *projectReport) diagnosticPass {
-	out := diagnosticPass{Source: source, Scope: scope, Status: "missing", Reason: "expected Composer pass is missing"}
+// passWords are the words in which a pass of one tool is described.
+type passWords struct{ tool, unbound string }
+
+var composerPass = passWords{"Composer", "Composer manifest and lock could not both be bound to the committed revision"}
+
+// passDiagnostic describes the one pass that a project has for a scope.
+func passDiagnostic(source, scope, mode string, words passWords, bound bool, run *projectRun, report *projectReport) diagnosticPass {
+	out := diagnosticPass{Source: source, Scope: scope, Status: "missing", Reason: "expected " + words.tool + " pass is missing"}
 	if run == nil || report == nil {
 		return out
 	}
@@ -127,19 +133,19 @@ func composerPassDiagnostic(source, scope, mode string, bound bool, run *project
 	out.Exit, out.ResponseSHA256, out.SourcesBound = pass.Exit, pass.Input.SHA256, bound
 	switch {
 	case mode != "run":
-		out.Status, out.Reason = "held", "capture does not record native Composer execution"
+		out.Status, out.Reason = "held", "capture does not record native "+words.tool+" execution"
 	case pass.Reason != "":
 		out.Status, out.Reason = "failed", pass.Reason
 	case pass.Exit == nil:
-		out.Status, out.Reason = "failed", "Composer exit status is missing"
+		out.Status, out.Reason = "failed", words.tool+" exit status is missing"
 	case *pass.Exit != 0 && *pass.Exit != 1:
-		out.Status, out.Reason = "failed", fmt.Sprintf("Composer audit exited with code %d", *pass.Exit)
+		out.Status, out.Reason = "failed", fmt.Sprintf("%s audit exited with code %d", words.tool, *pass.Exit)
 	case pass.Input.Scope != scope || !slices.Contains(run.Project.Inputs, pass.Input) || !slices.Contains(report.Inputs, pass.Input):
-		out.Status, out.Reason = "held", "Composer response evidence did not match the replayed project"
+		out.Status, out.Reason = "held", words.tool+" response evidence did not match the replayed project"
 	case !bound:
-		out.Status, out.Reason = "held", "Composer manifest and lock could not both be bound to the committed revision"
+		out.Status, out.Reason = "held", words.unbound
 	case run.Outcome != "audited" || report.Status != "audited":
-		out.Status, out.Reason = "observed", "Audit did not establish complete Composer coverage for the project"
+		out.Status, out.Reason = "observed", "Audit did not establish complete "+words.tool+" coverage for the project"
 	default:
 		out.Status, out.Reason = "audited", ""
 	}

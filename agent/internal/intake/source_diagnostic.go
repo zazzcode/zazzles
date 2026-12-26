@@ -117,6 +117,9 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	if err != nil {
 		return CoverageDiagnostic{}, err
 	}
+	if saved.manifest.Revision == "" && saved.findings.Revision == "" {
+		return CoverageDiagnostic{}, fmt.Errorf("the Audit run records no Git revision, so it cannot be compared with the requested one; run Audit on a checkout or a clone of that revision, not on an archive copy")
+	}
 	if saved.manifest.Revision != revision || saved.findings.Revision != revision {
 		return CoverageDiagnostic{}, fmt.Errorf("replayed Audit capture does not match the requested Git revision")
 	}
@@ -143,6 +146,9 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 		return CoverageDiagnostic{}, err
 	}
 	if err := result.reconcileComposer(snapshot, saved); err != nil {
+		return CoverageDiagnostic{}, err
+	}
+	if err := result.reconcileMaven(snapshot, saved); err != nil {
 		return CoverageDiagnostic{}, err
 	}
 	result.RecommendationsAvailable = len(result.Projects) > 0 && !result.DiscoveryIncomplete

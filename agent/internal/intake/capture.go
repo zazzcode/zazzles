@@ -73,6 +73,7 @@ type projectRun struct {
 	Reason             string        `json:"outcome_reason"`
 	Lock               *evidence     `json:"lock_evidence"`
 	Composer           *evidence     `json:"composer_manifest"`
+	Inventory          *evidence     `json:"inventory"`
 	Passes             []detector    `json:"passes"`
 	PythonDeclarations *evidence     `json:"python_declarations"`
 	Python             []pythonRun   `json:"python"`

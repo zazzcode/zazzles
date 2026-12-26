@@ -170,6 +170,36 @@ that PHP satisfies the platform requirements or that the retrieved archives
 are authentic. The command inventories a committed Symfony recipe lock and
 leaves its review open. Both qualification flags remain false.
 
+### Diagnose Maven coverage
+
+`coverage` is the only way in for a Maven project. The signed workflow pins a committed
+lockfile, and a Maven project has none, so `inventory`, `inspect`, `init` and `check` do not
+take it. Make the run on a checkout or a clone of the commit:
+
+```bash
+./bin/audit run --target "$CLONE" --out "$BUNDLE"
+remediate coverage "$CLONE" "$(git -C "$CLONE" rev-parse HEAD)" "$BUNDLE"
+```
+
+A run on an archive copy records no revision, and `coverage` refuses it.
+
+| The answer holds | Meaning |
+|---|---|
+| `inputs` | Each `pom.xml`. It is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, and `reasons` names it |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when every module's `pom.xml` is bound |
+| `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
+| `limits` | What Audit did not check, for example whether a fix target has advisories of its own |
+| `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
+
+**Planning is held.** `recommendations_available` is false and `--require-recommendations`
+exits 2, also when the Maven project has no finding, and also for a Python or Composer project
+beside it. The row of the other project still shows its own evidence. A person or a coding
+agent can work on the findings by hand; the Agent does not plan, order or check that work.
+
+Audit resolved the versions itself. The build's own resolution, its profiles and settings, and
+repositories other than Maven Central are not verified. A local parent `pom.xml` that is not a
+module of the same project is not bound with that project.
+
 ## Choose and review a candidate
 
 Start with patch, minor, or major upgrades that preserve callers, including
@@ -325,7 +355,7 @@ The comparison cannot advance the signed journal or publish a change.
 
 The local run supports saved Audit evidence for the qualified npm and pnpm
 inventory, and Yarn projects on Yarn 1 or Yarn 4 without a zero-install
-layout; any other Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
+layout; any other Yarn project is qualified and held. Python, Composer and Maven sources, container images, and deployed runtime
 coverage require independent qualification. Bun projects are not supported yet
 ([issue 398](https://github.com/zazzcode/zazzles/issues/398)). `inventory`, and every command
 that reads the committed tree again, such as `inspect`, refuses the whole repository when that

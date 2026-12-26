@@ -309,3 +309,19 @@ that has no project.
 section 4 were run, not read: `inventory`, `coverage` and `inspect` of a binary built from the tree of 37d, on
 a run of verademo made on a clone, on one made on an archive copy, and on a small repository with an npm and a
 Maven project. No code of this slice exists.
+
+**Built on 2026-12-26.** Where the code differs from the text above:
+
+- **The sentence for an answer without any input keeps its words,** "no recognized committed Python or Composer
+  inputs". A repository with a Maven project always has an input, so only repositories without one would have
+  seen the new words, and their answers must not change.
+- **A project without an inventory:** the `pom.xml` of each module that the run names is held, not only the one
+  of its directory. Otherwise the answer would say of the other files that no project of the run names them.
+- **The function that describes a Composer pass serves Maven too.** `source_composer.go` changed for that; the
+  sentences for Composer are the same.
+- **A local parent that is not a module of the project** is a file that the versions rest on and that the
+  inventory does not name. The sentence about Maven's resolution and the guide say that it is not bound.
+- **The probe's commit is made by one test package,** `internal/mavenprobe`, for the three packages that need it.
+- **The fixture holds the evidence of the run,** without the reports and the clock, so that a change of a report
+  does not touch it.
+- `TestMavenCoverageWithoutFindings` is added: a Maven project without a finding is held too.

@@ -5,7 +5,9 @@
 Keep the [whole run folder](../how-it-works.md#files-in-a-run) in restricted storage.
 Use `report` to render the saved results, `ingest --raw` to rebuild a run in a new
 folder, or `enrich` to refresh evidence in an existing folder. Copy the original
-before refreshing it if you need to retain the earlier state.
+before refreshing it if you need to retain the earlier state. For a run that the
+[remediation agent](../../agent/how-it-works.md#diagnose-maven-coverage) shall read, audit a checkout
+or a clone: a copy made with `git archive` has no `.git`, so the run records no revision.
 
 ## Replay or render without a network
 

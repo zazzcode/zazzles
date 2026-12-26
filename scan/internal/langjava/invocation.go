@@ -54,15 +54,23 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
 		frame.handlerEvidence = s.rangeEvidence("invoked_callable", m.node, params)
 	}
-	if response == nil {
+	if response == nil && len(ctx.Inputs) != 0 {
 		frame.visit(m, codeChildren(m.body), ordinaryCalls)
 		return
 	}
-	// The servlet response binds to a formal, never to an HTTP field.
-	// Defer newly recognized handlers so existing entries keep their work.
-	name := s.text(response.ChildByFieldName("name"))
-	values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
-	s.pending = append(s.pending, pendingCall{phase: responseHandlers, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
+	phase := responseHandlers
+	if len(ctx.Inputs) == 0 {
+		// Only a fixed observation can originate in a handler with no
+		// request fields. Spend only work left by all earlier handlers.
+		phase = fixedHandlers
+	}
+	if response != nil {
+		// The servlet response binds to a formal, never to an HTTP field.
+		// Defer newly recognized handlers so existing entries keep their work.
+		name := s.text(response.ChildByFieldName("name"))
+		values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
+	}
+	s.pending = append(s.pending, pendingCall{phase: phase, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
 }
 
 // The transfer names alone do not show which actual filled each formal.
@@ -128,6 +136,7 @@ const (
 	statementsSQL
 	launches
 	responseHandlers
+	fixedHandlers
 )
 
 type pendingCall struct {
@@ -199,7 +208,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		if !ok {
 			f.recordOperation(m, call, nil, false)
-			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
+			if phase == fixedHandlers || !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
@@ -243,6 +252,10 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // candidate, but never establishes its receiver or operand. A response
 // call with a readable empty argument list also has a nil args slice.
 func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
+	f.recordOutbound(m, call, args)
+	if len(f.ctx.Inputs) == 0 {
+		return
+	}
 	switch m.class.src.text(call.ChildByFieldName("name")) {
 	case "fromXML":
 		f.recordDeserialization(m, call, args)
@@ -483,6 +496,8 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 		}
 		call := children[0]
 		switch s.text(call.ChildByFieldName("name")) {
+		case "headForHeaders":
+			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_outbound_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the client and its destination."})
 		case "fromXML":
 			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_deserialization_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the object decoder and its data."})
 		case "compileInline":

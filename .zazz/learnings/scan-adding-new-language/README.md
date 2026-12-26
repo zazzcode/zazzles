@@ -140,6 +140,18 @@ it could not bind. Checking the slice alone dropped a previously visible redirec
 Include an empty list, a comment-only list and an unresolved expression in each dispatch
 comparison. Check the gaps as well as the operations.
 
+### Check who triggers the walk
+
+A Java handler with no request fields appeared in the route list, but the reader
+skipped its body. A fixed HTTP call appeared only when an unrelated query parameter
+was present. A test with two literal callers and one request caller exposed the
+difference. The fixed calls now use work left after existing handlers.
+
+For Go, exercise each observation in a handler with no input, with an unused input
+and with a separate request-controlled operation. Check route ownership and the
+absence of questions in the full pipeline. A parser test that always supplies a
+parameter can pass while a real entry shape never reaches the reader.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.

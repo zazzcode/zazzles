@@ -1,0 +1,75 @@
+package scanreceipt
+
+const fixedHead = "java-spring-head-observation-v1"
+const restClient = "org.springframework.web.client.RestOperations"
+
+// Observation holds the same destination evidence in either reader.
+// The operand and the literal may live in different methods.
+type Observation[E any] struct {
+	Sink                                                Site
+	Kind, Invocation, API, Library, Operation, Contract string
+	Origin, Slot, Transport, PathOrigin, StorageKey     string
+	Dependencies, Paths, Origins, Gaps                  int
+	Status                                              string
+	Decision                                            bool
+	Operand, Literal                                    Site
+	Context, Binding, Transfers                         []E
+}
+
+// CheckObservation verifies an unjudged, constant Java HTTP destination.
+func CheckObservation[E any](o Observation[E], site func(E) Site) string {
+	if !o.Sink.java() {
+		if o.API == fixedHead || o.Contract == fixedHead || o.Library == restClient {
+			return "Java client requires a Java source"
+		}
+		return ""
+	}
+	if o.Kind != "outbound_http_candidate" || o.Invocation == "" || o.API != fixedHead || o.Contract != fixedHead || o.Library != restClient || o.Operation != "RestOperations.headForHeaders" {
+		return "Java observation requires an invocation and a matching HTTP operation"
+	}
+	if o.Status != "not_run" || o.Decision {
+		return "Java observation cannot carry a decision"
+	}
+	if o.Origin != "constant" || o.Slot != "" || o.Transport != "" || o.Paths != 0 || o.Dependencies != 0 ||
+		o.Origins != 1 || o.PathOrigin != "constant" || o.StorageKey != "" || o.Gaps != 0 {
+		return "Java observation requires a single fixed destination"
+	}
+	if o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) || !fieldBinding(o.Sink, o.Operand, o.Context, o.Binding, site) {
+		return "Java destination and receiver citations disagree"
+	}
+	if !o.fixedLiteral(site) {
+		return "Java destination and literal citations disagree"
+	}
+	return ""
+}
+
+func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
+	extra := o.Context[len(o.Binding):]
+	if o.Literal.Kind != "destination_literal" || len(extra) != 1 && len(extra) != 3 {
+		return false
+	}
+	handler := site(extra[len(extra)-1])
+	if handler.Kind != "invoked_callable" || handler.File != o.Sink.File || handler.Digest != o.Sink.Digest {
+		return false
+	}
+	if len(extra) == 3 {
+		call, signature := site(extra[0]), site(extra[1])
+		if call.Kind != "helper_call" || signature.Kind != "helper_signature" || call.File != o.Sink.File || signature.File != o.Sink.File ||
+			call.Digest != o.Sink.Digest || signature.Digest != o.Sink.Digest || handler.End > call.Start || signature.End > o.Sink.Start {
+			return false
+		}
+		if len(o.Transfers) == 2 {
+			actual, formal := site(o.Transfers[0]), site(o.Transfers[1])
+			return actual.Kind == "argument" && formal.Kind == "parameter" && call.contains(actual) && signature.contains(formal) && sameLiteral(o.Literal, actual)
+		}
+	} else if handler.End > o.Sink.Start {
+		return false
+	}
+	// A helper may itself supply the literal directly.
+	return len(o.Transfers) == 0 && sameLiteral(o.Literal, o.Operand)
+}
+
+func sameLiteral(literal, argument Site) bool {
+	literal.Kind = argument.Kind
+	return literal == argument
+}

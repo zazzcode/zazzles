@@ -50,6 +50,26 @@ keeps both origins. A constant destination with request values only in the
 headers or body is explained in the record and its blocking reasons
 (`constant_destination_no_request_dependency`); its status is unchanged.
 
+## Java fixed destinations
+
+A supported [Java HTTP handler](../running-scans.md#java-scan-scope-and-coverage)
+can contain a fixed outbound call even if it has no request parameters. The reader
+follows the first and only string argument of
+[RestOperations.headForHeaders](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestOperations.html#headForHeaders(java.lang.String,java.lang.Object...)).
+The receiver must be a unique final instance field declared as
+`org.springframework.web.client.RestOperations`. An explicit import or the full type
+name must establish that identity. A method name alone cannot establish the client.
+
+The observation cites the ordinary string literal, the exact destination expression
+and the receiver. If one same-class helper forwards a literal, the caller's argument
+and the receiving parameter connect the two locations. Another request value in the
+handler does not change that origin. The observation stays `not_run` and has no questions.
+It does not establish execution, a valid address or a network response.
+
+A request value, substitution, escape, text block, extra argument or unresolved
+receiver leaves a gap for this operation. A builder and a response header supply
+no evidence of a destination.
+
 ## Assessment and outcomes
 
 The model answers `destination_control` (`full_url`, `host`, `path_or_query`, `none`, `unknown`),

@@ -216,6 +216,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - The `deserialization` family follows a named HTTP string into
   [XStream.fromXML(String)](analysis/deserialization.md#java-http-strings).
   The record stays in Review because the installed version and type permissions remain unknown.
+- The `outbound` family records a [fixed Java destination](analysis/ssrf.md#java-fixed-destinations)
+  on a bound Spring client, including in a handler with no request parameters.
+  The observation has no questions.
 - The `redirect` family follows a named HTTP field to the single destination of
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
   pass the field and the response object separately to one same-class helper.
@@ -524,7 +527,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `logging` | JS/TS, Python, PHP, Java | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
 | `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
 | `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
-| `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
+| `outbound` | JS/TS, Python, PHP, Java | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
 | `path` | JS/TS, Python, PHP, Java | [Path traversal](detection-capabilities/path-traversal.md) |
 | `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
 | `redirect` | JS/TS, Python, PHP, Java | [Open redirect](detection-capabilities/open-redirect.md) |

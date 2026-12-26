@@ -69,7 +69,7 @@ only for the libraries that the page of the weakness names.
 | Check or observation | Selector | Coverage |
 |---|---|---|
 | Input validation | `input-validation` | [A declared rule for a field and its enforcement](detection-capabilities/input-validation.md) |
-| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). JavaScript and TypeScript record every origin; Python and PHP only an address from stored or fetched data. A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
+| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). JavaScript and TypeScript record every origin. Python and PHP record addresses from stored or fetched data. Java records a [fixed string on a bound client](analysis/ssrf.md#java-fixed-destinations). A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
 | Next.js practice checks | None. They need no model | [NX-BP checks](nextjs-support.md#framework-practice-observations) |
 
 <a id="languages-frameworks-and-entries"></a>
@@ -110,7 +110,9 @@ a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable), 
 [inline template source](analysis/code-injection.md#java-inline-templates),
 [a Java object decoder](analysis/deserialization.md#java-http-strings) or a
 [servlet redirect](analysis/open-redirect.md#java-servlet-destinations). Each can occur directly
-or in one same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
+or in one same-class helper. A [fixed destination](analysis/ssrf.md#java-fixed-destinations)
+on a bound Java HTTP client is recorded separately without a decision.
+See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 
 `--list` recognizes Go files. Go has no runner.
 

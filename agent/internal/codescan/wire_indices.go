@@ -221,6 +221,11 @@ func validateNativeUseIndices(u scanUse) error {
 			return referenceError("operation path dependency or control index out of bounds")
 		}
 	}
+	if u.Kind == "outbound_http_candidate" || u.Outbound != nil {
+		if problem := checkSavedObservation(u); problem != "" {
+			return referenceError(problem)
+		}
+	}
 	if f := u.Outbound; f != nil {
 		if !oneOf(f.Origin, "request", "external_data", "constant", "environment", "configuration", "mixed", "unestablished") || !check(f.Paths, context) {
 			return referenceError("invalid outbound origin or path reference")
@@ -371,4 +376,27 @@ func checkSavedDecoder(u scanUse) string {
 		}
 	}
 	return scanreceipt.CheckDecoder(d, u.Context, roles, javaSite)
+}
+
+func checkSavedObservation(u scanUse) string {
+	a := u.Assessment
+	o := scanreceipt.Observation[evidence]{
+		Sink: javaSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationID, Context: u.Context,
+		Status: a.Status, Decision: a.QuestionVersion != "" || a.RequestDigest != "" || len(a.Answers) != 0 || a.FindingStatus != "" || a.Protection != "",
+		Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		o.API, o.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if f := u.Outbound; f != nil {
+		o.Operation, o.Contract, o.Origin = f.Operation, f.Contract, f.Origin
+		o.Transport, o.Slot, o.Paths = f.Transport, f.Slot, len(f.Paths)
+		if p := f.Provenance; p != nil {
+			o.Binding, o.Operand, o.Origins, o.Gaps = p.Binding, javaSite(p.Operand), len(p.Origins), len(p.Gaps)
+			if len(p.Origins) == 1 {
+				path := p.Origins[0]
+				o.PathOrigin, o.Literal, o.Transfers, o.StorageKey = path.Origin, javaSite(path.Source), path.Transfers, path.StorageKey
+			}
+		}
+	}
+	return scanreceipt.CheckObservation(o, javaSite)
 }

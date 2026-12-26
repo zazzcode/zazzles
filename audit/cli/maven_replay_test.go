@@ -266,3 +266,36 @@ func TestMavenRunSavesOtherFiles(t *testing.T) {
 	}
 	sameRun(t, out, replay)
 }
+
+// The parent comes from Maven Central when the place in the target holds none, or another project.
+// The run saves the place, because another file there would give another parent.
+func TestMavenRunSavesPassedPlaces(t *testing.T) {
+	parallel(t)
+	base := func(version string) string {
+		return "<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>base</artifactId><version>" + version + "</version><packaging>pom</packaging></project>"
+	}
+	central, other := base("1"), base("2")
+	mavenScanner(t, []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"org.yaml:snakeyaml","version":"1.33","ecosystem":"Maven"}}]}]}`), 0)
+	for _, c := range []struct {
+		name string
+		edit func(target string)
+		want inventory.Passed
+	}{
+		{"no file", func(string) {}, inventory.Passed{Path: "parent/pom.xml", Reason: "no file is there"}},
+		{"another project", func(target string) { put(t, filepath.Join(target, "parent", "pom.xml"), []byte(other)) },
+			inventory.Passed{Path: "parent/pom.xml", SHA256: digest([]byte(other)), Reason: "it is not the parent g:base:1 that pom.xml names"}},
+	} {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/pom.xml</relativePath></parent>"+
+			"<artifactId>a</artifactId><dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies></project>"))
+		c.edit(target)
+		expect(t, 0, mavenCentral(t, map[string]*string{"g/base/1/base-1.pom": &central}), "run", "--target", target, "--out", out)
+		replay := replayed(t, 0, out)
+		for _, dir := range []string{out, replay} {
+			if i := savedInventory(t, dir); !slices.Equal(i.Passed, []inventory.Passed{c.want}) || i.Files != nil {
+				t.Errorf("%s: passed %+v, files %+v", c.name, i.Passed, i.Files)
+			}
+		}
+		sameRun(t, out, replay)
+	}
+}

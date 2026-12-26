@@ -47,9 +47,6 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 	if !tool.Tested {
 		b.projectLimit(*p, run.OSVScanner+" "+tool.Version+" is untested")
 	}
-	if config != nil {
-		b.projectLimit(*p, mavenConfigLimit)
-	}
 	if b.mavenRegistry == nil {
 		b.mavenRegistry = maven.NewHTTPRegistry("zazzles-audit/"+version, env.packageTransport)
 	}
@@ -75,6 +72,9 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 		return
 	}
 	p.Inventory = b.addRaw(i, inventoryName, inventoryRole, data)
+	if config != nil {
+		p.Sources = []pythonSource{{Source: scannerConfig, Raw: *b.addRaw(i, scannerConfigRaw, "source", config)}}
+	}
 	b.addPass(i, "all", result)
 	switch {
 	case result.Reason == "canceled" || env.Context.Err() != nil:
@@ -104,6 +104,9 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 		err = errors.New(reason)
 	}
 	var limits []string
+	if len(p.Sources) != 0 {
+		limits = append(limits, mavenConfigLimit)
+	}
 	add := func(kind string, subjects []string) {
 		if text := model.InventoryLimit(kind, subjects); text != "" && len(subjects) > 0 {
 			limits = append(limits, text)
@@ -154,7 +157,7 @@ func (b bundle) mavenScan(p projectRun, packages inventory.Inventory) ([]model.L
 	var missing maveninv.NotExamined
 	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
 	case errors.As(err, &missing):
-		if b.hasProjectLimit(p, mavenConfigLimit) {
+		if len(p.Sources) != 0 {
 			err = errors.New(err.Error() + yarnConfigExcludes)
 		}
 	case err != nil:

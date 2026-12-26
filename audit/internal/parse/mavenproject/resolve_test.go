@@ -378,7 +378,7 @@ func TestPassedPlaces(t *testing.T) {
 	other := pom("other", `<packaging>pom</packaging>`)
 	digest := sha256.Sum256([]byte(other))
 	files := filesOf(map[string]string{
-		"x/pom.xml":     pom("r", strings.TrimSuffix(strings.TrimPrefix(listing("a", "b", "c", "d", "e", "f", "g"), `<project>`), `</project>`)),
+		"x/pom.xml":     pom("r", strings.TrimSuffix(strings.TrimPrefix(listing("a", "b", "c", "d", "e", "f", "g", "h", "i"), `<project>`), `</project>`)),
 		"x/a/pom.xml":   child("ma", ""), // ../pom.xml is the root of the project, and it is another parent
 		"x/b/pom.xml":   child("mb", at("../up/pom.xml")),
 		"x/c/pom.xml":   child("mc", at("../up")),
@@ -386,6 +386,8 @@ func TestPassedPlaces(t *testing.T) {
 		"x/e/pom.xml":   child("me", at("../..")),
 		"x/f/pom.xml":   child("mf", at("../../../outside/pom.xml")),
 		"x/g/pom.xml":   child("mg", at("C:/build/pom.xml")),
+		"x/h/pom.xml":   child("mh", at(`..\win\pom.xml`)),
+		"x/i/pom.xml":   child("mi", at(`..\..\..\outside\pom.xml`)),
 		"other/pom.xml": other,
 	})
 	projects, _ := Discover(files)
@@ -400,6 +402,7 @@ func TestPassedPlaces(t *testing.T) {
 		{Path: "pom.xml", Reason: none},
 		{Path: "x/up", Reason: none},
 		{Path: "x/up/pom.xml", Reason: none},
+		{Path: "x/win/pom.xml", Reason: none},
 	}
 	if !slices.Equal(i.Passed, want) || i.Files != nil {
 		t.Errorf("passed %+v, files %+v", i.Passed, i.Files)

@@ -124,8 +124,22 @@ func TestMavenModuleNamedRaw(t *testing.T) {
 	sameRun(t, out, replayed(t, 0, out))
 }
 
-func TestMavenScannerConfigIsALimit(t *testing.T) {
+// The run saves the osv-scanner.toml that the scanner used, as a run of a Python lockfile does, and a
+// limit names it.
+func TestMavenScannerConfigIsSaved(t *testing.T) {
 	parallel(t)
+	config := []byte("[[IgnoredVulns]]\nid = \"GHSA-0000-0000-0000\"\n")
+	saved := func(out string) []pythonSource {
+		m, err := readManifest(get(t, filepath.Join(out, "raw", "run.json")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m.Projects[0].Sources
+	}
+	if _, out, _ := runProbe(t); saved(out) != nil {
+		t.Errorf("without the file: %+v", saved(out))
+	}
+	want := []pythonSource{{"osv-scanner.toml", model.Input{Path: "raw/projects/1/source-1", SHA256: digest(config), Scope: "source"}}}
 	for _, c := range []struct {
 		raw    []byte
 		code   int
@@ -133,7 +147,7 @@ func TestMavenScannerConfigIsALimit(t *testing.T) {
 	}{{probeScan(t), 0, ""}, {osvWithout(t, probeScan(t), "org.slf4j:slf4j-api", "2.0.9"), 3,
 		"OSV-Scanner did not examine 1 packages of the inventory; osv-scanner.toml may exclude them"}} {
 		target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
-		put(t, filepath.Join(target, "osv-scanner.toml"), []byte("[[IgnoredVulns]]\nid = \"GHSA-0000-0000-0000\"\n"))
+		put(t, filepath.Join(target, "osv-scanner.toml"), config)
 		setenv(t, "PATH", t.TempDir())
 		fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, raw: c.raw, exit: 1, lock: "bom.cdx.json", requireConfig: true})
 		expect(t, c.code, mavenCentral(t, nil), "run", "--target", target, "--out", out)
@@ -142,7 +156,16 @@ func TestMavenScannerConfigIsALimit(t *testing.T) {
 		if limits := projectLimits(f, p); p.Reason != c.reason || !slices.Contains(limits, mavenConfigLimit) || !strings.Contains(mavenConfigLimit, "pom.xml") {
 			t.Errorf("reason %q, limits %q", p.Reason, limits)
 		}
-		sameRun(t, out, replayed(t, c.code, out))
+		replay := replayed(t, c.code, out)
+		for _, dir := range []string{out, replay} {
+			if got := saved(dir); !slices.Equal(got, want) || !bytes.Equal(get(t, filepath.Join(dir, "raw", "projects", "1", "source-1")), config) {
+				t.Errorf("sources %+v", got)
+			}
+		}
+		if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+			t.Error(err)
+		}
+		sameRun(t, out, replay)
 	}
 }
 

@@ -473,7 +473,7 @@ versions of one package; both are reported.
 
 Audit compares OSV-Scanner's output with the packages, as for [Yarn](#yarn-cross-check): a package that
 OSV-Scanner leaves out fails the project and keeps the records found. An `osv-scanner.toml` beside the
-root `pom.xml` is used by OSV-Scanner and named in the limits.
+root `pom.xml` is used by OSV-Scanner, saved with the run and named in the limits.
 
 **What we recommend.** Read the limits first. Where a build uses a profile or a private repository,
 compare with the output of `mvn dependency:tree`.

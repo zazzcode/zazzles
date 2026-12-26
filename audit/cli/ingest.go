@@ -439,6 +439,11 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
 			}
 		}
+		for _, source := range p.Sources {
+			if err := read(source.Raw.Path, source.Raw.SHA256); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", source.Raw.Path, err)
+			}
+		}
 		if input := p.CopyDeclarations; input != nil {
 			if err := readEvidence(input.Path, input.SHA256, copyFileLimit); err != nil {
 				return bundle{}, err
@@ -683,7 +688,7 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	} else if entry.Composer != nil {
 		return false
 	}
-	if entry.Inventory != nil || model.EcosystemOf(p.Ecosystem).Inventory {
+	if entry.Inventory != nil || len(entry.Sources) != 0 || model.EcosystemOf(p.Ecosystem).Inventory {
 		return inventoryProblem(i, entry, m) == ""
 	}
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).

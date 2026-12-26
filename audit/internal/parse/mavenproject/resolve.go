@@ -140,8 +140,9 @@ func otherFiles(read map[string]bool, members []Member, files map[string][]byte)
 
 // passedPlaces returns the places where a parent was looked for and not taken, each as the file that a
 // commit can hold: a place without a file can mean the path itself or the pom.xml of a directory. A
-// file that is a member's own, or that another file used, is named there already. A path that no
-// inventory can hold, such as one with a colon, is left out.
+// file that is a member's own, or that another file used, is named there already. A
+// backslash is a slash for Maven. A path that no inventory can hold, such as one with a colon, is
+// left out.
 func passedPlaces(places map[string]maven.Passed, members []Member, used []inventory.File) []inventory.Passed {
 	named := map[string]bool{}
 	for _, m := range members {
@@ -153,8 +154,11 @@ func passedPlaces(places map[string]maven.Passed, members []Member, used []inven
 	var passed []inventory.Passed
 	for _, at := range slices.Sorted(maps.Keys(places)) {
 		place, mean := places[at], []string{at}
-		if place.SHA256 == "" && path.Base(at) != pomFile {
-			mean = candidates(at)
+		if place.SHA256 == "" {
+			mean[0] = path.Clean(strings.ReplaceAll(at, `\`, "/"))
+			if path.Base(mean[0]) != pomFile {
+				mean = candidates(mean[0])
+			}
 		}
 		for _, file := range mean {
 			if file == "." || named[file] || !model.SafeRelative(file) {

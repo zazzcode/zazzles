@@ -187,6 +187,10 @@ packages, can be another.
 A project with an inventory has at most one pass, with the scope `all`. A project that was read and
 not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a
 pass, the `status` of the project says why.
+When OSV-Scanner used an `osv-scanner.toml` beside the root manifest, the project holds it in `sources` as
+one entry: the `source` `osv-scanner.toml` and its saved copy as `raw`, in the form of the `sources` of a
+Python input. Without `sources`, the pass used none. The file can hide advisories, so a
+reader that compares the run with a commit compares it too.
 Replay and `audit query validate` refuse a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
 modules differ from the project's `workspaces`.
 

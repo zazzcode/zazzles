@@ -66,6 +66,7 @@ at its own time.
 | A line that is not long-term, such as 22 or 24 | End of life six months after its release, for every vendor |
 | A line that OpenJDK has retired or archived, such as 9 or 10 | End of life |
 | A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it |
+| Java from a distribution's own package, such as `openjdk-8-jdk` on Ubuntu | The end of that distribution release's security maintenance decides |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
 | No line could be read | Unknown, with the file and the reason |
 
@@ -80,6 +81,9 @@ vendors such as Eclipse Temurin still publish builds of it. Whether your Java 8 
 - Each Java row links the page that states the support of that line: the vendor's roadmap where the vendor is known,
   and OpenJDK's page otherwise, with the date on which Audit read it. A vendor can extend or end a line later, so
   check the page when the date matters.
+- Whether Java is raised, and to which line, is your decision. You can set it once for the project, answer on the pull
+  request of the plan, or answer the agent when you work with it.
+  [Decisions that need the owner](../remediation/shared/owner-decisions.md)
 - Audit suggests a line. It does not check that your packages run on it; a trial of the build shows that.
 
 ### What it will not say

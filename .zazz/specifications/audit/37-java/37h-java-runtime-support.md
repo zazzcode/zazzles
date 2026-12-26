@@ -113,6 +113,13 @@ governs the row, and the row records which one it was:
    registry that needs credentials, and its answer is saved in the bundle.
 6. **Nothing answered:** the vendor is "not found", and the row lists where Audit looked.
 
+**A distribution's own OpenJDK package** (step 4) has no Java roadmap. Its fixes come from the distribution release, so
+its end date is the end of that release's security maintenance, from the distribution's own page. Example, read on
+2026-12-26: verademo installs `openjdk-8-jdk-headless` on an image that its Dockerfile calls Ubuntu 20.04; Ubuntu's
+release cycle page gives May 2025 as the end of that release's standard security maintenance. So the row is `eol` by
+the vendor's date though upstream maintains line 8. Audit's image section already reads distribution releases; the
+Java row uses the same fact and links the same page.
+
 A vendor that is named and has no schedule in the snapshot is reported by name with "no schedule known". No list has
 to be complete for the result to be right. *Why this order:* the files of the project are evidence that a replay has;
 a request is evidence only once it is saved.
@@ -154,7 +161,13 @@ where the vendor's date decides, and OpenJDK's page of update releases otherwise
 row whose vendor was not found links OpenJDK's page and says that no vendor's page was read. *Why:* a vendor can extend
 or end a line after the snapshot, and the reader must be able to check the state today with one click.
 
-**D-9. Not decided here, for the owner.** Whether a `supported` row with `upstream_only` should carry a warning in the
+**D-9. Who decides the raise.** Audit states the line, the vendor, the status and a suggested line. Whether the runtime
+is raised, and to which line, is the owner's decision, answered as
+[How the owner answers a decision](../../agent/owner-decisions.md) says: a standing default in the project's
+preferences, the pull request of the plan, or the conversation. It is the same entry, "Runtime raise", for every
+runtime. *Why:* one rule for every language, and a record of who allowed the raise.
+
+**D-10. Not decided here, for the owner.** Whether a `supported` row with `upstream_only` should carry a warning in the
 digest's run conditions. Recommended: one line, "Java 8: the vendor was not found; OpenJDK maintains the line", because
 a reader should know that nobody checked the build that runs.
 

@@ -286,6 +286,8 @@ Layout, tooling and release work that spans modules. The
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 | 126 | [Language support guidance](language-guidance.md) | Separate syntax, runner and analyzer verification | 2026-12-25 | In work |
+| 160 | [How the owner answers a decision](agent/owner-decisions.md) | Standing defaults in the project's preferences, answers on the pull request of the plan, and a record of each answer; for every ecosystem | 2026-12-26 | Specified, not built |
+| 161 | [The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) | Java in the runtime lifecycle: the line, the vendor, the status and a link to its source | 2026-12-26 | Specified, not built |
 
 ## Maintaining this index
 

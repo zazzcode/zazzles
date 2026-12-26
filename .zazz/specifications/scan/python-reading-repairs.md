@@ -48,7 +48,7 @@ only adds records, entries and gaps. Links between records, such as one row that
 3. A record is added when the entry has no old record of the same kind at the same place with the same values. A route that calls `load(int(q))` and, in a method, `load(q)` shows both: the checked
    value alone would make it look safe.
    The arguments of a noted call keep the value and the records that they had before.
-4. In `parse`, the inputs, controls and IDs of an entry are taken from the old records only. A check inside the new method stays in the context of its own record.
+4. The inputs, controls and IDs of an entry come from the old records only. For the controls, `parse` skips the added records. A check inside the new method stays in the context of its own record.
 
 New following has its own limit for each entry: 24 calls, with the depth of today (3). When calls are left over, the report says so with one `work_limit` gap.
 
@@ -59,12 +59,12 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 | Slice | State | Branch | Counted files | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
 | Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
-| 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 25 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
-| 2. Imports of everything | Not started | `python-star-imports` | 8, estimated | Slice 1, for the noted calls | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 14 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
+| 2. Imports of everything | Not started | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
 
-Slice 1 passed its plan because the added records changed saved results in `scan/cli/testdata` and `agent/cli/testdata`. The estimates of slices 2 and 4 hold the code and its tests only.
+Slice 1 has 14 counted files, and 11 saved results that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
 
 The cases are the [acceptance cases of the proposal](../../proposals/shared-symbol-index.md#acceptance-cases). Where one of them expects a reason such as `overridden`, today's record is expected. S14 has no `limit`: a base at any level is found.
 
@@ -96,8 +96,13 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 `from .views import *` gives a name. The [rules of the lookup](../../proposals/shared-symbol-index.md#rules-of-the-lookup), number 2, apply:
 
 - **When:** the file does not bind the name, or binds it before the star.
-- **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, the entry has a gap.
+- **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, there is a gap.
   A handler of a route is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
+- **Where the gap goes:** on the entry when only this slice made the entry. Otherwise on each record that this slice adds, and in the gaps of the report. An old entry keeps its gaps, so its line in the comparison stays the same.
+- **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. With an `__all__` that is built in another way, nothing is followed.
+- **What the file itself has before a star that gives the same name:**
+  - A function or a class: nothing new is followed, and today's record stays. These are two definitions, and the lookup takes one or none.
+  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition.
 - **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
 - **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. When [672](https://github.com/zazzcode/zazzles/pull/672) is merged, which reads the list of entries for each request, the new entries join that list only then.
 - **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
@@ -113,6 +118,10 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 `FOLDER = 'uploads'` in `config.py`, used as `config.FOLDER` or after `from config import FOLDER`. The text is used when the name has one value, is written once, and no project file writes it.
 
 - **Only a literal text.** Every other expression stays open: `BASE + '/x'`, a value from the environment, also with a default beside it.
+- **Writes by text** refuse the constant too, because the owner's decision not to look for them is about methods, and a constant can make a record look safe:
+  - `exec`, `eval`, `globals`, `locals`, `vars` or `setattr` in the file that has the constant or in one that hands it on (`dynamic` in the binding index).
+  - In any other project file, `setattr` with this name as its text, or with a name that is not a literal text.
+  - Both are test cases beside S6.
 - **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
 - **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
 
@@ -129,6 +138,8 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `parse/entry_context.go`, `analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
 | 2 | `langpy/star_imports.go`, new | Which file gives a name through a star, and the end of a search that comes back |
 | | `langpy/unread_calls.go`, `modules.go` | One call of it in `boundTo`, and the star kept with the imports of a file |
+| | `langpy/followed_methods.go` | Notes a call of a plain name that only a star gives. Today it notes `object.name(…)` only |
+| | `langpy/general_routes.go` | Asks for a handler through a star, after the old records. `definition` and `resolve` stay as they are, because the old path uses them |
 | | `langpy/general_entries.go`, `parse/entry_context.go` | The routes that are read after the old records, and the entry that replaces one without a handler |
 | 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
 | | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
@@ -143,7 +154,7 @@ The state is that of 2026-12-25. Slice 1 is on `stage`. The branches of the othe
   - An added record of slice 1 must get its call path, and one call must not give two records.
   - The [comparison](../../../docs/contributing.md#verification) against the new `stage` shows it. Where the stack changes requests on purpose, a gone line counts as lost only when no new line has the same entry, kind and place.
 - **[684](https://github.com/zazzcode/zazzles/pull/684)** changes how two imports of one name are read. Slice 2 uses its rule and starts after it.
-- **Slice 2 and 672 both change `langpy/modules.go` and `general_entries.go`.** The one that merges second takes in `stage` and runs the comparison.
+- **Slice 2 and 672 both change `langpy/modules.go` and `general_entries.go`.** The one that merges second takes in `stage` and runs the comparison. With 672, `modules.go` has more than 700 lines: then the star is kept in `star_imports.go`, or `modules.go` is split first.
 
 ## Out of scope
 
@@ -165,7 +176,7 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 
 1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
 2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
-3. **Off and on:** with new following switched off by a test, each line of a report is still there when it is on. For slice 1, each case of `TestFollowedMethods` compares both reports.
+3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 1, each case of `TestFollowedMethods` compares both reports.
 4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
    `ZAZZLES_COMPARE_EQUAL=1`. The added records are counted, because each is one request more.
 5. **Hostile input:** a test with many classes, bases and calls reads at most 2,000 statements, and the lookup visits each class once for a method name.

@@ -213,7 +213,7 @@ The rule holds for 1b, 1c and the direct repairs. It is the [tracing rule](../st
 | Value, gap and guards of a call | The old path runs first and gives them. Then the index is asked, if no project function was entered. `calls.go` answers `join` and `split` by their name for every receiver, and `get` when the receiver carries request data or fields, so the question comes after that answer, not at the end of the function | S8, S9 |
 | A call by name of a function with a bare `*` | Today `helperFrame` stops at the `*` and gives an unknown value with the gap `python_parameter_unresolved`. Both stay. Entering the function because the `*` can now be bound is new following | S18 |
 | The 24 helper calls of a handler (`flow.go`, `calls`) | New following, with all that runs inside it, has its own 24, with depth 3 as today. Routes found through a star are read after all old ones, so that they use up no old limit | S7 |
-| Records | New following writes into a report of its own, which is added after all old records when the old path has finished the whole application. Finishing stages such as `finishValidation`, `functionRoots` and `linkStorage` never mix the two. It adds nothing where the **old path** has a record of the same entry, kind and place. All its other records are kept, also two at one place | S8, S19 |
+| Records | New following writes into a report of its own, which is added after all old records when the old path has finished the whole application. Finishing stages such as `finishValidation`, `functionRoots` and `linkStorage` never mix the two. It adds nothing where the **old path** has a record of the same entry, kind and place. (The direct repairs compare the values too: a record with other values is added.) All its other records are kept, also two at one place | S8, S19 |
 | Inputs, controls, gaps and invocation ID of an entry | They come from old records only. Today `enrichInvocationEvidence` (`parse/entry_context.go`) collects controls from every record, and `rekeyInvocations` puts them into every record ID of the route; many requests send both. This **changes shared `parse` code**: `enrichInvocationEvidence` collects controls from old records only; in an entry that only new following made, from all its records. Added records and entries carry a mark for that, which is not saved. `rekeyInvocations` stays as it is. A check inside the new function stays in the `Context` of its own record | S8, 4 |
 | Tables that other entries read, for example `writes` and `followed` of `pythonSet` | New following leaves them as they were | S20 |
 
@@ -238,7 +238,7 @@ The access check ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) r
 
 **This proposal is the design for part of a contract with four slices:** methods with the bare `*`, star imports, constants, and functions that the framework runs. The fourth needs its own design and does not wait for the index.
 
-The contract is `.zazz/specifications/scan/python-reading-repairs.md`. The builder of this work writes it after the answer to decision 1, and the owner approves it. It stands in one draft pull request with the results page of step 0 (branch `python-reading-repairs`, on `stage`) and merges before the code of 1a, or before the first direct repair.
+The contract is [Python reading repairs](../specifications/scan/python-reading-repairs.md). Its first slice merged before it.
 
 ## Steps and gates
 
@@ -299,7 +299,7 @@ Steps 1b and 1c, and the direct repairs just as much, follow new code before the
 | 03a, the work budget, before any specification that walks code (section 2) | Starts without it. A test counts steps on hostile input, as the contract asks |
 | 03b, the two walks, before any that follows code in the second walk (section 2) | Starts without it |
 | A second walk with its own caches and a scratch report (section 1, rule 2) | One walk. New following runs at the call, on a copy of the state, into a report of its own |
-| An add-only merge by entry, kind and place (the same rule) | The same comparison. New sources of an operation that has an old record are not shown, because `added_dependencies` is not built. 1c replaces an entry without a handler |
+| An add-only merge by entry, kind and place (the same rule) | The same comparison. New sources of an operation that has an old record are not shown, because `added_dependencies` is not built. (The direct repairs show them in a record of their own.) 1c replaces an entry without a handler |
 | Inputs, controls, gaps and IDs from the first walk only (03, section 4.3) | Kept, by the change in `parse`. What only new following finds for an old entry is not saved |
 | The second walk may use 256 calls and depth 8 (section 2) | 24 calls and depth 3 |
 

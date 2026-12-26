@@ -79,8 +79,30 @@ func notWhole(u analysis.CandidateUse) (files []string) {
 // the operation.
 func relevantRecord(t *testing.T, files map[string]string) (analysis.CandidateUse, map[string]string) {
 	t.Helper()
-	u := sqlTextSingle(t, files)
+	u := sqlTextOfRoute(t, files)
 	return u, relevantShown(t, u, files)
+}
+
+// sqlTextOfRoute returns the one SQL text record of the files. Where a route reaches a
+// method of a class there are two, and the record of the method read on its own is left out.
+func sqlTextOfRoute(t *testing.T, files map[string]string) analysis.CandidateUse {
+	t.Helper()
+	var all, reached []analysis.CandidateUse
+	for _, uses := range sqlTextAnalyze(t, pythonFixture(t, files)) {
+		for _, u := range uses {
+			all = append(all, u)
+			if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "function_origin_unread" }) {
+				reached = append(reached, u)
+			}
+		}
+	}
+	if len(all) > 1 {
+		all = reached
+	}
+	if len(all) != 1 {
+		t.Fatalf("%d records, want 1", len(all))
+	}
+	return all[0]
 }
 
 func relevantShown(t *testing.T, u analysis.CandidateUse, files map[string]string) map[string]string {

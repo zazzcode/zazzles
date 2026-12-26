@@ -130,6 +130,7 @@ Specifications live in [`scan/`](scan/).
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 | 78.26 | [Shared Java methods](scan/java-shared-methods.md) | Group Java logging operations by their enclosing method while keeping each route’s bindings | 2026-12-25 | In work |
+| 135 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | Merged (PR #692) |
 
 ### Planned
 
@@ -138,7 +139,8 @@ Specifications live in [`scan/`](scan/).
 | 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
 | 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | In review |
 | 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
-| 134 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | In review |
+| 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
+| 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |

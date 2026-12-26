@@ -69,7 +69,7 @@ func TestJavaRedirectSelection(t *testing.T) {
 	for _, name := range []string{"redirect", "code", "upload", "deserialization"} {
 		f := FamilyForName(name)
 		for _, contract := range contractIDs(f) {
-			if contract == id || contract == JavaScriptEngineContract {
+			if contract == id || javaCodeContract(contract) {
 				continue
 			}
 			kind := f.Kinds[0]

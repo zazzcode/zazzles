@@ -101,7 +101,7 @@ func TestJavaCodeSelection(t *testing.T) {
 		delete(prior.refs, key)
 	}
 	for _, key := range codeContracts {
-		if key == id {
+		if javaCodeContract(key) {
 			continue
 		}
 		v := valid()

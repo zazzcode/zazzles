@@ -52,7 +52,7 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 			return nil, fmt.Errorf("Java supports only statement text")
 		}
 		if family.Name == "code" {
-			if (language == lang.Java) != (contract.ID == JavaScriptEngineContract) {
+			if (language == lang.Java) != javaCodeContract(contract.ID) {
 				return nil, fmt.Errorf("script contract and Java source language disagree")
 			}
 			if language == lang.Java {

@@ -244,6 +244,8 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // call with a readable empty argument list also has a nil args slice.
 func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
 	switch m.class.src.text(call.ChildByFieldName("name")) {
+	case "compileInline":
+		f.recordCode(m, call, args, templateBinding)
 	case "eval":
 		f.recordCode(m, call, args, scriptBinding)
 	case "sendRedirect":
@@ -479,6 +481,8 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 		}
 		call := children[0]
 		switch s.text(call.ChildByFieldName("name")) {
+		case "compileInline":
+			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_template_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish a template compiler and its input."})
 		case "eval":
 			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_code_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the script receiver and its input."})
 		case "sendRedirect":

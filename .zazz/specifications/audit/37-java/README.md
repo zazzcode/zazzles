@@ -130,9 +130,11 @@ determine is carried into the specifications as halt conditions:
 - whether each wrong default can be reached today with a real project;
 - whether `semver.Maven` orders every version of the samples as Maven does (the order rows of 37b criterion 13
   were checked against the pinned version on 2026-12-25 and hold);
-- nothing more about managed scope and managed exclusions: Maven applies both to a package that another package
-  brings in (the cases `managed-scope` and `managed-exclusion`). The resolver reports them as a limit in this lane;
 - the exact number of counted files of each slice.
+
+One question of the reviews is settled: Maven applies a managed scope and managed exclusions to a package that
+another package brings in (the cases `managed-scope` and `managed-exclusion`). The resolver reports both as a limit
+in this lane.
 
 ## Later phases
 

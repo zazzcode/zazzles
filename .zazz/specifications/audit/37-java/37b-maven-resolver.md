@@ -121,7 +121,7 @@ one end:
 Why: the library drops such a declaration, management entry or import without an error, skips an import whose
 reading failed, and never replaces properties in exclusions. The reader replaces them itself.
 
-A classifier or a type that still holds `${` leaves nothing out: the package and its version are known. Maven keeps
+A classifier that still holds `${` leaves nothing out, and neither does a type: the package and its version are known. Maven keeps
 such a declaration and follows its dependencies (the case `placeholder`), and so does the reader, although the
 library would drop it.
 
@@ -178,25 +178,32 @@ library error would be a list that the next library version breaks.
   Only packages of the graph are
   looked up, which answers [the proposal's question](../../../proposals/audit-java.md#gaps-and-risks) about the
   doubled documents.
-- **Scope is Maven's, and Maven's results decide it.** It is settled for each package, parents before children:
+- **Scope is Maven's, and Maven's results decide it.** Maven settles scope for an **artifact**: a package with
+  its classifier and its type. A library's normal JAR and its test JAR are two artifacts of one package. The edges
+  of the library's graph carry both values.
 
-  1. A declaration of the file keeps its scope, whatever other edges reach the package.
-  2. Any other package gets a scope from each edge that reaches it, by this table. "The parent's scope" is the
-     scope that the parent package finally has.
+  1. A declaration of the file fixes the scope of the artifact that it names, whatever other edges reach it.
+  2. Any other artifact gets a scope from each edge that reaches it, by this table.
 
-     | The edge's own scope | The parent's scope | The edge gives |
+     | The edge's own scope | The scope of the parent package | The edge gives |
      |---|---|---|
      | `system` or `test` | Any | The edge's own scope |
      | Any other | `compile` | The edge's own scope |
      | Any other | `runtime` or `test` | The parent's scope |
-     | Any other | `provided` or `system` | `provided` |
+     | Any other | `provided` | `provided` |
 
-  3. The package takes the widest of what its edges give: `compile`, then `runtime`, then `provided`, then `test`.
+  3. An artifact takes the widest of what its edges give: `compile`, then `runtime`, then `provided`, then `test`.
      `system` counts only when no edge gives another scope.
+  4. A package, which is one node of the graph, takes the widest scope of its artifacts. That is "the scope of the
+     parent package" for its own edges.
 
-  The rows are measured, not remembered: Maven's trees for the cases `scope-rows`, `two-scopes` and `system-scope`
-  give each of them. One difference from Maven is known and stated: when a `system` edge is the nearest of several,
-  Maven says `system` where step 3 says the other scope. Both are production.
+  The result is what remains when steps 2 to 4 are applied, starting from the declarations, until nothing changes.
+  A scope only ever gets wider, so this ends, and it needs no order of the packages; the library's graph can hold
+  a cycle. A `system` package has no dependencies, so the table has no row for it as a parent.
+
+  Every row that a saved tree of Maven shows was checked against it: the cases `scope-rows`, `two-scopes` and
+  `system-scope`, and the probe. One difference from Maven is known and stated: when a `system` edge is the nearest
+  of several, Maven says `system` where step 3 says the other scope. Both are production.
 - **A `system` declaration,** in a file of the project or in a document of the registry, is a node without
   dependencies. The registry is not asked for it. Why: Maven takes the file that the declaration names.
 - **Managed scope and managed exclusions are not applied.** Maven lets a management entry set the scope and the
@@ -257,7 +264,7 @@ session follows it and records the difference in the change log and in the pull 
 | `managed-relocation` | A declaration without a version; the management selects a version that its publisher relocated | Builds; the new coordinates only | Equal |
 | `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Builds; `system` in both members, and the module inventory holds the edge | Equal |
 | `two-scopes` | A package that the file declares `provided` and that a `compile` path also reaches | Builds; the package and its three dependencies are `provided` | Equal |
-| `scope-rows` | Seven modules, each with one arrangement of scopes over members of the same project | Builds; see the trees | Equal |
+| `scope-rows` | Nine modules, each with one arrangement of scopes over members of the same project; the table below | Builds, each | Equal |
 | `range` | A declaration with a range | Builds; the highest version of the range | Equal |
 | `optional-exclusion` | A dependency with optional dependencies of its own, and a declaration with an exclusion | Builds; neither the optional nor the excluded package is there | Equal |
 | `placeholder` | A declaration whose classifier is a property that nothing sets | Builds; the package stays and its six dependencies are followed | Equal |
@@ -265,6 +272,21 @@ session follows it and records the difference in the change log and in the pull 
 | `no-version` | A declaration without a version and without management | Fails: the version is missing | Stated: the declaration is left out and named, the rest resolves |
 | `managed-scope` | The management sets the scope `test` for a package that another brings in | Builds; that package is `test` | Stated: the limit names it; the package has the scope of the scope rule, `compile` |
 | `managed-exclusion` | The management sets an exclusion for a package that another brings in | Builds; the excluded package is absent | Stated: the limit names it; the excluded package is in the graph |
+
+The modules of `scope-rows`, over the members `p` (needs `commons-io`), `a` (needs `p`), `r` (needs `commons-io`
+as `runtime`), `x` and `y` (each needs `slf4j-api`) and `q` (needs `slf4j-api` as `runtime`):
+
+| Module | It declares | What Maven gave |
+|---|---|---|
+| `s1` | `p` as `test`, and `a` | `commons-io` is `test`: the declared scope of `p` is handed down, although `a` reaches `p` too |
+| `s2` | `a`, and `p` as `provided` | `commons-io` is `provided` |
+| `s3` | `p` as `runtime`, and `a` | `commons-io` is `runtime` |
+| `s4` | `r` | `commons-io` is `runtime`: a `runtime` edge below a `compile` parent |
+| `s5` | `x` as `test`, and `y` | `slf4j-api` is `compile`: a `test` path and a `compile` path |
+| `s6` | `q`, and `x` as `test` | `slf4j-api` is `runtime`: a `runtime` path and a `test` path |
+| `s7` | `x` as `test` | `slf4j-api` is `test` |
+| `s8` | The test artifact of `p` (classifier `tests`) as `test`, and `a` | The test artifact is `test`, the normal artifact of `p` is `compile`, and `commons-io` is `compile` |
+| `s9` | `p`, and the test artifact of `p` as `test` | The normal artifact is `compile`, the test artifact is `test`, and `commons-io` is `compile` |
 
 **Fixtures.**
 
@@ -274,8 +296,8 @@ session follows it and records the difference in the change log and in the pull 
   `bom-module-app.json`, for the edges; and the files under `documents/probe/`, without the paths below
   `com/example/probe/`.
 - **The cases,** from `<container>/_test-findings/audit-37-cases/`: the project files under `cases/`, Maven's
-  result for each under `out/`, the scripts, and a page that says what is where. For a case that Maven builds, that is two files for each `pom.xml`: the tree, for packages, versions and
-  scopes, from `org.apache.maven.plugins:maven-dependency-plugin:3.11.0:tree -DoutputType=json`; and the module
+  result for each under `out/`, the scripts, and a page that says what is where. For a case that Maven builds,
+  that is two files for each module that was built: the tree, for packages, versions and scopes, from `org.apache.maven.plugins:maven-dependency-plugin:3.11.0:tree -DoutputType=json`; and the module
   inventory, for the edges, from `org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json
   -DincludeTestScope=true`. A tree lists each package once, so it cannot prove edges. For a case that Maven does
   not build, it is the failure's text. The folder was written on 2026-12-25. Where it is missing, the session
@@ -329,9 +351,10 @@ session follows it and records the difference in the change log and in the pull 
     profile off, is named, and the resolution completes; with no level, a profile whose condition is that the
     property `skip` is absent is active; a profile with a JDK condition that is met and a file condition stays off
     and is named; a profile with a condition on the operating system stays off and is named.
-11. The scope rule, `TestMavenScopeRule`: each of the seven modules `s1` to `s7` of the case `scope-rows` gives the
-    scopes of Maven's tree for it. One more row is written by hand, for the stated difference: a package that a
-    `system` edge and a `compile` edge reach is `compile`.
+11. The scope rule, `TestMavenScopeRule`: each of the nine modules `s1` to `s9` of the case `scope-rows` gives the
+    scopes of Maven's tree for it; for `s8` and `s9` the package `p` is `compile`. Two more rows are written by
+    hand: a package that a `system` edge and a `compile` edge reach is `compile`, the stated difference; and a
+    graph with a cycle, `x` needs `c2`, `c2` needs `c1`, `c1` needs `c2`, gives `c1` and `c2` the scope of `x`.
 12. The HTTP registry returns "not found" for 404, retries 503 and then succeeds, returns an error after four
     failures and for a document over the size limit. `TestHTTPRegistry`, with a `http.RoundTripper`.
 13. Maven's version scheme, `TestMavenVersionScheme`:
@@ -369,10 +392,10 @@ session follows it and records the difference in the change log and in the pull 
    modules must be in the module cache first. Then `go build ./...` and the size of the binary.
 2. `Registry`, the in-memory registry, the fixture loader.
 3. The reader of a POM with its accounting, and `TestNothingDisappears` on the probe.
-4. The client and `Resolve`, until the three files of the probe equal Maven, with their edges.
+4. The client, `Resolve` and the scope rule, until the three files of the probe equal Maven, with their edges.
 5. The failure classes.
 6. The cases: Maven's results first, then the documents, then `TestCases`.
-7. The scope rule's table, the Java level, the limits, the bounds.
+7. The Java level, the limits, the bounds.
 8. The HTTP registry.
 9. `maven_version.go`.
 
@@ -384,7 +407,8 @@ session follows it and records the difference in the change log and in the pull 
 - `semver.Maven` disagrees with an order row of criterion 13. The other rows test this slice's own functions.
 - The probe or a case cannot be made equal without code that names a package or a group.
 - A library call needs the network or gRPC at run time. The design assumes that only the build links them.
-- The fixtures of step 0 or of the cases are missing, and Maven cannot be run in a container to write the cases again.
+- The fixtures of step 0 are missing. Or those of the cases are missing, and Maven cannot be run in a container
+  to write them again.
 
 ## 9. Definition of done
 

@@ -41,7 +41,7 @@ func Releases(ctx context.Context, registry Registry, name string) ([]string, er
 func ReleaseList(name string) string { return metadataPath(name) }
 
 // ReleaseFolder is the path of the page that lists the files of one version of a package. Its Modified
-// time is at or after the time at which the version was published, mostly by less than an hour. It is "" when the
+// time is at or after the time at which the version was published, mostly by minutes. It is "" when the
 // texts cannot name a folder.
 func ReleaseFolder(name, version string) string {
 	document := ReleaseDocument(name, version)

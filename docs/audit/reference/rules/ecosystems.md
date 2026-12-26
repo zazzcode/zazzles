@@ -599,7 +599,7 @@ unknown age", five packages each. `report.html` also has the text beside each pa
 2. Otherwise, when the page of the release's folder was written, such as `.../activemq-client/6.4.1/`. Audit asks for the release that would be the target, then for the next one, for at most ten
    releases of a package. Beyond that, the time is not known.
 
-The time that a report gives is mostly minutes, and up to about an hour, after the publication. Maven Central can write the page of an old release again. For one day such a release then looks too young. Audit
+The time that a report gives is mostly minutes, and up to about two hours, after the publication. Maven Central can write the page of an old release again. For one day such a release then looks too young. Audit
 does not use the time of the release's POM file: many publishers upload a release days before they publish it, so a new release would look old.
 
 Age is measured against the time of the run, which the run saves, so a replay gives the same answer. With `--min-release-age 0` Audit reads no

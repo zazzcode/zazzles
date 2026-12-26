@@ -11,31 +11,9 @@ func TestJavaOutboundSelection(t *testing.T) {
 	const client = "org.springframework.web.client.RestOperations"
 	const id = "java-spring-head-observation-v1"
 	valid := func() analysis.CandidateUse {
-		const fieldText = "final RestOperations c;"
-		const declaration = "void call()"
-		const receiverText = "c.headForHeaders"
-		const operand = `"fixed"`
-		const call = receiverText + "(" + operand + ")"
-		const method = declaration + "{" + call + ";}"
-		const source = fieldText + method
-		at := func(kind, text string) analysis.Evidence {
-			start := strings.Index(source, text)
-			return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "Reader.java", StartByte: start, EndByte: start + len(text), StartLine: 1, EndLine: 1}}
-		}
-		receiver := at("sink_binding", receiverText)
-		field := at("java_field", fieldText)
-		handler := at("invoked_callable", declaration)
-		def := at("java_method", method)
-		def.Text = declaration
-		return analysis.CandidateUse{Kind: "outbound_http_candidate", EntryKind: "http", InvocationContextID: "visit",
-			CallableFacts: &analysis.Callable{Definition: def}, Sink: at("outbound_http_candidate", call), APIModel: OutboundContract(client),
-			Assessment: analysis.Assessment{Status: "not_run"},
-			Context:    []analysis.Evidence{receiver, field, handler},
-			Outbound: &analysis.OutboundFacts{Operation: "RestOperations.headForHeaders", ContractID: id, DestinationOrigin: "constant",
-				Provenance: &analysis.DestinationProvenance{Operand: at("destination_operand", operand),
-					Binding: []analysis.Evidence{receiver, field},
-					Origins: []analysis.DestinationPath{{Origin: "constant", Source: at("destination_literal", operand)}}}}}
+		return javaOutboundObservation("c.headForHeaders", false)
 	}
+
 	u := valid()
 	if u.APIModel == nil || u.APIModel.ID != id || u.APIModel.Library != client || !strings.Contains(u.APIModel.Semantics, "headForHeaders") {
 		t.Fatal("missing Java HTTP operation")
@@ -73,6 +51,18 @@ func TestJavaOutboundSelection(t *testing.T) {
 		name   string
 		change func(*analysis.CandidateUse)
 	}{
+		{"receiver prefix", func(v *analysis.CandidateUse) {
+			receiver := v.Context[0]
+			receiver.Text = "c"
+			receiver.Span.EndByte = receiver.Span.StartByte + 1
+			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
+		}},
+		{"method spelling", func(v *analysis.CandidateUse) {
+			receiver := v.Context[0]
+			receiver.Text = "c.readForHeaders"
+			v.Sink.Text = strings.Replace(v.Sink.Text, "headForHeaders", "readForHeaders", 1)
+			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
+		}},
 		{"dispatch", func(v *analysis.CandidateUse) { v.CallableFacts = nil }},
 		{"call outside handler", func(v *analysis.CandidateUse) { v.CallableFacts.Definition.Span.EndByte = v.Sink.Span.StartByte }},
 		{"offset", func(v *analysis.CandidateUse) { v.Outbound.Provenance.Origins[0].Source.Span.StartByte++ }},
@@ -102,6 +92,77 @@ func TestJavaOutboundSelection(t *testing.T) {
 			bad.change(&v)
 			if _, err := Select(v); err == nil {
 				t.Fatal("accepted mismatched observation")
+			}
+		})
+	}
+}
+
+func javaOutboundObservation(receiverText string, forwarded bool) analysis.CandidateUse {
+	const fieldText = "final RestOperations c;"
+	const declaration = "void call()"
+	const literal = `"fixed"`
+	const signature = "void pass(String data)"
+	operand := literal
+	if forwarded {
+		operand = "data"
+	}
+	call := receiverText + "(/* " + receiverText + " */ " + operand + " )"
+	method := declaration + "{" + call + ";}"
+	source := fieldText + method
+	if forwarded {
+		method = declaration + "{pass(" + literal + ");}"
+		source = fieldText + method + signature + "{" + call + ";}"
+	}
+	at := func(kind, text string) analysis.Evidence {
+		start := strings.Index(source, text)
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "Reader.java", StartByte: start, EndByte: start + len(text), StartLine: 1, EndLine: 1}}
+	}
+	binding := []analysis.Evidence{at("sink_binding", receiverText), at("java_field", fieldText)}
+	origin := analysis.DestinationPath{Origin: "constant", Source: at("destination_literal", literal)}
+	operandEvidence := at("destination_operand", operand)
+	operandEvidence.Span.StartByte = strings.LastIndex(source, operand)
+	operandEvidence.Span.EndByte = operandEvidence.Span.StartByte + len(operand)
+	context := binding
+	if forwarded {
+		binding = append(binding, at("helper_call", "pass("+literal+")"), at("helper_signature", signature))
+		formal := at("parameter", "String data")
+		origin.Transfers = []analysis.Evidence{at("argument", literal), formal}
+		context = append(binding, formal)
+	}
+	def := at("java_method", method)
+	def.Text = declaration
+	return analysis.CandidateUse{Kind: "outbound_http_candidate", EntryKind: "http", InvocationContextID: "visit",
+		CallableFacts: &analysis.Callable{Definition: def}, Sink: at("outbound_http_candidate", call), APIModel: OutboundContract("org.springframework.web.client.RestOperations"),
+		Assessment: analysis.Assessment{Status: "not_run"},
+		Context:    append(context, at("invoked_callable", declaration)),
+		Outbound: &analysis.OutboundFacts{Operation: "RestOperations.headForHeaders", ContractID: "java-spring-head-observation-v1", DestinationOrigin: "constant",
+			Provenance: &analysis.DestinationProvenance{Operand: operandEvidence, Binding: binding,
+				Origins: []analysis.DestinationPath{origin}}}}
+}
+
+func TestJavaOutboundSelectionReceiver(t *testing.T) {
+	for _, tc := range []struct {
+		name, receiver string
+		forwarded      bool
+	}{
+		{"direct", "c.headForHeaders", false},
+		{"forwarded", "c . headForHeaders", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			u := javaOutboundObservation(tc.receiver, tc.forwarded)
+			if _, err := Select(u); err != nil {
+				t.Fatalf("rejected the original observation: %v", err)
+			}
+			receiver := u.Context[0]
+			offset := strings.LastIndex(u.Sink.Text, receiver.Text)
+			if offset <= len(receiver.Text) {
+				t.Fatal("missing repeated receiver in comment")
+			}
+			receiver.Span.StartByte += offset
+			receiver.Span.EndByte += offset
+			u.Context[0], u.Outbound.Provenance.Binding[0] = receiver, receiver
+			if _, err := Select(u); err == nil {
+				t.Error("accepted a receiver inside a comment")
 			}
 		})
 	}

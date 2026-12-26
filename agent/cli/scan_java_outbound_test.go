@@ -74,6 +74,14 @@ import org.springframework.web.client.RestOperations;
 		shifted["start_byte"], shifted["end_byte"] = comment, comment+len("data")
 		javaHTTPReject(t, r, m, true)(operand, "span", shifted)
 	})
+	t.Run("different forwarded name", func(t *testing.T) {
+		// The operand and call change together. The cited parameter stays data.
+		sink := u["sink"].(javaObject)
+		original := sink["text"]
+		defer func() { sink["text"] = original }()
+		sink["text"] = "client.headForHeaders(/*data*/ item)"
+		javaHTTPReject(t, r, m, true)(p["operand"].(javaObject), "text", "item")
+	})
 	for _, tc := range []struct {
 		name  string
 		row   javaObject
@@ -208,6 +216,73 @@ import org.springframework.web.client.RestOperations;
 			changed := maps.Clone(operand)
 			changed["span"], changed["text"] = wider, text
 			javaHTTPReject(t, r, m, true)(p, "operand", changed)
+		})
+	}
+}
+
+func TestJavaOutboundReceiptReceiver(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.client.RestOperations;
+@RestController class Demo {
+ private final RestOperations client;
+ @GetMapping("/direct") public void direct() {
+   client.headForHeaders(/* client.headForHeaders */ "https://one.invalid/");
+ }
+ @GetMapping("/forwarded") public void forwarded() { pass("https://two.invalid/"); }
+ private void pass(String data) {
+   client . /* (出) */ headForHeaders( // client . /* (出) */ headForHeaders
+     data /* end */ );
+ }
+}`
+	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+	uses := tableRows(r, "uses")
+	if len(uses) != 2 {
+		t.Fatal("need both observations")
+	}
+	for _, u := range uses {
+		p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
+		name := "direct"
+		if p["operand"].(javaObject)["text"] == "data" {
+			name = "forwarded"
+		}
+		t.Run(name, func(t *testing.T) {
+			sink := u["sink"].(javaObject)
+			call := sink["text"].(string)
+			start := int(sink["span"].(javaObject)["start_byte"].(float64))
+			receiver := tableRows(p, "binding")[0]
+			context := rowsBy(u, "context", "kind")["sink_binding"]
+			text := receiver["text"].(string)
+			span := receiver["span"].(javaObject)
+			comment := strings.LastIndex(call, text)
+			if !strings.HasPrefix(call, text+"(") || comment <= len(text) || source[start+comment:start+comment+len(text)] != text ||
+				span["start_byte"] != float64(start) || span["end_byte"] != float64(start+len(text)) || context["text"] != text || !maps.Equal(context["span"].(javaObject), span) {
+				t.Fatalf("expected the receiver at the start of %q and again inside a comment", call)
+			}
+			for _, tc := range []struct {
+				name     string
+				offset   int
+				receiver string
+				call     string
+			}{
+				{"comment", comment, text, call},
+				{"prefix", 0, "client", call},
+				{"other method", 0, strings.Replace(text, "headForHeaders", "readForHeaders", 1), strings.Replace(call, "headForHeaders", "readForHeaders", 1)},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					defer func() { sink["text"] = call }()
+					sink["text"] = tc.call
+					for _, ref := range []javaObject{context, receiver} {
+						old := maps.Clone(ref)
+						defer func() { maps.Copy(ref, old) }()
+						loc := maps.Clone(span)
+						loc["start_byte"], loc["end_byte"] = start+tc.offset, start+tc.offset+len(tc.receiver)
+						ref["text"], ref["span"] = tc.receiver, loc
+					}
+					t.Run("pair", func(t *testing.T) { checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1) })
+					t.Run("standalone", func(t *testing.T) { checkStandaloneJava(t, r, 1) })
+				})
+			}
 		})
 	}
 }

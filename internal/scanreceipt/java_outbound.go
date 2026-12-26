@@ -1,9 +1,6 @@
 package scanreceipt
 
-import (
-	"regexp"
-	"strings"
-)
+import "strings"
 
 const fixedHead = "java-spring-head-observation-v1"
 const restClient = "org.springframework.web.client.RestOperations"
@@ -42,7 +39,7 @@ func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 	if o.Sink.Kind != o.Kind || o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) {
 		return "Java destination and receiver citations disagree"
 	}
-	if !o.fixedLiteral(site) || !o.consistentSource(site) || !singleJavaArgument(o.Sink, o.Operand) {
+	if !o.fixedLiteral(site) || !o.consistentSource(site) {
 		return "Java destination and literal citations disagree"
 	}
 	return ""
@@ -56,7 +53,8 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 	if via {
 		n -= 2
 	}
-	if !fieldBinding(o.Sink, o.Operand, o.Context, o.Binding[:n], site) {
+	if !fieldBinding(o.Sink, o.Operand, o.Context, o.Binding[:n], site) ||
+		!javaHeadCall(o.Sink, site(o.Binding[0]), o.Operand) {
 		return false
 	}
 	extra := o.Context[n:]
@@ -84,7 +82,8 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 				return false
 			}
 			actual, formal := site(o.Transfers[0]), site(o.Transfers[1])
-			return actual.Kind == "argument" && formal.Kind == "parameter" && singleJavaArgument(call, actual) && signature.contains(formal) && sameLiteral(o.Literal, actual)
+			return actual.Kind == "argument" && formal.Kind == "parameter" && singleJavaArgument(call, actual) &&
+				signature.contains(formal) && forwardedName(formal, o.Operand) && sameLiteral(o.Literal, actual)
 		}
 	} else if !o.Method.contains(o.Sink) || handler.End > o.Sink.Start {
 		return false
@@ -95,7 +94,7 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 
 func sameLiteral(literal, argument Site) bool {
 	literal.Kind = argument.Kind
-	return literal == argument
+	return literal == argument && strings.HasPrefix(literal.Text, "\"")
 }
 
 // After the role checks, a fixed observation has a bounded set of complete
@@ -160,36 +159,54 @@ func consistentExcerpts(sites []Site) bool {
 	return true
 }
 
-// Match whole quoted literals first. A destination can itself
-// contain comment markers. Keep the original byte positions in either case.
-var javaLiteralOrComment = regexp.MustCompile(`(?s)"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|/\*.*?\*/|//[^\r\n]*`)
-
-func withoutJavaComments(text string) string {
-	if !strings.Contains(text, "/") {
-		return text
+// The citation covers the receiver through the method name. Derive
+// both boundaries before comparing the saved range. A repeated spelling
+// inside a comment or the argument is not the invoked method.
+func javaHeadCall(call, callee, operand Site) bool {
+	tokens := lexJava(call.Text)
+	t := tokens
+	if len(t) == 0 || t[0].start != 0 {
+		return false
 	}
-	return javaLiteralOrComment.ReplaceAllStringFunc(text, func(part string) string {
-		if part[0] != '/' {
-			return part
-		}
-		return strings.Repeat(" ", len(part))
-	})
+	t.take("this", ".")
+	if t.name() == "" || !t.take(".", "headForHeaders") {
+		return false
+	}
+	return tokens[:len(tokens)-len(t)].cites(call, callee) && t.singleArgument(call, operand)
 }
 
-// The parser accepts one identifier or quoted literal. Derive both
-// boundaries from the complete call before consulting the saved range.
-// Masking comments preserves byte offsets, including in multiline calls.
+// The last token of a scalar parameter is its name. Checking the caller's
+// literal alone would let the destination cite a different variable.
+func forwardedName(formal, operand Site) bool {
+	tokens := lexJava(formal.Text)
+	if len(tokens) < 2 {
+		return false
+	}
+	last := tokens[len(tokens)-1:]
+	return last.name() == operand.Text && operand.Text != ""
+}
+
+// A forwarded literal belongs to a local call, possibly qualified by this.
 func singleJavaArgument(call, argument Site) bool {
-	if call.Start < 0 || len(call.Text) > 256 || len(call.Text) != call.End-call.Start || !call.contains(argument) {
+	t := lexJava(call.Text)
+	if len(t) == 0 || t[0].start != 0 {
 		return false
 	}
-	text := withoutJavaComments(call.Text)
-	open := strings.IndexByte(text, '(')
-	if open < 0 || !strings.HasSuffix(text, ")") {
+	t.take("this", ".")
+	return t.name() != "" && t.singleArgument(call, argument)
+}
+
+// Both calls start at their first token and end at the closing
+// parenthesis. Only an identifier or one ordinary string occupies the slot.
+func (t javaSequence) singleArgument(call, argument Site) bool {
+	if len(t) != 3 || t[0].text != "(" || t[2].text != ")" || t[2].end() != len(call.Text) ||
+		!t[1:2].cites(call, argument) {
 		return false
 	}
-	inside := text[open+1 : len(text)-1]
-	value := strings.TrimSpace(inside)
-	start := call.Start + open + 1 + strings.Index(inside, value)
-	return value != "" && argument.Start == start && argument.End == start+len(value) && argument.Text == value
+	value := t[1].text
+	if strings.HasPrefix(value, "\"") {
+		return len(value) >= 2 && strings.HasSuffix(value, "\"") && !strings.HasPrefix(value, `"""`) && !strings.ContainsAny(value, "\\{}\r\n")
+	}
+	word := t[1:2]
+	return word.name() != ""
 }

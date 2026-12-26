@@ -168,6 +168,13 @@ leaves the walk focused on ordering and work limits. Look for the same
 separation in each language. A helper with a single caller can stay beside
 that caller when it has no independent contract.
 
+Check the range of the invoked method as well as its arguments. A Java
+report could move the client citation into a comment before the real
+argument. The bytes and digest still matched. Before Go, repeat the
+receiver and method inside the call. Keep the original range in one
+report and change every copy in another. Test a direct value and a
+forwarded one in selection and both saved readers.
+
 ### Check the effects of earlier calls
 
 Two parameters can read the same query field. Checking one parameter before using the other can

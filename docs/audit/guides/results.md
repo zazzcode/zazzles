@@ -44,9 +44,9 @@ no proposed upgrades, [request candidate evaluation](recommendations.md#read-can
 ### Choose the right count
 
 For supported npm, pnpm and Yarn lockfiles, the verdict counts affected **copies**.
-For Python, Composer and Maven, check the affected **package versions** in each project.
+For Python, Composer, Maven and Gradle, check the affected **package versions** in each project.
 In a mixed repository, zero affected copies can coexist with vulnerable Python,
-PHP or Maven packages. For a Maven project, the report gives the paths and a fix target and
+PHP or Java packages. For a Maven or Gradle project, the report gives the paths and a fix target and
 [no upgrade plan yet](../reference/rules/ecosystems.md#maven-fix-targets).
 
 Open the project's library list and check the installed version, scope and
@@ -135,7 +135,7 @@ The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and 
 
 | Text | What it means |
 |---|---|
-| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python and Composer project. Each advisory counts once. The text names the file that holds the recommendations. `report.html` lists them and says so. |
+| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. `report.html` lists them and says so. |
 | "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
 | A table under **Left open** | The plan leaves these copies affected. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |

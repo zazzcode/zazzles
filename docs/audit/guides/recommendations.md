@@ -18,12 +18,14 @@ direct parent. Follow the dependency path to identify that parent.
 | npm, pnpm and Yarn | Compare `package.json` declarations and allowed ranges with the exact versions in the lockfile. |
 | Python | Check maintained requirements or declared dependency groups. Lockfiles include transitive dependencies. Pinned requirements cover listed pins active in the marker environment, and a flat list may hide which are direct. |
 | Composer | Check `require` and `require-dev` in `composer.json` against `composer.lock`. Review abandonment separately from advisories. |
+| Maven and Gradle | Audit does not build recommendations yet. Follow the path of the package to the module's `pom.xml`, or to the `build.gradle` file, that declares its first step, and use the [fix target](../reference/rules/ecosystems.md#maven-fix-targets) of the package. |
 
 ## Read candidate recommendations
 
 Add `--remediation-facts` to a run or to an external-file ingest. Audit checks eligible
 public releases on npm, PyPI and Packagist using the manifests, lockfiles and advisory
-evidence it captured.
+evidence it captured. The flag adds nothing for a Maven or Gradle project; its report has
+a fix target for each package, or the reason why there is none.
 
 ```bash
 ./bin/audit run --target "$TARGET" --scope all --no-input \

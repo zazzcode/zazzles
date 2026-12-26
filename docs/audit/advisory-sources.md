@@ -8,9 +8,9 @@
 
 | Operation | What can leave the machine |
 |---|---|
-| Live detection | [Native tools](how-it-works.md#what-leaves-the-machine) can send package information to their registries or advisory services, including during `run --offline`. For a Maven project, the names and versions of its packages also go to Maven Central. |
+| Live detection | [Native tools](how-it-works.md#what-leaves-the-machine) can send package information to their registries or advisory services, including during `run --offline`. For a Maven project, the names and versions of its packages also go to Maven Central. For a supplied Java inventory, the names of its vulnerable packages go there. |
 | Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
-| `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. |
+| `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. The publishers of Maven packages are not asked yet. |
 | `--package-freshness` | Eligible public names go to the npm registry. |
 | `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. For Python, one more PyPI request [for each recommended release](reference/rules/ecosystems.md#pins-that-have-to-move), at most 100 in a run. |
 | `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |

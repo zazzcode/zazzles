@@ -33,10 +33,10 @@ the original evidence must stay unchanged.
 | Need | Options and limits |
 |---|---|
 | Advisory lookups | [`--sources`, `--offline`, `--max-age`, `--cache-dir`, `--no-cache`](../advisory-sources.md). Native tools can still contact registries during a live run. |
-| Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. |
+| Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. They add nothing for Maven and Gradle yet. |
 | Publisher advisories | `--publisher-advisories` in a live run or external ingest. It adds the advisories that a package's own GitHub repository publishes to the [findings](../findings-schema.md#publisher-advisories). Audit recommends no version that these advisories cover. One case stays: when the audit tool's own fix is an upgrade of a parent package, that version is still shown, as a candidate with the parent's open advisories under `unresolved`. [What the states mean and what leaves the machine](rules/advisories.md#publishers-own-advisories). |
 | Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm, pnpm and Yarn reference scan. |
-| Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm, pnpm and Yarn in a live run or external ingest. |
+| Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm, pnpm and Yarn in a live run or external ingest. Not built yet for Maven and Gradle. |
 | Observed runtimes | [`--runtime-evidence` and `--php-runtime-evidence`](../how-it-works.md#runtime-lifecycle) for measured releases. |
 | Container OS packages | [`run --image-report`](../image-os-evidence.md) for each binding. |
 

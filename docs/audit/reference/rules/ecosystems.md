@@ -512,9 +512,9 @@ plan that fits together is the work of the recommendations, which Audit does not
 
 The run saves the release lists that it read, so a replay gives the same targets without the network.
 
-Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
-Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
-package. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+Audit does not yet count installed copies, look for candidate releases, write an upgrade plan or look up
+support dates for Maven, and it does not ask the publishers of the packages. The reports say so. They leave the
+advisories open and give each package its fix target, or the reason why it has none. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
 --raw` replays a saved run.
 
 **What we recommend.** For a package with a path of one step, change its version in the module that the
@@ -523,6 +523,30 @@ path names. For another, look for a newer release of the first package of the pa
 
 **Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
 your release line would otherwise move the package to another major version, which can bring new advisories.
+
+### Limits of a Maven or Gradle project
+
+The reports list these limits in the run conditions, each with a count. When an audit finds nothing, the first one that
+applies is named after "Not checked:", with the number of the others.
+
+| What was not checked | What you can do |
+|---|---|
+| Packages that the supplied inventory does not name with one version | Write the inventory again with a current version of the build's plugin |
+| What declarations in packages of Maven Central bring in, which Audit could not read | Compare with `mvn dependency:tree` |
+| What profiles of `pom.xml` bring in that were not active | If your build activates one, compare with `mvn dependency:tree -P <profile>` |
+| What profiles in the POMs of dependencies bring in, which depend on the build | Run `mvn dependency:tree` on the computer that builds |
+| What profiles for a JDK bring in, when `pom.xml` states no Java level | State the level in `maven.compiler.release` |
+| What profiles bring in whose conditions Audit could not read | Compare with `mvn dependency:tree` |
+| Modules that only a profile lists and that have no file | Check out the modules, or remove them from the profile |
+| Whether Maven Central holds a higher version of a module that the project requires with a range | Require the module with `${project.version}` |
+| Repositories that `pom.xml` names, because Audit reads Maven Central only | Supply an [inventory of the build](#inventory-that-the-build-wrote) |
+| Components of the supplied inventory without a Maven package URL | Audit them with the tool of their ecosystem |
+| Whether the supplied inventory belongs to the audited revision | Write it in the same job, from a clean checkout |
+
+The other limits leave nothing unchecked. They say how packages are counted, such as `provided` and moved packages, which Java
+level was used, or what is known about [fix targets](#maven-fix-targets).
+
+The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or "from the supplied inventory".
 
 ## Gradle
 

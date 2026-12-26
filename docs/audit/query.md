@@ -95,6 +95,7 @@ The digest's verdict as one object: `unit` (`affected_copies`), `total`, `prod`,
 and `evaluator`. `limits` holds the items of the digest's `Limits` run condition, run-level and
 project-level, with the same text in the same order. `complete` is false when copies of unknown status exist, when a project's copies
 are partial, or when a project's copies were not computed.
+For a Maven or Gradle project, `limits` also says that the totals leave the project out, because Audit does not count its copies yet.
 
 `--units` adds `units` with the other counting units of the digest's run conditions:
 `affected_package_versions`, `advisories` (distinct primary IDs), `advisory_id_sets`,
@@ -178,7 +179,8 @@ that do not clear, as `from` and `range`). A copy reached through two installs o
 has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. An evaluation
 trace is not needed and not read. Release checks need installed copies, so only npm, pnpm and
 Yarn projects are checked; a bundle or `--project` without one exits 3 with
-`{"error":"copies_not_computed"}`. For Composer and Python, read the assessments in
+`{"error":"copies_not_computed"}`. `copy` and `why` give the same answer for a Maven or Gradle project; read its packages, paths
+and fix targets in `findings.json`. For Composer and Python, read the assessments in
 `remediation.json` or capture with `--evaluation-trace`.
 
 ### `evidence`

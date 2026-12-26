@@ -131,17 +131,21 @@ Specifications live in [`scan/`](scan/).
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 | 78.26 | [Shared Java methods](scan/java-shared-methods.md) | Group Java logging operations by their enclosing method while keeping each route’s bindings | 2026-12-25 | In work |
 | 78.27 | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | A page that gets its values on one line and is shown on another is judged value by value, in every language | 2026-12-25 | In work |
+| 135 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | Merged (PR #692) |
 
 ### Planned
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | Planned |
-| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | Planned |
+| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
+| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | In review |
 | 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
-| 134 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | In review |
+| 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
+| 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
+| 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |
+| 128 | [Registration and report files](scan/evidence-file-layout.md) | Separate registration, home assignment and rendering from their verification helpers | 2026-12-25 | In work |
 | 63 | [Phase 7: npm corpus and direct-model baseline](scan/architecture-phase-7-npm-corpus.md) | A pinned npm library corpus, answer keys and a direct-model baseline | 2026-11-17 | Plan order 4 (waypoint W2) |
 | 64 | [Phase 8: npm library mode](scan/architecture-phase-8-npm-library-mode.md) | Library-mode scanning on the existing analyzers | 2026-11-17 | Starts after phase 7 (waypoint W4) |
 | 65 | [Phase 9: Drupal](scan/architecture-phase-9-drupal.md) | Drupal module routes as PHP entries | 2026-11-17 | Planned |
@@ -175,6 +179,7 @@ Specifications live in [`scan/`](scan/).
 | 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
 | 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
 | 133.1 | [Which invocation does the decision model see](scan/invocation-evidence.md) | An offline test of which call and which operation each SQL question identifies, in Python, JavaScript and TypeScript | 2026-12-25 | In review (PR #669). [Results](../evaluation/invocation-evidence.md) |
+| 133.2 | [Give each invocation its own question](scan/invocation-evidence-repair.md) | One SQL question for each way to reach an operation, which names its calls and holds the source it depends on, in Python, JavaScript and TypeScript | 2026-12-25 | In review, three slices (PR #670, #671, #672) |
 
 ## 2. Dependency Audit (`audit/`)
 

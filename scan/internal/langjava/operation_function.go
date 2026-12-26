@@ -30,22 +30,29 @@ var returns = parse.ReturnGrammar{
 	},
 }
 
-// Run inventories Java callables and follows supported HTTP handler inputs.
-func Run(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
-	return run(inv, entry, nil)
+// RunWithRegistrations inventories callables, follows supported HTTP handler
+// inputs and returns the collector rows used by the debug listing.
+// A saved handoff does not create an entry or invoke the registered method.
+func RunWithRegistrations(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.Registrations, error) {
+	var registrations registrationCollector
+	out, err := run(inv, entry, nil, &registrations)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	return out, registrations.save(out), nil
 }
 
 // Routes reads the same HTTP declarations without following calls.
 func Routes(inv parse.Inventory) ([]analysis.Route, []analysis.Gap, error) {
 	var routes []analysis.Route
-	out, err := run(inv, "", &routes)
+	out, err := run(inv, "", &routes, nil)
 	if err != nil {
 		return nil, nil, err
 	}
 	return routes, out.Gaps, nil
 }
 
-func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis.AnalysisReport, error) {
+func run(inv parse.Inventory, entry string, routes *[]analysis.Route, registrations *registrationCollector) (*analysis.AnalysisReport, error) {
 	root, err := os.OpenRoot(inv.Root)
 	if err != nil {
 		return nil, err
@@ -87,7 +94,10 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 			inv.Inputs.ObserveError(file.Path, "java_syntax", err)
 			return nil, fmt.Errorf("read Java source %q: %w", file.Path, err)
 		}
-		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{}, remaining: maxExpansion}
+		src := source{
+			raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{},
+			remaining: maxExpansion, registrations: registrations,
+		}
 		rows, err := src.readCallables(parser, out, file.Path, routes)
 		if err != nil {
 			return nil, fmt.Errorf("attach Java methods in %q: %w", file.Path, err)
@@ -167,15 +177,24 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 		defer tree.Close()
 	}
 	if tree == nil || tree.RootNode().HasError() || !utf8.Valid(raw) {
+		if s.registrations != nil {
+			s.registrations.unread(path, parse.UnreadSyntax)
+		}
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_syntax_error", Detail: "Java syntax could not be read.", At: file.Span})
 		return nil, nil
 	}
 	root := tree.RootNode()
 	cursor := root.Walk()
 	defer cursor.Close()
+	if s.registrations != nil && bytes.Contains(raw, []byte("::")) {
+		s.invocations = make(map[uint][]*sitter.Node)
+	}
 	start := len(out.Callables)
-	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil) {
+	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil, 0) {
 		out.Callables = out.Callables[:start]
+		if s.registrations != nil {
+			s.registrations.unread(path, parse.UnreadFailed)
+		}
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Java syntax exceeds the node or nesting limit.", At: file.Span})
 		return nil, nil
 	}
@@ -190,16 +209,21 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 
 // Each method starts a new scope. A lambda ends the enclosing method's scope
 // for its descendants, but local classes can still introduce their own methods.
-func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, returned *string) bool {
+func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, returned *string, top uint) bool {
 	file, raw := s.file, s.raw
 	if cursor.Depth() > maxDepth {
 		return false
 	}
 	node := cursor.Node()
 	if cursor.Depth() == 1 {
+		top = node.StartByte()
 		s.declare(node)
 	}
 	switch node.Kind() {
+	case "method_invocation":
+		if s.invocations != nil {
+			s.invocations[top] = append(s.invocations[top], node)
+		}
 	case "block_comment", "line_comment":
 		s.maskComment(node)
 	case "method_declaration":
@@ -236,7 +260,7 @@ func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport
 		return true
 	}
 	for {
-		if !s.collect(cursor, out, returned) {
+		if !s.collect(cursor, out, returned, top) {
 			return false
 		}
 		if !cursor.GotoNextSibling() {

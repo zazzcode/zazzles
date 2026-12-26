@@ -3,8 +3,9 @@
 [How Code Scan works](../how-it-works.md) · [The routes of a middleware](middleware-routes.md) · Next: [Following values](following-values.md)
 
 **In each language Code Scan saves lines that hand over a function of the project, but not every one. The form of such a line does not say when the function
-runs.** This page lists the forms that are saved and those that are not. The scan looks for weaknesses inside the function whether its line is
-saved or not, but [some HTML is missed](#html-that-is-missed).
+runs.** This page lists the forms that are saved and those that are not. For JavaScript, TypeScript, Python and PHP the scan can look
+inside a function even if it saves no such line, but [some HTML is missed](#html-that-is-missed).
+[Java](#java) records a handoff separately from any call it can follow.
 
 A saved line can be **tied** to entries: to the route that it belongs to, as in `app.get('/a', check, show)`, or else to all routes on the same
 object, as in `app.use(check)`. A tie is not a call: Express runs `app.use(check)` only for later routes, the tie has all.
@@ -38,6 +39,26 @@ We ran each form twice, as middleware and as the handler of a route, with a valu
 
 Also missed in PHP middleware: the request to another server in `file_get_contents($_GET['u'])`. Only its file path is recorded. With
 `$_GET['url']`, or with `'http://' .` before the value, both are. Other forms were not run.
+
+## Java
+
+Suppose `Hooks` and `Bus` are top-level classes in the same file. In an instance method of `Hooks` you write
+
+```java
+final Bus bus = new Bus();
+bus.install(this::observe);
+```
+
+Code Scan can save the call to `install`, the binding of `bus` and the definition of `observe`. The names can
+change. The example requires one private instance method `observe` with no parameters, and an earlier
+local `final` binding constructed directly as shown. The receiving object has no route in this example.
+The saved line gives you a place to inspect. It does not say that the method runs before a handler or protects it.
+
+The class containing the handoff must have no recorded handler, explicit superclass or implemented interface.
+A separate call to `this.observe()` removes this untied registration from the list. An unknown receiver,
+an overload or an assigned method reference cannot supply this proof. The reader can also omit a line
+when another call with the same name and argument count could refer to the method. It follows a method body only through a
+[supported Java entry or call](../running-scans.md#java-scan-scope-and-coverage).
 
 ## JavaScript and TypeScript
 

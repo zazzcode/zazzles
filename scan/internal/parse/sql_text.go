@@ -20,7 +20,8 @@ import (
 // contract analysispacks.SQLTextContract, puts the dependencies of the matched
 // argument in slot SQLTextSlot and every other argument's dependencies in slot
 // SQLTextParametersSlot, and attaches SQLTextSourceExcerptKind context evidence
-// built with SQLTextExcerptEvidence.
+// with AttachSQLTextSource, or built with SQLTextExcerptEvidence where the
+// language gives no SourceFile.
 
 const (
 	// SQLTextSlot is the sink slot of the dependencies of the argument that holds
@@ -32,8 +33,9 @@ const (
 	// SQLTextSourceExcerptKind is the context evidence kind of a source excerpt
 	// the judge sends for a SQL text record. The judge reads no file; it sends only
 	// the context evidence of this kind and of the handler and helper kinds.
-	SQLTextSourceExcerptKind = "source_excerpt"
-	// SQLTextExcerptWholeFileLimit is the largest file, in bytes, sent whole.
+	SQLTextSourceExcerptKind = analysis.SourceExcerptKind
+	// SQLTextExcerptWholeFileLimit is the largest file, in bytes, sent whole, and the
+	// limit of the slice of a file (AttachSQLTextSource).
 	SQLTextExcerptWholeFileLimit = 16000
 	// SQLTextExcerptWindowLines is the number of lines kept on each side of the
 	// call when the file is larger than SQLTextExcerptWholeFileLimit.
@@ -277,6 +279,13 @@ func SQLTextExcerpt(src []byte, sp analysis.Span) (text string, startLine, start
 	if len(src) <= SQLTextExcerptWholeFileLimit {
 		return string(src), 1, 0, len(src), true
 	}
+	startLine, startByte, endByte = sqlTextWindow(src, sp)
+	return string(src[startByte:endByte]), startLine, startByte, endByte, true
+}
+
+// sqlTextWindow returns the first line and the byte range of the whole lines from
+// SQLTextExcerptWindowLines before a span to as many after it.
+func sqlTextWindow(src []byte, sp analysis.Span) (startLine, startByte, endByte int) {
 	from, to := sp.StartLine-SQLTextExcerptWindowLines, sp.EndLine+SQLTextExcerptWindowLines
 	if from < 1 {
 		from = 1
@@ -301,7 +310,7 @@ func SQLTextExcerpt(src []byte, sp analysis.Span) (text string, startLine, start
 		start = 0
 		from = 1
 	}
-	return string(src[start:end]), from, start, end, true
+	return from, start, end
 }
 
 // SQLTextExcerptEvidence builds the SQLTextSourceExcerptKind context evidence

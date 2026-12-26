@@ -35,7 +35,7 @@ func AnalyzeInlineScripts(texts *parse.TextSources, scripts []InlineScript, out 
 		if tree == nil {
 			return fmt.Errorf("no inline JavaScript tree for %s", script.File)
 		}
-		set.modules[script.File] = &sourceModule{file: script.File, src: []byte(snapshot.Text), hash: snapshot.SHA256, tree: tree, funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, browserGlobals: script.Globals}
+		set.modules[script.File] = &sourceModule{source: &sourceCache{}, file: script.File, src: []byte(snapshot.Text), hash: snapshot.SHA256, tree: tree, funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, browserGlobals: script.Globals}
 		set.allowed[script.File] = true
 	}
 	// Only the uses of these scripts, which the browser adapter appends.

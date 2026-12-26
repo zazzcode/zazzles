@@ -20,7 +20,7 @@ const loggingField = `private final java.util.logging.Logger LOG = java.util.log
 
 func loggingReport(t *testing.T, src string) *analysis.AnalysisReport {
 	t.Helper()
-	report, err := Run(inventory(t, src), "C.java")
+	report, _, err := RunWithRegistrations(inventory(t, src), "C.java")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestJavaLoggingProjectFields(t *testing.T) {
 	}
 	defer root.Close()
 	inv.SensitiveFields = sensitivefields.Load(root, nil)
-	report, err := Run(inv, "C.java")
+	report, _, err := RunWithRegistrations(inv, "C.java")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,7 +411,7 @@ func BenchmarkWideLoggerFields(b *testing.B) {
 			c := &class{src: &source{raw: raw}, node: tree.RootNode().NamedChild(0)}
 			b.ReportAllocs()
 			for b.Loop() {
-				if len(loggerFields(c)) != width {
+				if len(indexFields(c)) != width {
 					b.Fatal("missing declarations")
 				}
 			}

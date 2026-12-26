@@ -104,7 +104,9 @@ func productionStages() stages {
 				return r, err
 			},
 			javaRunner: func(inv parse.Inventory, entry string, _ []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
-				return langjava.Run(inv, entry)
+				r, g, err := langjava.RunWithRegistrations(inv, entry)
+				listRegistrations(runnerNames[javaRunner], r, g, err)
+				return r, err
 			},
 		},
 	}

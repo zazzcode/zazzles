@@ -160,13 +160,13 @@ func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
 // records that the entries do not have. Every other record of the report is finished.
 func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	type path struct {
-		entry, kind string
-		at          analysis.Span
-		values      string
+		entry, kind   string
+		at            analysis.Span
+		values, calls string
 	}
 	pathOf := func(u analysis.CandidateUse) path {
 		values, _ := json.Marshal(u.Dependencies)
-		return path{u.EntryID, u.Kind, u.Sink.Span, string(values)}
+		return path{u.EntryID, u.Kind, u.Sink.Span, string(values), analysis.CallPathKey(u.CallPath)}
 	}
 	invocations, known := map[string]bool{}, map[path]bool{}
 	for _, c := range out.InvocationContexts {

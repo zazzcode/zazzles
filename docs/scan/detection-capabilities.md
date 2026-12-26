@@ -27,7 +27,7 @@ A clean report says nothing about a weakness, language, framework or form that i
 | [Cross-site scripting](detection-capabilities/cross-site-scripting.md) | [CWE-79](https://cwe.mitre.org/data/definitions/79.html) | `xss` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [OS command injection](detection-capabilities/command-injection.md) | [CWE-78](https://cwe.mitre.org/data/definitions/78.html) | `command` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [Argument injection](detection-capabilities/argument-injection.md) | [CWE-88](https://cwe.mitre.org/data/definitions/88.html) | `command` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
-| [Path traversal](detection-capabilities/path-traversal.md) | [CWE-22](https://cwe.mitre.org/data/definitions/22.html) | `path` | JS/TS, Python, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
+| [Path traversal](detection-capabilities/path-traversal.md) | [CWE-22](https://cwe.mitre.org/data/definitions/22.html) | `path` | JS/TS, Python, PHP, Java | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
 | [Unrestricted file upload](detection-capabilities/file-upload.md) | [CWE-434](https://cwe.mitre.org/data/definitions/434.html) | `upload` | JS/TS, Python, PHP | [A06:2025 Insecure Design](https://top10.owasp.org/2025/A06_2025-Insecure_Design/) |
 | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) | [CWE-918](https://cwe.mitre.org/data/definitions/918.html) | `ssrf` | JS/TS, Python, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) · [API7:2023 SSRF](https://api-security.owasp.org/editions/2023/en/0xa7-server-side-request-forgery/) |
 | [Code injection](detection-capabilities/code-injection.md) | [CWE-95](https://cwe.mitre.org/data/definitions/95.html) | `code` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
@@ -99,11 +99,12 @@ configuration checks also read applications that use Sequelize, Mongoose or a co
 MongoDB-like methods
 ([details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)).
 
-**Java HTTP and logging.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
+**Java HTTP handlers.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
 lambdas they return directly. For example, `Runnable task() { return () -> {}; }` contributes the method `task` and its
-lambda. An abstract declaration contributes neither. For supported annotated handlers the scanner follows a named request
-parameter into a [logging call](detection-capabilities/sensitive-data-logging.md#java-handlers), including through one
-same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
+lambda. An abstract declaration contributes neither. For supported annotated handlers the scanner follows a named
+query or header value to a [logging call](detection-capabilities/sensitive-data-logging.md#java-handlers)
+or a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable). Either operation may
+occur in one same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 
 `--list` recognizes Go files. Go has no runner.
 

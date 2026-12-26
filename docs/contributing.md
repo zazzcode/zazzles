@@ -51,11 +51,12 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/cmd/scan/` | Canonical `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `cmd/scan/` | Root compatibility `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `scan/cli/` | CLI flag parsing, pipeline wiring, request pacing, export modes, and CLI/baseline tests |
-| `scan/internal/pipeline/` | One walk, language-runner selection, fixed-order assembly, and route inventory |
+| `scan/internal/pipeline/` | Schedules the runners selected from one inventory, preserves error order and lists routes |
 | `scan/internal/parse/` | Language core shared by the adapters: inventory, assembly, entry finalization, shared claim and guard engines (core API index in `core_api.go`) |
 | `scan/internal/langjs/` | JavaScript/TypeScript adapter (Node, Express, Next.js, browser, GraphQL, gRPC) |
 | `scan/internal/langpy/` | Python adapter built on the `scan/internal/parse` core API |
 | `scan/internal/langphp/` | PHP adapter built on the `scan/internal/parse` core API |
+| `scan/internal/langjava/` | Java callable inventory, annotated HTTP handlers, argument bindings and supported operations |
 | `scan/internal/analysis/` | Shared evidence, candidate, entry, and report records |
 | `scan/internal/analysispacks/` | Embedded interpretation components and API contracts |
 | `scan/internal/guidelines/` | Embedded versioned language Analysis Guidelines |

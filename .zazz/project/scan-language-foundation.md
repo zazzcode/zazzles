@@ -1,8 +1,12 @@
 # Adding languages to Code Scan
 
-A selected runner must describe the same files in the saved run and in its registration listing. Today these names can drift even when the right code runs. Start by making them agree. Then prove each new ability at its consumer.
+For current work use [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer),
+[Java after logging](#java-after-the-first-logging-binding) and the [entry and analyzer checks](#entry-and-analyzer-checks).
+The original delivery sequence below records how the runners, Java reader and Python controls were introduced.
 
 ## Delivery order
+
+The following plan and its initial checks are historical. Current Java scope is in [running scans](../../docs/scan/running-scans.md#java-scan-scope-and-coverage).
 
 | Work and branch | Base | Estimated counted files | Prerequisite and independent check |
 |---|---|---:|---|
@@ -28,7 +32,7 @@ Keep [symbol lookup and Python repairs](https://github.com/zazzcode/zazzles/pull
 
 ## Java analyzer rollout
 
-The [catalog](../architecture/analysis-packs.md#current-implementation-status) already separates reader facts, selection, judgment and presentation. Start there. Java syntax proves definitions only. The [reader contract](../specifications/scan/java-callables.md) exercises the catalog boundary without enabling a family.
+The [catalog](../architecture/analysis-packs.md#current-implementation-status) already separates reader facts, selection, judgment and presentation. Start there. The [reader contract](../specifications/scan/java-callables.md) first covered definitions. [HTTP binding](../specifications/scan/java-http-context.md) and [logging](../../docs/scan/detection-capabilities/sensitive-data-logging.md#java-handlers) followed separately.
 
 Before each analyzer starts, the architecture lead writes a tracked specification for that analyzer, a named implementer owns its adapter and tests, and a separate reviewer traces both a supported case and a case the reader must leave unresolved. Assign a dedicated implementation subagent and independent review subagent per analyzer. Work in waves. Serialize edits to the catalog, shared types, entry selection and saved readers. The lead reruns checks and reviews every diff. A shared family can have several analyzers with separate evidence requirements.
 
@@ -66,7 +70,7 @@ A route here means an HTTP handler, a GraphQL field resolver or a gRPC service m
 a separate entry. The first Java binding supports [selected HTTP handlers](../specifications/scan/java-http-context.md).
 The table below plans additional work. It makes no new coverage claim.
 
-Review [the proposal for method grouping](https://github.com/zazzcode/zazzles/pull/681) with the existing
+Use [Java method grouping](../specifications/scan/java-shared-methods.md) with the existing
 [shared code rules](../architecture/saved-results.md#shared-code). Preserve the invocation that supplies each
 argument even when a single card names several operations. Keep the evidence that a framework received a
 function separate from proof of which callers reached an operation. Start with the following independent
@@ -78,6 +82,8 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Registration evidence](../specifications/scan/java-registration.md) | `scan-java-registration` | 10–22 | Use the shared collector. Show a handed method and a direct call side by side. No inferred route reach. |
 | [Path handling](../specifications/scan/java-path.md) | `scan-java-path` | 14–28 | Prove the nested path operand on a bounded call first. Verify an unrelated receiver and later logging. |
 | [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
+| [Command arguments](../specifications/scan/java-command.md) | `scan-java-command` | 18–28 | Reuse the integrated traversal. Verify the launch contract and every vector position, including the executable. |
+| [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
 
 ### Entry and analyzer checks
 

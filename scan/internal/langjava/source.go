@@ -13,12 +13,19 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
-	raw       []byte
-	file      analysis.Evidence
-	fields    *sensitivefields.List
-	imports   map[string]importBinding
-	masked    []byte
-	remaining int
+	raw           []byte
+	file          analysis.Evidence
+	fields        *sensitivefields.List
+	imports       map[string]importBinding
+	masked        []byte
+	remaining     int
+	registrations *registrationCollector
+	// Invocations grouped by top-level declaration, only for files with method references.
+	invocations map[uint][]*sitter.Node
+	pending     []pendingRead
+
+	wildcardImport bool
+	unicodeEscape  bool
 }
 
 type importBinding struct {
@@ -121,6 +128,9 @@ func (s *source) declare(n *sitter.Node) {
 				path = child
 			}
 		}
+		if wildcard {
+			s.wildcardImport = true
+		}
 		if path == nil || wildcard {
 			return
 		}
@@ -155,6 +165,7 @@ func (s *source) resolve(name string) string {
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
 		s.project(&defs[i].Definition)
@@ -162,6 +173,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		if def.Definition.Kind == "java_method" {
 			byStart[def.Definition.Span.StartByte] = def
 		}
+	}
+	if s.invocations != nil {
+		s.registrations.collect(s, root, byStart)
 	}
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
@@ -189,7 +203,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			}
 			c.methods[name] = m
 		}
-		var log loggers
+		var members classFields
 		for _, m := range ordered {
 			h, ok := httpHandler(m)
 			if !ok {
@@ -199,17 +213,21 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 				*routes = append(*routes, h.route)
 				continue
 			}
+			if s.registrations != nil {
+				s.registrations.handler(m, h)
+			}
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
 			if len(ctx.Inputs) == 0 {
 				continue
 			}
-			if log == nil {
-				log = loggerFields(c)
+			if members == nil {
+				members = indexFields(c)
 			}
-			m.analyze(out, ctx, log)
+			m.analyze(out, ctx, members)
 		}
 	}
+	s.resumeReads(out)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

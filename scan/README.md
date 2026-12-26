@@ -3,8 +3,9 @@
 [Zazzles modules](../README.md#modules) · [Code Scan user docs](../docs/scan/README.md)
 
 This directory holds **Code Scan**, the `scan` command. It traces how untrusted input reaches
-sensitive operations in JavaScript, TypeScript, Python and PHP source, and has a decision model
-judge the checks along each path. [What Code Scan does](../README.md#code-scan)
+sensitive operations in JavaScript, TypeScript, Python, PHP and
+[selected Java handlers](../docs/scan/running-scans.md#java-scan-scope-and-coverage).
+An optional decision model assesses the checks along each path. [What Code Scan does](../README.md#code-scan)
 
 | Path | Contents |
 |---|---|
@@ -17,5 +18,6 @@ judge the checks along each path. [What Code Scan does](../README.md#code-scan)
 [sample reports](../docs/samples/README.md)
 
 **Change it:** [contributor guide](../docs/contributing.md) ·
+[where to change Scan](../.zazz/architecture/README.md#changing-a-language-reader-or-analyzer) ·
 [package map](../.zazz/architecture/README.md#11-implemented-package-boundaries) ·
 [analysis rules](../docs/scan/analysis/README.md)

@@ -42,6 +42,12 @@ and [account response](java-account-enumeration.md) are pending in
    controller excludes its methods. An unsupported method excludes only
    that method. Keep unrelated controllers and siblings. Do not skip
    unknown annotations. Never emit a partially proved entry.
+   Stop at the ninth role or the first literal over 64 bytes. In either
+   case keep the callable inventory and all unaffected registrations.
+   Omit only the affected method or, for a controller declaration, its
+   routes. Emit one report-level `work_limit` gap at the offending
+   annotation, even if no handler survives or no use is traced. Apply
+   the same fallback when a proof exceeds the excerpt or visit budget.
 3. A resolved declaration in an invented package preserves the entry
    with an unknown rule. Only a proven [Jakarta declaration](https://jakarta.ee/specifications/annotations/3.0/apidocs/jakarta.annotation/jakarta/annotation/security/RolesAllowed.html)
    supplies method-over-controller precedence. Record both sites. For
@@ -69,7 +75,7 @@ and [account response](java-account-enumeration.md) are pending in
    source masks and per-file limits. Charge each extra annotation visit
    once, index the controller once and keep only bounded data per
    method. Keep route listing and analysis in agreement. Omit an
-   oversized proof and report a located `work_limit` in analysis.
+   oversized proof with the fallback in decision 2.
    Preserve earlier completed registrations and `parse.HoldsUse`.
 5. Set [`EntryPoint.Access`](../../../scan/internal/analysis/entries.go)
    only for a marked HTTP invocation. In the existing
@@ -144,7 +150,11 @@ No application runs or live assessment.
    Compare whole, file, route, entry, family and browser filters with
    one, two and default workers in a mixed project. Check identities,
    counts and shared cards. Confirm unmarked and earlier protocol
-   outputs byte for byte.
+   outputs byte for byte. With short headers and no traced use, try
+   a ninth role and a 65-byte role at each scope. Check the located
+   report gap, retained callable, missing affected route and surviving
+   sibling route on an unaffected method or another controller. Repeat
+   without a sibling. Check the same result on budget exhaustion.
 3. `TestJavaHTTPAccessSelection` and `TestJavaHTTPAccessRequest`
    compare marked and unmarked authorization and enumeration inputs.
    Drop the mapping role and reject the request. With the full proof,
@@ -167,3 +177,5 @@ No application runs or live assessment.
 ## Implementation and review change log
 
 Initial declaration and registration contract.
+
+Pass 1 made count, literal and proof limits visible without a traced use.

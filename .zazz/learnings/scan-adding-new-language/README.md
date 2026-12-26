@@ -16,6 +16,81 @@ The [delivery plan](../../project/scan-language-foundation.md) and
 
 ## What Java taught us
 
+### Compare the independent versions of a fact
+
+A supplied SQL check and a Java declaration can have the same ID on the
+same handler. In the first trial a validation use increased the SQL count
+from zero to one. [Check matching](../../../scan/internal/analysis/selectors.go)
+and [coverage](../../../scan/internal/analysis/coverage.go) must separate
+the source requirement from the supplied check. Test the collision in
+both directions. Reload a standalone report as well as a pair. A manifest
+caught an incorrect count that one standalone reader accepted.
+
+A second trial kept the [deployment gap](../../../scan/internal/judge/configuration.go)
+on the Java cookie setting while the displayed finding lost its reason
+for Review. Follow a blocker through source, policy and presentation.
+Change each location independently. Refresh the pair digest every time.
+When the contract requires an empty list, test omission and null separately.
+
+Before Go, run the table generator on disposable copies of all its output
+pages at each feature boundary. The generated family and class lists read
+files directly, so a Go source overlay alone can compare new code with old
+pages. Verify the rendered rows after the change. Keep the correction
+with the feature that introduces each new language binding.
+
+### Change one declaration at a time
+
+A Java HTTP example lost its entire route when a role annotation was
+added beside the mapping. Before Go, compare registration counts and
+caller identity after adding a declaration that says nothing about the
+transport. Verify its source separately. A declared rule still needs
+evidence that it runs on this invocation.
+
+In the unpublished account trials, an unjudged warning disappeared
+from one displayed result while the saved assessment kept its blocker.
+Check that path independently of judged outcomes. Reverse the order
+of languages sharing a SARIF rule and filter one away. Earlier trials
+used the first operation's repair advice for every result. Finally,
+remove adapter metadata from the report in a presentation test. Keep
+the explanation and repair tied to the recorded operation whenever
+its evidence is already sufficient.
+
+### Separate versioned answers from report extensions
+
+The Java object trials exposed two different compatibility rules. A
+new key in a report object can be harmless. A new question in a completed
+assessment can change the meaning of the claim. The first paired readers
+accepted an owner question on a write without an owner association, even
+though they rejected the same claim in its evidence.
+
+Before Go, add three independent controls. Omit a required answer, add
+one from a sibling version and replace a valid choice with an invented
+one. Refresh the pair digests. Then add an unfamiliar field outside the
+closed contract. Require both readers to preserve the original status,
+blockers and installed routing for that extension.
+
+Test a route twice, with and without a controller prefix. A suffix match
+admitted a different caller in the Java field trial. Compare the complete
+path, the language of the resolved method and the prefix citation. Keep
+the signature evidence that invocation finalization records as a control.
+
+### Verify what survives selection
+
+A registration, a candidate method and a dispatched call answer different
+questions. An entry filter keeps the methods that the selected dispatches
+can call. A candidate method can still appear in the registration evidence
+after it leaves the callable list. Before adding Go, test a complete
+inventory with two identical signatures in separate owners. Then filter
+to one entry and check the remaining owner, call and scope independently.
+
+The [entry projection](../../../scan/internal/analysis/report_entries.go)
+also explains why in-memory tests alone missed changes in saved results.
+Check the [Agent wire types](../../../agent/internal/codescan/wire_scan.go)
+beside the producer. Write out a real pair, change a field, refresh the
+file digests and try each reader. Repeat after removing a summary gap while
+leaving the entry's gap intact. A count alone cannot show which record lost
+its evidence.
+
 ### Test the name separately from the work
 
 Swapping the saved Python and PHP names left the dispatch test green. A sorted mixed-language list still contained
@@ -76,6 +151,48 @@ also follows the unfamiliar calls with a known operation. In five runs,
 median allocations for that fixture fell from 46,833 to 11,119. Before Go,
 vary the number of declarations, uses and unrelated operations independently.
 Check that the last operation still produces the expected evidence or gap.
+
+### Check the effects of earlier calls
+
+Two parameters can read the same query field. Checking one parameter before using the other can
+change which calls run. Keep each parameter’s source span, but compare the field and role within
+one invocation when deciding which earlier operations matter. Compare header names without regard
+to case. Preserve case for query keys. A different input makes a useful negative control.
+[The second file-read review](https://github.com/zazzcode/zazzles/pull/688#issuecomment-8080969837)
+caught a missed association even though the argument reached the correct operation.
+
+Place a known operation before and after a large batch of new work. One file-read trial lost the last
+log after 4,000 calls. Reserve work for the old traversal first. When the reader resumes, compare
+the ordered records across handlers as well as inside each helper. In a separate SQL rehearsal, two
+lists of deferred calls put operations in the wrong order. A single list retained their positions.
+Check an earlier call on the same input again after resuming.
+
+A node count can miss repeated work. Move a long comment from one side of a method name to the
+other and count how often the reader looks up the name. In [the third file-read review](https://github.com/zazzcode/zazzles/pull/688#issuecomment-8081240850),
+one lookup per read became one per earlier call. The 1,024-read check kept both gaps and the same
+charged node count. Measure allocations and request bytes separately. Compare original records
+before adding any evidence used only by the test.
+
+### Exchange valid references in both readers
+
+A process argument can point to a valid excerpt from the wrong position. In the
+[first command review](https://github.com/zazzcode/zazzles/pull/703#issuecomment-8082876174),
+pointing the third operand at the executable passed both readers. The
+[second review](https://github.com/zazzcode/zazzles/pull/703#issuecomment-8083103847)
+found that the executable could borrow a request dependency. A fixed helper argument
+could also lose its second reference while the formal stayed in place.
+
+Build the expected association from the ordered operands. A dynamic operand has a path,
+a source and a last transfer at its own position. A fixed helper argument has a formal
+and a caller literal. Check the whole association in one shared rule. Test the manifest
+pair and the report on its own. The two forms can reach different validation paths.
+
+A request preview also needs a control for which questions were asked. In a redirect
+trial the receiver and the destination were correct. The question about the start of
+the request path still appeared for a named header because the reader had supplied
+the origin in the invocation. Compare the actual questions with the known field and
+the same record with the origin missing. Use supplied answers to check which outcomes
+the guide can promise. This tests the decision rules without measuring model accuracy.
 
 ### Keep the browser separate
 
@@ -193,6 +310,12 @@ In priority order, these are proposals for the next language.
 4. **Prove one analyzer through the whole path.** Start with logging. Write its own contract and assign a dedicated
    implementer and an independent reviewer. Trace one input to the operation, offline request preview and saved
    report. Include an unrelated receiver and an ambiguous call. Enable another analyzer only with its own evidence.
+5. **Interleave two kinds of work.** Check the original record on each side of a repeated new call.
+   Compare the order, caller, input and uncertainty at the work limit. Test a new operation with the same
+   method name on an unrelated receiver. Check what a family filter leaves in the report and in its coverage text.
+6. **Try a valid but wrong reference.** Exchange two input indexes, attach an input to a fixed
+   argument and drop the caller's evidence while keeping the formal. Require both readers to reject
+   each change. Compare the preview's exact questions for a known field and an unknown origin.
 
 For every step, repeat the [offline comparison](../../evaluation/runner-ownership.md#offline-controls) with one,
 two and default workers. The organization trial matched 61 fixture reports and 30 request previews totaling

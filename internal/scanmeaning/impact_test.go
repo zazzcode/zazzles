@@ -1,6 +1,9 @@
 package scanmeaning
 
 import (
+	"go/ast"
+	"go/token"
+	"go/types"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -155,26 +158,112 @@ func TestCheckImpact(t *testing.T) {
 	}
 }
 
-// TestOneRepairComparator is trap T6 of the design check: the readers rank
-// homes with RankRepairHomes only and keep no comparator of their own.
+// TestOneRepairComparator checks that each reader delegates ranking once
+// and that no part of a split reader restores a local comparator.
 func TestOneRepairComparator(t *testing.T) {
-	for file, gone := range map[string][]string{
+	for pattern, gone := range map[string][]string{
 		"../../agent/internal/codescan/packet_homes.go": {"compareRepair", "repairKindRank"},
-		"../../scan/internal/analysis/homes.go":         {"compareSettingGroups", "Cards, func(a, b Card)", "func (h *Homes) Start()"},
+		"../../scan/internal/analysis/homes*.go":        {"compareSettingGroups", "Cards, func(a, b Card)", "func (h *Homes) Start()"},
 	} {
-		raw, err := os.ReadFile(filepath.FromSlash(file))
-		if err != nil {
-			t.Fatal(err)
+		pattern = filepath.FromSlash(pattern)
+		files, err := filepath.Glob(pattern)
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %d files, %v", pattern, len(files), err)
 		}
-		src := string(raw)
-		if !strings.Contains(src, "scanmeaning.RankRepairHomes(") {
-			t.Errorf("%s does not rank with scanmeaning.RankRepairHomes", file)
-		}
-		for _, name := range gone {
-			if strings.Contains(src, name) {
-				t.Errorf("%s still holds %q", file, name)
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			raw, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src := string(raw)
+			for _, name := range gone {
+				if strings.Contains(src, name) {
+					t.Errorf("%s still holds %q", file, name)
+				}
 			}
 		}
+		if calls := rankRepairCalls(t, filepath.Dir(pattern)); calls != 1 {
+			t.Errorf("%s has %d calls to scanmeaning.RankRepairHomes, want one", filepath.Dir(pattern), calls)
+		}
+	}
+}
+
+// Count direct calls in the reader package. Use the owner check's resolved
+// objects so that a local method cannot stand in for the package function.
+func rankRepairCalls(t *testing.T, dir string) int {
+	t.Helper()
+	calls := 0
+	eachPackage(t, dir, func(fset *token.FileSet, files []*ast.File, info *types.Info) {
+		for _, file := range files {
+			if filepath.Dir(fset.PositionFor(file.Pos(), false).Filename) != dir {
+				continue
+			}
+			for node := range ast.Preorder(file) {
+				call, ok := node.(*ast.CallExpr)
+				if !ok {
+					continue
+				}
+				fun := ast.Unparen(call.Fun)
+				if sel, ok := fun.(*ast.SelectorExpr); ok {
+					fun = sel.Sel
+				}
+				id, _ := fun.(*ast.Ident)
+				obj := info.Uses[id]
+				if ownFunc(obj) && obj == obj.Pkg().Scope().Lookup("RankRepairHomes") {
+					calls++
+				}
+			}
+		}
+	})
+	return calls
+}
+
+func TestRankRepairCalls(t *testing.T) {
+	for _, tc := range []struct {
+		name, src string
+		want      int
+	}{
+		{"shadowed import", `package p
+import ranking "github.com/zazzcode/zazzles/internal/scanmeaning"
+type local struct{}
+func (local) RankRepairHomes([]ranking.RepairHome) ([]int, error) { return nil, nil }
+func shadow(ranking local) { ranking.RankRepairHomes(nil) }`, 0},
+		{"multiple names", `package p
+import "github.com/zazzcode/zazzles/internal/scanmeaning"
+import ranking "github.com/zazzcode/zazzles/internal/scanmeaning"
+func f() {
+	scanmeaning.RankRepairHomes(nil)
+	(ranking.RankRepairHomes) /* initial */ (nil)
+}`, 2},
+		{"only the direct call", `package p
+import . "github.com/zazzcode/zazzles/internal/scanmeaning"
+func f() {
+	_ = RankRepairHomes
+	_ = "scanmeaning.RankRepairHomes(nil)"
+	RankRepairHomes(nil) // scanmeaning.RankRepairHomes(nil)
+}`, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "reader.go"), []byte(tc.src), 0600); err != nil {
+				t.Fatal(err)
+			}
+			// eachPackage expects a directory relative to the test package.
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, err := filepath.Rel(wd, dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := rankRepairCalls(t, rel); got != tc.want {
+				t.Errorf("counted %d direct calls to the shared function, want %d", got, tc.want)
+			}
+		})
 	}
 }
 

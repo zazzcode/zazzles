@@ -37,6 +37,7 @@ type pythonModule struct {
 	hash                  string
 	tree                  *sitter.Tree
 	imports               map[string]pythonImport
+	stars                 []pythonImport // each import *, without a name
 	vars, funcs           map[string]*sitter.Node
 	// mounts is the lazily built list of possible blueprint/router mount calls;
 	// see mountCalls.
@@ -104,6 +105,9 @@ type pythonSet struct {
 	pageSetups   map[bool]*pageSetup
 	// methods are the calls that only followed_methods.go resolves; see there.
 	methods followedMethods
+	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
+	hasStars     bool
+	starredNames map[pythonPlace]starred
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }
@@ -156,6 +160,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			continue
 		}
 		m.declarations(tree.RootNode(), true)
+		s.hasStars = s.hasStars || len(m.stars) > 0
 	}
 	s.indexStaticMutations()
 	return s, nil
@@ -344,6 +349,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 			if from != "" && c.Id() == n.ChildByFieldName("module_name").Id() {
 				continue
 			}
+			if c.Kind() == "wildcard_import" {
+				m.stars = append(m.stars, pythonImport{module: from, node: n})
+			}
 			if c.Kind() != "dotted_name" && c.Kind() != "aliased_import" {
 				continue
 			}
@@ -494,7 +502,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		}
 		s.analyzeEntry(out, r)
 	}
-	s.generalEntries(out, routes, entry)
+	general := s.generalEntries(out, routes, entry)
 	// A limit or a failure that the steps above noted belongs in the report too. Other notes
 	// of a later step, such as those of a static reading, stay where they were.
 	for _, g := range s.gaps[before:] {
@@ -502,7 +510,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			out.Gaps = append(out.Gaps, g)
 		}
 	}
-	if err := s.browserTemplates(out); err != nil {
+	if err := s.browserTemplates(out, nil); err != nil {
 		return nil, err
 	}
 	s.linkStorage(out)
@@ -511,7 +519,11 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		s.attachChecks(out, checks)
 	}
 	s.assemblePythonInputs(out)
-	s.followMethods(out)
+	s.followMethods(out, false)
+	if err := s.starRoutes(out, general); err != nil {
+		return nil, err
+	}
+	s.followMethods(out, true)
 	doubtStored(out)
 	analysis.KeepUnreadAround(out)
 	for _, file := range s.files {

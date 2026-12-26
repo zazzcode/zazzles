@@ -45,10 +45,7 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 		g.further = g.further[:room]
 	}
 	g.routes = append(g.routes, g.further...)
-	// A note that said "this registration is not read" is no longer true.
-	out.Gaps = slices.DeleteFunc(out.Gaps, func(gap analysis.Gap) bool {
-		return (gap.Kind == "python_registration_unresolved" || gap.Kind == "dynamic_path") && g.read["now:"+fmt.Sprintf("%s:%d", gap.At.File, gap.At.StartByte)]
-	})
+	g.dropRead(out)
 	return g
 }
 
@@ -70,6 +67,10 @@ type generalReader struct {
 	read      map[string]bool      // registrations that have been read
 	registers map[string]bool      // what is called by a registration that has been read
 	later     []unreadCall
+	// unhandled are the calls and rows with a path for which no handler is known. stars: they
+	// are read again, through import * (star_routes.go).
+	unhandled []unreadCall
+	stars     bool
 	mounts    []pathMount
 	mountsSet bool
 	full      bool // the limit of routes is reached, and the report says so
@@ -110,6 +111,9 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			return
 		}
 		handlers := g.handlersIn(m, args)
+		if len(handlers) == 0 && g.set.hasStars {
+			g.unhandled = append(g.unhandled, unreadCall{pythonDefinition{m, n}, paths})
+		}
 		if len(handlers) == 0 && len(args) > 1 {
 			if k := args[1].Kind(); (k == "identifier" || k == "attribute" || k == "call") && !g.mountCall(m, args[1]) {
 				g.later = append(g.later, unreadCall{pythonDefinition{m, n}, paths})
@@ -119,13 +123,13 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 		g.add(m, n, paths, methodsOfCall(m, n), handlers)
 		g.registers[m.file+":"+pyText(m, n.ChildByFieldName("function"))] = true
 	case "tuple":
-		var items []*sitter.Node
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			items = append(items, n.NamedChild(i))
-		}
-		if len(items) > 1 {
+		if items := tupleItems(n); len(items) > 1 {
 			if paths := g.paths(m, n, items); len(paths) > 0 {
-				g.add(m, n, paths, verbTexts(m, items), g.handlersIn(m, items))
+				handlers := g.handlersIn(m, items)
+				if len(handlers) == 0 && g.set.hasStars {
+					g.unhandled = append(g.unhandled, unreadCall{pythonDefinition{m, n}, paths})
+				}
+				g.add(m, n, paths, verbTexts(m, items), handlers)
 			}
 		}
 	}
@@ -241,18 +245,18 @@ func verbTable(m *pythonModule, n *sitter.Node) map[string]string {
 // handed finds the function or class in an operand: view, module.view, View.as_view(),
 // Resource(db), login_required(view).
 func (g *generalReader) handed(m *pythonModule, n *sitter.Node, depth int) (pythonDefinition, bool) {
-	if d, ok := g.set.definition(m, n); ok {
+	if d, ok := g.find(m, n); ok {
 		return d, true
 	}
 	if n == nil || n.Kind() != "call" || depth > 2 {
 		return pythonDefinition{}, false
 	}
 	fn := n.ChildByFieldName("function")
-	if d, ok := g.set.definition(m, fn); ok && d.node.Kind() == "class_definition" {
+	if d, ok := g.find(m, fn); ok && d.node.Kind() == "class_definition" {
 		return d, true
 	}
 	if fn.Kind() == "attribute" {
-		if d, ok := g.set.definition(m, fn.ChildByFieldName("object")); ok && d.node.Kind() == "class_definition" {
+		if d, ok := g.find(m, fn.ChildByFieldName("object")); ok && d.node.Kind() == "class_definition" {
 			return d, true
 		}
 	}

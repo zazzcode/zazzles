@@ -24,7 +24,7 @@ const (
 // their shape (general_routes.go), then functions that the project does not call
 // (function_roots.go). Both work without the name of a framework, so a record says that
 // the code around the handler was not read, and it is never Protected.
-func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonRoute, entry string) {
+func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := s.generalRoutes(out, known, entry)
 	s.noteEntries(g.routes)
 	for _, r := range g.routes {
@@ -46,6 +46,7 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 			parse.RegisterInvocation(out, e, nil, "decorator_registration", nil, r.gaps)
 		}
 	}
+	return g
 }
 
 // handlerName is the name of the handler of a route that is known by its form, as the

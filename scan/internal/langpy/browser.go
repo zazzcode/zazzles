@@ -14,9 +14,12 @@ var pythonJQueryCDN = regexp.MustCompile(`(?i)\bsrc\s*=\s*["']https://code\.jque
 
 // browserTemplates hands literal inline JavaScript to the browser adapter.
 // Masking preserves the original file offsets, lines and snapshot hash.
-func (s *pythonSet) browserTemplates(out *analysis.AnalysisReport) error {
+func (s *pythonSet) browserTemplates(out *analysis.AnalysisReport, done map[string]bool) error {
 	var scripts []langjs.InlineScript
 	for _, file := range s.text.Files() {
+		if done[file] {
+			continue
+		}
 		snapshot, _ := s.text.Get(file)
 		matches := pythonScript.FindAllStringSubmatchIndex(snapshot.Text, -1)
 		if len(matches) == 0 {

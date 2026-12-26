@@ -1,6 +1,7 @@
 # Audit 38a — A Maven project has copies, from its inventory
 
-[Plan](README.md) · **Branch:** `audit-38a-maven-copies`, on `stage` with [37e](../37-java/37e-maven-presentation.md) merged.
+[Plan](README.md) · **Branch:** `audit-38a-maven-copies`, on `audit-37f-supplied-inventory`, the top of the open
+stack of phase 1 ([how to build from here](README.md#how-to-build-from-here)).
 **Size:** about 28 counted files, plus fixtures. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
@@ -15,13 +16,14 @@ ecosystem)`. Every later part counts copies: the plan says how many a change cle
 gone, the Agent links advisories to them. The inventory of phase 1 already holds what a copy needs.
 
 **Is the Node concept needed at all?** Only its name. npm can install one package many times in one project, so a
-copy is a place in `node_modules`. Maven installs one version of a package for each module. So a copy is a package
-in a module, and the copy record, with its location, its paths and its member, says that without a new field
-([D-17](README.md#shared-design-and-decisions)).
+copy is a place in `node_modules`. Maven installs a package once for each module, almost always at one version.
+So a copy is a package in a module, and the copy record, with its location, its paths and its member, says that
+without a new field ([D-17](README.md#shared-design-and-decisions)). The exception, two artifacts of one package
+at two versions, is in section 4.
 
 ## 1. Required reading
 
-- [Plan](README.md): D-17, the shared contracts, and the [rules](README.md#rules-for-the-implementing-session).
+- [Plan](README.md): D-17, D-23, the shared contracts, and [how to build from here](README.md#how-to-build-from-here).
 - [37c](../37-java/37c-saved-inventory.md), section 4: the inventory. [37d](../37-java/37d-maven-findings.md),
   section 4: members, direct, development. [37b](../37-java/37b-maven-resolver.md), section 4: Maven's scope rule
   and the case `scope-rows`.
@@ -40,7 +42,9 @@ in a module, and the copy record, with its location, its paths and its member, s
   Audit adds no copy of its own.
 - The scope of a copy is the inventory's. Where the graph and the inventory disagree, the copy is unknown and the
   project is partial. It is never silently one of the two.
-- The location of a copy holds no version and no path of the machine.
+- The location of a copy holds no path of the machine, and no version unless the module holds two versions of
+  the package.
+- Two nodes of the graph never have one location.
 - Whether a project gets copies from an inventory is decided by the ecosystem table, whose row says that the
   ecosystem's evidence is an inventory ([37c](../37-java/37c-saved-inventory.md)), and not by the name `maven`.
 - No candidate, recommendation or plan is written. `--remediation-facts` reports the candidates of a Maven project
@@ -54,7 +58,7 @@ Paths are under `audit/` unless they start with `docs/`.
 |---|---|---|
 | Graph | `internal/parse/maveninv/graph.go` (new), test | `CopyGraph`: the inventory as a `facts.Graph` |
 | Copies | `cli/copy_evidence.go`, `internal/digest/build.go` | `assessProjectCopies`: a project whose ecosystem has inventories is assessed from its inventory, before the test for a Node ecosystem. `deriveCopies`: such a project does not enter the Node branch of the candidate switch. `projectState`: the reason `inventory_unavailable` |
-| Policy | `cli/recommendation_inputs.go` | `versionPolicy` gets Maven's: order, range match and change size of [37b](../37-java/37b-maven-resolver.md), with `NPM` false. `Stable` accepts every version until [38c](38c-maven-release-facts.md) gives the rule; nothing reads it before |
+| Policy | `cli/recommendation_inputs.go` | `versionPolicy` gets Maven's: order, range match and change size of [37b](../37-java/37b-maven-resolver.md), with `NPM` false. `Stable` is "no pre-release", which is built (`MavenPreRelease`) |
 | Digest and queries | `cli/digest_output.go`, `cli/query_bundle.go`, `cli/query_copies.go` | The graph of a project with an inventory, where the lock graph of a Node project is read |
 | Digest words | `internal/digest/project.go` | The section of a Maven declaration is `dependencies`, for both scopes |
 | Findings | `internal/report/` (the sentence for a project whose copies cannot be counted) | Not shown for a project with copies; no new text |
@@ -68,9 +72,16 @@ Paths are under `audit/` unless they start with `docs/`.
 ## 4. Decisions
 
 - **The location** is `<module path>:<groupId>:<artifactId>`, with `.` for the root: `.:org.slf4j:slf4j-api`,
-  `app:org.yaml:snakeyaml`. Why no version: a module holds one version of a package, so the location stays the
-  same when the version moves, and a comparison can say "this copy moved". Why the module: the same package can
-  have another version and another scope in the next module.
+  `app:org.yaml:snakeyaml`. Why no version: the location then stays the same when the version moves, and a
+  comparison can say "this copy moved". Why the module: the same package can have another version and another
+  scope in the next module.
+- **A module that holds two versions of one package.** Maven settles a version for each artifact, and a package
+  can have two: its JAR and its test JAR, or two classifiers. The inventory of phase 1 then lists the name twice,
+  sorted by version. Each is a node and a copy of its own, and only these get the version in their location:
+  `app:org.example:lib@1.0` and `app:org.example:lib@0.9`. Why not one copy with two versions: the copy record
+  has one version, and the advisories of the two differ. Why not always the version: almost no copy needs it, and
+  it would end the stable location. Lost: such a copy gets a new location when its version moves. A plan treats
+  the two as one aim, the package in the module ([38e](38e-maven-plan.md)).
 - **The graph, from the inventory** ([37c](../37-java/37c-saved-inventory.md)):
 
   | Inventory | Graph |
@@ -101,7 +112,16 @@ Paths are under `audit/` unless they start with `docs/`.
 - **No pin is written on an edge.** A Maven version text is a wish, not an exact pin
   ([37a](../37-java/37a-ecosystem-table.md), row 11, keeps the npm reading for npm).
 - **By the table.** `assessProjectCopies` asks the ecosystem table whether the project's evidence is an inventory.
-  Why: `gradle.lockfile` and a supplied inventory get copies later without a second gate. A project of such an
+  That admits three kinds of project, and each gets copies:
+
+  | The project | Its inventory | Copies |
+  |---|---|---|
+  | `maven`, resolved by Audit | Level `resolved`, with edges | Yes |
+  | `maven`, from an inventory that the owner's build wrote (`--java-inventory`, 37f) | Level `built`, with the edges that the document has | Yes. Where the document has no edge that leaves the project, the limit `paths_unknown` of 37f holds: the copies have no path, and the project's copies are `partial` with that reason |
+  | `gradle`, always from such an inventory | The same | The same |
+
+  None of the three gets a plan from this slice, and the two `built` ones get none from 38e either
+  ([D-23](README.md#shared-design-and-decisions)). A project of such an
   ecosystem whose saved run holds no inventory, because it failed before one was written, gets no copies, with
   the status `partial` and the reason `inventory_unavailable`. The reasons of a project's copies are an open list
   in the schema; the digest gets one case for the new one, beside `lockfile_unavailable`. Why a new word: the
@@ -143,22 +163,30 @@ Tests are in `audit/cli` unless a package is named. "The probe run" is the one o
    the outputs of the new golden files. `audit query deps` gives no row. `TestMavenCopyQueries`.
 6. Two inventories that differ only in the version of one package give that copy the same ID.
    `TestMavenCopyIDIgnoresVersion` in `internal/parse/maveninv`.
-7. `findings.json` holds, for each library with advisories, the number of affected copies, and the remediation
+7. **Two versions in one module.** An inventory made from the case `two-artifacts` of the resolver's saved set
+   `named`, in which a module holds one package at two versions, gives two nodes and two copies with two
+   locations, each with its own version and advisories. No two nodes of any graph that the tests build have one
+   location. `TestTwoVersionsInOneModule` in `internal/parse/maveninv`.
+8. **A project of the level `built`.** A saved run of a `gradle` project and one of a `maven` project with a
+   supplied inventory, from the fixtures of 37f, each have copies; one whose inventory has the limit
+   `paths_unknown` has copies without paths and the status `partial`. `TestCopiesOfABuiltInventory`.
+9. `findings.json` holds, for each library with advisories, the number of affected copies, and the remediation
    status of the project: copies `computed`; with `--remediation-facts`, candidates `unsupported`.
    `TestMavenCopies`.
-8. A Maven project that failed with its libraries kept ([37d](../37-java/37d-maven-findings.md), criterion 6) has
+10. A Maven project that failed with its libraries kept ([37d](../37-java/37d-maven-findings.md), criterion 6) has
    copies with the status `partial`. One that failed without libraries has none, with the reason
    `inventory_unavailable`, and its digest says so where a Node project says `lockfile_unavailable`.
    `TestMavenCopiesOfFailedProjects`.
-9. `digest.md`, `summary.md` and `report.html` of the probe run show the affected copies and no plan, and none
+11. `digest.md`, `summary.md` and `report.html` of the probe run show the affected copies and no plan, and none
    says that copies cannot be counted. The named golden files of section 3 change, and no other.
-10. A Python and a PHP project keep `unsupported` with the reason `ecosystem`, and the goldens of the existing
+12. A Python and a PHP project keep `unsupported` with the reason `ecosystem`, and the goldens of the existing
     ecosystems pass without `-update`.
-11. Each guide of section 3 says what a copy is for Maven, and the documentation tests pass.
+13. Each guide of section 3 says what a copy is for Maven, and the documentation tests pass.
 
 ## 6. Test strategy
 
-- The probe run is the fixture of criteria 1, 2, 5, 7 and 9. No new project is written.
+- The probe run is the fixture of criteria 1, 2, 5, 9 and 11. Criteria 7 and 8 use fixtures that exist: the
+  resolver's case with two artifacts, and the saved runs of 37f.
 - Criterion 3 is the proof of the one rule of this slice that concerns Maven. Its expected values are the
   inventories, which 37b proved against Maven's trees.
 - Criterion 4 shows that the check is alive. It needs no Maven.
@@ -169,10 +197,10 @@ Tests are in `audit/cli` unless a package is named. "The probe run" is the one o
 
 **First failing test:** `TestMavenCopyScopeIsTheInventorys`, for the probe's `app`.
 
-1. `CopyGraph`, with criteria 3, 4 and 6.
+1. `CopyGraph`, with criteria 3, 4, 6 and 7.
 2. Maven's policy in `versionPolicy`.
-3. `assessProjectCopies` and the candidate switch. Criteria 1, 2, 7 and 8.
-4. The graph for the digest and the queries. Criteria 5 and 9, with the goldens.
+3. `assessProjectCopies` and the candidate switch. Criteria 1, 2, 8, 9 and 10.
+4. The graph for the digest and the queries. Criteria 5 and 11, with the goldens.
 5. The guides.
 
 ## 8. Halt conditions
@@ -185,7 +213,7 @@ Tests are in `audit/cli` unless a package is named. "The probe run" is the one o
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 11 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] Criteria 1 to 13 pass, and the gates of the [plan](README.md#how-to-build-from-here).
 - [ ] The pull request shows `digest.md` of the probe run and lists the golden files that changed.
 - [ ] The review passes have ended with no finding that needs a change.
 
@@ -194,3 +222,11 @@ Tests are in `audit/cli` unless a package is named. "The probe run" is the one o
 **Review pass 1, 2026-12-25.** No finding names this page. Two facts from the build of phase 1 were added to the
 table of the graph: an edge of the inventory can end at the module itself, and a module's `path` is relative to
 the project while its `manifest` is relative to the target.
+
+**Review pass 2, 2026-12-26.**
+
+| Finding | Outcome |
+|---|---|
+| 5, rock: "a module holds one version of a package" is false | Fixed. Section 4 says what a copy is when a module holds two versions: two nodes, two copies, and only these have the version in their location. The invariant "two nodes never have one location" and criterion 7, on the resolver's case `two-artifacts` |
+| 11, rock: a project of the level `built` | Fixed. The table "by the table" has a row for a Maven project with a supplied inventory and one for `gradle`: copies yes, also without paths. Criterion 8. The base branch is the top of the open stack of phase 1 |
+| 3, sand: stale names | `Stable` is the built rule, not a placeholder |

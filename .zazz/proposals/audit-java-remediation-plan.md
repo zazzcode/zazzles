@@ -11,10 +11,10 @@ projects and reviewed four times. It is not ready, and this page says why and wh
 [Owner decisions](#decisions-for-the-owner) · [Sources](#sources)
 
 Earlier pages: the [proposal for Java](audit-java.md), [every capability](audit-java-capabilities.md), the
-[results of step 0](../evaluation/audit-java-step-0.md). The work that this page rests on is in pull requests
-of `zazzcode/zazzles` that are not merged yet. They are named by number: #691 (the plan of phase 1), #701, #706,
-#707, #712, #723 and #728 (the audit slices 37a to 37f), #719 (the Agent reads a Maven run), and #704 (the plan
-pages for recommendations, with four review passes). Raw outputs are under `<container>/_test-findings/`.
+[results of step 0](../evaluation/audit-java-step-0.md). The work that this page rests on came in with pull
+requests of `zazzcode/zazzles` that are merged into `stage` since 2026-12-26. They are named by number: #691 (the
+plan of phase 1), #701, #706, #707, #712, #723 and #728 (the audit slices 37a to 37f) and #719 (the Agent reads a
+Maven run). #704 (the plan pages for recommendations, with four review passes) is open and not merged. Raw outputs are under `<container>/_test-findings/`.
 
 ## Decision requested
 
@@ -387,7 +387,7 @@ the specification.
 
 ## The Go code
 
-Paths are the repository's. "Exists" means on the branch of #728.
+Paths are the repository's. "Exists" means on `stage`.
 
 | Package | Its one job | State |
 |---|---|---|

@@ -25,10 +25,7 @@ type pythonStaticValue struct {
 	fields      map[string]*pythonStaticValue
 	module      *pythonModule
 	fn          *sitter.Node
-	// open is the name of an import, when another import of it can give another function or
-	// module than this one, else "".
-	open     string
-	receiver bool
+	receiver    bool
 	// kind names a framework receiver created by a verified constructor.
 	kind string
 	// routes holds Pyramid route names bound to their patterns.
@@ -45,8 +42,8 @@ type pythonStatic struct {
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool
-	// guessed gets the name of an import when a result depends on code that another import
-	// can replace: a function that was called, or a table that was read. nil: nobody asks.
+	// guessed gets the first name that was read although another import of it can apply.
+	// nil: nobody asks.
 	guessed    *string
 	set        *pythonSet
 	module     *pythonModule

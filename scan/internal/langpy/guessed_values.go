@@ -8,18 +8,10 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// The function of the last import is followed although another import can apply. This file marks
-// what it hands back: that can find an operation, and proves nothing.
-
-// opened returns the function with the gap of an uncertain import, if there is one.
-func (c *pythonBoundCallable) opened(gap *analysis.Gap) *pythonBoundCallable {
-	if c == nil || gap == nil {
-		return c
-	}
-	out := *c
-	out.open = gap
-	return &out
-}
+// The function of the last import is followed although another import can apply. The entry then
+// has a limit, and none of its records is Protected (analysis.ImportUncertain). This file holds
+// what the limit does not do: the operations that the other function can lead to, and what the
+// entry stores for another page.
 
 // withArguments adds to the result of a function the arguments that it does not hand back: the
 // function of another import can. All else of the result stays as it is.
@@ -37,23 +29,15 @@ func withArguments(v pythonValue, arguments []pythonValue) pythonValue {
 	return v
 }
 
-// openValue marks the result of a function that is not certain, with its fields. A protection and
-// a check hold for that function only, and what a function that it hands back returns is not
-// certain either.
-func openValue(v pythonValue, gap *analysis.Gap, call analysis.Evidence) pythonValue {
+// guessedValue marks the result of a function that is not certain, with its fields. The limit of
+// the entry keeps its records from Protected. This mark keeps an operation from being left out
+// because the result looks safe, as a number or a fixed text does.
+func guessedValue(v pythonValue, call analysis.Evidence) pythonValue {
 	done := map[uintptr]map[string]pythonValue{} // dictionaries can share a value: each is marked once
 	var mark func(pythonValue) pythonValue
 	mark = func(v pythonValue) pythonValue {
 		v = pyTransfer(pyProtect(v, "unknown"), call)
-		for i := range v.deps {
-			v.deps[i].dep.Transforms = nil // the pattern that a check of the function matched
-		}
-		v.guessed, v.regex = true, nil
-		v.gaps = append(slices.Clone(v.gaps), *gap)
-		v.callable = v.callable.opened(gap)
-		if v.templateEscape != "" {
-			v.templateEscape = "unknown"
-		}
+		v.guessed = true
 		if v.fields == nil {
 			return v
 		}
@@ -72,9 +56,14 @@ func openValue(v pythonValue, gap *analysis.Gap, call analysis.Evidence) pythonV
 	return mark(v)
 }
 
-// unprotected marks the values that a template gets when its text or its settings are not certain.
-func unprotected(locals map[string]pythonValue) {
-	for key, v := range locals {
-		locals[key] = pyProtect(v, "unknown")
+// doubtWrites takes the protection from what an entry with an uncertain import stored: the page
+// that shows it has no limit of its own.
+func (s *pythonSet) doubtWrites(entry string) {
+	for _, writes := range s.writes {
+		for i := range writes {
+			if writes[i].entry == entry {
+				writes[i].value = pyProtect(writes[i].value, "unknown")
+			}
+		}
 	}
 }

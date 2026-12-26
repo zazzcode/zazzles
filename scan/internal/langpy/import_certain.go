@@ -6,12 +6,13 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A name can have several imports, as in if and else, or try and except. resolve takes the last
 // one, and its function is followed. This file answers one more question where the value flow
-// enters that function: can another import give other code? Then the entry has a gap, and the
-// result of the function never counts as protected.
+// enters that function: can another import give other code? Then the entry has the limit
+// analysis.ImportUncertain, and none of its records is Protected.
 
 // addImport notes an import of a name. The last one is the import of the name, with the earlier
 // ones behind it.
@@ -128,22 +129,24 @@ func (s *pythonSet) importedPlace(m *pythonModule, imp pythonImport, rest string
 	return pythonPlace{target, strings.Trim(imp.name+"."+rest, ".")}, target != nil
 }
 
-// openDetail is what the gap of an uncertain import says, before the name.
-const openDetail = "more than one import can give this name, the last one is followed: "
-
-// importOpen returns the gap of a call, or of a name that is handed over, when another import can
-// give another function, else nil. The function of the last import is followed all the same.
-func (f *pythonFlow) importOpen(n, name *sitter.Node) *analysis.Gap {
-	if f.set.certainFunction(f.module, pyText(f.module, name)) {
-		return nil
+// importOpen reports, for a call or a name that is handed over, that another import can give
+// another function. The function of the last import is followed all the same.
+func (f *pythonFlow) importOpen(n, name *sitter.Node) bool {
+	open := !f.set.certainFunction(f.module, pyText(f.module, name))
+	if open {
+		f.openGap(n, pyText(f.module, name))
 	}
-	return f.openGap(n, pyText(f.module, name))
+	return open
 }
 
-// openGap returns the gap of a name with several imports. The entry shows it, also when no value
-// gets there.
-func (f *pythonFlow) openGap(n *sitter.Node, name string) *analysis.Gap {
-	gap := f.gap("python_call_unresolved", openDetail+name, n)
-	f.keepGaps([]analysis.Gap{gap})
-	return &gap
+// openGap gives the entry the gap of a name with several imports, also when no value gets there.
+func (f *pythonFlow) openGap(n *sitter.Node, name string) {
+	f.keepGaps([]analysis.Gap{importGap(name, parse.Span(f.module.file, n))})
 }
+
+// importGap is the limit of an entry: none of its records is Protected.
+func importGap(name string, at analysis.Span) analysis.Gap {
+	return analysis.Gap{Kind: analysis.ImportUncertain, Detail: "more than one import can give this name, the last one is followed: " + name, At: at}
+}
+
+func uncertainImport(g analysis.Gap) bool { return g.Kind == analysis.ImportUncertain }

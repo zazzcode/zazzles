@@ -32,18 +32,17 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 	if m == nil || f.set.staticInvalid[m.file+":"+key] {
 		return staticUnknown()
 	}
-	open := ""
-	if !f.set.certain(f.module, name) {
-		open = name
+	if f.guessed != nil && *f.guessed == "" && !f.set.certain(f.module, name) {
+		*f.guessed = name
 	}
 	if key == "" {
-		return &pythonStaticValue{module: m, known: true, open: open}
+		return &pythonStaticValue{module: m, known: true}
 	}
 	if fn := m.funcs[key]; fn != nil {
 		if fn.Parent() != nil && fn.Parent().Kind() == "decorated_definition" {
 			return staticUnknown()
 		}
-		return &pythonStaticValue{module: m, fn: fn, open: open}
+		return &pythonStaticValue{module: m, fn: fn}
 	}
 	if n := m.vars[key]; n != nil {
 		if f.proof && !pythonFiniteExpression(m, n) {
@@ -58,37 +57,9 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 		h := *f
 		h.module = m
 		h.env = map[string]*pythonStaticValue{}
-		return f.through(h.eval(n), open)
+		return h.eval(n)
 	}
 	return staticUnknown()
-}
-
-// member looks up a name in the module that a value stands for. Each reader of such a value asks
-// here, so that what it gets keeps the doubt about the module.
-func (f *pythonStatic) member(of *pythonStaticValue, name string) *pythonStaticValue {
-	h := *f
-	h.module = of.module
-	h.env = map[string]*pythonStaticValue{}
-	return f.through(h.lookup(name), of.open)
-}
-
-// through returns a value that was read through an import, or through a module. open is the name
-// when another import can apply. A function or a module keeps it. Of anything else, as a table,
-// the whole result depends on it.
-func (f *pythonStatic) through(v *pythonStaticValue, open string) *pythonStaticValue {
-	if open == "" || v.module == nil {
-		f.guess(open)
-		return v
-	}
-	out := *v
-	out.open = open
-	return &out
-}
-
-func (f *pythonStatic) guess(open string) {
-	if f.guessed != nil && *f.guessed == "" {
-		*f.guessed = open
-	}
 }
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	if n == nil || !f.tick(n) {
@@ -145,11 +116,14 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 		obj := f.eval(n.ChildByFieldName("object"))
 		key := pyText(m, n.ChildByFieldName("attribute"))
 		if obj.module != nil && obj.fn == nil {
-			v := f.member(obj, key)
+			h := *f
+			h.module = obj.module
+			h.env = map[string]*pythonStaticValue{}
+			v := h.lookup(key)
 			if !v.known && v.fn == nil && v.module == nil && strings.HasSuffix(obj.module.file, "__init__.py") {
 				// pkg.sub after `import pkg.sub`: the submodule is an attribute of its package.
 				if sub := f.set.importModule(obj.module, "."+key); sub != nil {
-					v = f.through(&pythonStaticValue{module: sub, known: true}, obj.open)
+					return &pythonStaticValue{module: sub, known: true}
 				}
 			}
 			return v
@@ -561,18 +535,21 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 		sort.Strings(names)
 		out := &pythonStaticValue{known: true, tainted: new(bool), items: []*pythonStaticValue{}}
 		for _, name := range names {
+			h := *f
+			h.module = m
+			h.env = map[string]*pythonStaticValue{}
 			var v *pythonStaticValue
 			if m.imports[name].node != nil && m.funcs[name] == nil {
 				// An imported variable is not evaluated per enumeration (a registry that
 				// a function builds is costly); imported functions and modules still resolve.
 				target, key := f.set.resolve(m, name, 0)
 				if target != nil && (key == "" || target.funcs[key] != nil) {
-					v = f.member(args[0], name)
+					v = h.lookup(name)
 				} else {
 					v = staticUnknown()
 				}
 			} else {
-				v = f.member(args[0], name)
+				v = h.lookup(name)
 			}
 			if dyn := f.set.dynamicMembers[m.file][name]; dyn != nil {
 				v = dyn
@@ -602,7 +579,10 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 			if f.proof && !args[1].proofString {
 				return staticUnknown(), true
 			}
-			return f.member(args[0], args[1].text), true
+			h := *f
+			h.module = args[0].module
+			h.env = map[string]*pythonStaticValue{}
+			return h.lookup(args[1].text), true
 		}
 		return staticUnknown(), true
 	}

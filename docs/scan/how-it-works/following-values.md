@@ -167,15 +167,18 @@ can flow there, not that a row exists. Joins, ORM calls and the other database d
 such a value stays in Review.
 
 Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. The last one in the
-file is followed. When another import can lead to different code of the project, the entry has a gap that says so. An operation that the
+file is followed. When another import can lead to different code of the project, the entry has the gap `import_uncertain`. An operation that the
 entry shows from such a function happens only when the last import applies. The other function is not followed from this entry; an operation
 in it is recorded under the function itself.
 
-What the function hands back can find an operation, and it proves nothing. An escape, a check, a fixed text or a template of it does not
-count as protection, and a comparison with its text rules out no branch. The arguments of the call stay in the result as a whole, because
-the other function can hand them back. They are not added to its single fields. The form of the result is that of the last function: when it returns JSON and the other one HTML, there is no
-cross-site scripting record. A value that the function stores in the database does not count as protected on the page that shows it. The same holds for a function that a factory or a table
-hands over, for the target of a thread and for a handler of a path table.
+From then on nothing in that entry counts as protected. Each of its records has the gap too, also one that has nothing to do with the
+function: a record that would be Protected is in Review, and an unsafe answer of the model stands. A value that the entry stores in the
+database does not count as protected on the page that shows it. The same holds for a function that a factory or a table hands over, for the
+target of a thread and for a handler of a path table. Other entries are not affected.
+
+A comparison with a text that the function hands back rules out no branch. The arguments of the call stay in the result as a whole, because
+the other function can hand them back. They are not added to its single fields. The form of the result is that of the last function: when it
+returns JSON and the other one HTML, there is no cross-site scripting record.
 
 - A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
 - An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.

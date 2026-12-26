@@ -127,9 +127,6 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHande
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false, pythonValue{}, nil
 	}
-	if guessed {
-		unprotected(locals)
-	}
 	f.settledQuiet = true
 	f.templateUsed = map[string]bool{}
 	for _, file := range files {

@@ -105,7 +105,7 @@ func checkStaticImport(t *testing.T, set *pythonSet, want, last analysis.Span, f
 	}
 	work := 0
 	f := pythonWitnessTestFlow(set, route.module, &work)
-	f.route = route
+	f.route, f.entryGaps = route, &[]analysis.Gap{}
 	f.parameters(route.fn)
 	result := f.eval(call)
 	if len(result.deps) != 1 {
@@ -130,21 +130,25 @@ func checkStaticImport(t *testing.T, set *pythonSet, want, last analysis.Span, f
 		if last != (analysis.Span{}) {
 			followed = []analysis.Span{last}
 		}
-		if len(result.gaps) != 1 || result.gaps[0].Kind != "python_call_unresolved" ||
-			result.gaps[0].At != parse.Span(route.module.file, call) || result.deps[0].protection != "unknown" ||
+		gaps, kind := result.gaps, "python_call_unresolved"
+		if last != (analysis.Span{}) {
+			gaps, kind = *f.entryGaps, analysis.ImportUncertain
+		}
+		if len(gaps) != 1 || gaps[0].Kind != kind ||
+			gaps[0].At != parse.Span(route.module.file, call) || result.deps[0].protection != "unknown" ||
 			!slices.Equal(definitions, followed) {
 			t.Fatalf("expected unresolved call that follows %+v, got context %+v and result %+v", followed, f.context, result)
 		}
 		return
 	}
-	if len(result.gaps) != 0 || !slices.Equal(definitions, []analysis.Span{want}) {
+	if len(result.gaps)+len(*f.entryGaps) != 0 || !slices.Equal(definitions, []analysis.Span{want}) {
 		t.Fatalf("expected one expansion of %+v, got %+v with gaps %+v", want, definitions, result.gaps)
 	}
 }
 
 // TestPythonOpenCall: a call with two possible functions follows the last import. The entry shows
-// a gap at it, also when the call gets no input, no record is lost, and what the function hands
-// back never counts as protected.
+// a limit at it, also when the call gets no input, no record is lost, and each record of the
+// entry has the limit.
 func TestPythonOpenCall(t *testing.T) {
 	const run = "import os\ndef go(c):\n    os.system(c)\n"
 	const app = "import os, threading\nfrom flask import Flask, request\napp = Flask(__name__)\n"
@@ -184,7 +188,7 @@ func TestPythonOpenCall(t *testing.T) {
 			for _, e := range out.Entries {
 				entries[e.ID] = e.Kind
 				for _, g := range e.Gaps {
-					if g.Kind == "python_call_unresolved" {
+					if uncertainImport(g) {
 						gaps = append(gaps, main[g.At.StartByte:g.At.EndByte])
 					}
 				}
@@ -195,8 +199,8 @@ func TestPythonOpenCall(t *testing.T) {
 					continue // nothing calls the function of a.py: it has a record of its own
 				}
 				got = append(got, entries[u.EntryID]+" "+u.Sink.Span.File+" "+u.Dependencies[0].Source.Text)
-				if tc.gap != "" && u.Sink.Span.File == "main.py" && (u.Completeness == nil || !slices.ContainsFunc(u.Completeness.Blockers, func(g analysis.Gap) bool { return g.Kind == "python_call_unresolved" })) {
-					t.Errorf("%s: the open call does not keep the record open: %+v", tc.name, u.Completeness)
+				if tc.gap != "" && u.Sink.Span.File == "main.py" && !slices.ContainsFunc(u.Gaps, uncertainImport) {
+					t.Errorf("%s: the record has no limit: %+v", tc.name, u.Gaps)
 				}
 			}
 			if !slices.Equal(got, tc.want) || tc.gap == "" && len(gaps) > 0 || tc.gap != "" && !slices.Equal(gaps, []string{tc.gap}) {

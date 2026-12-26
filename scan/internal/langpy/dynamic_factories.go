@@ -3,7 +3,6 @@ package langpy
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"strconv"
 	"strings"
 )
@@ -150,7 +149,6 @@ func (f *pythonStatic) invoke(call *sitter.Node, v *pythonStaticValue, args []*p
 	if v.fn == nil || v.module == nil {
 		return staticUnknown()
 	}
-	f.guess(v.open)
 	key := v.module.file + ":" + strconv.Itoa(int(v.fn.StartByte()))
 	if f.depth >= 8 || f.stack[key] {
 		f.gap(call, "Finite factory/registry depth (8) or recursion limit")
@@ -265,9 +263,6 @@ func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 	for k, v := range f.env {
 		if v.constant {
 			h.env[k] = staticText(v.literal)
-			if v.guessed && parse.MentionsAny(pyText(f.module, call), []string{k}) {
-				h.guess(k)
-			}
 		} else {
 			h.env[k] = staticUnknown()
 		}
@@ -280,8 +275,9 @@ func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 			evidence = append(evidence, target.evidence("selection_definition", target.funcs[key]))
 		}
 		out := &pythonBoundCallable{module: v.module, fn: v.fn, evidence: evidence}
-		if h.guess(v.open); guessed != "" {
-			out.open = f.openGap(call, guessed)
+		if guessed != "" {
+			out.open = true
+			f.openGap(call, guessed)
 		}
 		return out
 	}

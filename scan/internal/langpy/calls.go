@@ -317,21 +317,18 @@ func (f *pythonFlow) helper(call *sitter.Node, callable *pythonBoundCallable, va
 			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
 			return v
 		}
-		v.binding, v.callable = wsgiItemBinding, f.route.dispatch.opened(callable.open)
+		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
 	}
 	return v
 }
 
 // boundHelper runs a project function. named are the values of its named arguments.
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, named ...pythonValue) pythonValue {
-	if open := callable.open; open != nil {
+	if callable.open {
 		last := *callable
-		last.open = nil
-		outside := f.uncertain
-		f.uncertain = true
+		last.open = false
 		v := f.boundHelper(call, &last, values, named...)
-		f.uncertain = outside
-		return openValue(withArguments(v, slices.Concat(values, named)), open, f.module.evidence("call_argument_dependency", call))
+		return guessedValue(withArguments(v, slices.Concat(values, named)), f.module.evidence("call_argument_dependency", call))
 	}
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)

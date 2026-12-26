@@ -229,6 +229,14 @@ func (s *pythonSet) runNoted(c notedCall) (out *analysis.AnalysisReport) {
 			out.Uses = out.Uses[:min(s.completeUses, len(out.Uses))]
 			out.Gaps = append(out.Gaps, s.failed("following a method", cause, parse.Span(c.flow.module.file, c.call)))
 		}
+		for _, g := range *c.flow.entryGaps {
+			if uncertainImport(g) { // the entry stays as it is: the limit is on what this call adds
+				out.Gaps = append(out.Gaps, g)
+				for i := range out.Uses {
+					out.Uses[i].Gaps = append(slices.Clip(out.Uses[i].Gaps), g)
+				}
+			}
+		}
 	}()
 	if f := c.flow; c.unread {
 		// Only now, because reading them marks what they call as followed. Only the values count.

@@ -22,7 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
-	open     *analysis.Gap // another import can give another function (importOpen), else nil
+	open     bool // another import can give another function (importOpen)
 }
 
 type pythonValue struct {
@@ -46,8 +46,8 @@ type pythonValue struct {
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool
-	// guessed: the text is what the function of the last import gives, and another import can
-	// apply. It finds an operation, and proves nothing.
+	// guessed: the text comes from a function that another import can replace. It rules out no
+	// branch, and an output of the template that it names is recorded also when it escapes.
 	guessed bool
 	// methods resolves self.<name>() for a class-based resource handler.
 	methods map[string]*pythonBoundCallable
@@ -93,8 +93,6 @@ type pythonFlow struct {
 	depth         int
 	work          *int
 	followed      *wsgiFollowed
-	// uncertain is set while a function runs that another import can replace.
-	uncertain bool
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
 	// follows the chain.
@@ -191,6 +189,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
 	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	defer f.closeEntry()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -221,9 +220,17 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.dispatch != nil && !followed.run {
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
 	}
-	for i := range out.Entries {
-		if out.Entries[i].ID == entry.ID {
-			out.Entries[i].Gaps = pythonMergeGaps(pythonMergeGaps(out.Entries[i].Gaps, f.gaps), *f.entryGaps)
+}
+
+// closeEntry gives the entry the gaps of its reading and the limit to what it stored. It runs
+// also when the reading fails: the records until then are kept.
+func (f *pythonFlow) closeEntry() {
+	for i := range f.report.Entries {
+		if e := &f.report.Entries[i]; e.ID == f.invocation.EntryID {
+			e.Gaps = pythonMergeGaps(pythonMergeGaps(e.Gaps, f.gaps), *f.entryGaps)
+			if slices.ContainsFunc(e.Gaps, uncertainImport) {
+				f.set.doubtWrites(e.ID)
+			}
 		}
 	}
 }

@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"cmp"
 	"slices"
 	"sort"
 	"strconv"
@@ -259,10 +258,9 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	reg := pythonRegistration{m, fn, fn, fn, fn.ChildByFieldName("name"), recv, "", path, ""}
 	route := c.set.routeFromRegistration(reg, fn, "GET")
 	route.generated = true
-	route.dispatch = &pythonBoundCallable{module: target.module, fn: target.fn, evidence: []analysis.Evidence{m.evidence("registry_item", fn)}}
-	if open := cmp.Or(target.open, c.guessed); open != "" {
-		gap := analysis.Gap{Kind: "python_call_unresolved", Detail: openDetail + open, At: parse.Span(m.file, fn)}
-		route.dispatch.open, route.gaps = &gap, append(route.gaps, gap)
+	route.dispatch = &pythonBoundCallable{module: target.module, fn: target.fn, evidence: []analysis.Evidence{m.evidence("registry_item", fn)}, open: c.guessed != ""}
+	if c.guessed != "" {
+		route.gaps = append(route.gaps, importGap(c.guessed, parse.Span(m.file, fn)))
 	}
 	if selector == nil {
 		route.table = table

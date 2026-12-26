@@ -51,7 +51,8 @@ you](../interpreting-results.md#what-review-means-for-you)).
 
 Protected says that every way from the entry to the call is safe. A gap says that part of that way was not read: the code before the handler
 of an unknown framework (`framework_unknown`), a wrapper around it (`unresolved_wrapper`), the caller of a function
-(`function_origin_unread`) or the inside of a package (`operation_from_name`). A login, a check or a change of the value could be there, or
+(`function_origin_unread`), the inside of a package (`operation_from_name`) or, in Python, which of two imports of a called function applies
+(`import_uncertain`). A login, a check or a change of the value could be there, or
 be missing. So such a record is sent to the model, an unsafe answer can be a Confirmed vulnerability because the model saw the unsafe code, and a safe
 answer gives Review.
 

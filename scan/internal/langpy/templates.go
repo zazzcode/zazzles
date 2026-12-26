@@ -165,18 +165,14 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	}
 	return locals
 }
-func (f *pythonFlow) renderInline(n *sitter.Node, text pythonValue) {
+func (f *pythonFlow) renderInline(n *sitter.Node, text string) {
 	args := pyArgs(n)
 	if len(args) == 0 {
 		return
 	}
 	file := f.module.evidence("inline_template", args[0])
-	file.Text = text.literal
-	locals := f.templateLocals(n)
-	if text.guessed {
-		unprotected(locals)
-	}
-	f.templateOutputs(n, file, locals, !text.guessed)
+	file.Text = text
+	f.templateOutputs(n, file, f.templateLocals(n), true)
 }
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)

@@ -142,9 +142,6 @@ func (f *pythonFlow) storageWrite(n *sitter.Node, sql string, nodes []*sitter.No
 			continue
 		}
 		storage := "python-sql:" + table + "." + strings.ToLower(strings.Trim(strings.TrimSpace(key), "`\"[]"))
-		if f.uncertain {
-			v = pyProtect(v, "unknown") // the function of another import can store it as it is
-		}
 		v = pyTransfer(v, f.module.evidence("storage_write", n))
 		f.set.writes[storage] = append(f.set.writes[storage], pythonWrite{v, f.invocation.EntryID, f.module.evidence("storage_write", n)})
 	}

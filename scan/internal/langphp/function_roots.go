@@ -274,25 +274,3 @@ func (s *phpSet) rootEntry(out *analysis.AnalysisReport, h phpFunction) string {
 	s.outsideEntry(out, analysis.NewFunctionEntry(id, instance, h.name(), location, handed, use.calls), h, "function_called_from_outside")
 	return id
 }
-
-// keepUnreadAround gives each record the limits around the handler of its entry. The
-// families assemble their claims in different ways, and the policy reads the limit here.
-func keepUnreadAround(out *analysis.AnalysisReport) {
-	limits := map[string][]analysis.Gap{}
-	for _, e := range out.Entries {
-		for _, g := range e.Gaps {
-			if analysis.AroundHandler(g) {
-				limits[e.ID] = append(limits[e.ID], g)
-			}
-		}
-	}
-	for i := range out.Uses {
-		u := &out.Uses[i]
-		have := analysis.UnreadAround(*u)
-		for _, g := range limits[u.EntryID] {
-			if !slices.Contains(have, g) {
-				u.Gaps = append(slices.Clip(u.Gaps), g)
-			}
-		}
-	}
-}

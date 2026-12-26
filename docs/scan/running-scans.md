@@ -210,8 +210,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
   in one inline string array. The report separates the executable from each argument. Platform
   assumptions and unresolved earlier calls limit what the scanner can conclude.
 - The `code` family follows [Java script source](analysis/code-injection.md#java-script-source)
-  from a named HTTP field into `ScriptEngine.eval(String)`. A declared receiver and the
-  argument establish the operation. Java template compilation remains outside this binding.
+  into `ScriptEngine.eval(String)` and [inline template source](analysis/code-injection.md#java-inline-templates)
+  into `Handlebars.compileInline(String)`. The receiver and argument distinguish the two
+  operations. A template resource name or render value alone produces neither claim.
 - The `redirect` family follows a named HTTP field to the single destination of
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
   pass the field and the response object separately to one same-class helper.

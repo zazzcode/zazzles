@@ -16,7 +16,14 @@ const RedirectProtocol = "redirect-components-v1"
 // JavaScriptEngineContract identifies the one-string scripting interface.
 const JavaScriptEngineContract = "java-script-engine-v1"
 
-var codeContracts = []string{JavaScriptEngineContract, "js-eval-v1", "js-function-constructor-v1", "js-timer-string-v1", "node-vm-v1", "python-eval-v1", "php-eval-v1", "js-safe-eval-libs-v1", "python-template-source-v1", "php-template-source-v1", "js-template-source-v1"}
+// JavaTemplateContract binds inline source independently of render data.
+const JavaTemplateContract = "java-handlebars-inline-v1"
+
+func javaCodeContract(id string) bool {
+	return id == JavaScriptEngineContract || id == JavaTemplateContract
+}
+
+var codeContracts = []string{JavaScriptEngineContract, JavaTemplateContract, "js-eval-v1", "js-function-constructor-v1", "js-timer-string-v1", "node-vm-v1", "python-eval-v1", "php-eval-v1", "js-safe-eval-libs-v1", "python-template-source-v1", "php-template-source-v1", "js-template-source-v1"}
 
 // TemplateKind is the server-side template injection claim (CWE-1336): the
 // operand is template source compiled by a verified engine.
@@ -35,6 +42,11 @@ var redirectContracts = []string{JavaRedirectContract, "express-redirect-v1", "n
 
 // CodeContract returns semantics only for a verified interpreter binding.
 func CodeContract(id string) *analysis.APIModel {
+	if id == JavaTemplateContract {
+		return &analysis.APIModel{ID: id, Library: "com.github.jknack.handlebars.Handlebars",
+			Reference: "https://experienceleague.adobe.com/en/tools/aem-api-documentation/6-5/javadoc/com/github/jknack/handlebars/Handlebars.html",
+			Semantics: "Handlebars.compileInline(String) compiles its only argument as inline template source. This is distinct from loading a named resource or applying data to a compiled template. The declaration supplies no evidence of helpers, actual rendering, HTML output or execution."}
+	}
 	if id == JavaScriptEngineContract {
 		return &analysis.APIModel{ID: id, Library: "javax.script.ScriptEngine",
 			Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.scripting/javax/script/ScriptEngine.html#eval(java.lang.String)",
@@ -187,6 +199,10 @@ func interpreterDescriptors(name string) []Component {
 		model := familyContract(f, id)
 		v := base("api."+id, "api_contract", encoded(model), []string{model.Library})
 		v.CompiledOwner = compiled
+		if id == JavaTemplateContract {
+			v.CompiledOwner = "internal/langjava/template.go"
+			v.Tests = []string{"TestJavaTemplateSource", "TestJavaTemplateSelection"}
+		}
 		if id == JavaScriptEngineContract {
 			v.CompiledOwner = "internal/langjava/code.go"
 			v.Tests = []string{"TestJavaCodeSource", "TestJavaCodeSelection"}
@@ -253,9 +269,19 @@ func RedirectQuestions() []Question { return interpreterQuestions("redirect") }
 // a grammar or conversion. Other readers have their own shape rules.
 func validJavaCode(use analysis.CandidateUse, id string) bool {
 	facts := use.Code
-	if facts == nil || facts.ContractID != id || use.Kind != "code_execution_candidate" ||
-		facts.Operation != "ScriptEngine.eval" || facts.ExecutionContext != "server" ||
-		facts.Shape != "whole_program" || facts.Constraint != "" || len(facts.Paths) != 1 {
+	if facts == nil || facts.ContractID != id || facts.Shape != "whole_program" || facts.Constraint != "" || len(facts.Paths) != 1 {
+		return false
+	}
+	switch id {
+	case JavaScriptEngineContract:
+		if use.Kind != "code_execution_candidate" || facts.Operation != "ScriptEngine.eval" || facts.ExecutionContext != "server" {
+			return false
+		}
+	case JavaTemplateContract:
+		if use.Kind != TemplateKind || facts.Operation != "Handlebars.compileInline" || facts.ExecutionContext != "template_engine" {
+			return false
+		}
+	default:
 		return false
 	}
 	path := facts.Paths[0]

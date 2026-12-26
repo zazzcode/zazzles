@@ -84,6 +84,19 @@ claim of the same construction stay separate findings and are linked (`linked_us
 sink span contains the other in the same invocation. `Environment.from_string` on a Jinja
 environment object is not yet recognised.
 
+### Java inline templates
+
+A [Handlebars compiler](https://experienceleague.adobe.com/en/tools/aem-api-documentation/6-5/javadoc/com/github/jknack/handlebars/Handlebars.html)
+receives template source in `compileInline(String)`. The Java reader follows the named
+HTTP field through the same [instance field and helper checks](#java-script-source)
+as a script call. Here the declared type must resolve to
+`com.github.jknack.handlebars.Handlebars`. The execution context is `template_engine`.
+
+A location passed to `compile` names a resource. Data supplied to `Template.apply`
+belongs to rendering. Neither identifies inline source. An inline compilation alone
+establishes no HTML output or script operation. A complete input path can support a
+template finding. Earlier unresolved operations on that field keep the path in Review.
+
 ## Bounds
 
 This is bounded source analysis, without runtime execution. Arbitrary dynamic aliases, monkey

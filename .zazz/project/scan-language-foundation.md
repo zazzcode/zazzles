@@ -84,6 +84,25 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
 | [Command arguments](../specifications/scan/java-command.md) | `scan-java-command` | 18–28 | Reuse the integrated traversal. Verify the launch contract and every vector position, including the executable. |
 | [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
+| [Script source](../specifications/scan/java-code.md) | `scan-java-code` | 21–29 | Use a declared instance field. Verify that adding one code operation leaves the template row unchanged. |
+| [Template source](../specifications/scan/java-template.md) | `scan-java-template` | 16–24 | Reuse the script field lookup. Separate inline compilation from the values a template receives. |
+| [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 20–29 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
+| [Outbound observations](../specifications/scan/java-outbound.md) | `scan-java-outbound` | 18–28 | Record a literal destination with no questions. Retain caller ownership and invocation order. |
+| [Request destinations](../specifications/scan/java-ssrf.md) | `scan-java-ssrf` | 20–30 | Use the same client proof. Verify that a request destination and a fixed sibling keep their own records. |
+| [Document operations](../specifications/scan/java-document.md) | `scan-java-document` | 22–34 | Check the declared collection and parsed string. Keep the two document questions separate from the older driver questions. |
+| [Multipart writes](../specifications/scan/java-upload.md) | `scan-java-upload` | 24–36 | Follow a named file part independently of the original name, destination and serving policy. |
+| [Declared field validation](../specifications/scan/java-validation.md) | `scan-java-validation` | 22–36 | Separate the annotated field, required policy, tested local and normal use. |
+| [Session cookie settings](../specifications/scan/java-configuration.md) | `scan-java-configuration` | 22–36 | Trace each explicit setting to the cookie added to the owning response. |
+| [Request-selected fields](../specifications/scan/java-mass-assignment.md) | `scan-java-mass-assignment` | 24–38 | Verify the local target and keep a dynamic field name separate from its value. |
+| [Record authorization](../specifications/scan/java-authorization.md) | `scan-java-authorization` | 24–38 | Preserve the lookup, exact operation and unresolved access in both saved forms. |
+| [Password storage](../specifications/scan/java-password-hash.md) | `scan-java-password-hash` | 24–38 | Bind an account and an independent password update before accepting the digest basis. |
+| [Account enumeration](../specifications/scan/java-account-enumeration.md) | `scan-java-account-enumeration` | 24–38 | Verify both responses and preserve unresolved access. |
+| [Recovery delivery](../specifications/scan/java-recovery-delivery.md) | `scan-java-recovery-delivery` | 24–38 | Follow one generated value through the update and delivery of one message. |
+| [HTTP access declarations](../specifications/scan/java-http-access.md) | `scan-java-http-access` | 22–36 | Preserve the registration and unresolved declaration without granting access credit. |
+| [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
+| [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
+| [GraphQL resolvers](../specifications/scan/java-graphql.md) | `scan-java-graphql` | 24–38 | Bind the controller, field coordinate and named argument. Verify logging independently of HTTP. |
+| [Unary gRPC methods](../specifications/scan/java-grpc.md) | `scan-java-grpc` | 24–38 | Join a service definition to a separate callback. Verify one request field and its logging path. |
 
 ### Entry and analyzer checks
 

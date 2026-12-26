@@ -35,6 +35,28 @@ literal origins or relative path prefixes produce no redirect claim. Mutable var
 an initializer's fixed-origin guarantee. Express `redirect('back')` derives its destination from
 request Referer.
 
+## Java servlet destinations
+
+In an annotated Java HTTP method, the receiver and destination have separate declarations.
+The receiver must be an unannotated `jakarta.servlet.http.HttpServletResponse` parameter,
+written in full or resolved through one explicit import. The
+[Servlet 6.0 contract](https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/HttpServletResponse.html#sendRedirect(java.lang.String))
+for `sendRedirect(String)` accepts a relative or absolute location and specifies a 302 response.
+The declaration and call establish the source contract. Whether the server deployed that method
+or committed a response remains unknown.
+
+A named HTTP query or header string can supply that location directly or through one
+non-overridable helper in the same class. The reader keeps the receiver declaration, input,
+call and argument positions. The response contributes no request field. A check on the same
+field before the redirect leaves the effect of that check unresolved, even through another
+parameter bound to that field. A fixed string contributes no request-controlled destination.
+
+The Java reader does not apply the name-only rule. A similar name, receiver alias, field,
+competing import or other overload cannot establish this operation. A direct `sendRedirect`
+on an unresolved signature in the supported method prefix leaves a gap. Inheritance, writes,
+branches and additional helper levels limit the trace. This binding covers neither headers
+that might set a location nor browser navigation.
+
 ## Evidence and decisions
 
 The questions separate destination control (`full_url`, `host`, `path_only`, `fixed_origin`, `none`,

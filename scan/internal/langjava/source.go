@@ -13,6 +13,9 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
+	packageName   string
+	root          *sitter.Node
+	sqlSource     *parse.SourceFile
 	raw           []byte
 	file          analysis.Evidence
 	fields        *sensitivefields.List
@@ -22,7 +25,7 @@ type source struct {
 	registrations *registrationCollector
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
-	pending     []pendingRead
+	pending     []pendingCall
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -34,11 +37,12 @@ type importBinding struct {
 }
 
 type class struct {
-	shadows map[string]bool
-	src     *source
-	node    *sitter.Node
-	http    *controllerInfo
-	methods map[string]*method
+	inherited bool
+	shadows   map[string]bool
+	src       *source
+	node      *sitter.Node
+	http      *controllerInfo
+	methods   map[string]*method
 }
 
 type method struct {
@@ -112,6 +116,15 @@ func excerpt(raw []byte, start, end uint) string {
 // Only direct children of the compilation unit contribute file-wide names.
 func (s *source) declare(n *sitter.Node) {
 	switch n.Kind() {
+	case "package_declaration":
+		for _, part := range codeChildren(n) {
+			switch part.Kind() {
+			case "identifier", "scoped_identifier":
+				var name strings.Builder
+				packageIdentifier(&name, s, part)
+				s.packageName = name.String()
+			}
+		}
 	case "import_declaration":
 		var path *sitter.Node
 		static, wildcard := false, false
@@ -148,6 +161,38 @@ func (s *source) declare(n *sitter.Node) {
 	}
 }
 
+// Read the package once, without whitespace, comments or annotations.
+// Keep the prefix separate so a large package name is never copied per type.
+func packageIdentifier(name *strings.Builder, s *source, n *sitter.Node) {
+	if n.Kind() == "identifier" {
+		if name.Len() > 0 {
+			name.WriteByte('.')
+		}
+		name.WriteString(s.text(n))
+		return
+	}
+	for _, part := range codeChildren(n) {
+		packageIdentifier(name, s, part)
+	}
+}
+
+// The first segment after this unit's package can be a project type.
+// If so, the suffix could name a nested member of that type. Neither
+// a qualified reference nor an explicit import proves the library API.
+func (s *source) declaresType(qualified string) bool {
+	rest := qualified
+	if s.packageName != "" {
+		after, ok := strings.CutPrefix(qualified, s.packageName)
+		if !ok || len(after) < 2 || after[0] != '.' {
+			return false
+		}
+		rest = after[1:]
+	}
+	first, _, _ := strings.Cut(rest, ".")
+	binding, found := s.imports[first]
+	return found && binding.node == nil
+}
+
 func (s *source) resolve(name string) string {
 	if first, _, ok := strings.Cut(name, "."); ok {
 		if _, shadow := s.imports[first]; shadow || strings.ContainsAny(name, " \r\n\t/") {
@@ -165,6 +210,7 @@ func (s *source) resolve(name string) string {
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	s.root = root
 	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
@@ -182,6 +228,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			continue
 		}
 		c := &class{src: s, node: n, methods: make(map[string]*method)}
+		c.inherited = n.ChildByFieldName("superclass") != nil || n.ChildByFieldName("interfaces") != nil
 		c.http = readController(c)
 		if c.http.namespace == "" {
 			continue
@@ -205,7 +252,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		}
 		var members classFields
 		for _, m := range ordered {
-			h, ok := httpHandler(m)
+			h, ok := httpHandler(m, out)
 			if !ok {
 				continue
 			}
@@ -224,10 +271,13 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if members == nil {
 				members = indexFields(c)
 			}
-			m.analyze(out, ctx, members)
+			m.analyze(out, ctx, members, h.response)
 		}
 	}
-	s.resumeReads(out)
+	s.resume(out, fileReads)
+	s.resume(out, statementsSQL)
+	s.resume(out, launches)
+	s.resume(out, responseHandlers)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

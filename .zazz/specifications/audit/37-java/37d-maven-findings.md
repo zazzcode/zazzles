@@ -54,7 +54,7 @@ Paths are under `audit/` unless they start with `docs/`.
 | Discovery | `internal/run/detect.go`, test | A `pom.xml` that no other `pom.xml` of the target lists under `<modules>` is a `maven` project; the listed ones are its members. Gradle files alone stay `jvm`. The cases are in section 4 |
 | Tool check | `internal/run/maven.go` (new), `internal/run/tools.go`, `cli/tools.go` | OSV-Scanner 2.7.1 with `--all-packages`, as the Yarn check asks for it |
 | Run | `cli/maven.go` (new), `cli/run.go` | Copy the `pom.xml` files, resolve each module, write the inventory, write the scanner's input, run the scanner, record the passes |
-| Inventory | `cli/maven_inventory.go` (new) | Map the graph and limits of 37b to the document of 37c; write the CycloneDX input of the scanner |
+| Inventory | `internal/parse/mavenproject/` (new), `internal/parse/maveninv/` (new) | Map the graph and limits of 37b to the document of 37c; write the CycloneDX input of the scanner |
 | Scanner reader | `internal/parse/osvscanner/osvscanner.go`, `maven.go` (new) | Accept the source type `sbom` for a Maven project; read `ECOSYSTEM` ranges in Maven's order |
 | Normalizer | `internal/parse/maveninv/` (new) | Join inventory and scanner output into libraries with direct, scope and paths |
 | Record | `cli/manifest.go`, `cli/ingest.go` | The Maven branch before the tool branch; replay from inventory and scanner output |
@@ -65,7 +65,7 @@ Paths are under `audit/` unless they start with `docs/`.
 | Findings file | `internal/report/json.go` | A failed Maven project keeps its libraries; no lockfile is named |
 | SBOM | `internal/sbom/cyclonedx.go`, `cli/sbom.go` | Maven components with `pkg:maven/<group>/<artifact>@<version>` |
 | Guides | `docs/audit/README.md`, `guides/running.md`, `guides/results.md`, `guides/saved-audits.md`, `guides/sbom.md`, `guides/troubleshooting.md`, `install-tools.md`, `how-it-works.md`, `reference/records.md`, `reference/terms.md`, `docs/contributing.md` | What a Maven run reads, shows and cannot do |
-| Fixtures | `testdata/maven/probe/`, `testdata/maven/replay/` | The probe project, the scanner's saved output for it, one saved run |
+| Fixtures | `testdata/maven/probe/`, `testdata/maven/inventory-bundle/` | The probe project, the scanner's saved output for it, one saved run |
 
 **Out of scope:** copies, `remediation.json`, candidates and recommendations, `audit compare`, `--member` for a
 module, usage evidence, support dates, publisher advisories, runtime lifecycle, Gradle, a supplied inventory, the
@@ -173,7 +173,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; Maven installs such a package without its dependencies |
   | `registry_not_asked_for_own_name` | `<n>` modules of the project are required with a range, and only the project's own versions were looked at |
   | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
-  | `files_not_read` | `<n>` parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out |
+  | `files_not_read` | `<n>` parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
@@ -255,7 +255,7 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
     other SBOMs do. `TestMavenSBOM`.
 11. A module directory named `raw` does not make the Agent's copier or `CheckBundle` take a `pom.xml` for a file of
     the run. `TestMavenModuleNamedRaw`. An `osv-scanner.toml` beside the root gives its limit.
-    `TestMavenScannerConfigIsALimit`.
+    `TestMavenScannerConfigIsSaved`.
 12. `audit ingest` without `--raw` on a target with a `pom.xml` and a Yarn project, with evidence supplied for
     Yarn, reads the Yarn project and marks the Maven project `failed` with its reason. `TestMavenInIngest`. `audit
     tools` names OSV-Scanner as the tool of Maven, and a missing or older scanner gives the Yarn path's
@@ -405,3 +405,14 @@ From the fourth review of #719:
 
 - `files_not_read` says that the parent or module could not be read, and gives a link as an example. Before, it named two
   causes, and a file without read permission, a file over 64 MiB and a name that is too long are neither.
+- **Review pass 4:** no boulder, no rock, 5 pebbles. No wrong package, version, scope, edge, status or fix target was
+  found. (1) The guide said that Maven Central is asked nothing about a project's own names. That was false for a
+  BOM or parent of the target that is no module, for another project of the target, and for the release list of
+  a module whose coordinates have a public advisory. The guide now says what is asked, and points to what the
+  scanner sends to OSV, a project's own modules among it. (2) `files_not_read` said that a parent was then looked
+  for on Maven Central; it is looked for among the project's modules first. (3) The guide named 64 MiB as the
+  bound; a file over 8 MiB that is read fails the project. (4) `TestPublishedFix` has a row with an older release
+  outside the range, so that a target below the installed version fails a test. (5) Three names in this page
+  were stale. Sand stays: two modules that name one link are counted once; a malformed scanner configuration
+  gives the scanner's exit code as the reason; a target that is a module of a larger project; letter case on a
+  disk that ignores it.

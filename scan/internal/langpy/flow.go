@@ -51,7 +51,7 @@ type pythonValue struct {
 	// not around the handler but the handler itself, or one that it calls. See openEnclosingNames.
 	taken, inner bool
 	made         *sitter.Node
-	// file is the name of the file whose text a followed call took along as this value.
+	// file is the name under which the file has this text.
 	file string
 	// guessed: the text comes from a function that another import can replace. It rules out no
 	// branch, and an output of the template that it names is recorded also when it escapes.

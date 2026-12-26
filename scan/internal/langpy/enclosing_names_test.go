@@ -327,6 +327,26 @@ func TestEnclosingInner(t *testing.T) {
 	}
 }
 
+// TestEnclosingOtherFile holds that a function of another file is read in its own file: its inner
+// function is known, wherever the two stand, and its constant is not the name of the handler.
+func TestEnclosingOtherFile(t *testing.T) {
+	const head = "import os\nfrom flask import Flask, abort, request\nimport lib\napp = Flask(__name__)\n@app.get('/v0')\ndef v0():\n"
+	padding := strings.Repeat("    # a line\n", 100)
+	r := pythonReport(t, map[string]string{"app.py": head + "    return str(lib.show([]))\n", "lib.py": "def show(n):\n" + padding + "    def walk(c):\n        return [walk(d) for d in c]\n    return walk(n)\n"})
+	if got := routeGaps(r, "walk"); got != 0 {
+		t.Errorf("%d gaps for the inner function of another file, want none", got)
+	}
+	r = pythonReport(t, map[string]string{"app.py": head + "    ROOT = request.args['r']\n    p = lib.place(request.args['q'])\n    if not p.startswith('/srv/files/'):\n        abort(400)\n    return open(p).read()\n", "lib.py": "import os\nROOT = os.path.join('/srv', 'files')\ndef place(name):\n    return os.path.join(ROOT, name)\n"})
+	for _, u := range usesOf(r, "path_traversal_candidate", "") {
+		if got := u.Completeness.Evidence["constant_base"]; !slices.ContainsFunc(got, func(e analysis.Evidence) bool { return strings.HasPrefix(e.Text, "ROOT = ") }) {
+			t.Errorf("the constant of the other file is not shown: %v", got)
+		}
+	}
+	if len(usesOf(r, "path_traversal_candidate", "")) != 1 {
+		t.Error("no record for the path")
+	}
+}
+
 // TestEnclosingGuard holds that a parameter with the name of a constant list or path of the file
 // is not that constant: the request does not show the list as what limits the command.
 func TestEnclosingGuard(t *testing.T) {
@@ -365,6 +385,14 @@ func TestEnclosingGuard(t *testing.T) {
 		one, two := evidence("ROOT = '/srv/files/'\n", "", file, "", "constant_base"), evidence("ROOT = '/srv/files/'\n", "", file, "wire()\n", "constant_base")
 		if one == 0 || two != 2*one {
 			t.Errorf("the constant is shown %d times without the call and %d times with it, want twice as often", one, two)
+		}
+	})
+	t.Run("a value made with a text of the file", func(t *testing.T) {
+		inner := strings.Replace(strings.ReplaceAll(file, "        ", "            "), "            p =", "        def load(ROOT):\n            p =", 1)
+		for argument, want := range map[string]bool{"ROOT": true, "ROOT + os.environ['R']": false} {
+			if got := evidence("ROOT = '/srv/files/'\n", "", inner+"        return load("+argument+")\n", "wire()\n", "constant_base"); got > 0 != want {
+				t.Errorf("load(%s): the constant of the file is shown %d times", argument, got)
+			}
 		}
 	})
 	t.Run("a parameter of the handler", func(t *testing.T) {
@@ -420,6 +448,8 @@ func TestEnclosingLoss(t *testing.T) {
 		{"the request by a call of a package", "", "request", "    import flask\n    request = flask.request._get_current_object()\n", "", "return '<p>' + request.args['q']", "xss_candidate", 0},
 		{"a module by a call of a package", "", "subprocess", "    import importlib\n    subprocess = importlib.import_module('subprocess')\n", "", "subprocess.run(request.args['c'], shell=True)", "command_execution_candidate", 0},
 		{"a function of the language by a call of a package", "", "print", "    import builtins, functools\n    print = functools.partial(builtins.print, flush=True)\n", "", "print(request.form['password'])", "log_sink_candidate", 0},
+		{"a function of the file by a call of a package", run, "run", "    import functools\n    run = functools.partial(str)\n", "", "run(request.args['c'])", "command_execution_candidate", inside},
+		{"a variable of the file by a call of a package", shell, "shell", "    import functools\n    shell = functools.partial(str)\n", "", "shell(request.args['c'], shell=True)", "command_execution_candidate", 0},
 		{"a function that runs code", "", "eval", "    import functools\n    eval = functools.partial(str)\n", "", "eval(request.args['c'])", "code_execution_candidate", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -464,6 +494,7 @@ func TestEnclosingUse(t *testing.T) {
 		{"an application that the function makes", "", "    thing = Flask(__name__)\n", body, 0},
 		{"a result of another function", "", "    thing = os.environ.get('X')()\n", body, 1},
 		{"an import", "", "    import thing\n", body, 0},
+		{"a function of the function around", "", "    def thing(c):\n        pass\n", "        thing(request.args['q'])\n", 1},
 		{"set in the handler", "thing", "", "        thing = 1\n" + body, 0},
 		{"in a function of the handler", "thing", "", inner, 1},
 		{"no name of a function around", "", "", body, 0},

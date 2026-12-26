@@ -103,7 +103,7 @@ func stringHasInterpolation(n *sitter.Node) bool {
 
 // fileDeclaration returns the assignment of the file that a name of the handler stands for, and
 // nil when the handler has a value of its own under the name: a parameter, a local, or a name of
-// a function around it. What a followed call takes along from the file is still the file's.
+// a function around it. A value that is the text of the file under this name is still the file's.
 func (f *pythonFlow) fileDeclaration(m *pythonModule, name string) *sitter.Node {
 	name = strings.TrimSpace(name)
 	if v, own := f.env[name]; m == f.module && own && v.file != name {

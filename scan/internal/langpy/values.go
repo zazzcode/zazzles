@@ -183,7 +183,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			return pyTransfer(v, m.evidence("value_reference", n))
 		}
 		if text, constant := pyStaticString(m, m.vars[name]); constant && !ok {
-			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
+			return pythonValue{literal: text, constant: true, file: name, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
 		f.noteOpen(n)
 		if object, ok := f.madeObject(n, name); ok {

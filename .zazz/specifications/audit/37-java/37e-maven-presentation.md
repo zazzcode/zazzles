@@ -61,8 +61,8 @@ Paths are under `audit/` unless they start with `docs/`.
   with the level's word and the display name of the table. Why: a Gradle lockfile and a supplied inventory get the
   right line later without new code.
 - **Limits are worded in `NotChecked`,** in the order of their importance for a reader: packages that can be missing
-  or wrong first (`profiles_not_active`, `managed_not_applied`, `types_skipped`, `java_level_unknown`,
-  `profile_conditions_not_read`, `repositories_not_contacted`). `provided`, `relocated` and `java_level` are notes:
+  or wrong first (`registry_declarations_not_read`, `profiles_not_active`, `managed_not_applied`,
+  `java_level_unknown`, `profile_conditions_not_read`, `repositories_not_contacted`). `provided`, `relocated` and `java_level` are notes:
   they are shown with the limits of the project and are not listed as gaps.
 - **No mockup round.** Why: no element is new; a line of text stands where another stands for a lockfile.
 
@@ -75,8 +75,8 @@ Paths are under `audit/` unless they start with `docs/`.
 3. No file of the probe run contains `no_repository` or "lockfile not readable" for the Maven project, and none
    names a flag as the way to get copies or a plan. `TestMavenReportsGiveNoWrongReason`.
 4. `audit query` for the copies of a Maven project gives the answer that it gives for a Python project today.
-   `audit compare` between two Maven runs gives the refusal of 37a, row 2. Neither needs a new value.
-   `TestMavenQueryAndCompareRefuse`.
+   `audit compare` between two Maven runs decides nothing by a version rule: no record is reported as cleared,
+   left or introduced on the ground of a version. Neither needs a new value. `TestMavenQueryAndCompareDecideNothing`.
 5. A project of a made-up ecosystem that has an inventory gets the source line with its own display name.
    `TestSourceLineComesFromTheEvidence` in `audit/internal/digest`.
 6. The goldens of the existing ecosystems pass without `-update`. New goldens are only under `audit/testdata/maven/`.

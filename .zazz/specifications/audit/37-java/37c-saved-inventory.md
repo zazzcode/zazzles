@@ -42,7 +42,7 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 | Files | New or modified | Change |
 |---|---|---|
 | `audit/internal/inventory/inventory.go`, test | New | The document's types, the strict bounded reader, the deterministic writer, its checks |
-| `audit/internal/model/ecosystems.go`, test | Modified | The `maven` row: OSV name `Maven`, package URL type `maven`, detector `osv-scanner`, manifest `pom.xml`, no lockfile name, evidence from an inventory, display name `Maven`, order for advisory ranges from `maven_version.go`. `maven` enters no list of the recommendation policy or of the comparison rules |
+| `audit/internal/model/ecosystems.go`, test | Modified | The `maven` row: OSV name `Maven`, package URL type `maven`, detector `osv-scanner`, manifest `pom.xml`, no lockfile name, evidence from an inventory, display name `Maven`, the version scheme of `maven_version.go`. `maven` enters no list of the recommendation policy or of the comparison rules |
 | `audit/cli/manifest.go` | Modified | `projectRun` gets `inventory`, an optional `model.Input` |
 | `audit/cli/ingest.go` | Modified | Validation of the reference; the replay reader loads and republishes the file |
 | `audit/cli/query_bundle.go` | Modified | The query reader loads the file |
@@ -110,16 +110,32 @@ a supplied inventory, and any change to the Agent.
 - **The `maven` row lands here.** Why: the run record refuses a project whose ecosystem has no row, so the fixture of
   this slice needs it. Discovery still reports a `pom.xml` as `jvm` until 37d. `--ecosystems maven` is accepted from
   here on and selects nothing until then.
-- **Normalization still refuses.** `audit ingest --raw` on the fixture passes validation and then stops with the
-  refusal of 37a, criterion 3. 37d replaces it.
+- **A valid project with an inventory.** Today the validation of a saved project sends every OSV-Scanner project
+  that is not Yarn to the Python rules, and refuses a tool or a pass without a lockfile name. For an ecosystem whose
+  row says that its evidence is an inventory, these rules hold instead:
+
+  | Part | Rule |
+  |---|---|
+  | Tool | `osv-scanner` |
+  | Lockfile | None on the project, and no `lock_evidence` |
+  | `inventory` | Present, under the project's own folder of `raw/` |
+  | Passes | One, with the scope `all`, as the Yarn path records it, without a lockfile name |
+  | Inputs | Equal to the passes, as for every project |
+  | Members | The project's `workspaces` equal the inventory's module paths, in the same order |
+
+- **The fixture** is a project with the outcome `audited`, one pass with a small scanner output, and the inventory.
+- **Normalization still refuses.** `audit ingest --raw` on the fixture passes validation and then ends with an
+  error that names `maven` and says that Audit has no reader for it. No file is written. The refusal comes before
+  the recorded outcome is compared with the normalized one. 37d replaces it.
 
 ## 5. Acceptance criteria
 
 1. The fixture passes `CheckBundle` and the validation of the replay reader, and both readers hold the inventory's
    bytes. `TestInventoryReferenceValidation` in `audit/cli`.
 2. The same test, one case each, refuses with the file named: no file, another digest, a file over the limit, an
-   unknown field, an edge to a package that is not listed, modules out of order, a path that leaves the target, and
-   a project that has both `lock_evidence` and `inventory`.
+   unknown field, an edge to a package that is not listed, modules out of order, a path that leaves the target, a
+   project that has both `lock_evidence` and `inventory`, a pass with a lockfile name, and module paths that differ
+   from the project's `workspaces`.
 3. A saved run of each existing ecosystem with an `inventory` field is refused.
    `TestInventoryOnlyForInventoryEcosystems`.
 4. `git diff --stat <base> -- audit/testdata` lists only `audit/testdata/maven/`, and the golden, replay and
@@ -132,6 +148,7 @@ a supplied inventory, and any change to the Agent.
 8. The Agent's copier takes the inventory: its capture of the fixture holds `raw/projects/1/inventory.json` with the
    same digest, and takes no `manifest` path of the inventory for a file of the run. One case in the existing capture test of `agent/internal/intake`, with no change to the Agent's code.
 9. `docs/audit/reference/manifest.md` names the field and the file, and the documentation tests pass.
+10. `audit ingest --raw` on the fixture ends as section 4 says, and writes no file. `TestInventoryProjectHasNoReaderYet`.
 
 ## 6. Test strategy
 
@@ -159,7 +176,7 @@ a supplied inventory, and any change to the Agent.
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 9 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] Criteria 1 to 10 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
 - [ ] The review passes have ended with no finding that needs a change.
 
 ## 10. Implementation and review change log

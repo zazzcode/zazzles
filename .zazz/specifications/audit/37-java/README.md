@@ -43,7 +43,7 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | [37a · Ecosystem table and honest defaults](37a-ecosystem-table.md) | A new ecosystem gets npm's version rules, npm's advisory names and "covered" in 14 places. Compare read `5.3.9.RELEASE` as unreadable and `2.0-M1` as stable | An ecosystem that a place does not know is refused or reported as not evaluated. No output of an existing ecosystem changes | — | `TestUnknownEcosystemIsRefused`, and every golden file unchanged |
 | [37b · Maven resolver](37b-maven-resolver.md) | No code in Audit can say which versions a `pom.xml` installs | A package that resolves a `pom.xml` and its modules to a graph with scope, tested offline against real Maven's trees. No command uses it yet | — | `TestProbeEqualsMaven` |
 | [37c · Saved inventory](37c-saved-inventory.md) | A saved run can only name a lockfile of the target. A Maven project has none | `raw/run.json` can declare an inventory that Audit wrote, and both readers load and check it. Nothing writes one yet | 37a, 37b | `TestInventoryReferenceValidation` |
-| [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRunVerademo`, `TestMavenReplayIsByteEqual` |
+| [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRun`, `TestMavenReplayIsByteEqual` |
 | [37e · Maven in the reports and guides](37e-maven-presentation.md) | The header has no word for a project without a lockfile, the "not checked" list does not know the Maven limits, and no guide names Maven | Reports say how the packages were found and what was not checked. The guides name Maven | 37d | `TestMavenReportsNameTheSource`, the documentation tests |
 
 ## What a reader sees
@@ -66,13 +66,13 @@ it answers. **The owner confirms them by starting the lane.** A specification sa
 |---|---|---|---|
 | D-1 | Audit depends on `deps.dev/util/maven`, `deps.dev/util/resolve` and `deps.dev/util/semver`, pinned to the versions that OSV-Scanner 2.7.1 uses. They bring gRPC and protobuf into the build | The only resolver that gives the graph without a build. Copying its files would make them ours to maintain | Question 2 |
 | D-2 | `resolved` is the result of a Maven project by default | 500 of 500 in step 0. The limits say what was not applied | Question 3 |
-| D-3 | Profiles that a JDK activates use the Java level that the merged `pom.xml` declares: the compiler plugin's `release` or `target`, else `maven.compiler.release`, `maven.compiler.target`, `java.version`. With none, such profiles stay off and a limit names them | The build's own Java version is not in the repository. A wrong guess adds or drops packages without a word | Question 5 |
+| D-3 | Profiles that a JDK activates use the Java level that the merged `pom.xml` declares in `maven.compiler.release`, else `maven.compiler.target`, else `java.version`. With none, such profiles stay off and a limit names them | The build's own Java version is not in the repository. A wrong guess adds or drops packages without a word | Question 5 |
 | D-4 | Scope `test` is development. `compile`, `runtime`, `provided` and `system` are production, and `provided` gets a note | Spring Boot ships `provided` libraries in the WAR | Question 7 |
 | D-5 | The registry client reads `https://repo.maven.apache.org/maven2/` only. Repositories that a `pom.xml` names are counted in a limit and never contacted. No credential and no `settings.xml` is read | The file must not choose the hosts | [Gaps and risks](../../../proposals/audit-java.md#gaps-and-risks) |
 | D-6 | No shared cache for registry documents in this lane. A run reads each document once and keeps it in memory | The simplest version. Lost: a second run in a fresh folder reads again, 6 to 36 s in step 0. The cache needs a new closed source in three places; it comes when a user needs it | Design principle 3 |
 | D-7 | The saved run holds the inventory, not the registry documents. A replay reads the inventory and the scanner's output | A replay needs no second resolution. The documents are needed for trials, which come with recommendations | Design principle 3 |
-| D-8 | One project for each `pom.xml` that no other lists under `<modules>`. The root and every listed file are its members. Each is resolved alone, with the other `pom.xml` files of the target known to the client. OSV-Scanner gets one inventory for the project | One detector output per project is what the saved run allows | [Names](../../../proposals/audit-java.md#names) |
-| D-9 | Only the answer "not found" (HTTP 404) marks a document as not held. A package that is not held stays in the graph. A parent or an imported BOM of the project itself that is not held, a version conflict, and any other failure fail the project without libraries | A timeout must not look like a private package, and a graph that Maven would not build must not look complete | Results of step 0, the five repairs |
+| D-8 | One project for each `pom.xml` that no other lists under `<modules>`. The root and every listed file are its members. Each is resolved alone. A dependency on another member is found among the members; a parent is found at its `relativePath`. OSV-Scanner gets one inventory for the project | One detector output per project is what the saved run allows | [Names](../../../proposals/audit-java.md#names) |
+| D-9 | Only the answer "not found" (HTTP 404) marks a document as not held. A package at a known version that is not held stays in the graph, and the project is `failed` with its libraries kept. What ends a resolution has two classes: the registry could not be read, or the project cannot be resolved as it is. Both fail the project without libraries | A timeout must not look like a private package, and a graph that Maven would not build must not look complete | Results of step 0, the five repairs |
 | D-10 | From 37d on, a `pom.xml` directory is `maven`. A directory with only Gradle files stays `jvm` and unsupported until Gradle lands | No half result for Gradle | — |
 
 **Shared contracts and their first slice**
@@ -82,7 +82,7 @@ it answers. **The owner confirms them by starting the lane.** A specification sa
 | The ecosystem table in `audit/internal/model/ecosystems.go` | 37a | 37c adds the `maven` row. No slice adds an ecosystem switch elsewhere |
 | The resolver's graph and limits | 37b | 37d maps them to the inventory and adds no field |
 | `zazzles.audit.inventory/v1` and the `inventory` reference of a saved project | 37c | 37d writes it. A change of the shape after 37c is a change of that specification first |
-| The Maven version policy | 37b | 37d and 37e use it and do not compare versions another way |
+| Maven's version scheme | 37b | 37c puts it on the `maven` row. No later slice compares Maven versions another way |
 
 ## Pull requests
 
@@ -91,10 +91,10 @@ owner assigns. This plan and its specifications are one documentation pull reque
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | State of `stage` after merge |
 |---|---|---|---:|---|---|---|
-| 37a | `audit-37a-ecosystem-table` | `stage` | 38 | none | No file under `audit/testdata/` changes. `go test ./audit/... ./agent/...` passes | Unchanged for users |
-| 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1 | The probe equals Maven's trees offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
-| 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 12 | The table of 37a, the version order of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
-| 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 48 | 37a, 37b, 37c | verademo's saved run validates and replays to the same bytes | Maven projects are audited |
+| 37a | `audit-37a-ecosystem-table` | `stage` | 42 | none | No file under `audit/testdata/` changes. `go test ./audit/... ./agent/...` passes | Unchanged for users |
+| 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1, Maven's results for the cases | The probe and the cases equal Maven's results offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
+| 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 12 | The table of 37a, the version scheme of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
+| 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 48 | 37a, 37b, 37c | The probe's saved run validates and replays to the same bytes | Maven projects are audited |
 | 37e | `audit-37e-maven-presentation` | `audit-37d-maven-findings` | 22 | 37d | The documentation tests pass | Reports and guides name Maven |
 
 The estimates come from the places that [the research](#research-behind-the-estimates) found, not from a trial
@@ -109,8 +109,8 @@ rebased or force-pushed ([review before stacking](../../../standards/pr-process.
 
 | Example from the opening | Acceptance point |
 |---|---|
-| verademo becomes `maven` with 78 packages and 33 vulnerable ones | 37d criterion 2, against the numbers of [detection in step 0](../../../evaluation/audit-java-step-0.md#detection) |
-| The resolver equals real Maven | 37b criterion 1, on the probe, offline |
+| verademo becomes `maven` with 78 packages and 33 vulnerable ones | 37d criterion 15, against the numbers of [detection in step 0](../../../evaluation/audit-java-step-0.md#detection) |
+| The resolver equals real Maven | 37b criteria 1, 2 and 6, on the probe and the cases, offline |
 | An unknown ecosystem is not npm | 37a criteria 1, 3 and 7 |
 | Rebuilt reports keep their bytes | 37c criterion 4 for existing bundles, 37d criterion 9 for Maven |
 
@@ -159,6 +159,8 @@ Agent.
 **For the owner:**
 
 1. Confirm D-1 to D-4, or change them in this file before the lane starts.
+   Also: Maven's results for the cases of 37b need the image `maven:3.9.12-eclipse-temurin-25` (712 MB) in a
+   container, once. Either they are written before the lane starts, or the session may pull the image.
 2. Assign the worktree for the lane.
 3. Decide on the Agent's handling of Java build files.
 4. After the lane: measure managed scope and managed exclusions with real Maven, and decide whether the resolver
@@ -182,7 +184,8 @@ Every specification of this bundle links here and does not repeat these.
   of the slice names the golden file that it adds.
 - **Models.** As [models for each role](../../../standards/project-preferences.md#models-for-each-role) says. Every
   agent gets an explicit model, shown at the start of its description.
-- **Network.** Only 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
+- **Network.** 37b reads the Go module proxy once and records the registry documents of its cases from Maven
+  Central once. 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
   of this lane. Every test runs without network.
 - **Stop and ask the owner** when a halt condition of a specification is met, when a golden file of an existing
   ecosystem would change, when a slice passes the cap of counted files, or when a decision D-1 to D-10 turns out
@@ -210,7 +213,8 @@ Keep a run log at .zazz/ephemeral/audit-37-run-log.md: for each slice the commit
 passes and every deviation from the specification with its reason.
 
 The fixtures for 37b and 37d come from <container>/_test-findings/audit-java-step-0/ (probe/, out/probe/,
-documents/, out/verademo/). If that folder is missing, stop and say so.
+documents/, out/verademo/) and <container>/_test-findings/audit-37-cases/. If the first folder is missing, stop
+and say so. If the second is missing, 37b says how to write it.
 
 Stop and report instead of working around it when a halt condition of a specification is met, a golden file of an
 existing ecosystem would change, a slice passes the cap of counted files, or a decision of the plan turns out

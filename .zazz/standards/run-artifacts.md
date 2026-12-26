@@ -8,8 +8,10 @@ This standard governs where everything that a run produces is kept: a scan, an a
 sample application, or a trial program. It says what goes into Git, what is kept beside the worktrees, and what is
 thrown away. It applies to all work on Zazzles.
 
-Git holds what a reader or a test needs: the kinds in the first four rows of the table. Anything else that a command
-can produce again MUST NOT be committed (owner direction, 2026-12-25).
+Git holds what a reader, a test, a build or the product needs. A file that a run produced MUST be committed only
+when one of them needs the file itself, and not only its numbers. The pull request that adds such a file MUST name
+that reader. What a command can produce again, and nothing reads, stays out (owner direction, 2026-12-25; the test of
+the reader is proposed with this standard).
 
 `<container>` is the directory that holds `.bare/` and the worktrees
 ([worktree location](../../AGENTS.md#worktree-location)). Tracked pages write it as `<DEV_ROOT>/zazzcode/zazzles`.
@@ -17,7 +19,7 @@ can produce again MUST NOT be committed (owner direction, 2026-12-25).
 Some rules below say that they are proposed with this standard. Such a rule has no earlier decision behind it. It
 applies like every other rule once the owner has merged this standard.
 
-## Where each kind goes
+## Where each kind usually goes
 
 | Kind | Place | In Git | Seen by other worktrees | Kept until |
 |---|---|---|---|---|
@@ -30,11 +32,12 @@ applies like every other rule once the owner has merged this standard.
 | Notes of the current task: run logs, handoffs, previews, one-off helpers | `.zazz/ephemeral/` | No | No | The task ends |
 | The Go build cache | Where Go keeps it, or `.zazz/ephemeral/` ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)) | No | Go's own cache: yes | It is cleaned |
 | Tools that sessions share: the Go toolchain and module cache | `<container>/.tools/` ([worktree setup](../docs/worktree-setup.md#linked-computer-agent-toolchain)) | No | Yes | They are replaced |
-| A download cache that a run creates for itself: a Maven repository, a Gradle home, an npm cache | The session's temporary directory, or the run folder when a later session of the same measurement needs it | No | No | The measurement ends |
+| A download cache that a run creates for itself: a Maven repository, a Gradle home, an npm cache | The session's temporary directory | No | No | The measurement ends |
 | A container image, a container and a volume that a run creates | The container tool's own storage | No | Yes, on the same computer | The measurement ends, unless the owner keeps it |
-| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive`, or the run folder when a later session needs it | No | No | The measurement ends |
+| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive` | No | No | The measurement ends |
 | A copy of a sample application that is being repaired | Its own checkout ([reference policy](../../docs/samples/reference-policy.md#remediate-a-copy)) | Its own repository | Yes | Not decided. This standard never deletes it |
 
+The first four rows are the usual places for what Git takes. They are not a limit: the test of the reader decides.
 Where the last column links no owner, it is proposed with this standard on 2026-12-25.
 
 ## Raw output stays outside every worktree
@@ -42,7 +45,7 @@ Where the last column links no owner, it is proposed with this standard on 2026-
 A run MUST write its output to `<container>/_test-findings/`, unless the owner names another place outside every
 worktree ([`.zazz/ephemeral/README.md`](../ephemeral/README.md);
 [orientation](../docs/zazzles-agent-orientation.md#branches-and-worktrees)). It MUST NOT write into a worktree, except
-the tracked kinds of the first four rows and the notes and the cache that `.zazz/ephemeral/` takes. It MUST NOT write
+a file that Git takes by the test of the reader, and the notes and the cache that `.zazz/ephemeral/` takes. It MUST NOT write
 into the checkout of a sample application
 ([orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps)).
 
@@ -71,13 +74,15 @@ tables and checks are in `<DEV_ROOT>/zazzcode/zazzles/_test-findings/app-scans-2
 
 ## What Git takes
 
-A build output, a download cache, a built archive and a container image MUST NOT be committed (owner direction,
-2026-12-25).
+The test of the reader decides. The output of a build, a download cache and a container image can be produced again
+and are read by nothing, so they stay out.
 
-The output of a tool is committed only as one of the tracked kinds of the first four rows: a fixture or a golden
-file, a decision trace, a published sample report, source data that is pinned as it was published, or a generated
-file that the product embeds ([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)). A fixture MUST be the smallest input that
-shows the case, with its expected result beside it ([testing](testing.md)).
+Files that pass the test are, for example: a fixture or a golden file, source data that is pinned as it was
+published and a generated file that the product embeds
+([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)), a decision trace, a published sample
+report, and a report or a screenshot that a specification shows. A file that passes MUST be as small as its reader
+allows: a fixture is the smallest input that shows the case, with its expected result beside it
+([testing](testing.md)).
 
 A pull request that adds a file larger than 1 MiB outside `docs/samples/` MUST say in its description why the file
 cannot be smaller. This limit is proposed with this standard and has no earlier decision behind it. The size of
@@ -115,12 +120,12 @@ Raw output is under `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<sample>/bearer-
 
 These rules are proposed with this standard.
 
-A measurement that goes on in a later session keeps what that session needs in the run folder, and a note in the run
-folder lists it.
+When the measurement ends, its raw output stays in the run folder. The session MUST remove everything else that the
+measurement created, wherever it is, unless the owner keeps it: for example copies, caches, containers, images and
+volumes. It MUST ask the owner before it removes a volume that holds data which is not saved in the run folder.
 
-When the measurement ends, or earlier when the owner agrees, the session MUST remove what the measurement created
-outside the run folder: the copies, the caches, and by name the containers, images and volumes, unless the owner
-keeps them. It MUST ask the owner before it removes a volume that holds data which is not saved in the run folder.
+While the measurement goes on, what a later session needs is kept in the run folder, with a note there that lists
+it.
 
 The session MUST NOT delete, stop or prune what this measurement did not create, unless the owner agrees. A cache
 that it only added to, such as a shared Maven repository in the home directory, is not its own.

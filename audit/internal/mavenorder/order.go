@@ -322,3 +322,17 @@ func parseRange(text string) (versionRange, error) {
 	}
 	return r, nil
 }
+
+// Only returns the one version of a requirement that is a single range with the same inclusive
+// bound at both ends, such as [1.0] or [1.0,1.0]. Maven takes that version as it is written and
+// does not ask which versions exist.
+func (c Constraint) Only() (string, bool) {
+	if len(c.ranges) != 1 || c.ranges[0].lower == nil || c.ranges[0].upper == nil {
+		return "", false
+	}
+	r := c.ranges[0]
+	if r.lowerOpen || r.upperOpen || r.lower.Compare(*r.upper) != 0 {
+		return "", false
+	}
+	return r.lower.String(), true
+}

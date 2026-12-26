@@ -102,11 +102,15 @@ func relocationOf(read *reading, from coordinates) (coordinates, bool) {
 	return to, to != from
 }
 
-// versionsFor returns the versions that Maven reads for a requirement: the version itself, or
-// every listed version of a range, the lowest first.
+// versionsFor returns the versions that Maven reads for a requirement: the version itself, the one
+// version of a range such as [1.0], or every listed version of another range, the lowest first.
+// Only the last asks which versions exist.
 func (r *reader) versionsFor(ctx context.Context, name string, asked mavenorder.Constraint) ([]string, error) {
 	if !asked.Hard() {
 		return []string{asked.String()}, nil
+	}
+	if only, ok := asked.Only(); ok {
+		return []string{only}, nil
 	}
 	listed, err := r.source.versions(ctx, name)
 	if err != nil {

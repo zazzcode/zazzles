@@ -151,7 +151,8 @@ func moduleOf(m Member, file []byte, graph maven.Graph) inventory.Module {
 		if e.From == "" && e.To == "" {
 			continue // The module names its own coordinates. That is no way to a package.
 		}
-		module.Edges = append(module.Edges, inventory.Edge(e))
+		// What the edge asked for before management is not saved: no reader of the inventory uses it yet.
+		module.Edges = append(module.Edges, inventory.Edge{From: e.From, To: e.To, Requirement: e.Requirement, Scope: e.Scope})
 	}
 	return module
 }

@@ -21,9 +21,22 @@ type element struct {
 	attribute                  string // the name of its first attribute, or ""
 }
 
-// parseTree reads a file into elements. It is strict: a file that has to be guessed at is not
-// changed.
+// parseTree reads a file of the project into elements: one well-formed XML document whose only
+// root is a project. That is all that a file must be to be read.
 func parseTree(data []byte) (*element, error) {
+	document, err := parseDocument(data)
+	if err != nil {
+		return nil, err
+	}
+	if root := document.children[0]; root.name != "project" {
+		return nil, fmt.Errorf("its root element is <%s> and not <project>", root.name)
+	}
+	return document.children[0], nil
+}
+
+// parseDocument reads a POM into elements and returns the document, which holds its one root.
+// Maven reads the POM of a package whatever its root is called.
+func parseDocument(data []byte) (*element, error) {
 	decoder := newDecoder(data)
 	document := &element{}
 	open := []*element{document}
@@ -34,18 +47,12 @@ func parseTree(data []byte) (*element, error) {
 		end := int(decoder.InputOffset())
 		current := open[len(open)-1]
 		if errors.Is(err, io.EOF) {
-			return oneProject(document, texts[0])
+			return document, oneRoot(document, texts[0])
 		}
 		if err != nil {
 			return nil, err
 		}
 		switch t := token.(type) {
-		case xml.ProcInst:
-			// Maven's reader refuses an XML declaration that something stands before.
-			if t.Target == "xml" && len(bytes.TrimPrefix(texts[0], utf8Mark)) > 0 {
-				return nil, errors.New("its XML declaration does not stand at the start")
-			}
-			current.marked = true
 		case xml.StartElement:
 			child := &element{name: t.Name.Local, start: start, inner: end}
 			if len(t.Attr) > 0 {
@@ -65,20 +72,18 @@ func parseTree(data []byte) (*element, error) {
 	}
 }
 
-// oneProject returns the root of a document that is one project and nothing else, or says what
-// was found instead. A byte order mark before the project is no text.
-func oneProject(document *element, outside []byte) (*element, error) {
+// oneRoot says why a document is not one element and nothing else, or nil. A byte order mark
+// before the element is no text.
+func oneRoot(document *element, outside []byte) error {
 	switch roots := document.children; {
 	case len(roots) == 0:
-		return nil, errors.New("it holds no element")
-	case roots[0].name != "project":
-		return nil, fmt.Errorf("its root element is <%s> and not <project>", roots[0].name)
+		return errors.New("it holds no element")
 	case len(roots) > 1:
-		return nil, fmt.Errorf("the element <%s> stands after the end of the project", roots[1].name)
+		return fmt.Errorf("the element <%s> stands after the end of the project", roots[1].name)
 	case len(bytes.TrimSpace(bytes.ReplaceAll(outside, utf8Mark, nil))) > 0:
-		return nil, errors.New("text stands outside the project")
+		return errors.New("text stands outside the project")
 	}
-	return document.children[0], nil
+	return nil
 }
 
 // all returns the elements that this path of names leads to.

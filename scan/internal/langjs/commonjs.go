@@ -6,6 +6,38 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
+// loadCall reads the two calls that load a module by name, require('path') and
+// import('path'). loader is "require" or "import", and "" for another call. ok says that
+// the call has one argument and that it is a literal; a comment is no argument. Whether
+// the file binds require itself is a question of the caller.
+func loadCall(call *sitter.Node, src []byte) (loader, path string, ok bool) {
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if fn == nil || fn.Kind() != "import" && (fn.Kind() != "identifier" || fn.Utf8Text(src) != "require") {
+		return "", "", false
+	}
+	loader = fn.Utf8Text(src)
+	if args == nil {
+		return loader, "", false
+	}
+	if given := namedChildren(args); len(given) == 1 {
+		path, ok = stringLiteral(given[0], src)
+	}
+	return loader, path, ok
+}
+
+// assignmentOf gives both sides of a statement that is one assignment, as an export of
+// CommonJS is. A comment is no part of it.
+func assignmentOf(statement *sitter.Node) (left, right *sitter.Node) {
+	if statement.Kind() != "expression_statement" {
+		return nil, nil
+	}
+	parts := namedChildren(statement)
+	if len(parts) != 1 || parts[0].Kind() != "assignment_expression" {
+		return nil, nil
+	}
+	return parts[0].ChildByFieldName("left"), parts[0].ChildByFieldName("right")
+}
+
 // requireBinding recognizes only the unshadowed CommonJS loader with a literal
 // module argument. No source is executed to discover imports or exports.
 func requireBinding(m *sourceModule, n *sitter.Node) (string, string, bool) {
@@ -21,16 +53,11 @@ func requireBinding(m *sourceModule, n *sitter.Node) (string, string, bool) {
 	if n == nil || n.Kind() != "call_expression" || topLevelBinding(m, "require") {
 		return "", "", false
 	}
-	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-	if fn == nil || fn.Utf8Text(m.src) != "require" || args == nil {
+	loader, path, ok := loadCall(n, m.src)
+	if loader != "require" || !ok {
 		return "", "", false
 	}
-	given := namedChildren(args)
-	if len(given) != 1 {
-		return "", "", false
-	}
-	path, ok := stringLiteral(given[0], m.src)
-	return path, member, ok
+	return path, member, true
 }
 
 func (m *sourceModule) readRequire(name string, v, declaration *sitter.Node) {
@@ -72,18 +99,7 @@ func (m *sourceModule) readRequireDestructuring(pattern, v, declaration *sitter.
 }
 
 func (m *sourceModule) readCommonJSExport(n *sitter.Node) {
-	if n.Kind() != "expression_statement" {
-		return
-	}
-	parts := namedChildren(n)
-	if len(parts) != 1 {
-		return
-	}
-	a := parts[0]
-	if a.Kind() != "assignment_expression" {
-		return
-	}
-	left, right := a.ChildByFieldName("left"), a.ChildByFieldName("right")
+	left, right := assignmentOf(n)
 	if left == nil || right == nil {
 		return
 	}

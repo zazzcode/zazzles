@@ -627,8 +627,7 @@ func (f *flow) ofLanguage(fn *sitter.Node, depth int) bool {
 		return nodeStandard[strings.Split(strings.TrimPrefix(module, "node:"), "/")[0]]
 	}
 	if root.Kind() == "call_expression" { // require('path').join(...)
-		module, _ := stringLiteral(firstArg(root.ChildByFieldName("arguments")), f.module.src)
-		if root.ChildByFieldName("function").Utf8Text(f.module.src) == "require" {
+		if loader, module, _ := loadCall(root, f.module.src); loader == "require" {
 			return standard(module)
 		}
 		return f.ofLanguage(root.ChildByFieldName("function"), depth-1)
@@ -644,12 +643,10 @@ func (f *flow) ofLanguage(fn *sitter.Node, depth int) bool {
 		return true
 	}
 	if made := f.given(root); len(made) == 1 && (made[0].Kind() == "call_expression" || made[0].Kind() == "new_expression") {
-		callee := calleeOf(made[0])
-		if callee != nil && callee.Utf8Text(f.module.src) == "require" {
-			module, _ := stringLiteral(firstArg(made[0].ChildByFieldName("arguments")), f.module.src)
+		if loader, module, _ := loadCall(made[0], f.module.src); loader == "require" {
 			return standard(module)
 		}
-		return f.ofLanguage(callee, depth-1)
+		return f.ofLanguage(calleeOf(made[0]), depth-1)
 	}
 	return false
 }

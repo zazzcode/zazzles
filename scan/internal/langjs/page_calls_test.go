@@ -127,7 +127,8 @@ func TestPageCallForms(t *testing.T) {
 
 // TestPageCallOfLanguageModule: a module of Node renders no page, under any name.
 func TestPageCallOfLanguageModule(t *testing.T) {
-	for _, line := range []string{"res.locals.out = path.join('list', { q: req.query.q })", "res.locals.out = join('list', { q: req.query.q })", "res.locals.out = util.format('list', { q: req.query.q })"} {
+	for _, line := range []string{"res.locals.out = path.join('list', { q: req.query.q })", "res.locals.out = join('list', { q: req.query.q })", "res.locals.out = util.format('list', { q: req.query.q })", "res.locals.out = require(/* note */ 'path').join('list', { q: req.query.q })",
+		"const p = require(/* note */ 'path'); res.locals.out = p.join('list', { q: req.query.q })"} {
 		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
 			"app.js": "const path=require('path'), util=require('node:util');const {join}=require('path');" + strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
 		if len(got) > 0 {

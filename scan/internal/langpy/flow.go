@@ -114,6 +114,11 @@ type pythonFlow struct {
 	// path holds the calls that are open on the way to the statement being
 	// read, outermost first. context keeps calls that have returned too.
 	path []analysis.Evidence
+	// entered is the call that followed_methods.go runs now. repeats is set in its caller: the
+	// arguments were read before, so their calls are not noted again.
+	entered uintptr
+	repeats bool
+	budget  *methodBudget // of the calls that followed_methods.go runs, else nil
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {

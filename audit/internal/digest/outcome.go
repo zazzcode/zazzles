@@ -356,7 +356,8 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 // one of the two, words it for itself.
 const FindingsPlace = "`report.html` and `findings.json`"
 
-// targetsText counts the fix targets, and those that leave advisories of the installed version open.
+// targetsText counts the fix targets, and those that leave advisories of the installed version open. An open
+// one can still be cleared by the target: the evidence only does not show it.
 func targetsText(projects []ProjectHeader) string {
 	targets, leaving, left := 0, 0, 0
 	for _, p := range projects {
@@ -370,12 +371,11 @@ func targetsText(projects []ProjectHeader) string {
 	case leaving == 0:
 		return text + ", which clears the known advisories of the installed version. "
 	case targets == 1:
-		text += ". It does"
+		text += ". For it, "
 	default:
-		text += ". " + strconv.Itoa(leaving) + " of these targets " + map[bool]string{true: "does", false: "do"}[leaving == 1]
+		text += ". For " + strconv.Itoa(leaving) + " of them, "
 	}
-	return text + " not clear every known advisory of the installed version: " +
-		pluralWas(left, "match of a package and an advisory stays", "matches of a package and an advisory stay") + " open. "
+	return text + pluralWas(left, "match of a package and an advisory is", "matches of a package and an advisory are") + " not shown to be cleared by the target. "
 }
 
 func pluralIt(n int) string {
@@ -541,11 +541,17 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 		text += group.head + ": " + strings.Join(parts, "; ") + ". "
 	}
 	text += "This is not a clean result."
-	var ways []ProjectHeader
+	var ways, wrong []ProjectHeader
 	for _, p := range projects {
 		if p.Way != "" {
 			ways = append(ways, p)
 		}
+		if p.notRead {
+			wrong = append(wrong, p)
+		}
+	}
+	if len(wrong) > 0 {
+		text += " " + correctFiles(wrong)
 	}
 	if len(ways) > 0 {
 		text += " " + inventoryWay(ways)

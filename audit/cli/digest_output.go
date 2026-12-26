@@ -136,14 +136,19 @@ func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySou
 	if len(packages.Modules) > 0 {
 		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
 	}
-	other := false
+	// The project's build has what another repository holds. A declaration that cannot be read is no such
+	// gap: the build refuses the file too.
+	other := slices.ContainsFunc(packages.Modules, func(m inventory.Module) bool {
+		return slices.ContainsFunc(m.Packages, func(p inventory.Package) bool { return p.Missing != "" })
+	})
 	for _, l := range packages.Limits {
 		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 {
 			source.Path = saved.Path
 		}
+		source.NotRead = source.NotRead || l.Kind == inventory.DeclarationsNotRead && len(l.Subjects) > 0
 		other = other || l.Kind == maven.LimitRepositoriesNotContacted && len(l.Subjects) > 0
 	}
-	return source, source.File == "" && (other || source.Incomplete)
+	return source, source.File == "" && other
 }
 
 // lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity

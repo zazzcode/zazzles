@@ -71,6 +71,8 @@ type queryOptions struct {
 type queryError struct {
 	exit   int
 	object object
+	// lines is the answer that a note stands beside.
+	lines []outLine
 	// report holds validate's per-file lines, written to standard error with exit 3.
 	report []outLine
 }
@@ -111,6 +113,11 @@ func queryCommand(args []string, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 		return qe.exit
+	}
+	if len(qe.lines) > 0 {
+		if err := writeLines(stdout, qe.lines, options); err != nil {
+			return operational(stderr, err)
+		}
 	}
 	fmt.Fprintln(stderr, qe.Error())
 	return qe.exit

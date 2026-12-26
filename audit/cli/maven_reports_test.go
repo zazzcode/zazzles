@@ -2,14 +2,18 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"html"
 	"maps"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 var htmlTag = regexp.MustCompile(`<[^>]*>`)
@@ -142,7 +146,7 @@ func TestMavenReportsNameTheScopeAndTheTargets(t *testing.T) {
 // TestMavenReportsSayWhyThereIsNoFix checks the reason beside the package.
 func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	parallel(t)
-	// Maven Central lists no later release of Commons IO, and no advisory of Commons Lang names a fix.
+	// Maven Central lists no later release of Commons IO, and no advisory of Commons Lang names a later fix.
 	releases := maps.Clone(gradleReleases)
 	releases["commons-io:commons-io"] = []string{"2.6", "2.7"}
 	scan := bytes.ReplaceAll(get(t, filepath.Join(suppliedData, "gradle-scan.json")), []byte(`"fixed": "3.18.0"`), []byte(`"last_affected": "3.17.0"`))
@@ -151,8 +155,8 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	expect(t, 0, releaseLists(t, releases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, gradleDocument(t)))
 	text := mavenReports(t, out)["report.html"]
 	for row, want := range map[string]string{
-		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release on Maven Central clears all such advisories. Audit counts only releases of the same kind: -jre is not followed by -android, nor a number by a date.",
-		"org.apache.commons:commons-lang3 3.17.0 · ": "The advisories name no fixed version for this version.",
+		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories. Audit counts only releases of the same kind: -jre is not followed by -android, a plain number not by -jre, and a number not by a date.",
+		"org.apache.commons:commons-lang3 3.17.0 · ": "The advisories name no later fixed version.",
 	} {
 		if !strings.Contains(text, row+want) {
 			t.Errorf("no reason after %q", row)
@@ -163,8 +167,8 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	}
 }
 
-// TestMavenReportsShowTheWholeReason checks four ways in which a project fails, and that the reports name the
-// inventory of the build when a package or a parent is not on Maven Central.
+// TestMavenReportsShowTheWholeReason checks six ways in which a project fails. The reports name the inventory of
+// the build when a package or a parent is not on Maven Central, and the file when a declaration in it is wrong.
 func TestMavenReportsShowTheWholeReason(t *testing.T) {
 	parallel(t)
 	absent := map[string]*string{}
@@ -177,14 +181,22 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 		changed   map[string]*string
 		want      string
 		way       bool
+		// correct is set when the file itself is wrong, so that the reader must correct it.
+		correct bool
 	}{
-		{"no XML", "not XML", nil, "pom.xml", false},
+		{"no XML", "not XML", nil, "pom.xml", false, false},
 		{"a parent that is nowhere", `<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.example.private</groupId><artifactId>parent</artifactId><version>1</version></parent>` +
-			`<artifactId>a</artifactId></project>`, map[string]*string{"org/example/private/parent/1/parent-1.pom": nil}, "Not on Maven Central, and Audit reads no other repository: org/example/private/parent/1/parent-1.pom", true},
-		{"packages that Maven Central does not hold", "", absent, "Maven Central does not hold org.apache.commons:commons-collections4:4.1", true},
+			`<artifactId>a</artifactId></project>`, map[string]*string{"org/example/private/parent/1/parent-1.pom": nil}, "Not on Maven Central, and Audit reads no other repository: org/example/private/parent/1/parent-1.pom", true, false},
+		{"packages that Maven Central does not hold", "", absent, "Maven Central does not hold org.apache.commons:commons-collections4:4.1", true, false},
 		{"no version in the range", `<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies><dependency>` +
 			`<groupId>commons-fileupload</groupId><artifactId>commons-fileupload</artifactId><version>[99.0,)</version></dependency></dependencies></project>`,
-			nil, "no version of commons-fileupload:commons-fileupload is within [99.0,)", false},
+			nil, "no version of commons-fileupload:commons-fileupload is within [99.0,)", false, false},
+		{"a declaration without a version", `<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies><dependency>` +
+			`<groupId>commons-fileupload</groupId><artifactId>commons-fileupload</artifactId></dependency></dependencies></project>`,
+			nil, "declaration commons-fileupload:commons-fileupload: it has no version", false, true},
+		{"a misspelt element", `<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies><dependancy>` +
+			`<groupId>commons-fileupload</groupId><artifactId>commons-fileupload</artifactId><version>1.4</version></dependancy></dependencies></project>`,
+			nil, "<dependancy> stands in a list of dependencies and is no dependency", false, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
@@ -206,6 +218,9 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 				}
 				if strings.Contains(text, "Audit reads the file with --java-inventory .=<file>. See") != c.way {
 					t.Errorf("%s: the way out %v", name, !c.way)
+				}
+				if strings.Contains(text, "Correct the declarations that the reason names") != c.correct {
+					t.Errorf("%s: correct the file %v", name, !c.correct)
 				}
 				for _, wrong := range []string{"packages resolved by Audit", "copies not computed (not built yet"} {
 					if strings.Contains(text, wrong) {
@@ -323,5 +338,95 @@ func TestCleanMavenReportsNameTheGaps(t *testing.T) {
 				t.Errorf("%s does not say %q", name, want)
 			}
 		}
+	}
+}
+
+// TestUnreadGradleReports checks the whole reports of a run that has only a Gradle project without an
+// inventory: they name no part that Audit does not have for it and no option that does nothing.
+func TestUnreadGradleReports(t *testing.T) {
+	parallel(t)
+	target := t.TempDir()
+	put(t, filepath.Join(target, "build.gradle"), []byte("plugins { id 'java' }\n"))
+	for _, flags := range [][]string{nil, {"--remediation-facts", "--publisher-advisories", "--package-freshness", "--inspect-artifacts"}} {
+		out := filepath.Join(t.TempDir(), "out")
+		expect(t, 3, testEnv(), append([]string{"run", "--target", target, "--out", out}, flags...)...)
+		for name, text := range mavenReports(t, out) {
+			for _, wrong := range []string{"--publisher-advisories", "--inspect-artifacts", "--remediation-facts", "ockfile", "requirements file", "Order: canonical", "one installed instance of",
+				"not requested", "no companion", "was not used", "No supported projection", "Audit does not count installed copies for jvm", "\nActions"} {
+				if strings.Contains(text, wrong) {
+					t.Errorf("%v %s says %q", flags, name, wrong)
+				}
+			}
+			for _, want := range []string{"Audit reads the file with --java-inventory .=<file>.", "Audit does not ask the publishers of Gradle packages yet.",
+				"not inspected; Audit does not inspect the archives of Gradle packages yet.", "Audit does not look up support dates for Gradle packages yet."} {
+				if !strings.Contains(text, want) {
+					t.Errorf("%v %s does not say %q", flags, name, want)
+				}
+			}
+		}
+		const reason = `"copies_not_computed","message":"Audit does not count installed copies for Gradle yet, and the project was not audited"}` + "\n"
+		if r := queryRun(t, "copy", "x", "--bundle", out); r.code != 3 || r.stderr != `{"error":`+reason {
+			t.Errorf("copy: exit %d %s", r.code, r.stderr)
+		}
+		if r := queryRun(t, "deps", "--bundle", out); r.code != 0 || r.stdout != "" || r.stderr != `{"note":`+reason {
+			t.Errorf("deps: exit %d %s", r.code, r.stderr)
+		}
+	}
+}
+
+// TestReportWithoutRawFiles checks that the page says why it marks no scope, and shows no backtick.
+func TestReportWithoutRawFiles(t *testing.T) {
+	parallel(t)
+	const sentence = "This page does not mark the packages with the scope provided or system: the marks need the raw files of the run, in raw/."
+	_, out, _ := runProbe(t)
+	if strings.Contains(mavenReports(t, out)["report.html"], sentence) {
+		t.Error("the page of a whole run says that its marks are missing")
+	}
+	if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, 0, testEnv(), "report", "--out", out)
+	page, _, _ := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), "<script>")
+	if text := html.UnescapeString(htmlTag.ReplaceAllString(page, "")); !strings.Contains(text, sentence) || strings.Contains(text, "`") {
+		t.Errorf("the sentence %v, a backtick %v", strings.Contains(text, sentence), strings.Contains(text, "`"))
+	}
+}
+
+// TestQueryNamesTheProjectsWithoutCopies checks a run with an npm and a Maven project: an answer from copies
+// says that the Maven project is not in it.
+func TestQueryNamesTheProjectsWithoutCopies(t *testing.T) {
+	_, out, _ := runProbe(t)
+	manifest := runManifest(t, out)
+	files, err := schema.OpenRoot(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+	q := &queryBundle{m: manifest, hasRun: true, files: files}
+	npm := manifest.Projects[0]
+	npm.Project.Dir, npm.Project.Ecosystem, npm.Inventory = "web", "npm", nil
+	q.m.Projects = append(q.m.Projects, npm)
+	const name = "commons-fileupload:commons-fileupload"
+	line := outLine{obj: object{{"id", "x"}}}
+	for _, c := range []struct {
+		project string
+		note    bool
+	}{{"", true}, {".", true}, {"web", false}} {
+		lines, err := q.orNoCopies(queryOptions{project: c.project}, []outLine{line})
+		var qe *queryError
+		if errors.As(err, &qe) != c.note || c.note && (qe.exit != exitOK || len(qe.lines) != 1) || !c.note && len(lines) != 1 {
+			t.Errorf("project %q: %d lines, %v", c.project, len(lines), err)
+		}
+		for id, want := range map[string]string{name: "copies_not_computed", name + "@1.4": "copies_not_computed", "nope": "unknown_id"} {
+			if !c.note {
+				want = "unknown_id"
+			}
+			if err := q.unknownCopy(queryOptions{project: c.project, args: []string{id}}); !strings.Contains(err.Error(), `{"error":"`+want+`"`) {
+				t.Errorf("project %q, %s: %v", c.project, id, err)
+			}
+		}
+	}
+	if _, only := q.noCopies(""); only {
+		t.Error("the npm project has copies")
 	}
 }

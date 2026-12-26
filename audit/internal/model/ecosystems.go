@@ -97,11 +97,15 @@ var ecosystems = []Ecosystem{
 	{Name: "go", Versions: semanticVersions},
 	{Name: "rust"},
 	{Name: "ruby"},
-	{Name: "jvm", InventoryOption: javaInventory, Unread: "Audit does not read Gradle build files"},
+	{Name: "jvm", Display: "Gradle", InventoryOption: javaInventory, Unread: "Audit does not read Gradle build files"},
 	{Name: "dotnet"},
 }
 
-// InventoryEcosystems names the ecosystems of a run whose packages come from an inventory. Audit has no
+// NeedsInventory reports whether an inventory is the only evidence of a project's packages: one that Audit
+// wrote or was given, or one that the owner can still supply for a project that Audit does not read.
+func (e Ecosystem) NeedsInventory() bool { return e.Inventory || e.Unread != "" }
+
+// InventoryEcosystems names the ecosystems of a run whose packages come only from an inventory. Audit has no
 // installed copies, recommendations, publishers, archives or lifecycle for them yet. only is set when no
 // other project of the run has an audit tool, so that an option for such a part does nothing in the run.
 func InventoryEcosystems(projects []Project) (names []string, only bool) {
@@ -110,9 +114,11 @@ func InventoryEcosystems(projects []Project) (names []string, only bool) {
 		row := EcosystemOf(p.Ecosystem)
 		switch {
 		case p.Status == "excluded":
-		case row.Inventory && !slices.Contains(names, row.Display):
-			names = append(names, row.Display)
-		case !row.Inventory && len(row.Tools) > 0:
+		case row.NeedsInventory():
+			if !slices.Contains(names, row.Display) {
+				names = append(names, row.Display)
+			}
+		case len(row.Tools) > 0:
 			others = true
 		}
 	}

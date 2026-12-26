@@ -61,8 +61,8 @@ Paths are under `audit/` unless they start with `docs/`.
 
 - **No new state.** Such a project keeps the state and the reason that it has in the data. The reports word it as "not built yet
   for Maven". Why: `no companion` speaks of a file that such a project never gets, and a new state would change saved data.
-- **The table decides who gets these words:** a row with an inventory in the
-  [ecosystem table](37a-ecosystem-table.md). No text asks for the name `maven`.
+- **The table decides who gets these words:** a row of the [ecosystem table](37a-ecosystem-table.md) with an inventory, or with the
+  cell that says what Audit does not read without one (`jvm`, shown as Gradle). `NeedsInventory` answers both. No text asks for a name.
 - **The source line is decided by the evidence, not by the ecosystem's name:** the saved inventory and its level.
   `resolved` names the first module's file and counts the other modules; an inventory with a supplied file names that file and
   its digest; another level is named by its word. Without `raw/`, the line has the digest of the inventory only.
@@ -73,15 +73,25 @@ Paths are under `audit/` unless they start with `docs/`.
   `relocated`, `provided`, `paths_unknown`, `fixes_not_provided`, `fixes_not_named`, `targets_not_audited`, `java_level`,
   `scope_from_mark`. `scope_not_split` is a gap of a development audit only, and `declarations_not_read` fails the project.
 - **An option is named only where it does something.** The rule for publishers, archives, lifecycle, recommendations, the order of a plan and
-  the unit "affected copy": when no other project of the run than those with an inventory has an audit tool in the table, the text gives
+  the unit "affected copy": when no other project of the run than those that need an inventory has an audit tool in the table, the text gives
   the state of Audit. When another one has, the option stays and a sentence for these ecosystems follows. A run without such a
-  project keeps its bytes, also a Python run, which has the same legend. Excluded projects do not count.
+  project keeps its bytes, also a Python run, which has the same legend. Excluded projects do not count. One function, `InventoryEcosystems`,
+  decides this for every text.
 - **The way out is decided by what the run saved, not by the ecosystem alone.** A row of the table that has no inventory but an option for one
-  (`jvm`): always. A project with a saved inventory of Audit's own: when a package or declaration is missing in it, or when it has the limit
+  (`jvm`): always. A project with a saved inventory of Audit's own: when Maven Central does not hold a package of it (`missing`), or when it has the limit
   `repositories_not_contacted`. A failed project without an inventory: when its reason has the resolver's sentence on documents that
   Maven Central does not hold, which `mavenproject.NamesNotHeld` recognizes. The run saves no class for that case. Without `raw/` only the
   table and that sentence decide.
+- **A declaration that could not be read is corrected in its file.** The class is the saved limit `declarations_not_read`. The run does not
+  save whether the cause is a misspelt element, a missing version or an unset property, and the report does not guess it from the words.
+  So one sentence holds for all: correct the file, and use an inventory only when the build sets the value on its command line.
+- **What an unresolved advisory still names** comes from its saved ranges: no later fixed version, one for a later line only, ranges that
+  leave the target out, or no range that can be read. The first fixed version is the lowest one above the target, or above the installed
+  version when there is no target. Why above the target: a lower one would send the reader back.
+- **The counts say "not shown to be cleared by the target".** A target can lie outside every range of an advisory that stays unresolved, when the
+  record lists versions that its ranges do not hold. 37d decides that, and these words hold either way.
 - **The mark `provided`** comes from the saved inventory when a report is written, so a replay shows the same mark. `findings.json` has no new field.
+  Without `raw/` the page says that it marks no scope.
 - **A kind of limit without words** gives a text that names it as such. The test helper that runs `audit` fails when a run writes that text.
 - **A whole reason.** The bound for these projects is 2,000 characters and not 300. Why: the reason names up to five packages, and the
   reader needs each name to supply what is missing.
@@ -97,7 +107,8 @@ Paths are under `audit/` unless they start with `docs/`.
    `TestMavenReportsGiveNoWrongReason`; `TestOptionsThatDoNothing` in `audit/internal/digest`; `TestRecommendationAdvice` in `audit/internal/report`; `TestPublishersOfInventoryNotAsked`
    and `TestInventoryProjectBesideOthers` in `audit/internal/digest`.
 4. `audit query copy`, `why` and `release` exit 3 with `copies_not_computed` and say that Audit does not count copies for the ecosystem yet.
-   `deps` and `residual` print no line and exit 0, and a note on stderr says why. `audit query summary` names the project that its totals
+   `deps` and `residual` print no line for such a project and exit 0, and a note on stderr says why, also beside the lines of other projects.
+   In a mixed run `copy` and `why` give `copies_not_computed` for a package that only such an inventory names. `TestQueryNamesTheProjectsWithoutCopies`. `audit query summary` names the project that its totals
    leave out. `audit compare` of two runs in which a package has another version, once higher and once lower, calls no record cleared, left
    or new. `TestMavenQueryAndCompareDecideNothing`.
 5. A project of a made-up ecosystem that has an inventory gets the source line with its own name.
@@ -106,17 +117,22 @@ Paths are under `audit/` unless they start with `docs/`.
    `TestMavenReportsGolden`.
 7. Each guide of section 3 names Maven and Gradle, and the documentation tests pass.
 8. The pull request shows `report.html` of the probe run, light and dark, as the review of a report change asks.
-9. A package without a fix target has the reason in the table and in the list. `TestMavenReportsSayWhyThereIsNoFix`.
+9. A package without a fix target has the reason in the table and in the list. The reason tells an advisory without a later fixed version from
+   one that names a fix for a later line, and gives that version. `TestMavenReportsSayWhyThereIsNoFix`; `TestUnresolvedReason`.
 10. The reason of a failed project is whole in the three files: a `pom.xml` that is no XML, packages that Maven Central does not hold,
     a parent that it does not hold, and no version in a range. `TestMavenReportsShowTheWholeReason`.
 11. A project for which the run saved that a package or a parent is not on Maven Central, or that a repository was not contacted, and a
-    Gradle project without an inventory, name the option with their directory. A failed project is not called resolved, nor its
+    Gradle project without an inventory, name the option with their directory. A project with a declaration that could not be read says to
+    correct the file. A failed project is not called resolved, nor its
     copies "not built yet". `TestFailedInventoryProject` in `audit/internal/digest`; `TestUnsupportedProjectsUnchanged`.
 12. The three files count the fix targets and what they leave open, and the page says beside each target why.
     `TestFixTargetsLeaveAdvisoriesOpen`; `TestUnresolvedReason` in `audit/internal/report`.
 13. A vulnerable package that the server supplies has the word of the build beside its scope, also after a replay. The run
     conditions name the file with the names behind the limits, and the page has no backtick.
-    `TestMavenReportsNameTheScopeAndTheTargets`; `TestProvided` in `audit/internal/parse/maveninv`.
+    `TestMavenReportsNameTheScopeAndTheTargets`; `TestProvided` in `audit/internal/parse/maveninv`. Without `raw/` the page says that it
+    has no marks. `TestReportWithoutRawFiles`.
+14. The reports of a run with only a Gradle project without an inventory name no option that does nothing, no lockfile and no plan.
+    `TestUnreadGradleReports`.
 
 ## 6. Test strategy
 
@@ -143,7 +159,7 @@ Paths are under `audit/` unless they start with `docs/`.
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 13 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] Criteria 1 to 14 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
 - [ ] The review passes have ended with no finding that needs a change.
 
 ## 10. Implementation and review change log
@@ -169,3 +185,17 @@ Paths are under `audit/` unless they start with `docs/`.
   - Pebbles 9 to 11: two sentences of the rules page; a kind without words is visible and fails the tests; the queries give the reason.
   - Sand 12, 13, 14 and 16: code on the page, the source of a failed project, the console and the page that pointed to itself.
   - Sand 15, the raw `null` in the run evidence, stays: the Python reports have it too, and they keep their bytes.
+- **2026-12-26, review pass 2: 2 rocks, 6 pebbles, 5 sand.** Fixed, except pebble 5 and sand 10 and 12:
+  - Rock 1: "names no fixed version for this version" was said of advisories that name a fix for a later line. The reasons and the limit
+    `fixes_not_named` tell the cases apart, and the page gives the first fixed version of the later lines. No count changed.
+  - Rock 2: a project that Audit reads only from an inventory gets the words of an inventory project in every text and query, also
+    without the inventory. A run with only a Gradle project has a test of its whole reports.
+  - Pebble 3: the way out stands only where a build can supply what is missing. A declaration that could not be read has another sentence.
+  - Pebble 4: the reason names the kind of a release in its first sentence, and the case of a plain number and `-jre`.
+  - Pebble 5: the words hold either way. The cause is in 37d: `rangesDescribe` in `audit/internal/parse/osvscanner/ranges.go` gives an advisory no
+    tool range when its record lists a version outside its ranges (`9.0.0.M1` before `9.0.0-M11`), and `settleLastAffected` then never settles it.
+  - Pebble 6: the queries for copies name the projects that are not in the answer of a mixed run.
+  - Pebble 7: a page without `raw/` says that it marks no scope, and its line of limits has no backtick.
+  - Pebble 8: excluded projects count in no condition.
+  - Sand 9, 11 and 13: the format of the inventory, "each vulnerable package", and Gradle in the sentences of a mixed run.
+  - Sand 10 and 12 stay: two codes of the data, and `lombok`, whose scope `provided` is the build's own word.

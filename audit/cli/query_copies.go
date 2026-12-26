@@ -21,7 +21,7 @@ type projectCopy struct {
 
 // companionCopies lists the companion's copies, or fails when the bundle has none.
 func (q *queryBundle) companionCopies(project string) ([]projectCopy, error) {
-	if reason := q.noCopies(project); reason != "" {
+	if reason, only := q.noCopies(project); only {
 		return nil, bundleFailure("copies_not_computed", entry{"message", reason})
 	}
 	companion, err := q.loadCompanion()
@@ -57,7 +57,7 @@ func (q *queryBundle) copyView(o queryOptions) ([]outLine, error) {
 		}
 	}
 	if len(matches) == 0 {
-		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", o.args[0]}}}
+		return nil, q.unknownCopy(o)
 	}
 	if len(matches) > 1 {
 		var ids []string
@@ -339,7 +339,7 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		lines = append(lines, outLine{obj: line})
 	}
 	if len(lines) == 0 {
-		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", o.args[0]}}}
+		return nil, q.unknownCopy(o)
 	}
 	return limited(lines, o.limit), nil
 }

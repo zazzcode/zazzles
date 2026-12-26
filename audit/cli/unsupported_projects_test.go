@@ -67,18 +67,23 @@ func TestUnsupportedProjectsUnchanged(t *testing.T) {
 		},
 	}
 	// A Gradle project needs an inventory of its build. The reports say so, and the saved values stay.
-	const way = "The project's own build can write an inventory of its packages, also of those from a private repository. Audit reads the file with " +
+	const way = "The project's own build can write an inventory of its packages as CycloneDX JSON, also of those from a private repository. Audit reads the file with " +
 		"`--java-inventory .=<file>`. See \"Java inventory from the build\" in `docs/audit/guides/running.md`."
 	page := strings.NewReplacer("`--java-inventory .=<file>`", "<code>--java-inventory .=&lt;file&gt;</code>", "`docs/audit/guides/running.md`", "<code>docs/audit/guides/running.md</code>",
 		"'", "&#39;", `"`, "&#34;").Replace(way)
+	const dates, noDates = "Status on 2026-11-29, from dates read on or after 2026-11-29.", "Audit does not look up support dates for Gradle packages yet. Unknown does not mean supported."
+	const publishers, archives = "not checked; Audit does not ask the publishers of Gradle packages yet.", "not inspected; Audit does not inspect the archives of Gradle packages yet."
 	jvm := map[string]*strings.Replacer{
 		"digest.md": strings.NewReplacer("`unsupported ecosystem: ECO`. This is not a clean result.", "`Audit does not read Gradle build files`. This is not a clean result. "+way,
-			"(no companion)", "(the project was not audited)"),
+			"(no companion)", "(the project was not audited)", dates, noDates),
 		"report.html": strings.NewReplacer("<code>unsupported ecosystem: ECO</code>. This is not a clean result.", "<code>Audit does not read Gradle build files</code>. This is not a clean result. "+page,
-			"<p>Members: . · Status: unsupported · unsupported ecosystem: ECO</p>\n", "", "unsupported ecosystem: ECO", "Audit does not read Gradle build files", "(no companion)", "(the project was not audited)"),
+			"<p>Members: . · Status: unsupported · unsupported ecosystem: ECO</p>\n", "", "unsupported ecosystem: ECO", "Audit does not read Gradle build files", "(no companion)", "(the project was not audited)",
+			"<p>The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.</p>", "", dates, noDates,
+			"not checked (<code>--publisher-advisories</code> was not used).", publishers, "not inspected (<code>--inspect-artifacts</code> off).", archives,
+			"advisories: not checked. ", "advisories: not checked. Audit does not ask the publishers of Gradle packages yet. "),
 	}
 	jvm["summary.md"] = strings.NewReplacer("`unsupported ecosystem: ECO`. This is not a clean result.", "`Audit does not read Gradle build files`. This is not a clean result. "+way,
-		"`unsupported ecosystem: ECO`", "`Audit does not read Gradle build files`", "(no companion)", "(the project was not audited)")
+		"`unsupported ecosystem: ECO`", "`Audit does not read Gradle build files`", "(no companion)", "(the project was not audited)", dates, noDates)
 	for _, tc := range []struct{ file, data, ecosystem, language string }{
 		{"build.gradle", "plugins { id 'java' }\n", "jvm", "JVM"},
 		{"go.mod", "module example.com/a\n\ngo 1.25\n", "go", "Go"},

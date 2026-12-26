@@ -79,7 +79,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"rank":                       displaySeverityRank,
 	"fixes":                      fixes,
 	"unresolvedReason":           unresolvedReason,
-	"notBuiltFor":                func(ecosystem string) bool { return model.EcosystemOf(ecosystem).Inventory },
+	"notBuiltFor":                func(ecosystem string) bool { return model.EcosystemOf(ecosystem).NeedsInventory() },
 	"candidateCoverage":          candidateCoverage,
 	"readerReason":               readerReason,
 	"limitText":                  limitText,

@@ -5,7 +5,7 @@
 {{end}}{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Assumes every proposed step succeeds. Changes are unverified.
 {{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
 {{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only.
-{{else if .NotBuilt.NoAdvice}}{{if and .NotBuilt.Only (not .Screen.Outcomes)}}Audit does not build recommendations for {{.NotBuilt.Names}} yet.{{end}}
+{{else if .NotBuilt.Only}}{{if not .Screen.Outcomes}}Audit does not build recommendations for {{.NotBuilt.Names}} yet.{{end}}
 {{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}
 {{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}{{end}}
 <div class="metrics">

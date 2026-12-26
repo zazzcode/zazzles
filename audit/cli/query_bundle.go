@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"path"
+	"slices"
 	"strings"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -542,9 +544,10 @@ func nameAt(location string) string {
 	return path.Base(location)
 }
 
-// noCopies says why a query for installed copies has no answer, "" when nothing says that it has none.
-// Audit does not count the copies of a project with an inventory yet, with or without a companion.
-func (q *queryBundle) noCopies(project string) string {
+// noCopies says which projects of the asked range have no installed copies in an answer, "" when nothing says
+// that one has none, and whether no other project can have any. Audit does not count the copies of a project
+// that needs an inventory yet, with or without a companion.
+func (q *queryBundle) noCopies(project string) (reason string, only bool) {
 	var projects []model.Project
 	for _, p := range q.m.Projects {
 		if project == "" || p.Project.Dir == project {
@@ -552,20 +555,54 @@ func (q *queryBundle) noCopies(project string) string {
 		}
 	}
 	names, only := model.InventoryEcosystems(projects)
-	if !only {
-		return ""
+	if len(names) == 0 {
+		return "", false
 	}
-	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet; the packages, paths and fix targets are in findings.json"
+	where := "; the packages, paths and fix targets are in findings.json"
+	if !slices.ContainsFunc(projects, func(p model.Project) bool { return p.Status != "excluded" && model.EcosystemOf(p.Ecosystem).Inventory }) {
+		where = ", and the project was not audited"
+	}
+	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet" + where, only
 }
 
-// orNoCopies returns the lines of an answer that is built from copies. An empty one says why it is empty, as
-// a note beside the output and not as a failure.
+// orNoCopies returns the lines of an answer that is built from copies. When a project of the asked range has
+// no copies, a note beside the output says so. It is no failure. A workspace member is in a Node project.
 func (q *queryBundle) orNoCopies(o queryOptions, lines []outLine) ([]outLine, error) {
-	reason := q.noCopies(o.project)
-	if len(lines) > 0 || reason == "" {
+	reason, _ := q.noCopies(o.project)
+	if reason == "" || o.memberView != nil {
 		return lines, nil
 	}
-	return nil, &queryError{exit: exitOK, object: object{{"note", "copies_not_computed"}, {"message", reason}}}
+	return nil, &queryError{exit: exitOK, lines: lines, object: object{{"note", "copies_not_computed"}, {"message", reason}}}
+}
+
+// unknownCopy is the answer for a copy or a package that no counted copy has. A package that an inventory of
+// the asked range names is known: its copies were not counted.
+func (q *queryBundle) unknownCopy(o queryOptions) error {
+	reason, _ := q.noCopies(o.project)
+	unknown := &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", o.args[0]}}}
+	if reason == "" || o.memberView != nil {
+		return unknown
+	}
+	for _, p := range q.m.Projects {
+		if p.Inventory == nil || o.project != "" && p.Project.Dir != o.project {
+			continue
+		}
+		data, err := q.load(p.Inventory.Path, p.Inventory.SHA256, schema.InventoryLimit)
+		if err != nil {
+			continue
+		}
+		packages, err := inventory.Decode(data)
+		if err != nil {
+			continue
+		}
+		for _, m := range packages.Modules {
+			if slices.ContainsFunc(m.Packages, func(p inventory.Package) bool { return o.args[0] == p.Name || o.args[0] == p.ID() }) {
+				return bundleFailure("copies_not_computed", entry{"message", reason})
+			}
+		}
+	}
+	unknown.object = append(unknown.object, entry{"message", reason})
+	return unknown
 }
 
 var errNoCompanion = errors.New("the bundle has no remediation companion; copies were not computed")

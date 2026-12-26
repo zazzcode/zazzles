@@ -110,19 +110,15 @@ func Affected(raw []byte) []string {
 // when it names a fixed version and some such release is outside its ranges. The others stay
 // unresolved. Without a deciding advisory, or a release that clears them all, there is no target.
 func publishedFix(l model.Library, releases []string) model.Fix {
-	outside := func(a model.Advisory, version string) bool {
-		inside, understood := model.MavenMatchRange(version, a.Affected)
-		return understood && !inside
-	}
 	candidates := slices.DeleteFunc(slices.Clone(releases), func(r string) bool {
 		return !model.MavenEligible(l.Version, r) || model.MavenCompare(r, l.Version) <= 0
 	})
 	slices.SortStableFunc(candidates, model.MavenCompare)
 	deciding := slices.DeleteFunc(slices.Clone(l.Advisories), func(a model.Advisory) bool {
-		return !namesFix(l.Version, a) || !slices.ContainsFunc(candidates, func(r string) bool { return outside(a, r) })
+		return !namesFix(l.Version, a) || !slices.ContainsFunc(candidates, func(r string) bool { return LeavesOut(a, r) })
 	})
 	n := slices.IndexFunc(candidates, func(r string) bool {
-		return !slices.ContainsFunc(deciding, func(a model.Advisory) bool { return !outside(a, r) })
+		return !slices.ContainsFunc(deciding, func(a model.Advisory) bool { return !LeavesOut(a, r) })
 	})
 	fix := model.Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
 	if len(deciding) > 0 && n >= 0 {
@@ -131,11 +127,46 @@ func publishedFix(l model.Library, releases []string) model.Fix {
 	}
 	for _, a := range l.Advisories {
 		// Patched is empty when a range that holds the installed version ends in no fixed version.
-		if fix.Target == "" || a.Patched == "" || !outside(a, fix.Target) {
+		if fix.Target == "" || a.Patched == "" || !LeavesOut(a, fix.Target) {
 			fix.Unresolved = append(fix.Unresolved, a.IDs[0])
 		}
 	}
 	return fix
+}
+
+// LeavesOut reports whether the ranges of the advisory could be read and none holds the version.
+func LeavesOut(a model.Advisory, version string) bool {
+	inside, understood := model.MavenMatchRange(version, a.Affected)
+	return understood && !inside
+}
+
+// OpenFix says what an advisory without a fixed version for the installed version still names.
+type OpenFix struct {
+	// Unread is set when it has no range that Audit can read.
+	Unread bool
+	// First is the lowest fixed version above the version that it names in any range, "" for none.
+	First string
+}
+
+// OpenFixAt reads the ranges of an advisory for what lies above a version.
+func OpenFixAt(version string, a model.Advisory) OpenFix {
+	_, understood := model.MavenMatchRange(version, a.Affected)
+	o := OpenFix{Unread: !understood}
+	for part := range strings.SplitSeq(a.Affected, "||") {
+		if end := fixedEnd(part); end != "" && model.MavenCompare(end, version) > 0 && (o.First == "" || model.MavenCompare(end, o.First) < 0) {
+			o.First = end
+		}
+	}
+	return o
+}
+
+// fixedEnd is the fixed version that ends a range, which the reader writes as "<X", and "" for a last
+// affected one, "<=X", and for no end.
+func fixedEnd(part string) string {
+	if _, end, _ := strings.Cut(part, "<"); !strings.HasPrefix(end, "=") {
+		return strings.TrimSpace(end)
+	}
+	return ""
 }
 
 // NamesFix reports whether an advisory of the library names a fixed version for it.
@@ -144,11 +175,10 @@ func NamesFix(l model.Library) bool {
 }
 
 // namesFix reports whether a range of the advisory that holds the installed version ends in a
-// fixed version, which the reader writes as "<X", and a last affected one as "<=X".
+// fixed version.
 func namesFix(installed string, a model.Advisory) bool {
 	for part := range strings.SplitSeq(a.Affected, "||") {
-		_, end, ends := strings.Cut(part, "<")
-		if inside, _ := model.MavenMatchRange(installed, part); inside && ends && !strings.HasPrefix(end, "=") {
+		if inside, _ := model.MavenMatchRange(installed, part); inside && fixedEnd(part) != "" {
 			return true
 		}
 	}

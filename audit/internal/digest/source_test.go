@@ -64,7 +64,7 @@ func TestInventoryProjectBesideOthers(t *testing.T) {
 // TestFailedInventoryProject checks that a project that failed is neither called resolved nor said to wait
 // for a part of Audit, and that the reader learns the way out only when the run saved a sign for it.
 func TestFailedInventoryProject(t *testing.T) {
-	const way = "The project's own build can write an inventory of its packages, also of those from a private repository. Audit reads the file with " +
+	const way = "The project's own build can write an inventory of its packages as CycloneDX JSON, also of those from a private repository. Audit reads the file with " +
 		"`--java-inventory api=<file>`. See \"Java inventory from the build\" in `docs/audit/guides/running.md`."
 	source := &InventorySource{Level: "resolved", Manifest: "api/pom.xml", SHA256: "0123456789abcdef", Incomplete: true}
 	for _, c := range []struct {
@@ -75,6 +75,9 @@ func TestFailedInventoryProject(t *testing.T) {
 	}{
 		{"packages missing", "maven", "failed", "a is missing.", ProjectInput{Inventory: source, OtherRepository: true}, "Not audited: `a is missing`. This is not a clean result. " + way,
 			"Maven packages read by Audit from `api/pom.xml`, not completely, inventory `sha256:01234567`; copies not computed (the project failed).\n", 2},
+		{"a declaration not read", "maven", "failed", "x has no version", ProjectInput{Inventory: &InventorySource{Level: "resolved", Manifest: "api/pom.xml", Incomplete: true, NotRead: true}},
+			"This is not a clean result. Correct the declarations that the reason names, at the place that it gives, and run Audit again. Only when the build sets a missing value on its command line, " +
+				"supply an inventory that the build writes as CycloneDX JSON, with `--java-inventory api=<file>`.\n", "copies not computed (the project failed).\n", 0},
 		{"another failure", "maven", "failed", "canceled", ProjectInput{}, "Not audited: `canceled`. This is not a clean result.\n", "tool ``; copies not computed (the project failed).\n", 0},
 		{"no inventory", "jvm", "unsupported", "unsupported ecosystem: jvm", ProjectInput{}, "Not audited: `Audit does not read Gradle build files`. This is not a clean result. " + way,
 			"tool ``; copies not computed (the project was not audited).\n", 2},
@@ -102,6 +105,9 @@ func TestOptionsThatDoNothing(t *testing.T) {
 			"Unit: advisory and package version. Audit does not count installed copies for Maven yet.\n"}, false},
 		{[]string{"npm", "maven"}, []string{"not checked (`--publisher-advisories` was not used). " + publishers + ", with or without it.\n",
 			"not inspected (`--inspect-artifacts` off). " + archives + ", with or without it.\n", "Unit: **affected copy**"}, true},
+		{[]string{"jvm", "ruby"}, []string{"Publisher advisories: not checked; Audit does not ask the publishers of Gradle packages yet.\n",
+			"Vendored contents: not inspected; Audit does not inspect the archives of Gradle packages yet.\n", "Audit does not count installed copies for Gradle yet.\n"}, false},
+		{[]string{"npm", "maven", "jvm"}, []string{"Audit does not ask the publishers of Maven and Gradle packages yet, with or without it.\n"}, true},
 		{[]string{"python"}, []string{"Publisher advisories: not checked (`--publisher-advisories` was not used).\n", "Vendored contents: not inspected (`--inspect-artifacts` off).\n"}, true},
 	} {
 		var in Input
@@ -133,8 +139,8 @@ func TestFixTargetsLeaveAdvisoriesOpen(t *testing.T) {
 		libraries []model.Library
 		want      string
 	}{
-		{[]model.Library{library("a", "X", "Y"), library("b"), library("c", "X")}, "for Maven yet. 3 packages have a fix target. 2 of these targets do not clear every known advisory of the installed version: 3 matches of a package and an advisory stay open. The adv"},
-		{[]model.Library{library("a", "X")}, "for Maven yet. 1 package has a fix target. It does not clear every known advisory of the installed version: 1 match of a package and an advisory stays open. The adv"},
+		{[]model.Library{library("a", "X", "Y"), library("b"), library("c", "X")}, "for Maven yet. 3 packages have a fix target. For 2 of them, 3 matches of a package and an advisory are not shown to be cleared by the target. The adv"},
+		{[]model.Library{library("a", "X")}, "for Maven yet. 1 package has a fix target. For it, 1 match of a package and an advisory is not shown to be cleared by the target. The adv"},
 		{[]model.Library{library("a")}, "for Maven yet. 1 package has a fix target, which clears the known advisories of the installed version. The adv"},
 		{[]model.Library{oneLibrary("a", "high")}, "for Maven yet. The adv"},
 	} {

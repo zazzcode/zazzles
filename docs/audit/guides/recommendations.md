@@ -25,7 +25,7 @@ direct parent. Follow the dependency path to identify that parent.
 Add `--remediation-facts` to a run or to an external-file ingest. Audit checks eligible
 public releases on npm, PyPI and Packagist using the manifests, lockfiles and advisory
 evidence it captured. The flag adds nothing for a Maven or Gradle project; its report has
-a fix target for each package, or the reason why there is none.
+a fix target for each vulnerable package, or the reason why there is none.
 
 ```bash
 ./bin/audit run --target "$TARGET" --scope all --no-input \

@@ -58,6 +58,14 @@ func (s screen) Provided(p model.Project, l model.Library) string {
 	return s.headers[projectKey{p.Dir, p.Ecosystem}].Provided[l.Name+"@"+l.Version]
 }
 
+// Unmarked reports whether packages can have a scope that the page does not mark, because the saved inventory
+// of their project was not there to read.
+func (s screen) Unmarked(projects []model.Project) bool {
+	return slices.ContainsFunc(projects, func(p model.Project) bool {
+		return model.EcosystemOf(p.Ecosystem).Inventory && len(p.Libraries) > 0 && s.headers[projectKey{p.Dir, p.Ecosystem}].Provided == nil
+	})
+}
+
 // setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
 // that the report has no plan for a project whose package assessments it lists.
 func (s *screen) setOutcomes(plan *packagePlan) {

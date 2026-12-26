@@ -65,6 +65,8 @@ type ProjectHeader struct {
 	// Way says how the reader gets the packages that Audit could not read, "" when nothing says that it
 	// left any out for want of a repository or an inventory.
 	Way string
+	// notRead is InventorySource.NotRead.
+	notRead bool
 	// Provided is InventorySource.Provided, and limitNames its Path.
 	Provided      map[string]string
 	limitNames    string
@@ -156,6 +158,7 @@ func newHeader(in Input) Header {
 		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
 			source := *in.Projects[i].Inventory
 			ph.Source, ph.Provided, ph.limitNames = sourceText(p.Ecosystem, source, p.Status == "failed"), source.Provided, source.Path
+			ph.notRead = source.NotRead
 		}
 		if p.Status == "unsupported" && model.EcosystemOf(p.Ecosystem).Unread != "" || i < len(in.Projects) && in.Projects[i].OtherRepository {
 			ph.Way = inventoryWay([]ProjectHeader{ph})

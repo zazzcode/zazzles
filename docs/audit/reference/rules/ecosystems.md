@@ -514,8 +514,8 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
-The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version does not
-move the target. When the target is above that version, advisory detail can settle it.
+The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
+version's range does not move the target, also when it names a fixed version for a later line. When the target is above that version, advisory detail can settle it.
 
 Every vulnerable package is counted in one of three limits:
 
@@ -523,7 +523,7 @@ Every vulnerable package is counted in one of three limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "their advisories name no fixed version for the installed versions" | Packages without a target whose advisories give a last affected version or no end. A later release line can have a fix |
+| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` names the first fixed version of the later lines, when there is one |
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
@@ -572,7 +572,7 @@ applies is named after "Not checked:", with the number of the others.
 The other limits leave nothing unchecked. They say how packages are counted, such as `provided` and moved packages, which Java
 level was used, or what is known about [fix targets](#maven-fix-targets). In `report.html` a vulnerable package with the
 scope `provided` or `system` has that word beside its scope, and "in part" when another module needs it with another scope. A
-replay reads the same inventory and shows the same mark.
+replay reads the same inventory and shows the same mark. `audit report` on a folder without `raw/` cannot, and the page says so.
 
 The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or
 "from the supplied inventory". For a project that failed they say "read by Audit from `pom.xml`".

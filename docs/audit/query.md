@@ -181,7 +181,9 @@ trace is not needed and not read. Release checks need installed copies, so only 
 Yarn projects are checked; a bundle or `--project` without one exits 3 with
 `{"error":"copies_not_computed"}`. `copy`, `why` and `release` give the same answer for a Maven or Gradle project, because Audit does not count its
 copies yet; read its packages, paths and fix targets in `findings.json`. `deps` and `residual` have no line for such a
-project. They exit 0 and write `{"note":"copies_not_computed"}` with a message to stderr. For Composer and Python, read the assessments in
+project. They print the lines of the other projects, exit 0 and write `{"note":"copies_not_computed"}` with a message to stderr. In a run
+that also has other projects, `copy` and `why` give `copies_not_computed` for a package that the inventory of a Maven or Gradle project
+names, and `unknown_id` with the same message for any other unknown name. For Composer and Python, read the assessments in
 `remediation.json` or capture with `--evaluation-trace`.
 
 ### `evidence`

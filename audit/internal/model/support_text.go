@@ -46,8 +46,8 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 		t := SupportText{Dir: p.Dir, Ecosystem: p.Ecosystem, Basis: supportBasis(*p.Support), Unread: p.Support.Reason != ""}
 		skipped := unlistedLines(p)
 		t.Unread = t.Unread || skipped > 0
-		if row := EcosystemOf(p.Ecosystem); row.Inventory {
-			// Rule: the recorded reason speaks of a file that such a project never has. No date was
+		if row := EcosystemOf(p.Ecosystem); row.NeedsInventory() {
+			// Rule: the recorded reason speaks of a file that such a project does not need. No date was
 			// looked up, so the day of the dates does not concern it.
 			t.Basis, t.Unread, t.NotBuilt = "Audit does not look up support dates for "+row.Display+" packages yet. Unknown does not mean supported.", false, true
 			out = append(out, t)

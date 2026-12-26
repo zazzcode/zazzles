@@ -17,6 +17,8 @@ type InventorySource struct {
 	Modules  int
 	// Incomplete is set when a dependency could not be read, so packages can be missing.
 	Incomplete bool
+	// NotRead is set when a declaration in a file of the project itself could not be read.
+	NotRead bool
 	// Path is the saved inventory, relative to the bundle, when it names what its limits count.
 	Path string
 	// Provided has the packages, as name@version, that the server is expected to supply, with the build
@@ -61,9 +63,9 @@ func shortDigest(sha256 string) string {
 	return " " + span("sha256:"+sha256[:8])
 }
 
-// ofInventory reports whether the packages of an ecosystem come from an inventory. Audit does not count
+// ofInventory reports whether the packages of an ecosystem come only from an inventory. Audit does not count
 // installed copies, ask publishers or look up support dates for them yet.
-func ofInventory(ecosystem string) bool { return model.EcosystemOf(ecosystem).Inventory }
+func ofInventory(ecosystem string) bool { return model.EcosystemOf(ecosystem).NeedsInventory() }
 
 // noCopies is why a project's copies were not computed, as the run conditions say it. Rule: Reason
 // stays the recorded one, which speaks of a file that such a project never has.
@@ -101,8 +103,19 @@ func inventoryWay(projects []ProjectHeader) string {
 	if extra := len(projects) - len(flags); extra > 0 {
 		flags = append(flags, "in the same way for "+quantity(extra, "more project"))
 	}
-	return build + " can write an inventory of its packages, also of those from a private repository. Audit reads the file with " +
+	return build + " can write an inventory of its packages as CycloneDX JSON, also of those from a private repository. Audit reads the file with " +
 		andList(flags) + ". See \"Java inventory from the build\" in " + span(inventoryGuide) + "."
+}
+
+// correctFiles says what the reader does about declarations that Audit could not read. An inventory of the
+// build helps only where the build itself supplies the value, because a build refuses the file otherwise.
+func correctFiles(projects []ProjectHeader) string {
+	var flags []string
+	for _, p := range projects[:min(len(projects), maxOutcomeProjects)] {
+		flags = append(flags, span(model.EcosystemOf(p.Ecosystem).InventoryOption+" "+p.Dir+"=<file>"))
+	}
+	return "Correct the declarations that the reason names, at the place that it gives, and run Audit again. Only when the build sets a missing value on " +
+		"its command line, supply an inventory that the build writes as CycloneDX JSON, with " + andList(flags) + "."
 }
 
 // notCountedLimit says for a reader of the totals which project they leave out. project is the

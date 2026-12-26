@@ -1,8 +1,8 @@
-# Python, PHP and Yarn rules
+# Python, PHP, Yarn and Maven rules
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Python](#python) · [PHP](#php) · [Yarn](#yarn)
+[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven)
 
 ## Python
 
@@ -426,3 +426,69 @@ none), then run Audit again on the new lockfile.
 
 **Why.** The targets and routes are the same for every Node package manager; only the command
 differs, and Audit writes a command only for a template a recorded run confirmed on that line.
+
+## Maven
+
+See [Maven setup](../../install-tools.md#maven) and [OSV-Scanner setup](../../install-tools.md#osv-scanner).
+Audit runs neither Maven nor any code of the project, and writes nothing into it.
+
+### Maven projects and modules
+
+A `pom.xml` that no other `pom.xml` lists as a module is a project. The files that it lists, also in a
+profile, are its members, named by their directory. A module that a profile lists and that has no file
+is named in the limits. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
+ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
+Gradle files only is `unsupported`.
+
+The project is `failed` when a listed module has no file, when a module is outside the project's
+directory, when two listed files are in one directory, or when files list each other. The reason names
+the module.
+
+**What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
+in the target.
+
+**Why.** Maven builds the modules together, and a module can take its versions from a parent beside it.
+
+### Maven packages and versions
+
+Audit works out the packages of each module as Maven does: parents, `dependencyManagement`, imported
+BOMs, properties, exclusions, optional dependencies, scopes, version ranges and relocations. It reads
+the `pom.xml` files of the target and Maven Central, and no other repository. Two modules can use two
+versions of one package; both are reported.
+
+- **Development** is a package that has the scope `test` in every module that holds it.
+- **`provided` and `system`** count as production, and a limit counts them.
+- **Profiles.** Audit applies the profiles that are active by default, and those for a JDK, with the Java
+  level that the project states. A limit counts the others.
+- **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
+  the project is `failed` and the reason names them. The other packages and their advisories are kept.
+- **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is
+  `failed` without packages.
+
+Audit compares OSV-Scanner's output with the packages, as for [Yarn](#yarn-cross-check): a package that
+OSV-Scanner leaves out fails the project and keeps the records found. An `osv-scanner.toml` beside the
+root `pom.xml` is used by OSV-Scanner and named in the limits.
+
+**What we recommend.** Read the limits first. Where a build uses a profile or a private repository,
+compare with the output of `mvn dependency:tree`.
+
+**Why.** A `pom.xml` is no lockfile: the build's settings, properties and repositories can change what
+is installed, and Audit sees only the files.
+
+### Maven fix targets
+
+The fix of an advisory is the end of the affected range that holds the installed version, in Maven's
+order of versions. The fix of a package is the highest of these, raised while another advisory still
+holds it. An advisory without a fixed version is listed as unresolved. Advisory detail does not change
+this target.
+
+Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
+Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
+package. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+--raw` replays a saved run.
+
+**What we recommend.** For a package with a path of one step, change its version in the module that the
+path names. For another, look for a newer release of the first package of the path, or set the version in
+`dependencyManagement`. Then build, test and run Audit again.
+
+**Why.** The lowest fix over all ranges can belong to another release line.

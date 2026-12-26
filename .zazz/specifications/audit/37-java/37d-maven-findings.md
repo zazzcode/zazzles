@@ -264,4 +264,15 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
 
 ## 10. Implementation and review change log
 
-No changes recorded.
+Decisions of the lead, 2026-12-25:
+
+- A module without a file that only a profile lists does not fail the project. The limit `modules_not_read`
+  counts it.
+- The fixes of an advisory that projects of two ecosystems share are compared apart for each version scheme.
+- The ecosystem table says that advisory detail leaves the fixes of Maven (`ReaderFix`), so no code tests the name.
+
+Changes while building:
+
+- The scanner is checked before the resolution, so that a missing scanner costs no request.
+- A module whose path has a colon or a backslash fails the project, because a saved run cannot hold the path.
+- A network error in a reason holds no address of the machine.

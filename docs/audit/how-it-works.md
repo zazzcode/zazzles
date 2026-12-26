@@ -6,7 +6,8 @@
 
 ## Capability
 
-Audit checks exact dependency versions from supported lockfiles or pinned requirements. It labels
+Audit checks exact dependency versions from supported lockfiles or pinned requirements, and the
+versions that a Maven project resolves to. It labels
 scope, reports coverage and records possible fix targets. Optional npm, pnpm and Yarn maintenance uses
 direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](reference/rules/evidence.md#limits)
 
@@ -32,7 +33,7 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. A Bun project is listed
+Audit supports npm, pnpm, Yarn, Python, Composer-based PHP and Maven projects. A Bun project is listed
 as `unsupported` with no findings until Bun support lands
 ([issue 398](https://github.com/zazzcode/zazzles/issues/398)); see [Bun projects](reference/rules/discovery.md#bun-projects).
 
@@ -82,6 +83,17 @@ gets a prose next step.
 [Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn) ·
 [Yarn commands](reference/rules/planning.md#yarn-commands)
 
+## Maven audits
+
+Audit discovers each `pom.xml` that no other `pom.xml` lists as a module, with its modules, as one
+Maven project. It never runs Maven. It works out the versions as Maven does, from the `pom.xml` files
+and the documents of Maven Central, for each module apart. It saves the packages, their scopes and the
+edges between them as `inventory.json`, writes them to one file for OSV-Scanner, and checks that
+OSV-Scanner examined every one. A replay reads the inventory and the scanner's output only. Audit
+reports the vulnerable packages, their paths and a fix target. Affected copies, candidates and
+upgrade plans are not computed for Maven yet.
+[Maven setup](install-tools.md#maven) · [Maven rules](reference/rules/ecosystems.md#maven)
+
 ## PHP audits
 
 Audit discovers each directory with `composer.json` or `composer.lock` and skips `vendor/`
@@ -108,7 +120,8 @@ Packagist range with an explicit fixed event can supply a fix for the affected r
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
 pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions, for Python
-lockfiles and Yarn projects. Advisory enrichment sends validated identifiers to public advisory sources.
+lockfiles, Yarn projects and Maven projects. For a Maven project, Audit also asks Maven Central for the
+documents of each package, by its name and version; no other repository is contacted. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public

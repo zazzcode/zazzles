@@ -44,9 +44,10 @@ no proposed upgrades, [request candidate evaluation](recommendations.md#read-can
 ### Choose the right count
 
 For supported npm, pnpm and Yarn lockfiles, the verdict counts affected **copies**.
-For Python and Composer, check the affected **package versions** in each project.
-In a mixed repository, zero affected copies can coexist with vulnerable Python
-or PHP packages.
+For Python, Composer and Maven, check the affected **package versions** in each project.
+In a mixed repository, zero affected copies can coexist with vulnerable Python,
+PHP or Maven packages. For a Maven project, the report gives the paths and a fix target and
+[no upgrade plan yet](../reference/rules/ecosystems.md#maven-fix-targets).
 
 Open the project's library list and check the installed version, scope and
 advisories. A Composer package can appear solely because its publisher marked

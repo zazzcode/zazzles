@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [Trusted folders](#trusted-folders) · [CI setup](guides/ci.md#github-actions)
+[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Maven](#maven) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [Trusted folders](#trusted-folders) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
@@ -141,6 +141,13 @@ lockfile and commit it. `yarn install --mode=update-lockfile` writes only the lo
 no install scripts. Yarn 1 has no lockfile-only mode, so `--ignore-scripts` keeps its install
 from running package scripts; it also writes `node_modules`.
 
+### Maven
+
+Install [OSV-Scanner](#osv-scanner). Audit reads the `pom.xml` files and Maven Central itself, so
+Maven, a JDK and the local Maven repository are not used. The computer needs a connection to
+`https://repo.maven.apache.org`. The flag that a Maven project needs is `--all-packages`, as for Yarn.
+See the [Maven rules](reference/rules/ecosystems.md#maven).
+
 ### Run and open a local report
 
 Return to the [first audit](README.md#first-steps) for the command and report path.
@@ -251,13 +258,13 @@ See [Python coverage](how-it-works.md#python-audits) and [how to identify direct
 ### OSV-Scanner
 
 OSV-Scanner reads a lockfile and queries the OSV advisory database. Audit runs it for Python
-lockfiles and for Yarn's `yarn.lock`, one lockfile per invocation with resolution off. Install it
-if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn; it is the
-only tool for a Yarn project. The tested version is **2.7.1**. For a Yarn project Audit also
+lockfiles, for Yarn's `yarn.lock` and for the packages of a Maven project, one file per invocation with resolution off. Install it
+if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn or Maven; it is the
+only tool for a Yarn or Maven project. The tested version is **2.7.1**. For these two Audit also
 passes `--all-packages`, so the output lists every package OSV-Scanner examined and Audit can
-check that none was skipped. A version whose help does not show that flag leaves the Yarn project
+check that none was skipped. A version whose help does not show that flag leaves such a project
 `failed` with `osv-scanner audit flag support is unverified for a Yarn project, which needs
---all-packages`; Python projects do not need it.
+--all-packages`, or the same for a Maven project; Python projects do not need it.
 
 - **macOS**. Run the Go command below, or `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
   install a newer release than the tested one. `audit tools` marks it `untested`.
@@ -277,8 +284,9 @@ check that none was skipped. A version whose help does not show that flag leaves
   Put the installed executable directory on a trusted absolute `PATH` and check
   `osv-scanner --version`.
 
-Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`. A second
-row, `osv-scanner (yarn)`, is the check for Yarn projects, which also needs `--all-packages`.
+Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`. The
+rows `osv-scanner (yarn)` and `osv-scanner (maven)` are the checks for Yarn and Maven projects, which also need
+`--all-packages`.
 
 ### PHP and Composer
 

@@ -165,8 +165,8 @@ project's `workspaces`, is rejected.
 A project whose ecosystem has no lockfile names an `inventory` instead of `lock_evidence`: an input
 for `raw/projects/<key>/inventory.json`, with the `scope` `inventory`
 ([`zazzles.audit.inventory.v1.schema.json`](../schema/zazzles.audit.inventory.v1.schema.json)). Only
-the ecosystem `maven` has one. The commands read such a saved file. No command writes one yet, and
-`audit ingest --raw` stops at a Maven project that still has to be read into findings.
+the ecosystem `maven` has one. `audit run` writes it, and `audit ingest --raw` rebuilds the findings from it
+and the one pass.
 
 | Field of the file | Meaning |
 | --- | --- |

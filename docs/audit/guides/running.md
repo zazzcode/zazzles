@@ -14,12 +14,16 @@ below use the same `TARGET` and a fresh output folder for each variation.
 | Yarn | `package.json` and `yarn.lock` (Yarn 1, or Yarn 2 and later) | OSV-Scanner | Every registry package examined, scope from the manifests, and the stated limits |
 | Python with locks | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` | OSV-Scanner | Each supported lock runs separately. TOML locks count packages as production. |
 | Python without a supported lock | Pinned requirements | pip-audit | Only listed pins active in the captured marker environment |
+| Maven | `pom.xml` | OSV-Scanner | Every package read from Maven Central, and the stated limits |
 | Composer-based PHP | `composer.json` and `composer.lock` | Composer | Public Packagist coverage, both passes where required and abandonment evidence |
 
 For Node.js, keep one manager's lockfile at each project root. Competing lockfiles
 fail discovery. If the lockfile is missing, [create and review one](../install-tools.md#create-a-lockfile)
 before a noninteractive run. For Python, a supported lockfile takes precedence over
 requirements in the same directory.
+
+A Maven project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a connection to Maven
+Central. Audit runs neither Maven nor code of the project; see [Maven](../reference/rules/ecosystems.md#maven).
 
 A Yarn project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a committed
 `yarn.lock`; Audit does not run Yarn. A Bun project is listed as `unsupported` and not audited

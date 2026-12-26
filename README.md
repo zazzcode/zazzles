@@ -49,7 +49,7 @@ Start where you need it most: Dependency Audit and Code Scan also run on their o
 
 ## Dependency Audit
 
-Audit a repository with npm, pnpm, Yarn, pinned Python inputs or Composer lockfiles.
+Audit a repository with npm, pnpm, Yarn, pinned Python inputs, Composer lockfiles or Maven projects.
 Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
 Node.js, Python and PHP runtime lifecycle evidence from repository declarations

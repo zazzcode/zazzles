@@ -98,6 +98,7 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Password storage](../specifications/scan/java-password-hash.md) | `scan-java-password-hash` | 24–38 | Bind an account and an independent password update before accepting the digest basis. |
 | [Account enumeration](../specifications/scan/java-account-enumeration.md) | `scan-java-account-enumeration` | 24–38 | Verify both responses and preserve unresolved access. |
 | [Recovery delivery](../specifications/scan/java-recovery-delivery.md) | `scan-java-recovery-delivery` | 24–38 | Follow one generated value through the update and delivery of one message. |
+| [HTTP access declarations](../specifications/scan/java-http-access.md) | `scan-java-http-access` | 22–36 | Preserve the registration and unresolved declaration without granting access credit. |
 | [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
 | [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
 | [GraphQL resolvers](../specifications/scan/java-graphql.md) | `scan-java-graphql` | 24–38 | Bind the controller, field coordinate and named argument. Verify logging independently of HTTP. |

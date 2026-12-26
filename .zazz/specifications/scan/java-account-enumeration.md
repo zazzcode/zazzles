@@ -58,13 +58,14 @@ within its existing language scope.
    `result_branch` at the condition and two responses in found then
    absent order, and `entry_access` at the HTTP mapping.
 6. The source shows no effective login rule. Leave `EntryPoint.Access`
-   absent. Record `access_rule_unresolved` at the mapping in the gaps,
+   absent on an unmarked entry. A [declared role](java-http-access.md#decisions)
+   keeps the rule unresolved. Record `access_rule_unresolved` at the mapping in the gaps,
    coverage and blockers. Require `needs_evidence` with the same located
    blocker in the assessment and Review finding regardless of the
    answers. Never infer public access from a public Java method. A
    permitted caller and an actual response are both unproven. The
    [Java entry access follow-up](https://github.com/zazzcode/zazzles/issues/731)
-   tracks evidence for a declared access restriction and its enforcement.
+   tracks the declaration and the remaining enforcement question.
    Project each `BranchResponse.Span` in the Agent. The partial
    `savedResponse` projection currently reads an evidence field. Keep
    the existing wire key and verify earlier response records.
@@ -110,3 +111,5 @@ Use `JavaAccountEnumeration` with the [common checks](java-password-hash.md#chec
 Initial lookup and literal response contract.
 
 Pass 1 linked the checked entry access examples and follow-up.
+
+Clarified the independent entry declaration and retained the mapping blocker.

@@ -38,6 +38,23 @@ files directly, so a Go source overlay alone can compare new code with old
 pages. Verify the rendered rows after the change. Keep the correction
 with the feature that introduces each new language binding.
 
+### Change one declaration at a time
+
+A Java HTTP example lost its entire route when a role annotation was
+added beside the mapping. Before Go, compare registration counts and
+caller identity after adding a declaration that says nothing about the
+transport. Verify its source separately. A declared rule still needs
+evidence that it runs on this invocation.
+
+In the unpublished account trials, an unjudged warning disappeared
+from one displayed result while the saved assessment kept its blocker.
+Check that path independently of judged outcomes. Reverse the order
+of languages sharing a SARIF rule and filter one away. Earlier trials
+used the first operation's repair advice for every result. Finally,
+remove adapter metadata from the report in a presentation test. Keep
+the explanation and repair tied to the recorded operation whenever
+its evidence is already sufficient.
+
 ### Separate versioned answers from report extensions
 
 The Java object trials exposed two different compatibility rules. A

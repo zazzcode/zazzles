@@ -89,7 +89,9 @@ entity separately as described below.
 6. Use `ClaimKind` equal to `authorization`. `subject_selection` cites
    the lookup and key. `protected_operation` cites the action.
    `entry_access` cites the HTTP mapping as the starting point for the
-   unresolved access decision. Leave `EntryPoint.Access` absent. Add
+   unresolved access decision. Leave `EntryPoint.Access` absent on an
+   unmarked entry. A [declared role](java-http-access.md#decisions)
+   keeps the rule unresolved. Add
    `access_rule_unresolved` at that mapping to the use and its blockers.
    `control_flow` cites the assignment, presence test and action in order.
    `sink_binding` cites the manager field, its required import and the
@@ -177,3 +179,5 @@ Initial contract for request-selected record removal with unresolved access.
 Pass 1 required both blockers, export and installed routing, and linked the pending contracts.
 
 Pass 2 linked the shared reader boundary to its owner.
+
+Clarified the independent entry declaration and retained the mapping blocker.

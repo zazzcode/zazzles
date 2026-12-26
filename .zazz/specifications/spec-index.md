@@ -155,6 +155,7 @@ Specifications live in [`scan/`](scan/).
 | 153 | [Java password storage](scan/java-password-hash.md) | Require a password update to establish the use of a digest | 2026-12-26 | Planned |
 | 154 | [Java account enumeration](scan/java-account-enumeration.md) | Link a login lookup to both responses and unresolved access | 2026-12-26 | Planned |
 | 155 | [Java recovery delivery](scan/java-recovery-delivery.md) | Verify one replacement credential in an account update and a message | 2026-12-26 | Planned |
+| 156 | [Java HTTP access declarations](scan/java-http-access.md) | Keep the registered method and distinguish a declared role from enforcement | 2026-12-26 | Planned |
 | 145 | [Java reflected HTML output](scan/java-xss.md) | Bind a string to its servlet response and markup context | 2026-12-26 | Planned |
 | 146 | [Java diagnostic response output](scan/java-exposure.md) | Require the diagnostic operation inside an HTTP body write | 2026-12-26 | Planned |
 | 147 | [Java GraphQL resolvers](scan/java-graphql.md) | Bind a Spring controller argument to a declared parent and field | 2026-12-26 | Planned |

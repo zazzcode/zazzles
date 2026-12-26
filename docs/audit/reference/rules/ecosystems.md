@@ -470,14 +470,26 @@ versions of one package; both are reported.
   it. A limit counts these packages, also one that was read and then lost to another version.
 - **A module that another one requires with a range.** Audit takes the version from the project's own
   versions only and does not ask Maven Central which versions the range could mean. A limit counts these modules.
-- **What Maven Central is asked about your own names.** Audit asks Maven Central for the POM of every package
-  that a file needs and that is not a module of the same project at the version the project holds. So a module
-  that your files refer to at its own version is not asked for. These are asked for, and the path of each
-  request holds the group, the artifact and the version:
+- **What Maven Central is asked about your own names.** The rule: Audit asks Maven Central about every package
+  that a file needs and that is not a module of the same project at the version the project holds. A module
+  that your files refer to at its own version is not asked for, with the one exception below. For a package
+  that is asked for, the request is one of two kinds:
+  - **its POM**, when the file names one version. The path of the request holds the group, the artifact and the
+    version;
+  - **the list of its versions**, when the file names a range, `LATEST` or `RELEASE`, also for a parent. The
+    path holds the group and the artifact.
+
+  So these names of yours are asked for:
   - another version of one of your modules, of your parent or of an imported BOM;
-  - a BOM that lies in the target and is no module of the project that imports it (a parent is read from the
-    target at its `relativePath`, also when it is no module);
+  - a BOM that lies in the target and is no module of the project that imports it;
+  - a parent that the child names with other coordinates than the file at its `relativePath` has, or that is
+    not at that place. A parent that is at its `relativePath` with the coordinates the child names is read
+    from the target and not asked for, also when it is no module;
   - a package that is another project of the same target.
+
+  **The exception, a known defect:** when a module writes its own group, artifact or version with a property,
+  and its parent is a module of the project that does not lie at the module's `relativePath`, Audit asks
+  Maven Central for that parent, and the project is `failed` when Maven Central does not hold it.
 
   For each vulnerable package Audit also reads the list of its releases, to find a fix target. If one of your
   own modules has the group and artifact of a package with a public advisory, that list is read for its name.

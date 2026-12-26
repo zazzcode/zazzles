@@ -125,7 +125,8 @@ a supplied inventory, and any other change to the Agent.
   It is sorted by path, each path once, the path relative to the target and to a file. It is absent when there is
   none, never `null` and never empty. A path that is a module's manifest is refused. Why one list: with another file
   at one of these paths the packages can be others, so a reader that binds a run to a commit has to compare each of
-  them. It can do so by the state alone, without knowing what the file was for. Rejected: a list for each kind of
+  them. It can do so by the state alone, without knowing what the file was for; a path with the state `unreadable`
+  cannot be compared, so a run that has one cannot be shown to match a commit. Rejected: a list for each kind of
   file. Three reviews of the Agent slice each found one more kind that no list had. Nothing writes it in this slice.
 - **An optional `files_not_named`** counts the paths that `files` cannot hold, because the rule for every path of a
   run refuses a colon and a backslash. It is absent when there is none. Why: a reader then knows that the list is
@@ -138,7 +139,8 @@ a supplied inventory, and any other change to the Agent.
 - **Limits are a kind and its subjects.** The reader checks the form of a kind (lower-case words joined by `_`), not
   a list of kinds. Why: the kinds belong to the slice that writes them; 37d owns the Maven kinds and their texts.
 - **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
-  version, each once; files sorted by path, each once; every edge end exists; `path` and `manifest` are relative,
+  version, each once; files sorted by path, each once, none of them a module's manifest, and a `sha256` exactly when the state is
+  `read`; every edge end exists; `path` and `manifest` are relative,
   clean and inside the target, by the rule for every other path of a run; no subject of a limit and no `missing`
   holds a local absolute path that `model.HasFilePath` finds, which a `file:` address is not; at most 64 MiB, the limit of a lockfile today. A required field that is absent or `null` is refused, not read as an empty
   text or false. An error quotes at most the start of a value.
@@ -277,3 +279,11 @@ The decisions above already say what the code does. This list says what changed 
   that it cannot hold. An optional section `passed`, for the places where a parent was looked for and not taken, was
   added and is gone again: a missing module was a third case, and the list has room for every case.
 - A BOM is read from the target only as a module. The texts that named an imported BOM among the files were wrong.
+- **The identifier stays `zazzles.audit.inventory/v1`** although the shape of `files` changed twice during this lane.
+  Nothing of it was merged or released, so no saved run outside this lane has the older shapes. A bundle that an
+  earlier build of this lane wrote, with `files` entries without `state` or with a list `passed`, is refused by the
+  reader; run Audit again for it.
+- **Review pass 4, limited to the change since the ready mark:** no fault in the reader or the format; 3 pebbles in
+  text. The schema's description named the removed list `passed` and left out the two rules that the reader checks
+  beyond the schema for `files`; it is corrected, with its mirror. The sentence above about the identifier is new.
+  The pull request text is written again.

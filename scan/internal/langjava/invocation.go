@@ -1,6 +1,8 @@
 package langjava
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -12,7 +14,7 @@ const maxExpansion = maxNodes
 const maxArguments = 16
 
 type argument struct {
-	node           *sitter.Node
+	node, prior    *sitter.Node
 	container, key string
 	dep            analysis.Dependency
 }
@@ -38,7 +40,7 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
 	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
-	frame.visit(m)
+	frame.visit(m, codeChildren(m.body), false)
 }
 
 // The transfer names alone do not show which actual filled each formal.
@@ -59,14 +61,46 @@ func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
 	}, true
 }
 
-func (f *invocation) visit(m *method) {
+// A nested argument used to end the traversal. Keep that boundary for the
+// first pass, so reads can only spend work left after the original calls.
+type pendingRead struct {
+	frame      invocation
+	method     *method
+	statements []*sitter.Node
+	at         int
+}
+
+func (s *source) resumeReads(out *analysis.AnalysisReport) {
+	pending := s.pending
+	s.pending = nil
+	if len(pending) == 0 || s.remaining < 0 {
+		return
+	}
+	// Reinsert each continuation in traversal order. Copy at most the
+	// interrupted file's suffix, never the accumulated uses of earlier files.
+	start := pending[0].at
+	tail := slices.Clone(out.Uses[start:])
+	out.Uses = out.Uses[:start]
+	for _, p := range pending {
+		if s.remaining < 0 {
+			break
+		}
+		n := p.at - start
+		out.Uses = append(out.Uses, tail[:n]...)
+		tail, start = tail[n:], p.at
+		p.frame.visit(p.method, p.statements, true)
+	}
+	out.Uses = append(out.Uses, tail...)
+}
+
+func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool) {
 	src := m.class.src
 	if src.remaining < 0 {
 		return
 	}
 	// Only a straight-line prefix with side-effect-free argument expressions
 	// preserves these parameter bindings. A write, branch or closure ends it.
-	for _, stmt := range codeChildren(m.body) {
+	for i, stmt := range statements {
 		if stmt.Kind() != "expression_statement" && stmt.Kind() != "return_statement" {
 			return
 		}
@@ -77,8 +111,12 @@ func (f *invocation) visit(m *method) {
 		call := children[0]
 		args, ok := src.arguments(call, f.values)
 		if !ok {
-			// Only a verified read may consume the nested expression.
-			// Other operations still require the original simple arguments.
+			if !extending {
+				if src.text(call.ChildByFieldName("name")) == "readString" {
+					src.pending = append(src.pending, pendingRead{*f, m, statements[i:], len(f.out.Uses)})
+				}
+				return
+			}
 			if !f.recordPath(m, call) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
@@ -92,7 +130,7 @@ func (f *invocation) visit(m *method) {
 					if bound := target.bind(args); bound != nil {
 						child := *f
 						child.values, child.via = bound, call
-						child.visit(target)
+						child.visit(target, codeChildren(target.body), extending)
 					}
 				}
 			}
@@ -104,6 +142,27 @@ func (f *invocation) visit(m *method) {
 		}
 		if stmt.Kind() == "return_statement" || src.remaining < 0 {
 			return
+		}
+		// A helper inherits what happened before its call, never the call itself.
+		for _, a := range args {
+			f.notePrior(call, a)
+		}
+		if receiver != nil && receiver.Kind() == "identifier" {
+			f.notePrior(call, f.values[src.text(receiver)])
+		}
+	}
+}
+
+// Two helper parameters can refer to the same input. Keep one witness per
+// input in this frame, even when the call used the other parameter.
+func (f *invocation) notePrior(call *sitter.Node, a argument) {
+	if a.key == "" || a.prior != nil {
+		return
+	}
+	for name, bound := range f.values {
+		if bound.key != "" && bound.dep.Source.Span == a.dep.Source.Span {
+			bound.prior = call
+			f.values[name] = bound
 		}
 	}
 }

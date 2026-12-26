@@ -291,3 +291,32 @@ func BenchmarkJavaPathRepeated(b *testing.B) {
 		})
 	}
 }
+
+func TestJavaPathPreservesLogging(t *testing.T) {
+	const unchanged = "Java analysis is partial. It covers annotated HTTP handlers and selected logging calls, directly or through one same-class helper."
+	r := loggingReport(t, pathImports+pathHandler+"}}")
+	if len(r.Uses) != 1 || !slices.Equal(r.Limitations, []string{unchanged}) {
+		t.Fatalf("logging-only report changed: %v", r.Limitations)
+	}
+}
+
+func TestJavaPathLateLog(t *testing.T) {
+	parser, err := parse.OpenParser(java.Language())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	// The original helper traversal fits. Repeating the read does not.
+	src := pathImports + pathHandler + strings.Repeat("fetch(résumé);", 4000) +
+		"LOG.info(note); } private void fetch(String item) throws java.io.IOException { Files.readString(Path.of(item)); } }"
+	s := source{raw: []byte(src), imports: map[string]importBinding{}, remaining: maxExpansion}
+	out := &analysis.AnalysisReport{}
+	s.readCallables(parser, out, "C.java", nil)
+	if len(out.Gaps) != 1 || out.Gaps[0].Kind != "work_limit" || len(out.Uses) < 3 {
+		t.Fatalf("expected partial reads and a limit gap, got %d uses, gaps %v", len(out.Uses), out.Gaps)
+	}
+	first, last := out.Uses[0], out.Uses[len(out.Uses)-1]
+	if first.Kind != "log_sink_candidate" || last.Kind != "log_sink_candidate" || last.Sink.Span.StartByte != strings.LastIndex(src, "LOG.info") || out.Uses[1].Path == nil {
+		t.Fatalf("lost logging around read expansion: %s, %s (%d uses)", first.Kind, last.Kind, len(out.Uses))
+	}
+}

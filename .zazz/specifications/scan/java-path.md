@@ -124,3 +124,27 @@ Changing the shared glossary changed the report digest in all four earlier langu
 own copy and add the Java description only for a recorded read. Keep the historical fixtures intact.
 `BenchmarkJavaPathRepeated` charged 71, 2,272 and 9,088 nodes for 1, 32 and 128 helper calls. The last
 case used a median 23,157 allocations in five runs. These inert checks do not measure judgment accuracy.
+
+### 2026-12-26 · Preserve earlier evidence
+
+A caller can check an input before reaching the read. An earlier call with that input now supplies
+control-flow evidence, even when the helper uses a second name for the same argument. The effect stays
+unknown and `java_path_prior_call` blocks a conclusion. `TestJavaPathPriorCall` checks real source,
+the offline request and both optimistic and unprotected answers. Calls on another input stay separate.
+
+On 4,000 helper calls, immediate path expansion dropped the last log. The original traversal now finishes
+before nested reads consume the remaining file budget. Resume the interrupted prefixes in source order.
+`TestJavaPathLateLog` checks both logs, partial reads and the limit gap. A report without a read keeps
+its earlier limitations. Logging-only JSON and SARIF matched byte for byte. Only the renderer binary
+digest changed in HTML. All four logging previews and their caller and candidate IDs matched.
+
+Five single-CPU trials of `BenchmarkJavaPathRepeated` compared the same inert helper calls with the
+parent `54d9e10fe`. Times and allocations are medians per file. Each side emitted one logging use with
+10,051 preview bytes. The parent emitted no path uses. The revised reader emitted one per call.
+Repeated calls have more context because the earlier call remains visible.
+
+| Calls | Nodes before / after | Microseconds before / after | Allocations before / after | Path preview bytes before / after |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 40 / 71 | 300 / 368 | 1,075 / 1,172 | 0 / 14,433 |
+| 32 | 1,280 / 2,272 | 900 / 1,990 | 3,966 / 7,174 | 0 / 509,627 |
+| 128 | 5,120 / 9,088 | 2,930 / 6,603 | 12,895 / 25,708 | 0 / 2,043,131 |

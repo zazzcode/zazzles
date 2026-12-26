@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -17,6 +18,22 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
+
+func javaPathUse(t *testing.T, source string) analysis.CandidateUse {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "Demo.java"), []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	report, err := pipeline.Analyze(root, "Demo.java")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Uses) != 1 || report.Uses[0].Path == nil {
+		t.Fatalf("expected one path use, got %d uses", len(report.Uses))
+	}
+	return report.Uses[0]
+}
 
 func TestJavaPathRequest(t *testing.T) {
 	const source = `import org.springframework.web.bind.annotation.RestController;
@@ -34,18 +51,7 @@ import java.nio.file.Path;
   Files.readString(Path.of(file));
  }
 }`
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "Demo.java"), []byte(source), 0600); err != nil {
-		t.Fatal(err)
-	}
-	report, err := pipeline.Analyze(root, "Demo.java")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(report.Uses) != 1 || report.Uses[0].Path == nil {
-		t.Fatalf("expected one path use, got %d uses", len(report.Uses))
-	}
-	use := report.Uses[0]
+	use := javaPathUse(t, source)
 	const contract = "java-nio-read-string-v1"
 	if use.APIModel == nil || use.APIModel.ID != contract || use.Path.ContractID != contract || use.Components == nil {
 		t.Fatal("missing Java path contract or selection")
@@ -129,6 +135,106 @@ import java.nio.file.Path;
 			t.Fatal(a)
 		}
 	})
+}
+
+func TestJavaPathPriorCall(t *testing.T) {
+	const fixture = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.nio.file.Files;
+import java.nio.file.Path;
+@RestController class Demo {
+ @GetMapping("/download")
+ public void download(@RequestParam("file") String file, @RequestParam("note") String note) throws java.io.IOException {
+  %s
+ }
+ private void load(String file, String alias) throws java.io.IOException {
+  %s
+  Files.readString(Path.of(file));
+ }
+ private void check(String x) {
+  if (!"public.txt".equals(x)) throw new IllegalArgumentException();
+ }
+}`
+	const read = "Files.readString(Path.of(file));"
+	const gap = "java_path_prior_call"
+	for _, tc := range []struct {
+		name, handler, helper, call string
+	}{
+		{"direct", "check(file); " + read, "", "check(file)"},
+		{"before transfer", "check(file); load(file, note);", "", "check(file)"},
+		{"in helper", "load(file, note);", "check(file);", "check(file)"},
+		{"alias in helper", "load(file, file);", "check(alias);", "check(alias)"},
+		{"unrelated", "check(note); " + read, "", ""},
+		{"unrelated in helper", "load(file, note);", "check(alias);", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(fixture, tc.handler, tc.helper)
+			use := javaPathUse(t, source)
+			if len(use.Path.Paths) != 1 || use.Completeness == nil || len(use.Dependencies) != 1 ||
+				use.Dependencies[0].Source.Text != `@RequestParam("file") String file` {
+				t.Fatal("expected one path flow from the file parameter")
+			}
+			client := Client{provider: "openai", model: "fixture-model"}
+			trace, err := client.Preview(use)
+			if err != nil {
+				t.Fatal(err)
+			}
+			bundle, err := requestUse(trace.Request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			index, err := indexWire(bundle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			hasGap := func(g analysis.Gap) bool { return g.Kind == gap }
+			flow := use.Path.Paths[0]
+			if tc.call == "" {
+				a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: honestRaw}
+				applyPathPolicy(use, &a)
+				if flow.Protection != "raw" || slices.ContainsFunc(use.Completeness.Blockers, hasGap) || a.FindingStatus != "confirmed_vulnerability" {
+					t.Errorf("unrelated call changed raw flow %s or policy %s", flow.Protection, a.FindingStatus)
+				}
+				return
+			}
+			if flow.Protection != "unknown" || !slices.ContainsFunc(use.Completeness.Blockers, hasGap) {
+				t.Errorf("protection %q, blockers %v, want unknown and %s", flow.Protection, use.Completeness.Blockers, gap)
+			}
+			if !slices.ContainsFunc(use.Completeness.Evidence["control_flow"], func(e analysis.Evidence) bool {
+				return e.Text == tc.call && e.Span.File == "Demo.java" && e.Span.EndByte <= use.Sink.Span.StartByte
+			}) {
+				t.Errorf("missing control flow evidence for %s", tc.call)
+			}
+			if !slices.ContainsFunc(slices.Collect(maps.Values(index.gaps)), func(item wireItem) bool {
+				return item.kind == gap
+			}) {
+				t.Errorf("preview omitted %s", gap)
+			}
+			var coverage []evidenceCoverage
+			raw, err := json.Marshal(bundle["evidence_coverage"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(raw, &coverage); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.ContainsFunc(coverage, func(row evidenceCoverage) bool {
+				return row.Role == "control_flow" && slices.ContainsFunc(row.Evidence, func(id string) bool {
+					return index.evidence[id].text == tc.call
+				})
+			}) {
+				t.Errorf("preview omitted %s", tc.call)
+			}
+			for _, answers := range []pathAnswers{honestRaw, optimisticAllowlist} {
+				a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: answers}
+				applyPathPolicy(use, &a)
+				if a.FindingStatus != "needs_evidence" || !slices.ContainsFunc(a.BlockingGaps, hasGap) {
+					t.Errorf("%s gave %s with blockers %v", answers["path_traversal"], a.FindingStatus, a.BlockingGaps)
+				}
+			}
+		})
+	}
 }
 
 func checkJavaPathWire(t *testing.T, bundle map[string]any, index *wireIndex) {

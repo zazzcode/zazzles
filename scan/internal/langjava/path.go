@@ -142,9 +142,19 @@ func (f *invocation) addPath(call *sitter.Node, arg argument, context []analysis
 		},
 		Assessment: analysis.Assessment{Status: "not_run"},
 	}
+	control := []analysis.Evidence{sink}
+	if arg.prior != nil {
+		prior := src.evidence("prior_call", arg.prior)
+		const detail = "A preceding call received this input. Its effect on reaching the file read is unresolved."
+		use.Path.Paths[0].Protection = "unknown"
+		use.Path.Paths[0].Reason = detail
+		use.Context = append(use.Context, prior)
+		use.Gaps = []analysis.Gap{{Kind: "java_path_prior_call", At: prior.Span, Detail: detail}}
+		control = []analysis.Evidence{prior, sink}
+	}
 	use.Completeness = parse.PathCompleteness(&use, map[string][]analysis.Evidence{
 		"invoked_callable": {handler},
-		"control_flow":     {sink},
-	}, nil, nil)
+		"control_flow":     control,
+	}, use.Gaps, use.Gaps)
 	f.out.Uses = append(f.out.Uses, use)
 }

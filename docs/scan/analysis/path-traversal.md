@@ -143,7 +143,12 @@ named query or header string into a file read, directly or through a single same
 both imported or qualified types and retains the caller's argument and the helper parameter. For example,
 `Files.readString(Path.of(file))` uses `file` even if the next line logs a different parameter.
 A fixed name provides no request source. Unresolved qualifiers, other overloads, writes and archive
-operations are outside this binding. A branch or assignment ends the supported straight-line prefix.
+operations are outside this binding. A wildcard import or Unicode escape anywhere in the file excludes
+even qualified reads. The same applies if the controller extends a class or implements an interface.
+The reader records `java_path_unresolved` when it reaches such a nested read and cannot verify its types.
+A branch or assignment ends the supported straight-line prefix. If an earlier call took the same input,
+the reader retains the call and records `java_path_prior_call`. The read needs evidence of what the
+call did before it can support a conclusion.
 
 For PHP, [server-mapped file entries](../php-support.md) cover dynamic `include`/`require`
 (`php-include-v1`), `move_uploaded_file` (`php-upload-move-v1`) and filesystem read/write calls

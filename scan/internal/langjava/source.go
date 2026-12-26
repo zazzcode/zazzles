@@ -19,6 +19,7 @@ type source struct {
 	imports   map[string]importBinding
 	masked    []byte
 	remaining int
+	pending   []pendingRead
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -217,6 +218,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			m.analyze(out, ctx, members)
 		}
 	}
+	s.resumeReads(out)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

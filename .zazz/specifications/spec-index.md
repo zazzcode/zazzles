@@ -130,7 +130,7 @@ Specifications live in [`scan/`](scan/).
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 | 78.26 | [Shared Java methods](scan/java-shared-methods.md) | Group Java logging operations by their enclosing method while keeping each route’s bindings | 2026-12-25 | In work |
-| 78.27 | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | A page that gets its values on one line and is shown on another is judged value by value, in every language | 2026-12-25 | In work |
+| 78.27 | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | A page that gets its values on one line and is shown on another is judged value by value, in every language | 2026-12-25 | In review (PR #663) |
 | 135 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | Merged (PR #692) |
 
 ### Planned

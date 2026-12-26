@@ -4,7 +4,7 @@
 
 `view.set('q', q); view.show('list')`: whether the page still has `q` depends on the code in between and on the library. The scanner does not decide it. It makes one record for one name that one line gives, and asks a closed question.
 
-**In short.** Give the model the whole code, and pointers into it that are true as plain text. Do not give it a selection and call that complete. The question works, but on applications of another author only 9 of 39 weak places got it ([sealed set C](#the-third-sealed-set-the-question-works-and-is-asked-too-seldom)).
+**In short.** Give the model the whole code, and pointers into it that are true as plain text. Do not give it a selection and call that complete. The question works, but on applications of another author only 9 of 39 weak places got it ([sealed set C](#the-third-sealed-set-the-question-works-and-is-asked-too-seldom)). What to do next, in order: [issue 733](https://github.com/zazzcode/zazzles/issues/733).
 
 ## Asking about one name is what works
 

@@ -43,7 +43,7 @@ elsewhere on the receiver.
 
 ## Scope and ownership
 
-One implementation PR, estimated at 18–27 files. The reader implementer owns the first
+One implementation PR, estimated at 20–29 files. The reader implementer owns the first
 row. The lead owns selection, integration, review and the remaining scope.
 
 | Action | Repository files | Responsibility |
@@ -53,6 +53,7 @@ row. The lead owns selection, integration, review and the remaining scope.
 | Edit | `scan/internal/analysispacks/deserialization.go`, `scan/internal/analysispacks/code_redirect.go`, `scan/internal/analysispacks/select.go`, `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/families_test.go` | Select the Java HTTP operation and preserve other component identities. |
 | Add | `scan/internal/analysispacks/java_deserialization_test.go`, `scan/internal/judge/java_deserialization_request_test.go`, `scan/internal/pipeline/java_deserialization_test.go`, `agent/cli/scan_java_deserialization_test.go` | Exercise the closed questions, configuration gap, mixed UI and both readers. |
 | Add or edit | `internal/scanreceipt/java_deserialization.go`, `scan/internal/analysis/saved_evidence.go`, `agent/internal/codescan/wire_indices.go`, `agent/internal/codescan/wire_protection.go` | Check the operation, data path and unresolved configuration on intake. |
+| Edit | `scan/internal/report/findings.go`, `scan/internal/report/finding_types.go` | Describe unresolved Java capability in the saved glossary only when selected. |
 | Edit | `docs/scan/analysis/deserialization.md`, `docs/scan/detection-capabilities/unsafe-deserialization.md`, `docs/scan/detection-capabilities.md`, `docs/scan/running-scans.md`, `.zazz/architecture/analysis-packs.md` | Publish the Review limit and regenerate the two tables. |
 | Update | `.zazz/specifications/scan/java-deserialization.md`, `.zazz/specifications/spec-index.md` | Record results and scope after the contract lands. |
 
@@ -73,6 +74,10 @@ row. The lead owns selection, integration, review and the remaining scope.
    accept the original bundle and standalone report through both readers. Reject separate
    changes to owner, digest, API, operation, data reference, capability and configuration gap.
    Include an artifact with refreshed digests with an unsupported protection conclusion.
+   Inspect the saved glossary in Java-only and mixed reports. The Java decoder's capability
+   must remain unresolved. Do not imply it permits object injection or code execution.
+   Keep claims about other operations tied to their evidence. When selection excludes
+   the Java decoder, compare the prior glossary byte for byte, including after a mixed run.
 4. Run `go test -count=3 -run '^TestJavaDeserialization' ./scan/internal/... ./agent/cli`
    and the common gates. Measure steps, allocations, time and request bytes at 1, 32 and 128
    repeated calls. Preserve earlier statements before and after exhausted work. Compare

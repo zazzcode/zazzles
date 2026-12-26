@@ -23,6 +23,9 @@ the whole tree: the place of each dependency, its version, its file and its scop
 | `file-forms-2` | The same 169 forms as a project's own file |
 | `package-forms-3` | 17 forms of the POM of a package: a part twice in `activation`, `profiles`, `dependencyManagement` and `exclusions`, `~` in an id, `${pom.basedir}` |
 | `unread` | 19 files of a project: a dependency in a misspelt list, in a wrong place or inside another one, and the dependencies and the configuration of a plugin |
+| `package-forms-4` | 250 forms of the POM of a package, from the pass after the last review: eleven texts and names that are no ASCII in twelve encodings, elements with a prefix, content that Maven's model keeps as written, declarations at wrong places |
+| `file-forms-3` | The same 250 forms as a project's own file |
+| `members` | 30 projects: a parent that is a member and does not lie at its `relativePath`, as it stands and with the parent in the local repository; an import and a parent in brackets; a `relativePath` with an accent in three encodings |
 
 A set is one gzip of a JSON object. `registry` maps the path of a document to its text, and
 `registry_binary` maps the path of a document that is no UTF-8 text, such as a POM in UTF-16 or

@@ -203,6 +203,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - For a named query or header string, the `path` family follows `Files.readString(Path.of(value))`
   directly or through one same-class helper. Both Java types must resolve. See the
   [path analysis limits](analysis/path-traversal.md#coverage-and-limits).
+- With `--only-family sql` in a judged scan, Java contributes [calls with SQL statement text](detection-capabilities/sql-injection.md#java-handlers).
+  The reader distinguishes a request value inside the statement from one in a separate argument.
+  Whether the call executes SQL is a separate question.
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
@@ -512,7 +515,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `path` | JS/TS, Python, PHP, Java | [Path traversal](detection-capabilities/path-traversal.md) |
 | `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
 | `redirect` | JS/TS, Python, PHP | [Open redirect](detection-capabilities/open-redirect.md) |
-| `sql` | JS/TS, Python, PHP | [SQL injection](detection-capabilities/sql-injection.md) |
+| `sql` | JS/TS, Python, PHP, Java | [SQL injection](detection-capabilities/sql-injection.md) |
 | `ssrf` | JS/TS, Python, PHP | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) |
 | `upload` | JS/TS, Python, PHP | [Unrestricted file upload](detection-capabilities/file-upload.md) |
 | `xss` | JS/TS, Python, PHP | [Cross-site scripting](detection-capabilities/cross-site-scripting.md) |

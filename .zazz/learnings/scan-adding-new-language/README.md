@@ -75,6 +75,19 @@ JavaScript or TypeScript in the backend tree or a sibling UI module. Compare bro
 the backend, then select the backend file alone. Sharing a directory proves neither a template inclusion nor a
 client request to a particular handler. Test inline templates separately.
 
+### Compare the invocation and the request separately
+
+In the [Java SQL tests](../../../scan/internal/judge/java_sql_text_request_test.go), identical calls on
+one line produced the same question. Their records still had different byte offsets and identities.
+Before adding Go, repeat one call on the same line, change one argument, then swap callers while
+keeping the counts fixed. Compare the source, call site, operand and record ID together. Check the
+question bytes separately. A digest alone cannot count occurrences.
+
+Check the saved evidence version before comparing two readers. Both readers rejected older judged
+pairs after the statement question changed. Retain those files as rejection cases and select compatible
+pairs for the comparison. Keep the same fixture inputs and measure both implementations on the same
+integrated base. Otherwise a shared change in source selection can look like a language regression.
+
 ### Check which language owns the operation
 
 A Java service can share a directory with browser scripts and a TypeScript service. A map update in the

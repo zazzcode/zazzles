@@ -266,6 +266,13 @@ measurements.
 - **Slots.** A value that reaches the text argument has slot `sql_text`. A value in another argument of the call, or in
   a bind call on a statement prepared from the text, has slot `sql_parameters`. A call with SQL text and no such value
   is not recorded.
+- **Java.** In a [supported HTTP handler](../detection-capabilities/sql-injection.md#java-handlers)
+  or one same-class helper, the receiver must be a simple name. The reader accepts ordinary unescaped
+  string literals, bound strings, parentheses and concatenation. Other arguments must each supply a
+  single value. A call with two matching statements is ambiguous. The reader stops following nested
+  expressions it cannot resolve. It does not follow assignments, text blocks, prepared objects, chains
+  or further helpers. Repeated calls retain the incoming argument positions and the source of each
+  request value. Large excerpts can leave a coverage gap.
 - **Contracts keep their records.** A call a contract records is unchanged and gains no second record. In JavaScript a
   record made only because the method is named `query`, with no contract, takes this contract when its argument is SQL
   statement text; otherwise it stays as it was.

@@ -7,6 +7,18 @@ In a judged scan, select this family with `--only-family sql`.
 
 Driver contracts cover Sequelize, Prisma raw queries, sql.js, better-sqlite3 and other documented JavaScript adapters, Python sqlite3, Psycopg, PyMySQL and MySQL Connector, and PHP mysqli, PDO and SQLite3. A call that no contract covers is still recorded in JavaScript, Python and PHP when one argument is SQL statement text and a request, stored or session value reaches it. The scanner names no driver for these records, and the decision model judges whether the call runs SQL and whether the request can change the statement. A new driver needs no scanner change. [How contract-free records are judged](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
 
+## Java handlers
+
+For [supported Java HTTP handlers](sensitive-data-logging.md#java-handlers), a named query or header
+string can reach a call directly or through one same-class helper. Exactly one argument must contain
+recognizable SQL text. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
+the reader records `id` separately. In a statement built with `+`, the value is part of the text.
+The same value can occupy both positions.
+
+The reader establishes neither JDBC use nor execution. A call that prints a statement can also produce
+a record. Check the [statement analysis limits](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
+before interpreting a missing record.
+
 ## Recorded and decidable
 
 | Form | Example | What the scanner can establish |

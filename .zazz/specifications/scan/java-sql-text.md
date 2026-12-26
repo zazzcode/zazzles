@@ -2,7 +2,7 @@
 
 ## Capability and scope
 
-Planned. Record when an input of a supported [Java HTTP handler](java-http-context.md) reaches an argument of
+In review. Record when an input of a supported [Java HTTP handler](java-http-context.md) reaches an argument of
 a call containing SQL statement text. Retain the specific call, the text operand and the argument associations.
 The text can also occur in a printing call. The existing question decides the operation's role. A text match
 alone establishes neither a database driver nor execution.
@@ -11,7 +11,11 @@ Read [the three independent questions](../../../docs/scan/analysis/database-inje
 [the Java sequence](../../project/scan-language-foundation.md#java-after-the-first-logging-binding),
 [language binding](../../standards/analyzers.md#bind-another-language) and
 [the common gates](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
-One PR. Retain the statement-text protocol. Add no driver contracts.
+One implementation PR on `scan-java-sql-text`. Its immediate base is the reviewed
+[Java path change](https://github.com/zazzcode/zazzles/pull/688) on `scan-java-path` until the
+owner merges that change into `stage`. It supplies the pending read and earlier-call handling.
+Verify the parent and recheck the comparison after integration. Hold this PR for that merge.
+Retain the statement-text protocol. Roll back this binding and selection together. No driver contracts.
 
 ## Implementation files
 
@@ -21,9 +25,9 @@ Recheck the map against the integrated base before editing. Record any change of
 | Action | Repository files | Purpose |
 |---|---|---|
 | Add | `scan/internal/langjava/sql_text.go`, `scan/internal/langjava/sql_text_test.go` | Implementer extracts and tests the ordered statement pieces. |
-| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/invocation_test.go` | Lead bounds expression handling and checks continuation. |
-| Edit | `scan/internal/langjava/operation_function.go` | Describe partial coverage on supported reports. |
-| Edit | `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/select.go` | Restrict Java activation to the supported operation and HTTP dispatch. |
+| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/source.go` | Lead bounds expression handling, schedules by phase and preserves the per-file budget. |
+| Add | `scan/internal/langjava/sql_order_test.go`, `scan/internal/langjava/sql_source.go` | Check continuation and reuse the shared source index. |
+| Edit | `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/families_test.go`, `scan/internal/analysispacks/select.go` | Restrict Java activation to the supported operation and HTTP dispatch. |
 | Edit | `scan/internal/guidelines/families.go` | Load Java guidance only for the SQL family. |
 | Add | `scan/internal/guidelines/sql_java.md` | Describe the evidence available to the existing text question. |
 | Add | `scan/internal/analysispacks/java_sql_text_test.go` | Check selection and exclusions across languages. |
@@ -35,6 +39,7 @@ Recheck the map against the integrated base before editing. Record any change of
 | Edit | `docs/scan/running-scans.md` | Regenerate the family table and explain the Java selection. |
 | Edit | `.zazz/architecture/analysis-packs.md` | Identify the enabled Java binding in the catalog map. |
 | Edit | `.zazz/specifications/scan/java-sql-text.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
+| Edit | `.zazz/learnings/scan-adding-new-language/README.md` | Record how to check repeated calls and compatible evidence before Go. |
 
 After activation, the lead runs `go test ./scan/internal/report -run TestGeneratedLists -update` and checks
 both tables and the Java scope paragraphs. The class inherits the family languages in
@@ -86,7 +91,7 @@ a competing call identity. If an incoming call cannot be distinguished, retain t
 test, then local statement extraction, then the shared binding and reader controls. The lead owns shared edits,
 the run log and integration. No decision is needed to prepare the inert examples.
 
-- [ ] The integrated source and identity prerequisites pass the repeated-caller controls.
+- [x] The integrated source and identity prerequisites pass the repeated-caller controls.
 - [ ] The two readers, compatibility checks, independent reviews and CI pass. The owner accepts the binding.
 
 ## Implementation and review change log
@@ -96,3 +101,36 @@ Initial contract. The source and invocation prerequisites are external to this b
 Specified the statement types, compatibility checks and implementation files.
 
 Assigned the generated class and family tables to the lead and added a finding coverage check.
+
+### Integration on the reviewed path reader
+
+The shared identity, request and source changes are in `stage` at `e75bd2830`. The Java call carries
+the helper site. Two identical calls on one line can have identical question bytes. Their byte offsets
+and record IDs still differ. A changed actual or a different line changes the request. The source
+test also checks omissions and comment handling. The selection records Java guidance. The shared
+statement question uses its existing query-language notes.
+
+Follow the [file-read precedent](java-path.md) for limitations. The runner runs before filtering.
+A family-specific sentence there can survive removal of every related call. Keep the existing partial
+coverage and bounded SQL glossary. Test the selected records after filtering instead. Keep interleaved
+operation tests in their own file and the source adapter next to the SQL reader.
+
+Two separate queues changed operation order. An early return for any receiver with a method named
+`readString` also lost an unrelated statement. One ordered list now handles both phases. Check the
+exact order, source ranges, gaps and prior input on each side of an interruption. Repeating the test
+at every remaining budget checks that a later pass cannot displace an earlier result.
+
+Five single-CPU trials used 1, 32 and 128 inert helper calls. Time is the median in this workspace
+with other tasks running. The parent produced only logs. The new reader produced a statement per
+call as well. The parent and new reader preserved the same 161 logging records and request bytes.
+
+| Calls | Charged nodes before / after | Allocations before / after | Median ms before / after |
+|---|---|---|---|
+| 1 | 51 / 86 | 937 / 1,660 | 0.23 / 0.73 |
+| 32 | 1,632 / 2,752 | 5,877 / 11,537 | 2.13 / 2.63 |
+| 128 | 6,528 / 11,008 | 21,147 / 42,076 | 7.62 / 10.64 |
+
+At 128 calls, logging previews totaled 1,289,152 bytes in both versions. Statements added 876,704
+bytes. The 128 shared source excerpts accounted for 276,608 bytes before request encoding.
+The index is reused inside the reader. Each independent request still carries its own evidence.
+No live judgments or accuracy measurements.

@@ -22,7 +22,7 @@ A clean report says nothing about a weakness, language, framework or form that i
 
 | Class and coverage | CWE | Analyzer family | Languages | OWASP risk references |
 |---|---|---|---|---|
-| [SQL injection](detection-capabilities/sql-injection.md) | [CWE-89](https://cwe.mitre.org/data/definitions/89.html) | `sql` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
+| [SQL injection](detection-capabilities/sql-injection.md) | [CWE-89](https://cwe.mitre.org/data/definitions/89.html) | `sql` | JS/TS, Python, PHP, Java | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [NoSQL injection](detection-capabilities/nosql-injection.md) | [CWE-943](https://cwe.mitre.org/data/definitions/943.html) | `nosql` | JS/TS | — |
 | [Cross-site scripting](detection-capabilities/cross-site-scripting.md) | [CWE-79](https://cwe.mitre.org/data/definitions/79.html) | `xss` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [OS command injection](detection-capabilities/command-injection.md) | [CWE-78](https://cwe.mitre.org/data/definitions/78.html) | `command` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
@@ -102,9 +102,10 @@ MongoDB-like methods
 **Java HTTP handlers.** With `--analyze`, the `callables` collection in `findings.json` includes methods with bodies and
 lambdas they return directly. For example, `Runnable task() { return () -> {}; }` contributes the method `task` and its
 lambda. An abstract declaration contributes neither. For supported annotated handlers the scanner follows a named
-query or header value to a [logging call](detection-capabilities/sensitive-data-logging.md#java-handlers)
-or a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable). Either operation may
-occur in one same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
+query or header value to a [logging call](detection-capabilities/sensitive-data-logging.md#java-handlers),
+a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable) or a
+[call with SQL text](detection-capabilities/sql-injection.md#java-handlers). Each can occur directly
+or in one same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 
 `--list` recognizes Go files. Go has no runner.
 

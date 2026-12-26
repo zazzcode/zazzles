@@ -83,20 +83,19 @@ func relevantRecord(t *testing.T, files map[string]string) (analysis.CandidateUs
 }
 
 // sqlTextOfRoute returns the one SQL text record of the files. Where a route reaches a
-// method of a class there are two, and the record of the method read on its own is left out.
+// method of a class there are exactly two for the one operation: that of the route, and
+// that of the method read on its own, without a call path, which is left out.
 func sqlTextOfRoute(t *testing.T, files map[string]string) analysis.CandidateUse {
 	t.Helper()
-	var all, reached []analysis.CandidateUse
+	var all []analysis.CandidateUse
 	for _, uses := range sqlTextAnalyze(t, pythonFixture(t, files)) {
-		for _, u := range uses {
-			all = append(all, u)
-			if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "function_origin_unread" }) {
-				reached = append(reached, u)
-			}
-		}
+		all = append(all, uses...)
 	}
-	if len(all) > 1 {
-		all = reached
+	own := func(u analysis.CandidateUse) bool {
+		return len(u.CallPath) == 0 && slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "function_origin_unread" })
+	}
+	if len(all) == 2 && all[0].Sink.Span == all[1].Sink.Span && own(all[0]) != own(all[1]) {
+		all = slices.DeleteFunc(all, own)
 	}
 	if len(all) != 1 {
 		t.Fatalf("%d records, want 1", len(all))

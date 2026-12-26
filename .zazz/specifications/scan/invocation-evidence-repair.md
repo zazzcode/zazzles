@@ -22,11 +22,11 @@ This contract follows the [measurement contract](invocation-evidence.md). Its te
 
 Three stacked pull requests. The first targets `stage`, which has the measurement. Each has its own acceptance.
 
-| Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
+| Slice | Branch | Base | Counted files | Prerequisites | Boundary checks |
 |---|---|---|---:|---|---|
 | Measurement ([contract](invocation-evidence.md)) | `sql-invocation-measure` | `stage` | 7 | none | The known discrepancies are what the scanner does today |
-| 1 · A record per call path | `sql-invocation-identity` | `stage` | 34 | The measurement, merged | A1b, its reversal and the variant leave the known list in JavaScript and TypeScript |
-| 2 · The question names its invocation | `sql-invocation-request` | `sql-invocation-identity` | 15 | `CallPath` | All 18 programs but B2a in JavaScript and TypeScript pass the strict measurement |
+| 1 · A record per call path | `sql-invocation-identity` | `stage` | 37 | The measurement, merged | A1b, its reversal and the variant leave the known list in JavaScript and TypeScript |
+| 2 · The question names its invocation | `sql-invocation-request` | `sql-invocation-identity` | 16 | `CallPath` | All 18 programs but B2a in JavaScript and TypeScript pass the strict measurement |
 | 3 · A slice with the names of the rest | `sql-invocation-focus` | `sql-invocation-request` | 67 | `CallPath`, the order of excerpts, `evidence-v9` | The six padded copies leave the known list; the size limit of a request holds |
 
 Slice 1 owns the shared field `CandidateUse.CallPath`, slice 2 the wire version. What `stage` does while only a part has merged:
@@ -89,12 +89,12 @@ Acceptance: strict measurement passes all 18 programs except B2a in JavaScript a
 
 | Part | Owner |
 | --- | --- |
-| Syntax: what is a name, what only defines, which statements are an entry and its route | `scan/internal/langjs/source_file.go` and `scan/internal/langpy/source_file.go`. Each fills in one `parse.SourceFile` per file (`sourceFile`), and `literalRoute` states the route. |
+| Syntax: what is a name, what only defines, which statements are an entry and its route | `scan/internal/langjs/source_file.go` and `scan/internal/langpy/source_file.go`. Each fills in one `parse.SourceFile` per file (`sourceFile`), and `literalRoute` states the route. Python lists the entries there (`noteEntries`); JavaScript and TypeScript list them where the record is made (`sqlTextEntries` in `sql_text_record.go`). |
 | Call of the shared code | `sqlTextFinish` in `langjs/sql_text_record.go` and `sqlTextSource` in `langpy/sql_text_follow.go`. |
 | Shared consumer | `parse.AttachSQLTextSource` in `scan/internal/parse/sql_text_source.go`: which files, the limits, the gaps. The other files beside it have one task each: `source_file.go` (statements and names), `source_slice.go` (which are sent), `source_open.go` (a function that mounts or registers), `source_around.go` (a file with no selection), `source_excerpts.go` (excerpts from lines), `source_not_shown.go` (the line of names), `entry_route.go` (which entries a request can reach both of). |
 | Reader of the result | `scan/internal/judge/sql_text_operation.go`. It reads the evidence of the record and no syntax tree. |
 
-What crosses from a language package into `parse`: `parse.SourceFile`, `parse.EntryRoute`, `parse.EntryStatement`, and `analysis.Span` for each definition that the text was read through. `SourceFile` does hold Tree-sitter nodes: the root, the bindings, and three functions that take a node or a binding (`Name`, `Defines`, `Reads`), beside `WritesOuter`. `parse` is the core that may read nodes. What leaves it is `analysis.Evidence` in `CandidateUse.Context` and `analysis.Gap`: text, digest and byte ranges, no node.
+What crosses from a language package into `parse`: `parse.SourceFile`, `parse.EntryRoute`, `parse.EntryStatement`, and `analysis.Span` for each definition that the text was read through. `SourceFile` does hold Tree-sitter nodes: the root, the bindings, and four functions that take a node or a binding (`Name`, `Defines`, `Reads`, `WritesOuter`). `parse` is the core that may read nodes. What leaves it is `analysis.Evidence` in `CandidateUse.Context` and `analysis.Gap`: text, digest and byte ranges, no node.
 
 - **PHP** keeps `parse.SQLTextExcerptEvidence`, which cuts with `SQLTextExcerpt`: the whole file up to 16,000 bytes, otherwise 60 lines on each side. Its callers are `sql_text_emit.go` and `sql_text_follow.go` in `langphp`.
 - **Java** has no SQL text records today, so nothing calls the slice. They are [planned](java-sql-text.md) as a new reader of it.

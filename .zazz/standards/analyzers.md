@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-25
+last_updated_at: 2026-12-26
 ---
 
 # Analyzers
@@ -22,7 +22,7 @@ that share a pack and a policy. `--only-family` accepts its CLI name from `Famil
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `pipeline` |
+| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `langjava`, `pipeline` |
 | Operation record and facts | One candidate kind and one fact type for all languages | Type: `scan/internal/analysis/<weakness>.go`, field on `CandidateUse` in `analysis.go`. Producer: a file in each language package |
 | Family | Name, kinds, question names, languages, entries, component IDs | `scan/internal/analysispacks/families.go` |
 | Analysis pack | Operation contracts, guidance, required evidence, claim, questions and choices | `analysispacks/<weakness>.go`, `descriptors.go`, `select.go`; embedded guidance in `scan/internal/guidelines/` |
@@ -230,7 +230,7 @@ For an entry-bound family, test both HTTP and explicit function entries when set
 
 | Families | Guidance |
 | --- | --- |
-| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP logging has its own file, `logging_php.md`. `nosql` refuses every language except JavaScript and TypeScript there |
+| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP and Java logging use `logging_php.md` and `logging_java.md` respectively. `nosql` refuses every language except JavaScript and TypeScript there |
 | `command`, `path`, `ssrf` | `guidelines/<family>_<language>.md`, embedded and chosen in `guidelines/command.go`, `path.go` and `ssrf.go`. The component is built in `analysispacks/command_descriptors.go`, `path_descriptors.go` and `ssrf.go` |
 | `pollution` | The text `PollutionGuidelines` in `guidelines/pollution.go`; the component in `analysispacks/pollution.go` |
 | `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | Text written in Go, in `applicationDescriptors` and `javascriptApplicationGuidance` of `descriptors.go`. There is no Python branch yet |

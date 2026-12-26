@@ -23,8 +23,10 @@ Rules:
 - Shared analysis records and provenance MUST live in `scan/internal/analysis`, independent of
   Tree-sitter and HTTP. `parse` is the language core shared by the `scan/internal/lang*` adapters
   (code at least two adapters, `Assemble` or `pipeline` use; code one language uses lives in
-  that language's package); the adapters own bounded flow/evidence assembly; `judge` owns
-  model transport and claim gates. `walk` MUST remain independent of those stages. Future
+  that language's package). Adapters follow values and produce evidence within their bounds.
+  `parse.Inventory.Runners` selects languages, `pipeline` schedules the runners and orders their errors,
+  and `parse.Assemble` combines their reports. See the [change guide](../architecture/README.md#changing-a-language-reader-or-analyzer).
+  `judge` owns model transport and claim gates. `walk` MUST remain independent of those stages. Future
   IR/graph/flow packages require actual consumers and a scoped contract.
 - The specification for a reader change MUST name the package that owns the syntax, the shared
   consumer and the types crossing that boundary. Keep each syntax adapter small and test it beside

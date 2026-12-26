@@ -35,9 +35,11 @@ a record; and the [repository graph](repository-graph.md), a larger design of wh
 
 ## Input and value facts
 
-`InputFacts` (`analysis/input_facts.go`) states where each value comes from, apart from what happens to it later. It has the same
-form for every way into the application: HTTP, GraphQL and gRPC in `langjs/node_input_facts.go`, HTTP in `langpy/input_facts.go`
-and `langphp/input_facts.go`.
+`InputFacts` (`analysis/input_facts.go`) records value origins for HTTP, GraphQL and gRPC in
+`langjs/node_input_facts.go` and for HTTP in `langpy/input_facts.go` and `langphp/input_facts.go`.
+[Java invocation binding](../../scan/internal/langjava/invocation.go) carries the HTTP input from
+`InvocationContext.Inputs` to `Dependency.Source`. The [logging reader](../../scan/internal/langjava/logging.go)
+retains the source and ordered transfers directly.
 
 - These five things stay separate: the source and its first type, the transformations, the order of hooks and schemas, the type at
   the operation, and what is unknown.
@@ -75,9 +77,12 @@ A helper is expanded in place, with the actual arguments, up to a bound:
 | JavaScript, TypeScript | 3 | 24 for each handler | `langjs/helper_flow.go` |
 | Python | 3 | 24 for each route | `langpy/calls.go` |
 | PHP | 4 | 256 for each entry | `langphp/call_helpers.go` |
+| Java | 1 | One same-class helper per path, up to 250,000 expansion nodes per file | `langjava/invocation.go` |
 
-A value keeps at most 64 dependencies, and in JavaScript a handler at most 10,000 steps of evaluation. A reached bound, a
-recursion and an unknown call are recorded as gaps. They never support protection.
+The Java reader stops at unsupported expressions. Exhaustion produces a `work_limit` gap. Python
+[followed methods](../../scan/internal/langpy/followed_methods.go) have a separate budget per invocation.
+The value engines for JS/TS, Python and PHP keep at most 64 dependencies per value. JavaScript also
+limits evaluation to 10,000 steps per handler. Missing evidence cannot establish protection.
 
 <a id="source-index"></a>
 
@@ -94,7 +99,7 @@ with a bound on its rounds.
 | Mount calls | Which calls of the module can mount a router? | `mountCalls` in `langpy/modules.go` |
 | Call index | What does this call reach: a function of the module or of the repository, a method of a known class, a built-in, a package, or nothing known, with the reason? | `langjs/call_index.go`; `langphp/call_index.go` for classes and services |
 | Call effects | Does a known call return something independent, or store its argument in a list? | `call_effects.go` in `langjs` and `langpy`, `analysispacks/php_effects.go` |
-| Closed summary | Which parameters does this function read, and can it see anything else? | `callable_summary.go` in each language, shared form in `parse/closed_summary.go` |
+| Closed summary | Which parameters does this function read, and can it see anything else? | `callable_summary.go` in JS/TS, Python and PHP, shared form in `parse/closed_summary.go` |
 | Witness | How do the parameters reach the result and the operations inside? | `js_summary_witness*.go`, `langpy/summary_witness.go`, `langphp/summary_witness.go` |
 
 - **Summaries are used only where expansion refuses a call**: at the bound, at recursion or at an unresolved result. A closed

@@ -15,9 +15,9 @@ analyzer covers is in the [detection capabilities](../../docs/scan/detection-cap
 
 ## Current implementation status
 
-Read from `scan/internal/analysispacks/families.go` on `origin/stage` at `85ba6329` (2026-12-15). Every judged family uses the catalog.
-"All" means JavaScript and TypeScript, Python and PHP. A listed language has an adapter; which forms it reads differs, and the coverage
-pages say so.
+[Family declarations](../../scan/internal/analysispacks/families.go) specify the languages available
+to each family. Every judged family uses the catalog. In this table “All” means JavaScript and TypeScript,
+Python and PHP. Java is listed separately. The linked coverage pages describe supported forms.
 
 | Analyzer | Family | Languages | Pack and protocols | Analysis guide |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ pages say so.
 | Open Redirect | `redirect` | All | `pack.redirect`: `redirect-components-v1` | [Open redirect](../../docs/scan/analysis/open-redirect.md) |
 | Unsafe Deserialization | `deserialization` | All | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
 | Prototype Pollution | `pollution` | JS/TS | `pack.pollution`: `pollution-components-v1` | [Prototype pollution](../../docs/scan/analysis/prototype-pollution.md) |
-| Sensitive Data Logging | `logging` | All | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
+| Sensitive Data Logging | `logging` | All plus Java | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
 | Information Exposure | `exposure` | JS/TS, PHP | `pack.exposure`: `exposure-components-v1`; `exposure-rendered-document-v1` for documentation pages | [Information exposure](../../docs/scan/analysis/information-exposure.md) |
 | Mass Assignment | `mass-assignment` | JS/TS, PHP | `pack.mass-assignment`: `mass-assignment-components-v1`; `mass-assignment-components-v2` when a field is an owner reference | [Mass assignment](../../docs/scan/analysis/mass-assignment.md) |
 | Missing Authorization, with credential response disclosure and address-based access | `authorization` | JS/TS, PHP | `pack.authorization`: `authorization-components-v9`; `authorization-response-disclosure-v1`; `authorization-participation-v1` | [Authorization](../../docs/scan/analysis/authorization.md) |
@@ -87,7 +87,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
-| Language interpretation | `scan/internal/guidelines`: `javascript.md`, `python.md`, `php.md`, and family documents for command, path, SSRF and logging | Families select named sections. Go guidance does not establish Go support |
+| Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
 | Questions and answer choices | The family's file in `scan/internal/analysispacks` | The text that is sent. The judge encodes and decodes it |
 | Required evidence | The family's roles in the catalog, plus the core roles in the judge's policy | Obligations can only be added, never removed |

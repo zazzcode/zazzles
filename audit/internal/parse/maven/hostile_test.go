@@ -35,13 +35,15 @@ func doubling() string {
 	return properties.String()
 }
 
-// everyOther returns properties of which each names all of them.
+// everyOther returns properties of which each names all the others.
 func everyOther(count int) string {
 	var properties strings.Builder
 	for i := range count {
 		fmt.Fprintf(&properties, "<p%d>", i)
 		for j := range count {
-			fmt.Fprintf(&properties, "${p%d}", j)
+			if j != i {
+				fmt.Fprintf(&properties, "${p%d}", j)
+			}
 		}
 		fmt.Fprintf(&properties, "</p%d>", i)
 	}

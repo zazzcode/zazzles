@@ -415,8 +415,8 @@ func (x *explainer) pins(n *node, o Origin, s *scope, e *entry, own bool) []Valu
 			if v.Section == SectionManagement {
 				v.Keep = x.keptIn(v.File, of)
 			}
-			// A value that Apply would refuse is none.
-			if x.addable(v) {
+			// A value that Apply would refuse is none, and neither is one that would change nothing.
+			if x.addable(v) && !x.overridden(v) {
 				pins = append(pins, v)
 			}
 		}
@@ -438,6 +438,46 @@ func (x *explainer) pins(n *node, o Origin, s *scope, e *entry, own bool) []Valu
 		}
 	}
 	return pins
+}
+
+// overridden reports whether a managed version that is added to the main part of a file would
+// change nothing, because the model of the resolved file already holds an entry that wins:
+//
+//   - an entry with the same group, artifact, type and classifier in a file nearer to the resolved
+//     file, or in an active profile of the file itself. Maven puts it in the place of the whole new
+//     entry, also when it states no version;
+//   - an entry for the same file of the package, written with another type, that states a version
+//     and stands before the new one: in a nearer file, or in the main part of the file itself.
+//     Maven applies the first version that the management states for a file of a package.
+func (x *explainer) overridden(v Value) bool {
+	if v.Section != SectionManagement {
+		return false
+	}
+	layers := x.found.top.model.layers
+	layerOf := func(file string) int {
+		return slices.IndexFunc(layers, func(l layer) bool { return l.pom.path == file && l.pom.inTarget() })
+	}
+	group, name, _ := strings.Cut(v.Name, ":")
+	added := maven.Dependency{GroupID: maven.String(group), ArtifactID: maven.String(name), Type: maven.String(v.Type), Classifier: maven.String(v.Classifier)}
+	at := layerOf(v.File)
+	for _, e := range x.found.top.model.management {
+		if !e.origin.inTarget() {
+			continue
+		}
+		i := layerOf(e.origin.path)
+		switch {
+		case i < 0 || i > at:
+		case e.dependency.Key() == added.Key():
+			if i < at || e.profile != "" {
+				return true
+			}
+		case artifactOf(e.dependency) == artifactOf(added):
+			if version := string(e.dependency.Version); version != "" && !holdsProperty(version) && (i < at || e.profile == "") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // managedPin is the managed version that Maven applies to a node: an entry for its package with

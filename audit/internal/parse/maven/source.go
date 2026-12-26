@@ -126,7 +126,7 @@ func (s *source) file(name string) (*pom, error) {
 		return p, nil
 	}
 	text := readableBytes(data)
-	project, err := checkDocument(text, true)
+	project, err := parseTree(text)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -137,7 +137,8 @@ func (s *source) file(name string) (*pom, error) {
 	// The library's model cannot tell no relativePath element, which means ../pom.xml, from an
 	// empty one, which means the registry.
 	if stated := project.all("parent", "relativePath"); len(stated) > 0 {
-		p.parentPath = stated[0].text
+		// Maven reads a path with the separator of either system.
+		p.parentPath = strings.ReplaceAll(stated[len(stated)-1].text, `\`, "/")
 	}
 	s.parsed.put(name, data, p)
 	s.fromFile[name] = p
@@ -158,27 +159,26 @@ var (
 	parentParts     = []string{"groupId", "artifactId", "version", "relativePath"}
 )
 
-// checkDocument reads a POM as Maven's own reader does, and refuses what that reader refuses. The
-// document must be one well-formed project to its end, and no element that the resolver reads may
-// hold one of its parts twice. A file of the project is read strictly, as Maven reads it: such an
-// element must then hold nothing that Maven's model does not know, so a dependency inside a
-// dependency, as a missing end tag leaves it, or a misspelt element is refused and not passed over.
-// What stands inside the other elements, such as build, is not checked.
-func checkDocument(data []byte, own bool) (*element, error) {
-	project, err := parseTree(data)
+// packageDocument reads the POM of a package and refuses what Maven's reader of such a POM is
+// known to refuse: a document that is not one well-formed element, and an element that the
+// resolver reads with one of its parts twice. The root may have any name, as for Maven. What
+// stands inside the other elements, such as build, is not checked.
+func packageDocument(data []byte) (*element, error) {
+	document, err := parseDocument(data)
 	if err != nil {
 		return nil, err
 	}
+	project := document.children[0]
 	checks := []error{
-		checkParts(own, []*element{project}, projectParts),
-		checkParts(own, project.all("parent"), parentParts),
-		checkParts(own, project.all("profiles"), []string{"profile"}, "profile"),
-		checkParts(own, project.all("profiles", "profile"), profileParts),
-		checkParts(own, project.all("profiles", "profile", "activation"), activationParts),
+		checkParts([]*element{project}, projectParts),
+		checkParts(project.all("parent"), parentParts),
+		checkParts(project.all("profiles"), []string{"profile"}, "profile"),
+		checkParts(project.all("profiles", "profile"), profileParts),
+		checkParts(project.all("profiles", "profile", "activation"), activationParts),
 	}
 	for _, section := range append([]*element{project}, project.all("profiles", "profile")...) {
 		lists := append(section.all("dependencies"), section.all("dependencyManagement", "dependencies")...)
-		checks = append(checks, checkParts(own, section.all("dependencyManagement"), []string{"dependencies"}), checkDependencies(own, lists))
+		checks = append(checks, checkParts(section.all("dependencyManagement"), []string{"dependencies"}), checkDependencies(lists))
 	}
 	for _, err := range checks {
 		if err != nil {
@@ -188,22 +188,22 @@ func checkDocument(data []byte, own bool) (*element, error) {
 	return project, nil
 }
 
-func checkDependencies(own bool, lists []*element) error {
+func checkDependencies(lists []*element) error {
 	for _, list := range lists {
-		if err := checkParts(own, []*element{list}, []string{"dependency"}, "dependency"); err != nil {
+		if err := checkParts([]*element{list}, []string{"dependency"}, "dependency"); err != nil {
 			return err
 		}
 		dependencies := list.all("dependency")
-		if err := checkParts(own, dependencies, dependencyParts); err != nil {
+		if err := checkParts(dependencies, dependencyParts); err != nil {
 			return err
 		}
 		for _, d := range dependencies {
 			exclusions := d.all("exclusions")
-			if err := checkParts(own, exclusions, []string{"exclusion"}, "exclusion"); err != nil {
+			if err := checkParts(exclusions, []string{"exclusion"}, "exclusion"); err != nil {
 				return err
 			}
 			for _, x := range exclusions {
-				if err := checkParts(own, x.all("exclusion"), exclusionParts); err != nil {
+				if err := checkParts(x.all("exclusion"), exclusionParts); err != nil {
 					return err
 				}
 			}
@@ -212,22 +212,12 @@ func checkDependencies(own bool, lists []*element) error {
 	return nil
 }
 
-// checkParts refuses an element that holds one of these parts twice, unless it may repeat, and in
-// a file of the project also one that holds anything else.
-func checkParts(own bool, elements []*element, parts []string, repeating ...string) error {
+// checkParts refuses an element that holds one of these parts twice, unless it may repeat.
+func checkParts(elements []*element, parts []string, repeating ...string) error {
 	for _, e := range elements {
-		if own && e.text != "" && len(e.children) > 0 {
-			return fmt.Errorf("text stands between the elements of <%s>", e.name)
-		}
 		seen := map[string]bool{}
 		for _, child := range e.children {
-			known := slices.Contains(parts, child.name)
-			switch {
-			case !known && own:
-				return fmt.Errorf("<%s> does not belong in <%s>", child.name, e.name)
-			case own && child.attribute != "":
-				return fmt.Errorf("<%s> has the attribute %s, which Maven does not know", child.name, child.attribute)
-			case known && seen[child.name] && !slices.Contains(repeating, child.name):
+			if seen[child.name] && slices.Contains(parts, child.name) && !slices.Contains(repeating, child.name) {
 				return fmt.Errorf("<%s> stands twice in one <%s>", child.name, e.name)
 			}
 			seen[child.name] = true
@@ -248,7 +238,8 @@ func parentPath(data []byte) (string, error) {
 	if file.RelativePath == nil {
 		return "../pom.xml", nil
 	}
-	return strings.TrimSpace(*file.RelativePath), nil
+	// Maven reads a path with the separator of either system.
+	return strings.ReplaceAll(strings.TrimSpace(*file.RelativePath), `\`, "/"), nil
 }
 
 // fileAt returns the file that a parent's path names, seen from the child. A path that names a
@@ -264,19 +255,6 @@ func (s *source) fileAt(child *pom) (*pom, error) {
 		}
 	}
 	return nil, nil
-}
-
-// parentPlace returns the place of the target where a file looks for its parent, or "" when it
-// names the registry or a place outside the target.
-func (s *source) parentPlace(child *pom) string {
-	if child.parentPath == "" {
-		return ""
-	}
-	place := path.Join(path.Dir(child.path), child.parentPath)
-	if place == ".." || strings.HasPrefix(place, "../") || path.IsAbs(place) {
-		return ""
-	}
-	return place
 }
 
 // at returns the POM of these coordinates: a member of the project first, as Maven does, then a
@@ -300,7 +278,7 @@ func (s *source) at(ctx context.Context, c coordinates) (*pom, error) {
 		return nil, &notHeld{c}
 	}
 	text := readableBytes(data)
-	project, err := checkDocument(text, false)
+	project, err := packageDocument(text)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -445,8 +423,9 @@ func decode(data []byte, into any) error {
 }
 
 // newDecoder reads any character set. Coordinates and versions are ASCII, so a byte that is not
-// UTF-8 stands in a text that nobody reads here, such as a person's name in a Latin-1 file. It is
-// replaced by one other byte, so an offset of the decoder is an offset of the file.
+// UTF-8, or a character that XML does not allow, stands in a text that nobody reads here, such as
+// a person's name in a Latin-1 file. Each such byte is replaced by one other byte, so an offset of
+// the decoder is an offset of the file.
 func newDecoder(data []byte) *xml.Decoder {
 	decoder := xml.NewDecoder(bytes.NewReader(readableBytes(data)))
 	decoder.Entity = xml.HTMLEntity
@@ -458,18 +437,29 @@ func readableBytes(data []byte) []byte {
 	if inUTF16(data) {
 		return fromUTF16(data)
 	}
-	if utf8.Valid(data) {
-		return data
-	}
-	result := bytes.Clone(data)
-	for at := 0; at < len(result); {
-		r, size := utf8.DecodeRune(result[at:])
-		if r == utf8.RuneError && size == 1 {
-			result[at] = '?'
+	var result []byte
+	for at := 0; at < len(data); {
+		r, size := utf8.DecodeRune(data[at:])
+		if r == utf8.RuneError && size == 1 || !xmlCharacter(r) {
+			if result == nil {
+				result = bytes.Clone(data)
+			}
+			for i := range size {
+				result[at+i] = '?'
+			}
 		}
 		at += size
 	}
+	if result == nil {
+		return data
+	}
 	return result
+}
+
+// xmlCharacter reports whether XML allows a character. Maven's reader takes the others as they
+// are, and Go's refuses them; they stand in texts that nobody reads here.
+func xmlCharacter(r rune) bool {
+	return r == '\t' || r == '\n' || r == '\r' || r >= 0x20 && r <= 0xD7FF || r >= 0xE000 && r <= 0xFFFD || r >= 0x10000
 }
 
 // plainBooleans returns the document with every yes-or-no text that the library's model refuses

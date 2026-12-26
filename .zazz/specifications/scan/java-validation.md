@@ -72,7 +72,13 @@ is also pending and supplies no prerequisite for this HTTP change.
    adds no user check kind, selector match or new CLI option. Preserve
    `RecordCheckMatches` for supplied checks, even on a route with both
    logging and validation. Do not combine fields with the same external
-   spelling in different transports.
+   spelling in different transports. An ID alone cannot identify an
+   internal check. Identify the Java source policy by its Java validation
+   use, annotation site and the complete check above. Exclude it from
+   supplied check counts in the producer and both readers. Associate its
+   coverage with the invocation and component, without a check ID or a
+   redaction reason. Preserve existing Python coverage. Reject inconsistent
+   policy identities before accepting a saved count.
 6. Use `Completeness.ClaimKind` equal to `validation` with roles
    `input_source`, `field_policy`, `invoked_callable` and `control_flow`.
    Finalization supplies registration, dispatch and invocation evidence.
@@ -105,6 +111,7 @@ Recheck both input readers together before merging the second change.
 | Add | `scan/internal/langjava/validation.go` and `validation_test.go` | Recognize a policy and its bounded guard. |
 | Edit | `scan/internal/langjava/http.go`, `source.go` and `invocation.go` | Admit the second mark and preserve each handler's input and operation order. |
 | Add or edit | `scan/internal/analysispacks/families.go`, `descriptors.go`, `select.go`, `validation.go`, `scan/internal/guidelines/families.go` and new `validation_java.md` | Select the Java guidance and validate policy evidence. |
+| Edit | `scan/internal/analysis/selectors.go`, `coverage.go`, `coverage_validation.go` and `agent/internal/codescan/wire_coverage.go` | Keep internal uses out of supplied check counts and rows in both saved forms. |
 | Add or edit | New `internal/scanreceipt/java_validation.go`, `scan/internal/analysis/saved_evidence.go`, `agent/internal/codescan/wire_scan.go`, `wire_indices.go` and `wire_report.go` | Project and compare both records including validation text. |
 | Add | `java_validation_test.go` in `scan/internal/analysispacks`, `scan/internal/judge` and `scan/internal/pipeline`, plus `agent/cli/scan_java_validation_test.go` | Check selection, questions, policy outcomes, filters and saved reports. |
 | Edit | `docs/scan/running-scans.md`, `detection-capabilities.md`, `detection-capabilities/input-validation.md`, `analysis/input-validation.md` and `.zazz/architecture/analysis-packs.md` | Document the policy source and limits. |
@@ -127,6 +134,10 @@ Recheck both input readers together before merging the second change.
 3. `TestJavaValidationEntries` compares whole inventory, selected file,
    route, entry, browser and family filters at one, two and default workers.
    Verify explicit check counts separately from the internal source check.
+   Supply a `sql_query` check named `source-field-policy` on the same route
+   as one annotated parameter and no SQL use. Require one supplied match
+   with zero uses and one validation use on its own component row. Require
+   both readers to reject a count of one and a substituted check row.
    `TestJavaValidationReceipts` accepts standalone and paired reports. Refresh
    pair digests after changing a field, role, guard, order, check ID or text,
    source pin, coverage, result and caller. Both readers reject each change.
@@ -145,3 +156,5 @@ selection and both consumers together while retaining independent bindings.
 ## Implementation and review change log
 
 Initial contract for a source-declared nonempty field policy.
+
+Pass 1 separated internal coverage from a supplied check with the same ID.

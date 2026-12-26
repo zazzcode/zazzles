@@ -47,7 +47,8 @@ is also pending and supplies no prerequisite for this HTTP change.
    evidence is implied. Compare the existing [JS/TS options](../../../scan/internal/langjs/configuration.go)
    and [PHP settings](../../../scan/internal/langphp/configuration.go).
    They share the two check meanings. Their middleware and deployment
-   witnesses do not establish a Java response.
+   witnesses do not establish a Java response. Python has no configuration
+   binding in the family catalog. Keep it as an unaffected control.
 3. Require an existing supported literal GET or POST mapping and a public,
    concrete, unambiguous instance method returning void. Restrict this
    shape to two distinct unannotated formals, `HttpServletRequest` followed
@@ -75,8 +76,9 @@ is also pending and supplies no prerequisite for this HTTP change.
    omitted flag creates no candidate. Use `session_cookie_script_readable`
    for `setHttpOnly` and `session_cookie_insecure_transport` for `setSecure`.
    Preserve `ConfigurationFacts` with the setting citation, `Value` equal
-   to `false`, raw scope `session cookie`, ordered `Joined` facts and no
-   inferred mitigations. Use `SettingScope.Kind` equal to `SettingEntry`
+   to `false`, raw scope `session cookie`, no mitigations and
+   `Joined` set to an empty array (`[]`). No external application fact
+   joins this setting. Do not add an evidence kind to the v7 protocol. Use `SettingScope.Kind` equal to `SettingEntry`
    and exactly the owning entry ID. A source file, application name, sibling
    or shared prefix cannot widen this reach. Preserve the owning invocation.
    No request-field dependency, configured-secret flow, transport finding
@@ -85,13 +87,16 @@ is also pending and supplies no prerequisite for this HTTP change.
    mapping, known method, both formal declarations, cookie declaration,
    constructor, literal name, session ID expression, each setter and
    boolean, final response call and argument, and each required import.
-   Preserve exact spans, text and digest. Use the existing Java source
+   Keep the setting in `ConfigurationFacts.Setting` and the citations
+   above in the use's `Context` in source order. Cite the mapping and
+   emission again in their existing completeness roles. Preserve exact
+   spans, text and digest. Use the existing Java source
    and expansion limits and charge before inspecting the body. Bound each
    citation to 256 bytes. Retain a located limit gap where the proof would
    truncate. Keep `Completeness.ClaimKind` equal to `configuration` with
    `setting` and `scope` roles, plus registration and dispatch. Supply the
-   actual response emission as scope. Keep the display scope out of the
-   decision payload. Neither `config_installed` nor `deployed_file` can
+   actual response emission as scope. Keep `SettingScope` out of the
+   decision payload. The raw scope stays in `ConfigurationFacts`. Neither `config_installed` nor `deployed_file` can
    be manufactured from the mapping. Record `deploy_mapping_unresolved`
    as a blocking gap. The current [policy](../../../scan/internal/judge/configuration.go)
    must keep the result in Review even when an answer assumes deployment.
@@ -132,7 +137,9 @@ first after its own prerequisites. Verify existing forms in both orders.
    check both settings, the three ordered questions, actual preview bytes,
    one Java guideline and the mandatory Review outcome. Reject an invented
    deployment, mitigation, wrong response, alternate protocol and non-HTTP
-   Java entry. Compare JS/TS and PHP configuration previews byte for byte.
+   Java entry. Inspect the setting, ordered context and literal empty
+   `configuration.joined` array. Compare JS/TS and PHP configuration
+   previews and a Python HTTP control byte for byte.
 3. `TestJavaConfigurationEntries` compares whole scan, file, route,
    entry, browser and family filters at one, two and default workers. Use
    identical declarations in sibling and nested directories. Require exact
@@ -140,6 +147,7 @@ first after its own prerequisites. Verify existing forms in both orders.
    family active beside the setting. `TestJavaConfigurationReceipts` accepts
    standalone and paired reports. Mutate each setting, policy, location,
    name, source pin, caller, response, scope, coverage, gap and outcome.
+   Also omit `joined`, replace it with null and inject a joined fact.
    Refresh pair digests and require both consumers to reject each change.
 4. Run `go test -count=3 -run '^TestJavaConfiguration' ./scan/internal/... ./agent/cli`
    and the [common checks](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
@@ -156,3 +164,5 @@ admission, selection and saved checks together. Preserve unrelated HTTP work.
 ## Implementation and review change log
 
 Initial contract for an explicitly configured session identifier cookie.
+
+Pass 1 defined the empty join, its separate citations and the Python control.

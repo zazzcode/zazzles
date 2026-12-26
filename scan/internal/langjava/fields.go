@@ -63,6 +63,16 @@ func indexFields(c *class) classFields {
 	return fields
 }
 
+// A declaration can have many modifier children. Inspect it once, on
+// the first field call, even when several callers share this method.
+func (m *method) isStatic() bool {
+	if !m.checkedStatic {
+		m.static = hasModifier(m.node, "static")
+		m.checkedStatic = true
+	}
+	return m.static
+}
+
 // Bind the declared interface only. The initializer and runtime provider
 // cannot be inferred from the method name or from an absent local binding.
 func (f *invocation) fieldBinding(m *method, call *sitter.Node, qualified string) ([]analysis.Evidence, bool) {
@@ -74,7 +84,7 @@ func (f *invocation) fieldBinding(m *method, call *sitter.Node, qualified string
 	}
 	member := f.receiverField(s, receiver)
 	field := member.instance
-	if field == nil || member.typ != qualified || hasModifier(m.node, "static") {
+	if field == nil || member.typ != qualified || m.isStatic() {
 		return nil, false
 	}
 	name := call.ChildByFieldName("name")

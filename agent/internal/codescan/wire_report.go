@@ -100,6 +100,12 @@ func index(r report) (i reportIndex, err error) {
 			!safeLabel(u.Kind, 128) || !known {
 			return i, referenceError("final finding/use join is inconsistent")
 		}
+		if u.Kind == "outbound_http_candidate" || u.Outbound != nil {
+			binding := i.dispatch[i.invocations[u.InvocationID].DispatchID]
+			if problem := checkSavedObservation(u, i.callables[binding.CallableID].Definition); problem != "" {
+				return i, referenceError(problem)
+			}
+		}
 		if u.Check != nil {
 			if strings.HasPrefix(u.Check.ID, loggingPrefix) {
 				return i, referenceError("reserved logging check on generic use")

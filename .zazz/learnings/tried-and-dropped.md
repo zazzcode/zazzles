@@ -97,6 +97,12 @@ start again. What would be one is on [the page about the tradeoffs](report-share
 | Audit for Java: a second scanner beside OSV-Scanner | Refused on paper. Trivy and Grype read the same advisory data, and OWASP Dependency-Check matches by product name, which gives wrong and missed matches ([the other tools](audit-java/README.md#the-other-tools)) | A tool brings advisory data that OSV does not have |
 | Audit for Java: `osv-scanner fix` for the upgrade plan | Run once on verademo: one patch that clears 45 of 162 advisories, in 286 s with 8 failed requests, and it writes the `pom.xml` ([the run](../evaluation/audit-java-step-0.md#osv-scanner-fix)). Kept instead, on paper: Audit resolves the changed project again | It reports several plans and has a mode that does not write the file |
 
+## Saved reports
+
+| Tried | Why we dropped it | Look again when |
+|---|---|---|
+| In both saved readers, prove from the excerpts of a Java finding that the call, its receiver, the field declaration and a helper's signature agree: a Java tokenizer and a declaration matcher for report text | Eleven review passes on [#722](https://github.com/zazzcode/zazzles/pull/722), 13 of 18 findings of one kind: a report that someone edited in several places at once was accepted. The check grew from 75 to 781 lines and repeated what the scanner had read from the syntax tree. A similar check in the next analyzer refused real scanner output. Kept instead: a structural check of roles, files, digests, ranges and order, tested with one changed field at a time ([what the readers check](../architecture/saved-results.md#what-the-readers-check)) | Reports go between parties that do not trust each other. Then compare each excerpt with the source file at the recorded digest: one rule, no parser, every language |
+
 ## Tested, not built
 
 These did not fail as a whole. They wait for a need or for a better result.

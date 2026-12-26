@@ -143,6 +143,52 @@ cost grow quickly. With 256 comments and 256 calls, median allocations fell from
 [the change](https://github.com/zazzcode/zazzles/pull/664#issuecomment-8074091180).
 This measures parsing and discovery on one synthetic input. A helper still needs its own bindings.
 
+Vary both the size of a declaration and the number of calls that use it.
+With 128 modifier comments and 128 unfamiliar field calls, Java inspected
+16,640 modifier children. Remembering whether a method is static reduced
+that to 130. The [growth test](../../../scan/internal/langjava/outbound_growth_test.go)
+also follows the unfamiliar calls with a known operation. In five runs,
+median allocations for that fixture fell from 46,833 to 11,119. Before Go,
+vary the number of declarations, uses and unrelated operations independently.
+Check that the last operation still produces the expected evidence or gap.
+
+A second measurement caught work hidden from the allocation check.
+With 128 unfamiliar field calls and one known call in a helper, the scanner
+looked up parameter lists 261 times. A long comment sequence before the list
+can make each lookup expensive. Retaining the declaration and pairing each
+formal with the incoming argument reduced the count to two, one per method.
+Before Go, count visits inside parser operations as well as allocations.
+Repeat with the declaration just beyond the excerpt limit. Check the gap
+and the work required to reach it.
+
+Check the directory map when changing a reader. For example, the Java
+invocation walk reached 528 lines when it also handled helper declarations,
+arguments and calls. Keeping these together in [helper.go](../../../scan/internal/langjava/helper.go)
+leaves the walk focused on ordering and work limits. Look for the same
+separation in each language. A helper with a single caller can stay beside
+that caller when it has no independent contract.
+
+Before Go, add an observation after a judged operation in the same
+handler. Compare the finalized invocation, earlier use and exact request
+bytes with the observation enabled and disabled on identical source. A
+Java observation added no questions of its own, yet one shared control
+changed the earlier request by 149 bytes.
+
+Call a helper twice and put two operations in its body. Both readers keep
+all four visits after the rows of the report are shuffled. Keep use IDs opaque.
+
+Decide before Go what a saved reader checks. For Java fixed destinations
+both readers first tried to prove from report excerpts that a call, its
+field and a helper signature agree. In eleven reviews, 13 of 18 findings
+were one more report, edited in several places at once, that was still
+accepted. A
+reader now checks roles, files, digests, ranges and order, and a review
+changes one field at a time
+([what the readers check](../../architecture/saved-results.md#what-the-readers-check)).
+Which declaration and which parameter slot the source reader selected is
+tested in the source reader, on real code: a parameter or a local that
+hides the receiver, and the qualified field beside it.
+
 ### Check the effects of earlier calls
 
 Two parameters can read the same query field. Checking one parameter before using the other can
@@ -256,6 +302,18 @@ flag. Java returned a nil slice both for a successfully read empty list and for 
 it could not bind. Checking the slice alone dropped a previously visible redirect gap.
 Include an empty list, a comment-only list and an unresolved expression in each dispatch
 comparison. Check the gaps as well as the operations.
+
+### Check who triggers the walk
+
+A Java handler with no request fields appeared in the route list, but the reader
+skipped its body. A fixed HTTP call appeared only when an unrelated query parameter
+was present. A test with two literal callers and one request caller exposed the
+difference. The fixed calls now use work left after existing handlers.
+
+For Go, exercise each observation in a handler with no input, with an unused input
+and with a separate request-controlled operation. Check route ownership and the
+absence of questions in the full pipeline. A parser test that always supplies a
+parameter can pass while a real entry shape never reaches the reader.
 
 ## Recommended improvements before Go
 

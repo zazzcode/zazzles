@@ -1,8 +1,57 @@
 # Adding languages to Code Scan
 
-For current work use [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer),
-[Java after logging](#java-after-the-first-logging-binding) and the [entry and analyzer checks](#entry-and-analyzer-checks).
+For current work use [the Java MVP order](#java-mvp-order-and-finish-line), [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer)
+and the [entry and analyzer checks](#entry-and-analyzer-checks). [Java after logging](#java-after-the-first-logging-binding) lists the analyzers
+and their contracts; the order in that table no longer applies.
 The original delivery sequence below records how the runners, Java reader and Python controls were introduced.
+
+## Java MVP: order and finish line
+
+Owner direction, 2026-12-26. This section takes precedence over the order of the tables below.
+
+**What a first scan of real code showed.** An offline scan without a decision model, built from
+[#722](https://github.com/zazzcode/zazzles/pull/722) at `754554117`, read the three sample applications that
+[evidence and ownership](#evidence-and-ownership) names:
+
+| Application | Java files | Handlers in the source | Java HTTP entries found | Java records |
+|---|---:|---|---:|---:|
+| WebGoat-test `06a8609b3` | 716 | about 350 Spring mapping annotations | 4 | 0 |
+| BenchmarkJava-test `86d670ff5` | 2,767 | 2,740 servlets with `@WebServlet` | 0 | 0 |
+| VulnerableApp-test `694994d26` | 232 | 197 mappings of its own annotation, about 45 of Spring | 0 | 0 |
+
+The reader lists the methods of every file, about 12,400. It takes almost none of them as an HTTP handler, so
+no analyzer gets an input to follow. Every Java analyzer on `stage` recorded nothing. Why the ordinary Spring
+handlers of WebGoat are missed is not yet known.
+
+**Order of work.**
+
+1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.
+2. Find out why handlers are missed, and widen entry and input recognition with the
+   [general rule first](../standards/design-principles.md#1-general-before-specific): Spring mapping annotations in their ordinary
+   forms, and servlet `doGet` and `doPost` with `getParameter`. The annotation of VulnerableApp is its own and is out.
+3. Let the shared walk follow a call whose result is assigned or used in a chain, and a call after an ordinary
+   statement. This helps every Java analyzer.
+4. Measure the analyzers on `stage` on the samples and widen those that should have recorded something.
+   BenchmarkJava has an expected result for each test case.
+5. Publish further analyzers from the table below in the order in which the samples have code for them.
+   An analyzer that nothing in the samples would reach comes last.
+
+**Finish line.** The MVP is done when a stated share of the handlers and inputs of the three samples is read and the
+analyzers record what the samples contain. The owner sets the numbers after step 2 shows what can be reached.
+A count of analyzers is no finish line.
+
+**Rules for this work.**
+
+- Measure each change that reads Java on the three samples, offline, and give the counts before and after in the
+  pull request. Fixtures alone do not show that real code is read.
+- Both saved readers check structure only ([what the readers check](../architecture/saved-results.md#what-the-readers-check)).
+  An analyzer that parses the text of a report excerpt is changed before it is published.
+- [At most four review passes](../standards/pr-process.md#review-passes-run-in-series), and a change of approach when a
+  third pass finds one more form of the same problem. A review asks: does the scanner record the right thing on real
+  code, do both readers accept every report of the scanner, and do they reject each change on the closed list of the
+  specification?
+- Build each analyzer once, on its real parent, when it is its turn. Do not keep a stack of unpublished changes
+  in step with every change below it.
 
 ## Delivery order
 

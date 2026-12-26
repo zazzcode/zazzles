@@ -46,10 +46,12 @@ type class struct {
 }
 
 type method struct {
-	shadows    map[string]bool
-	class      *class
-	node, body *sitter.Node
-	callable   analysis.Callable
+	helper                *helperDeclaration
+	checkedStatic, static bool
+	shadows               map[string]bool
+	class                 *class
+	node, body            *sitter.Node
+	callable              analysis.Callable
 }
 
 func (s *source) text(n *sitter.Node) string {
@@ -265,9 +267,6 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			}
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
-			if len(ctx.Inputs) == 0 {
-				continue
-			}
 			if members == nil {
 				members = indexFields(c)
 			}
@@ -278,6 +277,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	s.resume(out, statementsSQL)
 	s.resume(out, launches)
 	s.resume(out, responseHandlers)
+	s.resume(out, fixedHandlers)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

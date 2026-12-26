@@ -114,6 +114,20 @@ with a repeated use ID gets no homes.
 | Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
 | Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis, `matched` and each ID that the table names | `validSavedStrategy` in `strategy.go`; same rules, same table of 17 verdicts |
 
+<a id="what-the-readers-check"></a>
+
+**What the readers check, and what they do not** (owner decision, 2026-12-26). A reader protects against three things: a report of
+another version, a bug in the code that wrote the report, and accidental damage such as a cut-off or mixed-up record. For the
+evidence of a finding it checks the structure: the contract and its operation, the owner, the role of each record, that a record
+lies in the file, digest and range that its role needs, the order, and that an observation carries no decision. Each of these is
+tested by changing one field of one record.
+
+A reader does not prove that a report is true. It has only excerpts, so it MUST NOT parse the text of an excerpt to prove again
+what the scanner read from the syntax tree, and it MUST accept every report that the scanner writes. A report in which someone
+changed several records together so that they still agree is accepted; "accepts a consistently edited report" is no review
+finding. [Why](../learnings/tried-and-dropped.md#saved-reports). Who must detect such an edit compares the excerpts with the source files at
+the recorded digest, which is separate work ([what a pair does not prove](#run-manifest)).
+
 The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
 scanner. Only module-root packages that import neither tool are shared: `internal/reportversion` for the version marks and the
 rescan messages, `internal/sensitivefields`, and `internal/scanmeaning` for the meanings the Agent reads

@@ -22,11 +22,11 @@ import (
 // templateFileExt lists the endings of template files whose outputs are HTML.
 var templateFileExt = map[string]bool{".html": true, ".htm": true, ".xhtml": true, ".xml": true, ".svg": true, ".jinja": true, ".jinja2": true, ".j2": true}
 
-// namedTemplate returns the templates that the call names, read from the project. A name
+// namedTemplate returns the templates that the call names, read from the project, and their names. A name
 // from a lookup in a table of constants is any of its values: every one is read, or none.
 // guessed reports a name that a function gives which another import can replace.
-func (f *pythonFlow) namedTemplate(n *sitter.Node) (files []analysis.Evidence, guessed, named bool) {
-	try := func(a *sitter.Node) ([]analysis.Evidence, bool) {
+func (f *pythonFlow) namedTemplate(n *sitter.Node) (files []analysis.Evidence, names []string, guessed, named bool) {
+	try := func(a *sitter.Node) ([]analysis.Evidence, []string, bool) {
 		name, ok := pyLiteral(f.module, a)
 		names := []string{name}
 		if v, bound := f.env[pyText(f.module, a)]; !ok && a.Kind() == "identifier" && bound && v.constant && len(v.deps) == 0 {
@@ -40,34 +40,34 @@ func (f *pythonFlow) namedTemplate(n *sitter.Node) (files []analysis.Evidence, g
 			names, ok = f.lookupTexts(a)
 		}
 		if !ok {
-			return nil, false
+			return nil, nil, false
 		}
 		files := []analysis.Evidence{}
 		for _, name := range names {
 			if !templateFileExt[strings.ToLower(path.Ext(name))] || strings.ContainsAny(name, "\n{") {
-				return nil, false
+				return nil, nil, false
 			}
 			file, found := f.set.templateFile(name)
 			if !found {
-				return nil, false
+				return nil, nil, false
 			}
 			files = append(files, file)
 		}
-		return files, true
+		return files, names, true
 	}
 	for _, a := range pyArgs(n) {
-		if e, ok := try(a); ok {
-			return e, guessed, true
+		if e, names, ok := try(a); ok {
+			return e, names, guessed, true
 		}
 	}
 	for _, key := range []string{"template_name", "name", "template"} {
 		if a := pyKeywordIn(f.module, n, key); a != nil {
-			if e, ok := try(a); ok {
-				return e, guessed, true
+			if e, names, ok := try(a); ok {
+				return e, names, guessed, true
 			}
 		}
 	}
-	return nil, false, false
+	return nil, nil, false, false
 }
 
 // templateFile finds name in a folder named templates: beside a module of the project or
@@ -115,17 +115,17 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 
 // renderNamed reads the template that the call names, with the values the call hands over
 // (handedOver). It reports whether the call names one; when it does not, or when a value
-// cannot be read into the template's names, the call keeps its data on its way. The last result
-// are the values that no output which was read names.
-func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHanded) {
-	files, guessed, ok := f.namedTemplate(n)
+// cannot be read into the template's names, the call keeps its data on its way. The last results
+// are the names of the template and the values that it gets.
+func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []string, []pageHanded) {
+	files, names, guessed, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
-		return false, pythonValue{}, nil
+		return false, pythonValue{}, nil, nil
 	}
 	locals, rest, mapped, ok := f.handedOver(n)
 	if !ok || len(locals) == 0 {
 		// get_template('a.html') hands no values over: the call that renders comes later.
-		return false, pythonValue{}, nil
+		return false, pythonValue{}, nil, nil
 	}
 	f.settledQuiet = !guessed
 	f.templateUsed = map[string]bool{}
@@ -142,25 +142,28 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHande
 	for _, file := range files {
 		whole = whole && f.templateWhole(file.Text, locals, 0)
 	}
-	for k, v := range locals {
-		if len(v.deps) > 0 && (!whole || !f.templateUsed[k] && !mapped[k]) { // a mapping handed over gives its fields
+	for _, k := range slices.Sorted(maps.Keys(locals)) {
+		if v := locals[k]; len(v.deps) > 0 && (!whole || !f.templateUsed[k] && !mapped[k]) { // a mapping handed over gives its fields
 			rest = pyCombine(rest, v)
 		}
 	}
-	unread := f.unreadLocals(locals, mapped)
+	handed := f.localValues(locals, mapped)
 	f.templateUsed = nil
-	return true, rest, unread
+	if len(names) > 1 {
+		names = nil // a table of pages: nobody says which one it is
+	}
+	return true, rest, names, handed
 }
 
-// unreadLocals are the values that a template gets and that no output which was read writes. mapped
+// localValues are the values that a template gets. mapped
 // are names of whole dictionaries, whose fields have names of their own.
-func (f *pythonFlow) unreadLocals(locals map[string]pythonValue, mapped map[string]bool) (unread []pageHanded) {
+func (f *pythonFlow) localValues(locals map[string]pythonValue, mapped map[string]bool) (out []pageHanded) {
 	for _, k := range slices.Sorted(maps.Keys(locals)) {
-		if !f.templateUsed[k] && !mapped[k] {
-			unread = append(unread, pageHanded{Name: k, Value: locals[k]})
+		if !mapped[k] {
+			out = append(out, pageHanded{Name: k, Value: locals[k], Read: f.templateUsed[k]})
 		}
 	}
-	return unread
+	return out
 }
 
 // handedOver is what a call that names a template gives the template: each keyword under

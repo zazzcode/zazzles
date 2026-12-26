@@ -324,10 +324,11 @@ func TestPageCallOfAKnownCall(t *testing.T) {
 }
 
 // TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
-// by that name. What another call hands to a page of its own stays there. The function has no route.
+// by that name: user and name are a record each. What another call hands to a page of its own stays there. The function
+// has no route.
 func TestValueNamedLikeAPage(t *testing.T) {
 	for body, want := range map[string]string{
-		"$v->put('user', ['name' => $a]); $v->show('profile.tpl');":                                    "$v->show('profile.tpl') | web/profile.tpl |",
+		"$v->put('user', ['name' => $a]); $v->show('profile.tpl');":                                    "$v->show('profile.tpl') | web/profile.tpl |\n$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('user', $a); $v->show('profile.tpl');":                                                "$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('q', $a); $v->show('list.tpl');":                                                      "$v->show('list.tpl') | web/list.tpl |",
 		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |\n$v->show('list.tpl', ['q' => 1]) | web/list.tpl |", // the second one stays in Review
@@ -343,42 +344,179 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
-// the lines after it do. One that the call itself hands over does not have the gap.
-func TestValueSetEarlier(t *testing.T) {
-	for body, want := range map[string]bool{
-		"$v->show('list.tpl', ['q' => $a]);":                                          false,
-		"$v->put('n', 1); $v->show('list.tpl', ['q' => $a]);":                         false,
-		"$v->put('other', $a); $v->show('list.tpl', ['q' => $a]);":                    false,
-		"$v->put('q', $a); $v->show('list.tpl');":                                     true,
-		"$v->put('q', $a); $v->put(['q' => 'all', 'n' => $b]); $v->show('list.tpl');": true,
-		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                       true,
-		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":      true,
-		"$p = Made\\view('list'); $p->put('q', $a); $p->put('q', 'all'); return $p;":  true,
-		"$d['q'] = $a; $v->show('list.tpl', $d);":                                     true,
-		"$d['q'] = 'all'; $d['q'] = $a; $v->show('list.tpl', $d);":                    true,
-		"$d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":                    true,
-		"$d = []; $d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":           true,
-		"$d = ['q' => $a]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                true,
-		"$d = ['q' => $a]; unset($d['q']); $v->show('list.tpl', $d);":                 true,
-		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                             true,
-		"return Made\\view('list')->put('q', $a)->put('q', 'all');":                   true,
-		"return Made\\view('list')->put('q', $a)->put(['q' => 'all']);":               true,
-		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                   true,
-		"return Made\\view('list')->put('q', 'all')->put('q', $a);":                   false,
-		"$d = ['q' => $a]; $v->show('list.tpl', [...$d, 'q' => 'all']);":              true,
-		"$d = ['q' => 'x', 'n' => $b]; $d['q'] = 'all'; $v->show('list.tpl', $d);":    true,
-		"$d = ['q' => $a]; $d['other'] = 'all'; $v->show('list.tpl', $d);":            true,
-		"$d['q'] = 'all'; $d = ['q' => $a]; $v->show('list.tpl', $d);":                true,
-	} {
-		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>",
-			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
-		if len(uses) != 1 {
-			t.Errorf("%s: %d records", body, len(uses))
-			continue
+// recordTexts are the records of page calls: sure, held, or the name of the one value that an earlier line gave. q@error stands
+// beside the text error. A star says that the code of the record does not go from the value to the page call.
+func recordTexts(uses []analysis.CandidateUse) string {
+	var out []string
+	for _, u := range uses {
+		name, _, earlier := analysis.EarlierValue(u)
+		given, code := "", ""
+		for _, e := range u.Context {
+			switch e.Kind {
+			case analysis.PageValueInside:
+				name += "@" + e.Text
+			case analysis.PageValueGiven:
+				given = e.Text
+			case analysis.PageValueCode:
+				code = e.Text
+			}
 		}
-		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
-			t.Errorf("%s: gap %v, want %v", body, got, want)
+		if earlier && (given == "" || !strings.HasPrefix(code, given) || !strings.HasSuffix(code, u.Sink.Text)) {
+			name += "*"
+		}
+		switch {
+		case earlier:
+			out = append(out, name)
+		case slices.ContainsFunc(u.Gaps, analysis.NothingToAsk):
+			out = append(out, "held")
+		default:
+			out = append(out, "sure")
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// TestValueSetEarlier: each value that an earlier line gave the object of a page has its own record. Where
+// the request cannot show what happens to it, it is held.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]string{
+		"$v->show('list.tpl', ['q' => $a]);":                                                                    "sure",
+		"$v->put('n', 1); $v->show('list.tpl', ['q' => $a]);":                                                   "sure",
+		"$v->put('other', $a); $v->show('list.tpl', ['q' => $a]);":                                              "sure",
+		"$v->put('q', $a); $v->show('list.tpl');":                                                               "q",
+		"$v->put('q', $a); $v->put(['q' => 'all', 'n' => $b]); $v->show('list.tpl');":                           "q n",
+		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                                                 "held",
+		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":                                "held",
+		"$p = Made\\view('list'); $p->put('q', $a); $p->put('q', 'all'); return $p;":                            "held",
+		"$d['q'] = $a; $v->show('list.tpl', $d);":                                                               "held",
+		"$d['q'] = 'all'; $d['q'] = $a; $v->show('list.tpl', $d);":                                              "held",
+		"$d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":                                              "held",
+		"$d = []; $d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":                                     "held",
+		"$d = ['q' => $a]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                                          "held",
+		"$d = ['q' => $a]; unset($d['q']); $v->show('list.tpl', $d);":                                           "held",
+		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                                                       "held",
+		"return Made\\view('list')->put('q', $a)->put('q', 'all');":                                             "held",
+		"return Made\\view('list')->put('q', $a)->put(['q' => 'all']);":                                         "held",
+		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                                             "held",
+		"return Made\\view('list')->put('q', 'all')->put('q', $a);":                                             "sure",
+		"$d = ['q' => $a]; $v->show('list.tpl', [...$d, 'q' => 'all']);":                                        "held",
+		"$d = ['q' => 'x', 'n' => $b]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                              "held",
+		"$d = ['q' => $a]; $d['other'] = 'all'; $v->show('list.tpl', $d);":                                      "held",
+		"$d['q'] = 'all'; $d = ['q' => $a]; $v->show('list.tpl', $d);":                                          "held",
+		"$v->put('q', $a); $v->put('n', $b); $v->put('q', 'all'); $v->show('list.tpl');":                        "q n",
+		"$v->q = $a; $v->show('list.tpl');":                                                                     "q",
+		"$v->data->q = $a; $v->data->q = 'all'; $v->show('list.tpl');":                                          "q",
+		"$v->data['q'] = $a; $v->data = []; $v->show('list.tpl');":                                              "q",
+		"$v->data = ['q' => $a]; $v->show('list.tpl');":                                                         "held",
+		"$v->$b = $a; $v->show('list.tpl');":                                                                    "",
+		"$v->put('user', ['q' => $a]); $v->show('list.tpl');":                                                   "user held",
+		"$v->log->q = $a; $v->data->show('list.tpl');":                                                          "",
+		"$v->data->q = $a; $v->data->show('list.tpl');":                                                         "q",
+		"$v->put('q', $a); prepare($v); $v->show('list.tpl');":                                                  "held",
+		"$v->put('q', $a); prepare($a); $v->show('list.tpl');":                                                  "q",
+		"$w = $v; $v->put('q', $a); $w->put('q', 'all'); $v->show('list.tpl');":                                 "q",
+		"$v->put('q', $a); $this->fix($v); $v->show('list.tpl');":                                               "held",
+		"$fix = function () use ($v) { $v->clear(); }; $v->put('q', $a); $fix(); $v->show('list.tpl');":         "q",
+		"$v->put('q', $a)->put('q', 'all'); $v->show('list.tpl');":                                              "q",
+		"$v->put('q', $a); if ($b) { $v->put('q', 'all'); } $v->show('list.tpl');":                              "q",
+		"$v->view->put('q', $a); if ($b) { $v = new Made\\Up\\Pages(); } $v->view->show('list.tpl');":           "q",
+		"$v->put('q', $a); $v = new Made\\Up\\Pages(); $v->show('list.tpl');":                                   "",
+		"$v->put('q', $a); $v->vars = ['q' => 'all']; $v->show('list.tpl');":                                    "q",
+		"$v->put('q', $a); $v->put('q', $b); $v->show('list.tpl');":                                             "q q",
+		"$v->put('q', $a); $v->clear('q'); $v->show('list.tpl');":                                               "q",
+		"$v->put('q', $a); $v->show('list.tpl', ['q' => 'all']);":                                               "q",
+		"$this->v->put('q', $a); $this->v->show('list.tpl');":                                                   "q",
+		"$this->log->put('q', $a); $this->v->show('list.tpl');":                                                 "",
+		"$this->v->put('q', $a); $this->v->put('q', 'all'); $this->v->show('list.tpl');":                        "q",
+		"$log = function () { $this->log(1); }; $this->v->put('q', $a); $log(); $this->v->show('list.tpl');":    "q",
+		"$log = function () { $this->v->log(1); }; $this->v->put('q', $a); $log(); $this->v->show('list.tpl');": "q",
+		"$v->put('error', ['q' => $a]); $v->show('list.tpl');":                                                  "sure q@error",
+		"$w = &$v; $v->put('q', $a); $w->put('q', 'all'); $v->show('list.tpl');":                                "q",
+		"$c = ['v' => $v]; $v->put('q', $a); $c['v']->put('q', 'all'); $v->show('list.tpl');":                   "q",
+		"$w = $v->put('q', $a); $w->put('q', 'all'); $v->show('list.tpl');":                                     "q",
+		"prepare($v); $v->put('q', $a); $v->show('list.tpl');":                                                  "q",
+		"$v->data->q .= $a; $v->show('list.tpl');":                                                              "q",
+		"$v->put('q', $a); extract($b); $v->show('list.tpl');":                                                  "q",
+		"$this->all['v']->put('q', $a); $this->all['v']->show('list.tpl');":                                     "q",
+		"$this->app()->view->put('q', $a); $this->app()->view->show('list.tpl');":                               "held",
+		"$this->app()->put('q', $a); $this->app()->show('list.tpl');":                                           "held",
+		"$this->app()->view->put('q', $a); $this->app($b)->view->show('list.tpl');":                             "",
+		"$v->put('q', $a); prepare([$v]); $v->show('list.tpl');":                                                "held",
+		"$v->put('q', $a); $w = $v; $v->show('list.tpl');":                                                      "held",
+
+		"if ($b) { $n = $a; include 'web/part.php'; } $v->put('q', $a); $v->show('part.php');": "q",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if ($b) { $v->put('q', $a); return; } $v->show('list.tpl');":                                                         "held",
+		"if ($b) { $v->put('q', $a); exit; } $v->show('list.tpl');":                                                           "held",
+		"if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); }":                                                        "held",
+		"if ($b) { $v->put('q', $a); } elseif ($a) { $v->show('list.tpl'); }":                                                 "held",
+		"switch ($b) { case 1: $v->put('q', $a); break; default: $v->show('list.tpl'); }":                                     "held",
+		"switch ($b) { case 1: $v->put('q', $a); default: $v->show('list.tpl'); }":                                            "q",
+		"while (true) { switch ($b) { case 1: $v->put('q', $a); break 2; } return; } $v->show('list.tpl');":                   "q",
+		"while ($b) { if ($b->x) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                                      "q",
+		"switch ($b) { case 1: $v->put('q', $a); break; } $v->show('list.tpl');":                                              "q",
+		"foreach ($b as $x) { if ($x) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                                 "q",
+		"for (;;) { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } }":                                           "q",
+		"do { if ($b) { $v->put('q', $a); } else { $v->show('list.tpl'); } } while ($b);":                                     "q",
+		"try { $v->put('q', $a); return b(); } catch (E $e) { $v->show('list.tpl'); }":                                        "q",
+		"if ($b) { b(); } elseif ($v->put('q', $a)) { b(); } else { $v->show('list.tpl'); }":                                  "q",
+		"if ($b) { $this->v->put('q', $a); return; } $this->v->show('list.tpl');":                                             "held",
+		"switch ($b) { case 1: try { $v->put('q', $a); b(); } catch (E $e) { b($e); } break; case 2: $v->show('list.tpl'); }": "held",
+		"if ($b) { if ($a) { b(); } elseif ($v->put('q', $a)) { b(); } return; } $v->show('list.tpl');":                       "held",
+		"foreach ($b as $x) { $v->put('q', $a); if ($x) { break; } return; } $v->show('list.tpl');":                           "q",
+		"switch ($b) { case 1: $v->put('q', $a); if ($a) { continue; } return; } $v->show('list.tpl');":                       "q",
+		"if ($b) { $v->put('q', $a); throw new E(); } $v->show('list.tpl');":                                                  "held",
+		"if ($b) { $v->put('q', $a); $a ?? throw new E(); } $v->show('list.tpl');":                                            "q",
+		"if ($b): $v->put('q', $a); return; endif; $v->show('list.tpl');":                                                     "held",
+		"if ($b): $v->put('q', $a); elseif ($a): $v->show('list.tpl'); endif;":                                                "held",
+		"try { b(); } catch (E $e) { $v->put('q', $a); return; } $v->show('list.tpl');":                                       "held",
+		"if ($b) { $v->put('q', $a); goto end; return; } end: $v->show('list.tpl');":                                          "q",
+		"for (;;) { if ($b) { $v->put('q', $a); return; } $v->show('list.tpl'); }":                                            "held",
+		"while ($b) { if ($b->x) { $v->put('q', $a); return; } $v->show('list.tpl'); }":                                       "held",
+		"do { if ($b) { $v->put('q', $a); return; } $v->show('list.tpl'); } while ($b);":                                      "held",
+		"foreach ($b as $x) { if ($x) { $v->put('q', $a); return; } $v->show('list.tpl'); }":                                  "held",
+		"if ($b) { try { $v->put('q', $a); return; } finally { b(); } } $v->show('list.tpl');":                                "held",
+		"if ($b) { $v->put('q', $a); die('x'); } $v->show('list.tpl');":                                                       "held",
+		"if ($b) { $v->put('q', $a); $v->show('error.tpl'); return; } $v->show('list.tpl');":                                  "q held",
+		"if ($b) { $v->put('q', $a); Die; } $v->show('list.tpl');":                                                            "held",
+		"$v->put('q', $a); try { } catch (E $e) { return; } $v->show('list.tpl');":                                            "q",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"array_map(function ($x) use ($v, $a) { if (!$x) { $v->put('q', $a); return; } $v->show('list.tpl'); }, $b);":                         "q",
+		"array_map(function ($x) use ($a) { if (!$x) { $this->v->put('q', $a); return; } $this->v->show('list.tpl'); }, $b);":                 "q",
+		"array_map(function ($x) use ($a) { $w = new Made\\Up\\Pages(); if (!$x) { $w->put('q', $a); return; } $w->show('list.tpl'); }, $b);": "held",
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n} {$user}</p>", "web/part.php": "<p><?= $n ?> <?= $q ?></p>", "web/error.tpl": "<p>{$q}</p>",
+			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
+
+// TestValueSetEarlierForKnownRender: a render that the reader knows gets such a value too.
+func TestValueSetEarlierForKnownRender(t *testing.T) {
+	for body, want := range map[string]string{
+		"$this->q = $request->query->get('q'); return $this->render('list.html.twig');":                                     "q",
+		"$this->put('q', $request->query->get('q')); return $this->render('list.html.twig');":                               "q",
+		"$this->q = $request->query->get('q'); return $this->render('list.html.twig', ['n' => $request->query->get('n')]);": "q",
+		"$a = $request->query->get('q'); $this->put('q', $a); return $this->render('list.html.twig', ['n' => $a]);":         "q",
+		"$a = $request->query->get('q'); $this->put('q', $a); return $this->render('list.html.twig', ['q' => $a]);":         "",
+		"$this->put('q', made_up($request->query->get('q'))); return $this->render('list.html.twig');":                      "q",
+	} {
+		var uses []analysis.CandidateUse
+		for _, u := range phpAnalyze(t, phpFixture(t, map[string]string{"templates/list.html.twig": "<p>{{ q|raw }} {{ n|raw }}</p>",
+			"composer.json": `{"require":{"symfony/framework-bundle":"^7.0","symfony/twig-bundle":"^7.0"},"autoload":{"psr-4":{"App\\\\":"src/"}}}`,
+			"src/C.php":     "<?php\nnamespace App;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nuse Symfony\\Component\\HttpFoundation\\Request;\nclass C extends AbstractController {\n#[Route('/s')]\npublic function s(Request $request) { " + body + " } }\n"}), "").Uses {
+			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+					t.Errorf("%s: the question depends on who shows the page", body)
+				}
+				uses = append(uses, u)
+			}
+		}
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
 		}
 	}
 }
@@ -457,7 +595,7 @@ func TestHeldNextToAsked(t *testing.T) {
 	_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>",
 		"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); $v->put('n', $b); $v->show('list.tpl', ['q' => $a]); }\n"})
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
-	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+	if len(uses) != 2 || recordTexts(uses) != "sure n" || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
 	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
 	_, uses = pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$rows}</p>",

@@ -20,18 +20,18 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
-		unread := f.unreadLocals(locals, nil)
+		handed := f.localValues(locals, nil)
 		f.templateUsed = nil
-		f.pageRest(n, unread, before)
+		f.pageRest(n, f.pageTexts(n.ChildByFieldName("arguments"))[0], handed, before)
 		return pythonValue{rendered: true}
 	}
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
 	before := len(f.report.Uses)
-	if ok, rest, unread := f.renderNamed(n); ok {
+	if ok, rest, names, handed := f.renderNamed(n); ok {
 		f.noteMethod(n, nil, nil, true)
-		if made := len(f.report.Uses); f.pageRest(n, unread, before) && len(f.report.Uses) > made {
+		if f.pageRest(n, names, handed, before) {
 			rest = pyTransfer(rest, m.evidence("call_argument_dependency", n)) // an output of it gets the page
 		}
 		if len(rest.deps) > 0 {

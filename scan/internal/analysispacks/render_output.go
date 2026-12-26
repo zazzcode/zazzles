@@ -42,8 +42,12 @@ func UnsafeOutput(resolutions []analysis.Resolution) string {
 	return ""
 }
 
+// leastProtectedValue says which value the question is about, when a record can have several
+// (RenderOutputInstructionsFor).
+const leastProtectedValue = "When the page writes several request values, answer for the least protected one."
+
 // RenderOutputInstructions is the question.
-const RenderOutputInstructions = "render_output names the operation that produces the page and, where a template produces it, the template source and the settings that the scanner found. What happens to the request value between the request and the place where the shown code writes it into the page? Follow it in two steps. First the code before the output: the handler, the helpers that it calls and the packages that they import. Then the output itself, under the name that the page uses for the value. Read the output syntax: many template languages have one form that escapes and another that does not, and a setting, a filter or a type of the value can switch escaping off. When what is written is the result of a function or method of the project whose code is not shown, nothing says whether it holds the request value or markup at all: that is cannot_tell, whatever the output does. When the page writes several request values, answer for the least protected one. A comment or the purpose of the page never establishes what happens."
+const RenderOutputInstructions = "render_output names the operation that produces the page and, where a template produces it, the template source and the settings that the scanner found. What happens to the request value between the request and the place where the shown code writes it into the page? Follow it in two steps. First the code before the output: the handler, the helpers that it calls and the packages that they import. Then the output itself, under the name that the page uses for the value. Read the output syntax: many template languages have one form that escapes and another that does not, and a setting, a filter or a type of the value can switch escaping off. When what is written is the result of a function or method of the project whose code is not shown, nothing says whether it holds the request value or markup at all: that is cannot_tell, whatever the output does. " + leastProtectedValue + " A comment or the purpose of the page never establishes what happens."
 
 // RenderOutputChoices returns the closed answers of the question.
 func RenderOutputChoices() []map[string]string {

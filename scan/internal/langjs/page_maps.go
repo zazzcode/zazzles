@@ -32,7 +32,46 @@ func (f *flow) mapCode() parse.MapCode {
 			}
 			return nil, false
 		},
+		Object: func(n *sitter.Node) []string { return jsPath(n, src) },
+		Step:   func(n *sitter.Node) parse.Step { return jsSteps[n.Kind()] },
 	}
+}
+
+// jsSteps are the statements of JavaScript that parse.MapCode.Step asks for.
+var jsSteps = map[string]parse.Step{
+	"labeled_statement": parse.Block, "statement_block": parse.Block, "catch_clause": parse.Block,
+	"if_statement":  parse.Branch,
+	"else_clause":   parse.Arm,
+	"for_statement": parse.Loop, "for_in_statement": parse.Loop, "while_statement": parse.Loop, "do_statement": parse.Loop,
+	"switch_statement": parse.Switch,
+	"try_statement":    parse.Try,
+	"finally_clause":   parse.Finally,
+	"return_statement": parse.Leaves, "throw_statement": parse.Leaves,
+	"break_statement":    parse.Breaks,
+	"continue_statement": parse.Again,
+}
+
+// jsPath is a variable or this with the fields behind it: ctx.state.q and ctx.state['q'] are ctx, state, q.
+func jsPath(n *sitter.Node, src []byte) []string {
+	if n = unwrapTS(n); n == nil {
+		return nil
+	}
+	switch n.Kind() {
+	case "identifier", "shorthand_property_identifier", "this":
+		return []string{n.Utf8Text(src)}
+	case "member_expression", "subscript_expression":
+		path := jsPath(n.ChildByFieldName("object"), src)
+		if path == nil {
+			return nil
+		}
+		if property := n.ChildByFieldName("property"); property != nil {
+			return append(path, property.Utf8Text(src))
+		}
+		if text, ok := stringLiteral(n.ChildByFieldName("index"), src); ok {
+			return append(path, text)
+		}
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.

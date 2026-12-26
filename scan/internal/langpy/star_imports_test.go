@@ -130,6 +130,7 @@ func TestStarOfACalledFunction(t *testing.T) {
 		{"package function of a file, without a star on the way", "try:\n    from c import go\nexcept ImportError:\n    from b import go\nfrom x import *\n" + call, "/r b", map[string]string{"x.py": "y = 1\n", "c.py": "from textwrap import dedent as go\n"}},
 		{"class of a star, or else of an import", "try:\n    from c import *\nexcept ImportError:\n    from b import Kit\n" + methodRoute + "    Kit().run(word)\n", "/r? b", map[string]string{"b.py": "import os\nclass Kit:\n    def run(self, value):\n        os.system('b' + value)\n", "c.py": "import os\nclass Kit:\n    def run(self, value):\n        os.system('c' + value)\n"}},
 		{"base class of a star, or else of an import", "try:\n    from c import *\nexcept ImportError:\n    from b import Kit\nclass One(Kit):\n    pass\n" + methodRoute + "    One().run(word)\n", "/r? b", map[string]string{"b.py": "import os\nclass Kit:\n    def run(self, value):\n        os.system('b' + value)\n", "c.py": "import os\nclass Kit:\n    def run(self, value):\n        os.system('c' + value)\n"}},
+		{"package function that a star and an import by name reach", "try:\n    from c import *\nexcept ImportError:\n    from hub import go\n" + call, "/r? b", map[string]string{"c.py": "from pk import go\n", "pk.py": "from textwrap import dedent as go\n", "hub.py": "try:\n    from pk import go\nexcept ImportError:\n    from b import go\n"}},
 		{"package function of a star, before the import", "from c import *\nfrom b import go\n" + call, "/r b", map[string]string{"c.py": "from textwrap import dedent as go\n"}},
 		{"listed name behind a star of a package", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "from package import *\n__all__ = ['go']\n"}},
 		{"listed name that no statement gives", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "__all__ = ['go']\nglobals()['go'] = other\n"}},
@@ -395,6 +396,18 @@ func TestStarOfABaseClass(t *testing.T) {
 		{"star without the class", map[string]string{"app.py": fmt.Sprintf(app, "from bad import *"), "bad.py": "x = 1\n"}, false},
 		{"class between", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *\nclass Mid(Base):\n    pass"), "Home(Base)", "Home(Mid)", 1)}, true},
 		{"class of a package", map[string]string{"app.py": fmt.Sprintf(app, "from bad import *"), "bad.py": "from package import Base\n"}, true},
+		{"object in a variable", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "app.add_route('/h', Home())", "home = Home()\napp.add_route('/h', home)", 1)}, true},
+		{"class in a variable", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "app.add_route('/h', Home())", "Page = Home\nhome = Page()\napp.add_route('/h', home)", 1)}, true},
+		{"object of a function", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "app.add_route('/h', Home())", "def make():\n    return Home()\nhome = make()\napp.add_route('/h', home)", 1)}, true},
+		{"object in a table", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "app.add_route('/h', Home())", "for path, home in [('/h', Home())]:\n    app.add_route(path, home)", 1)}, true},
+		{"base class in a variable", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *\nKit = Base"), "Home(Base)", "Home(Kit)", 1)}, true},
+		{"base class of a function", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *\ndef mark(c):\n    return c"), "Home(Base)", "Home(mark(Base))", 1)}, true},
+		{"own base class before the star", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "from good import Base", "from html import escape\nclass Base:\n    def clean(self, s):\n        return escape(s)", 1)}, true},
+		{"class of a function that a star replaces", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "def make():\n    return Home()\nfrom bad import *"), "app.add_route('/h', Home())", "home = make()\napp.add_route('/h', home)", 1), "bad.py": "def make():\n    return other\n"}, true},
+		{"object of a class that a star replaces, with an inherited handler", map[string]string{"app.py": strings.Replace(strings.Replace(fmt.Sprintf(app, ""), "Home(Base)", "Mid(Base)", 1), "app.add_route('/h', Home())", "class Home(Mid):\n    pass\nfrom bad import *\nhome = Home()\napp.add_route('/h', home)", 1), "bad.py": "class Home:\n    pass\n"}, true},
+		{"class in a function with the name of another one", map[string]string{"app.py": "import falcon\nfrom good import Base\nfrom bad import *\ndef make():\n    class Home(Base):\n        def on_get(self, req, resp):\n            resp.text = self.clean(req.get_param('q'))\n    return Home()\napp = falcon.App()\nhome = make()\napp.add_route('/h', home)\n", "bad.py": "class Home:\n    pass\n"}, false},
+		{"handler of a function that a star replaces", map[string]string{"app.py": "import os\nfrom aiohttp import web\ndef make():\n    async def index(request):\n        os.system('i' + request.query['a'])\n    return index\nfrom bad import *\napp = web.Application()\nindex = make()\napp.add_routes([web.get('/h', index)])\n", "bad.py": "def make():\n    return other\n"}, true},
+		{"own class with the name of another one", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *"), "app.add_route('/h', Home())", "home = Home()\napp.add_route('/h', home)", 1), "bad.py": "class Home:\n    pass\n"}, false},
 		{"view of a call", map[string]string{"app.py": view + "app.add_url_rule('/h', view_func=Home.as_view('h'))\n"}, true},
 		{"view of a decorator", map[string]string{"app.py": view + "@app.route('/h')\nclass Page(Home):\n    pass\n"}, true},
 		{"method that no route calls", map[string]string{"app.py": "import os\nfrom good import Base\nfrom bad import *\nclass Home(Base):\n    def on_get(self, word):\n        os.system(self.clean(word))\n"}, true},
@@ -407,10 +420,13 @@ func TestStarOfABaseClass(t *testing.T) {
 			_, r := starRecords(t, files)
 			found := 0
 			for _, e := range r.Entries {
-				if !strings.Contains(e.Name, "Home") && e.HTTP == nil {
+				if e.HTTP == nil && !strings.Contains(e.Name, "Home") {
 					continue
 				}
 				found++
+				if n := len(slices.DeleteFunc(slices.Clone(e.Gaps), func(g analysis.Gap) bool { return !uncertainImport(g) })); e.HTTP != nil && n > 1 {
+					t.Errorf("%s: %d gaps for one name", e.Name, n)
+				}
 				if slices.ContainsFunc(e.Gaps, uncertainImport) != tt.doubt {
 					t.Errorf("%s: gaps %v, want the limit %t", e.Name, e.Gaps, tt.doubt)
 				}

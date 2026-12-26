@@ -59,13 +59,17 @@ const maxImportPlaces = 64
 // But resolve does not look through import *. So behind a star a package function, or code that
 // is not found, is other code than a function of the project. star: the way here had one.
 func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, star bool, seen map[pythonPlace]bool) bool {
-	if seen[at] {
+	key := at
+	if star {
+		key.name += " *" // the answer behind a star can be another one
+	}
+	if seen[key] {
 		return true
 	}
 	if len(seen) == maxImportPlaces {
 		return false
 	}
-	seen[at] = true
+	seen[key] = true
 	if at == want && at.module.imports[at.name].node == nil && len(at.module.ownBindings(at.name)) == 0 {
 		return true // nothing here has the name, so nothing is followed that another import can replace
 	}

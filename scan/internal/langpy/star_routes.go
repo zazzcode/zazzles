@@ -150,7 +150,7 @@ func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonR
 		}
 	}
 	for i := range out.Entries {
-		if gap, ok := doubt[out.Entries[i].Location.Span]; ok {
+		if gap, ok := doubt[out.Entries[i].Location.Span]; ok && !slices.ContainsFunc(out.Entries[i].Gaps, func(g analysis.Gap) bool { return g.Detail == gap.Detail }) {
 			out.Entries[i].Gaps = pythonMergeGaps(out.Entries[i].Gaps, []analysis.Gap{gap})
 		}
 	}

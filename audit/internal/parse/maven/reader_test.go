@@ -113,7 +113,10 @@ func TestNothingDisappears(t *testing.T) {
 			ends[e.ends[0]]++
 		}
 	}
-	if want := map[end]int{applied: 17, merged: 7}; !maps.Equal(ends, want) {
+	// One declaration that netty-common repeats from its parent stays beside the parent's: the parent
+	// writes its group as ${project.groupId}, and Maven merges the two POMs before it replaces
+	// properties.
+	if want := map[end]int{applied: 18, merged: 6}; !maps.Equal(ends, want) {
 		t.Errorf("netty-common: %v, want %v", ends, want)
 	}
 	for name, files := range equalCases {
@@ -161,6 +164,7 @@ func TestLeftOutIsNamed(t *testing.T) {
 			"pom.xml: declaration g:${unset}: a property in its name is not set", []string{"g:other@1"}},
 		{"declaration without an artifact", dependencies(`<dependency><groupId>g</groupId><version>1</version></dependency>`, slf4j),
 			"pom.xml: declaration g:: it has no group or no artifact", []string{"g:other@1"}},
+		// Of two entries with one key, the first that states a version gives it, also an unset one.
 		{"declaration that takes an unset version from management",
 			`<dependencyManagement>` + dependencies(needs("g:a:${unset}"), needs("g:a:1")) + `</dependencyManagement>` +
 				dependencies(`<dependency><groupId>g</groupId><artifactId>a</artifactId></dependency>`, slf4j),

@@ -28,14 +28,14 @@ var equalCases = map[string]map[string]string{
 	// The last of two declarations with one key counts, and an active profile's replaces the main part's.
 	"duplicate-declaration": {"root": "pom.xml"},
 	"profile-override":      {"root": "pom.xml"},
+	// Management sets the scope and the exclusions of a package that another one brings in.
+	"managed-scope":     {"root": "pom.xml"},
+	"managed-exclusion": {"root": "pom.xml"},
 }
 
 func loadCase(t *testing.T, name string) *fixture {
 	t.Helper()
 	f := loadFixture(t, filepath.Join("testdata", "cases", name))
-	if *record {
-		f.recordCase(t)
-	}
 	return f
 }
 
@@ -84,35 +84,4 @@ func TestCases(t *testing.T) {
 			}
 		})
 	}
-
-	// The two stated differences are derived from Maven's own result, so that each is the only one.
-	t.Run("managed-scope", func(t *testing.T) {
-		f := loadCase(t, "managed-scope")
-		graph, limits := f.mustResolve(t, "pom.xml")
-		want := f.mavenResult(t, "root")
-		if want.packages["commons-logging:commons-logging@1.2"] != "test" {
-			t.Fatal("Maven's file does not hold the managed scope")
-		}
-		want.packages["commons-logging:commons-logging@1.2"] = "compile"
-		equalsMaven(t, graph, want)
-		if got := subjects(limits, LimitManagedNotApplied); !slices.Equal(got, []string{"pom.xml: commons-logging:commons-logging: scope"}) {
-			t.Errorf("managed_not_applied %q", got)
-		}
-	})
-
-	t.Run("managed-exclusion", func(t *testing.T) {
-		f := loadCase(t, "managed-exclusion")
-		graph, limits := f.mustResolve(t, "pom.xml")
-		want := f.mavenResult(t, "root")
-		if _, ok := want.packages["commons-codec:commons-codec@1.11"]; ok {
-			t.Fatal("Maven's file holds the excluded package")
-		}
-		want.packages["commons-codec:commons-codec@1.11"] = "compile"
-		want.edges = append(want.edges, "org.apache.httpcomponents:httpclient@4.5.13 > commons-codec:commons-codec@1.11")
-		slices.Sort(want.edges)
-		equalsMaven(t, graph, want)
-		if got := subjects(limits, LimitManagedNotApplied); !slices.Equal(got, []string{"pom.xml: org.apache.httpcomponents:httpclient: exclusions"}) {
-			t.Errorf("managed_not_applied %q", got)
-		}
-	})
 }

@@ -1,0 +1,18 @@
+import java.util.*;
+public class J {
+  public static void main(String[] a) {
+    Random r = new Random(7);
+    StringBuilder out = new StringBuilder("{\"sets\":[");
+    for (int i = 0; i < 60; i++) {
+      int size = 1 + r.nextInt(i < 30 ? 14 : 60), span = i % 3 == 0 ? 40 : 3000;
+      boolean sharing = i % 5 == 4; if (sharing) size = 9 + r.nextInt(8); // many in one place of a small table, which makes Java double it
+      List<Integer> added = new ArrayList<>(); Set<Integer> set = new HashSet<>();
+      for (int k = 0; k < size; k++) { int v = sharing ? (k * 16 + 3) : r.nextInt(span); if (set.add(v)) added.add(v); }
+      out.append(i == 0 ? "" : ",").append("{\"added\":").append(added).append(",\"order\":").append(new ArrayList<>(set)).append("}");
+    }
+    out.append("],\"hashes\":{");
+    String[] names = {"", "a", "org.apache.commons", "commons-lang3", "jar", "tests", "f1009.g0", "p12", "x.t", "\u00e9t\u00e9", "com.fasterxml.jackson.core"};
+    for (int i = 0; i < names.length; i++) out.append(i == 0 ? "" : ",").append("\"").append(names[i]).append("\":").append(names[i].hashCode());
+    System.out.println(out.append("}}"));
+  }
+}

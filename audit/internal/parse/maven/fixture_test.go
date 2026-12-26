@@ -11,14 +11,41 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// record reads the registry documents of the cases from Maven Central again and saves them. It is
-// the only way to make these tests use the network: go test ./... -run TestCases -record
-var record = flag.Bool("record", false, "read the registry documents of the cases from Maven Central and save them")
+// record reads the registry documents that a case needs and that are not saved from Maven Central,
+// and saves them. It is the only way to make these tests use the network:
+// go test ./maven -run 'TestCases|TestEdits' -record
+var record = flag.Bool("record", false, "read the missing registry documents of the cases from Maven Central and save them")
+
+// repository names a local Maven repository, such as ~/.m2/repository after Maven built the cases.
+// With it, -record reads the missing documents from there and not from Maven Central.
+var repository = flag.String("repository", "", "with -record: a local Maven repository to read the missing documents from")
+
+// localRepository answers from the files of a local Maven repository. Maven keeps the list of a
+// package's versions there under the name of the registry that it came from.
+type localRepository string
+
+func (l localRepository) Document(_ context.Context, path string) ([]byte, bool, error) {
+	names := []string{path}
+	if base, isList := strings.CutSuffix(path, "maven-metadata.xml"); isList {
+		names = []string{base + "maven-metadata-central.xml", base + "maven-metadata-local.xml", path}
+	}
+	for _, name := range names {
+		data, err := os.ReadFile(filepath.Join(string(l), filepath.FromSlash(name)))
+		if err == nil {
+			return data, true, nil
+		}
+		if !os.IsNotExist(err) {
+			return nil, false, err
+		}
+	}
+	return nil, false, nil
+}
 
 // fixture is a project with the documents that a registry gave for it and what Maven made of it.
 type fixture struct {
@@ -66,14 +93,17 @@ func loadFixture(t *testing.T, dir string) *fixture {
 		t.Fatal(err)
 	}
 	f.registry.Registry = readDocuments(t, documentsOf(dir))
+	if *record {
+		f.recordCase(t)
+	}
 	return f
 }
 
-// documentsOf is the file with the documents of a project. The cases share one, because most of
-// them read the same documents.
+// documentsOf is the file with the documents of a project. All projects but the probe share one,
+// because most of them read the same documents.
 func documentsOf(dir string) string {
 	if dir != probeDir {
-		dir = filepath.Dir(dir)
+		dir = filepath.Join("testdata", "cases")
 	}
 	return filepath.Join(dir, "documents.json.gz")
 }
@@ -91,10 +121,19 @@ func readDocuments(t *testing.T, path string) SavedRegistry {
 	return saved
 }
 
-// recordCase makes the fixture read Maven Central, and adds what it read to the saved documents
-// when the test ends.
+// recordCase makes the fixture read what is not saved yet from Maven Central, and adds it to the
+// saved documents when the test ends.
 func (f *fixture) recordCase(t *testing.T) {
-	f.registry.Registry = NewHTTPRegistry("maven-fixture-recorder", nil)
+	saved, central := f.registry.Registry, Registry(NewHTTPRegistry("maven-fixture-recorder", nil))
+	if *repository != "" {
+		central = localRepository(*repository)
+	}
+	f.registry.Registry = registryFunc(func(ctx context.Context, path string) ([]byte, bool, error) {
+		if data, found, err := saved.Document(ctx, path); err == nil {
+			return data, found, nil
+		}
+		return central.Document(ctx, path)
+	})
 	t.Cleanup(func() {
 		saved := readDocuments(t, documentsOf(f.dir))
 		maps.Copy(saved, f.registry.saved)
@@ -157,11 +196,15 @@ type treeNode struct {
 	Children   []treeNode `json:"children"`
 }
 
-// mavenResult reads the tree and, when there is one, the module inventory that Maven wrote.
-func (f *fixture) mavenResult(t *testing.T, module string) expected {
+// mavenTree reads the tree that Maven wrote. It gives the packages without the edges.
+func (f *fixture) mavenTree(t *testing.T, module string) expected {
 	t.Helper()
+	path := filepath.Join(f.dir, "maven", "tree-"+module)
+	if text, err := os.ReadFile(path + ".txt"); err == nil {
+		return textTree(t, string(text))
+	}
 	var tree treeNode
-	readJSON(t, filepath.Join(f.dir, "maven", "tree-"+module+".json"), &tree)
+	readJSON(t, path+".json", &tree)
 	result := expected{name: tree.GroupID + ":" + tree.ArtifactID, version: tree.Version, packages: map[string]string{}}
 	var walk func(nodes []treeNode)
 	walk = func(nodes []treeNode) {
@@ -175,7 +218,34 @@ func (f *fixture) mavenResult(t *testing.T, module string) expected {
 		}
 	}
 	walk(tree.Children)
+	return result
+}
 
+var textTreeLine = regexp.MustCompile(`(?m)^\[INFO\] ([ |+\\-]*)([^\s:]+:[^\s:]+(?::[^\s:]+){2,4})$`)
+
+// textTree reads the tree that Maven printed: group:artifact:type[:classifier]:version[:scope].
+func textTree(t *testing.T, text string) expected {
+	t.Helper()
+	result := expected{packages: map[string]string{}}
+	for _, line := range textTreeLine.FindAllStringSubmatch(text, -1) {
+		parts := strings.Split(line[2], ":")
+		name, last := parts[0]+":"+parts[1], len(parts)-1
+		if line[1] == "" {
+			result.name, result.version = name, parts[last]
+			continue
+		}
+		result.packages[name+"@"+parts[last-1]] = parts[last]
+	}
+	if result.name == "" || len(result.packages) == 0 {
+		t.Fatal("the printed tree holds no package")
+	}
+	return result
+}
+
+// mavenResult reads the tree and, when there is one, the module inventory that Maven wrote.
+func (f *fixture) mavenResult(t *testing.T, module string) expected {
+	t.Helper()
+	result := f.mavenTree(t, module)
 	var bom struct {
 		Metadata struct {
 			Component struct {

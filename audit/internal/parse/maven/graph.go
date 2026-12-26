@@ -2,10 +2,8 @@ package maven
 
 import (
 	"cmp"
+	"maps"
 	"slices"
-
-	"deps.dev/util/resolve"
-	"deps.dev/util/resolve/dep"
 )
 
 // Graph is what Maven would install for one file, and who needs what.
@@ -13,6 +11,11 @@ type Graph struct {
 	Name, Version string // the file's own coordinates
 	Nodes         []Node
 	Edges         []Edge
+	// Files are the files of the target that the resolution read, by their path in the target,
+	// sorted: the file itself, its parents in the target, the BOMs that it imports from the target,
+	// and the same for every module of the project that was collected. Each of them decides the
+	// graph, also one that is no module and is not named pom.xml.
+	Files []string
 }
 
 // Node is one package of the graph.
@@ -22,6 +25,9 @@ type Node struct {
 	// Missing is empty, or group:artifact:version of the document that the registry does not hold:
 	// the package's own, or a parent or an imported BOM of it. The package has no edges then.
 	Missing string
+	// Invalid is empty, or the reason why a document of the package cannot be used as a POM. Maven
+	// warns and installs the package without its dependencies, and so the package has no edges.
+	Invalid string
 }
 
 // Edge says that one package needs another. From and To are Name@Version; the file itself is "".
@@ -42,8 +48,13 @@ const (
 	LimitProfileConditionsNotRead    = "profile_conditions_not_read"
 	LimitJavaLevel                   = "java_level"
 	LimitJavaLevelUnknown            = "java_level_unknown"
-	LimitManagedNotApplied           = "managed_not_applied"
 	LimitRelocated                   = "relocated"
+	// LimitRegistryDocumentsNotRead names a package of the graph whose POM, or a parent or a BOM of
+	// it, is held and cannot be used. See Node.Invalid.
+	LimitRegistryDocumentsNotRead = "registry_documents_not_read"
+	// LimitRegistryProfilesNotJudged names a profile in a POM of the registry, or of another module,
+	// that would change what the POM requires and that Maven judges on the computer that builds.
+	LimitRegistryProfilesNotJudged = "registry_profiles_not_judged"
 )
 
 // limits collects subjects by kind.
@@ -61,23 +72,49 @@ func (l limits) sorted() []Limit {
 	return result
 }
 
-// newGraph turns the library's graph into a sorted one with Maven's scopes.
-func newGraph(c coordinates, g *resolve.Graph, missing map[resolve.VersionKey]coordinates) Graph {
-	result := Graph{Name: c.name(), Version: c.version}
-	scopes := mavenScopes(g)
-	direct := map[resolve.NodeID]bool{}
-	for _, edge := range g.Edges {
-		direct[edge.To] = direct[edge.To] || edge.From == 0
-		result.Edges = append(result.Edges, Edge{From: nodeName(g, edge.From), To: nodeName(g, edge.To),
-			Requirement: edge.Requirement, Scope: edgeScope(edge.Type)})
-	}
-	for id, node := range g.Nodes[1:] {
-		id := resolve.NodeID(id + 1)
-		n := Node{Name: node.Version.Name, Version: node.Version.Version, Scope: scopes[id], Direct: direct[id]}
-		if document, ok := missing[node.Version]; ok {
-			n.Missing = document.String()
+// graph turns the settled tree into the sorted graph of packages. A package is one node, whatever
+// the number of its artifacts: it takes the widest of their scopes. A package with the file's own
+// coordinates is the file.
+func (r *resolution) graph() Graph {
+	result := Graph{Name: r.own.name(), Version: r.own.version, Files: r.files()}
+	installed := r.installed()
+	alive := map[*node]bool{}
+	packages := map[string]*Node{}
+	for _, n := range installed {
+		alive[n] = true
+		key := r.nodeKey(n)
+		if key == "" {
+			continue
 		}
-		result.Nodes = append(result.Nodes, n)
+		known := packages[key]
+		if known == nil {
+			known = &Node{Name: n.artifact.name, Version: n.installedVersion(), Scope: knownScope(n.scope)}
+			packages[key] = known
+		}
+		if scope := knownScope(n.scope); width[scope] > width[known.Scope] {
+			known.Scope = scope
+		}
+		known.Missing, known.Invalid = cmp.Or(known.Missing, n.missing), cmp.Or(known.Invalid, n.invalid)
+	}
+	for _, from := range append([]*node{r.root}, installed...) {
+		fromKey := r.nodeKey(from)
+		if from != r.root && fromKey == "" {
+			continue // The file's own dependencies are the edges of the file.
+		}
+		for _, needed := range r.settled.collected[from.children] {
+			winner := r.settled.winners[needed.group]
+			if winner == nil || !alive[winner] {
+				continue
+			}
+			to := r.nodeKey(winner)
+			result.Edges = append(result.Edges, Edge{From: fromKey, To: to, Requirement: needed.text, Scope: knownScope(needed.edgeScope)})
+			if from == r.root && to != "" {
+				packages[to].Direct = true
+			}
+		}
+	}
+	for _, key := range slices.Sorted(maps.Keys(packages)) {
+		result.Nodes = append(result.Nodes, *packages[key])
 	}
 	slices.SortFunc(result.Nodes, func(a, b Node) int {
 		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version))
@@ -90,78 +127,13 @@ func newGraph(c coordinates, g *resolve.Graph, missing map[resolve.VersionKey]co
 	return result
 }
 
-func nodeName(g *resolve.Graph, id resolve.NodeID) string {
-	if id == 0 {
+// nodeKey is Name@Version of a node, and "" for the file and for a package with its coordinates.
+func (r *resolution) nodeKey(n *node) string {
+	if n == r.root || n.artifact.name == r.own.name() && n.installedVersion() == r.own.version {
 		return ""
 	}
-	key := g.Nodes[id].Version
-	return key.Name + "@" + key.Version
+	return n.artifact.name + "@" + n.installedVersion()
 }
 
-// edgeScope is the scope that the declaration behind an edge gives.
-func edgeScope(edge dep.Type) string {
-	if edge.HasAttr(dep.Test) {
-		return "test"
-	}
-	if scope, ok := edge.GetAttr(dep.Scope); ok {
-		return scope
-	}
-	return "compile"
-}
-
-// width orders the scopes. system is the narrowest: it counts when nothing else gives a scope.
-// An unknown scope, "", is narrower than all.
+// width orders the scopes for a package with several artifacts.
 var width = map[string]int{"compile": 5, "runtime": 4, "provided": 3, "test": 2, "system": 1}
-
-// mavenScopes gives every package its scope as Maven settles it, which is for each artifact:
-//
-//  1. A declaration of the file fixes the scope of the artifact it names.
-//  2. Any other artifact takes the widest scope that the edges to it hand down.
-//  3. A package takes the widest scope of its artifacts, and hands that down.
-//
-// The steps repeat until nothing changes. A scope only gets wider, so this ends, also on a cycle.
-func mavenScopes(g *resolve.Graph) []string {
-	type placed struct {
-		node     resolve.NodeID
-		artifact artifact
-	}
-	on := func(edge resolve.Edge) placed {
-		return placed{edge.To, artifactOn(g.Nodes[edge.To].Version.Name, edge.Type)}
-	}
-	packages := make([]string, len(g.Nodes))
-	widen := func(node resolve.NodeID, scope string) bool {
-		if width[scope] <= width[packages[node]] {
-			return false
-		}
-		packages[node] = scope
-		return true
-	}
-	declared := map[placed]bool{}
-	for _, edge := range g.Edges {
-		// Two declarations can name one artifact after a relocation. Maven keeps the first.
-		if at := on(edge); edge.From == 0 && !declared[at] {
-			declared[at] = true
-			widen(edge.To, edgeScope(edge.Type))
-		}
-	}
-	for changed := true; changed; {
-		changed = false
-		for _, edge := range g.Edges {
-			if edge.From == 0 || packages[edge.From] == "" || declared[on(edge)] {
-				continue
-			}
-			if widen(edge.To, handedDown(edgeScope(edge.Type), packages[edge.From])) {
-				changed = true
-			}
-		}
-	}
-	return packages
-}
-
-// handedDown is the scope that an edge gives below a parent with this scope.
-func handedDown(own, parent string) string {
-	if own == "system" || own == "test" || parent == "compile" {
-		return own
-	}
-	return parent
-}

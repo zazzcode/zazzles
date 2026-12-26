@@ -284,7 +284,16 @@ func TestJavaSQLTextLimits(t *testing.T) {
 	if len(c.Evidence[parse.SQLTextPlacementKind]) != 0 || len(c.Judged) == 0 || c.Judged[0].Kind != "work_limit" {
 		t.Fatal("missing placement limit")
 	}
+	// Moving the statement across the argument limit must not hide the gap.
+	for _, i := range []int{0, maxArguments - 1} {
+		args := strings.Repeat("tag, ", i) + `"SELECT * FROM shelf"` + strings.Repeat(", tag", maxArguments-1-i)
+		r := loggingReport(t, sqlHandler+"port.submit("+args+");}}")
+		if len(r.Uses) != 1 || len(r.Gaps) != 0 || len(r.Uses[0].Dependencies) != maxArguments-1 {
+			t.Fatalf("statement at %d within the limit: %d uses, gaps %v", i, len(r.Uses), r.Gaps)
+		}
+	}
 	for _, body := range []string{
+		"port.submit(" + strings.Repeat("tag, ", maxArguments) + `"SELECT * FROM shelf");`,
 		`port.submit("SELECT * FROM shelf " + clé` + strings.Repeat(", tag", maxArguments) + ");",
 		`port.submit("SELECT * FROM shelf " + clé /*` + strings.Repeat("x", maxExcerptBytes) + "*/);",
 	} {

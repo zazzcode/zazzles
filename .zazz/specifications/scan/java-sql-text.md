@@ -134,3 +134,45 @@ At 128 calls, logging previews totaled 1,289,152 bytes in both versions. Stateme
 bytes. The 128 shared source excerpts accounted for 276,608 bytes before request encoding.
 The index is reused inside the reader. Each independent request still carries its own evidence.
 No live judgments or accuracy measurements.
+
+### Review 1 · Argument and excerpt limits
+
+The statement could sit beyond the inspected arguments. With 16 bound strings and a final statement,
+the first test returned no records and no gaps. Moving the statement to the front showed a gap.
+Check the argument count before matching. `TestJavaSQLTextLimits` verifies both orders with 16 and
+17 arguments. An over-limit call now reports incomplete inspection without claiming to recognize SQL.
+
+For the second trial one handler called `save(clé)` and `save(tag)` on separate lines. Both reached
+the same `port.emit` call in one helper. Pad a literal inside a quoted value to vary the byte length of
+the entire call, including the receiver and parentheses. Then hold it at 256 bytes while adding more
+occurrences of the helper parameter inside those quotes. A hole is one such occurrence.
+
+Each row measures one file read with those two callers. Five uninstrumented single-CPU trials gave the
+medians below. Timing varied with concurrent work. Nodes measure the change in the expansion budget.
+Excerpt bytes sum the two source blocks before request encoding.
+
+| Call bytes | Holes | Nodes | Excerpt bytes | ns/op | B/op | Allocations/op |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 1 | 132 | 892 | 708023 | 66191 | 1586 |
+| 128 | 1 | 132 | 1020 | 615439 | 67631 | 1586 |
+| 192 | 1 | 132 | 1148 | 612423 | 69103 | 1586 |
+| 255 | 1 | 132 | 1274 | 508367 | 70576 | 1586 |
+| 256 | 1 | 132 | 1276 | 507159 | 70575 | 1586 |
+| 257 | 1 | 112 | 0 | 284771 | 31436 | 847 |
+| 256 | 2 | 144 | 1276 | 486809 | 75816 | 1639 |
+| 256 | 4 | 168 | 1276 | 506792 | 88828 | 1735 |
+| 256 | 8 | 216 | 1276 | 609585 | 108192 | 1911 |
+| 256 | 11 | 252 | 1276 | 647293 | 135630 | 2044 |
+| 256 | 12 | 264 | 1276 | 666365 | 137478 | 2085 |
+| 256 | 13 | 276 | 1276 | 738623 | 143984 | 2124 |
+
+A separate probe counted the Java file hash, the first SQL source index construction and the fallback
+hash in the shared source reader. Across 12 files it counted 12 file hashes, 11 index constructions and
+zero fallback hashes. Each accepted file built one index for both calls. Independently recomputing the
+file digest and checking the exact source ranges verified the two callers, sinks and excerpts. Each
+record carried its own copy of the source text up to the final newline.
+
+At 257 bytes the two calls produced two located work-limit gaps and no index. With 12 holes the
+numbered placement and all quoted positions were present. At 13 both records retained all 13 dependencies
+and marked the missing placement as a limit on judgment. Each extra occurrence charged 12 more nodes
+across both calls.

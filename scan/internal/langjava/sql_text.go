@@ -82,9 +82,12 @@ func (f *invocation) recordSQLText(m *method, call *sitter.Node, continuing bool
 		return f.sqlTextGap(call, "work_limit", "Java SQL argument inspection exceeds the excerpt limit.")
 	}
 	nodes := codeChildren(call.ChildByFieldName("arguments"))
-	args := make([]javaSQLArgument, min(len(nodes), maxArguments))
+	if len(nodes) > maxArguments {
+		return f.sqlTextGap(call, "work_limit", "Java call exceeds the argument inspection limit.")
+	}
+	args := make([]javaSQLArgument, len(nodes))
 	statement, count := -1, 0
-	for i, node := range nodes[:len(args)] {
+	for i, node := range nodes {
 		args[i].node = node
 		if !f.readSQLArgument(&args[i], node) {
 			return false
@@ -99,9 +102,6 @@ func (f *invocation) recordSQLText(m *method, call *sitter.Node, continuing bool
 	}
 	if statement < 0 {
 		return false
-	}
-	if len(nodes) > maxArguments {
-		return f.sqlTextGap(call, "work_limit", "Java SQL call exceeds the argument or excerpt limit.")
 	}
 	for i := range args {
 		if i != statement && len(args[i].pieces) != 1 {

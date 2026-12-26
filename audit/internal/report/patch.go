@@ -319,6 +319,28 @@ func codes(m *markup, values []string) {
 	}
 }
 
+// disagreements compares the fixed versions of an advisory apart for each version scheme, because
+// projects of two ecosystems can share the advisory. The order of the projects does not matter.
+func disagreements(occurrences []occurrence) []template.HTML {
+	var out []template.HTML
+	var done []*model.VersionScheme
+	for _, row := range model.Ecosystems() {
+		if row.Versions == nil || slices.Contains(done, row.Versions) {
+			continue
+		}
+		done = append(done, row.Versions)
+		_, fixed := patchSources(slices.DeleteFunc(slices.Clone(occurrences), func(o occurrence) bool {
+			return model.VersionsOf(o.ecosystem) != row.Versions
+		}))
+		for _, warning := range disagreement(row.Versions, fixed) {
+			if !slices.Contains(out, warning) {
+				out = append(out, warning)
+			}
+		}
+	}
+	return out
+}
+
 // disagreement is the warning when NVD names a fixed version the advisory database does not.
 func disagreement(versions *model.VersionScheme, v fixedVersions) []template.HTML {
 	var database []string

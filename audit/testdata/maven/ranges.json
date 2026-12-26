@@ -1,0 +1,13 @@
+[
+  {"name": "inside the range", "version": "1.33", "affected": [[{"introduced": "0"}, {"fixed": "2.0"}]], "inside": true, "target": "2.0"},
+  {"name": "a fourth number", "version": "2.9.10", "affected": [[{"introduced": "2.0.0"}, {"fixed": "2.9.10.8"}]], "inside": true, "target": "2.9.10.8"},
+  {"name": "above a fix with a fourth number", "version": "2.9.10.8", "affected": [[{"introduced": "2.0.0"}, {"fixed": "2.9.10"}]], "inside": false, "target": ""},
+  {"name": "a release and its .Final", "version": "4.1.118", "affected": [[{"introduced": "0"}, {"fixed": "4.1.118.Final"}]], "inside": false, "target": ""},
+  {"name": "a milestone before its release", "version": "2.0-M1", "affected": [[{"introduced": "0"}, {"fixed": "2.0"}]], "inside": true, "target": "2.0"},
+  {"name": "two entries hold it: the highest", "version": "1.5", "affected": [[{"introduced": "0"}, {"fixed": "1.10"}], [{"introduced": "1.0"}, {"fixed": "1.9"}]], "inside": true, "target": "1.10"},
+  {"name": "another release line", "version": "2.5.0", "affected": [[{"introduced": "3.0.0"}, {"fixed": "3.0.9"}]], "inside": false, "target": ""},
+  {"name": "its own line, not the lowest fix above it", "version": "2.19.1", "affected": [[{"introduced": "2.0.0"}, {"fixed": "2.18.8"}], [{"introduced": "2.19.0"}, {"fixed": "2.21.4"}]], "inside": true, "target": "2.21.4"},
+  {"name": "last_affected", "version": "1.2.17", "affected": [[{"introduced": "1.2"}, {"last_affected": "1.2.17"}]], "inside": true, "target": ""},
+  {"name": "fixed and last_affected both hold it", "version": "1.5", "affected": [[{"introduced": "0"}, {"fixed": "1.6"}], [{"introduced": "0"}, {"last_affected": "1.7"}]], "inside": true, "target": ""},
+  {"name": "no end", "version": "1.5", "affected": [[{"introduced": "1.0"}]], "inside": true, "target": ""}
+]

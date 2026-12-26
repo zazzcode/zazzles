@@ -9,7 +9,7 @@ import (
 func fillFixes(rows []*advisoryTarget) {
 	for _, row := range rows {
 		versions := model.VersionsOf(row.ecosystem)
-		if versions == nil || row.ecosystem == "PyPI" || model.KeepsToolFix(row.ecosystem) || row.fix == "" || versions.Change(row.library.Version, row.fix) == "unknown" {
+		if versions == nil || row.ecosystem == "PyPI" || model.KeepsReaderFix(row.ecosystem) || row.fix == "" || versions.Change(row.library.Version, row.fix) == "unknown" {
 			continue
 		}
 		l := row.library

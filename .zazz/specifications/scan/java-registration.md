@@ -110,7 +110,7 @@ three damaged records and a valid report beside an unread file. These tests run 
 `go test -run '^TestJavaRegistration' ./scan/internal/langjava ./scan/internal/pipeline ./scan/cli ./agent/cli`.
 
 On one inert file, five repetitions with no references cost one additional allocation per run at the median.
-At 128 references the reader with registration used 17,670 allocations against 3,643 with collection disabled.
+At 128 references the reader with registration used 17,667 allocations against 3,643 with collection disabled.
 The saved rows stopped at 64 while the collector retained the candidates for the existing in-memory protocol.
 These trials measure the cost of collecting evidence. They do not evaluate judgment accuracy or establish
 which entries run a callback.
@@ -122,3 +122,7 @@ that owns a registered handler. Two same-named handoffs remain distinct because 
 zero-argument target. Names inherited from `Object` remain unverified. The new controls are
 `TestJavaRegistrationControllerScope`, `TestJavaRegistrationReceiverArity` and
 `TestJavaRegistrationImplicitOverload`.
+
+`TestJavaRegistrationFolder` checks the same folder set with and without a sibling reference and across
+both file orders. Every registered handler supplies its marks, even when its class has no reference.
+The folder set can include an HTTP entry. The saved registration still has no entry link.

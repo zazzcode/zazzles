@@ -164,9 +164,8 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			byStart[def.Definition.Span.StartByte] = def
 		}
 	}
-	var owners map[uint]bool
 	if s.registrations != nil && bytes.Contains(s.raw, []byte("::")) {
-		owners = s.registrations.collect(s, root, byStart)
+		s.registrations.collect(s, root, byStart)
 	}
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
@@ -204,7 +203,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 				*routes = append(*routes, h.route)
 				continue
 			}
-			if owners[n.StartByte()] {
+			if s.registrations != nil {
 				s.registrations.handler(m, h)
 			}
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)

@@ -137,3 +137,40 @@ func TestJavaRegistrationBudget(t *testing.T) {
 		t.Fatalf("bad handoff counts: %v rows=%d candidates=%d", err, len(g.Rows), len(g.CollectedCandidates))
 	}
 }
+
+// The HTTP entry belongs in the folder set regardless of where the outside
+// callback is registered. Folder membership is not evidence of dispatch.
+func TestJavaRegistrationFolder(t *testing.T) {
+	const controller = httpImports + `@RestController class C {
+ @GetMapping("/x") public void run(@RequestParam("color") String tint) {}
+ `
+	const sibling = `private void record() {}
+ void assign() { final Bus bus = new Bus(); bus.install(this::record); }`
+	for _, tc := range []struct{ name, first, second string }{
+		{"separate owners", controller + "}" + registrationFixture, ""},
+		{"excluded sibling", controller + sibling + "}" + registrationFixture, ""},
+		{"controller first", controller + "}", registrationFixture},
+		{"controller last", registrationFixture, controller + "}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inv := inventory(t, tc.first)
+			if tc.second != "" {
+				if err := os.WriteFile(filepath.Join(inv.Root, "D.java"), []byte(tc.second), 0600); err != nil {
+					t.Fatal(err)
+				}
+				inv.Files = append(inv.Files, walk.File{Path: "D.java", Language: lang.Java})
+			}
+			out, g, err := RunWithRegistrations(inv, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(out.Entries) != 1 || len(g.CollectedCandidates) != 1 || out.Registered == nil || len(out.Registered.Registrations) != 1 || len(out.Registered.Registrations[0].EntryIDs) != 0 {
+				t.Fatalf("expected one HTTP entry and one untied registration, got %+v", g)
+			}
+			sets := g.CollectedCandidates[0].Sets
+			if len(sets) != 1 || sets[0].By != analysis.EntrySetFolder || sets[0].Path != "." || sets[0].Kind != out.Entries[0].Kind || !slices.Equal(sets[0].Entries, []int{0}) {
+				t.Fatalf("missing HTTP entry in root folder set: %+v", sets)
+			}
+		})
+	}
+}

@@ -11,11 +11,15 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 )
 
-// limitProvided names the packages that the build expects the server to supply.
-const limitProvided = "provided"
+// The limits of a project, beside those of a resolution.
+const (
+	LimitProvided       = "provided"         // packages that the build expects the server to supply
+	LimitModulesNotRead = "modules_not_read" // modules without a file that only a profile lists
+)
 
 // Class says how the resolution of a project ended. A project takes the highest class of its
 // members.
@@ -50,8 +54,10 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	}
 	result := inventory.Inventory{Schema: inventory.Schema, Level: inventory.Resolved}
 	limits := subjects{}
+	for _, module := range p.NotRead {
+		limits.add(LimitModulesNotRead, module)
+	}
 	var stopped []*maven.Unresolvable
-	var gaps []gap
 	for _, m := range p.Members {
 		graph, found, err := maven.Resolve(ctx, registry, m.File, options)
 		var unresolvable *maven.Unresolvable
@@ -66,14 +72,13 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 		module := moduleOf(m, files[m.File], graph)
 		result.Modules = append(result.Modules, module)
 		limits.addMember(module, found)
-		gaps = append(gaps, gapsOf(module, found)...)
 	}
 	if stopped != nil {
 		return inventory.Inventory{}, Outcome{Unresolvable, unresolvableReason(stopped)}
 	}
 	result.Limits = limits.sorted()
-	if notRead := each(gaps); len(notRead) > 0 {
-		return result, Outcome{Incomplete, incompleteReason(notRead)}
+	if reason := Gaps(result); reason != "" {
+		return result, Outcome{Incomplete, reason}
 	}
 	return result, Outcome{}
 }
@@ -96,7 +101,9 @@ func moduleOf(m Member, file []byte, graph maven.Graph) inventory.Module {
 // subjects collects the limits of all members by kind, each subject once.
 type subjects map[string]map[string]bool
 
+// add removes paths of the machine, which a POM file can hold.
 func (s subjects) add(kind, subject string) {
+	subject = model.CleanTextUnbounded(subject)
 	if s[kind] == nil {
 		s[kind] = map[string]bool{}
 	}
@@ -111,7 +118,7 @@ func (s subjects) addMember(module inventory.Module, limits []maven.Limit) {
 	}
 	for _, p := range module.Packages {
 		if p.Scope == "provided" || p.Scope == "system" {
-			s.add(limitProvided, p.ID())
+			s.add(LimitProvided, p.ID())
 		}
 	}
 }
@@ -124,40 +131,29 @@ func (s subjects) sorted() []inventory.Limit {
 	return limits
 }
 
-// gap is a dependency that could not be read. Two members with the same gap count once.
-type gap struct{ key, text string }
-
-// gapsOf returns what makes a member incomplete: the declarations that were left out, then the
-// packages that the registry does not hold.
-func gapsOf(module inventory.Module, limits []maven.Limit) []gap {
-	var gaps []gap
-	for _, l := range limits {
+// Gaps says which dependencies of an inventory could not be read: the declarations that were left
+// out, then the packages that the registry does not hold. It is "" when there is none.
+func Gaps(i inventory.Inventory) string {
+	var texts []string
+	for _, l := range i.Limits {
 		if l.Kind == maven.LimitDeclarationsNotRead {
-			for _, subject := range l.Subjects {
-				gaps = append(gaps, gap{subject, subject})
+			texts = append(texts, l.Subjects...)
+		}
+	}
+	seen := map[string]bool{}
+	for _, m := range i.Modules {
+		for _, p := range m.Packages {
+			// Two members with the same gap count once.
+			if key := p.ID() + " " + p.Missing; p.Missing != "" && !seen[key] {
+				seen[key] = true
+				texts = append(texts, fmt.Sprintf("%s needs %s, and Maven Central does not hold %s", m.Manifest, p.ID(), p.Missing))
 			}
 		}
 	}
-	for _, p := range module.Packages {
-		if p.Missing != "" {
-			gaps = append(gaps, gap{p.ID() + " " + p.Missing,
-				fmt.Sprintf("%s needs %s, and Maven Central does not hold %s", module.Manifest, p.ID(), p.Missing)})
-		}
+	if len(texts) == 0 {
+		return ""
 	}
-	return gaps
-}
-
-// each returns the texts of the gaps, each gap once, as the first member gives it.
-func each(gaps []gap) []string {
-	seen := map[string]bool{}
-	var texts []string
-	for _, g := range gaps {
-		if !seen[g.key] {
-			seen[g.key] = true
-			texts = append(texts, g.text)
-		}
-	}
-	return texts
+	return incompleteReason(texts)
 }
 
 func incompleteReason(texts []string) string {

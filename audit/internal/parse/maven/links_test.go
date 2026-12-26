@@ -10,17 +10,20 @@ func TestReadLinks(t *testing.T) {
 	for _, c := range []struct {
 		name, body string
 		modules    []string
+		profile    []string
 		parent     string
 	}{
-		{"nothing", ``, nil, ""},
+		{"nothing", ``, nil, nil, ""},
 		{"main part and profiles", `<modules><module> app </module><module/></modules><profiles><profile><modules><module>lib\x</module></modules></profile>` +
-			`<profile><modules><module>last</module></modules></profile></profiles>`, []string{"app", "lib/x", "last"}, ""},
-		{"parent without a path", parent + `</parent>`, nil, "../pom.xml"},
-		{"parent with a path", parent + `<relativePath>../parent</relativePath></parent>`, nil, "../parent"},
-		{"parent of the registry", parent + `<relativePath/></parent>`, nil, ""},
+			`<profile><modules><module>last</module></modules></profile></profiles>`, []string{"app", "lib/x", "last"}, []string{"lib/x", "last"}, ""},
+		{"in the main part and in a profile", `<modules><module>app</module></modules><profiles><profile><modules><module>app</module></modules></profile></profiles>`,
+			[]string{"app"}, nil, ""},
+		{"parent without a path", parent + `</parent>`, nil, nil, "../pom.xml"},
+		{"parent with a path", parent + `<relativePath>../parent</relativePath></parent>`, nil, nil, "../parent"},
+		{"parent of the registry", parent + `<relativePath/></parent>`, nil, nil, ""},
 	} {
 		links, err := ReadLinks([]byte(pomText("g:a:1", c.body)))
-		if err != nil || !slices.Equal(links.Modules, c.modules) || links.Parent != c.parent {
+		if err != nil || !slices.Equal(links.Modules, c.modules) || !slices.Equal(links.ProfileOnly, c.profile) || links.Parent != c.parent {
 			t.Errorf("%s: %+v, %v", c.name, links, err)
 		}
 	}

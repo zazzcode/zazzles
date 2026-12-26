@@ -21,6 +21,9 @@ type Project struct {
 	Dir     string   // its directory
 	Members []Member // the root as ".", then the others sorted by path
 	Failure string   // why the project cannot be audited, or ""
+	// NotRead names the modules without a file that only a profile lists. Maven needs them only
+	// when a build activates the profile.
+	NotRead []string
 }
 
 // Member is one file of a project.
@@ -32,7 +35,8 @@ type Member struct {
 // Discover returns the projects among these POM files, sorted by directory. unread names the paths
 // that a listing or a parent's path can mean and that are not among the files. The caller reads
 // those that are files and calls again with them, until there is none to add. A listed module whose
-// file is still unread then has no file, and its project has failed.
+// file is still unread then has no file: its project has failed, or, when only a profile lists the
+// module, names it in NotRead.
 func Discover(files map[string][]byte) (projects []Project, unread []string) {
 	l := readListings(files)
 	rootless := map[string]bool{}
@@ -60,8 +64,10 @@ func Discover(files map[string][]byte) (projects []Project, unread []string) {
 // module is one entry of a listing.
 type module struct {
 	text string // as the file writes it
-	at   string // the path that the text names, which can leave the target
-	file string // the file there, or ""
+	// profile is set when only a profile lists the module.
+	profile bool
+	at      string // the path that the text names, which can leave the target
+	file    string // the file there, or ""
 }
 
 // listings are the modules of every file that a project can hold.
@@ -80,7 +86,7 @@ func readListings(files map[string][]byte) *listings {
 		if links, err := maven.ReadLinks(files[file]); err == nil {
 			l.links[file] = links
 		}
-		if path.Base(file) == pomFile && !belowTarget(file) {
+		if path.Base(file) == pomFile && !BelowTarget(file) {
 			next = append(next, file)
 		}
 	}
@@ -92,7 +98,7 @@ func readListings(files map[string][]byte) *listings {
 		}
 		modules := []module{}
 		for _, text := range l.links[file].Modules {
-			m := module{text: text, at: path.Join(path.Dir(file), text)}
+			m := module{text: text, profile: slices.Contains(l.links[file].ProfileOnly, text), at: path.Join(path.Dir(file), text)}
 			for _, candidate := range candidates(m.at) {
 				if _, ok := files[candidate]; ok && m.file == "" {
 					m.file = candidate
@@ -116,9 +122,9 @@ func readListings(files map[string][]byte) *listings {
 	return l
 }
 
-// belowTarget reports whether a file is below the directory where Maven writes. A pom.xml there is
+// BelowTarget reports whether a file is below the directory where Maven writes. A pom.xml there is
 // a copy that a build wrote.
-func belowTarget(file string) bool {
+func BelowTarget(file string) bool {
 	return slices.Contains(strings.Split(path.Dir(file), "/"), "target")
 }
 
@@ -162,6 +168,8 @@ func (l *listings) project(root string, files []string) Project {
 			switch {
 			case outside(m.at) || m.file != "" && !inside:
 				problem = "is outside the directory of the project." + notYet
+			case m.file == "" && m.profile:
+				p.NotRead = append(p.NotRead, file+": "+m.text)
 			case m.file == "":
 				problem = "has no file."
 			case in[dir] == "":

@@ -21,9 +21,10 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 - [What is saved in the run](../../../proposals/audit-java-capabilities.md#what-is-saved-in-the-run). This slice
   takes the first of its two points. The second, the registry documents, is not built (D-7).
 - [Saved results](../../../architecture/saved-results.md) and the [manifest reference](../../../../docs/audit/reference/manifest.md).
-- Code to trace, as the pattern to follow: how `raw/remediation-inputs.json.gz` is declared, validated, loaded and
-  republished. Start at `candidateInputsPath` in `audit/cli/candidate_evidence.go` and follow its uses through
-  `audit/cli/ingest.go`, `audit/cli/query_bundle.go` and `CheckBundle` in `audit/internal/schema/bundle.go`.
+- Code to trace, as the pattern to follow: `yarn_declarations`. It is a file of one project, declared as a
+  `model.Input` on `projectRun`, allowed for one ecosystem, loaded by both readers and named in the schema. Start at
+  `YarnDeclarations` in `audit/cli/manifest.go` and follow its uses through `audit/cli/ingest.go`,
+  `audit/cli/query_bundle.go` and `CheckBundle` in `audit/internal/schema/bundle.go`.
 - The Agent's copier, `agent/internal/intake/capture.go`, and `TestCopierIgnoresTargetRelativeLocks`.
 
 ## 2. Invariants
@@ -41,7 +42,7 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 | Files | New or modified | Change |
 |---|---|---|
 | `audit/internal/inventory/inventory.go`, test | New | The document's types, the strict bounded reader, the deterministic writer, its checks |
-| `audit/internal/model/ecosystems.go`, test | Modified | The `maven` row: OSV name `Maven`, package URL type `maven`, detector `osv-scanner`, manifest `pom.xml`, no lockfile name, evidence from an inventory, version order of `maven_version.go`. No recommendation policy and no comparison rules |
+| `audit/internal/model/ecosystems.go`, test | Modified | The `maven` row: OSV name `Maven`, package URL type `maven`, detector `osv-scanner`, manifest `pom.xml`, no lockfile name, evidence from an inventory, display name `Maven`, order for advisory ranges from `maven_version.go`. `maven` enters no list of the recommendation policy or of the comparison rules |
 | `audit/cli/manifest.go` | Modified | `projectRun` gets `inventory`, an optional `model.Input` |
 | `audit/cli/ingest.go` | Modified | Validation of the reference; the replay reader loads and republishes the file |
 | `audit/cli/query_bundle.go` | Modified | The query reader loads the file |
@@ -49,14 +50,14 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 | `audit/schema/zazzles.audit.run.v1.schema.json` and its mirror in `docs/audit/schema/` | Modified | `$defs/projectRun` gets `inventory` |
 | `audit/schema/zazzles.audit.inventory.v1.schema.json`, its mirror, `audit/schema/embed.go` | New | The schema of the document |
 | `docs/audit/reference/manifest.md` | Modified | The field and the file |
-| `audit/testdata/maven/inventory-bundle/` | New fixture | A saved run written by hand: one Maven project, two modules, one inventory |
+| `audit/testdata/maven/inventory-bundle/` | New fixture | A saved run written by hand: one Maven project, a root and two modules, one inventory |
 
 **Out of scope:** writing an inventory, reading one into findings, discovery, the registry documents, `gradle.lockfile`,
 a supplied inventory, and any change to the Agent.
 
 ## 4. Decisions
 
-**The file** is `raw/projects/<n>/inventory.json`, beside the other files of the project.
+**The file** is `raw/projects/<n>/inventory.json`, beside the other files of the project. `<n>` counts from 1.
 
 ```json
 {
@@ -64,14 +65,16 @@ a supplied inventory, and any change to the Agent.
   "level": "resolved",
   "modules": [
     {
-      "path": "app",
-      "name": "com.example.probe:probe-app",
+      "path": ".",
+      "manifest": "pom.xml",
+      "manifest_sha256": "9f2c…",
+      "name": "com.example.probe:probe-parent",
       "version": "1.0.0",
       "packages": [
-        {"name": "org.yaml:snakeyaml", "version": "2.2", "scope": "compile", "dev": false, "direct": false}
+        {"name": "org.slf4j:slf4j-api", "version": "2.0.9", "scope": "compile", "dev": false, "direct": true}
       ],
       "edges": [
-        {"from": "", "to": "com.example.probe:probe-lib@1.0.0", "requirement": "1.0.0", "scope": "compile"}
+        {"from": "", "to": "org.slf4j:slf4j-api@2.0.9", "requirement": "2.0.9", "scope": "compile"}
       ]
     }
   ],
@@ -81,6 +84,12 @@ a supplied inventory, and any change to the Agent.
 }
 ```
 
+- **Every `pom.xml` of a project is a module, the root too.** The root has the path `.` and comes first; the others
+  follow, sorted by path. Why: the root can declare packages of its own, as the probe's root does, and the first
+  member of a saved project must be `.` today.
+- **A module names the file it was read from and that file's digest.** Why here and not on the project: the inputs
+  of a saved project must equal its passes, and a path of the target outside `raw/` is refused there. The inventory
+  is the evidence of what was read. Both fields are absent for a level that has no such file.
 - **One field, `level`, instead of a source and a level.** Why: the proposal's four sources and four levels map one
   to one (`resolved`, `locked`, `built`, `shipped`), so the second field could only disagree with the first. The
   schema lists the four; this lane writes `resolved` only.
@@ -89,13 +98,15 @@ a supplied inventory, and any change to the Agent.
   every reader to group it again.
 - **`scope` is the build tool's own word and `dev` is Audit's reading of it.** Why: the reader of the file then needs
   no rule of Maven or Gradle, and the report can still say `provided`. The writer applies D-4.
-- **An optional `not_found` on a package** marks one that the registry does not hold.
+- **An optional `missing` on a package** names the document that the registry does not hold: the package itself,
+  or a parent or an imported BOM of it.
 - **`from` is empty for the module itself.** Every other end of an edge is `name@version` of a package of the same
   module.
 - **Limits are a kind and its subjects.** The reader checks the form of a kind (lower-case words joined by `_`), not
   a list of kinds. Why: the kinds belong to the slice that writes them; 37d owns the Maven kinds and their texts.
-- **Checks of the reader:** modules sorted by path and unique; packages sorted by name, then version, and unique; every
-  edge end exists; `path` is relative, clean and inside the target; at most 64 MiB, the limit of a lockfile today.
+- **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
+  version, each once; every edge end exists; `path` and `manifest` are relative, clean and inside the target; at
+  most 64 MiB, the limit of a lockfile today.
 - **The `maven` row lands here.** Why: the run record refuses a project whose ecosystem has no row, so the fixture of
   this slice needs it. Discovery still reports a `pom.xml` as `jvm` until 37d. `--ecosystems maven` is accepted from
   here on and selects nothing until then.
@@ -118,13 +129,13 @@ a supplied inventory, and any change to the Agent.
 6. The schema mirrors are equal, the new object is closed and every field has a description: the existing schema
    tests pass with the new file listed.
 7. The fixture validates against both schemas. `TestInventoryFixtureMatchesSchema`.
-8. The Agent's copier takes the inventory: its capture of the fixture holds `raw/projects/0/inventory.json` with the
-   same digest. One case in the existing capture test of `agent/internal/intake`, with no change to the Agent's code.
+8. The Agent's copier takes the inventory: its capture of the fixture holds `raw/projects/1/inventory.json` with the
+   same digest, and takes no `manifest` path of the inventory for a file of the run. One case in the existing capture test of `agent/internal/intake`, with no change to the Agent's code.
 9. `docs/audit/reference/manifest.md` names the field and the file, and the documentation tests pass.
 
 ## 6. Test strategy
 
-- The fixture is written by hand and small: two modules, five packages. It is the only new saved run.
+- The fixture is written by hand and small: a root and two modules, five packages. It is the only new saved run.
 - Each refusal of criterion 2 is one row that changes one thing in a copy of the fixture.
 - Criterion 8 runs the Agent's own code on the fixture; it proves that no change is needed there.
 - Not tested: the content of a real inventory. 37d writes one and compares it with Maven.

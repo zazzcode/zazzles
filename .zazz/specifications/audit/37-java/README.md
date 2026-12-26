@@ -44,7 +44,7 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | [37b · Maven resolver](37b-maven-resolver.md) | No code in Audit can say which versions a `pom.xml` installs | A package that resolves a `pom.xml` and its modules to a graph with scope, tested offline against real Maven's trees. No command uses it yet | — | `TestProbeEqualsMaven` |
 | [37c · Saved inventory](37c-saved-inventory.md) | A saved run can only name a lockfile of the target. A Maven project has none | `raw/run.json` can declare an inventory that Audit wrote, and both readers load and check it. Nothing writes one yet | 37a, 37b | `TestInventoryReferenceValidation` |
 | [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRunVerademo`, `TestMavenReplayIsByteEqual` |
-| [37e · Maven in the reports and guides](37e-maven-presentation.md) | The digest would say `Candidates: off`, as if a flag helped, and no guide names Maven | Reports say what was not evaluated for Maven and why. The guides have a Maven section | 37d | `TestMavenDigestSaysNotAvailable`, the documentation tests |
+| [37e · Maven in the reports and guides](37e-maven-presentation.md) | The header has no word for a project without a lockfile, the "not checked" list does not know the Maven limits, and no guide names Maven | Reports say how the packages were found and what was not checked. The guides name Maven | 37d | `TestMavenReportsNameTheSource`, the documentation tests |
 
 ## What a reader sees
 
@@ -53,7 +53,8 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | Run Audit on a Maven repository | The project as `maven`, tool `osv-scanner`, evidence `resolved`, with the limits that apply: repositories that were not contacted, profiles that were not applied, the Java version that was used | — | 37d, criteria 1 to 4 |
 | A dependency is not on Maven Central | The project is `failed` with its records kept. The reason names the packages that were not found | Supply an inventory, when [phase 3](#later-phases) exists | 37d, criterion 6 |
 | Maven Central cannot be reached | The project is `failed`: `Maven Central could not be read`. No finding is reported as complete | Run again | 37d, criterion 7 |
-| Open the report of a Maven project | Packages, advisories, paths and fix targets as for Node. Where a plan would stand: "Upgrade recommendations are not available for Maven yet" | — | 37e, criterion 1 |
+| Open the report of a Maven project | Packages, advisories, paths and fix targets as for Node. The header says `resolved by Audit from pom.xml`. Copies and a plan are absent, worded as for Python and PHP today | — | 37e, criteria 1 and 3 |
+| The parent `pom.xml` is in a company's repository | The project is `failed`, without libraries. The reason names the parent and says that Audit reads no other repository | Supply an inventory, when [phase 3](#later-phases) exists | 37d, criterion 7 |
 | Rebuild a saved run without the checkout | The same bytes | — | 37d, criterion 9 |
 
 ## Shared design and decisions
@@ -65,13 +66,13 @@ it answers. **The owner confirms them by starting the lane.** A specification sa
 |---|---|---|---|
 | D-1 | Audit depends on `deps.dev/util/maven`, `deps.dev/util/resolve` and `deps.dev/util/semver`, pinned to the versions that OSV-Scanner 2.7.1 uses. They bring gRPC and protobuf into the build | The only resolver that gives the graph without a build. Copying its files would make them ours to maintain | Question 2 |
 | D-2 | `resolved` is the result of a Maven project by default | 500 of 500 in step 0. The limits say what was not applied | Question 3 |
-| D-3 | Profiles that a JDK activates use the Java level that the merged `pom.xml` declares: `maven.compiler.release`, else `maven.compiler.target`, else `java.version`. With none, such profiles stay off and a limit names them | The build's own Java version is not in the repository. A wrong guess adds or drops packages without a word | Question 5 |
+| D-3 | Profiles that a JDK activates use the Java level that the merged `pom.xml` declares: the compiler plugin's `release` or `target`, else `maven.compiler.release`, `maven.compiler.target`, `java.version`. With none, such profiles stay off and a limit names them | The build's own Java version is not in the repository. A wrong guess adds or drops packages without a word | Question 5 |
 | D-4 | Scope `test` is development. `compile`, `runtime`, `provided` and `system` are production, and `provided` gets a note | Spring Boot ships `provided` libraries in the WAR | Question 7 |
 | D-5 | The registry client reads `https://repo.maven.apache.org/maven2/` only. Repositories that a `pom.xml` names are counted in a limit and never contacted. No credential and no `settings.xml` is read | The file must not choose the hosts | [Gaps and risks](../../../proposals/audit-java.md#gaps-and-risks) |
 | D-6 | No shared cache for registry documents in this lane. A run reads each document once and keeps it in memory | The simplest version. Lost: a second run in a fresh folder reads again, 6 to 36 s in step 0. The cache needs a new closed source in three places; it comes when a user needs it | Design principle 3 |
 | D-7 | The saved run holds the inventory, not the registry documents. A replay reads the inventory and the scanner's output | A replay needs no second resolution. The documents are needed for trials, which come with recommendations | Design principle 3 |
-| D-8 | One project for each `pom.xml` that no other lists under `<modules>`. Its modules are its members. Each module is resolved alone, with its sibling modules known to the client. OSV-Scanner gets one inventory for the project | One pass per scope is what the saved run allows | [Names](../../../proposals/audit-java.md#names) |
-| D-9 | Only the answer "not found" (HTTP 404) marks a package as not held. Any other failure fails the project | A timeout must not look like a private package | Results of step 0, the five repairs |
+| D-8 | One project for each `pom.xml` that no other lists under `<modules>`. The root and every listed file are its members. Each is resolved alone, with the other `pom.xml` files of the target known to the client. OSV-Scanner gets one inventory for the project | One detector output per project is what the saved run allows | [Names](../../../proposals/audit-java.md#names) |
+| D-9 | Only the answer "not found" (HTTP 404) marks a document as not held. A package that is not held stays in the graph. A parent or an imported BOM of the project itself that is not held, a version conflict, and any other failure fail the project without libraries | A timeout must not look like a private package, and a graph that Maven would not build must not look complete | Results of step 0, the five repairs |
 | D-10 | From 37d on, a `pom.xml` directory is `maven`. A directory with only Gradle files stays `jvm` and unsupported until Gradle lands | No half result for Gradle | — |
 
 **Shared contracts and their first slice**
@@ -94,7 +95,7 @@ owner assigns. This plan and its specifications are one documentation pull reque
 | 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1 | The probe equals Maven's trees offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
 | 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 12 | The table of 37a, the version order of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
 | 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 48 | 37a, 37b, 37c | verademo's saved run validates and replays to the same bytes | Maven projects are audited |
-| 37e | `audit-37e-maven-presentation` | `audit-37d-maven-findings` | 28 | 37d | The documentation tests pass | Reports and guides name Maven |
+| 37e | `audit-37e-maven-presentation` | `audit-37d-maven-findings` | 22 | 37d | The documentation tests pass | Reports and guides name Maven |
 
 The estimates come from the places that [the research](#research-behind-the-estimates) found, not from a trial
 diff. The warning and the cap are the settings of [PR slices](../../../standards/pr-slices.md). If 37d passes the
@@ -110,7 +111,7 @@ rebased or force-pushed ([review before stacking](../../../standards/pr-process.
 |---|---|
 | verademo becomes `maven` with 78 packages and 33 vulnerable ones | 37d criterion 2, against the numbers of [detection in step 0](../../../evaluation/audit-java-step-0.md#detection) |
 | The resolver equals real Maven | 37b criterion 1, on the probe, offline |
-| An unknown ecosystem is not npm | 37a criteria 1 to 3 |
+| An unknown ecosystem is not npm | 37a criteria 1, 3 and 7 |
 | Rebuilt reports keep their bytes | 37c criterion 4 for existing bundles, 37d criterion 9 for Maven |
 
 - **Each draft gets its review passes** before the next branch is built on it, with a fresh reviewer for each pass
@@ -127,7 +128,10 @@ Three read-only reviews of the code on 2026-12-25 gave the places that the speci
 determine is carried into the specifications as halt conditions:
 
 - whether each wrong default can be reached today with a real project;
-- whether `semver.Maven` orders every version of the samples as Maven does;
+- whether `semver.Maven` orders every version of the samples as Maven does (the rows of 37b criterion 13 were
+  checked against the pinned version on 2026-12-25 and hold);
+- how Maven applies a managed scope and managed exclusions to a package that another package brings in. Step 0 did
+  not measure it, so the resolver reports both as a limit;
 - the exact number of counted files of each slice.
 
 ## Later phases
@@ -157,6 +161,8 @@ Agent.
 1. Confirm D-1 to D-4, or change them in this file before the lane starts.
 2. Assign the worktree for the lane.
 3. Decide on the Agent's handling of Java build files.
+4. After the lane: measure managed scope and managed exclusions with real Maven, and decide whether the resolver
+   applies them or keeps the limit.
 
 ## Rules for the implementing session
 

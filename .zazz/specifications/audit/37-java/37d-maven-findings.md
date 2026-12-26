@@ -51,11 +51,12 @@ Paths are under `audit/` unless they start with `docs/`.
 
 | Area | Files | Change |
 |---|---|---|
-| Discovery | `internal/run/detect.go`, test | A `pom.xml` that no other `pom.xml` of the target lists under `<modules>` is a `maven` project; the listed ones are its members. A `pom.xml` below a directory named `target` is ignored. Gradle files alone stay `jvm` |
+| Discovery | `internal/run/detect.go`, test | A `pom.xml` that no other `pom.xml` of the target lists under `<modules>` is a `maven` project; the listed ones are its members. Gradle files alone stay `jvm`. The cases are in section 4 |
 | Tool check | `internal/run/maven.go` (new), `internal/run/tools.go`, `cli/tools.go` | OSV-Scanner 2.7.1 with `--all-packages`, as the Yarn check asks for it |
 | Run | `cli/maven.go` (new), `cli/run.go` | Copy the `pom.xml` files, resolve each module, write the inventory, write the scanner's input, run the scanner, record the passes |
 | Inventory | `cli/maven_inventory.go` (new) | Map the graph and limits of 37b to the document of 37c; write the CycloneDX input of the scanner |
 | Scanner reader | `internal/parse/osvscanner/osvscanner.go`, `maven.go` (new) | Accept the source type `sbom` for a Maven project; read `ECOSYSTEM` ranges in Maven's order |
+| Library fix | `internal/model/ecosystems.go` | `NodeFix` takes the order of the ecosystem; its results for Yarn stay |
 | Normalizer | `internal/parse/maveninv/` (new) | Join inventory and scanner output into libraries with direct, scope and paths |
 | Record | `cli/manifest.go`, `cli/ingest.go` | The Maven branch before the tool branch; replay from inventory and scanner output |
 | Limits | `internal/model/coverage_limits.go` | The Maven limits as texts |
@@ -78,21 +79,49 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   file: the saved run has one detector output for each scope of a project (D-8). The module of a package comes from
   the inventory, not from the scanner.
 - **Passes** are recorded as the Yarn path records them. The scanner runs once.
-- **Members.** A module is a member, named by its directory. A path starts at the module that declares its first
-  step. A sibling module on a path is a step like any other package.
-- **Direct** means that a module of the project declares the package. **Development** is `dev` of the inventory
-  (D-4): a package that is `test` in every module that holds it. A package that is production in one module is
+- **Discovery.**
+
+  | Case | Result |
+  |---|---|
+  | A `pom.xml` that no other lists | A project. Its root is the member `.` |
+  | A `pom.xml` that another lists under `<modules>`, in the file's main part or in a profile | A member of that project, named by its directory |
+  | A listed module in a directory that discovery skips otherwise | Read: the listing decides |
+  | A listed module that has no `pom.xml` | The project is `failed`; the reason names the module. Maven fails such a build |
+  | Files that list each other, so that none is a root | Each is a `failed` project of its own; the reason says that its modules list each other |
+  | A `pom.xml` below a directory named `target` that no file lists | Ignored: it is a copy that a build wrote |
+  | A file that is a parent of others and lists no module | A project of its own, by the first rule |
+
+- **Members.** Every `pom.xml` of a project is a member, the root as `.`. A path starts at the member that declares
+  its first step. A sibling module on a path is a step like any other package.
+- **Direct** means that a member of the project declares the package. **Development** is `dev` of the inventory
+  (D-4): a package that is `test` in every member that holds it. A package that is production in one member is
   production.
 - **`provided` and `system`** are production. The scope word stays in the inventory, and a limit of the project
   counts them. Why a limit and not a new field of a library: the findings schema stays as it is.
-- **Fix target.** Take every `affected` entry of the advisory for this package and every range of type `ECOSYSTEM`
-  in it. The range that holds the installed version, in Maven's order, gives its `fixed` event. Several entries that
-  hold it give the highest. `last_affected` gives no target. No range that holds it gives no target, and the advisory
-  is recorded as one without a fixed version is recorded today. Rejected: the lowest `fixed` above the installed version
-  over all ranges, which names a fix of another release line.
-- **Outcome.** Any package not found (D-9): `failed`, with the libraries kept, and a reason that names up to five of
-  them and the count. A registry error, a bound of 37b or a scanner error: `failed`, without libraries. The coverage
-  check of the Yarn path applies: a package of the inventory that the scanner did not report fails the project.
+- **Fix target of one advisory.** Take every `affected` entry of the advisory for this package and every range of
+  type `ECOSYSTEM` in it. The range that holds the installed version, in Maven's order, gives its `fixed` event.
+  Several entries that hold it give the highest. `last_affected` gives no target. No range that holds it gives no
+  target, and the advisory is recorded as one without a fixed version is recorded today. Rejected: the lowest
+  `fixed` above the installed version over all ranges, which names a fix of another release line. The advisory
+  detail of the existing ecosystems takes the lowest fix across entries; that stays for them.
+- **Fix target of a library** is built by the rule that Yarn libraries use, `model.NodeFix`: the highest target of
+  its advisories, raised while another advisory's range still holds it, with the advisories that give no target
+  listed as unresolved. The reader writes each advisory's affected ranges and fix in the text form that the Yarn
+  reader writes. `NodeFix` compares with npm's order today; it takes the order and the range matcher of the
+  ecosystem instead. Why one rule: a target that still lies inside another advisory's range would look right.
+- **Outcome.**
+
+  | Case | Status | Libraries | Reason |
+  |---|---|---|---|
+  | Every member resolved, every package read, the scanner reported on each | `audited` | All | — |
+  | A package has `Missing` (D-9) | `failed` | Kept | Names up to five packages with the document that is not on Maven Central, and the count |
+  | `ParentNotFound`, `ImportNotFound` | `failed` | None | "`<coordinates>`, the parent of `<file>`, is not on Maven Central and not in the repository. Audit reads no other repository" |
+  | `Unresolvable` | `failed` | None | "Maven cannot resolve `<file>`:" and the library's text |
+  | A document cannot be read, or a bound is passed | `failed` | None | "Maven Central could not be read:" and the cause, or the bound |
+  | The scanner fails, or leaves out a package of the inventory (the coverage check of the Yarn path) | `failed` | None | As the Yarn path words it |
+
+- **`osv-scanner.toml`** beside the root `pom.xml` is copied beside the scanner's input, and the project gets the
+  limit that a Yarn project gets for it today.
 - **Limits** that a run can state, each with its count or its subjects:
 
   | Kind in the inventory | Text of the limit |
@@ -104,14 +133,14 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `java_level` | profiles that a JDK activates were applied for Java `<level>`, from `<property>` |
   | `types_skipped` | `<n>` declarations of a type other than `jar` are not in the inventory |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
-  | `modules_in_profiles` | `<n>` modules are listed only in a profile and were not read |
+  | `managed_not_applied` | `<n>` managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only |
   | `provided` | `<n>` packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production |
 
   Repositories, profiles and conditions are counted in the target's own `pom.xml` files, not in the files of the
   registry.
 
-- **Inputs of the project.** The `pom.xml` files are recorded with their digests as the Python path records its
-  requirement files, so that the Agent's copier does not take a target path for a file of the run.
+- **Inputs of the project** are those of its passes, as for Yarn. The `pom.xml` files and their digests are in
+  the inventory's modules (37c), not on the project.
 - **`--offline`** keeps its meaning: it concerns advisory detail. A Maven run still needs Maven Central, and says so
   when it cannot reach it.
 - **The transport** of the registry client is the one that the run's environment hands to its other registry
@@ -124,33 +153,37 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
 Tests are in `audit/cli` unless a package is named. "The probe run" is `audit run` on the probe with the saved
 documents as the registry and the saved scanner output behind a stand-in tool, as `TestYarnRun` does it.
 
-1. The probe run reports one project: ecosystem `maven`, tool `osv-scanner` 2.7.1, status `audited`, two members
-   `lib` and `app`, and no lockfile. `TestMavenRun`.
-2. Its inventory equals the trees of real Maven: 17 packages in `lib`, 30 in `app`, with scopes. Its libraries are
-   the union. `TestMavenRun`.
-3. Its findings are those of the scanner fixture: 9 vulnerable packages in `app` and 5 in `lib`, each with its
-   advisories. Every vulnerable library has at least one path, and each path starts at a declaration of a module and
-   ends at the library. `TestMavenRunFindings`.
+1. The probe run reports one project: ecosystem `maven`, tool `osv-scanner` 2.7.1, status `audited`, three members
+   `.`, `app` and `lib`, and no lockfile. `TestMavenRun`.
+2. Its inventory equals the trees of real Maven: 1 package in the root, 30 in `app`, 17 in `lib`, with scopes, and
+   each module names its `pom.xml` and that file's digest. Its libraries are the union. `TestMavenRun`.
+3. Its findings are those of the scanner fixture: 32 packages in the project, 10 of them vulnerable; 9 of the 10
+   are in `app` and 5 in `lib`. Every vulnerable library has at least one path, and each path starts at a
+   declaration of a member and ends at the library. `TestMavenRunFindings`.
 4. Its limits are exactly four: Java level `17` from `maven.compiler.release`; one relocated package; one profile
    that was not active (`by-property`); one `provided` package. `TestMavenRunLimits`.
 5. Fix targets, on advisories written by hand in `internal/parse/osvscanner`: the range that holds the installed
    version gives its fix; `2.9.10.8` is read as above `2.9.10`; two entries for one package give the highest; a range
-   of another release line gives nothing; `last_affected` gives nothing. `TestMavenFixTarget`, one table. The same
+   of another release line gives nothing; `last_affected` gives nothing. For a library with two advisories, where
+   the target of the first lies inside the range of the second, the library's target is the fix of the second; an
+   advisory without a target is listed as unresolved. `TestMavenFixTarget`, one table. The existing tests of
+   `NodeFix` pass unchanged. The same
    rows, given to the range statement of `internal/report` and to the range coverage of `internal/enrich`, give the
    same answers. `TestMavenRangeReadersAgree`.
 6. With one declared package answered "not found": status `failed`, the reason names it, and the other libraries and
    their advisories are in `findings.json`. `TestMavenRunNotFound`.
-7. With the registry failing, and separately with the scanner leaving out one package of the inventory: status
-   `failed`, no libraries, and the reason says which. `TestMavenRunFailures`, one table.
-8. A target with a `pom.xml` and a `package-lock.json` in two directories reports both projects, each by its own
-   rules. A target with only `build.gradle` reports `jvm`, unsupported, as today. A `pom.xml` below `target/` is no
-   project. `TestMavenDiscovery` in `internal/run`.
+7. Each other row of the outcome table gives its status, its libraries and its reason. `TestMavenRunFailures`, one
+   table: a parent that is nowhere, a conflict, the registry failing, the scanner leaving out one package.
+8. Each row of the discovery table gives its result. A target with a `pom.xml` and a `package-lock.json` in two
+   directories reports both projects, each by its own rules. A target with only `build.gradle` reports `jvm`,
+   unsupported, as today. `TestMavenDiscovery` in `internal/run`.
 9. `audit ingest --raw` on the saved probe run, in an empty directory and with a transport that refuses every
    request, writes files equal byte for byte to the first run. `TestMavenReplayIsByteEqual`.
 10. `sbom.cdx.json` of the probe run lists each package once with a package URL of type `maven`, and validates as the
     other SBOMs do. `TestMavenSBOM`.
 11. A module directory named `raw` does not make the Agent's copier or `CheckBundle` take a `pom.xml` for a file of
-    the run. `TestMavenModuleNamedRaw`.
+    the run. `TestMavenModuleNamedRaw`. An `osv-scanner.toml` beside the root gives the limit of the Yarn path.
+    `TestMavenScannerConfigIsALimit`.
 12. `audit tools` names OSV-Scanner as the tool of Maven, and a missing or older scanner gives the Yarn path's
     message. `TestMavenTools`.
 13. The goldens of the existing ecosystems pass without `-update`. The new goldens are only under

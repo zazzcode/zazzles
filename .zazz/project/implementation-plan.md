@@ -38,7 +38,7 @@ Each item starts when the owner assigns it. See the [language roadmap](scan-lang
 | Order | Work | State |
 |---|---|---|
 | 1 | **Detection plan:** one level of detection in JavaScript, TypeScript, Python and PHP | **Planned.** The [specifications](../specifications/scan/detection-parity/README.md) are merged ([#244](https://github.com/zazzcode/zazzles/pull/244)), no package is built. See [below](#detection-plan) |
-| 2 | **Dependency Audit** | Yarn ([specified](../specifications/audit/06-yarn.md), v1 and Berry; slices 1 to 5 implemented, not merged; [fix commands and the Agent's Yarn work](../specifications/audit/22-yarn-commands.md) in four stacked slices, not merged), then Bun, services and base images. [Series](../specifications/audit/README.md) |
+| 2 | **Dependency Audit** | Yarn ([specified](../specifications/audit/06-yarn.md), v1 and Berry; slices 1 to 5 implemented, not merged; [fix commands and the Agent's Yarn work](../specifications/audit/22-yarn-commands.md) in four stacked slices, not merged), then Java ([proposal](../proposals/audit-java.md) merged; phase 1, Maven findings, [specified](../specifications/audit/37-java/README.md) in five slices, not built), Bun, services and base images. [Series](../specifications/audit/README.md) |
 | 2, at the same time | **First release** of `scan` and `audit` for macOS and Linux | No specification yet. The owner merges to `main` and tags |
 | 3 | **Remediation Framework** | [Contracts](../specifications/agent/README.md): Python, PHP and the qualifications that the signed workflow still lacks |
 | 4 | **npm library scanning** | [Waypoints](#before-library-scanning) |

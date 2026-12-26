@@ -558,11 +558,13 @@ named twice, ends the command before anything is audited.
 
 A flag holds for its own directory only. When a module has a flag and the root that lists it has none, the root
 is still resolved with all its modules, so that module is audited in both projects: once from the file and once
-as a module of the root. To audit a build of several modules from files only, give a flag for the root too. A
-directory whose file names no Maven package with a version is `failed`, also when the root has no dependency of
-its own. Without a flag such a root is resolved, and is `failed` when its parent is not on Maven Central. A Gradle
-root with a build file and no flag is `unsupported`. In each of these cases the run is not clean, and the other
-projects are audited.
+as a module of the root. That run is complete, and it is clean when nothing is found.
+
+A run is not clean in these cases. A directory whose file names no Maven package with a version is `failed`; a
+root that only lists modules has such a file. A root without a flag is `failed` when its parent is not on Maven
+Central. A Gradle root with a build file and no flag is `unsupported`. The projects with a flag are still
+audited. A module without a flag is audited only as a module of its root, so it is not audited when the root is
+`failed`. The guide has [what to do with each kind of root](../../guides/running.md#maven).
 
 - **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
   the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL

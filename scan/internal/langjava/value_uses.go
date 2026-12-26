@@ -33,7 +33,7 @@ func (f *registrationFile) readClass(r *registrationCollector, node *sitter.Node
 		name := s.text(member.ChildByFieldName("name"))
 		switch member.Kind() {
 		case "method_declaration":
-			if seen[name] {
+			if seen[name] || inheritedObjectMethod(name) {
 				delete(c.targets, name)
 			} else if def, ok := f.methods[int(member.StartByte())]; ok && privateTarget(member) {
 				c.targets[name] = def.Definition.Span
@@ -78,12 +78,22 @@ func hasModifier(node *sitter.Node, kind string) bool {
 	return false
 }
 
+// Even without an extends clause, the target type of a method reference
+// can select an overload inherited from java.lang.Object.
+func inheritedObjectMethod(name string) bool {
+	switch name {
+	case "clone", "equals", "finalize", "getClass", "hashCode", "notify", "notifyAll", "toString", "wait":
+		return true
+	}
+	return false
+}
+
 func privateTarget(node *sitter.Node) bool {
 	return hasModifier(node, "private") && !hasModifier(node, "static") &&
 		node.ChildByFieldName("type_parameters") == nil && len(codeChildren(node.ChildByFieldName("parameters"))) == 0
 }
 
-// A same-name invocation in the nest can rule out an untied row, even
+// A zero-argument invocation of that name in the nest can rule out an untied row, even
 // when its receiver is unclear. It cannot supply a positive identity.
 func (c *registrationClass) indexCalls(r *registrationCollector, cursor *sitter.TreeCursor) {
 	n := cursor.Node()
@@ -94,7 +104,7 @@ func (c *registrationClass) indexCalls(r *registrationCollector, cursor *sitter.
 		return
 	}
 	if kind == "method_invocation" {
-		if def, ok := c.targets[c.src.text(n.ChildByFieldName("name"))]; ok {
+		if def, ok := c.targets[c.src.text(n.ChildByFieldName("name"))]; ok && len(codeChildren(n.ChildByFieldName("arguments"))) == 0 {
 			extent, seen := r.calls[def]
 			if !seen {
 				extent.first = int(n.StartByte())

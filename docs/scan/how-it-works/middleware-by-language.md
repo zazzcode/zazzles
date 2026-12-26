@@ -54,9 +54,10 @@ change. The example requires one private instance method `observe` with no param
 local `final` binding constructed directly as shown. The receiving object has no route in this example.
 The saved line gives you a place to inspect. It does not say that the method runs before a handler or protects it.
 
+The class containing the handoff must have no recorded handler, explicit superclass or implemented interface.
 A separate call to `this.observe()` removes this untied registration from the list. An unknown receiver,
 an overload or an assigned method reference cannot supply this proof. The reader can also omit a line
-when a call with the same name could refer to the method. It follows a method body only through a
+when another call with the same name and argument count could refer to the method. It follows a method body only through a
 [supported Java entry or call](../running-scans.md#java-scan-scope-and-coverage).
 
 ## JavaScript and TypeScript

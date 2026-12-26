@@ -118,3 +118,80 @@ func TestJavaRegistrationUnresolved(t *testing.T) {
 		t.Fatalf("incorrect unresolved receiver: %+v", row)
 	}
 }
+
+func TestJavaRegistrationReceiverArity(t *testing.T) {
+	// The receiver's method and the callback have the same name. Passing
+	// the callback twice cannot call the zero-argument method.
+	const line = "bus.observe(this::observe);"
+	src := strings.ReplaceAll(registrationFixture, "install", "observe")
+	for _, tc := range []struct {
+		name, extra string
+		want        int
+	}{
+		{"two handoffs", "", 2},
+		{"other arity", "bus.observe(null);", 2},
+		{"separate call", "this.observe(/* no arguments */);", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text := strings.Replace(src, line, line+"\n"+line+"\n"+tc.extra, 1)
+			out, g, err := RunWithRegistrations(inventory(t, text), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(g.Rows) != tc.want || out.Registered == nil || len(out.Registered.Registrations) != tc.want {
+				t.Fatalf("got %d rows, want %d", len(g.Rows), tc.want)
+			}
+			if tc.want == 2 && g.Rows[0].Line.StartByte >= g.Rows[1].Line.StartByte {
+				t.Fatal("expected distinct handoffs in source order")
+			}
+		})
+	}
+}
+
+func TestJavaRegistrationControllerScope(t *testing.T) {
+	const head = `@RestController class C {
+ private void observe() {}
+ @GetMapping("/x") public void run(@RequestParam("color") String tint) {`
+	const call = `final Bus bus = new Bus(); bus.install(this::observe);`
+	const bus = `class Bus { void install(Runnable task) {} }`
+	for _, tc := range []struct {
+		name, body string
+		want       int
+	}{
+		{"handler", call + "} }", 0},
+		{"sibling", "} void assign() { " + call + " } }", 0},
+		{"outside", "} } class Hooks { private void observe() {} void assign() { " + call + " } }", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := httpImports + head + tc.body + bus
+			out, g, err := RunWithRegistrations(inventory(t, src), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(out.Entries) != 1 || len(out.Gaps) != 0 || len(g.Rows) != tc.want || len(g.CollectedCandidates) != tc.want ||
+				out.Registered == nil || len(out.Registered.Registrations) != tc.want || len(out.Registered.Candidates) != tc.want {
+				t.Fatalf("entries %d, rows %d, candidates %d, want one entry and %d handoffs", len(out.Entries), len(g.Rows), len(g.CollectedCandidates), tc.want)
+			}
+		})
+	}
+}
+
+func TestJavaRegistrationImplicitOverload(t *testing.T) {
+	// The one-argument predicate can select Object.equals(Object).
+	// This is not evidence of a handoff of the private method.
+	const src = `class Hooks {
+ private boolean equals() {return true;}
+ void assign() {
+  final Bus bus = new Bus();
+  bus.install(this::equals);
+ }
+}
+class Bus { void install(java.util.function.Predicate<Object> test) {} }`
+	out, g, err := RunWithRegistrations(inventory(t, src), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Gaps) != 0 || len(g.Rows) != 0 || len(g.CollectedCandidates) != 0 {
+		t.Fatal("inherited overload attributed to a project method")
+	}
+}

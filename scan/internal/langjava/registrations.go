@@ -21,12 +21,12 @@ type callExtent struct {
 	first, last int
 }
 
-func (r *registrationCollector) collect(s *source, root *sitter.Node, methods map[int]analysis.Callable) {
+func (r *registrationCollector) collect(s *source, root *sitter.Node, methods map[int]analysis.Callable) map[uint]bool {
 	// Java processes Unicode escapes before tokenization. The syntax tree
 	// alone cannot rule out a hidden declaration or invocation in that case.
 	if bytes.Contains(s.raw, []byte(`\u`)) {
 		r.unread(s.file.Span.File, parse.UnreadFailed)
-		return
+		return nil
 	}
 	file := registrationFile{src: s, classes: make(map[string]bool), methods: methods}
 	top := parse.Children(root)
@@ -44,18 +44,35 @@ func (r *registrationCollector) collect(s *source, root *sitter.Node, methods ma
 			}
 		}
 	}
-	start := len(r.uses.Uses)
+	var owners map[uint]bool
 	for _, node := range top {
 		if node.Kind() == "class_declaration" && file.classes[s.text(node.ChildByFieldName("name"))] {
+			start := len(r.uses.Uses)
 			file.readClass(r, node)
+			if len(r.uses.Uses) > start {
+				if owners == nil {
+					owners = make(map[uint]bool)
+				}
+				owners[node.StartByte()] = true
+			}
 		}
 	}
-	if len(r.uses.Uses) > start {
+	if len(owners) > 0 {
 		if r.digests == nil {
 			r.digests = make(map[string]string)
 		}
 		r.digests[s.file.Span.File] = s.file.SHA256
 	}
+	return owners
+}
+
+// Java annotations lie within their definitions. Give the shared collector
+// both marks so its entry and enclosing-class exclusions apply to handoffs.
+func (r *registrationCollector) handler(m *method, h handler) {
+	c := m.class
+	at := m.callable.Definition.Span
+	r.uses.Add(parse.ValueUse{Definition: at, DefinitionKind: parse.ValueMethod, Site: parse.SiteMark, HandedTo: parse.HandedMark, Line: h.registration.Span})
+	r.uses.Add(parse.ValueUse{Definition: parse.Span(at.File, c.node), DefinitionKind: parse.ValueClass, Site: parse.SiteMark, HandedTo: parse.HandedMark, Line: parse.Span(at.File, c.http.mark)})
 }
 
 func (r *registrationCollector) unread(file, reason string) {

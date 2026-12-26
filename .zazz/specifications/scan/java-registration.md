@@ -23,6 +23,7 @@ Recheck the map against the integrated base before editing. Record any change of
 | Add | `scan/internal/langjava/value_uses.go`, `scan/internal/langjava/value_uses_test.go` | Implementer collects references and checks source ranges. |
 | Add | `scan/internal/langjava/registrations.go`, `scan/internal/langjava/registrations_test.go` | Implementer supplies the collector facts and verifies object identity. |
 | Edit | `scan/internal/langjava/operation_function.go`, `scan/internal/langjava/source.go` | Lead collects facts before tree release and saves selected rows. |
+| Edit | `scan/internal/langjava/http.go` | Retain the controller annotation while its class is open. |
 | Edit | `scan/internal/pipeline/pipeline.go` | List Java registrations through the existing debug switch. |
 | Add | `scan/internal/pipeline/java_registration_test.go` | Check ties, suppression and mixed selection. |
 | Add | `scan/cli/java_registration_test.go`, `agent/cli/scan_java_registration_test.go` | Check the listing and exercise both saved readers. |
@@ -41,9 +42,11 @@ is open. Keep only immutable spans, names, bindings and file digests between fil
 Start with a method reference passed directly as a call argument inside a top-level class.
 The initial case is a private instance method without parameters or type parameters. The receiver is a
 `final` local with one declarator, constructed without arguments from a top-level class in the same file.
-Reject inherited member-type ambiguity and shadowing. Exclude uncertain Unicode preprocessing. Check
-independent calls throughout the containing class, including nested classes. A same-name call on an
-unresolved receiver can suppress an untied row, but it cannot prove a call target. Require a uniquely
+Reject inherited member-type ambiguity and shadowing. Exclude uncertain Unicode preprocessing. Exclude method names
+inherited from `Object`. Check independent zero-argument calls throughout the containing class, including
+nested classes. An unresolved call with the same name and arity can suppress an untied row. The HTTP mapping
+and controller annotations identify the owning method and class for the shared collector. A handoff inside
+a recorded handler or its class supplies neither a row nor a candidate. Require a uniquely
 resolved project method on `this` and an unambiguous, source-backed receiver binding for the registration object.
 Restrict the initial proof to a single file and non-overridable method. Do not resolve by spelling across files.
 A direct invocation, a method reference assigned elsewhere or a reference to a library method cannot establish
@@ -107,7 +110,15 @@ three damaged records and a valid report beside an unread file. These tests run 
 `go test -run '^TestJavaRegistration' ./scan/internal/langjava ./scan/internal/pipeline ./scan/cli ./agent/cli`.
 
 On one inert file, five repetitions with no references cost one additional allocation per run at the median.
-At 128 references the reader with registration used 17,669 allocations against 3,644 with collection disabled.
+At 128 references the reader with registration used 17,670 allocations against 3,643 with collection disabled.
 The saved rows stopped at 64 while the collector retained the candidates for the existing in-memory protocol.
 These trials measure the cost of collecting evidence. They do not evaluate judgment accuracy or establish
 which entries run a callback.
+
+### 2026-12-26 · Registration review
+
+The handler and controller annotations now reach the shared collector. The collector excludes the class
+that owns a registered handler. Two same-named handoffs remain distinct because neither calls the
+zero-argument target. Names inherited from `Object` remain unverified. The new controls are
+`TestJavaRegistrationControllerScope`, `TestJavaRegistrationReceiverArity` and
+`TestJavaRegistrationImplicitOverload`.

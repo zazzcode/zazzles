@@ -41,50 +41,63 @@ the older release that also clears, or says that only a young release clears.
 
 ## The Java version
 
-**Planned, not built.** Audit does not yet say whether the Java of a project still gets security fixes. This section
-says what it will do, so that you can plan with it.
+Audit says which Java line a project uses and whether OpenJDK still maintains it. It does not read yet who
+publishes your build, the vendor, and says so in every Java row. [The rules in full](reference/rules/lifecycle.md#the-java-line)
 
-### What Audit will read
+### What Audit reads for the Java line
 
 Audit runs nothing. It reads the files of the project.
 
-| It reads | From |
+| Where | What names the line |
 |---|---|
-| The Java line, such as 8, 17 or 21 | The compiler level in the `pom.xml` or the Gradle build; `.java-version`, `.sdkmanrc`, `.tool-versions`; the Java setup step of a workflow; the image of a Dockerfile |
+| The build | The compiler level in the `pom.xml` files; in `build.gradle` or `build.gradle.kts`, the toolchain and the compatibility, when they are plain values |
+| Version files | `.java-version`, `.sdkmanrc`, `.tool-versions` |
+| Pipelines | `actions/setup-java` in a GitHub workflow, also with a matrix; `jdkVersionOption` of a Maven or Gradle task in Azure Pipelines |
+
+You can also give Audit a measured release, as a [runtime evidence record](how-it-works.md#runtime-lifecycle). Write the
+version of Java 8 as `8.0.402`, not `1.8.0_402`.
+
+### What the report says
+
+| The project's Java | State |
+|---|---|
+| A line that OpenJDK has retired, such as 9, 10 or 24 | End of life |
+| A line that is not long-term, once the next feature release is out and six months have passed since its own | End of life |
+| A long-term line that OpenJDK maintains: 8, 11, 17, 21, 25 | Supported, with `upstream_only`: OpenJDK maintains the line, and the end depends on your vendor |
+| No line could be read | Unknown, with the file and the reason |
+
+**Java 8 is not retired.** It is not on OpenJDK's list of update releases because it has a project of its own. The page
+of that project names a release of November 2026. Whether your Java 8 gets fixes depends on your vendor.
+
+Each Java row links the page of OpenJDK that its state rests on, with the date on which Audit read it. A line can end
+later, so check the page, and the roadmap of your vendor, when the date matters.
+
+### Planned, not built: the vendor
+
+| Audit will read | From |
+|---|---|
+| The Java line of an image | The image of a Dockerfile, a Compose service or a workflow container |
 | The vendor, such as Temurin or Corretto | The image name; the `distribution` of the Java setup step; a version file; a package that the image installs, such as `openjdk-8-jdk` |
 | The vendor, when the files do not name it | The image's own record in its registry. Audit sends the public image name and nothing of your project, and saves the answer in the bundle. `--offline` skips it |
-
-You can also give Audit what `java -version` printed, as a runtime evidence record.
-
-### How the support state is decided
 
 Java differs from Node.js: one upstream project, OpenJDK, and many vendors that build from it. Each vendor ends a line
 at its own time.
 
-| The project's Java | State |
+| The project's Java | State with a vendor |
 |---|---|
-| A line that is not long-term, such as 22 or 24 | End of life six months after its release, for every vendor |
-| A line that OpenJDK has retired or archived, such as 9 or 10 | End of life |
 | A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it |
 | Java from a distribution's own package, such as `openjdk-8-jdk` on Ubuntu | The end of that distribution release's security maintenance decides |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
-| No line could be read | Unknown, with the file and the reason |
-
-**Java 8 is not retired.** It is not on OpenJDK's list of update releases because it has a project of its own, and
-vendors such as Eclipse Temurin still publish builds of it. Whether your Java 8 gets fixes depends on your vendor.
 
 ### What follows from it
 
 - A Java that is end of life appears in the runtime rows of the report, as an end-of-life Node.js does.
-- The remediation Agent then raises Java before the package upgrades that depend on it. The tests are made to work on
-  the Java that the project has first, so that they can show what the raise breaks.
-- Each Java row links the page that states the support of that line: the vendor's roadmap where the vendor is known,
-  and OpenJDK's page otherwise, with the date on which Audit read it. A vendor can extend or end a line later, so
-  check the page when the date matters.
+- Planned: the remediation Agent then raises Java before the package upgrades that depend on it. The tests are made to
+  work on the Java that the project has first, so that they can show what the raise breaks.
 - Whether Java is raised, and to which line, is your decision. You can set it once for the project, answer on the pull
   request of the plan, or answer the agent when you work with it.
   [Decisions that need the owner](../agent/owner-decisions.md)
-- Audit suggests a line. It does not check that your packages run on it; a trial of the build shows that.
+- Audit does not suggest a line yet. When it does, it will not check that your packages run on it; a trial of the build shows that.
 
 ### What it will not say
 

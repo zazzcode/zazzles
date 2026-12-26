@@ -2,7 +2,7 @@
 
 [Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`.
 **Size:** not estimated; the implementation plan splits it if it passes 50 counted files. **Evaluator change:** none. No
-model is called. **State:** specified, not built. The owner's direction of 2026-12-26 is recorded in section 4.
+model is called. **State:** slice 1 built, slices 2 and 3 specified. The owner's direction of 2026-12-26 is recorded in section 4.
 
 ## 0. Capability
 

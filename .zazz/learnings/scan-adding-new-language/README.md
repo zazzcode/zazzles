@@ -308,7 +308,9 @@ comparison. Check the gaps as well as the operations.
 The Java reader took a handler only in one exact form, and dropped it, or its whole class, for one annotation
 or parameter that it did not know. Fixtures written for that form passed for weeks. The first offline scan of
 three real applications found 4 handlers of about 350 in one and none in the other two, and no record of any
-analyzer. Keeping the entry and recording a gap for what is not read gave 245 entries with a small change to five files.
+analyzer. Keeping the entry and recording a gap for what is not read gave 259 entries with a small change to five files. The first review then found that the tests used a
+controller type that the framework does not have: its real one is in another package than its mappings, and
+every such class was still dropped. Take annotation and type names for a test from the real library.
 
 For Go, scan two real applications offline as soon as the first entry form works, and count entries, inputs and
 records. Count each early return of the reader, so that the largest reason is the next piece of work. An

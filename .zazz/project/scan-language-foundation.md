@@ -26,7 +26,7 @@ no analyzer got an input to follow. Every Java analyzer on `stage` recorded noth
 
 | Application | Java HTTP entries | Java inputs | Java records | Unread-parameter gaps |
 |---|---|---|---|---|
-| WebGoat-test | 4 → 245 | 0 → 188 | 0 → 0 | 0 → 202 |
+| WebGoat-test | 4 → 259 | 0 → 191 | 0 → 0 | 0 → 215 |
 | BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
 | VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
 

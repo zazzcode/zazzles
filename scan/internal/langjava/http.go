@@ -21,8 +21,14 @@ type handler struct {
 }
 
 type controllerInfo struct {
-	mark                        *sitter.Node
-	namespace, prefix, instance string
+	mark     *sitter.Node
+	prefixes []classPrefix
+	instance string
+}
+
+type classPrefix struct {
+	namespace, path string
+	read, onMark    bool
 }
 
 func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
@@ -33,9 +39,9 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 		return handler{}, false
 	}
 	var mapping *sitter.Node
-	var verb string
+	var verb, namespace string
 	for _, annotation := range httpAnnotations(modifiers) {
-		namespace, role := annotationRole(s, m.resolve, annotation)
+		pkg, role := annotationRole(s, m.resolve, annotation)
 		switch role {
 		case "GetMapping", "Get":
 			verb = "GET"
@@ -46,10 +52,10 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 		default:
 			continue
 		}
-		if mapping != nil || namespace != c.http.namespace {
+		if mapping != nil || pkg == "" {
 			return handler{}, false
 		}
-		mapping = annotation
+		mapping, namespace = annotation, pkg
 	}
 	if mapping == nil {
 		return handler{}, false
@@ -58,14 +64,18 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	if !ok {
 		return handler{}, false
 	}
-	path = strings.TrimSuffix(c.http.prefix, "/") + path
+	prefix, ok := c.http.prefix(namespace)
+	if !ok {
+		return handler{}, false
+	}
+	path = strings.TrimSuffix(prefix, "/") + path
 	if len(path) > 256 {
 		return handler{}, false
 	}
-	h, ok := httpInputs(m, c.http.namespace)
+	h, ok := httpInputs(m, namespace)
 	if !ok || h.response != nil && c.inherited {
 		if out != nil {
-			m.unboundOperations(out, nil)
+			m.unboundOperations(out)
 		}
 		return handler{}, false
 	}
@@ -80,52 +90,46 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	return h, true
 }
 
+// The mark says that the class is a controller. Its package decides nothing,
+// because a framework can declare its mappings in another one.
 func readController(c *class) *controllerInfo {
 	s := c.src
-	var controller, prefix *sitter.Node
-	var namespace string
+	info := &controllerInfo{instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(s, c.resolve, annotation)
 		switch role {
-		case "Controller", "RestController", "RequestMapping":
+		case "Controller", "RestController":
+			if pkg == "" || info.mark != nil {
+				return &controllerInfo{}
+			}
+			info.mark = annotation
+			if role == "RestController" || len(codeChildren(annotation.ChildByFieldName("arguments"))) == 0 {
+				continue
+			}
+		case "RequestMapping":
 		default:
 			continue
 		}
-		if pkg == "" || namespace != "" && namespace != pkg {
-			return &controllerInfo{}
-		}
-		namespace = pkg
-		switch role {
-		case "Controller", "RestController":
-			if controller != nil {
-				return &controllerInfo{}
-			}
-			controller = annotation
-			if len(codeChildren(annotation.ChildByFieldName("arguments"))) > 0 {
-				if role != "Controller" || prefix != nil {
-					return &controllerInfo{}
-				}
-				prefix = annotation
-			}
-		case "RequestMapping":
-			if prefix != nil {
-				return &controllerInfo{}
-			}
-			prefix = annotation
-		}
-	}
-	if controller == nil {
-		return &controllerInfo{}
-	}
-	info := &controllerInfo{mark: controller, namespace: namespace, instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
-	if prefix != nil {
-		path, ok := mappingPath(s, prefix)
-		if !ok {
-			return &controllerInfo{}
-		}
-		info.prefix = path
+		path, ok := mappingPath(s, annotation)
+		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: role == "Controller"})
 	}
 	return info
+}
+
+// The argument of a mark is a path only in the package of the mapping.
+// Elsewhere it names the component.
+func (c *controllerInfo) prefix(namespace string) (string, bool) {
+	path, found := "", false
+	for _, p := range c.prefixes {
+		if p.onMark && p.namespace != namespace {
+			continue
+		}
+		if found || !p.read || p.namespace != namespace {
+			return "", false
+		}
+		path, found = p.path, true
+	}
+	return path, true
 }
 
 // Keep each parameter that is no request text as a gap. Only a list that

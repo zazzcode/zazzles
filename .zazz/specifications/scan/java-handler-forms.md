@@ -47,7 +47,9 @@ A dropped class hides the reasons of its methods, so the method counts are lower
 5. **How it fails.** An annotation that is ignored could change the path or the verb in a way that the reader does
    not see. The decisions below name the annotations that count, and the sample counts show the result.
    One known case: an annotation of the project that itself carries a prefix mapping, beside the controller
-   mark, gives a path without that prefix. No entry of the samples has it.
+   mark, gives a path without that prefix. No entry of the samples has it. A second: an annotation of the
+   project that is named `Controller` marks a class as one; its methods are entries only with a verb mapping
+   that resolves, so the path and the verb are still read from a real mapping.
 
 ## Decisions
 
@@ -72,7 +74,7 @@ A dropped class hides the reasons of its methods, so the method counts are lower
    Other named pairs, such as `consumes` and `produces`, are ignored. Both `value` and `path`, or an array,
    a constant or a concatenation as the path, give no handler, as today. The allowed characters of a path do
    not change in this specification.
-4. **Parameters.** A `String` parameter with exactly one annotation of the controller's package and role
+4. **Parameters.** A `String` parameter with exactly one annotation of the mapping's package and role
    `RequestParam`/`QueryValue` or `RequestHeader`/`Header` is an input, as today. An annotation beside it whose
    simple name is none of these four is ignored. The key is the literal of the unnamed argument or of the pair
    `value` or `name`; other pairs are ignored. A query parameter without such an argument, with no arguments
@@ -145,7 +147,7 @@ mapping annotation in VulnerableApp-test, and any change to how a handler body i
    - a handler with one unread parameter that it passes to an operation: the unresolved-operation gap of
      today (`TestJavaDeserializationUnresolved`, case "non-string input"), now beside one entry;
    - still no handler: two verb mappings, a verb mapping of another package beside one of the mark's package,
-     two controller marks, a mapping of another package than the mark,
+     two controller marks, a prefix of another package than the mapping,
      a locally declared annotation with a mapping name, a path in a constant, a static or private method.
 2. **Nothing lost.** Every existing Java test passes. A test that asserted a dropped handler is changed to
    assert the entry and its gap, and is listed in the pull request.

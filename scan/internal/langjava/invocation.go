@@ -186,6 +186,12 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			return
 		}
 		call := children[0]
+		if f.via == nil && len(f.hidden) > 0 {
+			if src.walked == nil {
+				src.walked = make(map[uint]bool)
+			}
+			src.walked[call.StartByte()] = true
+		}
 		args, ok := src.arguments(call, f.values)
 		receiver := call.ChildByFieldName("object")
 		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == "exec" {
@@ -238,7 +244,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // call with a readable empty argument list also has a nil args slice.
 func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
 	f.recordOutbound(m, call, args)
-	if len(f.ctx.Inputs) == 0 {
+	if len(f.ctx.Inputs) == 0 && len(f.hidden) == 0 {
 		return
 	}
 	switch m.class.src.text(call.ChildByFieldName("name")) {
@@ -369,9 +375,9 @@ func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node
 
 // A mapped method can have a response type or signature we cannot bind.
 // Inspect only direct calls in its straight-line prefix. Keep the location,
-// without creating an HTTP invocation or inferring a destination. Skip a
-// call that the walk of the handler has already recorded.
-func (m *method) unboundOperations(out *analysis.AnalysisReport, reported map[analysis.Span]bool) {
+// without creating an HTTP invocation or inferring a destination. A kept
+// handler reports only the calls that its walk did not reach.
+func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 	s := m.class.src
 	for _, stmt := range codeChildren(m.body) {
 		if stmt.Kind() != "expression_statement" && stmt.Kind() != "return_statement" {
@@ -395,7 +401,7 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport, reported map[an
 		case "sendRedirect":
 			gap.Kind, gap.Detail = "java_redirect_unresolved", "Java HTTP signature cannot establish the redirect receiver and its input."
 		}
-		if gap.Kind != "" && !reported[gap.At] {
+		if gap.Kind != "" && !s.walked[call.StartByte()] {
 			out.Gaps = append(out.Gaps, gap)
 		}
 		if stmt.Kind() == "return_statement" {

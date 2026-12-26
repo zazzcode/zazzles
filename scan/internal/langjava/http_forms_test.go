@@ -21,6 +21,7 @@ func splitUnread(gaps []analysis.Gap) (rest, unread []analysis.Gap) {
 
 func TestJavaHandlerForms(t *testing.T) {
 	const spring = "org.springframework.web.bind.annotation."
+	const stereotype = "org.springframework.stereotype."
 	const micronaut = "io.micronaut.http.annotation."
 	const read = `@GetMapping("/a") public void read(@RequestParam("q") String q) {}`
 	class := func(member string) string { return httpImports + "@RestController class C { " + member + " }" }
@@ -32,6 +33,7 @@ func TestJavaHandlerForms(t *testing.T) {
 	const client = `import org.springframework.web.client.RestOperations; import other.Client; `
 	const field = `private final RestOperations client; `
 	const call = `client.headForHeaders("https://example.test/a")`
+	const engine = `private final javax.script.ScriptEngine engine = null; `
 	const decoder = `private final com.thoughtworks.xstream.XStream reader = null; `
 
 	for _, tc := range []struct {
@@ -42,9 +44,18 @@ func TestJavaHandlerForms(t *testing.T) {
 	}{
 		{name: "class annotations", src: "import lib.Slf4j; " + httpImports + `@Slf4j @Unknown @lib.Hints({"a", "b"}) @RestController class C { ` + read + " }",
 			entries: []string{"GET /a"}, inputs: []string{"q http.query q"}},
+		{name: "mapping of another package than the mark", src: class(`@other.Get("/b") public void read(@other.QueryValue("x") String q) {}`), entries: []string{"GET /b"}, inputs: []string{"q http.query x"}},
 		{name: "method annotations", src: class(`@ResponseBody @lib.Allowed(role = "x") ` + read), entries: []string{"GET /a"}, inputs: []string{"q http.query q"}},
 		{name: "spring", src: "@" + spring + "RestController class C { @" + spring + `GetMapping("/a") public void a() {} @` + spring + `PostMapping("/b") public void b() {} }`,
 			entries: []string{"GET /a", "POST /b"}},
+		{name: "spring controller", src: "@" + stereotype + "Controller class C { @" + spring + `GetMapping("/a") public void a(@` + spring + `RequestParam("x") String q) {} }`,
+			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}},
+		{name: "spring controller with name and prefix", src: "@" + stereotype + `Controller("/bean") @` + spring + `RequestMapping("/x") class C { @` + spring + `GetMapping("/a") public void a() {} }`,
+			entries: []string{"GET /x/a"}},
+		{name: "spring controller with name", src: "@" + stereotype + `Controller("bean") class C { @` + spring + `GetMapping("/a") public void a() {} }`, entries: []string{"GET /a"}},
+		{name: "rest controller with name", src: "@" + spring + `RestController("/bean") class C { @` + spring + `GetMapping("/a") public void a() {} }`, entries: []string{"GET /a"}},
+		{name: "rest controller with name and prefix", src: "@" + spring + `RequestMapping("/x") @` + spring + `RestController(value = "bean") class C { @` + spring + `GetMapping("/a") public void a() {} }`,
+			entries: []string{"GET /x/a"}},
 		{name: "micronaut", src: "@" + micronaut + `Controller("/x") class C { @` + micronaut + `Get("/a") public void a() {} @` + micronaut + `Post("/b") public void b() {} }`,
 			entries: []string{"GET /x/a", "POST /x/b"}},
 		{name: "invented", src: `import made.up.Controller; import made.up.Get; import made.up.Post; @Controller class C { @Get("/a") public void a() {} @Post("/b") public void b() {} }`,
@@ -90,9 +101,17 @@ func TestJavaHandlerForms(t *testing.T) {
 		{name: "operation after an unread call", src: client + class(field+`@GetMapping("/a") public void read(int n) { use(n); `+call+"; }"),
 			entries: []string{"GET /a"}, unread: []string{"int n"}, gaps: []string{"java_outbound_unresolved " + call}},
 
-		{name: "input after an unread call", src: class(`private final javax.script.ScriptEngine engine = null; @GetMapping("/a") public void read(int n, @RequestParam("x") String q) { use(n); engine.eval(q); }`),
+		{name: "input after an unread call", src: class(engine + `@GetMapping("/a") public void read(int n, @RequestParam("x") String q) { use(n); engine.eval(q); }`),
 			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"int n"}, gaps: []string{"java_code_unresolved engine.eval(q)"}},
-		{name: "input read before an unread call", src: class(`private final javax.script.ScriptEngine engine = null; @GetMapping("/a") public void read(int n, @RequestParam("x") String q) { engine.eval(q); use(n); }`),
+		{name: "literal redirect", src: handler(`int n, @RequestParam("x") String q, jakarta.servlet.http.HttpServletResponse res`, `res.sendRedirect("/home");`),
+			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"int n"}},
+		{name: "literal script", src: class(engine + `@GetMapping("/a") public void read(int n, @RequestParam("x") String q) { engine.eval("1+1"); }`),
+			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"int n"}},
+		{name: "literal script without input", src: class(engine + `@GetMapping("/a") public void read(int n) { engine.eval("1+1"); }`),
+			entries: []string{"GET /a"}, unread: []string{"int n"}},
+		{name: "operation in a helper of its name", src: class(engine + `@GetMapping("/a") public void read(int n, @RequestParam("x") String q) { eval(q); } private void eval(String s) { engine.eval(s); }`),
+			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"int n"}, uses: []string{"engine.eval(s)"}},
+		{name: "input read before an unread call", src: class(engine + `@GetMapping("/a") public void read(int n, @RequestParam("x") String q) { engine.eval(q); use(n); }`),
 			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"int n"}, uses: []string{"engine.eval(q)"}},
 
 		{name: "put beside get", src: class("@" + spring + `PutMapping("/p") ` + read)},
@@ -101,8 +120,9 @@ func TestJavaHandlerForms(t *testing.T) {
 		{name: "request mapping alone", src: class("@" + spring + `RequestMapping("/p") public void read() {}`)},
 		{name: "two mappings", src: class("@" + spring + `PostMapping("/b") ` + read)},
 		{name: "mapping of another package beside", src: class(`@other.Get("/b") ` + read)},
-		{name: "mapping of another package", src: class(`@other.Get("/b") public void read() {}`)},
-		{name: "two marks", src: strings.Replace(class(read), "@RestController class", "@"+spring+"Controller @RestController class", 1)},
+		{name: "prefix of another package", src: strings.Replace(class(read), "@RestController class", `@other.RequestMapping("/x") @RestController class`, 1)},
+		{name: "mark and mapping prefix", src: "@" + micronaut + `Controller("/x") @` + micronaut + `RequestMapping("/y") class C { @` + micronaut + `Get("/a") public void a() {} }`},
+		{name: "two marks", src: strings.Replace(class(read), "@RestController class", "@"+stereotype+"Controller @RestController class", 1)},
 		{name: "mark of another package beside", src: strings.Replace(class(read), "@RestController class", "@other.Controller @RestController class", 1)},
 		{name: "local mapping", src: "@interface GetMapping { String value(); } " + class(read)},
 		{name: "constant path", src: mapping("PATH")},
@@ -155,5 +175,28 @@ func TestJavaUnreadParameterType(t *testing.T) {
 	r := httpReport(t, httpImports+`@RestController class C { @GetMapping("/a") public void read(java.util.List<Item> items) {} }`)
 	if len(r.Gaps) != 1 || !strings.Contains(r.Gaps[0].Detail, "java.util.List<Item>") {
 		t.Fatal(r.Gaps)
+	}
+}
+
+// Both handlers need the same work, and the limit leaves enough for one.
+func TestJavaUnreadParameterOrder(t *testing.T) {
+	const body = ` } @GetMapping("/first") public void first(int n, @RequestParam("token") String early) { relay(early); }
+ private void relay(String value) { LOG.info(value); }
+ @GetMapping("/second") public void second(@RequestParam("token") String late) { relay(late);`
+	callers := func(budget int) (names []string, left int) {
+		r, left := sqlOrderSource(t, body, budget)
+		for _, u := range r.Uses {
+			if u.Sink.Text == "LOG.info(value)" {
+				names = append(names, u.Dependencies[0].Transfers[0].Text)
+			}
+		}
+		return names, left
+	}
+	all, left := callers(maxExpansion)
+	if !slices.Equal(all, []string{"early", "late"}) {
+		t.Fatal(all)
+	}
+	if one, _ := callers((maxExpansion - left) / 2); !slices.Equal(one, []string{"late"}) {
+		t.Fatalf("walked %v before the limit, want the handler without an unread parameter", one)
 	}
 }

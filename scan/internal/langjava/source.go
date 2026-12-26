@@ -26,6 +26,8 @@ type source struct {
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
 	pending     []pendingCall
+	// Direct calls that the walk of their handler has decided, by position.
+	walked map[uint]bool
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -225,7 +227,6 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	if s.invocations != nil {
 		s.registrations.collect(s, root, byStart)
 	}
-	firstUse, firstGap := len(out.Uses), len(out.Gaps)
 	var unbound []*method
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
@@ -234,7 +235,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		c := &class{src: s, node: n, methods: make(map[string]*method)}
 		c.inherited = n.ChildByFieldName("superclass") != nil || n.ChildByFieldName("interfaces") != nil
 		c.http = readController(c)
-		if c.http.namespace == "" {
+		if c.http.mark == nil {
 			continue
 		}
 		var ordered []*method
@@ -284,19 +285,8 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	s.resume(out, launches)
 	s.resume(out, responseHandlers)
 	s.resume(out, fixedHandlers)
-	if len(unbound) > 0 {
-		// The walk can stop before an operation, and without inputs it
-		// reports outbound calls only.
-		reported := map[analysis.Span]bool{}
-		for _, u := range out.Uses[firstUse:] {
-			reported[u.Sink.Span] = true
-		}
-		for _, g := range out.Gaps[firstGap:] {
-			reported[g.At] = true
-		}
-		for _, m := range unbound {
-			m.unboundOperations(out, reported)
-		}
+	for _, m := range unbound {
+		m.unboundOperations(out)
 	}
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})

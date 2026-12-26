@@ -3,8 +3,6 @@ package maven
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"maps"
 	"path/filepath"
@@ -369,37 +367,50 @@ func TestValueNamesTheFileOfItsEntry(t *testing.T) {
 	})
 }
 
-// A graph names every place of the target that decided it, used or not. Maven's trees for the
-// three projects are in the set named: the parent at the place is used, is absent, or is another
-// project, and then the parent comes from the registry.
-func TestGraphNamesThePlacesItPassed(t *testing.T) {
-	for name, want := range map[string]struct {
-		files  []string
-		passed string
-		there  bool
-	}{
-		"parent-used":   {[]string{"parent/base.xml", "pom.xml"}, "", false},
-		"parent-absent": {[]string{"pom.xml"}, "parent/base.xml: no file is there", false},
-		"parent-other":  {[]string{"pom.xml"}, "parent/base.xml: it is not the parent xp.t:par:1.0 that pom.xml names", true},
+// A parent at the path of the file is used when it is the project that the file names. When no
+// file is there, or another project is, the parent comes from the registry, and the graph names
+// the files that it read. Maven's trees for the three projects are in the set named.
+func TestGraphNamesTheParentItUsed(t *testing.T) {
+	for name, want := range map[string][]string{
+		"parent-used":   {"parent/base.xml", "pom.xml"},
+		"parent-absent": {"pom.xml"},
+		"parent-other":  {"pom.xml"},
 	} {
 		files, saved := caseOf(t, "named", name)
 		graph, _, err := Resolve(context.Background(), saved.Registry, "pom.xml", Options{Files: files, Members: []string{"pom.xml"}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(graph.Files, want.files) {
+		if !slices.Equal(graph.Files, want) {
 			t.Errorf("%s: files %q", name, graph.Files)
 		}
-		got := ""
-		for _, place := range graph.Passed {
-			got += place.Path + ": " + place.Reason
-			digest := sha256.Sum256(files[place.Path])
-			if want.there != (place.SHA256 == hex.EncodeToString(digest[:])) || !want.there && place.SHA256 != "" {
-				t.Errorf("%s: digest %q", name, place.SHA256)
+	}
+}
+
+// An edge says what the library itself asks for, before the project's management. In the case
+// pin-transitive, after a managed version for commons-codec, Maven worked with 1.15, and
+// httpclient's own POM asks for 1.11. For a declaration of the file the two are one text.
+func TestEdgesSayWhatWasAsked(t *testing.T) {
+	graph, _ := loadVariant(t, "pin-transitive", "after-add-managed").mustResolve(t, "pom.xml")
+	checked := 0
+	for _, e := range graph.Edges {
+		switch {
+		case strings.HasPrefix(e.To, "commons-codec:commons-codec@") && e.From != "":
+			checked++
+			if e.To != "commons-codec:commons-codec@1.15" || e.Requirement != "1.15" || e.Asked != "1.11" {
+				t.Errorf("%+v", e)
 			}
+		case e.From == "" && e.Asked != e.Requirement:
+			t.Errorf("a declaration of the file: %+v", e)
 		}
-		if got != want.passed {
-			t.Errorf("%s: passed %q", name, got)
+	}
+	if checked != 1 {
+		t.Errorf("%d edges to commons-codec", checked)
+	}
+	before, _ := loadVariant(t, "pin-transitive", "before").mustResolve(t, "pom.xml")
+	for _, e := range before.Edges {
+		if e.Asked != e.Requirement {
+			t.Errorf("without management: %+v", e)
 		}
 	}
 }

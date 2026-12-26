@@ -5,9 +5,11 @@ package maven
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"sync"
@@ -22,11 +24,17 @@ type Options struct {
 	Parsed *Parsed
 }
 
-// Parsed keeps the files of a target as they were parsed. A file is found again by its path and
-// its bytes, so a changed file is parsed anew. It is safe for concurrent use.
+// Parsed keeps what the files of a target gave when they were read: each file as it was parsed,
+// and the coordinates of the members of a set of files. It is for the resolutions of one project
+// against one registry, and is safe for concurrent use.
+//
+// A file is found again by its path and by the place of its bytes in memory, not by their
+// content. So a file that is replaced by other bytes is parsed anew, and the caller must not
+// change the bytes of a file in place: Apply never does.
 type Parsed struct {
-	mu   sync.Mutex
-	poms map[parsedFile]*pom
+	mu      sync.Mutex
+	poms    map[parsedFile]*pom
+	members map[[sha256.Size]byte]map[coordinates]string // by the files and the members of a resolution
 }
 
 // parsedFile names the bytes of a file: their place in memory and their number.
@@ -37,7 +45,22 @@ type parsedFile struct {
 }
 
 // NewParsed returns an empty store of parsed files.
-func NewParsed() *Parsed { return &Parsed{poms: map[parsedFile]*pom{}} }
+func NewParsed() *Parsed {
+	return &Parsed{poms: map[parsedFile]*pom{}, members: map[[sha256.Size]byte]map[coordinates]string{}}
+}
+
+// set names a set of files and the members among them, by the places of their bytes.
+func (p *Parsed) set(files map[string][]byte, members []string) [sha256.Size]byte {
+	named := sha256.New()
+	for _, path := range slices.Sorted(maps.Keys(files)) {
+		key := p.key(path, files[path])
+		fmt.Fprintf(named, "%s\x00%p\x00%d\n", key.path, key.first, key.size)
+	}
+	for _, member := range members {
+		fmt.Fprintf(named, "%s\n", member)
+	}
+	return [sha256.Size]byte(named.Sum(nil))
+}
 
 func (p *Parsed) key(path string, data []byte) parsedFile {
 	key := parsedFile{path: path, size: len(data)}
@@ -239,9 +262,9 @@ func settledDeclarations(declared []requirement, installed []*node) ([]requireme
 
 // files returns the files of the target behind the file itself and behind everything that was
 // collected, also what lost later: their parents in the target and the BOMs that they import from
-// it. With them it returns the places where one of these files looked for its parent in vain.
-func (r *resolution) files() ([]string, []Passed) {
-	files, passed, seen := map[string]bool{}, map[string]Passed{}, map[*reading]bool{}
+// it. The paths are clean and sorted, so the same resolution gives the same list.
+func (r *resolution) files() []string {
+	files, seen := map[string]bool{}, map[*reading]bool{}
 	var add func(*reading)
 	add = func(read *reading) {
 		if seen[read] {
@@ -250,10 +273,7 @@ func (r *resolution) files() ([]string, []Passed) {
 		seen[read] = true
 		for _, l := range read.model.layers {
 			if l.pom.inTarget() {
-				files[l.pom.path] = true
-			}
-			if place, ok := r.reader.passed[l.pom]; ok {
-				passed[place.Path] = place
+				files[path.Clean(l.pom.path)] = true
 			}
 		}
 		for _, bom := range read.imports {
@@ -264,11 +284,7 @@ func (r *resolution) files() ([]string, []Passed) {
 	for read := range r.collected {
 		add(read)
 	}
-	var places []Passed
-	for _, path := range slices.Sorted(maps.Keys(passed)) {
-		places = append(places, passed[path])
-	}
-	return slices.Sorted(maps.Keys(files)), places
+	return slices.Sorted(maps.Keys(files))
 }
 
 // installed returns the nodes that are left in the tree, in the order of a walk from the file.
@@ -387,8 +403,23 @@ func (u unjudgedProfiles) addLayer(current layer, m *model, ofPackage bool) {
 // findMembers records the coordinates of the project's files, so that a dependency on one is
 // found before the registry is asked.
 func (r *reader) findMembers(ctx context.Context, members []string) error {
+	members = slices.Sorted(slices.Values(members))
+	// The coordinates of a member can need its parents merged, when a property such as revision
+	// stands in them. All resolutions of the same files share the answer.
+	shared := r.source.parsed
+	var set [sha256.Size]byte
+	if shared != nil {
+		set = shared.set(r.source.files, members)
+		shared.mu.Lock()
+		known := shared.members[set]
+		shared.mu.Unlock()
+		if known != nil {
+			r.source.members = known
+			return nil
+		}
+	}
 	found := map[coordinates]string{}
-	for _, member := range slices.Sorted(slices.Values(members)) {
+	for _, member := range members {
 		p, err := r.source.file(member)
 		if err != nil {
 			return err
@@ -403,6 +434,11 @@ func (r *reader) findMembers(ctx context.Context, members []string) error {
 		found[c] = member
 	}
 	r.source.members = found
+	if shared != nil {
+		shared.mu.Lock()
+		shared.members[set] = found
+		shared.mu.Unlock()
+	}
 	return nil
 }
 

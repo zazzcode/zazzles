@@ -2,8 +2,6 @@ package maven
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -110,14 +108,12 @@ type reader struct {
 	// descriptions are the packages that were described, by the coordinates that were asked for.
 	descriptions map[coordinates]described
 	replaced     *textBudget // what replacing properties has produced in this resolution
-	// passed holds, for a file of the target, the place where it looked for its parent in vain.
-	passed map[*pom]Passed
 }
 
 func newReader(s *source) *reader {
 	return &reader{source: s, readings: map[*pom]*reading{}, reading: map[*pom]bool{},
 		names: map[*pom]coordinates{}, naming: map[*pom]bool{}, observe: func(*model) {}, descriptions: map[coordinates]described{},
-		replaced: &textBudget{}, passed: map[*pom]Passed{}}
+		replaced: &textBudget{}}
 }
 
 var errImportCycle = errors.New("its imports form a cycle")
@@ -291,7 +287,6 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 				return candidate, nil
 			}
 		}
-		r.pass(child, candidate, named)
 	}
 	if asked.Hard() {
 		if named.version, err = r.highestParent(ctx, child, named.name(), asked); err != nil {
@@ -303,20 +298,6 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 		return nil, err
 	}
 	return r.source.at(ctx, named)
-}
-
-// pass notes that a file of the target looked for its parent at a place of the target and did not
-// take what is there. A place outside the target is none.
-func (r *reader) pass(child, candidate *pom, named coordinates) {
-	place := Passed{Path: r.source.parentPlace(child), Reason: "no file is there"}
-	if candidate != nil {
-		digest := sha256.Sum256(r.source.files[candidate.path])
-		place = Passed{Path: candidate.path, SHA256: hex.EncodeToString(digest[:])}
-		place.Reason = fmt.Sprintf("it is not the parent %s that %s names", named, child)
-	}
-	if place.Path != "" {
-		r.passed[child] = place
-	}
 }
 
 // highestParent returns the version that Maven takes for a parent that is named with a range: the
@@ -491,7 +472,14 @@ func (r *reader) manage(ctx context.Context, into *reading) error {
 		}
 	}
 	for _, e := range imports {
-		if reason := unreadableVersion(string(e.dependency.Version)); reason != "" {
+		version := string(e.dependency.Version)
+		// The POM of a package that imports a BOM by a property that is not set: Maven looks for the
+		// BOM under that text, does not find it, and fails the build. The package is marked as one
+		// whose documents the registry does not hold, like a package with such a parent.
+		if !m.pom.inTarget() && holdsProperty(version) {
+			return &notHeld{coordinates{string(e.dependency.GroupID), string(e.dependency.ArtifactID), version}}
+		}
+		if reason := unreadableVersion(version); reason != "" {
 			m.leave(e, reason, false)
 			continue
 		}

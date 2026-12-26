@@ -34,18 +34,19 @@ func (t *textBudget) full() bool { return t.size > maxReplacedText }
 // result, however many entries name it.
 type replacer struct {
 	values   map[string]string
+	model    map[string]string // the model's own values by their names, such as version and project.version
 	replaced map[string]string
 	open     map[string]bool // the properties that are being replaced
 	asked    map[string]bool // every name that a text of the model reads, set or not
 	total    *textBudget
 	err      error
-	circle   string // a property that reads itself, directly or through others; Maven refuses the model
+	circle   string // a property that reads itself through others; Maven refuses the model
 }
 
 // newReplacer takes the properties of a merged model. As in Maven, project.* and pom.* are always
 // the model's own values, and a bare name such as version is one only when no property has it.
 func newReplacer(project maven.Project, total *textBudget) *replacer {
-	r := &replacer{values: map[string]string{}, replaced: map[string]string{}, open: map[string]bool{}, asked: map[string]bool{}, total: total}
+	r := &replacer{values: map[string]string{}, model: map[string]string{}, replaced: map[string]string{}, open: map[string]bool{}, asked: map[string]bool{}, total: total}
 	for _, property := range project.Properties.Properties {
 		r.values[property.Name] = property.Value
 	}
@@ -62,12 +63,13 @@ func newReplacer(project maven.Project, total *textBudget) *replacer {
 			r.values[name] = string(value)
 		}
 		r.values["project."+name], r.values["pom."+name] = string(value), string(value)
+		r.model[name], r.model["project."+name], r.model["pom."+name] = string(value), string(value), string(value)
 	}
 	return r
 }
 
 // text replaces every ${name} that the model sets, also inside the value of a property. What it
-// does not set, and a property that names itself, stay as they are written. After a bound was
+// does not set stays as it is written. After a bound was
 // passed it returns every text unchanged.
 func (r *replacer) text(s string) string {
 	if !strings.Contains(s, "${") || r.err != nil {
@@ -113,6 +115,12 @@ func (r *replacer) value(name string) (string, bool) {
 		return value, true
 	}
 	written, ok := r.values[name]
+	// Maven passes over a property whose text names itself, such as <java.home>${java.home}</java.home>,
+	// and asks the computer that builds, and then the model, for the name. So it is no circle. The
+	// resolver knows the model's answer and not the computer's.
+	if ok && strings.Contains(written, "${"+name+"}") {
+		written, ok = r.model[name]
+	}
 	if ok && r.open[name] && r.circle == "" {
 		r.circle = name
 	}

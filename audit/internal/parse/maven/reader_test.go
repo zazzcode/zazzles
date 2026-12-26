@@ -185,29 +185,54 @@ func TestLeftOutIsNamed(t *testing.T) {
 	}
 }
 
-// Maven refuses a file whose model is not valid, and so does the resolver: the file is not
-// resolved in part.
-func TestInvalidFileOfTheProjectIsRefused(t *testing.T) {
+// A file of the project is refused only when it cannot be read as a project at all: it is no XML
+// that can be parsed, its root is no project, or it holds a second root. Maven fails a build for
+// many more reasons, and the resolver does not judge them: it reads the file on and says what the
+// file declares. The forms here are ones that Maven refuses.
+func TestFileOfTheProjectIsReadOn(t *testing.T) {
 	registry := registryOf(map[string]string{"g/b/1/b-1.pom": pomText("g:b:1", "")})
 	system := func(more string) string {
 		return strings.Replace(scoped("g:b:1", "system"), "</dependency>", more+"</dependency>", 1)
 	}
 	valid := `<modelVersion>4.0.0</modelVersion><groupId>t</groupId><artifactId>t</artifactId><version>1</version>`
+	for name, text := range map[string]string{
+		"a declaration without an artifact": pomText("t:t:1", dependencies(`<dependency><groupId>g</groupId><version>1</version></dependency>`)),
+		"a name with a space":               pomText("t:t:1", dependencies(needs("g x:b:1"))),
+		"its own name with a space":         pomText("t x:t:1", ""),
+		"no modelVersion":                   `<project><groupId>t</groupId><artifactId>t</artifactId><version>1</version></project>`,
+		"another modelVersion":              `<project>` + strings.Replace(valid, "4.0.0", "4.1.0", 1) + `</project>`,
+		"an empty version":                  pomText("t:t:1", managementOf(needs("g:b:1"))+dependencies(`<dependency><groupId>g</groupId><artifactId>b</artifactId><version></version></dependency>`)),
+		"an empty type":                     pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<type/></dependency>", 1))),
+		"system without a file":             pomText("t:t:1", dependencies(system(""))),
+		"system with a relative file":       pomText("t:t:1", dependencies(system("<systemPath>lib/b.jar</systemPath>"))),
+		"a file without system":             pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<systemPath>/b.jar</systemPath></dependency>", 1))),
+		"properties in a circle":            pomText("t:t:1", `<properties><a>${b}</a><b>${a}</b></properties>`),
+		"two profiles with one id":          pomText("t:t:1", `<profiles><profile><id>x</id></profile><profile><id>x</id></profile></profiles>`),
+		"modules without the packaging pom": pomText("t:t:1", `<modules><module>m</module></modules>`),
+		"an import with a classifier":       pomText("t:t:1", managementOf(strings.Replace(importOf("g:b:1"), "</dependency>", "<classifier>c</classifier></dependency>", 1))),
+		"an attribute that Maven knows":     pomText("t:t:1", `<scm child.scm.url.inherit.append.path="false"><url>u</url></scm>`+dependencies(needs("g:b:1"))),
+		"an attribute that it does not":     pomText("t:t:1", `<properties foo="1"><a xml:space="preserve">1</a></properties><dependencies xmlns="">`+needs("g:b:1")+`</dependencies>`),
+		"an element that it does not know":  pomText("t:t:1", `<foo/>`+dependencies(needs("g:b:1"))),
+		"an element twice":                  pomText("t:t:1", `<name>a</name><name>b</name>`+dependencies(needs("g:b:1"))),
+		"a line before the declaration":     "\n<?xml version=\"1.0\"?>" + pomText("t:t:1", dependencies(needs("g:b:1"))),
+		"a mark and a line before it":       "\xef\xbb\xbf\n<?xml version=\"1.0\"?>" + pomText("t:t:1", dependencies(needs("g:b:1"))),
+		"a control character":               pomText("t:t:1", "<description>a \x01 b</description>"+dependencies(needs("g:b:1"))),
+		"a property named like the machine's": pomText("t:t:1", `<properties><java.home>${java.home}</java.home><env.HOME>${env.HOME}</env.HOME><version>${version}</version></properties>`+
+			dependencies(needs("g:b:1"))),
+		"a system file below a machine's property": pomText("t:t:1", dependencies(system("<systemPath>${maven.home}/lib/b.jar</systemPath>"), system2("${file.separator}b.jar"))),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, _, err := Resolve(context.Background(), registry, "pom.xml", one(text)); err != nil {
+				t.Errorf("%v", err)
+			}
+		})
+	}
 	for name, c := range map[string]struct{ text, want string }{
-		"a declaration without an artifact": {pomText("t:t:1", dependencies(`<dependency><groupId>g</groupId><version>1</version></dependency>`)), "its name is no valid id"},
-		"a name with a space":               {pomText("t:t:1", dependencies(needs("g x:b:1"))), "its name is no valid id"},
-		"its own name with a space":         {pomText("t x:t:1", ""), "is no valid id"},
-		"no modelVersion":                   {`<project><groupId>t</groupId><artifactId>t</artifactId><version>1</version></project>`, "it states no modelVersion"},
-		"another modelVersion":              {`<project>` + strings.Replace(valid, "4.0.0", "4.1.0", 1) + `</project>`, "its modelVersion is 4.1.0"},
-		"an empty version":                  {pomText("t:t:1", managementOf(needs("g:b:1"))+dependencies(`<dependency><groupId>g</groupId><artifactId>b</artifactId><version></version></dependency>`)), "it has no version"},
-		"an empty type":                     {pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<type/></dependency>", 1))), "its type is empty"},
-		"system without a file":             {pomText("t:t:1", dependencies(system(""))), "names no file"},
-		"system with a relative file":       {pomText("t:t:1", dependencies(system("<systemPath>lib/b.jar</systemPath>"))), "is no absolute path"},
-		"a file without system":             {pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<systemPath>/b.jar</systemPath></dependency>", 1))), "has not the scope system"},
-		"properties in a circle":            {pomText("t:t:1", `<properties><a>${b}</a><b>${a}</b></properties>`), "reads itself"},
-		"two profiles with one id":          {pomText("t:t:1", `<profiles><profile><id>x</id></profile><profile><id>x</id></profile></profiles>`), "two of its profiles"},
-		"modules without the packaging pom": {pomText("t:t:1", `<modules><module>m</module></modules>`), "lists modules"},
-		"an import with a classifier":       {pomText("t:t:1", managementOf(strings.Replace(importOf("g:b:1"), "</dependency>", "<classifier>c</classifier></dependency>", 1))), "an import has no classifier"},
+		"no XML":             {`<project><modelVersion>4.0.0</modelVersion>`, "unexpected EOF"},
+		"no project":         {`<settings/>`, "its root element is <settings>"},
+		"a second root":      {pomText("t:t:1", "") + `<project/>`, "stands after the end of the project"},
+		"text after the end": {pomText("t:t:1", "") + `x`, "text stands outside the project"},
+		"nothing":            {``, "it holds no element"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, _, err := Resolve(context.Background(), registry, "pom.xml", one(c.text))
@@ -217,11 +242,22 @@ func TestInvalidFileOfTheProjectIsRefused(t *testing.T) {
 			}
 		})
 	}
-	// With the directory of the project a system file is absolute, and the dependency is a node.
-	graph, _, err := Resolve(context.Background(), registry, "pom.xml", one(pomText("t:t:1", dependencies(system("<systemPath>${basedir}/lib/b.jar</systemPath>")))))
+	// What the file declares is still what the graph holds: the dependency of a form is a node.
+	graph, _, err := Resolve(context.Background(), registry, "pom.xml", one(pomText("t:t:1", `<properties foo="1"/>`+dependencies(system("<systemPath>${basedir}/lib/b.jar</systemPath>")))))
 	if n, ok := findNode(graph, "g:b"); err != nil || !ok || n.Scope != "system" {
 		t.Errorf("%v %+v", err, graph.Nodes)
 	}
+	// A property that names itself is passed over, as Maven does, and the model answers for version.
+	graph, _, err = Resolve(context.Background(), registry, "pom.xml", one(pomText("t:t:1",
+		`<properties><version>${version}</version></properties>`+dependencies(needs("g:b:${version}")))))
+	if n, ok := findNode(graph, "g:b"); err != nil || !ok || n.Version != "1" {
+		t.Errorf("%v %+v", err, graph.Nodes)
+	}
+}
+
+// system2 is a second system dependency, for a test with two of them.
+func system2(path string) string {
+	return `<dependency><groupId>g</groupId><artifactId>b2</artifactId><version>1</version><scope>system</scope><systemPath>` + path + `</systemPath></dependency>`
 }
 
 // What a public parent or BOM holds cannot fail a project, wherever the project uses it.

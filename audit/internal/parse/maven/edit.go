@@ -128,8 +128,13 @@ func find(project *element, value Value) (*element, error) {
 	}
 	found := named[0]
 	if value.Section != SectionProperties {
-		if found = found.child("version"); found == nil {
+		switch versions := found.all("version"); len(versions) {
+		case 0:
 			return nil, errors.New("it writes no version")
+		case 1:
+			found = versions[0]
+		default:
+			return nil, errors.New("it writes its version twice")
 		}
 	}
 	switch {
@@ -174,12 +179,14 @@ func entriesOf(project *element, value Value) ([]*element, error) {
 	if value.Section == SectionParent {
 		return found, nil
 	}
-	// A value that names no type and no classifier means the plain JAR where the section has an
-	// entry for it, and else the entries of the name, whatever their file.
+	// A value that is written and names no type and no classifier means the plain JAR where the
+	// section has an entry for it, and else the entries of the name, whatever their file. A value
+	// that is added means its own file only: a version for the JAR does not go into the entry of
+	// another file of the package.
 	sameFile := func(e *element) bool {
 		return cmp.Or(e.childText("type"), "jar") == cmp.Or(value.Type, "jar") && e.childText("classifier") == value.Classifier
 	}
-	if value.Type != "" || value.Classifier != "" || slices.ContainsFunc(found, sameFile) {
+	if value.Text == "" || value.Type != "" || value.Classifier != "" || slices.ContainsFunc(found, sameFile) {
 		found = slices.DeleteFunc(found, func(e *element) bool { return !sameFile(e) })
 	}
 	return found, nil

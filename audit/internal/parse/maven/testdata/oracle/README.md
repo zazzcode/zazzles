@@ -14,14 +14,35 @@ the whole tree: the place of each dependency, its version, its file and its scop
 | `invalid` | Thirty POMs of packages, of which Maven calls eighteen invalid |
 | `files` | Files of a project that Maven builds or refuses: encodings, marks, misspelt and repeated elements, wrong values |
 | `shapes` | Twenty projects of several modules: imports, parents and ranges inside the project |
+| `package-forms` | 254 forms of the POM of a package, from the review of 2026-12-26, with what Maven says of each |
+| `file-forms` | 311 forms of a project's own file, from the same review |
+| `attributes` | Four real POMs that use Maven's `child.*` attributes, each as a project's own file |
+| `exact` | One version in brackets, such as `[1.0]`, with and without a list of versions |
+| `parent-paths` | A `relativePath` in 21 forms: a file, a directory, absent, another project, with a backslash |
 
 A set is one gzip of a JSON object. `registry` maps the path of a document to its text. `cases` maps
-a name to `files` (the POMs of the project), `trees` (for each module's file, Maven's tree: a node
-is a list that starts with `group:artifact:extension:classifier:version:scope` and goes on with its
-children), `failed` (the files of the modules for which Maven failed), `binary` (files that are
-no UTF-8 text, in base64) and `stated` (for a module where the resolver differs from Maven on
-purpose, the kinds of limit with which it says so). A file with neither a tree nor a failure is
-none that Maven was asked about.
+a name to:
+
+| Field | Content |
+|---|---|
+| `files`, `binary` | The files of the project; those that are no UTF-8 text in base64 |
+| `trees` | For each module's file, Maven's tree: a node is a list that starts with `group:artifact:extension:classifier:version:scope` and goes on with its children |
+| `failed` | The files of the modules for which Maven failed |
+| `members` | The files of the modules that Maven built, failed for or skipped: the project as Maven saw it. A parent that is no module is found by its path only. An older set has none, and every file is a member |
+| `invalid` | The packages whose POM Maven called invalid in its run, as `group:artifact:version` |
+| `stated` | For a module where the resolver differs from Maven on purpose, the exact kinds of what it says about itself |
+| `reads` | For each module of `stated`, the tree that the resolver gave when the set was saved |
+
+A file with neither a tree nor a failure is none that Maven was asked about.
+
+**What can be stated.** The kinds of limit that say a graph can differ; `missing`; and two words of the test
+itself. `reads_what_maven_refuses`: Maven failed for the module and the resolver reads it, because the resolver
+does not judge whether Maven builds a project. `keeps_what_maven_drops`: Maven called the POM of a package
+invalid by a rule that the resolver does not judge, so the package keeps its dependencies. The test compares
+the kinds and the tree of `reads`, so a stated difference cannot become another one.
+
+**What can never be stated.** The resolver fails where Maven builds. The resolver calls the POM of a package
+invalid and Maven's tree holds dependencies below that package.
 
 ## To make a set again
 
@@ -34,5 +55,11 @@ python3 generate.py FOLDER 1 2 3            # the projects, and the POMs of thei
 go test ./maven -run TestMavenFolder -oracle FOLDER -repository REPOSITORY -save NAME
 ```
 
-The last command compares before it saves, and saves nothing when a module differs. The trees are
+The last command compares before it saves, and saves nothing when a module differs. `-cases REGEX` takes only
+the cases of that name, and `-leave-out REGEX` leaves cases out: a case whose registry documents are no UTF-8
+text cannot be saved, because the registry of a set holds text.
+
+When the resolver changes what it says about itself, `go test ./maven -run TestMavenAgrees -restate` writes
+`stated` and `reads` of every set anew and logs each module that changed. Read that log: it is the review of the
+change. A module that fails in a direction that can never be stated is not written. The trees are
 those of `maven-dependency-plugin:3.11.0:tree -DoutputType=json` under Maven 3.9.12.

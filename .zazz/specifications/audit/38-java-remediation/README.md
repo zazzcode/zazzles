@@ -119,9 +119,10 @@ Gradle, archives).
 | [38d · A plan row can be a change of a manifest value](38d-manifest-change-rows.md) | A plan row today moves a package at a location. A property, a parent POM and an import are not packages, and Maven has no command | The records, the digest and the reports can carry and show "in this file, change this value from A to B", what else the change moves, and one package with changes in several files. Nothing writes such a row yet | 38a | `TestManifestChangeRows`, `TestMemberWithSeveralChanges` |
 | [38e · The Maven plan](38e-maven-plan.md) | The four parts above are not connected | `audit run --remediation-facts` writes recommendations and one plan for a Maven project, each change tried, the whole plan resolved once. Replay is byte-equal | 38a to 38d | `TestMavenPlan`, `TestPlanIsResolvedAsAWhole`, `TestMavenPlanReplayIsByteEqual` |
 
-One more slice stands beside this stack and needs phase 1 only: **38f · The Agent's coverage reads a Maven run**
-([what the Agent needs](#what-the-remediation-agent-needs)). Its specification is written when the owner has
-confirmed the way in.
+One more slice stands beside this stack and needs phase 1 only:
+[38f · The Agent's coverage reads a Maven run](38f-agent-reads-maven.md)
+([what the Agent needs](#what-the-remediation-agent-needs)). It takes the smallest way in that is honest, and
+records that choice as D-29 for the owner to confirm.
 
 ## What a reader sees
 
@@ -147,36 +148,41 @@ The owner's goal: `audit run` on the Java samples writes reports and bundles for
 writes the reports and the bundle. This section says what the Agent does with such a bundle today and what the
 smallest change is.
 
-**Certain,** read in `agent/internal/intake` on `stage` at `e75bd2830`:
+**Certain,** read in `agent/internal/intake` on `stage` at `e75bd2830` and on the tree of 37d, and run on
+2026-12-26 with binaries of that tree on a bundle of verademo and on a small repository with an npm and a Maven
+project ([38f](38f-agent-reads-maven.md), section 4, has every answer):
 
 | Fact | Where |
 |---|---|
 | The Agent has two ways in. The signed way lists only npm, pnpm and Yarn projects of a revision. A repository with no such project ends with "no supported locked npm, pnpm or Yarn project" | `inventory.go` |
 | The signed way needs, for each project, the SHA-256 of a committed lockfile. A Maven project has none | `expectedProjects` in `intake.go` |
 | On the signed way, every project of the bundle that the list does not hold is a reason, "unexpected project", and the whole result is then not qualified. A repository with a Node project and a `pom.xml` meets this as soon as the bundle holds the Maven project | `addScope` in `intake.go` |
-| The supervised way, `coverage`, binds committed inputs to the saved run for Python and Composer only. A Maven project of the bundle is in no list of its answer. For a repository with Maven only, the answer has no project, the reason "no recognized committed Python or Composer inputs", and no recommendations | `ReadCoverage` in `source_diagnostic.go` |
-| The Agent replays the bundle with the Audit that it is built with, by `query validate` and `ingest --raw`. So only an Agent built from a tree that has phase 1 can open a Maven bundle | `replay` in `capture.go` |
+| The supervised way, `coverage`, binds committed inputs to the saved run for Python and Composer only. A Maven project of the bundle is in no list of its answer. For verademo the answer has no project and no input, the reason "no recognized committed Python or Composer inputs", and no recommendations: the 33 vulnerable packages are not in it | `ReadCoverage` in `source_diagnostic.go`; run |
+| The Agent replays the bundle with the Audit that it is built with, by `query validate` and `ingest --raw`. So only an Agent built from a tree that has phase 1 can open a Maven bundle. With such an Agent the replay of verademo's bundle passes | `replay` in `capture.go`; run |
+| A run made on a `git archive` copy records no revision, and `coverage` refuses it as a capture of another revision. A run made on a clone records it | `targetRevision` in `audit/cli/revision.go`; run |
+| A pass of a Maven project has the scope `all` and the exit code 1 when advisories were found, also in a run with the scope `prod` | Run |
+| The hold of a repository with a Node project beside a Maven project is older than phase 1: an earlier build of Audit records the directory as `jvm`, and `inspect` refuses it as unexpected in the same way | Run |
 | Recommendations are read for `npm`, `pnpm`, `yarn`, `php` and `python`. Another ecosystem is `unsupported`. Evidence counts for planning only with the status `available`; any reason or limit makes it `partial` | `recommendations.go` |
 | A source is bound by comparing the SHA-256 that the run saved with the committed blob | `bindComposerSource` in `source_composer.go` |
 
 **Not certain:**
 
-- whether the Agent's replay of a Maven bundle passes as phase 1 writes it. It was not run;
-- what a pass of a Maven project records, and whether it meets the diagnostic's rule for a pass: audited, with
-  the exit code 0 or 1. Phase 1 records passes as the Yarn path does;
 - what the Agent's texts say about a package manager without a card. A research agent read them; the designer
   did not;
-- which of the two ways the owner means by "bundles for the Agent". This plan takes the supervised one (D-29).
+- which of the two ways the owner means by "bundles for the Agent". This plan takes the supervised one (D-29),
+  because the signed one cannot pin a project without a committed lockfile;
+- whether a commit with fixed values gives the same revision on every computer, which the fixture of 38f
+  needs.
 
 **The smallest slice: 38f · The Agent's coverage reads a Maven run.**
 
 | Part | Content |
 |---|---|
-| What it does | For each Maven project of the saved run, the `pom.xml` of each module is bound to the committed file of the revision: the inventory of phase 1 holds the path and the SHA-256 of each. A committed `pom.xml` that no project of the run names is listed as an input that is held, so none is left out without a word. The project appears in the answer of `coverage` with its passes and its libraries that have advisories |
-| What it does not do | Recommendations. The evidence of a Maven project stays `unsupported` until 38e and phase 4. The signed way is not touched |
-| Files, about 9 counted | `agent/internal/intake/source_maven.go` (new) and its test; `source_diagnostic.go`, the call and the sentence that names the ecosystems; `capture.go`, the inventory reference of a project and the modules of the file; `docs/agent/how-it-works.md`; a fixture from the saved probe run of 37d |
+| What it does | For each Maven project of the saved run, the `pom.xml` of each module is bound to the committed file of the revision: the inventory of phase 1 holds the path and the SHA-256 of each. A committed `pom.xml` that no project of the run names is listed as an input that is held, so none is left out without a word. The project appears in the answer of `coverage` with its pass and its libraries that have advisories. Two messages say the way out: for a run without a revision, and for `inventory` on a repository with Maven only |
+| What it does not do | Recommendations. The evidence of a Maven project stays `unsupported`, so planning is held with that reason, until 38e and phase 4. The signed way is not touched, also not for a repository with a Node project beside a Maven project |
+| Files, about 9 counted | `agent/internal/intake/source_maven.go` (new) and its test; `source_diagnostic.go`; `capture.go`; `inventory.go`; a test of the command in `agent/cli`; a test in `audit/cli` that makes the fixture; two guides; a fixture, the probe run made on a commit |
 | Needs | 37c and 37d, nothing of 38a to 38e. It is a sibling on `stage` |
-| Proof | On the saved probe run, `coverage` lists `maven:.` as expected, with three inputs bound and one pass; with one `pom.xml` changed after the run, that input is held and the pass is not bound; the answers for Node, Python and Composer fixtures keep their bytes |
+| Proof | On the fixture, `coverage` lists `maven:.` as expected, with three inputs bound and one pass, and the ten vulnerable packages; with one `pom.xml` changed, that input is held and the pass is not bound; `--require-recommendations` exits 2; the answers for Node, Python and Composer keep their bytes |
 
 **Where it comes in the order.** First. It is the only part of this plan that the owner's goal needs beside
 phase 1, and it is independent of the stack. After it:
@@ -188,7 +194,9 @@ phase 1, and it is independent of the stack. After it:
 | Copies and a plan in the bundle | 38a to 38e |
 | An Agent that reads the plan, and a card that tells the coding agent how to work on a Maven project | Phase 3 for the proof by `audit compare`, then phase 4, with the owner's approval of the text |
 
-The specification of 38f is written when the owner has confirmed D-29, because the page must name the way in.
+[The specification of 38f](38f-agent-reads-maven.md) is written. It takes the supervised way and does not wait
+for the owner's word, because the owner asked for work on best judgement toward that goal; D-29 records the
+choice, and merging the slice confirms it.
 
 ## Shared design and decisions
 
@@ -252,7 +260,7 @@ its specifications are one documentation pull request of their own.
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | State of `stage` after merge |
 |---|---|---|---:|---|---|---|
 | 38a | `audit-38a-maven-copies` | `stage`, with 37e merged | 28 | 37d, 37e | The goldens of the existing ecosystems keep their bytes. Of the Maven goldens, only those that 38a names change | Maven projects have copies and copy queries. No plan |
-| 38f | `audit-38f-agent-reads-maven` | `stage`, with 37d merged | 9 | 37c, 37d; the owner's word on D-29 | The Agent's coverage of the saved probe run binds its three `pom.xml` files. The Agent's results for Node, Python and Composer keep their bytes | The Agent's `coverage` lists a Maven project with its findings. No recommendations for it yet |
+| 38f | `audit-38f-agent-reads-maven` | `stage`, with 37d merged | 9 | 37c, 37d | The Agent's coverage of the saved probe run binds its three `pom.xml` files. The Agent's results for Node, Python and Composer keep their bytes | The Agent's `coverage` lists a Maven project with its findings. No recommendations for it yet |
 | 38b | `audit-38b-maven-trials` | `audit-38a-maven-copies` | 14 | 37b, the cases | Every case and edit equals Maven offline. `Resolve` of 37b keeps its signature and its results | Unchanged for users |
 | 38c | `audit-38c-maven-release-facts` | `audit-38b-maven-trials` | 24 | 37d | A saved Maven run with facts replays to the same bytes. Saved runs of other ecosystems keep theirs | `--remediation-facts` saves release facts for Maven. `audit query release` answers |
 | 38d | `audit-38d-manifest-change-rows` | `audit-38c-maven-release-facts` | 36 | 38a | A companion written by hand gives the rows of the specification. No file of an existing ecosystem changes | Unchanged for users: nothing writes the fields |
@@ -381,8 +389,10 @@ documents, exclusions and removals as moves, and a published sample under `docs/
 **For the owner:**
 
 1. Confirm D-11 to D-29, or change them in this file before the lane starts. The ones with the most weight:
-   - **D-29:** the Agent reads a Maven run on its supervised way, and 38f comes first. This lane alone does not
-     give a bundle that the Agent's signed workflow accepts, and no slice of this plan does.
+   - **D-29:** the Agent reads a Maven run on its supervised way, and 38f comes first. The slice is specified
+     and can be built without waiting; merging it confirms the choice. This lane alone does not give a bundle
+     that the Agent's signed workflow accepts, and no slice of this plan does. After 38f the Agent lists a Maven
+     project's findings and holds planning, with the reason.
    - **D-15:** a raise before a pin, and a pin before a raise across the breaking line. The review's indicative
      check: raising verademo's parent to 2.7.18 cleared 2 of 20 affected packages. Such a raise is inside the
      line by its number and can be chosen; D-27 makes its size visible in the row. The alternative is in the
@@ -415,7 +425,8 @@ specification of this bundle links here and does not repeat them.
   part of this lane. Every test runs without network.
 - **Stop and ask the owner** as phase 1 says, and also when a decision D-11 to D-29 turns out wrong, or when a
   place of the shared engine needs a branch for Maven that a specification did not name.
-- **38f** is built only after the owner's word on D-29 and after its specification exists.
+- **38f** can be built as soon as 37d has merged. It rests on D-29, which the owner confirms by merging it.
+  Its fixture is the one golden outside `audit/testdata/maven/` that this lane adds.
 
 ## Prompt for the implementing session
 
@@ -425,8 +436,8 @@ recommendations).
 
 Read AGENTS.md and follow its startup. Read .zazz/specifications/audit/37-java/README.md for the decisions D-1 to
 D-10 and the rules of the session. Then read .zazz/specifications/audit/38-java-remediation/README.md in full. It
-is the plan: the method, the decisions D-11 to D-29, the five slices 38a to 38e and the pull request table. The
-slice 38f is not yours unless the owner has confirmed D-29 and its specification is in that folder.
+is the plan: the method, the decisions D-11 to D-29, the slices 38a to 38f and the pull request table. Build
+38f first, on its own branch from stage: it needs phase 1 only. Then the stack 38a to 38e.
 
 Verify the worktree first (pwd, branch, status, worktree list). Check that the slices 37a to 37e are merged into
 stage; if one is not, stop and say so. Work only in the assigned worktree. Build the slices in order, 38a first,

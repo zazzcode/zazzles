@@ -273,8 +273,9 @@ measurements.
   the text that the reader does not know, such as `trim`, `concat` or `String.format`, loses the statement
   text: the call that takes the result has no record, and the report has a gap `java_call_unread`. A call
   with two matching statements is ambiguous. Text blocks, prepared objects, fields, collections,
-  `StringBuilder.append`, and methods of another class or a superclass are not followed. A call inside a
-  loop whose text changes in a later round carries a gap `java_loop_unresolved`. Large excerpts can leave
+  `StringBuilder.append`, and methods of another class or a superclass are not followed. A call in or after
+  a loop that changes a value which the call uses carries a gap `java_loop_unresolved`; a request value that
+  reaches the statement only in a later round of the loop is not seen. Large excerpts can leave
   a coverage gap.
 - **Contracts keep their records.** A call a contract records is unchanged and gains no second record. In JavaScript a
   record made only because the method is named `query`, with no contract, takes this contract when its argument is SQL

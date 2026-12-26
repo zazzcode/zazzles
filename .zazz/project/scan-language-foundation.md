@@ -38,9 +38,9 @@ statements.
 
 | Application | Java SQL records | `java_call_unread` gaps | `java_method_overridable` gaps |
 |---|---|---|---|
-| WebGoat-test | 0 → 20 | 0 → 543 | 0 → 17 |
+| WebGoat-test | 0 → 20 | 0 → 472 | 0 → 17 |
 | BenchmarkJava-test | 0 → 0 | 0 → 0 | 0 → 0 |
-| VulnerableApp-test | 0 → 0 | 0 → 1 | 0 → 0 |
+| VulnerableApp-test | 0 → 0 | 0 → 2 | 0 → 0 |
 
 Of the 20 records in WebGoat-test, 9 are at a call that executes or prepares a statement, 1 passes the statement
 to a method of another class, and 10 write the statement as text. The gaps are the places where a request

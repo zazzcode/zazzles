@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -15,10 +16,24 @@ func (f *flow) discard(n *sitter.Node) {
 		return
 	}
 	switch n.Kind() {
-	case "parenthesized_expression", "binary_expression", "unary_expression":
+	case "binary_expression":
+		f.discard(n.ChildByFieldName("left"))
+		right := n.ChildByFieldName("right")
+		switch f.src.text(n.ChildByFieldName("operator")) {
+		case "&&", "||":
+			f.branches(n, func(*flow) {}, func(b *flow) { b.discard(right) })
+		default:
+			f.discard(right)
+		}
+	case "parenthesized_expression", "unary_expression":
 		for _, child := range codeChildren(n) {
 			f.discard(child)
 		}
+	case "ternary_expression":
+		f.discard(n.ChildByFieldName("condition"))
+		f.branches(n,
+			func(b *flow) { b.discard(n.ChildByFieldName("consequence")) },
+			func(b *flow) { b.discard(n.ChildByFieldName("alternative")) })
 	case "method_invocation":
 		f.call(n, true)
 	case "object_creation_expression":
@@ -67,12 +82,22 @@ func (f *flow) eval(n *sitter.Node) value {
 		return f.eval(n.ChildByFieldName("value"))
 	case "ternary_expression":
 		f.discard(n.ChildByFieldName("condition"))
-		return f.join(n, f.eval(n.ChildByFieldName("consequence")), f.eval(n.ChildByFieldName("alternative")))
+		var yes, no value
+		f.branches(n,
+			func(b *flow) { yes = b.eval(n.ChildByFieldName("consequence")) },
+			func(b *flow) { no = b.eval(n.ChildByFieldName("alternative")) })
+		return f.join(n, yes, no)
 	case "binary_expression":
 		return f.binary(n)
 	case "instanceof_expression":
-		f.discard(n.ChildByFieldName("left"))
+		if left := n.ChildByFieldName("left"); n.ChildByFieldName("name") == nil && n.ChildByFieldName("pattern") == nil {
+			f.discard(left)
+		} else {
+			f.match(n, f.eval(left))
+		}
 		return plainValue()
+	case "update_expression":
+		return f.update(n)
 	case "unary_expression":
 		if f.src.text(n.ChildByFieldName("operator")) == "!" {
 			f.discard(n.ChildByFieldName("operand"))
@@ -114,10 +139,62 @@ func (f *flow) unreadExpression(n *sitter.Node, parts ...value) value {
 func (f *flow) unreadValue(n *sitter.Node, detail string, parts ...value) value {
 	v := f.union(n, parts...)
 	if len(v.inputs) == 0 {
-		return value{}
+		return value{gaps: v.gaps} // A later round of a loop can have brought one.
 	}
-	v.addGap(f.gap("java_call_unread", n, detail))
+	if !f.markedInside(n.ChildByFieldName("object"), v) {
+		v.addGap(f.gap("java_call_unread", n, detail))
+	}
 	return f.step(v, "unread_call", n)
+}
+
+// The links of a chain share the gap of the first one that is not read.
+func (f *flow) markedInside(object *sitter.Node, v value) bool {
+	return object != nil && slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool {
+		return g.Kind == "java_call_unread" && g.At.StartByte >= int(object.StartByte()) && g.At.EndByte <= int(object.EndByte())
+	})
+}
+
+// match gives every name of a pattern the value that it is matched against.
+func (f *flow) match(pattern *sitter.Node, v value) {
+	switch pattern.Kind() {
+	case "instanceof_expression":
+		if name := pattern.ChildByFieldName("name"); name != nil {
+			f.declare(name, f.step(v, "assignment", pattern))
+			return
+		}
+		pattern = pattern.ChildByFieldName("pattern")
+	case "type_pattern", "record_pattern_component":
+		for _, child := range codeChildren(pattern) {
+			if child.Kind() == "identifier" {
+				f.declare(child, f.step(v, "assignment", pattern))
+			}
+		}
+		return
+	}
+	if pattern.Kind() == "record_pattern" {
+		v.texts = nil // A name holds one part of the record.
+	}
+	for _, child := range codeChildren(pattern) {
+		switch child.Kind() {
+		case "record_pattern", "type_pattern", "record_pattern_body", "record_pattern_component":
+			f.match(child, v)
+		}
+	}
+}
+
+func (f *flow) update(n *sitter.Node) value {
+	var v value
+	for _, child := range codeChildren(n) {
+		held := f.eval(child)
+		v = f.union(n, held)
+		if len(v.inputs) == 0 && !slices.ContainsFunc(held.alternatives(), func(t heldText) bool { return t.open }) {
+			v.texts = plainValue().texts
+		}
+		if child.Kind() == "identifier" {
+			f.assign(n, f.src.text(child), f.step(v, "assignment", n))
+		}
+	}
+	return v
 }
 
 // An escape or a text block leaves a hole whose quotes are not known.
@@ -185,7 +262,7 @@ func (f *flow) assignment(n *sitter.Node) value {
 func (f *flow) lambda(n *sitter.Node) value {
 	inner := f.clone()
 	var returns []value
-	inner.returns, inner.exits, inner.tries = &returns, nil, nil
+	inner.returns, inner.exits, inner.loops, inner.tries = &returns, nil, nil, nil
 	params := n.ChildByFieldName("parameters")
 	if params.Kind() == "identifier" {
 		inner.declare(params, value{})
@@ -205,52 +282,4 @@ func (f *flow) lambda(n *sitter.Node) value {
 		returns = append(returns, inner.eval(body))
 	}
 	return f.unreadExpression(n, returns...)
-}
-
-// Each case starts from the state before the switch, and also from the end of
-// the case above it when that one falls through.
-func (f *flow) choose(n *sitter.Node, discard bool) value {
-	f.discard(n.ChildByFieldName("condition"))
-	leave := &exit{kind: switchExit}
-	var ends []*flow
-	var above *flow
-	complete := false
-	for _, group := range codeChildren(n.ChildByFieldName("body")) {
-		b := f.clone()
-		b.exits = append(slices.Clip(f.exits), leave)
-		if above != nil {
-			start := *b
-			b.merge(group, &start, above)
-		}
-		rule := group.Kind() == "switch_rule"
-		for _, child := range codeChildren(group) {
-			switch {
-			case child.Kind() == "switch_label":
-				complete = complete || strings.Contains(f.src.text(child), "default")
-			case rule && !discard && child.Kind() == "expression_statement":
-				for _, given := range codeChildren(child) {
-					leave.yields = append(leave.yields, b.eval(given))
-				}
-			default:
-				b.statement(child)
-			}
-		}
-		if rule {
-			ends = append(ends, b)
-		} else {
-			above = b
-		}
-	}
-	if above != nil {
-		ends = append(ends, above)
-	}
-	if !complete {
-		before := *f
-		ends = append(ends, &before)
-	}
-	f.merge(n, append(ends, leave.breaks...)...)
-	if discard || len(leave.yields) == 0 {
-		return value{}
-	}
-	return f.join(n, leave.yields...)
 }

@@ -95,13 +95,21 @@ func (w *valueWalk) union(at *sitter.Node, parts ...value) value {
 				continue
 			}
 			if len(out.inputs) == maxValueInputs {
-				out.addGap(w.gap("work_limit", at, "Java value exceeds the input limit."))
+				w.limit(&out, at, "Java value exceeds the input limit.")
 				break
 			}
 			out.inputs = append(out.inputs, in)
 		}
 	}
 	return out
+}
+
+// One gap says it. What follows with the same value repeats nothing.
+func (w *valueWalk) limit(v *value, at *sitter.Node, detail string) {
+	if !slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" }) {
+		// In front, so that the bound on gaps does not drop it.
+		v.gaps = append([]analysis.Gap{w.gap("work_limit", at, detail)}, v.gaps[:min(len(v.gaps), maxValueGaps-1)]...)
+	}
 }
 
 // join is one of its parts, and which one is not known.
@@ -171,10 +179,7 @@ func (w *valueWalk) step(v value, kind string, at *sitter.Node) value {
 			count += in.steps.count
 		}
 		if count > maxValueSteps {
-			// One gap says it. Later steps of the value repeat nothing.
-			if !slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" }) {
-				v.addGap(w.gap("work_limit", at, "Java value exceeds the step limit."))
-			}
+			w.limit(&v, at, "Java value exceeds the step limit.")
 		} else {
 			in.steps = &step{before: in.steps, count: count, at: carried}
 		}

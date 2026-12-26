@@ -78,9 +78,12 @@ without reading it against this contract).
    walked: each branch starts from a copy of the values and the copies are joined after it. A local that one
    group of a `switch` declares is known in the groups after it. A loop body is
    walked once and joined with the state before it. When the body, the condition or the update of a loop
-   changes a name that was set outside it, every record of a call inside that loop carries a gap
-   `java_loop_unresolved` and that loop under its coverage: a later round can bring a value that the single
-   walk did not see. A `return` or `throw` ends its path. A statement kind that
+   changes a name that was set outside it, a later round can bring a value that the single walk did not
+   see. Every record of a call inside that loop, and every record of a later call that uses a name which
+   the loop changed, carries a gap `java_loop_unresolved` and that loop under its coverage. A counter that
+   the head of a `for` declares does not count. One case stays unseen and is a stated limit: when a request
+   value enters a name only in a later round and no argument of the call holds an input after the single
+   walk, there is no record to mark. A `return` or `throw` ends its path. A statement kind that
    the walk does not know is walked for the expressions inside it and gives one gap `java_statement_unread`.
 4. **Methods of the same class.** A call without a receiver, or on `this`, to a method name that the class
    declares exactly once is entered, whatever its modifiers, with the values of its arguments bound to its
@@ -142,7 +145,8 @@ hold a request value; collections; lambdas and inner classes as values; types; t
      and a `do`; a `switch` with and without a default arm, with a case label that is the text `"default"`,
      and with a local of one group used in the next;
    - a call in a loop whose text changes later in the body or in the update: `java_loop_unresolved` on the
-     record; a loop that changes nothing from outside: none;
+     record; a call after a loop that changed a name of its statement or arguments: the gap; a call after
+     a loop that uses no name which the loop changed: none; a loop that changes nothing from outside: none;
    - an assignment on the right side of `&&` and in both arms of a conditional expression: both values reach
      the call; a pattern variable of `instanceof` and of a `case`;
    - `return port.f(value)`: one `java_call_unread`;

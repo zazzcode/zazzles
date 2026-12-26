@@ -48,6 +48,7 @@ type flow struct {
 	locals []string
 	ended  bool
 	exits  []*exit
+	loops  []*openLoop
 	// For each open try, every value that a name had since its start: a catch
 	// or finally block can begin after any statement.
 	tries []map[string]*value
@@ -114,12 +115,20 @@ func (w *valueWalk) spend(n int) bool {
 }
 
 func (w *valueWalk) gap(kind string, at *sitter.Node, detail string) analysis.Gap {
-	g := analysis.Gap{Kind: kind, Detail: detail, At: parse.Span(w.src.file.Span.File, at)}
-	if place := (gapPlace{kind, g.At}); !w.written.gaps[place] {
+	g := w.place(kind, at, detail)
+	w.write(g)
+	return g
+}
+
+func (w *valueWalk) place(kind string, at *sitter.Node, detail string) analysis.Gap {
+	return analysis.Gap{Kind: kind, Detail: detail, At: parse.Span(w.src.file.Span.File, at)}
+}
+
+func (w *valueWalk) write(g analysis.Gap) {
+	if place := (gapPlace{g.Kind, g.At}); !w.written.gaps[place] {
 		w.written.gaps[place] = true
 		w.out.Gaps = append(w.out.Gaps, g)
 	}
-	return g
 }
 
 func (f *flow) clone() *flow {
@@ -150,6 +159,30 @@ func (f *flow) merge(at *sitter.Node, branches ...*flow) {
 	f.env, f.ended = env, false
 }
 
+// branches walks parts of which any one, or none that changes anything, can
+// run. A pattern variable that a part declares stays known after it.
+func (f *flow) branches(at *sitter.Node, parts ...func(*flow)) {
+	mark := len(f.locals)
+	var ends []*flow
+	for _, part := range parts {
+		b := f.clone()
+		part(b)
+		ends = append(ends, b)
+	}
+	f.merge(at, slices.Clone(ends)...)
+	for _, b := range ends {
+		f.adopt(b, mark)
+	}
+}
+
+// adopt takes over the names that b declared after the mark.
+func (f *flow) adopt(b *flow, mark int) {
+	for _, name := range b.locals[mark:] {
+		f.env[name] = b.env[name]
+		f.locals = append(f.locals, name)
+	}
+}
+
 func (w *valueWalk) either(at *sitter.Node, a, b *value) *value {
 	if a == b {
 		return a
@@ -170,6 +203,9 @@ func (f *flow) assign(at *sitter.Node, name string, v value) {
 		return
 	}
 	f.env[name] = &v
+	for _, l := range f.loops {
+		l.assigned(name, v)
+	}
 	for _, held := range f.tries {
 		if old := held[name]; old != nil {
 			held[name] = f.either(at, old, &v)
@@ -210,10 +246,8 @@ func (f *flow) statement(n *sitter.Node) {
 		}
 	case "return_statement":
 		for _, child := range codeChildren(n) {
-			if f.returns == nil {
-				f.discard(child)
-			} else {
-				*f.returns = append(*f.returns, f.step(f.eval(child), "return_value", child))
+			if v := f.eval(child); f.returns != nil {
+				*f.returns = append(*f.returns, f.step(v, "return_value", child))
 			}
 		}
 		f.ended = true
@@ -224,10 +258,9 @@ func (f *flow) statement(n *sitter.Node) {
 		f.ended = true
 	case "if_statement":
 		f.discard(n.ChildByFieldName("condition"))
-		yes, no := f.clone(), f.clone()
-		yes.statement(n.ChildByFieldName("consequence"))
-		no.statement(n.ChildByFieldName("alternative"))
-		f.merge(n, yes, no)
+		f.branches(n,
+			func(b *flow) { b.statement(n.ChildByFieldName("consequence")) },
+			func(b *flow) { b.statement(n.ChildByFieldName("alternative")) })
 	case "switch_expression":
 		f.discard(n)
 	case "try_statement", "try_with_resources_statement":
@@ -262,41 +295,6 @@ func (f *flow) unreadStatement(n *sitter.Node) {
 		}
 	}
 	f.merge(n, append(leave.breaks, inner)...)
-}
-
-func (f *flow) loop(n *sitter.Node) {
-	cursor := n.Walk()
-	defer cursor.Close()
-	for _, init := range n.ChildrenByFieldName("init", cursor) {
-		if init.Kind() == "local_variable_declaration" {
-			f.statement(&init)
-		} else {
-			f.discard(&init)
-		}
-	}
-	if n.Kind() == "enhanced_for_statement" {
-		items := f.eval(n.ChildByFieldName("value"))
-		items.texts = nil
-		f.declare(n.ChildByFieldName("name"), f.step(items, "assignment", n.ChildByFieldName("value")))
-	} else if n.Kind() != "do_statement" {
-		f.discard(n.ChildByFieldName("condition"))
-	}
-	leave := &exit{kind: loopExit}
-	body := f.clone()
-	body.exits = append(slices.Clip(f.exits), leave)
-	body.statement(n.ChildByFieldName("body"))
-	again := *body
-	body.merge(n, append(leave.continues, &again)...)
-	if !body.ended {
-		for _, update := range n.ChildrenByFieldName("update", cursor) {
-			body.discard(&update)
-		}
-	}
-	before := *f
-	f.merge(n, append(leave.breaks, &before, body)...)
-	if n.Kind() == "do_statement" {
-		f.discard(n.ChildByFieldName("condition"))
-	}
 }
 
 // exit ends a way and hands its state to the statement that it leaves. With a
@@ -377,5 +375,4 @@ func (f *flow) try(n *sitter.Node) {
 		always.statement(block)
 		f.statement(block)
 	}
-	f.ended = f.ended || always.ended
 }

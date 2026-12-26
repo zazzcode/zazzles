@@ -16,8 +16,8 @@ recognizable SQL text.
 
 Code that is not read does not end this for a request value. A call on the value that the reader does not
 know, such as `value.trim()` or a method of another class, keeps the value and leaves a gap
-`java_call_unread`; a method that a subclass could replace leaves `java_method_overridable`; a call in a
-loop whose values change in a later round leaves `java_loop_unresolved`. The record lists these under its
+`java_call_unread`; a method that a subclass could replace leaves `java_method_overridable`; a call in or
+after a loop that changes a value which the call uses leaves `java_loop_unresolved`. The record lists these under its
 coverage, so it cannot be reported as protected. The statement text itself is different: after an unread
 call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
 that takes the result has no record, only the gap. A value that leaves the method through another class, a superclass,

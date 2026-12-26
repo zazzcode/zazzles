@@ -58,6 +58,11 @@ func (f *flow) recordSQL(call *sitter.Node, nodes []*sitter.Node, values []value
 		if !f.written.uses[use.ID] {
 			f.written.uses[use.ID] = true
 			f.out.Uses = append(f.out.Uses, use)
+			for _, g := range record.limits {
+				if g.Kind == loopGap {
+					f.write(g) // Only a loop that a record depends on is reported.
+				}
+			}
 		}
 	} else if f.src.remaining >= 0 {
 		f.gap("work_limit", call, sqlCallerLimit)

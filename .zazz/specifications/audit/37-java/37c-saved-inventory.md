@@ -104,13 +104,23 @@ a supplied inventory, and any other change to the Agent.
   no rule of Maven or Gradle, and the report can still say `provided`. The writer applies D-4.
 - **An optional `missing` on a package** names the document that the registry does not hold: the package itself,
   or a parent or an imported BOM of it.
-- **`from` is empty for the module itself.** Every other end of an edge is `name@version` of a package of the same
-  module.
+- **An empty end of an edge is the module itself.** An empty `from` is what the module needs. An empty `to` means
+  that a package needs the module's own coordinates, as a package that depends on an older release of the project
+  does. Every other end is `name@version` of a package of the same module. Both ends empty is refused.
+- **An optional `releases`** holds the versions that Maven Central listed for a package when Audit asked:
+  `"releases": [{"name": "org.yaml:snakeyaml", "versions": ["1.33", "2.0"]}]`. It is sorted by name, each name once,
+  with the versions in the registry's order, each a text without spaces, at most 20,000 for one name. It is absent
+  when nothing was asked, and `null` is refused. Why: a fix target can then be checked against what the registry
+  holds, and a replay stays offline. Nothing writes it in this slice.
 - **Limits are a kind and its subjects.** The reader checks the form of a kind (lower-case words joined by `_`), not
   a list of kinds. Why: the kinds belong to the slice that writes them; 37d owns the Maven kinds and their texts.
 - **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
-  version, each once; every edge end exists; `path` and `manifest` are relative, clean and inside the target; at
-  most 64 MiB, the limit of a lockfile today.
+  version, each once; every edge end exists; `path` and `manifest` are relative, clean and inside the target, by the
+  rule for every other path of a run; no subject of a limit and no `missing` holds a path of the machine; at most
+  64 MiB, the limit of a lockfile today. A required field that is absent or `null` is refused, not read as an empty
+  text or false. An error quotes at most the start of a value.
+- **`audit query validate` applies the same checks**, and the digest, because the Agent runs it before it reads a
+  saved run.
 - **One addition to the Agent.** Its snapshot copier lists the files of a project by name, so a file it does not
   know is missing from the copy, and `audit compare` on that copy fails. Without the addition, the Agent's
   `discover`, `compare` and `relations` would fail after 37d on a repository with a Node project and a `pom.xml`.
@@ -137,7 +147,8 @@ a supplied inventory, and any other change to the Agent.
   | Read, not scanned | Present | None | The scanner is missing or failed |
   | Scanned | Present | One | Every other project |
 
-  The Yarn path allows the same: a Yarn project without passes and without declarations is valid today.
+  A project without a pass has a `status` that is not empty.
+  The Yarn path allows the same states: a Yarn project without passes and without declarations is valid today.
 
 - **The fixture** is a project with the outcome `audited`, one pass with a small scanner output, and the inventory.
 - **Normalization still refuses.** `audit ingest --raw` on the fixture passes validation and then ends with an
@@ -202,4 +213,29 @@ a supplied inventory, and any other change to the Agent.
 
 ## 10. Implementation and review change log
 
-No changes recorded.
+The decisions above already say what the code does. This list says what changed from the first text, and why.
+
+**Implementation**
+
+- `TestLifecycleLegacyBundles` replays every saved run under `audit/testdata`. It expects the refusal of the new
+  fixture until 37d adds the reader.
+- `audit tools` leaves out a row whose evidence is an inventory. Its check of OSV-Scanner for Maven comes in 37d, and
+  without this the command would print a refused line.
+- `docs/audit/findings-schema.md` got one row, because its table lists every saved file with its schema.
+- For a fault that `raw/run.json` alone shows, the query reader names that file. It gives one text for every fault of
+  the manifest. The replay reader names the inventory.
+- The refusal "no reader" covers only a project without a recorded status. One that was excluded or failed needs none.
+
+**Review pass 1**
+
+- `audit query validate` checks the digest of an inventory and the rules that its schema cannot hold.
+- `Decode` refuses a required field that is absent or `null`, and an optional text that is present and empty.
+- One function, `model.SafeRelative`, decides what a path inside a target is, for `audit/cli`, the reports and the
+  inventory. Limit subjects and `missing` hold no path of the machine.
+- The meaning of an empty `to` is written down. An edge with two empty ends is refused.
+- A project without a pass needs a status.
+- Errors quote at most 80 bytes of a value.
+
+**From the review of 37d**
+
+- The optional section `releases`.

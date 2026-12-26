@@ -150,11 +150,21 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 			if p.UsageEvidence != nil {
 				sums[p.UsageEvidence.Path] = p.UsageEvidence.SHA256
 			}
+			if p.Inventory != nil {
+				sums[p.Inventory.Path] = p.Inventory.SHA256
+			}
 		}
 	}
 	_, results, err := schema.CheckBundle(digestFiles{Files: q.files, sums: sums}, recommendationEvaluator)
 	if err != nil {
 		return nil, fileFailure("raw/run.json", err)
+	}
+	for i, r := range results {
+		if r.Schema == schema.Inventory && r.Err == nil {
+			if err := q.checkSavedInventory(r.File); err != nil {
+				results[i].Result, results[i].Err = schema.ResultInvalid, err
+			}
+		}
 	}
 	if !slices.ContainsFunc(results, func(r schema.FileResult) bool { return r.Err != nil }) {
 		if failure := q.validateSavedRuntime(); failure != nil {
@@ -196,6 +206,19 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
 	return lines, nil
+}
+
+// checkSavedInventory applies the rules of an inventory that its schema cannot hold.
+func (q *queryBundle) checkSavedInventory(name string) error {
+	i := slices.IndexFunc(q.m.Projects, func(p projectRun) bool { return p.Inventory != nil && p.Inventory.Path == name })
+	if i < 0 {
+		return errors.New("no project of run.json declares this inventory")
+	}
+	data, err := q.load(name, q.m.Projects[i].Inventory.SHA256, schema.InventoryLimit)
+	if err != nil {
+		return err
+	}
+	return checkInventory(q.m.Projects[i], data)
 }
 
 // validateSavedRuntime checks schedule identity even when optional findings are absent. Where

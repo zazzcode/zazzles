@@ -16,6 +16,23 @@ The [delivery plan](../../project/scan-language-foundation.md) and
 
 ## What Java taught us
 
+### Verify what survives selection
+
+A registration, a candidate method and a dispatched call answer different
+questions. An entry filter keeps the methods that the selected dispatches
+can call. A candidate method can still appear in the registration evidence
+after it leaves the callable list. Before adding Go, test a complete
+inventory with two identical signatures in separate owners. Then filter
+to one entry and check the remaining owner, call and scope independently.
+
+The [entry projection](../../../scan/internal/analysis/report_entries.go)
+also explains why in-memory tests alone missed changes in saved results.
+Check the [Agent wire types](../../../agent/internal/codescan/wire_scan.go)
+beside the producer. Write out a real pair, change a field, refresh the
+file digests and try each reader. Repeat after removing a summary gap while
+leaving the entry's gap intact. A count alone cannot show which record lost
+its evidence.
+
 ### Test the name separately from the work
 
 Swapping the saved Python and PHP names left the dispatch test green. A sorted mixed-language list still contained

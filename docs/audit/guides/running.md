@@ -15,6 +15,7 @@ below use the same `TARGET` and a fresh output folder for each variation.
 | Python with locks | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` | OSV-Scanner | Each supported lock runs separately. TOML locks count packages as production. |
 | Python without a supported lock | Pinned requirements | pip-audit | Only listed pins active in the captured marker environment |
 | Maven | `pom.xml` | OSV-Scanner | Every package read from Maven Central, and the stated limits |
+| Gradle | An inventory that the build wrote, supplied with [`--java-inventory`](#java-inventory-from-the-build) | OSV-Scanner | Whether the inventory belongs to this revision, and the stated limits |
 | Composer-based PHP | `composer.json` and `composer.lock` | Composer | Public Packagist coverage, both passes where required and abandonment evidence |
 
 For Node.js, keep one manager's lockfile at each project root. Competing lockfiles
@@ -24,6 +25,7 @@ requirements in the same directory.
 
 A Maven project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a connection to Maven
 Central. Audit runs neither Maven nor code of the project; see [Maven](../reference/rules/ecosystems.md#maven).
+A Gradle project needs an [inventory from its build](#java-inventory-from-the-build).
 
 A Yarn project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a committed
 `yarn.lock`; Audit does not run Yarn. A Bun project is listed as `unsupported` and not audited
@@ -63,6 +65,63 @@ The selected report lists the affected copies the member reaches, their scopes a
 copies other workspace members reach too. The whole-lockfile findings, native audit and
 `--fail-on` still cover the project. A directory with no member attribution fails selection
 before the package manager runs.
+
+## Java inventory from the build
+
+Audit runs neither Gradle nor Maven. For a **Gradle** project, let the build write a CycloneDX file and
+give it to Audit. For a **Maven** project this is optional: use it when the build has a private repository
+or a profile that Audit cannot read. **These commands run the code of the build and download a plugin,
+so run them only in a checkout that you trust**, and at the revision that you audit.
+
+### Gradle
+
+The build files need no change. Save this as `cyclonedx.init.gradle` outside the project. It was tested with
+Gradle 8.5 on a build with one module; the plugin needs Gradle 8.4 or later.
+
+```groovy
+initscript {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.6.1"
+    }
+}
+rootProject {
+    apply plugin: org.cyclonedx.gradle.CyclonedxPlugin
+}
+allprojects {
+    tasks.withType(org.cyclonedx.gradle.CyclonedxDirectTask).configureEach {
+        includeConfigs = ["runtimeClasspath", "testRuntimeClasspath"]
+    }
+}
+```
+
+Run it in the project, with `./gradlew` if the project has one, and audit with the file that it wrote:
+
+```bash
+gradle cyclonedxBom --init-script /path/to/cyclonedx.init.gradle
+find build/reports -name bom.json
+./bin/audit run --target "$TARGET" --out ./audit-java --java-inventory .=/path/to/bom.json --no-input
+```
+
+Keep the line with `includeConfigs`. Without it the file also holds the tools of the build, and they are
+reported as packages of the application. For production only, leave out `testRuntimeClasspath`.
+
+### Maven
+
+```bash
+mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -DoutputName=bom -DincludeTestScope=true
+./bin/audit run --target "$TARGET" --out ./audit-java --java-inventory .=/path/to/target/bom.json --no-input
+```
+
+`makeBom` writes one file for each module, in its `target` directory. Repeat the flag for each module that
+you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
+file of `makeAggregateBom`: it mixes the versions of all modules.
+
+The directory before `=` is relative to the target; `.` is the target. The report says that the inventory was
+supplied, with its SHA-256. See [what Audit reads and reports](../reference/rules/ecosystems.md#inventory-that-the-build-wrote).
 
 ## Python and PHP
 

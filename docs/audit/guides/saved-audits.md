@@ -66,7 +66,7 @@ folder is not changed. Reevaluation reads only the saved inputs and needs no net
 
 ## Import tool output
 
-This is not available for a Maven project: `audit run` makes its packages, so an import marks the
+This is not available for a Maven or Gradle project: `audit run` makes its packages, so an import marks the
 project `failed`. The other projects are read.
 
 Set `TARGET` to the checkout that produced the reports. Audit records the revision

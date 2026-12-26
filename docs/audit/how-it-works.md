@@ -33,7 +33,7 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Yarn, Python, Composer-based PHP and Maven projects. A Bun project is listed
+Audit supports npm, pnpm, Yarn, Python, Composer-based PHP, Maven and Gradle projects. A Bun project is listed
 as `unsupported` with no findings until Bun support lands
 ([issue 398](https://github.com/zazzcode/zazzles/issues/398)); see [Bun projects](reference/rules/discovery.md#bun-projects).
 
@@ -92,7 +92,10 @@ edges between them as `inventory.json`, writes them to one file for OSV-Scanner,
 OSV-Scanner examined every one. A replay reads the inventory and the scanner's output only. Audit
 reports the vulnerable packages, their paths and a fix target. Affected copies, candidates and
 upgrade plans are not computed for Maven yet.
-[Maven setup](install-tools.md#maven) · [Maven rules](reference/rules/ecosystems.md#maven)
+
+With `--java-inventory`, Audit reads the packages from the CycloneDX file that the build of a Gradle or
+Maven project wrote, and does not work them out. The rest is the same.
+[Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
 
 ## PHP audits
 
@@ -120,8 +123,8 @@ Packagist range with an explicit fixed event can supply a fix for the affected r
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
 pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions, for Python
-lockfiles, Yarn projects and Maven projects. For a Maven project, Audit also asks Maven Central for the
-documents of each package, by its name and version, and for the releases of each vulnerable package; no other repository is contacted. Advisory enrichment sends validated identifiers to public advisory sources.
+lockfiles, Yarn, Maven and Gradle projects. For a Maven project, Audit also asks Maven Central for the
+documents of each package, by its name and version, and for the releases of each vulnerable package; no other repository is contacted. With a supplied inventory, it asks only for the releases. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public

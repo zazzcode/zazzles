@@ -178,3 +178,10 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   the Gradle sample's inventory gives 110 packages, 210 edges and 19 direct packages, and OSV-Scanner finds 15
   vulnerable ones; verademo's own Maven inventory gives exactly the resolver's 78 packages, 131 edges and 18 direct
   packages.
+- **2026-12-26, the build.** Found while building: (1) the reader now leaves the version `unspecified` empty and
+  names a left-out component once for each time it occurs, so that the limit's count is right. (2) `--scope dev`
+  states that packages could not be told apart, so that its empty result does not read as clean.
+  (3) `paths_unknown` sets `directness_unknown`, as for Python. (4) A `pom.xml` with a supplied inventory has one
+  module, so the modules that only it lists become projects of their own; a listed file with another name than
+  `pom.xml` cannot be one and is reported as `failed`. (5) A flag whose project `--ecosystems` excludes is an error.
+  (6) `audit tools` has one more row, `osv-scanner (gradle)`.

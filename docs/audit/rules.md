@@ -12,7 +12,7 @@ For a specific decision, choose the question below.
 
 | Question | Rules |
 |---|---|
-| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP, Yarn and Maven](reference/rules/ecosystems.md) |
+| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP, Yarn, Maven and Gradle](reference/rules/ecosystems.md) |
 | Why do the totals differ? | [Counting](reference/rules/findings.md) · [Evidence](reference/rules/evidence.md) |
 | Why did a job fail? | [Execution](reference/rules/execution.md) · [Advisories](reference/rules/advisories.md) |
 | Why this recommendation? | [Release age, also of new packages](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
@@ -22,7 +22,7 @@ For a specific decision, choose the question below.
 
 | Rule | In short |
 |---|---|
-| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn and Maven; Bun projects are found but not audited. |
+| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn, Maven and Gradle; Bun projects are found but not audited. |
 | <a id="repository-layout"></a>[Repository layout](reference/rules/discovery.md#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
 | <a id="projects-and-workspaces"></a>[Projects and workspaces](reference/rules/discovery.md#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; npm and pnpm lockfile generation needs explicit approval, and Yarn's is never offered. |
@@ -96,3 +96,5 @@ For a specific decision, choose the question below.
 | <a id="maven-projects-and-modules"></a>[Maven projects and modules](reference/rules/ecosystems.md#maven-projects-and-modules) | A `pom.xml` that no other lists is a project, with the modules it lists; a listed module without a file fails it. |
 | <a id="maven-packages-and-versions"></a>[Maven packages and versions](reference/rules/ecosystems.md#maven-packages-and-versions) | Works out the packages of each module as Maven does, from the `pom.xml` files and Maven Central, without running Maven. |
 | <a id="maven-fix-targets"></a>[Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets) | The target is the lowest release on Maven Central that clears the advisories with a fixed version; no copies, candidates or plan yet. |
+| <a id="gradle"></a>[Gradle](reference/rules/ecosystems.md#gradle) | How audit handles Gradle projects; see the linked rule. |
+| <a id="inventory-that-the-build-wrote"></a>[Inventory that the build wrote](reference/rules/ecosystems.md#inventory-that-the-build-wrote) | `--java-inventory` audits a Gradle or Maven project from a CycloneDX file; every package counts as production. |

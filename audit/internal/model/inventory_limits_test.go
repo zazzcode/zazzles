@@ -1,0 +1,32 @@
+package model
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestInventoryLimit(t *testing.T) {
+	subjects := []string{"pom.xml: 17 from java.version", "app/pom.xml: 21 from maven.compiler.release", "lib/pom.xml: 17 from maven.compiler.target"}
+	for kind, want := range map[string]string{
+		"registry_declarations_not_read": "3 declarations in packages of Maven Central could not be read; what they bring in is not in the inventory",
+		"repositories_not_contacted":     "3 repositories that `pom.xml` names were not contacted; only Maven Central was read",
+		"profiles_not_active":            "3 profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages",
+		"profile_conditions_not_read":    "3 profile conditions could not be read; those profiles were left off",
+		"managed_not_applied":            "3 managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
+		"java_level_unknown":             "3 profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version`",
+		"java_level":                     "profiles that a JDK activates were evaluated for Java 17, 21",
+		"relocated":                      "3 packages were moved by their publisher; the inventory names the new coordinates",
+		"provided":                       "3 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
+		"modules_not_read":               "3 modules that only a profile lists have no file and were not read",
+		"declarations_not_read":          "",
+		"a_later_kind":                   "3 a later kind",
+	} {
+		got := InventoryLimit(kind, subjects)
+		if got != want {
+			t.Errorf("%s: %q", kind, got)
+		}
+		if HasFilePath(strings.ReplaceAll(got, "`", "")) {
+			t.Errorf("%s reads as a path of the machine", kind)
+		}
+	}
+}

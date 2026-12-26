@@ -1,0 +1,217 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+)
+
+// A library of two advisories: the first is fixed in 2.0 in one entry and in 1.40 in another entry
+// that also holds the version, the second has no fix. Advisory detail takes the lowest fix and
+// would take the advisory off the list; for Maven the reader's fix stays.
+func TestMavenDetailKeepsTheFix(t *testing.T) {
+	parallel(t)
+	entry := func(end, version string) map[string]any {
+		return map[string]any{"package": map[string]any{"ecosystem": "Maven", "name": "org.yaml:snakeyaml"},
+			"ranges": []any{map[string]any{"type": "ECOSYSTEM", "events": []any{map[string]any{"introduced": "0"}, map[string]any{end: version}}}}}
+	}
+	records := map[string]any{
+		"GHSA-2222-2222-2222": map[string]any{"id": "GHSA-2222-2222-2222", "modified": "2026-01-01T00:00:00Z", "affected": []any{entry("fixed", "1.40"), entry("fixed", "2.0")}},
+		"GHSA-3333-3333-3333": map[string]any{"id": "GHSA-3333-3333-3333", "modified": "2026-01-01T00:00:00Z", "affected": []any{entry("last_affected", "1.33")}},
+	}
+	var scan map[string]any
+	if err := json.Unmarshal(probeScan(t), &scan); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range scan["results"].([]any)[0].(map[string]any)["packages"].([]any) {
+		row := p.(map[string]any)
+		if row["package"].(map[string]any)["name"] == "org.yaml:snakeyaml" {
+			row["vulnerabilities"], row["groups"] = []any{records["GHSA-2222-2222-2222"], records["GHSA-3333-3333-3333"]}, []any{}
+		}
+	}
+	raw, err := json.Marshal(scan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, raw, 1)
+	env := mavenCentral(t, nil)
+	asked := 0
+	env.advisoryTransport = adviceTransport(func(r *http.Request) (*http.Response, error) {
+		record, ok := records[path.Base(r.URL.Path)]
+		if !ok {
+			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+		}
+		asked++
+		data, err := json.Marshal(record)
+		if err != nil {
+			return nil, err
+		}
+		return releaseReply(data)
+	})
+	env.fetchWorkers = 1
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv")
+	p := mavenProjectOf(t, findings(t, out))
+	l := p.Libraries[slices.IndexFunc(p.Libraries, func(l model.Library) bool { return l.Name == "org.yaml:snakeyaml" })]
+	if l.Fix.Target != "2.0" || !slices.Equal(l.Fix.Unresolved, []string{"GHSA-3333-3333-3333"}) || l.ToolFix != nil {
+		t.Errorf("fix %+v", l.Fix)
+	}
+	if asked != 2 || l.Advisories[0].Enrichment == nil || l.Advisories[0].Enrichment.OSV == nil {
+		t.Errorf("%d requests, advisory detail %+v", asked, l.Advisories[0].Enrichment)
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+func TestMavenSBOM(t *testing.T) {
+	parallel(t)
+	_, out, _ := runProbe(t)
+	var document struct {
+		BOMFormat, SpecVersion string
+		Components             []struct{ Type, Group, Name, Version, PURL, Scope string }
+	}
+	data := get(t, filepath.Join(out, "sbom.cdx.json"))
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{}
+	for _, p := range maveninv.Packages(savedInventory(t, out), "all") {
+		want["pkg:maven/"+strings.Replace(p.Name, ":", "/", 1)+"@"+p.Version] = true
+	}
+	for _, c := range document.Components {
+		if !want[c.PURL] || c.Type != "library" || c.PURL != "pkg:maven/"+c.Group+"/"+c.Name+"@"+c.Version {
+			t.Errorf("component %+v is no package of the inventory, or is there twice", c)
+		}
+		delete(want, c.PURL)
+	}
+	if document.BOMFormat != "CycloneDX" || len(document.Components) != 32 || len(want) != 0 {
+		t.Errorf("%s %s, %d components, without %v", document.BOMFormat, document.SpecVersion, len(document.Components), want)
+	}
+}
+
+// The saved run names raw/pom.xml as a file of the target. It is no file of the run.
+func TestMavenModuleNamedRaw(t *testing.T) {
+	parallel(t)
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	if err := os.Rename(filepath.Join(target, "lib"), filepath.Join(target, "raw")); err != nil {
+		t.Fatal(err)
+	}
+	editText(t, filepath.Join(target, "pom.xml"), "<module>lib</module>", "<module>raw</module>")
+	mavenScanner(t, probeScan(t), 1)
+	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+	if p := mavenProjectOf(t, findings(t, out)); !slices.Equal(p.Workspaces, []string{".", "app", "raw"}) {
+		t.Fatalf("members %q", p.Workspaces)
+	}
+	if m := savedInventory(t, out).Modules[2]; m.Manifest != "raw/pom.xml" {
+		t.Fatalf("module %+v", m)
+	}
+	if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+		t.Error(err)
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+func TestMavenScannerConfigIsALimit(t *testing.T) {
+	parallel(t)
+	for _, c := range []struct {
+		raw    []byte
+		code   int
+		reason string
+	}{{probeScan(t), 0, ""}, {osvWithout(t, probeScan(t), "org.slf4j:slf4j-api", "2.0.9"), 3,
+		"OSV-Scanner did not examine 1 packages of the inventory; osv-scanner.toml may exclude them"}} {
+		target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "osv-scanner.toml"), []byte("[[IgnoredVulns]]\nid = \"GHSA-0000-0000-0000\"\n"))
+		setenv(t, "PATH", t.TempDir())
+		fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, raw: c.raw, exit: 1, lock: "bom.cdx.json", requireConfig: true})
+		expect(t, c.code, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+		f := findings(t, out)
+		p := mavenProjectOf(t, f)
+		if limits := projectLimits(f, p); p.Reason != c.reason || !slices.Contains(limits, mavenConfigLimit) || !strings.Contains(mavenConfigLimit, "pom.xml") {
+			t.Errorf("reason %q, limits %q", p.Reason, limits)
+		}
+		sameRun(t, out, replayed(t, c.code, out))
+	}
+}
+
+func TestMavenInIngest(t *testing.T) {
+	parallel(t)
+	target, out := yarnTarget(t, "v1-basic"), filepath.Join(t.TempDir(), "out")
+	copyTree(t, filepath.Join(mavenProbe, "project"), filepath.Join(target, "java"))
+	setenv(t, "PATH", t.TempDir())
+	saved := filepath.Join(t.TempDir(), "all.json")
+	put(t, saved, fixture(t, "yarn/v1-basic", "all.json"))
+	env := testEnv()
+	env.packageTransport = failingTransport(t)
+	expect(t, 3, env, "ingest", "--target", target, "--out", out, "--osv-yarn", ".="+saved, "--tool-version", "osv-scanner=2.7.1")
+	f := findings(t, out)
+	if p := yarnProject(t, f); p.Status != "audited" || len(p.Libraries) == 0 {
+		t.Errorf("Yarn: %s %s", p.Status, p.Reason)
+	}
+	if p := mavenProjectOf(t, f); p.Dir != "java" || p.Status != "failed" || p.Reason != "a Maven project is audited by audit run; no evidence can be supplied for it" {
+		t.Errorf("Maven: %s %s", p.Status, p.Reason)
+	}
+	sameRun(t, out, replayed(t, 3, out))
+}
+
+func TestMavenTools(t *testing.T) {
+	parallel(t)
+	for _, c := range []struct{ version, help, want string }{
+		{"", "", "osv-scanner was not found on a trusted absolute PATH"},
+		{"2.0.0", osvHelp, "osv-scanner audit flag support is unverified for a Maven project, which needs --all-packages"},
+	} {
+		setenv(t, "PATH", t.TempDir())
+		yarn := yarnTarget(t, "v1-basic")
+		target := mavenTarget(t)
+		if c.version != "" {
+			fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: c.version, help: c.help, raw: []byte("{}"), exit: 0})
+		}
+		reasons := map[string]string{}
+		for name, dir := range map[string]string{"yarn": yarn, "maven": target} {
+			env := testEnv()
+			env.packageTransport = failingTransport(t) // Nothing is resolved without the scanner.
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 3, env, "run", "--target", dir, "--out", out)
+			reasons[name] = findings(t, out).Projects[0].Reason
+		}
+		if maven := reasons["maven"]; !strings.Contains(maven, c.want) || maven != strings.ReplaceAll(reasons["yarn"], "a Yarn project", "a Maven project") {
+			t.Errorf("%q", reasons)
+		}
+	}
+}
+
+// The options of a run that ask more of a project than its findings.
+func TestMavenRunOptions(t *testing.T) {
+	parallel(t)
+	refuse := adviceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+	})
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, probeScan(t), 1)
+	env := mavenCentral(t, nil)
+	env.advisoryTransport = refuse
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--package-freshness", "--publisher-advisories",
+		"--remediation-facts", "--evaluation-trace")
+	f := findings(t, out)
+	if p := mavenProjectOf(t, f); p.Status != "audited" || len(p.Libraries) != 10 {
+		t.Fatalf("%s %s", p.Status, p.Reason)
+	}
+	if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+		t.Error(err)
+	}
+	expect(t, 0, testEnv(), "report", "--out", out)
+	before := get(t, filepath.Join(out, "findings.json"))
+	expect(t, 0, testEnv(), "report", "--out", out)
+	if !bytes.Equal(before, get(t, filepath.Join(out, "findings.json"))) {
+		t.Error("audit report changed the findings")
+	}
+	expect(t, 0, testEnv(), compareArgs(out, out, "--format", "jsonl")...)
+}

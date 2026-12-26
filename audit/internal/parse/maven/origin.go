@@ -79,6 +79,7 @@ type explainer struct {
 }
 
 type parsed struct {
+	text    []byte // the file as the editor reads it
 	project *element
 	err     error
 }
@@ -401,8 +402,8 @@ func (x *explainer) located(at written) (*Value, string) {
 	if err != nil {
 		return nil, (&NotApplied{v, err.Error()}).Error()
 	}
-	start, _ := found.textAt(x.files[v.File])
-	v.Line = 1 + bytes.Count(x.files[v.File][:start], []byte("\n"))
+	start, _ := found.textAt(tree.text)
+	v.Line = 1 + bytes.Count(tree.text[:start], []byte("\n"))
 	return &v, ""
 }
 
@@ -499,7 +500,7 @@ func (x *explainer) addable(v Value) bool {
 	if tree.err != nil {
 		return false
 	}
-	_, err := added(x.files[v.File], tree.project, v, "0")
+	_, err := added(tree.text, tree.project, v, "0")
 	return err == nil
 }
 
@@ -507,8 +508,9 @@ func (x *explainer) addable(v Value) bool {
 func (x *explainer) tree(file string) parsed {
 	tree, ok := x.trees[file]
 	if !ok {
-		tree.project, tree.err = parseTree(x.files[file])
-		if inUTF16(x.files[file]) {
+		if tree.text, _, tree.err = forEditing(x.files[file]); tree.err == nil {
+			tree.project, tree.err = parseTree(tree.text)
+		} else if inUTF16(x.files[file]) {
 			tree.err = errors.New("it is written in UTF-16")
 		}
 		x.trees[file] = tree

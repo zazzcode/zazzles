@@ -1,0 +1,200 @@
+# Python reading repairs
+
+Four repairs of how Code Scan reads Python: methods of a project class, imports of everything, constants of another file, and functions that a
+framework runs before the handler. The design and the reasons are in the proposal [A shared symbol index](../../proposals/shared-symbol-index.md),
+section [the three direct repairs](../../proposals/shared-symbol-index.md#the-smallest-alternative-three-direct-repairs). The counts are in its
+[results page](../../evaluation/shared-symbol-index.md). This page says what is built, in which order, and how it is accepted.
+
+## Problem
+
+This section describes the scanner before slice 1. A route calls a method, and the method runs the SQL. The scanner did not enter the method, so the SQL had a record of its own function and none
+under the route. The request value was missing from it:
+
+```python
+async def students(request):
+    data = await request.post()
+    await Student.create(conn, data['name'])      # the route had no SQL record
+
+class Student(NamedTuple):
+    @staticmethod
+    async def create(conn, name):
+        await cur.execute("INSERT ... '%s'" % name)   # recorded under "function Student.create"
+```
+
+In dvpwa, an application that nobody used in development, 16 calls in the handlers have this form.
+**What to expect:** these repairs find few new weaknesses. They show the route and the request value for operations that are already recorded, and the access check
+([issue 645](https://github.com/zazzcode/zazzles/issues/645)) needs them.
+
+## Decisions
+
+The numbers are those of the [table in the proposal](../../proposals/shared-symbol-index.md#decisions-for-the-owner). The owner decided all of them on 2026-12-25.
+
+| # | Decision | Answer | Why |
+|---:|---|---|---|
+| 1 | Index or direct repairs | Direct repairs in `langpy` | The trial's own rule: the shared part was smaller than the code of the two languages |
+| 2 | New following before the work budget and the second walk of the parity plan | Yes, under the one rule below | About a tenth of the code, and the parity work can take it over |
+| 9 | One operation that a route now reaches: two records or one | **Two.** The record under the function stays, and each route that calls the operation adds one | Nothing can get lost. It costs one request for each added record; looked at again with the counted requests |
+| 5 | May a sure constant take a gap away | **Yes, as the last slice** | It is the only repair that changes old records. It can be dropped |
+
+## The rule for all slices
+
+[The one rule for new following](../../proposals/shared-symbol-index.md#the-one-rule-for-new-following): everything that the old path produces stays as it is, and new following
+only adds records, entries and gaps. Links between records, such as one row that stands for several, may change. Slice 2 has the one named exception of that section, and slice 4 breaks the rule on purpose.
+
+**How slice 1 keeps it:** by the order of the work, not by a list of tables to protect.
+
+1. While the old path reads an entry, a call that only the new rules resolve is **noted** with a copy of the state at the call. Its value, gap and guards stay those of today.
+2. When every old record of the application is finished, the noted calls run, each into a report of its own.
+3. A record is added when the entry has no old record of the same kind at the same place with the same values. A route that calls `load(int(q))` and, in a method, `load(q)` shows both: the checked
+   value alone would make it look safe.
+   The arguments of a noted call keep the value and the records that they had before.
+4. The inputs, controls and IDs of an entry come from the old records only. For the controls, `parse` skips the added records. A check inside the new method stays in the context of its own record.
+
+New following has its own limit for each entry: 24 calls, with the depth of today (3). When calls are left over, the report says so with one `work_limit` gap.
+
+## Slices
+
+Each is one pull request on `stage`, and each is complete alone: with only some of them merged, the forms of the others are read as today.
+
+| Slice | State | Branch | Counted files | Prerequisites | Boundary check |
+|---|---|---|---:|---|---|
+| Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
+| 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 14 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
+| 2. Imports of everything | Not started | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
+| 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
+
+Slice 1 has 14 counted files, and 11 fixtures that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
+
+The cases are the [acceptance cases of the proposal](../../proposals/shared-symbol-index.md#acceptance-cases). Where one of them expects a reason such as `overridden`, today's record is expected. S14 has no `limit`: a base at any level is found.
+
+### Slice 1: methods of a project class
+
+A call `object.name(…)` is entered when `object` is one of these, and only then:
+
+| Form | Example | Seen in |
+|---|---|---|
+| The class itself | `Student.create(conn, name)`, `models.Log.add(info)` | dvpwa, pygoat |
+| An object that the code makes, in the call, in the function or once in the module | `Repo(conn).find(x)`, `repo = Repo(conn)` | pygoat, capital, vuln-django-play-plus |
+| A parameter with a declared type: `X`, `"X"`, `mod.X`, `Optional[X]`, `X \| None`, `Annotated[X, …]` | `repo: Repo = Depends(…)` | capital |
+| The first parameter of a method, `self` or `cls` | `self.other()` in an entered method | capital |
+
+- **The method that the class statements name.** The class must have one definition of the method, directly in its body, or the first of its project bases that has it. A base from a package that stands before it, a decorator that is not known
+  to keep the code, and two bases that give different methods all mean: not entered.
+- **A class below can replace it.** For a declared type and for `self` or `cls`, every project class below must find the same method. A class whose base is not known can be below any class, so it must not have a method of this name.
+  A file that cannot be read means: not entered.
+- **Code that changes at run time which method runs is not read, and not looked for** (owner decision, 2026-12-25): `Store.find = other`, `setattr`, `type(…)`, a metaclass, `__new__`, `self.__class__ = Other`. Three reviews of a search for them each found
+  further ways. PHP and JavaScript follow the named method in the same way.
+  - **Cost of a wrong target:** a record under the route for code that this route does not run, and at most one request. No old record changes.
+  - **Cost of a call that is not entered:** the request value is missing, and the weakness can be missing. Six of the 25 records that slice 1 adds in the samples are the only record of their SQL call.
+- **The bare `*`:** parameters after it are bound by keyword. This also holds for a plain function that is called by name. A real `*args` or `**kwargs`, in the function or in the call, is not entered.
+- **`self` and `cls` are unknown values without a source.**
+- **Routes only.** A call is followed from an entry that has a route. The record under the function already treats its parameters as outside data.
+
+### Slice 2: imports of everything
+
+`from .views import *` gives a name. The [rules of the lookup](../../proposals/shared-symbol-index.md#rules-of-the-lookup), number 2, apply:
+
+- **When:** the file does not bind the name, or binds it before the star. A star that stands before the last binding of the file changes nothing and gives no gap, also when it is in another branch.
+- **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, there is a gap.
+  A handler that only a star gives is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
+- **Where the gap goes:** on the entry when only this slice made the entry. Otherwise on each record that this slice adds, and in the gaps of the report. An old entry keeps its gaps, so its line in the comparison stays the same.
+- **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. With an `__all__` that is built in another way, nothing is followed.
+- **A star of a package, or of a project file that cannot be read,** gives no name that we know. A definition of the file before it keeps today's record (S4). A name that a project star gives is followed: without a gap beside a package, as in 684, and with a gap beside a file that cannot be read.
+- **Limits:** slice 1 counts as the old path. The calls that only a star resolves have a limit of their own, 24 with depth 3, and run after all noted calls of slice 1. The search for a name visits each file once and stops after 64 places, as in 684. A name beyond that is not followed, and the report has a gap.
+- **What the file itself has before a star that gives the same name:**
+  - A function, a class or an assigned value: when the star leads back to the same definition, there is one (case 5). When it gives another one, nothing new is followed, and today's record stays.
+  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition. This is for a called function: a route that has a handler today keeps its entry and gets no second one.
+- **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
+- **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. When [672](https://github.com/zazzcode/zazzles/pull/672) is merged, which reads the list of entries for each request, the new entries join that list only then.
+- **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
+- **Case S16:** the function is followed, and `calledDefinition` gives nothing.
+
+### Slice 3: functions that the framework runs
+
+`Depends(f)` in a parameter, and decorators and view classes that ask the same question: a function runs before the handler, and what it returns or a declared type fills a parameter. It needs its own design first. Read
+[partial text checks](../../learnings/detection-generalization/partial-text-checks.md) before it.
+
+### Slice 4: constants
+
+`FOLDER = 'uploads'` in `config.py`, used as `config.FOLDER` or after `from config import FOLDER`. The text is used when the name has one value, is written once, and no project file writes it.
+
+- **Only a literal text.** Every other expression stays open: `BASE + '/x'`, a value from the environment, also with a default beside it.
+- **Writes by text** refuse the constant too, because the owner's decision not to look for them is about methods, and a constant can make a record look safe:
+  - `exec`, `eval`, `globals`, `locals`, `vars` or `setattr` in the file that uses the constant, in the file that has it, or in one that hands it on (`dynamic` in the binding index).
+  - In any other project file, `setattr` with this name as its text, or with a name that is not a literal text.
+  - Each of these places is a test case beside S6.
+  - The second rule can cost much: one `setattr(object, key, value)` refuses every constant of another file. Two of the sample applications with Python call `setattr`. The builder counts first how many constants are left.
+- **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
+- **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
+
+## Files
+
+New code goes into a file of its own concern beside the reader that calls it, by the [file size rules](../../standards/code-structure.md#2-file-size-thresholds): about 400 lines, and never by adding to a file near 700. All paths are in `scan/internal`.
+
+| Slice | File | Change |
+|---|---|---|
+| 1, as merged | `langpy/followed_methods.go` | Notes a call, runs it, adds the records |
+| | `langpy/followed_classes.go` | Finds the method that a class has |
+| | `langpy/unread_calls.go` | `boundTo`, the one lookup of what the only binding of a name stands for |
+| | `langpy/calls.go`, `flow.go`, `modules.go`, `command.go` | The places that note a call and run what was noted; the bare `*` |
+| | `parse/entry_context.go`, `analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
+| 2 | `langpy/star_imports.go`, new | Which file gives a name through a star, and the end of a search that comes back |
+| | `langpy/unread_calls.go`, `modules.go` | One call of it in `boundTo`, and the star kept with the imports of a file |
+| | `langpy/followed_methods.go` | Notes a call of a plain name for which a star gives a function. Today `noteMethod` takes `object.name(…)` only |
+| | `langpy/general_routes.go` | Asks for a handler through a star, after the old records. `definition` and `resolve` stay as they are, because the old path uses them |
+| | `langpy/general_entries.go`, `parse/entry_context.go` | The routes that are read after the old records, and the entry that replaces one without a handler |
+| 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
+| | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
+
+Each slice also changes its tests, and the pages of `docs/scan` that say what is followed. Saved results are generated again, never merged by hand.
+
+## Overlap with open pull requests
+
+The state is that of 2026-12-25. Slice 1 is on `stage`. The branches of the other pull requests are not touched by this work.
+
+- **The stack [670](https://github.com/zazzcode/zazzles/pull/670) → [671](https://github.com/zazzcode/zazzles/pull/671) → [672](https://github.com/zazzcode/zazzles/pull/672)** has two code conflicts with `stage` since slice 1: `analysis/analysis.go` and `langpy/flow.go`. Both sides add a field to `CandidateUse` and to `pythonFlow`: keep both.
+  - An added record of slice 1 must get its call path, and one call must not give two records.
+  - The [comparison](../../../docs/contributing.md#verification) against the new `stage` shows it. Where the stack changes requests on purpose, a gone line counts as lost only when no new line has the same entry, kind and place.
+- **[684](https://github.com/zazzcode/zazzles/pull/684)** changes how two imports of one name are read. Slice 2 uses its rule and starts after it.
+- **Slice 2 and 672 both change `langpy/modules.go` and `general_entries.go`.** The one that merges second takes in `stage` and runs the comparison. With 672, `modules.go` has more than 700 lines: then the star is kept in `star_imports.go`, or `modules.go` is split first.
+
+## Out of scope
+
+- The value that a method returns, fields that a constructor sets, and `self.repo.find()`:
+  [parity 07](detection-parity/package-1-following-code/07-bindings-and-objects.md).
+- JavaScript, TypeScript and PHP. Their reports do not change.
+- The shared symbol index.
+- Two imports of one name ([issue 655](https://github.com/zazzcode/zazzles/issues/655)) and two imports of one package that count as one name ([issue 674](https://github.com/zazzcode/zazzles/issues/674)): [684](https://github.com/zazzcode/zazzles/pull/684), a pull request of its own. It lowers records that a guess of the old path had made safe, so it cannot follow the one rule.
+  A method of a class that has two imports is not entered; that the route has no gap for it is [issue 690](https://github.com/zazzcode/zazzles/issues/690).
+- A user's own check (`--checks`) on a record that only new following adds.
+
+## Exception to the parity contract
+
+Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules that this replaces are in
+[the exception to the parity contract](../../proposals/shared-symbol-index.md#the-exception-to-the-parity-contract). It is listed in
+[section 9 of the parity contract](detection-parity/contract.md#9-exceptions-and-replaced-code). When 03b is built, the new following moves into its second walk.
+
+## Acceptance
+
+1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
+2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
+3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 2 the switch turns off the star only, and one case has a star call before 24 method calls. For slice 1, each case of `TestFollowedMethods` compares both reports.
+4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
+   `ZAZZLES_COMPARE_EQUAL=1`. The added records are counted, because each is one request more.
+5. **Hostile input:** a test with many classes, bases and calls reads at most 2,000 statements, and the lookup visits each class once for a method name. For slice 2, a test with many files that import each other with stars shows that each file is visited once for a name.
+6. **Review:** two to four passes by an agent that did not write the change. Each writes programs of its own, with chains and calls on the result of a call: in step 0, passing tables and equal reports
+   [did not prove a lookup](../../evaluation/shared-symbol-index.md#step-0b-the-trial-of-step-1a).
+7. **No paid request** in slices 1 and 2: old requests do not change. The paid check of slice 4 needs the owner's word, with the number of requests.
+
+## The five questions
+
+The [design principles](../../standards/design-principles.md#before-you-build-five-questions) ask them.
+
+For slices 2 and 4, see also [the answers of the proposal](../../proposals/shared-symbol-index.md#the-five-questions).
+
+1. **Pattern:** a call whose target the source names, through a class, an object of it, or a declared type.
+2. **Rule and three cases:** one binding for each name on the way, or nothing. Cases 1, 3 and S1.
+3. **Every language:** JavaScript and PHP follow methods already. No adapter is needed: the forms are read in Python only.
+4. **Simplest version:** only the class itself, which is dvpwa. It would leave capital, whose methods issue 645 needs to enter. capital got no new record from slice 1: its SQL runs through an object of a package that has no operation today.
+5. **How it fails:** a call that is not resolved keeps today's gap on its record. When calls are left over, the report says so with one gap for the entry. Where other code replaces the method at run time, the record shows the method that the source names, and it names the steps. A reader sees it there. No old record changes.

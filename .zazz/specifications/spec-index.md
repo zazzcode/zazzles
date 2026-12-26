@@ -168,6 +168,7 @@ Specifications live in [`scan/`](scan/).
 | 125 | [Python call and route context](scan/python-call-context.md) | Protect caller, definition, argument and import relationships | 2026-12-25 | In work |
 | 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
 | 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
+| 133.1 | [Which invocation does the decision model see](scan/invocation-evidence.md) | An offline test of which call and which operation each SQL question identifies, in Python, JavaScript and TypeScript | 2026-12-25 | In review (PR #669). [Results](../evaluation/invocation-evidence.md) |
 
 ## 2. Dependency Audit (`audit/`)
 

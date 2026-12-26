@@ -168,6 +168,11 @@ func OSVEcosystem(ecosystem string) string { return EcosystemOf(ecosystem).OSV }
 // PackageURLType returns the package URL type of a project's packages, or "" when unknown.
 func PackageURLType(ecosystem string) string { return EcosystemOf(ecosystem).PackageURL }
 
+// auditTool reports whether a tool audits one of the ecosystems.
+func auditTool(name string) bool {
+	return slices.ContainsFunc(ecosystems, func(e Ecosystem) bool { return slices.Contains(e.Tools, name) })
+}
+
 // SameRegistry reports whether the packages of two ecosystems come from one registry, so that one
 // name is one package. An unknown ecosystem shares a registry with none.
 func SameRegistry(a, b string) bool {

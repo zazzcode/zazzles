@@ -221,12 +221,11 @@ func publisherOpen(c model.PublisherAdvisories) string {
 	type name struct{ ecosystem, name string }
 	packages, private, projects, undecided := map[name]bool{}, map[name]bool{}, map[name]bool{}, map[string]bool{}
 	for _, n := range c.NotChecked {
-		at := name{model.PackageURLType(n.Ecosystem), n.Package}
+		// Without a known registry the ecosystem stands for itself, so every package is counted.
+		at := name{cmp.Or(model.PackageURLType(n.Ecosystem), n.Ecosystem), n.Package}
 		switch {
 		case n.Package == "":
 			projects[name{n.Ecosystem, n.Project}] = true
-		case at.ecosystem == "":
-			// Packages of unknown registries cannot be told apart.
 		case n.Reason == "not_public":
 			private[at] = true
 		default:

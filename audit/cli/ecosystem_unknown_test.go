@@ -88,4 +88,23 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 			}
 		}
 	})
+	t.Run("publisher statements", func(t *testing.T) {
+		stated := &model.PublisherStatement{Entries: []model.PublisherEntry{{Ecosystem: "npm", Package: "left", Range: "<2.0.0", Patched: "2.0.0"}}}
+		findings := func(ecosystem string) model.Findings {
+			return model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: ecosystem, Libraries: []model.Library{{Name: "left", Version: "1.0.0",
+				Advisories: []model.Advisory{{IDs: []string{"GHSA-1", "CVE-1"}, Publisher: stated}}}}}}}
+		}
+		for _, tc := range []struct {
+			recorded, asked string
+			same            bool
+		}{{unknownEcosystem, "zz-other", false}, {unknownEcosystem, unknownEcosystem, false}, {unknownEcosystem, "npm", false}, {"npm", unknownEcosystem, false}, {"npm", "yarn", true}, {"npm", "php", false}} {
+			f := findings(tc.recorded)
+			if ids := toolIDs(f)(tc.asked, "left", []string{"CVE-1"}); len(ids) == 2 != tc.same {
+				t.Errorf("%s asked for %s: IDs %v", tc.recorded, tc.asked, ids)
+			}
+			if got := recordStatements(f, tc.asked, "left"); len(got) == 1 != tc.same {
+				t.Errorf("%s asked for %s: statements %+v", tc.recorded, tc.asked, got)
+			}
+		}
+	})
 }

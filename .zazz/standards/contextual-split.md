@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-19
+last_updated_at: 2026-12-25
 ---
 
 # Standards contextual split
@@ -91,6 +91,9 @@ The [README](README.md#types) gives each file one type. The map below groups the
 - `pr-process.md`: PR title scope labels, one logical change per PR, no transitional cruft on merge, CVE
   identifiers in titles, and the draft-first human-merge workflow. Use when opening, titling, or scoping a
   PR.
+- `run-artifacts.md`: where the output of a run is kept. Conclusions and fixtures in Git, raw output in
+  `_test-findings/` beside the worktrees, task notes in `.zazz/ephemeral/`, caches and images outside Git. Use
+  when running a scan, an audit or a measurement, when adding a large file, and when writing a results page.
 
 ### Documentation
 

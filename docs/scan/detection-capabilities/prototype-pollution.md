@@ -6,6 +6,11 @@ This page lists what the `pollution` family finds, what it leaves in Review, and
 record at all. The [rules guide](../analysis/prototype-pollution.md) explains how each form is read. Every
 row was checked with the scanner on a small application, a published library or a sample.
 
+This analyzer reads JavaScript and TypeScript. In a mixed project, Scan can record a supported script
+operation alongside Java handlers. A Java map update has no JavaScript prototype to write. It produces
+no prototype-write record. Putting a script in a Java project's static directory does not establish
+a link to a handler or make a browser action a supported entry for this analyzer.
+
 A scan result for a write to `Object.prototype` (CWE-1321) is one of three things:
 
 - **Recorded and decidable.** The scanner establishes the write, the key operand and the guard.

@@ -1,0 +1,96 @@
+# Java path handling
+
+## Capability and scope
+
+Planned. Trace a bound string input to a file-read operand in a supported [Java HTTP handler](java-http-context.md)
+or one existing same-class helper. Begin with the inert expression `Files.readString(Path.of(value))`.
+Prove both bindings before recording the operation. A field name, a string argument or a method named
+`readString` alone says nothing about the role of the value.
+
+Follow [the Java sequence](../../project/scan-language-foundation.md#java-after-the-first-logging-binding),
+[the path analysis](../../../docs/scan/analysis/path-traversal.md#what-is-verified),
+[language binding](../../standards/analyzers.md#bind-another-language) and
+[the common gates](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
+One PR. Keep the path protocol and its common evidence types.
+
+## Implementation files
+
+Assign the first row to a dedicated Java implementer. The lead owns the rest.
+Recheck the map against the integrated base before editing. Record any change of scope here.
+
+| Action | Repository files | Purpose |
+|---|---|---|
+| Add | `scan/internal/langjava/path.go`, `scan/internal/langjava/path_test.go` | Implementer extracts and tests the path operand. |
+| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/invocation_test.go` | Lead bounds expression handling and checks continuation. |
+| Edit | `scan/internal/langjava/operation_function.go` | Describe partial coverage on supported reports. |
+| Edit | `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/select.go` | Restrict Java activation to the supported operation and HTTP dispatch. |
+| Edit | `scan/internal/analysispacks/path.go`, `scan/internal/analysispacks/path_descriptors.go` | Register the verified read contract, operand and assumptions. |
+| Edit | `scan/internal/guidelines/path.go` | Load Java guidance only for this binding. |
+| Add | `scan/internal/guidelines/path_java.md` | Describe the read and path transform. |
+| Add | `scan/internal/analysispacks/java_path_test.go` | Check selection and exclusions across languages. |
+| Add | `scan/internal/pipeline/java_path_test.go` | Test mixed selection, filters and workers. |
+| Add | `scan/internal/judge/java_path_request_test.go` | Compare request evidence, guidance and bytes. |
+| Add | `agent/cli/scan_java_path_test.go` | Generate CLI pairs and exercise both readers. |
+| Edit | `scan/internal/report/finding_types.go` | Describe the bounded Java read in path coverage and preserve the existing language limits. |
+| Edit | `docs/scan/detection-capabilities.md` | Regenerate the class table and explain the Java scope. |
+| Edit | `docs/scan/analysis/path-traversal.md`, `docs/scan/detection-capabilities/path-traversal.md` | Document verified forms and exclusions. |
+| Edit | `docs/scan/running-scans.md` | Regenerate the family table and explain the Java selection. |
+| Edit | `.zazz/architecture/analysis-packs.md` | Identify the enabled Java binding in the catalog map. |
+| Edit | `.zazz/specifications/scan/java-path.md`, `.zazz/specifications/spec-index.md` | Record verification and status. |
+
+After activation, the lead runs `go test ./scan/internal/report -run TestGeneratedLists -update` and checks
+both tables and the Java scope paragraphs. The class inherits the family languages in
+`scan/internal/report/docs_lists_test.go`. Keep that rule. Require `go test ./scan/internal/report -run TestGeneratedLists`
+to pass without an update. Verify that the rendered path coverage names the Java read without implying Java writes.
+
+## Decisions
+
+The existing argument reader stops at a nested expression. Establish the nested operand in the engine first.
+Preserve the original call and argument spans and the original stopping behavior for unrelated expressions.
+Do not convert a nested expression into a simple input that other analyzers could use. Restrict the first
+binding to an explicit import or qualified type on each call, the single-argument forms and a proven string
+argument. Check lexical shadowing of both qualifiers. A name introduced by an uncertain import proves nothing.
+
+Keep `analysis.PathFacts` and the existing path family. Compare the JS and Python completeness paths and PHP
+operand indexing before binding the Java operation. Verify the declared API contract and record its assumptions
+in the catalog before activation. Keep the analyzer's declared platform assumption visible. Do not infer runtime
+filesystem state or adequate containment. Writes, other overloads, archives, aliases, dynamic dispatch, path
+normalization and additional guards are outside this binding.
+
+## Acceptance and execution
+
+1. Start with failing `TestJavaPathOperand`. Give the registered handler a named query value and a header
+   value, then pass one to the read operation and the other to logging. Check the outer file operand, inner
+   source identifier and helper transfer in byte order. Test imported and qualified forms and a renamed helper.
+   A fixed literal has no request source. Shadowed types, an unrelated reader and an unproved overload must
+   never yield a verified filesystem contract. Show the applicable gap or unresolved state.
+2. In `TestJavaPathBoundaries`, swap two callers at equal counts. Verify the second caller cannot inherit the
+   first caller's argument. Keep preceding logging identical to the parent. In a separate
+   straight-line fixture, bind `@RequestParam("token") String message` and `@RequestHeader("file") String file`.
+   Follow `Files.readString(Path.of(file))` with `LOG.info(message)` on a verified logger. The parent stops
+   at the nested call and records zero subsequent logs. Require one path use of `file` and one subsequent
+   log of `message` from `token` after the change. Replace the read with `Files.readString(other(file))`.
+   Both versions must stop with zero path uses and zero subsequent logs.
+   Exercise comments, wide arguments, malformed syntax, a guarded branch and exhaustion. Preserve existing
+   bounds. Skip no unsupported expressions to manufacture reachability. Reuse the per-file expansion budget.
+3. In `TestJavaPathSelection` check the Java HTTP selector, correct file slot, path transform, declared limits
+   and guidance in a request preview. Reject a Node-only binding on Java, the Java operation on another language
+   and a Java function with no supported dispatch. An unknown guard cannot justify Protected. Exercise the
+   existing policy tests, validate both saved readers and compare all unaffected request bytes.
+4. Run the common gates. Report existing unsupported forms and the limits of offline verification. Stop before
+   activation if contract semantics, source identity, platform assumptions or reader support remain ambiguous.
+
+**Implementation brief.** In the assigned checkout, first prove the nested argument boundary without enabling
+the family, then add the local adapter, then serialize catalog selection, guidance, receipt checks and coverage.
+Return failing and passing controls to the lead for the run log. No open question blocks the inert trial.
+
+- [ ] Each supported use retains the exact file operand and caller in the report and preview.
+- [ ] Independent review, both readers, prior language controls and CI pass. The owner accepts the binding.
+
+## Implementation and review change log
+
+Initial contract for one Java path operand. No implementation or measured detection result yet.
+
+Pinned logging before and after the nested call and mapped implementation files.
+
+Assigned the generated class and family tables to the lead and added a finding coverage check.

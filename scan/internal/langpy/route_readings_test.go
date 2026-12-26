@@ -1,0 +1,191 @@
+package langpy
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// The programs of the tests below: a function registers a route and the file calls it.
+const (
+	readingFlask  = "import os, sqlite3\nfrom flask import Flask, Blueprint, render_template_string, request\nfrom markupsafe import escape\napp = Flask(__name__)\nbp = Blueprint('bp', __name__)\n"
+	readingFast   = "import sqlite3\nfrom fastapi import FastAPI, APIRouter\napp = FastAPI()\nrouter = APIRouter()\n"
+	readingQuart  = "import sqlite3\nfrom quart import Quart, request\napp = Quart(__name__)\n"
+	readingMount  = "app.register_blueprint(bp, url_prefix='/a')\n"
+	readingSQL    = "    def v0():\n        sqlite3.connect('d').execute('SELECT ' + request.args['q'])\n"
+	readingFastFn = "    def v0(q: str):\n        sqlite3.connect('d').execute('SELECT ' + q)\n"
+	readingPage   = "    def v0():\n        return render_template_string(page, q=request.args['q'])\n"
+	readingRaw    = "setup('<p>{{ q|safe }}</p>')\n"
+	readingSafe   = "setup('<p>{{ q }}</p>')\n"
+)
+
+// readingEntries lists each entry with its records, the protection of its HTML and the gaps
+// of its registration: "GET /a/v0 xss=raw". A program with no entry ID twice gets here.
+func readingEntries(t *testing.T, r *analysis.AnalysisReport) []string {
+	t.Helper()
+	var out []string
+	for _, e := range r.Entries {
+		line := e.Name
+		for _, u := range r.Uses {
+			switch {
+			case u.EntryID != e.ID:
+			case u.XSS != nil:
+				line += " xss=" + u.XSS.Protection
+			case u.Kind == "sql_query_candidate":
+				line += " sql"
+			}
+		}
+		for _, kind := range []string{"route_mount_unresolved", "python_decorator_unresolved"} {
+			if gapKind(e.Gaps, kind) {
+				line += " !" + kind
+			}
+		}
+		out = append(out, line)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// TestRegistrationInCalledFunction holds that a route whose decorator stands in a function
+// that the file calls is one entry when the call adds nothing to what the decorator says.
+func TestRegistrationInCalledFunction(t *testing.T) {
+	get := readingFlask + "def setup():\n    @app.get('/v0')\n" + readingSQL
+	onBlueprint := readingFlask + "def setup():\n    @bp.get('/v0')\n" + readingSQL + "setup()\n"
+	second := "app.register_blueprint(bp, url_prefix='/b')\n"
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"Flask, never called", get, []string{"GET /v0 sql"}},
+		{"Flask, called once", get + "setup()\n", []string{"GET /v0 sql"}},
+		{"Flask, called twice", get + "setup()\nsetup()\n", []string{"GET /v0 sql"}},
+		{"FastAPI", readingFast + "def setup():\n    @app.get('/v0')\n" + readingFastFn + "setup()\n", []string{"GET /v0 sql"}},
+		{"Quart", readingQuart + "def setup():\n    @app.get('/v0')\n" + readingSQL + "setup()\n", []string{"GET /v0 sql"}},
+		{"a parameter that the handler does not read", readingFlask + "def setup(name):\n    @app.get('/v0')\n" + readingSQL + "setup('a')\nsetup('b')\n", []string{"GET /v0 sql"}},
+		{"a function in a function", readingFlask + "def outer():\n    def inner():\n        @app.get('/v0')\n        def v0():\n            sqlite3.connect('d').execute('SELECT ' + request.args['q'])\n    inner()\nouter()\n", []string{"GET /v0 sql"}},
+		{"the application is the parameter", readingFlask + "def register(app):\n    @app.get('/v0')\n" + readingSQL + "register(app)\n", []string{"GET /v0 sql"}},
+		{"the application is the parameter and the handler uses it", readingFlask + "def register(app):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "        sqlite3", "        app.logger.info('x')\n        sqlite3", 1) + "register(app)\n", []string{"GET /v0 sql"}},
+		{"the blueprint is the parameter", readingFlask + "def register(bp):\n    @bp.get('/v0')\n" + readingSQL + "register(bp)\n" + readingMount, []string{"GET /a/v0 sql"}},
+		{"the router is the parameter", readingFast + "def register(router):\n    @router.get('/v0')\n" + readingFastFn + "register(router)\napp.include_router(router, prefix='/a')\n", []string{"GET /a/v0 sql"}},
+		{"a blueprint mounted nowhere", onBlueprint, []string{"GET /v0 sql !route_mount_unresolved"}},
+		{"a blueprint mounted once", onBlueprint + readingMount, []string{"GET /a/v0 sql"}},
+		// The decorator read in place knows one path of the two and says that the mount is
+		// open. The mounts that the call gives are read, so both stay beside it.
+		{"a blueprint mounted twice", onBlueprint + readingMount + second, []string{"GET /a/v0 sql", "GET /b/v0 sql", "GET /b/v0 sql !route_mount_unresolved"}},
+		{"a blueprint mounted on two applications at one path", onBlueprint + readingMount + "two = Flask(__name__)\ntwo.register_blueprint(bp, url_prefix='/a')\n", []string{"GET /a/v0 sql", "GET /a/v0 sql", "GET /a/v0 sql !route_mount_unresolved"}},
+		{"a router mounted once", readingFast + "def setup():\n    @router.get('/v0')\n" + readingFastFn + "setup()\napp.include_router(router, prefix='/a')\n", []string{"GET /a/v0 sql"}},
+		{"a decorator that is not read keeps its gap", readingFlask + "from g import guard\ndef setup():\n    @bp.get('/v0')\n    @guard\n" + readingSQL + "setup()\n" + readingMount, []string{"GET /a/v0 sql !python_decorator_unresolved"}},
+		{"two methods", readingFlask + "def setup():\n    @app.route('/v0', methods=['GET', 'POST'])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
+		{"a method by name, which only the call gives", readingFlask + "M = 'POST'\ndef setup():\n    @app.route('/v0', methods=['GET', M])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
+		{"a path that only the call gives", readingFlask + "def setup(path):\n    @app.get(path)\n" + readingSQL + "setup('/v0')\n", []string{"GET /v0 sql"}},
+		// Two decorators are two registrations, also at one path.
+		{"two decorators with one path", readingFlask + "def setup():\n    @app.get('/v0')\n    @app.route('/v0')\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
+		{"two functions with one path", readingFlask + "def setup():\n    @app.get('/v0')\n" + readingSQL + "    @app.get('/v0')\n" + strings.Replace(readingSQL, "v0", "v1", 1) + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
+		// More calls than one site can register: the decorator read in place still has both
+		// methods.
+		{"more calls than the limit of a site", readingFlask + "def setup():\n    @app.route('/v0', methods=['GET', 'POST'])\n" + readingSQL + "for n in [" + strings.Repeat("'a', ", 127) + "]:\n    setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := readingEntries(t, pythonReport(t, map[string]string{"app.py": tt.source})); !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRegistrationReadsValueOfCall holds that nothing is lost when the handler reads a value
+// that the call hands over: the entry of the call has the value, and the entry of the
+// decorator stays, because another call can hand over another one.
+func TestRegistrationReadsValueOfCall(t *testing.T) {
+	page := func(fileName, receiver, calls string) string {
+		source := readingFlask + fileName + " = '<p>{{ q }}</p>'\ndef setup(page):\n    @" + receiver + ".get('/v0')\n" + readingPage + calls
+		if receiver == "bp" {
+			source += readingMount
+		}
+		return source
+	}
+	body := func(handler string) string {
+		return readingFlask + "def setup(page):\n    @bp.get('/v0')\n    def v0():\n" + handler + readingRaw + readingMount
+	}
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"raw", page("other", "bp", readingRaw), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
+		{"raw, a name of the file spelled the same", page("page", "bp", readingRaw), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=raw"}},
+		{"raw, on the application", page("page", "app", readingRaw), []string{"GET /v0 xss=encoded", "GET /v0 xss=raw"}},
+		{"encoded, then raw", page("other", "bp", readingSafe+readingRaw), []string{"GET /a/v0", "GET /a/v0 xss=encoded", "GET /a/v0 xss=raw"}},
+		{"encoded, then raw, on the application", page("other", "app", readingSafe+readingRaw), []string{"GET /v0", "GET /v0 xss=encoded", "GET /v0 xss=raw"}},
+		{"in a text", body("        return render_template_string(f'{page}', q=request.args['q'])\n"), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
+		{"in a comprehension", body("        return ''.join([render_template_string(page, q=v) for v in request.args.getlist('q')])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown xss=unknown"}},
+		// The lambda is an entry of its own, a function without a route.
+		{"in a lambda", body("        show = lambda q: render_template_string(page, q=q)\n        return show(request.args['q'])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown", "function (no name) (app.py:9) xss=raw"}},
+		// A local of the same spelling is no value of the call. Both routes stay all the same.
+		{"a local of the handler spelled the same", body("        page = '<p>{{ q }}</p>'\n        return render_template_string(page, q=request.args['q'])\n"), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=encoded"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := readingEntries(t, pythonReport(t, map[string]string{"app.py": tt.source})); !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRegistrationNestedFunction pins that the scan does not follow a function that is defined
+// beside the handler: neither reading knows the page in it, so the second one adds nothing.
+// When such functions are followed, the two readings differ and both must stay.
+func TestRegistrationNestedFunction(t *testing.T) {
+	source := readingFlask + "def setup(page):\n    def text():\n        return page\n    @bp.get('/v0')\n    def v0():\n        return render_template_string(text(), q=request.args['q'])\n" + readingRaw + readingMount
+	if got, want := readingEntries(t, pythonReport(t, map[string]string{"app.py": source})), []string{"GET /a/v0"}; !slices.Equal(got, want) {
+		t.Errorf("entries %q, want %q", got, want)
+	}
+}
+
+// TestRegistrationCallNotFollowed holds that a call which the scan does not follow hides no
+// weakness: one call that is read hands over the safe case, and the raw case stays reported,
+// however the other call is written.
+func TestRegistrationCallNotFollowed(t *testing.T) {
+	source := readingFlask + readingMount + "def setup(encoded):\n    @bp.get('/v0')\n    def v0():\n        value = request.args.get('q')\n        if encoded == 'yes':\n            return '<p>' + escape(value) + '</p>'\n        return '<p>' + value + '</p>'\nsetup('yes')\n"
+	for name, call := range map[string]string{
+		"no other call":                  "",
+		"under a condition":              "if os.environ.get('X'):\n    setup('no')\n",
+		"in the other branch":            "if os.environ.get('X'):\n    pass\nelse:\n    setup('no')\n",
+		"with a keyword":                 "setup(encoded='no')\n",
+		"in a with statement":            "with app.app_context():\n    setup('no')\n",
+		"in a function that nobody runs": "def create():\n    setup('no')\n",
+		"in a loop that is not read":     "for x in os.listdir('.'):\n    setup('no')\n",
+		"in a lambda":                    "os.register_at_fork(before=lambda: setup('no'))\n",
+		"with a value that is not read":  "setup(os.environ['E'])\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := readingEntries(t, pythonReport(t, map[string]string{"app.py": source + call}))
+			if want := []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=encoded xss=raw"}; !slices.Equal(got, want) {
+				t.Errorf("entries %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// TestRegistrationEntryIDs holds that the entries of both readings have IDs of their own and
+// that two scans give the same ones.
+func TestRegistrationEntryIDs(t *testing.T) {
+	ids := func(calls string) []string {
+		var out []string
+		for _, e := range pythonReport(t, map[string]string{"app.py": readingFlask + "def setup(page):\n    @app.get('/v0')\n" + readingPage + calls}).Entries {
+			out = append(out, fmt.Sprint(e.Name, " ", e.ID))
+		}
+		slices.Sort(out)
+		return out
+	}
+	calls := readingSafe + readingRaw
+	first := ids(calls)
+	if again := ids(calls); !slices.Equal(first, again) {
+		t.Errorf("two scans give %q and %q", first, again)
+	}
+	if n := len(slices.Compact(slices.Clone(first))); n != 3 {
+		t.Errorf("%d entries with an ID of their own, want 3: %q", n, first)
+	}
+}

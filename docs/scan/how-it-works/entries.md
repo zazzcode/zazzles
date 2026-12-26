@@ -264,6 +264,12 @@ are found when the source lists their members: a fixed registry, a list of local
 captured literal. Each route keeps its own values and conditions. A registry that changes at run
 time, an unresolved callback or a member from another package leaves a gap.
 
+A decorator with a literal path inside a function is read where it stands, which shows what holds for any call, and again
+through each call that is followed, which has the values of that call. The entry of the decorator always stays. The entry
+of a call is left out when it repeats that one: the same method and path, a handler that reads no value known in the call,
+and no mount that only the call shows. Otherwise both are entries of the report, so a handler that reads a value handed
+over by two calls has three entries.
+
 ## Limits and nuances
 
 - **An unknown framework is never Protected,** and login, authorization and some field checks are missing for it

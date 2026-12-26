@@ -2,9 +2,11 @@ package langpy
 
 import (
 	"encoding/json"
+	"fmt"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -257,4 +259,46 @@ func (f *pythonStatic) appendRoute(r pythonRoute) {
 		r.route.ID += ":" + parse.SnapshotID("registration", r.module.evidence("entry_registration", r.decorator), r.route.ID, string(key))
 	}
 	*f.routes = append(*f.routes, r)
+}
+
+// joinReadings joins the two readings of the registrations. placed is read where a decorator
+// stands and knows what holds for any call of the function around it; called is read by
+// following a call and knows the values of that one call. Neither replaces the other, so a
+// placed route always stays, and a called route is left out only as an exact double: the same
+// site, method and path, a handler that reads no name whose value the followed call has, and
+// no mount that only the called reading knows.
+func joinReadings(placed, called []pythonRoute) []pythonRoute {
+	key := func(r pythonRoute) string {
+		at := r.route.Registration
+		return fmt.Sprintf("%s:%d:%s:%s", at.File, at.StartByte, r.route.Method, r.route.PathPattern)
+	}
+	inPlace := map[string]pythonRoute{}
+	for _, r := range placed {
+		inPlace[key(r)] = r
+	}
+	out := slices.Clone(placed)
+	for _, r := range called {
+		if p, ok := inPlace[key(r)]; ok {
+			if !readsKnownValue(r) && (r.mountOpen() || !p.mountOpen()) {
+				continue
+			}
+			if r.instance == "" {
+				// Without a mount of its own it would share the entry ID of the placed route.
+				r.route.ID += ":called"
+			}
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// readsKnownValue reports a handler that names a value which the followed call has. Any
+// identifier with that spelling counts, also a local of the handler: when in doubt both
+// routes stay.
+func readsKnownValue(r pythonRoute) bool {
+	found := false
+	pyWalk(r.fn, func(n *sitter.Node) {
+		found = found || n.Kind() == "identifier" && r.closures[pyText(r.module, n)] != nil
+	})
+	return found
 }

@@ -462,7 +462,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	logging, checks := analysis.SplitLoggingChecks(checks)
 	routes := s.routeEntries()
 	dynamic := s.dynamicRouteEntries()
-	routes = append(routes, dynamic...)
+	routes = joinReadings(routes, dynamic)
 	resolvedSites := map[string]bool{}
 	for _, r := range dynamic {
 		resolvedSites[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true

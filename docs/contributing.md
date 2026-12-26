@@ -402,10 +402,13 @@ supported commands and the draft review process.
 
 The tests of `audit/internal/parse/maven` compare the resolver with **real Maven**, offline.
 
-- `testdata/probe/` and `testdata/cases/<name>/` hold small Maven projects with made-up coordinates. Beside each
-  `pom.xml` are the files that Maven 3.9.12 wrote for it: `tree-<module>.json` (packages, versions and scopes) and
-  `bom-<module>.json` (a CycloneDX inventory, for the edges). A case that Maven does not build has the text of its
-  failure instead.
+- `testdata/probe/`, `testdata/cases/<name>/` and `testdata/edits/` hold small Maven projects with made-up
+  coordinates. Beside each `pom.xml` are the files that Maven 3.9.12 wrote for it: `tree-<module>.json` (packages,
+  versions and scopes) and `bom-<module>.json` (a CycloneDX inventory, for the edges). A case that Maven does not
+  build has the text of its failure instead.
+- `testdata/oracle/` holds sets of projects with Maven's whole tree for each: three sets of random builds, the named
+  cases of the reviews, and the pins. Its `README.md` says how a set is generated (`generate.py`) and how Maven is
+  run on it offline (`run-maven.sh`).
 - `documents.json.gz` files hold the documents of Maven Central that the resolver reads for those projects, and the
   "not found" answers, as one object from path to text.
 
@@ -419,6 +422,6 @@ go test ./audit/internal/parse/maven -run TestCases -record
 ```
 
 The second Maven goal, for the inventory, is `org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json
--DincludeTestScope=true`; it needs the network. `-record` reads Maven Central and adds to the saved documents; every
-other run of the tests reads only what is saved. Expected values are always Maven's files, never the resolver's own
-output.
+-DincludeTestScope=true`; it needs the network. `-record` reads Maven Central and adds to the saved documents;
+with `-repository <dir>` it reads a local Maven repository instead. Every other run of the tests reads only what
+is saved. Expected values are always Maven's files, never the resolver's own output.

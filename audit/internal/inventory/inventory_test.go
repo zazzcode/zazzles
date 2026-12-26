@@ -145,16 +145,61 @@ func TestOptionalContentRoundTrip(t *testing.T) {
 	}
 }
 
+// The other files of the target stand at the end of the document, and are absent when there is
+// none.
+func TestFilesOfTheTarget(t *testing.T) {
+	if strings.Contains(document, `"files"`) {
+		t.Fatal("the example without other files writes the section")
+	}
+	with := example()
+	with.Files = []File{{"build/base.xml", digest}, {"parent/pom.xml", digest}}
+	data, err := Encode(with)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `  "files": [
+    {
+      "path": "build/base.xml",
+      "sha256": "` + digest + `"
+    },
+    {
+      "path": "parent/pom.xml",
+      "sha256": "` + digest + `"
+    }
+  ]
+}
+`
+	if !strings.HasSuffix(string(data), want) {
+		t.Errorf("the document ends with\n%s", data[max(0, len(data)-len(want)-40):])
+	}
+	back, err := Decode(data)
+	if err != nil || len(back.Files) != 2 || back.Files[1] != with.Files[1] {
+		t.Errorf("%v %+v", err, back.Files)
+	}
+	if _, err := Encode(Inventory{Schema: with.Schema, Level: with.Level, Modules: with.Modules, Limits: with.Limits, Files: []File{}}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("an empty list is encoded: %v", err)
+	}
+	for name, text := range map[string]string{
+		"an empty list":            strings.Replace(string(data), want, `  "files": []`+"\n}\n", 1),
+		"an unknown field of file": strings.Replace(string(data), `"path": "build/base.xml",`, `"path": "build/base.xml", "size": 1,`, 1),
+	} {
+		if _, err := Decode([]byte(text)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 // Every field of the document, once absent and once null. Only the optional ones may be absent.
 func TestDecodeRefusesAbsentAndNull(t *testing.T) {
 	i := example()
 	i.Releases = []Releases{{Name: "g:a", Versions: []string{"1"}}}
+	i.Files = []File{{"parent/base.xml", digest}}
 	i.Modules[1].Packages[1].Missing = "g:p:2"
 	data, err := Encode(i)
 	if err != nil {
 		t.Fatal(err)
 	}
-	optional := map[string]bool{"releases": true, "missing": true}
+	optional := map[string]bool{"files": true, "releases": true, "missing": true}
 	seen := map[string]bool{}
 	var document map[string]any
 	var walk func(v any, at string)
@@ -190,8 +235,8 @@ func TestDecodeRefusesAbsentAndNull(t *testing.T) {
 		t.Fatal(err)
 	}
 	walk(document, "")
-	// 5 of the document, 7 of a module, 6 of a package, 4 of an edge, 2 of a limit and 2 of the releases.
-	if len(seen) != 26 {
+	// 6 of the document, 7 of a module, 6 of a package, 4 of an edge and 2 each of a limit, a file and the releases.
+	if len(seen) != 29 {
 		t.Errorf("%d fields were tried: %v", len(seen), slices.Sorted(maps.Keys(seen)))
 	}
 }
@@ -233,59 +278,69 @@ func TestRefusals(t *testing.T) {
 		change func(*Inventory)
 		want   string
 	}{
-		{"schema", func(i *Inventory) { i.Schema = "zazzles.audit.inventory/v2" }, "schema"},
-		{"level", func(i *Inventory) { i.Level = "guessed" }, "level"},
-		{"no module", func(i *Inventory) { i.Modules = nil }, "first module"},
-		{"root not first", func(i *Inventory) { i.Modules[0], i.Modules[1] = i.Modules[1], i.Modules[0] }, "first module"},
-		{"root twice", func(i *Inventory) { i.Modules[1].Path = "." }, "order"},
-		{"module twice", func(i *Inventory) { i.Modules = append(i.Modules, i.Modules[1]) }, "order"},
+		{"schema", func(i *Inventory) { i.Schema = "zazzles.audit.inventory/v2" }, "schema \"zazzles.audit.inventory/v2\" is not"},
+		{"level", func(i *Inventory) { i.Level = "guessed" }, "unknown level \"guessed\""},
+		{"no module", func(i *Inventory) { i.Modules = nil }, "the first module is not the root"},
+		{"root not first", func(i *Inventory) { i.Modules[0], i.Modules[1] = i.Modules[1], i.Modules[0] }, "the first module is not the root"},
+		{"root twice", func(i *Inventory) { i.Modules[1].Path = "." }, "module \".\" is out of order or repeated"},
+		{"module twice", func(i *Inventory) { i.Modules = append(i.Modules, i.Modules[1]) }, "module \"app\" is out of order or repeated"},
 		{"modules not sorted", func(i *Inventory) {
 			other := i.Modules[1]
 			other.Path = "aaa"
 			i.Modules = append(i.Modules, other)
-		}, "order"},
-		{"path outside", func(i *Inventory) { i.Modules[1].Path = "../app" }, "path"},
-		{"path absolute", func(i *Inventory) { i.Modules[1].Path = "/app" }, "path"},
-		{"path not clean", func(i *Inventory) { i.Modules[1].Path = "app/./x" }, "path"},
-		{"path with a backslash", func(i *Inventory) { i.Modules[1].Path = `app\..\..\x` }, "path"},
-		{"manifest outside", func(i *Inventory) { i.Modules[1].Manifest = "../pom.xml" }, "manifest"},
-		{"manifest absolute", func(i *Inventory) { i.Modules[1].Manifest = "/pom.xml" }, "manifest"},
-		{"manifest not clean", func(i *Inventory) { i.Modules[1].Manifest = "app//pom.xml" }, "manifest"},
-		{"manifest is a directory", func(i *Inventory) { i.Modules[1].Manifest = "." }, "manifest"},
-		{"manifest without a digest", func(i *Inventory) { i.Modules[1].ManifestSHA256 = "" }, "manifest"},
-		{"digest without a manifest", func(i *Inventory) { i.Modules[1].Manifest = "" }, "manifest"},
-		{"digest of another form", func(i *Inventory) { i.Modules[1].ManifestSHA256 = strings.ToUpper(digest) }, "digest"},
-		{"package without a name", func(i *Inventory) { i.Modules[1].Packages[0].Name = "" }, "name"},
-		{"package twice", func(i *Inventory) { i.Modules[1].Packages[1] = i.Modules[1].Packages[0] }, "order"},
+		}, "module \"aaa\" is out of order or repeated"},
+		{"path outside", func(i *Inventory) { i.Modules[1].Path = "../app" }, "is not a clean path inside the target"},
+		{"path absolute", func(i *Inventory) { i.Modules[1].Path = "/app" }, "is not a clean path inside the target"},
+		{"path not clean", func(i *Inventory) { i.Modules[1].Path = "app/./x" }, "is not a clean path inside the target"},
+		{"path with a backslash", func(i *Inventory) { i.Modules[1].Path = `app\..\..\x` }, "is not a clean path inside the target"},
+		{"manifest outside", func(i *Inventory) { i.Modules[1].Manifest = "../pom.xml" }, "is not a clean path of a file inside the target"},
+		{"manifest absolute", func(i *Inventory) { i.Modules[1].Manifest = "/pom.xml" }, "is not a clean path of a file inside the target"},
+		{"manifest not clean", func(i *Inventory) { i.Modules[1].Manifest = "app//pom.xml" }, "is not a clean path of a file inside the target"},
+		{"manifest is a directory", func(i *Inventory) { i.Modules[1].Manifest = "." }, "is not a clean path of a file inside the target"},
+		{"manifest without a digest", func(i *Inventory) { i.Modules[1].ManifestSHA256 = "" }, "the digest of manifest \"app/pom.xml\" is not a SHA-256"},
+		{"digest without a manifest", func(i *Inventory) { i.Modules[1].Manifest = "" }, "is not a clean path of a file inside the target"},
+		{"digest of another form", func(i *Inventory) { i.Modules[1].ManifestSHA256 = strings.ToUpper(digest) }, "the digest of manifest \"app/pom.xml\" is not a SHA-256"},
+		{"package without a name", func(i *Inventory) { i.Modules[1].Packages[0].Name = "" }, "has no name or no version"},
+		{"package twice", func(i *Inventory) { i.Modules[1].Packages[1] = i.Modules[1].Packages[0] }, "package g:a@1 of module \"app\" is out of order or repeated"},
 		{"packages not sorted by name", func(i *Inventory) {
 			p := i.Modules[1].Packages
 			p[0], p[1] = p[1], p[0]
-		}, "order"},
+		}, "package g:a@1 of module \"app\" is out of order or repeated"},
 		{"packages not sorted by version", func(i *Inventory) {
 			i.Modules[1].Packages[0].Version, i.Modules[1].Packages[1].Name = "3", "g:a"
 			i.Modules[1].Edges = nil
-		}, "order"},
-		{"edge from nowhere", func(i *Inventory) { i.Modules[1].Edges[1].From = "g:x@1" }, "edge"},
-		{"edge to nowhere", func(i *Inventory) { i.Modules[1].Edges[0].To = "g:a@2" }, "edge"},
+		}, "package g:a@2 of module \"app\" is out of order or repeated"},
+		{"edge from nowhere", func(i *Inventory) { i.Modules[1].Edges[1].From = "g:x@1" }, "names a package that is not listed"},
+		{"edge to nowhere", func(i *Inventory) { i.Modules[1].Edges[0].To = "g:a@2" }, "names a package that is not listed"},
 		{"edge to a package of another module", func(i *Inventory) {
 			i.Modules[0].Edges = []Edge{{To: "g:a@1"}}
-		}, "edge"},
-		{"limit kind", func(i *Inventory) { i.Limits[0].Kind = "Not contacted" }, "limit"},
-		{"module path with a colon", func(i *Inventory) { i.Modules[1].Path = "C:/app" }, "module path"},
-		{"manifest with a colon", func(i *Inventory) { i.Modules[1].Manifest = "C:/Users/me/pom.xml" }, "manifest"},
-		{"manifest with a NUL", func(i *Inventory) { i.Modules[1].Manifest = "app/\x00pom.xml" }, "manifest"},
-		{"limit subject with a path of the machine", func(i *Inventory) { i.Limits[0].Subjects[0] = "pom.xml: /home/me/repo" }, "path of the machine"},
-		{"missing with a path of the machine", func(i *Inventory) { i.Modules[1].Packages[1].Missing = `C:\Users\me\x.pom` }, "path of the machine"},
-		{"edge with two empty ends", func(i *Inventory) { i.Modules[1].Edges[1] = Edge{} }, "two empty ends"},
-		{"releases without a name", func(i *Inventory) { i.Releases = []Releases{{Versions: []string{"1"}}} }, "without a name"},
-		{"releases twice", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a"}, {Name: "g:a"}} }, "repeated"},
-		{"releases not sorted", func(i *Inventory) { i.Releases = []Releases{{Name: "g:b"}, {Name: "g:a"}} }, "out of order"},
+		}, "names a package that is not listed"},
+		{"limit kind", func(i *Inventory) { i.Limits[0].Kind = "Not contacted" }, "is not made of lower-case words"},
+		{"module path with a colon", func(i *Inventory) { i.Modules[1].Path = "C:/app" }, "is not a clean path inside the target"},
+		{"manifest with a colon", func(i *Inventory) { i.Modules[1].Manifest = "C:/Users/me/pom.xml" }, "is not a clean path of a file inside the target"},
+		{"manifest with a NUL", func(i *Inventory) { i.Modules[1].Manifest = "app/\x00pom.xml" }, "is not a clean path of a file inside the target"},
+		{"limit subject with a path of the machine", func(i *Inventory) { i.Limits[0].Subjects[0] = "pom.xml: /home/me/repo" }, "a subject of limit \"repositories_not_contacted\" holds a path"},
+		{"missing with a path of the machine", func(i *Inventory) { i.Modules[1].Packages[1].Missing = `C:\Users\me\x.pom` }, "the missing document of package g:b@2 holds a path"},
+		{"edge with two empty ends", func(i *Inventory) { i.Modules[1].Edges[1] = Edge{} }, "has two empty ends"},
+		{"releases without a name", func(i *Inventory) { i.Releases = []Releases{{Versions: []string{"1"}}} }, "the releases of \"\" are without a name"},
+		{"releases twice", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a"}, {Name: "g:a"}} }, "the releases of \"g:a\" are without a name, out of order or repeated"},
+		{"releases not sorted", func(i *Inventory) { i.Releases = []Releases{{Name: "g:b"}, {Name: "g:a"}} }, "the releases of \"g:a\" are without a name, out of order or repeated"},
 		{"an empty release", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a", Versions: []string{""}}} }, "empty or holds a space"},
 		{"a release with a space", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a", Versions: []string{"1 2"}}} }, "empty or holds a space"},
 		{"too many releases", func(i *Inventory) {
 			i.Releases = []Releases{{Name: "g:a", Versions: slices.Repeat([]string{"1"}, MaxReleases+1)}}
 		}, "more than 20000"},
-		{"limit kind that ends with _", func(i *Inventory) { i.Limits[0].Kind = "not_" }, "limit"},
+		{"package without a version", func(i *Inventory) { i.Modules[1].Packages[0].Version = "" }, "has no name or no version"},
+		{"file with a colon", func(i *Inventory) { i.Files = []File{{"C:/base.xml", digest}} }, "is not a clean path of a file inside the target"},
+		{"file outside", func(i *Inventory) { i.Files = []File{{"../base.xml", digest}} }, "is not a clean path of a file inside the target"},
+		{"file absolute", func(i *Inventory) { i.Files = []File{{"/base.xml", digest}} }, "is not a clean path of a file inside the target"},
+		{"file with a backslash", func(i *Inventory) { i.Files = []File{{`parent\base.xml`, digest}} }, "is not a clean path of a file inside the target"},
+		{"file is a directory", func(i *Inventory) { i.Files = []File{{".", digest}} }, "is not a clean path of a file inside the target"},
+		{"files not sorted", func(i *Inventory) { i.Files = []File{{"b.xml", digest}, {"a.xml", digest}} }, "file \"a.xml\" is out of order or repeated"},
+		{"file twice", func(i *Inventory) { i.Files = []File{{"a.xml", digest}, {"a.xml", digest}} }, "file \"a.xml\" is out of order or repeated"},
+		{"file without a digest", func(i *Inventory) { i.Files = []File{{"a.xml", ""}} }, "the digest of file \"a.xml\" is not a SHA-256"},
+		{"file with a digest of another form", func(i *Inventory) { i.Files = []File{{"a.xml", strings.ToUpper(digest)}} }, "the digest of file \"a.xml\" is not a SHA-256"},
+		{"limit kind that ends with _", func(i *Inventory) { i.Limits[0].Kind = "not_" }, "is not made of lower-case words"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			changed := example()

@@ -61,8 +61,9 @@ Paths are under `audit/` unless they start with `docs/`.
   with the level's word and the display name of the table. Why: a Gradle lockfile and a supplied inventory get the
   right line later without new code.
 - **Limits are worded in `NotChecked`,** in the order of their importance for a reader: packages that can be missing
-  or wrong first (`registry_declarations_not_read`, `profiles_not_active`, `managed_not_applied`,
-  `java_level_unknown`, `profile_conditions_not_read`, `repositories_not_contacted`). `provided`, `relocated` and `java_level` are notes:
+  or wrong first (`registry_declarations_not_read`, `profiles_not_active`,
+  `registry_profiles_not_judged`, `java_level_unknown`, `profile_conditions_not_read`,
+  `repositories_not_contacted`). `provided`, `relocated`, `java_level` and `registry_documents_not_read` are notes:
   they are shown with the limits of the project and are not listed as gaps.
 - **No mockup round.** Why: no element is new; a line of text stands where another stands for a lockfile.
 

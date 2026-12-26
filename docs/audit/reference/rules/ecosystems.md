@@ -442,7 +442,8 @@ Gradle files only is `unsupported` without a [supplied inventory](#inventory-tha
 
 The project is `failed` when a listed module has no file, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
-the module.
+the module. It is also `failed` when Maven would refuse a `pom.xml` of the project, for example for a
+closing tag too many. The reason names the file.
 
 **What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
 in the target.
@@ -459,7 +460,10 @@ versions of one package; both are reported.
 - **Development** is a package that has the scope `test` in every module that holds it.
 - **`provided` and `system`** count as production, and a limit counts them.
 - **Profiles.** Audit applies the profiles that are active by default, and those for a JDK, with the Java
-  level that the project states. A limit counts the others.
+  level that the project states. A limit counts the others. Another limit counts the profiles in the
+  POMs of dependencies that depend on the computer that builds, its Java version or a property.
+- **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
+  it, and a limit counts these packages.
 - **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
   the project is `failed` and the reason names them. The other packages and their advisories are kept.
 - **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is

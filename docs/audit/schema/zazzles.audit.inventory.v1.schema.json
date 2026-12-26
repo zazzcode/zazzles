@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.audit.inventory.v1.schema.json",
-  "description": "raw/projects/<n>/inventory.json: the packages of each module of a project without a lockfile, the edges between them, and what could not be read. The reader also checks the order of modules, packages and releases, that every edge end is listed, and that no text holds a path of the machine.",
+  "description": "raw/projects/<n>/inventory.json: the packages of each module of a project without a lockfile, the edges between them, and what could not be read. The reader also checks the order of modules, packages, files and releases, that every edge end is listed, that every path is relative and inside the target, and that no limit subject and no missing document holds a local absolute path at the start of a word. It does not look for a file: address, or for a path in another text.",
   "type": "object",
   "properties": {
     "schema": {
@@ -30,6 +30,13 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Limit"
+      }
+    },
+    "files": {
+      "description": "The files of the target that were read and are no module's manifest, such as a parent or an imported BOM; sorted by path, each path once. Absent, never empty, when there is none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
       }
     },
     "releases": {
@@ -184,6 +191,26 @@
       "required": [
         "kind",
         "subjects"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "description": "File is a file of the target.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path of the file relative to the target.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file's exact bytes, in lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
       ],
       "additionalProperties": false
     },

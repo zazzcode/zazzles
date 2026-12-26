@@ -60,9 +60,12 @@ var inventoryLimits = map[string][2]string{
 	"profile_conditions_not_read": {
 		"profile condition could not be read; that profile was left off",
 		"profile conditions could not be read; those profiles were left off"},
-	"managed_not_applied": {
-		"managed entry sets a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
-		"managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only"},
+	"registry_documents_not_read": {
+		"package has a POM that Maven cannot use; it is listed without its dependencies, as Maven installs it",
+		"packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them"},
+	"registry_profiles_not_judged": {
+		"profile in the POM of a dependency depends on the build: its computer, its Java version or a property; a build can install other packages",
+		"profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages"},
 	"java_level_unknown": {
 		"profile that a JDK activates was left off; " + noJavaLevel,
 		"profiles that a JDK activates were left off; " + noJavaLevel},

@@ -12,7 +12,8 @@ func TestInventoryLimit(t *testing.T) {
 		"repositories_not_contacted":     "3 repositories that `pom.xml` names were not contacted; only Maven Central was read",
 		"profiles_not_active":            "3 profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages",
 		"profile_conditions_not_read":    "3 profile conditions could not be read; those profiles were left off",
-		"managed_not_applied":            "3 managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
+		"registry_documents_not_read":    "3 packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them",
+		"registry_profiles_not_judged":   "3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages",
 		"java_level_unknown":             "3 profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version`",
 		"java_level":                     "profiles that a JDK activates were evaluated for Java 17, 21",
 		"relocated":                      "3 packages were moved by their publisher; the inventory names the new coordinates",
@@ -34,15 +35,17 @@ func TestInventoryLimit(t *testing.T) {
 		}
 	}
 	for kind, want := range map[string]string{
-		"provided":                   "1 package has ",
-		"relocated":                  "1 package was moved by its publisher; ",
-		"profiles_not_active":        "1 profile of ",
-		"repositories_not_contacted": "1 repository that `pom.xml` names was ",
-		"modules_not_read":           "1 module that only a profile lists has ",
-		"fixes_not_provided":         "1 vulnerable package has ",
-		"fixes_not_named":            "1 vulnerable package has ",
-		"components_not_maven":       "1 component of the supplied inventory is ",
-		"supplied":                   "the inventory was supplied by the owner, SHA-256 `pom.xml: 17 from java.version`; ",
+		"provided":                     "1 package has ",
+		"relocated":                    "1 package was moved by its publisher; ",
+		"profiles_not_active":          "1 profile of ",
+		"repositories_not_contacted":   "1 repository that `pom.xml` names was ",
+		"registry_documents_not_read":  "1 package has a POM ",
+		"registry_profiles_not_judged": "1 profile in the POM of ",
+		"modules_not_read":             "1 module that only a profile lists has ",
+		"fixes_not_provided":           "1 vulnerable package has ",
+		"fixes_not_named":              "1 vulnerable package has ",
+		"components_not_maven":         "1 component of the supplied inventory is ",
+		"supplied":                     "the inventory was supplied by the owner, SHA-256 `pom.xml: 17 from java.version`; ",
 	} {
 		if got := InventoryLimit(kind, subjects[:1]); !strings.HasPrefix(got, want) {
 			t.Errorf("%s: %q", kind, got)

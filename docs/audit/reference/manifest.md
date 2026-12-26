@@ -182,7 +182,7 @@ the ecosystem `maven` has one. The commands read such a saved file. No command w
 The list lets a reader compare the saved run with a commit. The commit must hold every manifest and every
 file with the state `read` with the same digest, and nothing at a path with the state `absent`. With another
 file there, the packages can be others. A path with the state `unreadable`, and one that only
-`files_not_named` counts, cannot be compared.
+`files_not_named` counts, cannot be compared, so such a run cannot be shown to match a commit.
 
 A project with an inventory has at most one pass, with the scope `all`. A project that was read and
 not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a

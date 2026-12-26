@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.audit.inventory.v1.schema.json",
-  "description": "raw/projects/<n>/inventory.json: the packages of each module of a project without a lockfile, the edges between them, and what could not be read. The reader also checks the order of modules, packages, files, passed places and releases, that every edge end is listed, that every path is relative and inside the target, and that no passed place is a file that was used, and that no limit subject, no reason and no missing document holds a local absolute path at the start of a word. It does not look for a file: address, or for a path in another text.",
+  "description": "raw/projects/<n>/inventory.json: the packages of each module of a project without a lockfile, the edges between them, and what could not be read. The reader also checks the order of modules, packages, files and releases, that every edge end is listed, that every path is relative and inside the target, that no entry of files is a module's manifest, that an entry of files has a sha256 exactly when its state is read, and that no limit subject and no missing document holds a local absolute path at the start of a word. It does not look for a file: address, or for a path in another text.",
   "type": "object",
   "properties": {
     "schema": {

@@ -173,6 +173,25 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
   The registration reader collects method references on the open tree. A registration never dispatches a call.
 - `lang` recognizes Go files. They have no runner.
 
+### Why the files live here
+
+The unit of ownership is an existing Go package. A runner is an ordinary function. Go files in the same package can reuse
+the parser, source locations and binding index without exporting those details to the pipeline. Placing a syntax table
+beside its language reader also lets its tests exercise the real grammar.
+
+| Location under `scan/internal/` | What belongs here and why |
+| --- | --- |
+| [langpy](../../scan/internal/langpy) | Python rules written in Go. Start with [modules.go](../../scan/internal/langpy/modules.go) for project imports, [unread_calls.go](../../scan/internal/langpy/unread_calls.go) for scoped binding lookup and [calls.go](../../scan/internal/langpy/calls.go) for helper calls. Keeping these responsibilities separate lets several consumers reuse the same scope rule. |
+| [langjs](../../scan/internal/langjs) and [langphp](../../scan/internal/langphp) | JS and TS share call and value analysis while their grammars differ. PHP has its own entry and include rules. Each package can supply the same fact by a different algorithm. |
+| [parse](../../scan/internal/parse/core_api.go) and [pipeline](../../scan/internal/pipeline) | Keep shared readers and assembly rules reusable. The pipeline selects runners. It should not need Python import semantics to coordinate them. |
+| [judge](../../scan/internal/judge) | Construct and schedule questions from recorded evidence. [Offline request tests](../../scan/internal/judge/invocation_requests_test.go) check what reaches the transport. A correct report alone cannot establish that the model saw the intended caller. |
+
+**Review a second use of the same rule.** If two readers need to resolve a handler-local import, identify the binding once
+through the same Python scope reader and test it at that boundary. If the readers disagree, trace the first difference
+before adding another lookup. If a shared consumer drops an invocation, correct that consumer and verify the other
+languages. This is a placement rule for changes. The [Python evidence experiment](../specifications/scan/invocation-evidence.md)
+starts with repeated calls. The later repair checks local import shadowing separately.
+
 <a id="shared-language-and-framework-layers"></a>
 
 ### Where a rule belongs

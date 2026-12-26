@@ -302,7 +302,7 @@ around its operation. `analysis/functions.go` holds the row type `EnclosingFunct
 entry of `function_entries.go`; no rule ties the two.
 
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
-  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). Code outside any
+  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`, and `enclosing.go` of `langjava`). Code outside any
   callable gives none. A callable
   without a name ends the climb and has a row with its own range, labelled by its file and line as its function entry is
   (`analysis.UnnamedFunctionLabel`), so that two operations of one inline middleware stand on one card. One that the
@@ -321,7 +321,9 @@ entry of `function_entries.go`; no rule ties the two.
   body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,
   decorator or computed key holds the operation.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
-  browser adapter, from the first use it added.
+  browser adapter, from the first use it added. Java closes one tree per file. It attaches functions to the uses just
+  recorded for that file and merges the rows once across the run. A Java logging operation belongs to the method
+  that contains the call. Each invocation retains its own input and argument evidence even on a shared card.
 - A row names the function around it (`FunctionSource.outer`): a callable without a name the one directly around it
   (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). A function with a name is returned
   by one strict rule (`FunctionSource.returnsBound`), which keeps no list of the forms that bind a name again. `functionBlocks`

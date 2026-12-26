@@ -100,12 +100,15 @@ type CandidateUse struct {
 	InvocationFacts     *InvocationContext `json:"-"`
 	DispatchFacts       *DispatchBinding   `json:"-"`
 	CallableFacts       *Callable          `json:"-"` // the handler that DispatchFacts names, when it has one
-	Kind                string             `json:"kind"`
-	Sink                Evidence           `json:"sink"`
-	Dependencies        []Dependency       `json:"dependencies"`
-	Context             []Evidence         `json:"context"`
-	Gaps                []Gap              `json:"gaps"`
-	Assessment          Assessment         `json:"assessment"`
+	// Added marks a record that only following more code found: it changes no fact of its
+	// entry (parse.FinalizeEntries). It is not saved.
+	Added        bool         `json:"-"`
+	Kind         string       `json:"kind"`
+	Sink         Evidence     `json:"sink"`
+	Dependencies []Dependency `json:"dependencies"`
+	Context      []Evidence   `json:"context"`
+	Gaps         []Gap        `json:"gaps"`
+	Assessment   Assessment   `json:"assessment"`
 
 	// SensitiveFieldEntries are the entries of the list of sensitive fields that
 	// found a name in a log record. They are never sent to the decision model.

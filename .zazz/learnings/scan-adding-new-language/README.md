@@ -89,6 +89,27 @@ one lookup per read became one per earlier call. The 1,024-read check kept both 
 charged node count. Measure allocations and request bytes separately. Compare original records
 before adding any evidence used only by the test.
 
+### Exchange valid references in both readers
+
+A process argument can point to a valid excerpt from the wrong position. In the
+[first command review](https://github.com/zazzcode/zazzles/pull/703#issuecomment-8082876174),
+pointing the third operand at the executable passed both readers. The
+[second review](https://github.com/zazzcode/zazzles/pull/703#issuecomment-8083103847)
+found that the executable could borrow a request dependency. A fixed helper argument
+could also lose its second reference while the formal stayed in place.
+
+Build the expected association from the ordered operands. A dynamic operand has a path,
+a source and a last transfer at its own position. A fixed helper argument has a formal
+and a caller literal. Check the whole association in one shared rule. Test the manifest
+pair and the report on its own. The two forms can reach different validation paths.
+
+A request preview also needs a control for which questions were asked. In a redirect
+trial the receiver and the destination were correct. The question about the start of
+the request path still appeared for a named header because the reader had supplied
+the origin in the invocation. Compare the actual questions with the known field and
+the same record with the origin missing. Use supplied answers to check which outcomes
+the guide can promise. This tests the decision rules without measuring model accuracy.
+
 ### Keep the browser separate
 
 [Mixed project tests](../../../scan/internal/pipeline/web_ui_test.go) cover Java, Python and PHP with external
@@ -138,6 +159,9 @@ In priority order, these are proposals for the next language.
 5. **Interleave two kinds of work.** Check the original record on each side of a repeated new call.
    Compare the order, caller, input and uncertainty at the work limit. Test a new operation with the same
    method name on an unrelated receiver. Check what a family filter leaves in the report and in its coverage text.
+6. **Try a valid but wrong reference.** Exchange two input indexes, attach an input to a fixed
+   argument and drop the caller's evidence while keeping the formal. Require both readers to reject
+   each change. Compare the preview's exact questions for a known field and an unknown origin.
 
 For every step, repeat the [offline comparison](../../evaluation/runner-ownership.md#offline-controls) with one,
 two and default workers. The organization trial matched 61 fixture reports and 30 request previews totaling

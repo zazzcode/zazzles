@@ -84,6 +84,9 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
 | [Command arguments](../specifications/scan/java-command.md) | `scan-java-command` | 18–28 | Reuse the integrated traversal. Verify the launch contract and every vector position, including the executable. |
 | [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
+| [Script source](../specifications/scan/java-code.md) | `scan-java-code` | 21–29 | Use a declared instance field. Verify that adding one code operation leaves the template row unchanged. |
+| [Template source](../specifications/scan/java-template.md) | `scan-java-template` | 16–24 | Reuse the script field lookup. Separate inline compilation from the values a template receives. |
+| [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 18–27 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
 
 ### Entry and analyzer checks
 

@@ -36,11 +36,12 @@ type importBinding struct {
 }
 
 type class struct {
-	shadows map[string]bool
-	src     *source
-	node    *sitter.Node
-	http    *controllerInfo
-	methods map[string]*method
+	inherited bool
+	shadows   map[string]bool
+	src       *source
+	node      *sitter.Node
+	http      *controllerInfo
+	methods   map[string]*method
 }
 
 type method struct {
@@ -185,6 +186,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			continue
 		}
 		c := &class{src: s, node: n, methods: make(map[string]*method)}
+		c.inherited = n.ChildByFieldName("superclass") != nil || n.ChildByFieldName("interfaces") != nil
 		c.http = readController(c)
 		if c.http.namespace == "" {
 			continue
@@ -208,7 +210,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		}
 		var members classFields
 		for _, m := range ordered {
-			h, ok := httpHandler(m)
+			h, ok := httpHandler(m, out)
 			if !ok {
 				continue
 			}
@@ -227,12 +229,13 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if members == nil {
 				members = indexFields(c)
 			}
-			m.analyze(out, ctx, members)
+			m.analyze(out, ctx, members, h.response)
 		}
 	}
 	s.resume(out, fileReads)
 	s.resume(out, statementsSQL)
 	s.resume(out, launches)
+	s.resume(out, responseHandlers)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

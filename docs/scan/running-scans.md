@@ -209,6 +209,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - The `command` family follows [Java process arguments](analysis/command-injection.md#java-process-arguments)
   in one inline string array. The report separates the executable from each argument. Platform
   assumptions and unresolved earlier calls limit what the scanner can conclude.
+- The `redirect` family follows a named HTTP field to the single destination of
+  [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
+  pass the field and the response object separately to one same-class helper.
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
@@ -517,7 +520,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
 | `path` | JS/TS, Python, PHP, Java | [Path traversal](detection-capabilities/path-traversal.md) |
 | `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
-| `redirect` | JS/TS, Python, PHP | [Open redirect](detection-capabilities/open-redirect.md) |
+| `redirect` | JS/TS, Python, PHP, Java | [Open redirect](detection-capabilities/open-redirect.md) |
 | `sql` | JS/TS, Python, PHP, Java | [SQL injection](detection-capabilities/sql-injection.md) |
 | `ssrf` | JS/TS, Python, PHP | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) |
 | `upload` | JS/TS, Python, PHP | [Unrestricted file upload](detection-capabilities/file-upload.md) |

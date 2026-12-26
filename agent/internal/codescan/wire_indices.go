@@ -179,6 +179,27 @@ func validateNativeUseIndices(u scanUse) error {
 			return referenceError("command.operands: Java vector evidence disagrees with position")
 		}
 	}
+	if f := u.Redirect; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		sink := javaSite(u.Sink)
+		if !scanreceipt.RedirectBinding(sink, f.Operation, f.Contract, id, library) {
+			return referenceError("redirect: source, operation and API contract disagree")
+		}
+		if f.Contract == scanreceipt.JavaServletRedirect {
+			if len(f.Paths) != 1 || len(u.Dependencies) != 1 || u.Completeness == nil {
+				return referenceError("redirect: expected one Java destination")
+			}
+			dep := u.Dependencies[0]
+			citations := u.Completeness.Evidence["redirect_operand"]
+			if len(citations) != 1 || len(dep.Transfers) == 0 ||
+				!scanreceipt.JavaRedirectOperand(sink, f.Paths[0].Operand, dep.SinkSlot, javaSite(dep.Transfers[len(dep.Transfers)-1]), javaSite(citations[0])) {
+				return referenceError("redirect: Java destination evidence disagrees with dependency")
+			}
+		}
+	}
 	if f := u.Upload; f != nil {
 		for _, c := range f.TypeControls {
 			if !validIndex(c.Context, context) {

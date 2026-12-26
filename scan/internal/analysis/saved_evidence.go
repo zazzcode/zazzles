@@ -149,6 +149,27 @@ func validateSavedControlIndices(u CandidateUse) error {
 			return errors.New("command.operands: Java vector evidence disagrees with position")
 		}
 	}
+	if f := u.Redirect; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		sink := javaSite(u.Sink)
+		if !scanreceipt.RedirectBinding(sink, f.Operation, f.ContractID, id, library) {
+			return errors.New("redirect: source, operation and API contract disagree")
+		}
+		if f.ContractID == scanreceipt.JavaServletRedirect {
+			if len(f.Paths) != 1 || len(u.Dependencies) != 1 || u.Completeness == nil {
+				return errors.New("redirect: expected one Java destination")
+			}
+			dep := u.Dependencies[0]
+			citations := u.Completeness.Evidence["redirect_operand"]
+			if len(citations) != 1 || len(dep.Transfers) == 0 ||
+				!scanreceipt.JavaRedirectOperand(sink, f.Paths[0].Operand, dep.SinkSlot, javaSite(dep.Transfers[len(dep.Transfers)-1]), javaSite(citations[0])) {
+				return errors.New("redirect: Java destination evidence disagrees with dependency")
+			}
+		}
+	}
 	if f := u.Upload; f != nil {
 		for i, control := range f.TypeControls {
 			if control.Context < 0 || control.Context >= context {

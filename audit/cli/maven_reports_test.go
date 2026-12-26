@@ -159,7 +159,7 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	text := mavenReports(t, out)["report.html"]
 	for row, want := range map[string]string{
 		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories.",
-		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). The lowest later release that is outside the range of every known advisory of this package is 3.18.0.",
+		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). From 3.18.0 on, no stable release of the same kind on Maven Central is inside the range of a known advisory of this package.",
 	} {
 		if !strings.Contains(text, row+want) {
 			t.Errorf("no reason after %q", row)
@@ -404,6 +404,7 @@ var shapes = map[string]struct {
 }{
 	"shape:next":        {"5.2.7", [][]string{{"5.2.0 <5.2.20"}, {"0 <=5.3.40", "6.1.0 <6.1.14"}, {"0 <=5.3.39", "6.1.0 <=6.1.21", "6.2.0 <6.2.19"}, {"5.0 <5.2.9", "6.2.19 <6.2.21"}}, []string{"5.2.7", "5.2.20", "5.3.39", "6.1.14", "6.2.18", "6.2.19", "6.2.21", "6.2.20"}},
 	"shape:between":     {"1.0", [][]string{{"0 <=1.4", "2.0 <2.5"}}, []string{"1.0", "1.4", "1.5", "2.0", "2.5"}},
+	"shape:gap-end":     {"1.0", [][]string{{"0 <=1.4", "2.0 <2.5"}}, []string{"1.0", "1.4", "1.5", "2.0"}},
 	"shape:two-ranges":  {"1.0", [][]string{{"0 <1.5", "0.5 <=1.6"}, {"0 <1.2"}}, []string{"1.0", "1.2", "1.5", "1.6", "1.7"}},
 	"shape:pre-release": {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1", "2.0-M1", "2.0"}},
 	"shape:only-pre":    {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1"}},
@@ -454,7 +455,7 @@ func runShapes(t *testing.T) string {
 	return out
 }
 
-var namedRelease = regexp.MustCompile(`outside the range of every known advisory of this package is ([0-9A-Za-z][0-9A-Za-z.+_-]*[0-9A-Za-z])`)
+var namedRelease = regexp.MustCompile(`From (\S+)(?: \(a major version\))? on, no `)
 
 // TestJavaReportsKeepTheirProperties walks runs and checks what holds for each, without the wording of one:
 // a release that a page names as a way on clears every known advisory, no text sends the reader to packages that
@@ -542,9 +543,15 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 					return inside || !understood
 				})
 			}
-			var ways []string
+			// A way on is a release from which on every release that may follow is clear.
+			var later, ways []string
 			for _, r := range listed[l.Name] {
-				if model.MavenEligible(l.Version, r) && model.MavenCompare(r, here) > 0 && clear(r) {
+				if model.MavenEligible(l.Version, r) && model.MavenCompare(r, here) > 0 {
+					later = append(later, r)
+				}
+			}
+			for _, r := range later {
+				if !slices.ContainsFunc(later, func(above string) bool { return model.MavenCompare(above, r) >= 0 && !clear(above) }) {
 					ways = append(ways, r)
 				}
 			}
@@ -562,7 +569,8 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 				for _, word := range strings.FieldsFunc(note, func(r rune) bool { return strings.ContainsRune(" (),;", r) }) {
 					word = strings.TrimSuffix(word, ".")
 					if slices.Contains(listed[l.Name], word) && model.MavenCompare(word, here) > 0 && (got == nil || word != got[1]) &&
-						!slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return strings.Contains(a.Affected+" ", "<="+word+" ") }) {
+						!slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return strings.Contains(a.Affected+" ", "<="+word+" ") }) &&
+						!strings.Contains(note, "Maven Central, "+word+", is inside") {
 						t.Errorf("%s: %s names %s beside its way on: %s", name, l.Name, word, note)
 					}
 				}
@@ -611,6 +619,9 @@ func TestQueryNamesTheProjectsWithoutCopies(t *testing.T) {
 		var qe *queryError
 		if errors.As(err, &qe) != c.note || c.note && (qe.exit != exitOK || len(qe.lines) != 1) || !c.note && len(lines) != 1 {
 			t.Errorf("project %q: %d lines, %v", c.project, len(lines), err)
+		}
+		if err := q.unknownCopy(queryOptions{project: c.project, args: []string{"nope"}}); err.Error() != `{"error":"unknown_id","id":"nope"}` {
+			t.Errorf("project %q: a name that no inventory has: %v", c.project, err)
 		}
 		for id, want := range map[string]string{name: "copies_not_computed", name + "@1.4": "copies_not_computed", "nope": "unknown_id"} {
 			if !c.note {

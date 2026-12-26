@@ -616,7 +616,6 @@ func (q *queryBundle) unknownCopy(o queryOptions) error {
 			}
 		}
 	}
-	unknown.object = append(unknown.object, entry{"message", reason})
 	return unknown
 }
 

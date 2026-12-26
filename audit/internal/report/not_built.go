@@ -16,11 +16,14 @@ type notBuilt struct {
 	// Only is set when no other project of the run was audited with a tool, so that an option for
 	// recommendations does nothing in the run.
 	Only bool
+	// WithRecords names those of them that have a vulnerable package in the run.
+	WithRecords string
 }
 
 func newNotBuilt(projects []model.Project) notBuilt {
 	names, only := model.InventoryEcosystems(projects)
-	return notBuilt{Names: strings.Join(names, " and "), Only: only}
+	found, _ := model.InventoryEcosystems(slices.DeleteFunc(slices.Clone(projects), func(p model.Project) bool { return len(p.Libraries) == 0 }))
+	return notBuilt{Names: strings.Join(names, " and "), Only: only, WithRecords: strings.Join(found, " and ")}
 }
 
 // fixReason says why a vulnerable package has no fix target, or why its target leaves advisories open, and
@@ -66,7 +69,7 @@ func openCases(f maveninv.Facts, here string) []string {
 	return parts
 }
 
-// nextRelease says which later release is outside every range, if any.
+// nextRelease says from which later release on no range holds one, if any.
 func nextRelease(f maveninv.Facts, here string) string {
 	switch {
 	case f.Clear:
@@ -76,21 +79,21 @@ func nextRelease(f maveninv.Facts, here string) string {
 	case !f.Listed:
 		return "No later release is named here: the list of releases is in the raw files of the run, in `raw/`."
 	case f.Next == "":
-		text := "No later stable release of the same kind on Maven Central is outside every range."
+		text := "Maven Central has no later stable release of the same kind."
+		if f.Newest != "" {
+			text = "No later release is named here: the newest stable release of the same kind on Maven Central, " + f.Newest + ", is inside the range of a known advisory of this package."
+		}
 		if f.OtherKind {
 			text += " " + sameKind
 		}
 		return text
 	}
-	text := "The lowest later release that is outside the range of every known advisory of this package is " + f.Next
+	next := f.Next
 	if f.Change == "major" {
-		text += " (a major version)"
+		next += " (a major version)"
 	}
-	text += ". "
-	if f.Between {
-		text += "Some releases above it are affected again. "
-	}
-	return text + "It was checked only against the advisories of the installed version, and only by the ranges that they state. It can still be affected when an advisory gives a last affected version and no fix."
+	return "From " + next + " on, no stable release of the same kind on Maven Central is inside the range of a known advisory of this package. " +
+		"This was checked only against the advisories of the installed version, and only by the ranges that they state. Such a release can still be affected when an advisory gives a last affected version and no fix."
 }
 
 // sameKind says which releases can follow the installed one.

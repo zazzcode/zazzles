@@ -526,9 +526,9 @@ Every vulnerable package is counted in one of three limits:
 | "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
 
 When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. It is
-the lowest release of step 1 that is above the target, or above the installed version, and outside the ranges of **every** known
-advisory of the package. The page also says when it is a new major version and when ranges hold releases above it again. When there is no such
-release, the page says so. Such a release is no fix target: Audit tested it only against the ranges that the advisories of the
+the lowest release of step 1 above the target, or above the installed version, from which on **every** release of step 1 is outside the ranges of
+**every** known advisory of the package. So it never lies in a gap between two affected ranges, and a lower release of an older line can be outside the ranges too.
+The page also says when it is a new major version. When the newest release is affected, or there is no later one, the page names none and says so. Such a release is no fix target: Audit tested it only against the ranges that the advisories of the
 installed version state. An advisory that ends in a last affected version does not say that the next release is fixed. Without `raw/` the page
 has no list of releases and names none.
 

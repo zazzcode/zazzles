@@ -157,20 +157,23 @@ type Facts struct {
 	Clear bool
 	// Listed is set when the release list of the package was there to read. Without it, nothing below is known.
 	Listed bool
-	// Next is the lowest release above the version here that may follow the installed one and that no range
-	// of any advisory of the package holds. It is "" for none, and when Clear is set.
+	// Next is the first release of the clean end of the list: it is above the version here and may follow the
+	// installed one, and no range of any advisory of the package holds it or a higher such release. It is ""
+	// for none, and when Clear is set.
 	Next string
 	// Change is the step from the installed version to Next.
 	Change string
-	// Between is set when a range holds a release above Next, so that Next is between two affected ranges.
-	Between bool
-	// OtherKind is set when there is no Next only because of the kind of the releases: a later stable one is
-	// outside every range and may not follow the installed version.
+	// Newest is the newest release that may follow the installed version, when a range holds it. Then there is
+	// no Next. Without both, there is no later release of the kind.
+	Newest string
+	// OtherKind is set when there is no Next, and the newest later stable release that may not follow the
+	// installed version, because of its kind, is outside every range.
 	OtherKind bool
 }
 
 // FactsOf reads the advisories of a package against its saved releases, which it finds by name.
-// Rule: Next is tested against every advisory, so that it never brings back what the target cleared.
+// Rule: Next is tested against every advisory, so that it never brings back what the target
+// cleared, and with every release after it, so that it never lies in a gap between two affected ranges.
 func FactsOf(l model.Library, releases map[string][]string) Facts {
 	here := cmp.Or(l.Fix.Target, l.Version)
 	outside := func(version string) bool {
@@ -188,24 +191,31 @@ func FactsOf(l model.Library, releases map[string][]string) Facts {
 	if f.Listed = listed; f.Clear {
 		return f
 	}
-	held := "" // the highest release that a range holds
+	var later, others []string
 	for _, r := range versions {
-		switch eligible := model.MavenEligible(l.Version, r); {
+		switch {
 		case !model.MavenIsVersion(r) || model.MavenPreRelease(r) || model.MavenCompare(r, here) <= 0:
-		case !outside(r):
-			if eligible && (held == "" || model.MavenCompare(r, held) > 0) {
-				held = r
-			}
-		case !eligible:
-			f.OtherKind = true
-		case f.Next == "" || model.MavenCompare(r, f.Next) < 0:
-			f.Next = r
+		case model.MavenEligible(l.Version, r):
+			later = append(later, r)
+		default:
+			others = append(others, r)
 		}
 	}
-	if f.Next != "" {
-		f.Change, f.OtherKind = model.MavenVersions.Change(l.Version, f.Next), false
-		f.Between = held != "" && model.MavenCompare(held, f.Next) > 0
+	slices.SortStableFunc(later, model.MavenCompare)
+	for _, r := range slices.Backward(later) {
+		if !outside(r) {
+			break
+		}
+		f.Next = r
 	}
+	switch {
+	case f.Next != "":
+		f.Change = model.MavenVersions.Change(l.Version, f.Next)
+		return f
+	case len(later) > 0:
+		f.Newest = later[len(later)-1]
+	}
+	f.OtherKind = len(others) > 0 && outside(slices.MaxFunc(others, model.MavenCompare))
 	return f
 }
 

@@ -55,8 +55,10 @@ A dropped class hides the reasons of its methods, so the method counts are lower
    resolves or not. Two controller marks, two prefixes, or one of the three names from another package than
    the mark still give no controller.
 2. **Method.** A method is a handler when exactly one of its annotations resolves to a verb mapping of the
-   controller's package. A method annotation whose simple name is no verb mapping is ignored. Two verb
-   mappings, also when one is of another package, still give no handler. The verbs stay `GetMapping`/`Get`
+   controller's package. A method annotation whose simple name is no mapping name is ignored. Two verb
+   mappings, also when one is of another package, still give no handler, and so does a method that carries
+   `PutMapping`/`Put`, `DeleteMapping`/`Delete`, `PatchMapping`/`Patch` or `RequestMapping`, alone or beside
+   a GET or POST mapping. The verbs stay `GetMapping`/`Get`
    and `PostMapping`/`Post`: both saved readers accept only GET and POST for a Java entry
    (`scan/internal/analysis/entry_validation.go`, `agent/internal/codescan/wire_evidence.go`), and a change of
    what a saved report may hold is a decision of its own. The samples have 6 handlers with another verb
@@ -66,16 +68,18 @@ A dropped class hides the reasons of its methods, so the method counts are lower
    a constant or a concatenation as the path, give no handler, as today. The allowed characters of a path do
    not change in this specification.
 4. **Parameters.** A `String` parameter with exactly one annotation of the controller's package and role
-   `RequestParam`/`QueryValue` or `RequestHeader`/`Header` is an input, as today. Its key is the literal of the
-   unnamed argument or of the pair `value` or `name`; other pairs are ignored. With no argument at all, the key
-   is the name of the parameter. The servlet response is read as today. Every other parameter, also a
-   `String` with array brackets after its name, gives one gap `java_http_parameter_unread` at the parameter,
-   with its type in the detail, and no input. The handler stays.
+   `RequestParam`/`QueryValue` or `RequestHeader`/`Header` is an input, as today. An annotation beside it whose
+   simple name is none of these four is ignored. The key is the literal of the unnamed argument or of the pair
+   `value` or `name`; other pairs are ignored. A query parameter without such an argument, with no arguments
+   at all or only pairs such as `required`, takes the name of the parameter as its key. A header without a
+   literal name is not read: the default name differs between frameworks. The servlet response is read as
+   today. Every other parameter, also a `String` with array brackets after its name, gives one gap
+   `java_http_parameter_unread` at the parameter, with its type in the detail, and no input. The handler stays.
    - **An unread parameter still hides a field.** Its name reaches the walk of the body as a hidden name, in a
      set of its own and not as an argument, so that a call on it is never taken as a call on a field of the
      same name.
-   - **No gap is lost.** A handler with unread parameters and no input reports the unresolved operations that
-     it reports today, when its signature is rejected.
+   - **No gap is lost.** A handler with an unread parameter reports, once each, the unresolved operations
+     that it reports today, when its signature is rejected, unless the walk has recorded the operation.
    A parameter list that the reader cannot walk at all (a receiver parameter, a duplicate name, more than the
    argument limit) gives no handler, as today.
 5. **Unchanged.** Top-level classes only, public concrete instance methods only, the limits on path length,
@@ -93,7 +97,7 @@ One pull request against `stage`, on `scan-java-handler-forms`, stacked on
 
 | Action | Files | What |
 |---|---|---|
-| Edit | `scan/internal/langjava/http.go`, `scan/internal/langjava/source.go`, `scan/internal/langjava/invocation.go`, `scan/internal/langjava/fields.go` | Decisions 1 to 4; hidden names and kept gaps |
+| Edit | `scan/internal/langjava/http.go`, `scan/internal/langjava/source.go`, `scan/internal/langjava/invocation.go`, `scan/internal/langjava/fields.go`, `scan/internal/langjava/helper.go` | Decisions 1 to 4; hidden names and kept gaps |
 | Add | `scan/internal/langjava/http_forms_test.go` | The cases of acceptance step 1 |
 | Edit | `scan/internal/langjava/*_test.go`, `agent/cli/*_test.go` where a test expects a dropped handler | Expect the entry and the gap instead; say in the pull request which tests changed and why |
 | Edit | `docs/scan/running-scans.md`, `docs/scan/detection-capabilities.md` | Which Java handlers are read |
@@ -111,9 +115,13 @@ mapping annotation in VulnerableApp-test, and any change to how a handler body i
      the handlers of the class are entries;
    - a method with a response annotation and a security annotation beside its mapping: one entry;
    - GET and POST, in the Spring and the Micronaut spelling, and in an invented package that is imported
-     explicitly; a PUT mapping gives no entry and does not stop the scan;
+     explicitly;
    - a mapping with `value`, with `path`, and with `consumes` and `produces` beside the path: the same path;
-   - `@RequestParam String q`: key `q`; `@RequestParam(value = "x", required = false) String q`: key `x`;
+   - `@RequestParam String q` and `@RequestParam(required = false) String q`: key `q`;
+     `@RequestParam(value = "x", required = false) String q`: key `x`; `@RequestHeader String h`: a gap;
+   - a GET mapping beside a PUT mapping, and a PUT mapping alone: no entry, and the scan goes on;
+   - a handler with an input and an unread parameter whose walk stops before an operation: the
+     unresolved-operation gap of today, once;
    - a handler with a named `String`, an `int`, a model object and a request body: one entry, one input and
      three `java_http_parameter_unread` gaps at the three parameters;
    - a handler whose unread parameter has the name of a client field and calls a method on it: no record of

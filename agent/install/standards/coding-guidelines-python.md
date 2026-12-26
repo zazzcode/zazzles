@@ -1,13 +1,15 @@
-# Python imports
+# Python coding guidelines
 
-Use this standard when a change adds or edits Python code.
+Use this standard when a change adds or edits Python code. Add the project's
+own rules as further sections. The formatter and the linter are named in the
+[project preferences](project-preferences.md).
+
+## Imports
 
 **Why.** Imports at the top show at once what a file depends on, and a missing
 package stops the application at the start, not during a request. With a
 conditional import, the code that runs depends on the machine. Nobody can tell
 from the file which function protects the data.
-
-## Rules
 
 1. Put all imports at the top of the file, conditional ones too. Never put one
    in the middle or at the end.

@@ -91,6 +91,8 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Request destinations](../specifications/scan/java-ssrf.md) | `scan-java-ssrf` | 20–30 | Use the same client proof. Verify that a request destination and a fixed sibling keep their own records. |
 | [Document operations](../specifications/scan/java-document.md) | `scan-java-document` | 22–34 | Check the declared collection and parsed string. Keep the two document questions separate from the older driver questions. |
 | [Multipart writes](../specifications/scan/java-upload.md) | `scan-java-upload` | 24–36 | Follow a named file part independently of the original name, destination and serving policy. |
+| [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
+| [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
 
 ### Entry and analyzer checks
 

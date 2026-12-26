@@ -148,6 +148,8 @@ Specifications live in [`scan/`](scan/).
 | 142 | [Java server-side request destinations](scan/java-ssrf.md) | Bind a request string to the destination of a server call | 2026-12-26 | Planned |
 | 143 | [Java document operations](scan/java-document.md) | Follow a parsed string to a typed MongoDB collection | 2026-12-26 | Planned |
 | 144 | [Java multipart writes](scan/java-upload.md) | Keep the part, client filename and destination separate | 2026-12-26 | Planned |
+| 145 | [Java reflected HTML output](scan/java-xss.md) | Bind a string to its servlet response and markup context | 2026-12-26 | Planned |
+| 146 | [Java diagnostic response output](scan/java-exposure.md) | Require the diagnostic operation inside an HTTP body write | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |

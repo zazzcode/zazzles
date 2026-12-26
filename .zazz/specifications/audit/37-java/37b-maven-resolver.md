@@ -116,10 +116,14 @@ one end:
 | A requirement, or an exclusion that is applied | It was read |
 | Merged | Another entry has the same key, as when a child repeats a declaration of its parent. Maven keeps one, and so does the reader |
 | Management in use | A management entry, or the entries of an import, that the reader holds for later declarations |
-| Left out, with a reason | A value still holds `${`; a declaration has no version after management |
+| Left out, with a reason | The group, the artifact or the version still holds `${`; a declaration has no version after management |
 
 Why: the library drops such a declaration, management entry or import without an error, skips an import whose
 reading failed, and never replaces properties in exclusions. The reader replaces them itself.
+
+A classifier or a type that still holds `${` leaves nothing out: the package and its version are known. Maven keeps
+such a declaration and follows its dependencies (the case `placeholder`), and so does the reader, although the
+library would drop it.
 
 | Where the entry was left out | Result |
 |---|---|
@@ -174,19 +178,25 @@ library error would be a list that the next library version breaks.
   Only packages of the graph are
   looked up, which answers [the proposal's question](../../../proposals/audit-java.md#gaps-and-risks) about the
   doubled documents.
-- **Scope is Maven's.** A declaration of the file keeps its scope. For any other package, each path gives a scope,
-  step by step from the declaration:
+- **Scope is Maven's, and Maven's results decide it.** It is settled for each package, parents before children:
 
-  | The edge's own scope | The parent's scope | The package gets |
-  |---|---|---|
-  | `system` or `test` | Any | The edge's own scope |
-  | Any other | `compile` | The edge's own scope |
-  | Any other | `runtime` or `test` | The parent's scope |
-  | Any other | `provided` or `system` | `provided` |
+  1. A declaration of the file keeps its scope, whatever other edges reach the package.
+  2. Any other package gets a scope from each edge that reaches it, by this table. "The parent's scope" is the
+     scope that the parent package finally has.
 
-  When several paths reach one package, it gets the widest of their scopes: `compile`, then `runtime`, then
-  `provided`, then `test`. `system` counts only when no path gives another scope. Why a table: these are the rows
-  of Maven's own scope class. A sentence about "handing down" was wrong for `system`.
+     | The edge's own scope | The parent's scope | The edge gives |
+     |---|---|---|
+     | `system` or `test` | Any | The edge's own scope |
+     | Any other | `compile` | The edge's own scope |
+     | Any other | `runtime` or `test` | The parent's scope |
+     | Any other | `provided` or `system` | `provided` |
+
+  3. The package takes the widest of what its edges give: `compile`, then `runtime`, then `provided`, then `test`.
+     `system` counts only when no edge gives another scope.
+
+  The rows are measured, not remembered: Maven's trees for the cases `scope-rows`, `two-scopes` and `system-scope`
+  give each of them. One difference from Maven is known and stated: when a `system` edge is the nearest of several,
+  Maven says `system` where step 3 says the other scope. Both are production.
 - **A `system` declaration,** in a file of the project or in a document of the registry, is a node without
   dependencies. The registry is not asked for it. Why: Maven takes the file that the declaration names.
 - **Managed scope and managed exclusions are not applied.** Maven lets a management entry set the scope and the
@@ -233,24 +243,28 @@ library error would be a list that the next library version breaks.
 ### The cases
 
 Each case is a small project with made-up coordinates of its own and few real dependencies. Its expected result is
-what **real Maven** wrote for it, not what this page says. "Equal" cases must give Maven's packages, versions,
-scopes and edges. "Stated" cases differ from Maven in the way the column says; the test asserts the stated result,
-and the fixture keeps Maven's beside it.
+what **real Maven** wrote for it on 2026-12-25 (Maven 3.9.12), not what this page says. "Equal" cases must give
+Maven's packages, versions, scopes and edges. "Stated" cases differ from Maven in the way the column says; the test
+asserts the stated result, and the fixture keeps Maven's beside it.
 
-| Case | The project | Expectation |
-|---|---|---|
-| `revision` | A root, `lib` and `app`, all with the version `${revision}` from a property of the root; `app` needs `lib` | Equal |
-| `relative-parent` | A file whose parent is at `../parent/pom.xml` and is listed by no file | Equal |
-| `managed-relocation` | A declaration without a version; the management selects a version that its publisher relocated | Equal: the new coordinates only |
-| `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Equal, in both members: `system` in each. If Maven's module inventory leaves out the edge to the `system` package, its tree decides for that edge |
-| `two-scopes` | A package that the file declares `provided` and that a `compile` path also reaches | Equal |
-| `range` | A declaration with a range | Equal |
-| `optional-exclusion` | A dependency with an optional dependency of its own, and a declaration with an exclusion | Equal |
-| `conflict` | Two ranges for one package that do not meet | Maven fails. `Unresolvable` |
-| `no-version` | A declaration without a version and without management | Stated: Maven fails; the declaration is left out and named, the rest resolves |
-| `placeholder` | A declaration whose classifier is a property that nothing sets | Stated: left out and named, the rest resolves |
-| `managed-scope` | The management sets the scope `test` for a package that another brings in | Stated: the limit names it; the scope is the one of the scope rule |
-| `managed-exclusion` | The management sets an exclusion for a package that another brings in | Stated: the limit names it; the excluded package is in the graph |
+**Where this page's words and Maven's saved result for an "Equal" case differ, Maven's result is the rule.** The
+session follows it and records the difference in the change log and in the pull request.
+
+| Case | The project | What Maven gave | Expectation |
+|---|---|---|---|
+| `revision` | A root, `lib` and `app`, all with the version `${revision}` from a property of the root; `app` needs `lib` | Builds; every module is 1.2.3 and `app` holds `lib` | Equal |
+| `relative-parent` | Two files whose parent is listed by no file: one names it as `../parent/pom.xml`, one as `../parent` | Builds, both; the parent is used | Equal |
+| `managed-relocation` | A declaration without a version; the management selects a version that its publisher relocated | Builds; the new coordinates only | Equal |
+| `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Builds; `system` in both members, and the module inventory holds the edge | Equal |
+| `two-scopes` | A package that the file declares `provided` and that a `compile` path also reaches | Builds; the package and its three dependencies are `provided` | Equal |
+| `scope-rows` | Seven modules, each with one arrangement of scopes over members of the same project | Builds; see the trees | Equal |
+| `range` | A declaration with a range | Builds; the highest version of the range | Equal |
+| `optional-exclusion` | A dependency with optional dependencies of its own, and a declaration with an exclusion | Builds; neither the optional nor the excluded package is there | Equal |
+| `placeholder` | A declaration whose classifier is a property that nothing sets | Builds; the package stays and its six dependencies are followed | Equal |
+| `conflict` | Two members with ranges for one package that do not meet, and a third that needs both | Fails: a version conflict | `Unresolvable` |
+| `no-version` | A declaration without a version and without management | Fails: the version is missing | Stated: the declaration is left out and named, the rest resolves |
+| `managed-scope` | The management sets the scope `test` for a package that another brings in | Builds; that package is `test` | Stated: the limit names it; the package has the scope of the scope rule, `compile` |
+| `managed-exclusion` | The management sets an exclusion for a package that another brings in | Builds; the excluded package is absent | Stated: the limit names it; the excluded package is in the graph |
 
 **Fixtures.**
 
@@ -259,13 +273,13 @@ and the fixture keeps Maven's beside it.
   for packages, versions and scopes; Maven's module inventories `out/probe/bom-module-lib.json` and
   `bom-module-app.json`, for the edges; and the files under `documents/probe/`, without the paths below
   `com/example/probe/`.
-- **The cases,** from `<container>/_test-findings/audit-37-cases/`: the `pom.xml` files and Maven's result for
-  each. For a case that Maven builds, that is two files for each `pom.xml`: the tree, for packages, versions and
+- **The cases,** from `<container>/_test-findings/audit-37-cases/`: the project files under `cases/`, Maven's
+  result for each under `out/`, the scripts, and a page that says what is where. For a case that Maven builds, that is two files for each `pom.xml`: the tree, for packages, versions and
   scopes, from `org.apache.maven.plugins:maven-dependency-plugin:3.11.0:tree -DoutputType=json`; and the module
   inventory, for the edges, from `org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json
   -DincludeTestScope=true`. A tree lists each package once, so it cannot prove edges. For a case that Maven does
-  not build, it is the failure's text. Where the folder is missing, the session writes the files from the table
-  and runs Maven on them in a container, with the image of
+  not build, it is the failure's text. The folder was written on 2026-12-25. Where it is missing, the session
+  writes the files from the table and runs Maven on them in a container, with the image of
   [step 0](../../../evaluation/audit-java-step-0.md#to-repeat-it). That is the one place where this lane runs Maven.
 - **The registry documents** of a case are recorded once, by the resolver of this slice against Maven Central, and
   saved. From then on every test is offline.
@@ -315,14 +329,9 @@ and the fixture keeps Maven's beside it.
     profile off, is named, and the resolution completes; with no level, a profile whose condition is that the
     property `skip` is absent is active; a profile with a JDK condition that is met and a file condition stays off
     and is named; a profile with a condition on the operating system stays off and is named.
-11. The scope rule, on graphs written by hand, `TestMavenScopeRule`, one table:
-    - a `runtime` edge below a `compile` parent gives `runtime`, and a `compile` edge below a `runtime` parent too;
-    - a package below a `test` declaration only is `test`;
-    - a `system` edge below a `compile` parent gives `system`;
-    - a `compile` edge below a `system` parent, and below a `provided` parent, gives `provided`;
-    - a package reached by a `test` and a `compile` path is `compile`;
-    - a package reached by a `system` path and a `compile` path is `compile`;
-    - a package that the file declares `provided` stays `provided` when a `compile` path also reaches it.
+11. The scope rule, `TestMavenScopeRule`: each of the seven modules `s1` to `s7` of the case `scope-rows` gives the
+    scopes of Maven's tree for it. One more row is written by hand, for the stated difference: a package that a
+    `system` edge and a `compile` edge reach is `compile`.
 12. The HTTP registry returns "not found" for 404, retries 503 and then succeeds, returns an error after four
     failures and for a document over the size limit. `TestHTTPRegistry`, with a `http.RoundTripper`.
 13. Maven's version scheme, `TestMavenVersionScheme`:
@@ -345,6 +354,7 @@ and the fixture keeps Maven's beside it.
   for every "Equal" case.
 - The probe proves the forms that step 0 found. The cases prove the forms that the reviews found. A form that a
   later review finds is a new case, not a new rule, unless it breaks one of the three rules.
+- The scope rule has no expected value written by a person, except the one stated difference.
 - `TestNothingDisappears` is the test of rule 1. It fails for a new way of dropping a declaration without anybody
   writing a case for it.
 - The registry is tested apart from the resolver, with injected answers. No test opens a socket.
@@ -368,13 +378,13 @@ and the fixture keeps Maven's beside it.
 
 ## 8. Halt conditions
 
-- An "Equal" case differs from Maven's result and the difference is not a defect of this slice's code. Stop: a rule
-  of this page is wrong, and the owner decides.
-- Maven's result for a "Stated" case is not what the table says Maven does. Stop for the same reason.
+- Following Maven's saved result for an "Equal" case needs code that names a package or a group, or contradicts
+  one of the three rules. A difference between this page's words and Maven's result is not a halt: Maven's result
+  is the rule (section 4, the cases).
 - `semver.Maven` disagrees with an order row of criterion 13. The other rows test this slice's own functions.
 - The probe or a case cannot be made equal without code that names a package or a group.
 - A library call needs the network or gRPC at run time. The design assumes that only the build links them.
-- The fixtures of step 0 are missing, or Maven cannot be run in a container for the cases.
+- The fixtures of step 0 or of the cases are missing, and Maven cannot be run in a container to write the cases again.
 
 ## 9. Definition of done
 

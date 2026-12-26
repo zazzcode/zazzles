@@ -130,8 +130,8 @@ determine is carried into the specifications as halt conditions:
 - whether each wrong default can be reached today with a real project;
 - whether `semver.Maven` orders every version of the samples as Maven does (the order rows of 37b criterion 13
   were checked against the pinned version on 2026-12-25 and hold);
-- how Maven applies a managed scope and managed exclusions to a package that another package brings in. Step 0 did
-  not measure it, so the resolver reports both as a limit;
+- nothing more about managed scope and managed exclusions: Maven applies both to a package that another package
+  brings in (the cases `managed-scope` and `managed-exclusion`). The resolver reports them as a limit in this lane;
 - the exact number of counted files of each slice.
 
 ## Later phases
@@ -159,12 +159,12 @@ Agent other than the one file that its snapshot copier must know (37c).
 **For the owner:**
 
 1. Confirm D-1 to D-4, or change them in this file before the lane starts.
-   Also: Maven's results for the cases of 37b need the image `maven:3.9.12-eclipse-temurin-25` (712 MB) in a
-   container, once. Either they are written before the lane starts, or the session may pull the image.
+   Maven's results for the cases of 37b were written on 2026-12-25 and are in
+   `<container>/_test-findings/audit-37-cases/`.
 2. Assign the worktree for the lane.
 3. Decide on the Agent's handling of Java build files.
-4. After the lane: measure managed scope and managed exclusions with real Maven, and decide whether the resolver
-   applies them or keeps the limit.
+4. After the lane: decide whether the resolver applies a managed scope and managed exclusions, as Maven does,
+   or keeps the limit. Maven's results for both are saved with the cases.
 
 ## Rules for the implementing session
 
@@ -186,7 +186,7 @@ Every specification of this bundle links here and does not repeat these.
   agent gets an explicit model, shown at the start of its description.
 - **Network.** 37b reads the Go module proxy once and records the registry documents of its cases from Maven
   Central once. If Maven's results for the cases are not there, 37b also pulls the Maven image and lets Maven, in
-  the container, download what the twelve cases need. 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
+  the container, download what the cases need. 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
   of this lane. Every test runs without network.
 - **Stop and ask the owner** when a halt condition of a specification is met, when a golden file of an existing
   ecosystem would change, when a slice passes the cap of counted files, or when a decision D-1 to D-10 turns out

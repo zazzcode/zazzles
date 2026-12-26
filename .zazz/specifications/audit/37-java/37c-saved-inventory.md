@@ -164,7 +164,8 @@ a supplied inventory, and any other change to the Agent.
 8. Both copiers of the Agent take the inventory. The copying step of `agent/internal/intake`, called on the
    fixture, holds `raw/projects/1/inventory.json` with the same digest and takes no `manifest` path of the inventory
    for a file of the run; no code changes there. The snapshot of `agent/internal/comparison` holds the file too.
-   `TestSnapshotCopiesInventory`, after the model of `TestSnapshotCopiesYarnDeclarations`.
+   `TestSnapshotCopiesInventory`, after the model of `TestSnapshotCopiesYarnDeclarations` without its last step:
+   that one runs `audit compare` on the copy, and Audit has no reader for a Maven project before 37d.
 9. `docs/audit/reference/manifest.md` names the field and the file, and the documentation tests pass.
 10. `audit ingest --raw` on the fixture ends as section 4 says, and writes no file. `TestInventoryProjectHasNoReaderYet`.
 

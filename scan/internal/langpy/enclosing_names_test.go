@@ -515,8 +515,8 @@ func TestEnclosingList(t *testing.T) {
 	checkEntries(t, around(aroundFlask, "", "    rows = []\n", "        rows.append(request.args['q'])\n        return '<p>' + ''.join(rows)\n", ""), "GET /v0 xss=raw")
 }
 
-// TestUnreadCallValue holds that only a template asks whether its text went through a call which
-// is not read. Every other value of such a call is read as before.
+// TestUnreadCallValue holds values that go through a call which is not read, in handlers without
+// a function around them: they are read as before.
 func TestUnreadCallValue(t *testing.T) {
 	t.Run("a query that a call returns", func(t *testing.T) {
 		checkEntries(t, "import sqlite3\nfrom textwrap import dedent\nfrom flask import Flask\napp = Flask(__name__)\n@app.get('/v0')\ndef v0():\n    row = sqlite3.connect('d').execute(dedent('SELECT bio FROM users')).fetchone()\n    return '<p>' + row[0]\n", "GET /v0 xss=raw")

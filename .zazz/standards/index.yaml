@@ -100,6 +100,7 @@ standards:
         - scan/internal/langjs/
         - scan/internal/langpy/
         - scan/internal/langphp/
+        - scan/internal/langjava/
         - scan/internal/parse/
         - scan/internal/analysispacks/
         - docs/scan/analysis/
@@ -126,6 +127,7 @@ standards:
         - scan/internal/langjs/
         - scan/internal/langpy/
         - scan/internal/langphp/
+        - scan/internal/langjava/
         - scan/internal/parse/
         - .zazz/specifications/scan/
       activities:

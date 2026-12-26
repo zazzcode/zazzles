@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-25
+last_updated_at: 2026-12-26
 ---
 
 # Analyzers
@@ -10,19 +10,19 @@ must touch. How the analyzers work today and which ones exist is in
 [scan design](scan-design.md); rules for requests and questions are in
 [requests to the decision model](decision-model-requests.md). This standard links them and does not repeat them.
 
-File names below were read on `origin/stage` at `85ba6329`. Where the code has moved, follow the code and correct this page.
+Check the [family declarations](../../scan/internal/analysispacks/families.go) for enabled languages and
+[FamilyBody](../../scan/internal/guidelines/families.go) for the selection of Java and PHP logging guidance.
 
 ## What an analyzer is
 
-An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
-not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
-analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
+An **analyzer** finds and judges one weakness, such as mass assignment, in the languages with a binding for it.
+A language, framework or library adapter supplies facts to the analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
 that share a pack and a policy. `--only-family` accepts its CLI name from `FamilySlugForKind`: the family name, except
 `input-validation` for the family `validation`.
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `pipeline` |
+| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `langjava`, `pipeline` |
 | Operation record and facts | One candidate kind and one fact type for all languages | Type: `scan/internal/analysis/<weakness>.go`, field on `CandidateUse` in `analysis.go`. Producer: a file in each language package |
 | Family | Name, kinds, question names, languages, entries, component IDs | `scan/internal/analysispacks/families.go` |
 | Analysis pack | Operation contracts, guidance, required evidence, claim, questions and choices | `analysispacks/<weakness>.go`, `descriptors.go`, `select.go`; embedded guidance in `scan/internal/guidelines/` |
@@ -230,7 +230,7 @@ For an entry-bound family, test both HTTP and explicit function entries when set
 
 | Families | Guidance |
 | --- | --- |
-| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP logging has its own file, `logging_php.md`. `nosql` refuses every language except JavaScript and TypeScript there |
+| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP and Java logging use `logging_php.md` and `logging_java.md` respectively. `nosql` refuses every language except JavaScript and TypeScript there |
 | `command`, `path`, `ssrf` | `guidelines/<family>_<language>.md`, embedded and chosen in `guidelines/command.go`, `path.go` and `ssrf.go`. The component is built in `analysispacks/command_descriptors.go`, `path_descriptors.go` and `ssrf.go` |
 | `pollution` | The text `PollutionGuidelines` in `guidelines/pollution.go`; the component in `analysispacks/pollution.go` |
 | `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | Text written in Go, in `applicationDescriptors` and `javascriptApplicationGuidance` of `descriptors.go`. There is no Python branch yet |

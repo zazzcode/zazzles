@@ -115,6 +115,11 @@ type pythonFlow struct {
 	sqlWork    *sqlTextWork
 	sqlDepth   int
 	sqlReturns map[uintptr][]*sitter.Node
+	// entered is the call that followed_methods.go runs now. repeats is set in its caller: the
+	// arguments were read before, so their calls are not noted again.
+	entered uintptr
+	repeats bool
+	budget  *methodBudget // of the calls that followed_methods.go runs, else nil
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {

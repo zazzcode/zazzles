@@ -17,7 +17,7 @@ def pay(req):
 
 
 def export(req):
-    return Guard.export(req.query["name"])
+    return getattr(Guard, "export")(req.query["name"])
 
 
 def ping(req):

@@ -117,6 +117,46 @@ conditions, direct helper calls and imports of local modules. A loop variable ca
 goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
 method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
+<a id="python-methods"></a>
+
+**Methods.** From a route, a call `object.name(...)` is followed into a class of the project when the source names the class:
+
+| Object | Example |
+|---|---|
+| The class itself | `Student.create(conn, name)` |
+| An object that the code makes | `Repo(conn).find(x)`, or `repo = Repo(conn)` in the function or once in the module |
+| A parameter with a declared type | `repo: Repo`, `repo: "Repo"`, `Optional[Repo]`, `Repo \| None`, `Annotated[Repo, ...]` |
+| `self` or `cls` in a method that is followed | `self.other(x)` |
+
+The operation then has a record for each route that calls it, beside the record of the method itself. A route that reaches one operation with two values,
+`load(int(q))` and `load(q)` in a method, gets both.
+
+The method that the source names is followed. Code that changes at run time which method runs is not read, as in the other languages: an assignment
+`Store.find = other`, `setattr`, a metaclass or `__new__`. The call is not followed, and keeps its gap, when the class statements do not name one method:
+
+- A subclass can replace the method, or the project has another class with this method whose base class is not known.
+- Two bases of the class have the method, a base from a package stands before the one that has it, or the class only declares a field of that name (`find: Callable`).
+- The method or the class has a decorator that is not known to keep the code. Known are `staticmethod`, `classmethod`, `cache`, `lru_cache` and
+  those of `abc`, `typing`, `contextlib` and `dataclasses`.
+- A base that a call makes stands before the one that has the method: `class Store(make(), Base)`.
+- The method has two definitions, also with `@overload`, or it stands under an `if` in the class, or the class stands in a function.
+- For a declared type and for `self`: a file of the project that can have the method cannot be read.
+- The name of the module or the class has two imports in the file. `from . import models` beside `from .models import User` counts as two, and so does `from .store import store`.
+
+Not followed either:
+
+- A call on a field (`self.repo.find(x)`), on the result of a function (`get_repo().find(x)`), in a `with` statement on its object (`with db:`, `with Store() as s:`), or on `super()`.
+- Another name for a class (`Alias = Store`), a nested class, a class through its full path after `import services.student`, and `Repo[User]` or `"Repo | None"` in quotes as a declared type.
+- The code of `__init__`, and a call or a method with `*args` or `**kwargs`.
+- The value that a method returns, and a value that the object holds: SQL with `self.q` has a record without the request value.
+
+When other code puts another method in its place, the record shows the method that the source names. No other record goes away because of it. When two programs in one repository have a file of the same name, the import can lead to the other one, as for functions.
+
+A statement without a request value has one record for each route, also when the route reaches it a second time without the check of the first way.
+
+A function with a bare `*` among its parameters, `def find(conn, *, name)`, is followed as well, from a route only.
+Its result stays unknown, and a value that the call gives by name, `norm(value=q)`, is then missing from that result.
+
 <a id="python-stored-values"></a>
 
 **Stored values.** A value that one entry writes to a SQLite table with `sqlite3` is linked to an entry

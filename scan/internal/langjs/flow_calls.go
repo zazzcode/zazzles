@@ -288,7 +288,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			if outbound != nil {
 				use.Outbound = outbound
 			}
-			f.uses = append(f.uses, use)
+			f.addUse(use)
 			if kind == "sql_query_candidate" {
 				f.sqlTextTwin(n, fn, args, values, use.ID)
 			}

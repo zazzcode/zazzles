@@ -124,6 +124,6 @@ func (f *flow) pathRenderCall(call, fn, args *sitter.Node) bool {
 			b.facts.Operands[i].Context[j] += shift
 		}
 	}
-	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "path_traversal_candidate", Sink: f.module.evidence("path_traversal_candidate", call), Dependencies: b.deps, Context: context, Gaps: append(append([]analysis.Gap{}, f.gaps...), b.gaps...), Path: b.facts, APIModel: analysispacks.PathContract(analysispacks.HbsLayoutContract), Assessment: analysis.Assessment{Status: "not_run"}})
+	f.addUse(analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "path_traversal_candidate", Sink: f.module.evidence("path_traversal_candidate", call), Dependencies: b.deps, Context: context, Gaps: append(append([]analysis.Gap{}, f.gaps...), b.gaps...), Path: b.facts, APIModel: analysispacks.PathContract(analysispacks.HbsLayoutContract), Assessment: analysis.Assessment{Status: "not_run"}})
 	return true
 }

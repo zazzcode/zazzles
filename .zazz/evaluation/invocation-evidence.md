@@ -101,7 +101,6 @@ No required fact is missing in any copy. Below 16,000 bytes the whole helper fil
 
 - The comparator requires the handler through the call, the assignment, the conversion, the whole helper, the receiver, the driver import and the operation. It does not require the route registration or the caller's import of the helper, and today's requests hold neither.
 - "Wrong input" is counted from the record's own call evidence against the input its question names. From the request text alone only the duplicate and the missing pair show.
-- The TypeScript discrepancies are generated from the JavaScript ones. Split them when one language is repaired alone.
 - Eighteen programs of one shape. PHP and Java are not measured.
 
 ## Decision for the repair
@@ -120,7 +119,7 @@ ZAZZLES_INVOCATION_STRICT=1 go test -count=1 -v -run '^TestInvocationRequest(s|F
 ZAZZLES_INVOCATION_DUMP=/tmp/dump go test -count=1 -run '^TestInvocationRequest(s|Focus)$' ./scan/internal/judge
 ```
 
-The first passes. The second fails 17 subtests: three Python, four JavaScript and four TypeScript programs, and six padded copies. The third writes each decoded request to a file.
+The first passes. Before the repair the second fails 17 subtests: three Python, four JavaScript and four TypeScript programs, and six padded copies. After slice 1 of the [repair](../specifications/scan/invocation-evidence-repair.md#slices) it fails 11: the three A1b forms in Python, B2a in JavaScript and TypeScript, and the six padded copies. The third writes each decoded request to a file.
 
 | Agent | Role | Model |
 | --- | --- | --- |

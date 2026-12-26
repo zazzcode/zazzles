@@ -65,7 +65,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 					use.Completeness.Evidence["control_flow"] = []analysis.Evidence{e}
 				}
 				binding := s.queryBinding(use)
-				textInfo := s.sqlTextInfoFor(old.ID)
+				textInfo := s.sqlTextInfoFor(old.ID, old.CallPath)
 				if check.Kind == "nosql_query" {
 					textInfo = nil
 				}

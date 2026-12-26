@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -126,6 +127,7 @@ func (f *flow) storeMethodCall(n, fn *sitter.Node, values []value) {
 	f.storeSide(func(child *flow) {
 		child.helpers.stack[key] = true
 		child.context = append(child.context, hm.evidence("helper_definition", helper), f.module.evidence("helper_call", n))
+		child.path = append(slices.Clip(f.path), f.module.evidence("helper_call", n))
 		child.module = hm
 		child.env = map[string]value{}
 		child.request, child.response, child.redirectResponse = "", "", ""

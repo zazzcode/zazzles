@@ -67,19 +67,21 @@ type sqlTextInfo struct {
 	twin *analysis.CandidateUse
 }
 
-func (s *moduleSet) sqlTextStore(id string, info *sqlTextInfo) {
+// sqlTextStore keeps the reading of a record by its ID and call path: two calls
+// that reach one operation give records with one ID, and the path tells them apart.
+func (s *moduleSet) sqlTextStore(id string, path []analysis.Evidence, info *sqlTextInfo) {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
 	if s.sqlText.infos == nil {
 		s.sqlText.infos = map[string]*sqlTextInfo{}
 	}
-	s.sqlText.infos[id] = info
+	s.sqlText.infos[id+analysis.CallPathKey(path)] = info
 }
 
-func (s *moduleSet) sqlTextInfoFor(id string) *sqlTextInfo {
+func (s *moduleSet) sqlTextInfoFor(id string, path []analysis.Evidence) *sqlTextInfo {
 	s.sqlText.mu.Lock()
 	defer s.sqlText.mu.Unlock()
-	return s.sqlText.infos[id]
+	return s.sqlText.infos[id+analysis.CallPathKey(path)]
 }
 
 // sqlTextCoverageKind reports flow gap kinds that stay with the record's own
@@ -402,10 +404,11 @@ func (f *flow) sqlTextRecord(n, fn, args *sitter.Node, values []value) {
 	}
 	if info.arg < 0 && args.Kind() != "template_string" {
 		// A statement prepared apart: one record per statement object, at the first
-		// call that carries data. Later calls on it add their dependencies.
+		// call that carries data. Later calls on it add their dependencies, unless
+		// that record came from a helper: it is another call path.
 		id = "use:" + f.invocation.ID + ":" + info.textSpan.File + ":" + strconv.Itoa(info.textSpan.StartByte) + ":sql-text-prepared"
 		for i := range f.uses {
-			if f.uses[i].ID == id {
+			if f.uses[i].ID == id && analysis.SameCallPath(f.uses[i].CallPath, f.path) {
 				for _, d := range use.Dependencies {
 					f.uses[i].Dependencies = append(f.uses[i].Dependencies, d)
 				}
@@ -423,8 +426,8 @@ func (f *flow) sqlTextRecord(n, fn, args *sitter.Node, values []value) {
 		}
 	}
 	use.ID = id
-	f.uses = append(f.uses, use)
-	f.set.sqlTextStore(id, info)
+	f.addUse(use)
+	f.set.sqlTextStore(id, f.path, info)
 }
 
 // sqlTextTwin keeps, for a call the flow recorded as a contract-less SQL
@@ -437,7 +440,7 @@ func (f *flow) sqlTextTwin(n, fn, args *sitter.Node, values []value, oldID strin
 	}
 	use.ID = oldID
 	info.twin = &use
-	f.set.sqlTextStore(oldID, info)
+	f.set.sqlTextStore(oldID, f.path, info)
 }
 
 // sqlTextAdopt replaces the contract-less record's dependencies, gaps and model

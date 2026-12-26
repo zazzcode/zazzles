@@ -291,55 +291,33 @@ func checkDiscrepancies(t *testing.T, name string, got, known []string) {
 
 // knownInvocationDiscrepancies is what the scanner does today. It is not the
 // expected behavior: that is in the programs. Delete an entry when it is repaired.
-var knownInvocationDiscrepancies = withTypeScript(map[string][]string{
+var knownInvocationDiscrepancies = map[string][]string{
+	// Each call has its own record now. Both questions read request.args and
+	// show both calls, so neither names its call.
 	"A1b-py": {
 		"request 1 is ambiguous: the question fits name and shelf",
+		"request 2 is ambiguous: the question fits name and shelf",
+		"request 2 repeats request 1",
 		"missing name -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing shelf -> store.py:5 [binding to recorded use: a record holds the call at app.py:8, no SQL record has its input]",
+		"missing shelf -> store.py:5 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
 	},
 	"A1b-reversed-py": {
 		"request 1 is ambiguous: the question fits name and shelf",
+		"request 2 is ambiguous: the question fits name and shelf",
+		"request 2 repeats request 1",
 		"missing shelf -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing name -> store.py:5 [binding to recorded use: a record holds the call at app.py:8, no SQL record has its input]",
+		"missing name -> store.py:5 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
 	},
 	"A1b-variant-py": {
 		"request 1 is ambiguous: the question fits rack and title",
+		"request 2 is ambiguous: the question fits rack and title",
+		"request 2 repeats request 1",
 		"missing rack -> store.py:4 [assembly: the record holds the input at app.py:6, the preview is ambiguous]",
-		"missing title -> store.py:4 [binding to recorded use: a record holds the call at app.py:9, no SQL record has its input]",
+		"missing title -> store.py:4 [assembly: the record holds the input at app.py:8, the preview is ambiguous]",
 	},
-	"A1b-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names shelf",
-		"request 2 is a duplicate of request 1: shelf -> store.js:4",
-		"missing name -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on shelf at app.js:7]",
-	},
-	"A1b-reversed-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names name",
-		"request 2 is a duplicate of request 1: name -> store.js:4",
-		"missing shelf -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on name at app.js:7]",
-	},
-	"A1b-variant-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names title",
-		"request 2 is a duplicate of request 1: title -> store.js:4",
-		"missing rack -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on title at app.js:7]",
-	},
-	"B2a-js": {
-		"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]",
-	},
-})
-
-// withTypeScript adds the TypeScript entries. Today they equal the JavaScript
-// ones apart from the file names; split them when only one language is repaired.
-func withTypeScript(known map[string][]string) map[string][]string {
-	for name, list := range known {
-		if base, ok := strings.CutSuffix(name, "-js"); ok {
-			var ts []string
-			for _, d := range list {
-				ts = append(ts, strings.ReplaceAll(d, ".js", ".ts"))
-			}
-			known[base+"-ts"] = ts
-		}
-	}
-	return known
+	// A literal false argument does not rule out the branch it skips.
+	"B2a-js": {"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]"},
+	"B2a-ts": {"request 4 is extra: section -> store.ts:6 is not reachable [discovery to recorded use: a record already joins them]"},
 }
 
 func TestInvocationRequests(t *testing.T) {

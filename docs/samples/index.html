@@ -34,6 +34,14 @@
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md">How the agent works</a></p></section>
 </div>
 
+<h2>How Dependency Audit plans upgrades</h2>
+<ol>
+<li><strong>Which packages are vulnerable?</strong> Zazzles starts with your ecosystem’s audit tools, such as <code>npm audit</code> for Node.js, <code>pip-audit</code> for Python and <code>composer audit</code> for PHP.</li>
+<li><strong>What should you upgrade?</strong> Dependency Audit checks version constraints and runtime requirements. It can show when a lockfile refresh is enough, which packages to upgrade together and what blocks a fix.</li>
+<li><strong>Will your code need to change?</strong> Audit flags upgrades that may require refactoring. If a new version removes a function, the Remediation Framework helps your coding agent find the affected calls and plan how to update and test them.</li>
+</ol>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/guides/recommendations.md#read-the-proposed-change">How to review an upgrade plan</a></p>
+
 <h2>How Code Scan decides</h2>
 <ol>
 <li><strong>The scanner collects facts.</strong> It follows input from outside to a dangerous operation, such as a database query, and records the checks on the way and what it could not follow.</li>
@@ -105,13 +113,14 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 <p><a href="samples.html">Sample reports</a> · <a href="samples.html#comparison">Comparison with other scanners</a></p>
 
 <h2>Where we are going</h2>
-<p>These are goals, and not features that you can use today:</p>
 <ul>
-<li>Find more real problems with fewer false alarms than traditional code scanners.</li>
-<li>Find more kinds of missing protection, such as a limit on login attempts.</li>
-<li>Check more of the quality of code, such as how easy it is to maintain.</li>
-<li>Cover more languages, frameworks and databases.</li>
-<li>Prove each package fix with signed checks.</li>
+<li>Extend Dependency Audit and the Remediation Framework to generate pull requests that remediate newly disclosed zero-day vulnerabilities before a patch is available.</li>
+<li>Make poorly maintained applications and services more secure.</li>
+<li>Report more true positives and fewer false positives than traditional SAST tools.</li>
+<li>Detect more types of vulnerabilities, including missing or ineffective authorization checks.</li>
+<li>Flag more code smells and poor coding practices, including those unrelated to security.</li>
+<li>Support more programming languages.</li>
+<li>Extend our analysis to new frameworks and databases without adding custom code or rule packs.</li>
 </ul>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/.zazz/project/implementation-plan.md">Plan and status</a></p>
 

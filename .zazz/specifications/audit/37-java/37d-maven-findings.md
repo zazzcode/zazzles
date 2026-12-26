@@ -407,7 +407,7 @@ From the fourth review of #719:
   causes, and a file without read permission, a file over 64 MiB and a name that is too long are neither.
 - **Review pass 4:** no boulder, no rock, 5 pebbles. No wrong package, version, scope, edge, status or fix target was
   found. (1) The guide said that Maven Central is asked nothing about a project's own names. That was false for a
-  BOM or parent of the target that is no module, for another project of the target, and for the release list of
+  BOM of the target that is no module, for another project of the target, and for the release list of
   a module whose coordinates have a public advisory. The guide now says what is asked, and points to what the
   scanner sends to OSV, a project's own modules among it. (2) `files_not_read` said that a parent was then looked
   for on Maven Central; it is looked for among the project's modules first. (3) The guide named 64 MiB as the
@@ -416,3 +416,11 @@ From the fourth review of #719:
   were stale. Sand stays: two modules that name one link are counted once; a malformed scanner configuration
   gives the scanner's exit code as the reason; a target that is a module of a larger project; letter case on a
   disk that ignores it.
+- **Bounded pass 5 on that change:** nothing broke; 1 rock and 3 pebbles in text. (1) "A module that your files refer
+  to at its own version is not asked for" is false in one layout: a module that writes its own version with a
+  property, whose parent is a module of the project that does not lie at its `relativePath`. The cause is in the
+  resolver, which asks the registry before it knows the members; it is recorded for the resolver's next change. The
+  guide names the exception until then. (2) The guide now names the request for a list of versions, and a parent
+  whose coordinates differ. (3) The pull request text no longer says that packages are reported for a project
+  without an inventory. (4) The change-log row above said "BOM or parent"; a parent at its `relativePath` is read
+  from the target.

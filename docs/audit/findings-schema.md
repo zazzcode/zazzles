@@ -71,7 +71,8 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | `--runtime-evidence` input | [`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json) |
 
 An inventory names the files of the target that decided it: the manifests with their digests, and in `files`
-every other path that was read or looked for, with what was found there.
+every other path that was read or looked for, with what was found there. A path that no saved run can hold is
+not in the list; `files_not_named` counts those.
 [How a reader compares them with a commit](reference/manifest.md) is in the reference of the run manifest.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,

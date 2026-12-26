@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 var pythonEmailLiteral = regexp.MustCompile(`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b`)
@@ -225,4 +226,94 @@ func pyLogContainer(d pythonDep) string {
 		return d.container
 	}
 	return part
+}
+
+func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
+	if name == "print" && f.builtin("print") {
+		return true
+	}
+	if v.binding == pyPackageLogger {
+		return pyPackageLogMethods[method]
+	}
+	if strings.HasPrefix(q, "logging.") || v.binding == "logger" {
+		switch method {
+		case "debug", "info", "warning", "warn", "error", "exception", "critical", "log":
+			return true
+		}
+		switch strings.TrimPrefix(q, "logging.") {
+		case "debug", "info", "warning", "error", "exception", "critical", "log":
+			return true
+		}
+	}
+	return false
+}
+
+func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
+	var claims []analysis.Gap
+	var entries []string
+	for _, d := range v.deps {
+		key := d.key
+		if pyWholePart(d) != "" {
+			key = "" // the whole part, every field of it
+		}
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
+		if d.container == "session" {
+			class = "container"
+		}
+		if class == "" {
+			continue
+		}
+		entries = parse.AddFieldEntry(entries, entry)
+		kind, detail := "log_sensitive_field_hint", hint+" field hint: "+d.key
+		switch {
+		case d.protection == "non_content":
+			kind, detail = "log_non_content_only", "only a derived non-content fact is emitted"
+		case d.protection == "unknown":
+			kind, detail = "log_transform_unresolved", "unmodeled content transformation"
+		case class == "protocol_credential":
+			kind, detail = "log_protocol_credential", "HTTP credential content is emitted"
+		case class == "container":
+			kind, detail = "log_request_container", "whole request/session container may include sensitive data"
+		}
+		claims = append(claims, f.gap(kind, detail, n))
+		if d.dep.Source.Kind == "literal_sensitive_source" {
+			claims = append(claims, f.gap("log_literal_sensitivity_unresolved", "Email syntax alone does not establish that a constant address is private or identifies a person", n))
+		}
+	}
+	leftOut := slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" })
+	if leftOut && len(claims) > 0 {
+		// The content itself can be on a path that was left out.
+		claims = append(claims, f.gap("log_transform_unresolved", "a path of the logged value was left out", n))
+	}
+	if len(claims) == 0 {
+		if leftOut {
+			// The sensitive field can be one that was left out.
+			f.keepGaps([]analysis.Gap{f.gap("dependency_limit", "A logged value can be set in more than 64 ways; a log record of it can be missing", n)})
+		}
+		return
+	}
+	u := f.addUse("log_sink_candidate", n, v)
+	u.SensitiveFieldEntries = entries
+	u.Context = append(u.Context, f.module.evidence("logger_binding", n.ChildByFieldName("function")))
+	u.Gaps = append(u.Gaps, claims...)
+	u.Gaps = append(u.Gaps, f.gap("log_destination_unresolved", "logger handlers/formatters/retention not modeled", n))
+}
+
+func (f *pythonFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, values []pythonValue, keyword bool) {
+	if !f.report.WantsLoggingOperation(parse.HTTPEntry(f.route.route, analysis.Evidence{}, ""), f.route.module.file) {
+		return
+	}
+	op := parse.LoggingOperation(n, nodes, f.module.evidence("logger_binding", n.ChildByFieldName("function")), f.module.evidence, func(i int) []analysis.LoggingInput {
+		var sources []analysis.LoggingInput
+		if i < len(values) {
+			for _, d := range values[i].deps {
+				if d.dep.Source.Kind == "input_source" && d.container != "" && d.key != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
+					sources = append(sources, parse.LoggingInput(d.key, d.dep))
+				}
+			}
+		}
+		return sources
+	})
+	op.Direct = op.Direct && f.depth == 0 && !keyword
+	f.report.RecordLoggingOperation(f.invocation.ID, op)
 }

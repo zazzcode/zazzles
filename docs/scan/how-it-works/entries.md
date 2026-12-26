@@ -264,11 +264,12 @@ are found when the source lists their members: a fixed registry, a list of local
 captured literal. Each route keeps its own values and conditions. A registry that changes at run
 time, an unresolved callback or a member from another package leaves a gap.
 
-A Flask, FastAPI or Quart decorator with a literal path inside a function is read where it stands, and that entry stays. A
-followed call is read too only when the name before the decorator is also that of an application, blueprint or router at the
-top level of a file ([issue 725](https://github.com/zazzcode/zazzles/issues/725)). Its entry is left out when it repeats the
-first: the same method and path, a handler that uses no name which the call hands over, and no mount that is read through the
-call only.
+A Flask, FastAPI or Quart decorator with a literal path inside a function can be read in two ways: where it stands, and
+through a followed call. Not every decorator is read both ways
+([issue 725](https://github.com/zazzcode/zazzles/issues/725)). When both ways give the same method and path, the entry read
+where the decorator stands stays. The entry of the call is left out when the handler uses no name which the call hands over
+and no mount is read through the call only. When the methods are known only through the call, a call that is not followed can
+be missing without a gap ([issue 735](https://github.com/zazzcode/zazzles/issues/735)).
 
 Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
 project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the

@@ -107,7 +107,7 @@ func TestRegistrationInCalledFunction(t *testing.T) {
 		{"a decorator that is not read keeps its gap, with HTML", readingFlask + "from g import guard\ndef setup():\n    @bp.get('/v0')\n    @guard\n    def v0():\n        return '<p>' + request.args['q']\nsetup()\n" + readingMount, []string{"GET /a/v0 xss=unknown !python_decorator_unresolved"}},
 		{"two methods", readingFlask + "def setup():\n    @app.route('/v0', methods=['GET', 'POST'])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
 		{"a method by name, which only the call gives", readingFlask + "M = 'POST'\ndef setup():\n    @app.route('/v0', methods=['GET', M])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
-		// The function makes the application, so the decorator is read in place only.
+		// Here the decorator is read in place only (issue 725).
 		{"an application factory", "import sqlite3\nfrom flask import Flask, request\ndef create_app(DB):\n    app = Flask(__name__)\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "    return app\na = create_app('d')\nb = create_app('e')\n", []string{"GET /v0 sql"}},
 		{"a path that only the call gives", readingFlask + "def setup(path):\n    @app.get(path)\n" + readingSQL + "setup('/v0')\n", []string{"GET /v0 sql"}},
 		// Two decorators are two registrations, also at one path.
@@ -316,9 +316,8 @@ func TestRegistrationAdapterConstants(t *testing.T) {
 	}
 }
 
-// TestRegistrationFileText pins the cost of the rule: a handler that reads a text which the file
-// assigns above the function has the entry of the decorator and the entry of the call, with the
-// same record. A text that is assigned below the function is not handed over.
+// TestRegistrationFileText pins the cost of the rule in this program: two entries with the same
+// record. A text that is assigned below the function is not handed over.
 func TestRegistrationFileText(t *testing.T) {
 	const text = "DB = 'd'\n"
 	function := "def register(app):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1)

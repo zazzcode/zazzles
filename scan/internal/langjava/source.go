@@ -46,10 +46,11 @@ type class struct {
 }
 
 type method struct {
-	shadows    map[string]bool
-	class      *class
-	node, body *sitter.Node
-	callable   analysis.Callable
+	checkedStatic, static bool
+	shadows               map[string]bool
+	class                 *class
+	node, body            *sitter.Node
+	callable              analysis.Callable
 }
 
 func (s *source) text(n *sitter.Node) string {

@@ -68,6 +68,15 @@ cost grow quickly. With 256 comments and 256 calls, median allocations fell from
 [the change](https://github.com/zazzcode/zazzles/pull/664#issuecomment-8074091180).
 This measures parsing and discovery on one synthetic input. A helper still needs its own bindings.
 
+Vary both the size of a declaration and the number of calls that use it.
+With 128 modifier comments and 128 unfamiliar field calls, Java inspected
+16,640 modifier children. Remembering whether a method is static reduced
+that to 130. The [growth test](../../../scan/internal/langjava/outbound_growth_test.go)
+also follows the unfamiliar calls with a known operation. In five runs,
+median allocations for that fixture fell from 46,833 to 11,119. Before Go,
+vary the number of declarations, uses and unrelated operations independently.
+Check that the last operation still produces the expected evidence or gap.
+
 ### Keep the browser separate
 
 [Mixed project tests](../../../scan/internal/pipeline/web_ui_test.go) cover Java, Python and PHP with external

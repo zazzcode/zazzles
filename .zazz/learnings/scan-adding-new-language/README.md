@@ -75,6 +75,26 @@ JavaScript or TypeScript in the backend tree or a sibling UI module. Compare bro
 the backend, then select the backend file alone. Sharing a directory proves neither a template inclusion nor a
 client request to a particular handler. Test inline templates separately.
 
+### Check which language owns the operation
+
+A Java service can share a directory with browser scripts and a TypeScript service. A map update in the
+Java handler supplies no evidence of a write to `Object.prototype`. The [prototype-write checks](../../../scan/internal/pipeline/java_prototype_test.go)
+start with a supported script operation. They add a Java handler and compare the original script evidence.
+A later Java log also proves the reader reached code beyond the map update. Without that control, a reader
+that skipped the handler entirely could pass the exclusion test.
+
+Before porting any analyzer, identify the object or operation its question is about. If the target
+language has no equivalent, document the exclusion and test that the original language keeps working
+in the same project. Revisit the choice if an embedded runtime can establish that operation.
+
+### Separate method ownership, registration and invocation
+
+The [shared Java method](../../specifications/scan/java-shared-methods.md) owns each operation in its body.
+An incoming call supplies an argument. A [registration](../../specifications/scan/java-registration.md)
+shows a handoff to the framework. Each fact has a different source span. Grouping a helper in a report
+must preserve the caller and outcome for every use. Showing a handoff alone cannot establish that code
+ran for a route or protected an operation.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.
@@ -82,9 +102,9 @@ In priority order, these are proposals for the next language.
 1. **Make a reusable test for both saved readers.** Start with one real inert CLI bundle. Remove a runner, a nested
    file read and a required source span in separate copies. Require Scan and Agent to reject the same mutations
    and accept the original and the historical unsupported case. Include explicit, mixed and unselected inputs.
-2. **Prove shared code and middleware in Java.** Give two routes one helper with two operations. Check that grouping
-   preserves each caller's result. Add a registered middleware function and an unrelated function with the same
-   name. Distinguish registration, execution and protection. Exercise the same checks for HTTP handlers, GraphQL
+2. **Repeat the Java ownership checks on every new entry form.** Give two routes one helper with two operations.
+   Check that grouping preserves each caller's result. Use a registered function and an unrelated function with
+   the same name. Distinguish registration, execution and protection. Exercise the same checks for HTTP handlers, GraphQL
    resolvers and gRPC methods as each becomes available. The [common entry model](../../architecture/common-entry-dispatch.md)
    covers all three. Java support here is limited to HTTP.
 3. **Try Go file and symbol selection offline.** Use inert packages with alternate build constraints, generated

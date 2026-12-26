@@ -49,9 +49,18 @@ existing fixture helpers and a copy of the selected record. Keep Java and script
 catalog accepts Java or the mixed scan loses a script use, preserve the failing case and revise this plan before
 changing production code. Use inert source only. No applications, downloads or live model requests.
 
-- [ ] The lead verified both script extensions and both Java cases, including the sensitivity check.
+- [x] The lead verified both script extensions and both Java cases, including the sensitivity check.
 - [ ] Documentation, both independent review axes and CI passed. The owner decides whether to merge.
 
 ## Change log
 
 Initial contract. The existing analyzer stays available to supported scripts in mixed projects.
+
+The mixed fixture uses the script handler body and its source span. The current script reader leaves the
+inline handler name empty. Checking the name failed for both extensions. The test checks the handler,
+route, file and operation directly. Its full record comparison also checks the ID. The two Java logs
+use different query keys to expose a swapped binding.
+
+The lead repeated both failing overlays on the original base. Bypassing the language guard failed the
+rejection check because selection reached the missing Java language component. Omitting the nested write
+failed the one-record check for both file types. The unchanged pipeline passed three runs.

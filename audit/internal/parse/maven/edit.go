@@ -222,9 +222,6 @@ func added(data []byte, project *element, value Value, to string) ([]byte, error
 	if value.Profile != "" {
 		return nil, errors.New("nothing is added to a profile")
 	}
-	if !bytes.HasPrefix(data[project.start:], []byte("<project")) {
-		return nil, errors.New("the file writes its elements with a prefix")
-	}
 	present, err := entriesOf(project, value)
 	if err != nil {
 		return nil, err

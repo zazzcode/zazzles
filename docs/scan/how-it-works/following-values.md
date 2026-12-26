@@ -188,7 +188,26 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 - When the imports behind a name lead through more than 64 places, the rest is not searched and the entry has the gap.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
-- `from a import *` is not read. It raises no doubt about another import of a name that `a` gives too, so there is no gap.
+
+**Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it. `a` gives the names in
+its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself. A package also gives
+a file of its own that `__all__` lists.
+
+| With an `import *` | Example | What the scan does |
+|---|---|---|
+| The handler of a route | `path('i', index)` | Reads the handler |
+| A function that a route calls | `go(word)`, `lib.go(word)` | Follows it, 24 calls for each entry with a depth of 3. Then the report has the gap `work_limit` |
+| A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name. A method that is followed without the `import *` keeps its record, with the gap when an `import *` can give another class |
+
+- When the `import *` can replace a function that the entry follows, the entry has the gap `import_uncertain`. If the `import *` is the last import, its function is followed too.
+  The gap is also there when the name then stands for a function of a package, or for code that is not found.
+- A route keeps the handler that it has without the `import *`. When an `import *` can put other code in the place of the handler or of a base class of its class, the entry has the gap.
+- `__all__` counts as known when the file uses it once, for one list of plain texts. After anything else, such as `__all__ += [...]` or `__all__.append(...)`, a called name is followed with the gap.
+  So is a file of a package that `__all__` does not list. A handler that only an `import *` gives has no such gap; its route has `framework_unknown`.
+- The same holds when only an `import *` gives the name, and the file of another one that applies has a syntax error. That file could give the name.
+- The function keeps its record under its own name, `function index (views.py:3)`, beside the record of the route.
+- A class that answers requests only with a method for its package, such as `get_queryset` of a list view: the route stays without a handler, and an operation in the method is recorded under the method.
+- Not followed: a base class that only an `import *` gives, a name that a function imports itself, the target of a thread, and a value such as a constant.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and

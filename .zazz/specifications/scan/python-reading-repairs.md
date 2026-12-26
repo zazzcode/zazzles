@@ -60,7 +60,7 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 |---|---|---|---:|---|---|
 | Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
 | 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 14 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
-| 2. Imports of everything | Not started | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 2. Imports of everything | In review | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
 
@@ -95,19 +95,24 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 `from .views import *` gives a name. The [rules of the lookup](../../proposals/shared-symbol-index.md#rules-of-the-lookup), number 2, apply:
 
-- **When:** the file does not bind the name, or binds it before the star. A star that stands before the last binding of the file changes nothing and gives no gap, also when it is in another branch.
+- **When:** the file does not bind the name, or binds it before the star. A star that a later import or definition replaces changes nothing. In another branch, as in `try: from a import *` and `except: from b import go`, it raises
+  doubt, as an import by name does there.
 - **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, there is a gap.
   A handler that only a star gives is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
-- **Where the gap goes:** on the entry when only this slice made the entry. Otherwise on each record that this slice adds, and in the gaps of the report. An old entry keeps its gaps, so its line in the comparison stays the same.
-- **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. With an `__all__` that is built in another way, nothing is followed.
+- **Where the gap goes:** on the entry and each of its records, by the rule of 684. This also holds for an old entry when a star can replace a function that it follows: before this slice, such an entry could have a Protected record for code
+  that does not run ([issue 685](https://github.com/zazzcode/zazzles/issues/685), form 1). This is the second named exception of this slice.
+- **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. `__all__` is known when the file has one use of it, the assignment of a literal list. Otherwise a name that the file has is followed with a gap. A file of a package is a name too: known when `__all__` lists it, else with a gap.
+- **A star under `if TYPE_CHECKING:`** never runs and is left out.
 - **A star of a package, or of a project file that cannot be read,** gives no name that we know. A definition of the file before it keeps today's record (S4). A name that a project star gives is followed: without a gap beside a package, as in 684, and with a gap beside a file that cannot be read.
 - **Limits:** slice 1 counts as the old path. The calls that only a star resolves have a limit of their own, 24 with depth 3, and run after all noted calls of slice 1. The search for a name visits each file once and stops after 64 places, as in 684. A name beyond that is not followed, and the report has a gap.
 - **What the file itself has before a star that gives the same name:**
-  - A function, a class or an assigned value: when the star leads back to the same definition, there is one (case 5). When it gives another one, nothing new is followed, and today's record stays.
-  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition. This is for a called function: a route that has a handler today keeps its entry and gets no second one.
-- **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
+  - A function, a class or an assigned value: when the star leads back to the same definition, there is one (case 5). When it gives another function, that one is followed in addition and the entry has the gap. The record of today stays.
+  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition. This is for a called function: a route that has a handler today keeps its entry and gets no second one. It gets the gap when a star can put other code in the place of the handler: the same question as for a called function. A base class of the handler's class counts too.
+- **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. `boundTo` itself does not know a star.
 - **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. When [672](https://github.com/zazzcode/zazzles/pull/672) is merged, which reads the list of entries for each request, the new entries join that list only then.
-- **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
+- **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. The new entry has the same records and controls as with an import by name, and a test compares them. One form is left out: a class with only a method for its package (`get_queryset`) keeps the entry without a handler. The record under the function stays (decision 9).
+- **The question behind the gap:** is the code that is followed the code that the last import gives? When the last import is a star, a package function behind it, or a name whose code is not found, is other code. Without a star on the way, the rule of 684 for package imports stays. Every reader asks this question: a called function, a handler, a base class, and the class of a method.
+- **What only reads a name** (a base class, the target of a thread, a constant, the static reading of tables) does not look through a star. It is as before: nothing is followed and there is no gap.
 - **Case S16:** the function is followed, and `calledDefinition` gives nothing.
 
 ### Slice 3: functions that the framework runs
@@ -140,10 +145,11 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `langpy/calls.go`, `flow.go`, `modules.go`, `command.go` | The places that note a call and run what was noted; the bare `*` |
 | | `parse/entry_context.go`, `analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
 | 2 | `langpy/star_imports.go`, new | Which file gives a name through a star, and the end of a search that comes back |
-| | `langpy/unread_calls.go`, `modules.go` | One call of it in `boundTo`, and the star kept with the imports of a file |
-| | `langpy/followed_methods.go` | Notes a call of a plain name for which a star gives a function. Today `noteMethod` takes `object.name(…)` only |
-| | `langpy/general_routes.go` | Asks for a handler through a star, after the old records. `definition` and `resolve` stay as they are, because the old path uses them |
-| | `langpy/general_entries.go`, `parse/entry_context.go` | The routes that are read after the old records, and the entry that replaces one without a handler |
+| | `langpy/star_routes.go`, new | The routes that are read after the old records, and the entry that replaces one without a handler |
+| | `langpy/import_certain.go` | Whether a name leads to one function only: it asks `star_imports.go` for the imports of a name |
+| | `langpy/followed_methods.go` | Notes a call of a plain name for which a star gives a function, and the class of a method |
+| | `langpy/general_routes.go`, `general_entries.go` | Keep the registrations without a handler. `definition` and `resolve` stay as they are, because the old path uses them |
+| | `langpy/modules.go`, `browser.go` | The star kept with the imports of a file, the order of the work, and the templates that only a new route loads |
 | 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
 | | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
 

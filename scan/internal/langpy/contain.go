@@ -49,6 +49,9 @@ func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
 			}
 		}
 	}()
+	if r.owner != nil && r.owner.doubt != nil {
+		r.gaps = append(r.gaps[:len(r.gaps):len(r.gaps)], *r.owner.doubt)
+	}
 	s.analyze(out, r)
 }
 

@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"math"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -12,7 +11,8 @@ import (
 // A name can have several imports, as in if and else, or try and except. resolve takes the last
 // one, and its function is followed. This file answers one more question where the value flow
 // enters that function: can another import give other code? Then the entry has the limit
-// analysis.ImportUncertain, and none of its records is Protected.
+// analysis.ImportUncertain, and none of its records is Protected. An import * counts as an
+// import of each name that its file gives (star_imports.go).
 
 // addImport notes an import of a name. The last one is the import of the name, with the earlier
 // ones behind it.
@@ -35,7 +35,7 @@ func (s *pythonSet) certain(m *pythonModule, name string) bool {
 	certain, known := m.certain[name]
 	if !known {
 		target, key := s.resolve(m, name, 0)
-		certain = target == nil || s.leadsOnlyTo(pythonPlace{target, key}, pythonPlace{m, name}, map[pythonPlace]bool{})
+		certain = target == nil || s.leadsOnlyTo(pythonPlace{target, key}, pythonPlace{m, name}, false, map[pythonPlace]bool{})
 		if m.certain == nil {
 			m.certain = map[string]bool{}
 		}
@@ -56,7 +56,9 @@ const maxImportPlaces = 64
 
 // leadsOnlyTo follows each import that can apply, and each place once. It stops at the first one
 // that ends elsewhere. An import of a package ends nowhere in the project: resolve decides it.
-func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, seen map[pythonPlace]bool) bool {
+// But resolve does not look through import *. So behind a star a package function, or code that
+// is not found, is other code than a function of the project. star: the way here had one.
+func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, star bool, seen map[pythonPlace]bool) bool {
 	if seen[at] {
 		return true
 	}
@@ -64,26 +66,25 @@ func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, seen map[pythonPlace]bool)
 		return false
 	}
 	seen[at] = true
-	root, rest, _ := strings.Cut(at.name, ".")
-	last, ok := at.module.imports[root]
-	if !ok {
-		return at == want
+	if at == want && at.module.imports[at.name].node == nil && len(at.module.ownBindings(at.name)) == 0 {
+		return true // nothing here has the name, so nothing is followed that another import can replace
 	}
-	replaced := uint(math.MaxUint) // an import from here on is replaced by a later one
-	for imp := &last; imp != nil; imp = imp.before {
-		types := onlyForTypes(at.module, imp.node)
-		if imp.node.StartByte() >= replaced || types && imp != &last {
-			continue
-		}
-		if to, ok := s.importedPlace(at.module, *imp, rest); ok && !s.leadsOnlyTo(want, to, seen) {
+	ways, sure := s.ways(at)
+	if star && at != want && (len(ways) == 0 || ways[0].module == nil) && !want.onlyImported() {
+		return false
+	}
+	for _, way := range ways {
+		if way.own && at != want || !way.own && way.module != nil && !s.leadsOnlyTo(want, way.pythonPlace, star || way.star, seen) {
 			return false
 		}
-		if types {
-			continue
-		}
-		replaced = min(replaced, blockOf(imp.node).StartByte())
 	}
-	return true
+	return sure
+}
+
+// onlyImported reports a name that its module has from imports alone, as a package function.
+func (p pythonPlace) onlyImported() bool {
+	root, _, _ := strings.Cut(p.name, ".")
+	return p.module.imports[root].node != nil && len(p.module.ownBindings(root)) == 0
 }
 
 // blockOf returns the block in which a statement always runs: its own, or the one around a try

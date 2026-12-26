@@ -22,6 +22,7 @@ func TestInventoryLimit(t *testing.T) {
 		"fixes_not_provided":             "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"fixes_not_named":                "3 vulnerable packages have no fix target: their advisories name no fixed version for the installed versions",
 		"targets_not_audited":            "3 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
+		"components_not_maven":           "3 components of the supplied inventory are no Maven packages and were not audited",
 		"a_later_kind":                   "3 a later kind",
 	} {
 		got := InventoryLimit(kind, subjects)
@@ -40,9 +41,29 @@ func TestInventoryLimit(t *testing.T) {
 		"modules_not_read":           "1 module that only a profile lists has ",
 		"fixes_not_provided":         "1 vulnerable package has ",
 		"fixes_not_named":            "1 vulnerable package has ",
+		"components_not_maven":       "1 component of the supplied inventory is ",
+		"supplied":                   "the inventory was supplied by the owner, SHA-256 `pom.xml: 17 from java.version`; ",
 	} {
 		if got := InventoryLimit(kind, subjects[:1]); !strings.HasPrefix(got, want) {
 			t.Errorf("%s: %q", kind, got)
 		}
+	}
+	// Two kinds have no subject and are always worded. The others say nothing without one.
+	for kind, want := range map[string]string{
+		"scope_not_split": LimitSuppliedScope,
+		"paths_unknown":   "the supplied inventory does not name the packages that the project itself needs; ",
+		"supplied":        "", "java_level": "", "provided": "", "a_later_kind": "",
+	} {
+		if got := InventoryLimit(kind, []string{}); !strings.HasPrefix(got, want) || want == "" && got != "" {
+			t.Errorf("%s: %q", kind, got)
+		}
+	}
+	// A long list ends with the number of the subjects that it leaves out.
+	many := append(make([]string, MaxSubjects), MoreSubjects(234))
+	if got := InventoryLimit("components_not_maven", many); !strings.HasPrefix(got, "1234 components ") {
+		t.Error(got)
+	}
+	if got := InventoryLimit("components_not_maven", []string{"a", MoreSubjects(234)}); !strings.HasPrefix(got, "2 components ") {
+		t.Error(got)
 	}
 }

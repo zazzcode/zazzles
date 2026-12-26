@@ -16,13 +16,17 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-// mavenConfigLimit names an osv-scanner.toml beside pom.xml, as yarnConfigLimit does for yarn.lock.
-const mavenConfigLimit = "osv-scanner.toml beside pom.xml" + model.LimitSuppressed
+// inventoryConfigLimit names an osv-scanner.toml in the directory of a project with an inventory, as
+// yarnConfigLimit does for yarn.lock.
+func inventoryConfigLimit(p projectRun) string {
+	return "osv-scanner.toml beside " + model.EcosystemOf(p.Project.Ecosystem).Manifest + model.LimitSuppressed
+}
 
-// runMaven audits one Maven project: the packages are resolved from its pom.xml files, the
-// inventory is saved, and OSV-Scanner reads a document that is written from it. Nothing of the
-// project is run. The scanner is checked first, because a resolution reads many documents.
-func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeout time.Duration) {
+// runInventory audits one project whose evidence is an inventory: the packages are read from the one
+// that its build wrote, when the owner supplied it, and else resolved from its files. The inventory is
+// saved, and OSV-Scanner reads a document that is written from it. Nothing of the project is run. The
+// scanner is checked first, because a resolution reads many documents.
+func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, timeout time.Duration) {
 	p := &b.Manifest.Projects[i]
 	fail := func(reason string) {
 		p.Project.Status, p.Project.Reason = "failed", model.CleanTextUnbounded(reason)
@@ -32,12 +36,12 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 		return
 	}
 	dir := filepath.Join(target, p.Project.Dir)
-	config, err := run.MavenConfig(dir)
+	config, err := run.InventoryConfig(dir)
 	if err != nil {
 		fail(err.Error())
 		return
 	}
-	tool := run.CheckMavenTool(env.Context, env.vars, target, dir, timeout)
+	tool := run.CheckInventoryTool(env.Context, env.vars, p.Project.Ecosystem, target, dir, timeout)
 	if !tool.Supports() {
 		toolDiagnostic(stderr, tool.Diagnostic)
 		fail(tool.Reason)
@@ -48,28 +52,27 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 		b.projectLimit(*p, run.OSVScanner+" "+tool.Version+" is untested")
 	}
 	if config != nil {
-		b.projectLimit(*p, mavenConfigLimit)
+		b.projectLimit(*p, inventoryConfigLimit(*p))
 	}
 	if b.mavenRegistry == nil {
 		b.mavenRegistry = maven.NewHTTPRegistry("zazzles-audit/"+version, env.packageTransport)
 	}
-	input := b.maven[p.Project.Dir]
-	resolved, outcome := mavenproject.Resolve(env.Context, b.mavenRegistry, input.Files, input.Project)
+	packages, reason := b.projectPackages(env, p.Project.Dir)
 	switch {
 	case env.Context.Err() != nil:
 		fail("canceled")
 		return
-	case !outcome.KeepsLibraries():
-		fail(outcome.Reason)
+	case reason != "":
+		fail(reason)
 		return
 	}
-	result := run.AuditMaven(env.Context, tool, mavenproject.ScannerInput(resolved), config)
+	result := run.AuditInventory(env.Context, tool, mavenproject.ScannerInput(packages), config)
 	toolDiagnostic(stderr, result.Stderr)
 	var unread error
 	if result.Reason == "" {
-		resolved.Releases, unread = mavenproject.Releases(env.Context, b.mavenRegistry, maveninv.Affected(result.Stdout))
+		packages.Releases, unread = mavenproject.Releases(env.Context, b.mavenRegistry, maveninv.Affected(result.Stdout))
 	}
-	data, err := inventory.Encode(resolved)
+	data, err := inventory.Encode(packages)
 	if err != nil {
 		fail(err.Error())
 		return
@@ -84,10 +87,23 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 	}
 }
 
-// mavenLibraries reads a Maven project from its saved inventory and OSV-Scanner pass. The records
+// projectPackages returns the packages of a project, or the reason why there are none.
+func (b *bundle) projectPackages(env Env, dir string) (inventory.Inventory, string) {
+	if file := b.suppliedInventories[dir]; file != "" {
+		return readSuppliedInventory(file)
+	}
+	input := b.maven[dir]
+	packages, outcome := mavenproject.Resolve(env.Context, b.mavenRegistry, input.Files, input.Project)
+	if !outcome.KeepsLibraries() {
+		return inventory.Inventory{}, outcome.Reason
+	}
+	return packages, ""
+}
+
+// inventoryLibraries reads a project from its saved inventory and OSV-Scanner pass. The records
 // are kept when a dependency could not be read or the check of what was examined fails. What the
 // inventory lacks is asked last, so no way through the scanner's output leads past it.
-func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) {
+func (b bundle) inventoryLibraries(p projectRun) ([]model.Library, []string, error) {
 	if p.Inventory == nil {
 		return nil, nil, errors.New("inventory evidence missing")
 	}
@@ -95,7 +111,7 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 	if err != nil {
 		return nil, nil, err
 	}
-	libraries, err := b.mavenScan(p, packages)
+	libraries, err := b.inventoryScan(p, packages)
 	if gaps := mavenproject.Gaps(packages); gaps != "" {
 		reason := model.CleanTextUnbounded(gaps)
 		if err != nil {
@@ -105,7 +121,7 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 	}
 	var limits []string
 	add := func(kind string, subjects []string) {
-		if text := model.InventoryLimit(kind, subjects); text != "" && len(subjects) > 0 {
+		if text := model.InventoryLimit(kind, subjects); text != "" {
 			limits = append(limits, text)
 		}
 	}
@@ -131,8 +147,8 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 	return libraries, limits, err
 }
 
-// mavenScan joins the one OSV-Scanner pass of a project with its packages.
-func (b bundle) mavenScan(p projectRun, packages inventory.Inventory) ([]model.Library, error) {
+// inventoryScan joins the one OSV-Scanner pass of a project with its packages.
+func (b bundle) inventoryScan(p projectRun, packages inventory.Inventory) ([]model.Library, error) {
 	if len(p.Passes) != 1 {
 		return nil, errors.New("OSV-Scanner evidence missing")
 	}
@@ -154,7 +170,7 @@ func (b bundle) mavenScan(p projectRun, packages inventory.Inventory) ([]model.L
 	var missing maveninv.NotExamined
 	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
 	case errors.As(err, &missing):
-		if b.hasProjectLimit(p, mavenConfigLimit) {
+		if b.hasProjectLimit(p, inventoryConfigLimit(p)) {
 			err = errors.New(err.Error() + yarnConfigExcludes)
 		}
 	case err != nil:

@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // The bounds of a document. A short reference can stand for a long name, so the number of edges
@@ -24,15 +25,14 @@ const (
 	MaxSize     = 64 << 20
 	maxPackages = 50_000
 	maxEdges    = 500_000
-	maxSubjects = 1000 // of the limit that names what was left out
 )
 
 // The kinds of the limits that a read inventory can have.
 const (
 	LimitSupplied      = "supplied"             // the SHA-256 of the document
 	LimitScopeNotSplit = "scope_not_split"      // always: the document has no scope of a build tool
-	LimitNotMaven      = "components_not_maven" // what was left out, by name
-	LimitPathsUnknown  = "paths_unknown"        // no edge leaves the project
+	LimitNotMaven      = "components_not_maven" // the name of each component that was left out
+	LimitPathsUnknown  = inventory.PathsUnknown // no edge leaves the project
 )
 
 // scope is what every package gets, because the document does not tell development from production.
@@ -136,7 +136,7 @@ func Read(data []byte) (inventory.Inventory, Report, error) {
 	module := inventory.Module{Path: ".", Packages: []inventory.Package{}, Edges: []inventory.Edge{}}
 	root := d.Metadata.Component
 	if root != nil {
-		module.Name, module.Version = moduleName(*root), clean(root.Version)
+		module.Name, module.Version = moduleName(*root), moduleVersion(*root)
 		r.root = root.Ref
 	}
 	r.add(d.Components)
@@ -323,17 +323,18 @@ func (r *reader) limits(paths bool) []inventory.Limit {
 		inventory.Limit{Kind: LimitSupplied, Subjects: []string{r.report.SHA256}})
 }
 
-// leftOutNames returns each name once. Above the bound, the last one says how many more there are.
+// leftOutNames returns one name for each component, so that their number is the number of
+// components. Above the bound, the last one says how many more there are.
 func (r *reader) leftOutNames() []string {
-	names := map[string]bool{}
+	var names []string
 	for _, l := range r.report.LeftOut {
-		names[l.Name] = true
+		names = append(names, l.Name)
 	}
-	sorted := slices.Sorted(maps.Keys(names))
-	if more := len(sorted) - maxSubjects; more > 0 {
-		sorted = append(sorted[:maxSubjects], fmt.Sprintf("and %d more", more))
+	slices.Sort(names)
+	if more := len(names) - model.MaxSubjects; more > 0 {
+		names = append(names[:model.MaxSubjects], model.MoreSubjects(more))
 	}
-	return sorted
+	return names
 }
 
 func joined(separator string, parts ...string) string {

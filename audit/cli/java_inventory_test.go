@@ -1,0 +1,391 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/cyclonedx"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+)
+
+const mavenConfigLimit = "osv-scanner.toml beside pom.xml can suppress advisories"
+
+const suppliedData = "../testdata/maven/supplied"
+
+const (
+	limitScopes = "the supplied inventory does not tell development from production; all packages are reported as production"
+	limitPaths  = "the supplied inventory does not name the packages that the project itself needs; no package is reported as direct, and no path is given"
+)
+
+func limitSupplied(document []byte) string {
+	return "the inventory was supplied by the owner, SHA-256 `" + digest(document) + "`; Audit cannot tell whether it belongs to this revision"
+}
+
+// gradleTarget is a directory with Gradle files only.
+func gradleTarget(t *testing.T) string {
+	t.Helper()
+	target := filepath.Join(t.TempDir(), "shop")
+	put(t, filepath.Join(target, "build.gradle"), []byte("throw new GradleException('Audit runs no build')\n"))
+	put(t, filepath.Join(target, "settings.gradle"), nil)
+	return target
+}
+
+// suppliedInventory writes a document outside the target and returns its path.
+func suppliedInventory(t *testing.T, data []byte) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "bom.json")
+	put(t, file, data)
+	return file
+}
+
+// releaseLists answers for the release lists of these packages and refuses every other request.
+func releaseLists(t *testing.T, releases map[string][]string) Env {
+	t.Helper()
+	lists := map[string]string{}
+	for name, versions := range releases {
+		lists[maven.Central+releaseList(name)] = *releaseListText(versions...)
+	}
+	env := testEnv()
+	refuse := failingTransport(t)
+	env.packageTransport = adviceTransport(func(r *http.Request) (*http.Response, error) {
+		if text, ok := lists[r.URL.String()]; ok {
+			return releaseReply([]byte(text))
+		}
+		return refuse.RoundTrip(r)
+	})
+	return env
+}
+
+// These are the packages of gradle.json with an advisory. Each list is a part of the real one.
+var gradleReleases = map[string][]string{
+	"commons-io:commons-io":               {"2.6", "2.7", "2.13.0", "2.14.0", "2.15.0"},
+	"org.apache.commons:commons-lang3":    {"3.17.0", "3.18.0", "3.19.0"},
+	"org.apache.commons:commons-text":     {"1.8", "1.9", "1.10.0", "1.11.0"},
+	"org.apache.logging.log4j:log4j-api":  {"2.24.3", "2.25.4", "2.25.5", "3.0.0-beta3"},
+	"org.apache.logging.log4j:log4j-core": {"2.24.3", "2.25.3", "2.25.4", "3.0.0-beta3"},
+}
+
+// cleanScan is OSV-Scanner's answer when it examined these packages, such as "g:a@1", without a finding.
+func cleanScan(ids ...string) []byte {
+	var rows []string
+	for _, id := range ids {
+		name, version, _ := strings.Cut(id, "@")
+		rows = append(rows, fmt.Sprintf(`{"package":{"name":%q,"version":%q,"ecosystem":"Maven"}}`, name, version))
+	}
+	return []byte(`{"results":[{"source":{"path":"bom.cdx.json","type":"sbom"},"packages":[` + strings.Join(rows, ",") + `]}]}`)
+}
+
+// runGradle audits the Gradle target with the document that was reduced from a real build.
+func runGradle(t *testing.T, args ...string) (target, file, out string) {
+	t.Helper()
+	target, file, out = gradleTarget(t), suppliedInventory(t, get(t, filepath.Join(suppliedData, "gradle.json"))), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, get(t, filepath.Join(suppliedData, "gradle-scan.json")), 1)
+	expect(t, 0, releaseLists(t, gradleReleases), append([]string{"run", "--target", target, "--out", out, "--java-inventory", ".=" + file}, args...)...)
+	return target, file, out
+}
+
+func TestSuppliedInventoryRun(t *testing.T) {
+	parallel(t)
+	target, file, out := runGradle(t)
+	f := findings(t, out)
+	if len(f.Projects) != 1 {
+		t.Fatalf("projects %+v", f.Projects)
+	}
+	p := f.Projects[0]
+	if p.Dir != "." || p.Name != "." || p.Ecosystem != "gradle" || p.Language != "Java" || p.Status != "audited" || p.Reason != "" || p.Tool.Name != "osv-scanner" ||
+		p.Lockfile != nil || !slices.Equal(p.Workspaces, []string{"."}) {
+		t.Errorf("project %+v", p)
+	}
+	i := savedInventory(t, out)
+	if m := i.Modules[0]; i.Level != inventory.Built || len(i.Modules) != 1 || len(m.Packages) != 12 || m.Version != "" || m.Manifest != "" {
+		t.Errorf("level %s, modules %+v", i.Level, i.Modules)
+	}
+	if want := []string{"5 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
+		limitSupplied(get(t, file)), limitScopes}; !slices.Equal(projectLimits(f, p), want) {
+		t.Errorf("limits %q", projectLimits(f, p))
+	}
+	got := map[string]string{}
+	for _, l := range p.Libraries {
+		if l.Scope != "prod" || l.DirectnessUnknown || len(l.Paths) == 0 {
+			t.Errorf("%s %+v", l.Name, l)
+			continue
+		}
+		got[l.Name] = fmt.Sprintf("%v %s %s", l.Direct, l.Fix.Target, strings.Join(l.Paths[0].Chain, " > "))
+	}
+	const starter = "org.springframework.boot:spring-boot-starter-log4j2 > "
+	want := map[string]string{
+		"commons-io:commons-io":               "true 2.14.0 commons-io:commons-io",
+		"org.apache.commons:commons-lang3":    "false 3.18.0 org.apache.commons:commons-text > org.apache.commons:commons-lang3",
+		"org.apache.commons:commons-text":     "true 1.10.0 org.apache.commons:commons-text",
+		"org.apache.logging.log4j:log4j-api":  "false 2.25.5 " + starter + "org.apache.logging.log4j:log4j-core > org.apache.logging.log4j:log4j-api",
+		"org.apache.logging.log4j:log4j-core": "false 2.25.4 " + starter + "org.apache.logging.log4j:log4j-core",
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("libraries %v\nand not   %v", got, want)
+	}
+	if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+		t.Error(err)
+	}
+	if n := strings.Count(string(get(t, filepath.Join(out, "sbom.cdx.json"))), `"purl":"pkg:maven/`); n != 12 {
+		t.Errorf("%d packages in the SBOM", n)
+	}
+	// The run says nothing of where the file was, and nothing was written into the target.
+	for name := range manifestFiles(t, out) {
+		if strings.Contains(string(get(t, filepath.Join(out, name))), filepath.Dir(file)) {
+			t.Errorf("%s names the directory of the supplied file", name)
+		}
+	}
+	if strings.Contains(string(get(t, filepath.Join(out, "raw", "run.json"))), filepath.Dir(file)) {
+		t.Error("run.json names the directory of the supplied file")
+	}
+	if entries, err := os.ReadDir(target); err != nil || len(entries) != 2 {
+		t.Errorf("target %v %v", entries, err)
+	}
+}
+
+func TestSuppliedInventoryReplay(t *testing.T) {
+	parallel(t)
+	for _, scope := range []string{"all", "prod", "dev"} {
+		target, file, out := runGradle(t, "--scope", scope)
+		if err := errors.Join(os.RemoveAll(target), os.Remove(file)); err != nil {
+			t.Fatal(err)
+		}
+		// Every package counts as production, so a development audit must not read as clean.
+		if p := findings(t, out).Projects[0]; (len(p.Libraries) == 0) != (scope == "dev") {
+			t.Errorf("%s: %d libraries", scope, len(p.Libraries))
+		}
+		if noted := strings.Contains(string(get(t, filepath.Join(out, "digest.md"))), "Not checked: packages that Audit cannot tell apart from production packages"); noted != (scope == "dev") {
+			t.Errorf("%s: the verdict names what was not checked: %v", scope, noted)
+		}
+		sameRun(t, out, replayed(t, 0, out))
+	}
+}
+
+// jvmProject is the entry of a JVM directory without a supplied inventory in findings.json, up to
+// the support dates.
+const jvmProject = `"dir":"DIR","name":"DIR","language":"JVM","ecosystem":"jvm","workspaces":["."],"tool":{"name":"","version":""},` +
+	`"status":"unsupported","reason":"unsupported ecosystem: jvm","inputs":[],` +
+	`"counts":{"critical":0,"high":0,"moderate":0,"low":0,"info":0,"unknown":0,"libraries":0},"libraries":[]`
+
+func TestJVMWithoutInventoryUnchanged(t *testing.T) {
+	parallel(t)
+	// recorded returns the entry of a directory in run.json.
+	recorded := func(out, dir string) string {
+		var document struct{ Projects []json.RawMessage }
+		if err := json.Unmarshal(get(t, filepath.Join(out, "raw", "run.json")), &document); err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range document.Projects {
+			if strings.Contains(string(entry), `"dir": "`+dir+`"`) || strings.Contains(string(entry), `"dir":"`+dir+`"`) {
+				var compact bytes.Buffer
+				if err := json.Compact(&compact, entry); err != nil {
+					t.Fatal(err)
+				}
+				return compact.String()
+			}
+		}
+		return ""
+	}
+	want := func(dir string) string {
+		return `{"project":{` + strings.ReplaceAll(jvmProject, "DIR", dir) + `},"outcome":"unsupported","outcome_reason":"unsupported ecosystem: jvm","passes":[]}`
+	}
+	target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
+	env := testEnv()
+	env.packageTransport = failingTransport(t)
+	expect(t, 3, env, "run", "--target", target, "--out", out)
+	if got := recorded(out, "."); got != want(".") {
+		t.Errorf("%s\nand not\n%s", got, want("."))
+	}
+	// A supplied inventory changes nothing for another directory.
+	put(t, filepath.Join(target, "tool", "build.gradle.kts"), nil)
+	out = filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, cleanScan("org.example:text@1.2", "org.example:io@3.0"), 0)
+	expect(t, 3, env, "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, get(t, filepath.Join(suppliedData, "small.json"))))
+	if got := recorded(out, "tool"); got != want("tool") {
+		t.Errorf("%s\nand not\n%s", got, want("tool"))
+	}
+	if p := findings(t, out).Projects[0]; p.Ecosystem != "gradle" || p.Status != "audited" {
+		t.Errorf("%+v", p)
+	}
+}
+
+// The files of the project are not resolved: its pom.xml is no XML, and every request fails the test.
+func TestSuppliedInventoryForMaven(t *testing.T) {
+	parallel(t)
+	target, out := filepath.Join(t.TempDir(), "shop"), filepath.Join(t.TempDir(), "out")
+	put(t, filepath.Join(target, "pom.xml"), []byte("not XML"))
+	put(t, filepath.Join(target, "osv-scanner.toml"), []byte("[[IgnoredVulns]]\nid = \"GHSA-0000-0000-0000\"\n"))
+	document := get(t, filepath.Join(suppliedData, "small.json"))
+	mavenScanner(t, cleanScan("org.example:text@1.2", "org.example:io@3.0"), 0)
+	env := testEnv()
+	env.packageTransport = failingTransport(t)
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, document))
+	f := findings(t, out)
+	p := mavenProjectOf(t, f)
+	i := savedInventory(t, out)
+	if len(f.Projects) != 1 || p.Status != "audited" || i.Level != inventory.Built || len(i.Modules[0].Packages) != 2 || i.Modules[0].Name != "com.example:shop" || i.Releases != nil {
+		t.Errorf("project %+v, inventory %+v", p, i)
+	}
+	if want := []string{mavenConfigLimit, "3 components of the supplied inventory are no Maven packages and were not audited", limitSupplied(document), limitScopes, limitPaths}; !slices.Equal(slices.Sorted(slices.Values(projectLimits(f, p))), slices.Sorted(slices.Values(want))) {
+		t.Errorf("limits %q", projectLimits(f, p))
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+// Without edges the vulnerable packages are found, and nothing is said about how they get there.
+func TestSuppliedInventoryWithoutEdges(t *testing.T) {
+	parallel(t)
+	var document map[string]any
+	if err := json.Unmarshal(get(t, filepath.Join(suppliedData, "gradle.json")), &document); err != nil {
+		t.Fatal(err)
+	}
+	delete(document, "dependencies")
+	data, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, get(t, filepath.Join(suppliedData, "gradle-scan.json")), 1)
+	expect(t, 0, releaseLists(t, gradleReleases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, data))
+	f := findings(t, out)
+	if !slices.Contains(projectLimits(f, f.Projects[0]), limitPaths) || len(f.Projects[0].Libraries) != 5 {
+		t.Errorf("%d libraries, limits %q", len(f.Projects[0].Libraries), f.Limits)
+	}
+	for _, l := range f.Projects[0].Libraries {
+		if l.Direct || !l.DirectnessUnknown || len(l.Paths) != 0 || l.PathCount != 0 || l.Fix.Target == "" {
+			t.Errorf("%+v", l)
+		}
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+func TestSuppliedInventoryFailures(t *testing.T) {
+	parallel(t)
+	small := get(t, filepath.Join(suppliedData, "small.json"))
+	const unread = "the supplied inventory bom.json could not be read: "
+	for _, c := range []struct {
+		name      string
+		data      []byte // nil for no file
+		raw       []byte
+		exit      int
+		reason    string
+		inventory bool
+	}{
+		{name: "missing", reason: unread + "there is no such file"},
+		{name: "too large", data: append(slices.Clone(small), make([]byte, cyclonedx.MaxSize)...), reason: unread + "too large: it has more than 64 MiB"},
+		{name: "not JSON", data: []byte("<bom/>"), reason: unread + "not JSON"},
+		{name: "not CycloneDX", data: []byte(`{"spdxVersion":"SPDX-2.3"}`), reason: unread + "not a CycloneDX document: its bomFormat is not CycloneDX"},
+		{name: "an old version", data: []byte(`{"bomFormat":"CycloneDX","specVersion":"1.3"}`), reason: unread + `an unknown CycloneDX version: "1.3" is not 1.4, 1.5, 1.6 or 1.7`},
+		{name: "a path for a version", data: []byte(`{"bomFormat":"CycloneDX","specVersion":"/home/someone/1.6"}`), reason: unread + `an unknown CycloneDX version: "1.6" is not 1.4, 1.5, 1.6 or 1.7`},
+		{name: "no Maven package", data: []byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"name":"x","purl":"pkg:npm/x@1"}]}`),
+			reason: "the supplied inventory names no Maven package"},
+		{name: "the scanner fails", data: small, exit: 127, inventory: true, reason: "osv-scanner exited with code 127"},
+		{name: "the scanner leaves out a package", data: small, raw: cleanScan("org.example:text@1.2"), inventory: true,
+			reason: "OSV-Scanner did not examine 1 packages of the inventory"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			target, out, file := gradleTarget(t), filepath.Join(t.TempDir(), "out"), filepath.Join(t.TempDir(), "bom.json")
+			if c.data != nil {
+				put(t, file, c.data)
+			}
+			mavenScanner(t, c.raw, c.exit)
+			env := testEnv()
+			env.packageTransport = failingTransport(t)
+			got := expect(t, 3, env, "run", "--target", target, "--out", out, "--java-inventory", ".="+file)
+			p := findings(t, out).Projects[0]
+			if p.Ecosystem != "gradle" || p.Status != "failed" || p.Reason != c.reason || len(p.Libraries) != 0 {
+				t.Errorf("%s %s, %d libraries: %s", p.Ecosystem, p.Status, len(p.Libraries), p.Reason)
+			}
+			if saved := runManifest(t, out).Projects[0].Inventory != nil; saved != c.inventory {
+				t.Errorf("an inventory was saved: %v", saved)
+			}
+			if strings.Contains(got.stdout+got.stderr, filepath.Dir(file)) {
+				t.Errorf("the output names the directory of the file: %s", got.stderr)
+			}
+			if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+				t.Error(err)
+			}
+			sameRun(t, out, replayed(t, 3, out))
+		})
+	}
+}
+
+func TestJavaInventoryFlag(t *testing.T) {
+	parallel(t)
+	target := gradleTarget(t)
+	put(t, filepath.Join(target, "docs", "readme.md"), nil)
+	put(t, filepath.Join(target, "web", "package.json"), []byte("{}"))
+	put(t, filepath.Join(target, "web", "package-lock.json"), []byte("{}"))
+	file := suppliedInventory(t, get(t, filepath.Join(suppliedData, "small.json")))
+	setenv(t, "PATH", t.TempDir())
+	for _, c := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"no build file", []string{"--java-inventory", "docs=" + file}, `names the directory "docs", and Audit finds no pom.xml, build.gradle or build.gradle.kts in it`},
+		{"another ecosystem", []string{"--java-inventory", "web=" + file}, `names the directory "web", and Audit finds no pom.xml`},
+		{"no directory", []string{"--java-inventory", "gone=" + file}, `names the directory "gone", and Audit finds no pom.xml`},
+		{"twice", []string{"--java-inventory", ".=" + file, "--java-inventory", ".=" + file}, `names the directory "." twice`},
+		{"excluded", []string{"--java-inventory", ".=" + file, "--ecosystems", "npm"}, `names the directory ".", and --ecosystems excludes its project (gradle)`},
+		{"no directory in the value", []string{"--java-inventory", file}, "expected dir=file"},
+		{"no file in the value", []string{"--java-inventory", ".="}, "expected dir=file"},
+		{"outside the target", []string{"--java-inventory", "../x=" + file}, `"../x=`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "out")
+			env := testEnv()
+			env.packageTransport = failingTransport(t)
+			got := expect(t, exitUsage, env, append([]string{"run", "--target", target, "--out", out}, c.args...)...)
+			if !strings.Contains(got.stderr, c.want) {
+				t.Errorf("%s", got.stderr)
+			}
+			if _, err := os.Stat(out); !os.IsNotExist(err) {
+				t.Error("something was written")
+			}
+		})
+	}
+	// The output must not take the place of the supplied file.
+	out := filepath.Dir(file)
+	if got := expect(t, exitUsage, testEnv(), "run", "--target", target, "--out", out, "--replace", "--java-inventory", ".="+file); got.stderr == "" {
+		t.Error("no message")
+	}
+	get(t, file)
+}
+
+// A run with every option that asks more of a project gives a Gradle project the answers of a Maven
+// project, and no file names it as one of npm.
+func TestSuppliedInventoryRunOptions(t *testing.T) {
+	parallel(t)
+	target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, get(t, filepath.Join(suppliedData, "gradle-scan.json")), 1)
+	env := releaseLists(t, gradleReleases)
+	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+	})
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--package-freshness", "--publisher-advisories", "--remediation-facts",
+		"--evaluation-trace", "--java-inventory", ".="+filepath.Join(suppliedData, "gradle.json"))
+	if p := findings(t, out).Projects[0]; p.Status != "audited" || len(p.Libraries) != 5 {
+		t.Errorf("%s %s", p.Status, p.Reason)
+	}
+	if text := string(get(t, filepath.Join(out, "findings.json"))); strings.Contains(text, `"ecosystem":"npm"`) || strings.Contains(text, `"ecosystem":""`) {
+		t.Error("a part of the findings names npm")
+	}
+	if policy := rangePolicy(model.EcosystemGradle); !policy.Known() || versionPolicy(model.EcosystemGradle).Known() {
+		t.Error("Gradle has other version policies than Maven")
+	}
+	expect(t, 0, testEnv(), "query", "validate", "--bundle", out)
+	expect(t, 0, testEnv(), "report", "--out", out)
+	expect(t, 0, testEnv(), compareArgs(out, out, "--format", "jsonl")...)
+}

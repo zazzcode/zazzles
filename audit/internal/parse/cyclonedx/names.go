@@ -56,6 +56,15 @@ func unescaped(part string, form *regexp.Regexp) (string, bool) {
 // moduleName is group:name of the project, or its name when it has no group.
 func moduleName(c component) string { return joined(":", clean(c.Group), clean(c.Name)) }
 
+// moduleVersion is the version of the project, or empty when the build has none: Gradle then
+// writes "unspecified".
+func moduleVersion(c component) string {
+	if version := clean(c.Version); version != "unspecified" {
+		return version
+	}
+	return ""
+}
+
 // componentName names a component that was left out.
 func componentName(c component) string {
 	name := joined("@", joined("/", clean(c.Group), clean(c.Name)), clean(c.Version))

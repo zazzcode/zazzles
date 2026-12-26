@@ -147,7 +147,7 @@ var safeVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+!~-]*$`)
 var composerBranch = regexp.MustCompile(`^dev-[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
 
 func library(in Input, pkg model.LockedPackage) (component, bool) {
-	if in.Ecosystem == model.EcosystemMaven {
+	if model.PackageURLType(in.Ecosystem) == "maven" {
 		// Maven writes group:artifact where the others write group/name.
 		pkg.Name = strings.Replace(pkg.Name, ":", "/", 1)
 	}
@@ -221,6 +221,16 @@ func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 	}
 	var out []model.LockedPackage
 	var gaps []string
+	if model.EcosystemOf(in.Ecosystem).Inventory {
+		packages, err := inventory.Decode(in.Data)
+		if err != nil {
+			return nil, nil, err
+		}
+		if packages.Incomplete() {
+			gaps = append(gaps, "dependencies that could not be read")
+		}
+		return maveninv.Packages(packages, scope), gaps, nil
+	}
 	switch in.Ecosystem {
 	case "npm":
 		packages, err := npm.Inventory(in.Data, in.Members, scope)
@@ -231,15 +241,6 @@ func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 	case model.EcosystemYarn:
 		packages, err := yarn.Inventory(in.Data, in.Declarations, scope)
 		return packages, nil, err
-	case model.EcosystemMaven:
-		packages, err := inventory.Decode(in.Data)
-		if err != nil {
-			return nil, nil, err
-		}
-		if packages.Incomplete() {
-			gaps = append(gaps, "dependencies that could not be read")
-		}
-		return maveninv.Packages(packages, scope), gaps, nil
 	case "php":
 		type entry struct{ Name, Version string }
 		var lock struct {

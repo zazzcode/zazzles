@@ -1,4 +1,4 @@
-// Package maveninv joins an inventory that Audit wrote with OSV-Scanner's findings for it: scope,
+// Package maveninv joins an inventory of Maven packages with OSV-Scanner's findings for it: scope,
 // directness and paths come from the inventory, and every package of the inventory must be one that
 // OSV-Scanner examined.
 package maveninv
@@ -51,6 +51,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 	for _, m := range i.Modules {
 		walks = append(walks, newWalk(m, scope))
 	}
+	directUnknown := slices.ContainsFunc(i.Limits, func(l inventory.Limit) bool { return l.Kind == inventory.PathsUnknown })
 	libraries := []model.Library{}
 	var unlisted []string
 	for _, p := range Packages(i, scope) {
@@ -58,7 +59,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		if len(examined[id]) == 0 {
 			continue
 		}
-		l := model.Library{Name: p.Name, Version: p.Version, Scope: p.Scope, Direct: p.Direct, Advisories: examined[id]}
+		l := model.Library{Name: p.Name, Version: p.Version, Scope: p.Scope, Direct: p.Direct, DirectnessUnknown: directUnknown, Advisories: examined[id]}
 		var paths []model.Path
 		total := 0
 		for _, w := range walks {

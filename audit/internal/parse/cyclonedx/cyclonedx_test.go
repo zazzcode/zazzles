@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 const root = `"metadata":{"component":{"type":"application","bom-ref":"app","group":"t","name":"app","version":"1"}}`
@@ -137,6 +138,8 @@ func TestCycloneDXToInventory(t *testing.T) {
 			want: "g:a@1* >g:a@1", paths: true, report: Report{Components: 1}},
 		{title: "components inside a component", data: doc(root, components(`{"bom-ref":"f","name":"f","type":"file","components":[`+a+`]}`), dependencies(needs("app", "a"))),
 			want: "g:a@1* >g:a@1", notMaven: []string{"f"}, paths: true, report: Report{Components: 2}},
+		{title: "two others with one name", data: doc(root, components(a, `{"name":"x"}`, `{"name":"x"}`)), want: "g:a@1", notMaven: []string{"x", "x"},
+			report: Report{Components: 3, NoPath: 1}},
 		{title: "forms of a package URL", data: doc(root, components(lib("1", "PKG:Maven/g/a@1#sub"), lib("2", "pkg://maven/g/b@2%2B3"), lib("3", "pkg:maven/g/c"))),
 			want: "g:a@1 g:b@2+3 g:c@0", report: Report{Components: 3, NoPath: 3}},
 		{title: "package URLs that name no version of a package", data: doc(root, components(a, lib("1", "pkg:maven/a@1"), lib("2", "pkg:maven/g/a/b@1"),
@@ -255,15 +258,15 @@ func TestNamesThatGoIntoSubjects(t *testing.T) {
 		t.Error("a component without a name has no words")
 	}
 	list := []string{lib("a", "pkg:maven/g/a@1")}
-	for n := range maxSubjects + 5 {
+	for n := range model.MaxSubjects + 5 {
 		list = append(list, fmt.Sprintf(`{"name":"x%04d"},{"name":"x%04d"}`, n, n))
 	}
 	i, report, err := read(t, doc(components(list...)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := subjects(i, LimitNotMaven)
-	if len(names) != maxSubjects+1 || names[maxSubjects] != "and 5 more" || len(report.LeftOut) != 2*(maxSubjects+5) {
+	names, left := subjects(i, LimitNotMaven), 2*(model.MaxSubjects+5)
+	if len(names) != model.MaxSubjects+1 || names[model.MaxSubjects] != model.MoreSubjects(left-model.MaxSubjects) || len(report.LeftOut) != left {
 		t.Errorf("%d subjects, the last is %q; %d left out", len(names), names[len(names)-1], len(report.LeftOut))
 	}
 }
@@ -289,7 +292,7 @@ func TestGradleBuild(t *testing.T) {
 			direct++
 		}
 	}
-	if len(m.Packages) != 110 || len(m.Edges) != 210 || direct != 19 || m.Name != "work" || m.Version != "unspecified" ||
+	if len(m.Packages) != 110 || len(m.Edges) != 210 || direct != 19 || m.Name != "work" || m.Version != "" ||
 		report.Merged+len(report.LeftOut)+report.Dropped+report.Unknown+report.NoPath != 0 {
 		t.Errorf("%s %s: %d packages, %d edges, %d direct, %+v", m.Name, m.Version, len(m.Packages), len(m.Edges), direct, report)
 	}

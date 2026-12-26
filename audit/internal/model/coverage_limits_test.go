@@ -7,6 +7,7 @@ func TestNotChecked(t *testing.T) {
 	last := 0
 	for _, tc := range []struct{ limit, scope, want string }{
 		{LimitNoScopeSplit, "dev", "packages that Audit cannot tell apart from production packages"},
+		{LimitSuppliedScope, "dev", "packages that Audit cannot tell apart from production packages"},
 		{"2" + LimitUnreached, "dev", "packages that Audit cannot tell apart from production packages"},
 		{"1" + LimitNotRegistry, "dev", "packages that Audit cannot tell apart from production packages"},
 		{LimitUnlisted, "all", "the packages that the listed ones bring in, if the requirements files do not list them"},
@@ -23,7 +24,7 @@ func TestNotChecked(t *testing.T) {
 		last = rank
 	}
 	for _, tc := range []struct{ limit, scope string }{
-		{LimitNoScopeSplit, "all"}, {"2" + LimitUnreached, "prod"}, {"1" + LimitNotRegistry, "all"},
+		{LimitNoScopeSplit, "all"}, {LimitSuppliedScope, "all"}, {LimitSuppliedScope, "prod"}, {"2" + LimitUnreached, "prod"}, {"1" + LimitNotRegistry, "all"},
 		{"1" + LimitSources, "all"}, {"1" + LimitSources, "dev"},
 		{"osv-scanner 9.9.9 is untested", "dev"},
 		// The limit of a directory named "a (yarn): b", after the label of its neighbor "a".

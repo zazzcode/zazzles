@@ -91,6 +91,10 @@ type Limit struct {
 // DeclarationsNotRead is the kind of limit that names declarations that were left out.
 const DeclarationsNotRead = "declarations_not_read"
 
+// PathsUnknown is the kind of limit of an inventory that does not say what the project itself needs.
+// Which packages are direct is then not known, and no package has a path.
+const PathsUnknown = "paths_unknown"
+
 // Incomplete reports whether packages can be missing because a declaration was left out or the
 // registry does not hold a document.
 func (i Inventory) Incomplete() bool {

@@ -114,7 +114,9 @@ gradle cyclonedxDirectBom --init-script /path/to/cyclonedx.init.gradle
 - **Several projects.** Repeat the flag for each one, such as
   `--java-inventory api=/path/to/api/build/reports/cyclonedx-direct/bom.json`. When the root has only a
   `settings.gradle` and no build file, it is no project for Audit: give one flag for each subproject
-  directory and none for `.`.
+  directory and none for `.`. When the root has a build file, it is a project too. Without a flag it is reported
+  as `unsupported`, and with a file that names no package it is `failed`; either way the run is not clean, and
+  the subprojects are audited.
 - **Keep the line with `includeConfigs`.** Audit reports a package as development when the plugin marked it as
   a test package. With these two classpaths, the packages without the mark were exactly those of
   `runtimeClasspath`. Without the line the file also holds the tools of the build, such as Checkstyle. Most of
@@ -136,6 +138,18 @@ mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -Dout
 `makeBom` writes one file for each module, in its `target` directory. Repeat the flag for each module that
 you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
 file of `makeAggregateBom`: it mixes the versions of all modules.
+
+- **Give the root a flag too.** A flag holds for its own directory. A root without a flag is still resolved
+  from its `pom.xml` with all its modules, so a module with a flag is then audited twice, once from the file
+  and once as a module of the root. When the root's parent is not on Maven Central, that resolution fails and
+  the run is not clean.
+- **A root without packages of its own.** Its file names no package, and Audit reports the root as `failed`
+  for that reason. The modules are audited; the run is not clean.
+- **What the file does not say.** It does not say which packages have the scope `provided`. Audit's own
+  resolution names them in a limit; a run from the file cannot.
+- **What was tested.** Plugin 2.9.3 with `makeBom` on a small project of three modules. The files of the three
+  sample applications were written with `makeAggregateBom`. **Not tested:** a private repository, and a build
+  that needs a profile. Activate the profile in the command if the build needs one.
 
 This file does not mark the packages of the tests, so all are reported as production. With
 `-DincludeTestScope=false` the plugin leaves most test packages out, but not always all: the file can still

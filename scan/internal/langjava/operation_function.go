@@ -30,13 +30,8 @@ var returns = parse.ReturnGrammar{
 	},
 }
 
-// Run inventories Java callables and follows supported HTTP handler inputs.
-func Run(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
-	out, _, err := RunWithRegistrations(inv, entry)
-	return out, err
-}
-
-// RunWithRegistrations also returns the collector rows used by the debug listing.
+// RunWithRegistrations inventories callables, follows supported HTTP handler
+// inputs and returns the collector rows used by the debug listing.
 // A saved handoff does not create an entry or invoke the registered method.
 func RunWithRegistrations(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.Registrations, error) {
 	var registrations registrationCollector

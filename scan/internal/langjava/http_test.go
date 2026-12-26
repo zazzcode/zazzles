@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 func httpReport(t *testing.T, src string) *analysis.AnalysisReport {
 	t.Helper()
-	report, err := Run(inventory(t, src), "C.java")
+	report, _, err := RunWithRegistrations(inventory(t, src), "C.java")
 	if err != nil {
 		t.Fatal(err)
 	}

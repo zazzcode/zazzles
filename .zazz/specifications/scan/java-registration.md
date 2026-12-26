@@ -23,6 +23,7 @@ Recheck the map against the integrated base before editing. Record any change of
 | Add | `scan/internal/langjava/value_uses.go`, `scan/internal/langjava/value_uses_test.go` | Implementer collects references and checks source ranges. |
 | Add | `scan/internal/langjava/registrations.go`, `scan/internal/langjava/registrations_test.go` | Implementer supplies the collector facts and verifies object identity. |
 | Edit | `scan/internal/langjava/operation_function.go`, `scan/internal/langjava/source.go` | Lead collects facts before tree release and saves selected rows. |
+| Edit | `scan/internal/langjava/http_test.go`, `scan/internal/langjava/logging_test.go`, `scan/internal/langjava/operation_function_test.go` | Exercise the same entry point as the pipeline. |
 | Edit | `scan/internal/langjava/http.go` | Retain the controller annotation while its class is open. |
 | Edit | `scan/internal/pipeline/pipeline.go` | List Java registrations through the existing debug switch. |
 | Add | `scan/internal/pipeline/java_registration_test.go` | Check ties, suppression and mixed selection. |
@@ -133,3 +134,6 @@ an initializer, nested classes and a separate class that declares a method of th
 In five runs on an inert class with one handoff and 4,000 unrelated calls, removing the second walk
 reduced median allocations from 120,888 to 64,771. The same class without a handoff stayed near 56,380.
 These counts describe this fixture only.
+
+After registration moved into the runner, only eight tests still called the two-result wrapper.
+Those tests now call `RunWithRegistrations` directly and discard the collector rows where unnecessary.

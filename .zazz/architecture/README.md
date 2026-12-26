@@ -204,7 +204,7 @@ language has its own binding and tests.
 | `scan/internal/pipeline` | One walk, choice and order of runners, checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
 | `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |
-| `scan/internal/langjava` | `Run` and `Routes` share HTTP discovery. `invocation.go` binds calls, `logging.go` checks messages and `value_uses.go` supplies `registrations.go` with method references |
+| `scan/internal/langjava` | `RunWithRegistrations` and `Routes` share HTTP discovery. `invocation.go` binds calls, `logging.go` checks messages and `value_uses.go` supplies `registrations.go` with method references |
 | `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |

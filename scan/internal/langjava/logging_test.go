@@ -455,7 +455,9 @@ func BenchmarkLoggerFormals(b *testing.B) {
 			for b.Loop() {
 				src := &source{raw: raw, imports: map[string]importBinding{}, remaining: maxExpansion}
 				report := &analysis.AnalysisReport{}
-				src.readCallables(parser, report, "C.java", nil)
+				if _, err := src.readCallables(parser, report, "C.java", nil); err != nil {
+					b.Fatal(err)
+				}
 				if len(report.Uses) != n {
 					b.Fatalf("uses %d want %d", len(report.Uses), n)
 				}

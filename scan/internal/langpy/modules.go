@@ -512,6 +512,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	}
 	s.assemblePythonInputs(out)
 	s.followMethods(out)
+	doubtStored(out)
 	analysis.KeepUnreadAround(out)
 	for _, file := range s.files {
 		if m := s.modules[file]; m != nil {

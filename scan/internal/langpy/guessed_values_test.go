@@ -58,6 +58,9 @@ func TestPythonOpenResult(t *testing.T) {
 		{"stored value", store + "(t,))\n", store + "(escape(t),))\n", flask + uncertain + view + "    go(w)\n    return 'ok'\n" + stored, nil, []string{"sql_query_candidate", "open"}, true},
 		{"stored value, one import", store + "(t,))\n", store + "(escape(t),))\n", flask + "from b import go\n" + view + "    go(w)\n    return 'ok'\n" + stored, nil, []string{"sql_query_candidate", "encoded"}, false},
 		{"stored after the uncertain call", pass, pass, flask + uncertain + "from sure import put\n" + view + "    go('a')\n    put(w)\n    return 'ok'\n" + stored, map[string]string{"sure.py": strings.Replace(store, "def go", "def put", 1) + "(escape(t),))\n"}, []string{"sql_query_candidate", "open"}, true},
+		{"raw value stored after the uncertain call", pass, pass, flask + uncertain + "from sure import put\n" + view + "    go('a')\n    put(w)\n    return 'ok'\n" + stored, map[string]string{"sure.py": strings.Replace(store, "def go", "def put", 1) + "(t,))\n"}, []string{"sql_query_candidate", "raw"}, true},
+		{"stored beside a method with the uncertain call", pass, pass, flask + "from sure import put, S\n" + view + "    S().run()\n    put(w)\n    return 'ok'\n" + stored, map[string]string{"sure.py": uncertain + strings.Replace(store, "def go", "def put", 1) + "(escape(t),))\nclass S:\n    def run(self):\n        go('a')\n"}, []string{"sql_query_candidate", "open"}, true},
+		{"function with a bare star", pass, pass, flask + "from markupsafe import escape\nfrom sure import put\n" + view + "    put(t=w)\n    return '<b>' + escape(w)\n", map[string]string{"sure.py": uncertain + "def put(*, t):\n    go(t)\n"}, []string{"open"}, true},
 		{"stored by another entry", pass, pass, flask + uncertain + "from sure import put\n@app.route('/z')\ndef save():\n    put(request.args['w'])\n    return 'ok'\n" + view + "    go('a')\n    return 'ok'\n" + stored, map[string]string{"sure.py": strings.Replace(store, "def go", "def put", 1) + "(escape(t),))\n"}, []string{"sql_query_candidate", "encoded"}, true},
 		{"argument of a function that is handed back", "def go():\n    return str\n", "def inner(t):\n    return 'y'\ndef go():\n    return inner\n", flask + uncertain + view + "    f = go()\n    os.system(f(w))\n    return 'ok'\n", nil, []string{"command_execution_candidate"}, true},
 		{"certain escape in the same entry", pass, pass, flask + uncertain + "from markupsafe import escape\n" + view + "    go('a')\n    return '<b>' + escape(w)\n", nil, []string{"open"}, true},
@@ -102,10 +105,16 @@ func TestPythonOpenResult(t *testing.T) {
 				continue
 			}
 			limited := slices.ContainsFunc(u.Gaps, uncertainImport)
-			if limited != slices.ContainsFunc(gaps[u.EntryID], uncertainImport) {
-				t.Errorf("%s: limit of the record %t, not that of its entry", tc.name, limited)
+			from := slices.Clone(gaps[u.EntryID])
+			if u.XSS != nil {
+				for _, entry := range u.XSS.RelatedEntries {
+					from = append(from, gaps[entry]...)
+				}
 			}
-			if u.XSS != nil && (limited || u.XSS.Protection == "unknown") {
+			if limited != slices.ContainsFunc(from, uncertainImport) {
+				t.Errorf("%s: limit of the record %t, not that of its entry or of one that stored its value", tc.name, limited)
+			}
+			if u.XSS != nil && u.XSS.Protection != "raw" && (limited || u.XSS.Protection == "unknown") {
 				got = append(got, "open")
 			} else if u.XSS != nil {
 				got = append(got, u.XSS.Protection)
@@ -135,7 +144,8 @@ func TestPythonOpenShared(t *testing.T) {
 }
 
 // TestPythonOpenPartly: the limit is also on the records that a failed reading keeps, and on those
-// that a followed method adds. The records of the entry itself stay as they are then.
+// that a followed method adds. When the uncertain call is in that method, the records of the entry
+// have it too.
 func TestPythonOpenPartly(t *testing.T) {
 	const head = "import os\nfrom flask import Flask, request\napp = Flask(__name__)\n"
 	const uncertain = "try:\n    from a import go\nexcept ImportError:\n    from b import go\n"
@@ -152,9 +162,9 @@ func TestPythonOpenPartly(t *testing.T) {
 	}{
 		{"entry that fails", head + uncertain + view + "    go(w)\n    os.system('one' + w)\n    BOOM\n", "", map[string]bool{"one": true}},
 		{"method", head + "from store import Store\n" + view + "    os.system('one' + w)\n    Store().run(w)\n    return 'ok'\n",
-			"import os\n" + uncertain + "class Store:\n    def run(self, w):\n        go(w)\n        os.system('two' + w)\n", map[string]bool{"one": false, "two": true}},
+			"import os\n" + uncertain + "class Store:\n    def run(self, w):\n        go(w)\n        os.system('two' + w)\n", map[string]bool{"one": true, "two": true}},
 		{"method that fails", head + "from store import Store\n" + view + "    os.system('one' + w)\n    Store().run(w)\n    return 'ok'\n",
-			"import os\n" + uncertain + "class Store:\n    def run(self, w):\n        go(w)\n        os.system('two' + w)\n        BOOM\n", map[string]bool{"one": false, "two": true}},
+			"import os\n" + uncertain + "class Store:\n    def run(self, w):\n        go(w)\n        os.system('two' + w)\n        BOOM\n", map[string]bool{"one": true, "two": true}},
 	} {
 		out, err := Analyze(pythonFixture(t, map[string]string{"app.py": tc.app, "store.py": tc.store, "a.py": "def go(t):\n    return t\n", "b.py": "def go(t):\n    return 'x'\n"}), "")
 		if err != nil {

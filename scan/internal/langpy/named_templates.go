@@ -127,10 +127,10 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHande
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false, pythonValue{}, nil
 	}
-	f.settledQuiet = true
+	f.settledQuiet = !guessed
 	f.templateUsed = map[string]bool{}
 	for _, file := range files {
-		auto := !guessed
+		auto := true
 		switch strings.ToLower(path.Ext(file.Span.File)) {
 		case ".jinja", ".jinja2", ".j2":
 			auto = false // autoescape of a Jinja environment is set in code that is not read here

@@ -56,13 +56,21 @@ func guessedValue(v pythonValue, call analysis.Evidence) pythonValue {
 	return mark(v)
 }
 
-// doubtWrites takes the protection from what an entry with an uncertain import stored: the page
-// that shows it has no limit of its own.
-func (s *pythonSet) doubtWrites(entry string) {
-	for _, writes := range s.writes {
-		for i := range writes {
-			if writes[i].entry == entry {
-				writes[i].value = pyProtect(writes[i].value, "unknown")
+// doubtStored gives a page the limit of the entries that stored what it shows. A value that was
+// stored raw stays raw.
+func doubtStored(out *analysis.AnalysisReport) {
+	limits := map[string][]analysis.Gap{}
+	for _, e := range out.Entries {
+		for _, g := range e.Gaps {
+			if uncertainImport(g) {
+				limits[e.ID] = append(limits[e.ID], g)
+			}
+		}
+	}
+	for i := range out.Uses {
+		if u := &out.Uses[i]; u.XSS != nil {
+			for _, entry := range u.XSS.RelatedEntries {
+				u.Gaps = pythonMergeGaps(u.Gaps, limits[entry])
 			}
 		}
 	}

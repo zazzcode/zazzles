@@ -191,7 +191,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			c.flow.budget.leaveOut(c.flow.module, c.call)
 			continue
 		}
-		found := s.runNoted(c)
+		found := s.runNoted(c, out.Entries)
 		for _, u := range found.Uses {
 			text, err := json.Marshal(u)
 			if known[pathOf(u)] || err != nil || same[string(text)] {
@@ -220,8 +220,9 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	out.Uses = append(out.Uses, added.Uses...)
 }
 
-// runNoted runs one call into a report of its own.
-func (s *pythonSet) runNoted(c notedCall) (out *analysis.AnalysisReport) {
+// runNoted runs one call into a report of its own. Only an uncertain import in it changes the
+// entry: the limit is for all that the entry does, and its old records get it too.
+func (s *pythonSet) runNoted(c notedCall, entries []analysis.EntryPoint) (out *analysis.AnalysisReport) {
 	out = &analysis.AnalysisReport{}
 	s.completeUses = 0
 	defer func() {
@@ -230,11 +231,8 @@ func (s *pythonSet) runNoted(c notedCall) (out *analysis.AnalysisReport) {
 			out.Gaps = append(out.Gaps, s.failed("following a method", cause, parse.Span(c.flow.module.file, c.call)))
 		}
 		for _, g := range *c.flow.entryGaps {
-			if uncertainImport(g) { // the entry stays as it is: the limit is on what this call adds
-				out.Gaps = append(out.Gaps, g)
-				for i := range out.Uses {
-					out.Uses[i].Gaps = append(slices.Clip(out.Uses[i].Gaps), g)
-				}
+			if i := slices.IndexFunc(entries, func(e analysis.EntryPoint) bool { return e.ID == c.flow.invocation.EntryID }); i >= 0 && uncertainImport(g) {
+				entries[i].Gaps = pythonMergeGaps(entries[i].Gaps, []analysis.Gap{g})
 			}
 		}
 	}()

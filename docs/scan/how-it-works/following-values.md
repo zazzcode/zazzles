@@ -173,8 +173,9 @@ in it is recorded under the function itself.
 
 From then on nothing in that entry counts as protected. Each of its records has the gap too, also one that has nothing to do with the
 function: a record that would be Protected is in Review, and an unsafe answer of the model stands. A value that the entry stores in the
-database does not count as protected on the page that shows it. The same holds for a function that a factory or a table hands over, for the
-target of a thread and for a handler of a path table. Other entries are not affected.
+database does not count as protected on the page that shows it: that record has the gap too. A value that was stored raw stays raw.
+The same holds for a function that a factory or a table hands over, for the target of a thread, for a handler of a path table and for a
+call inside a method that is followed. No other record of another entry is affected.
 
 A comparison with a text that the function hands back rules out no branch. The arguments of the call stay in the result as a whole, because
 the other function can hand them back. They are not added to its single fields. The form of the result is that of the last function: when it

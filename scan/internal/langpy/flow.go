@@ -222,15 +222,12 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 }
 
-// closeEntry gives the entry the gaps of its reading and the limit to what it stored. It runs
-// also when the reading fails: the records until then are kept.
+// closeEntry gives the entry the gaps of its reading. It runs also when the reading fails: the
+// records until then are kept.
 func (f *pythonFlow) closeEntry() {
 	for i := range f.report.Entries {
 		if e := &f.report.Entries[i]; e.ID == f.invocation.EntryID {
 			e.Gaps = pythonMergeGaps(pythonMergeGaps(e.Gaps, f.gaps), *f.entryGaps)
-			if slices.ContainsFunc(e.Gaps, uncertainImport) {
-				f.set.doubtWrites(e.ID)
-			}
 		}
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -22,6 +21,7 @@ import (
 const (
 	LimitProvided       = "provided"         // packages that the build expects the server to supply
 	LimitModulesNotRead = "modules_not_read" // modules without a file that only a profile lists
+	LimitFilesNotRead   = "files_not_read"   // parents and modules that are a link, or no file that Audit reads
 )
 
 // Class says how the resolution of a project ended. A project takes the highest class of its
@@ -60,7 +60,9 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	for _, module := range p.NotRead {
 		limits.add(LimitModulesNotRead, module)
 	}
-	read, passed := map[string]bool{}, map[string]maven.Passed{}
+	for _, named := range p.Refused {
+		limits.add(LimitFilesNotRead, named)
+	}
 	var stopped []*maven.Unresolvable
 	for _, m := range p.Members {
 		graph, found, err := maven.Resolve(ctx, registry, m.File, options)
@@ -75,22 +77,17 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 		}
 		module := moduleOf(m, files[m.File], graph)
 		result.Modules = append(result.Modules, module)
-		for _, file := range graph.Files {
-			read[file] = true
-		}
-		for _, place := range graph.Passed {
-			if _, ok := passed[place.Path]; !ok {
-				passed[place.Path] = place
-			}
-		}
 		limits.addMember(module, found)
 	}
 	if stopped != nil {
-		return inventory.Inventory{}, Outcome{Unresolvable, unresolvableReason(stopped)}
+		reason := unresolvableReason(stopped)
+		if len(p.Refused) > 0 {
+			reason += ". Audit does not read a link, or what is no regular file: " + model.CleanTextUnbounded(strings.Join(firstOf(p.Refused, "more"), ", "))
+		}
+		return inventory.Inventory{}, Outcome{Unresolvable, reason}
 	}
 	result.Limits = limits.sorted()
-	result.Files = otherFiles(read, p.Members, files)
-	result.Passed = passedPlaces(passed, p.Members, result.Files)
+	result.Files, result.FilesNotNamed = lookedFiles(p.Looked, files)
 	if reason := Gaps(result); reason != "" {
 		return result, Outcome{Incomplete, reason}
 	}
@@ -123,53 +120,22 @@ func releaseTexts(versions []string) []string {
 	return kept[max(0, len(kept)-inventory.MaxReleases):]
 }
 
-// otherFiles returns the files that the resolutions read and that are no member's own file, with
-// their digests: a parent that a module reaches by a path decides versions as a manifest does, and
-// no module names it.
-func otherFiles(read map[string]bool, members []Member, files map[string][]byte) []inventory.File {
-	for _, m := range members {
-		delete(read, m.File)
-	}
-	var others []inventory.File
-	for _, file := range slices.Sorted(maps.Keys(read)) {
-		digest := sha256.Sum256(files[file])
-		others = append(others, inventory.File{Path: file, SHA256: hex.EncodeToString(digest[:])})
-	}
-	return others
-}
-
-// passedPlaces returns the places where a parent was looked for and not taken, each as the file that a
-// commit can hold: a place without a file can mean the path itself or the pom.xml of a directory. A
-// file that is a member's own, or that another file used, is named there already. A
-// backslash is a slash for Maven. A path that no inventory can hold, such as one with a colon, is
-// left out.
-func passedPlaces(places map[string]maven.Passed, members []Member, used []inventory.File) []inventory.Passed {
-	named := map[string]bool{}
-	for _, m := range members {
-		named[m.File] = true
-	}
-	for _, f := range used {
-		named[f.Path] = true
-	}
-	var passed []inventory.Passed
-	for _, at := range slices.Sorted(maps.Keys(places)) {
-		place, mean := places[at], []string{at}
-		if place.SHA256 == "" {
-			mean[0] = path.Clean(strings.ReplaceAll(at, `\`, "/"))
-			if path.Base(mean[0]) != pomFile {
-				mean = candidates(mean[0])
-			}
+// lookedFiles writes down what was found at the paths of a project, and counts those that no inventory
+// can hold, such as one with a colon.
+func lookedFiles(looked map[string]string, files map[string][]byte) (found []inventory.File, notNamed int) {
+	for _, file := range slices.Sorted(maps.Keys(looked)) {
+		if !model.SafeRelative(file) {
+			notNamed++
+			continue
 		}
-		for _, file := range mean {
-			if file == "." || named[file] || !model.SafeRelative(file) {
-				continue
-			}
-			named[file] = true
-			passed = append(passed, inventory.Passed{Path: file, SHA256: place.SHA256, Reason: model.CleanText(place.Reason)})
+		f := inventory.File{Path: file, State: looked[file]}
+		if f.State == inventory.Read {
+			digest := sha256.Sum256(files[file])
+			f.SHA256 = hex.EncodeToString(digest[:])
 		}
+		found = append(found, f)
 	}
-	slices.SortFunc(passed, func(a, b inventory.Passed) int { return strings.Compare(a.Path, b.Path) })
-	return passed
+	return found, notNamed
 }
 
 // moduleOf maps a graph to a module. Only the scope test is development.

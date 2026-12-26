@@ -436,11 +436,12 @@ Audit runs neither Maven nor any code of the project, and writes nothing into it
 
 A `pom.xml` that no other `pom.xml` lists as a module is a project. The files that it lists, also in a
 profile, are its members, named by their directory. A module that a profile lists and that has no file
-is named in the limits. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
+is named in the limits. Audit follows no link: a parent or a module that is a link, or no regular file, is not
+read. A limit counts these, and the parent is then looked for on Maven Central. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
 ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
 Gradle files only is `unsupported` without a [supplied inventory](#inventory-that-the-build-wrote).
 
-The project is `failed` when a listed module has no file, when a module is outside the project's
+The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
 the module. It is also `failed` when Maven would refuse a `pom.xml` of the project, for example for a
 closing tag too many. The reason names the file.

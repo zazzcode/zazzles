@@ -238,3 +238,6 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   `TestPathThroughDevelopment`, `TestSuppliedInventoryPathThroughTests`. (3) and (4) Fixed: the guide says that
   `-DincludeTestScope=false` can leave test packages in the file, and that packages for compiling only are missing
   from the Gradle file. (5) and (6), sand, stay as they are.
+- **2026-12-26, second merge of 37d.** The inventory's `files` is one list of every path that Audit read or looked for.
+  A `pom.xml` whose project has a supplied inventory counts for no project and no module, and it can still be the
+  parent of another project: that project's list then says that it was read.

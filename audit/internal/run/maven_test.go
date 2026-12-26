@@ -1,11 +1,15 @@
 package run
 
 import (
+	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 )
 
 const plainPom = "<project/>"
@@ -138,8 +142,65 @@ func TestSuppliedInventoryDiscovery(t *testing.T) {
 // The parents of the other projects are still read from a file whose project has a supplied inventory.
 func TestSuppliedInventoryKeepsTheParent(t *testing.T) {
 	root := t.TempDir()
-	writeTree(t, root, map[string]string{"pom.xml": pomOf("app"), "app/pom.xml": plainPom})
-	if input := Detect(root, "", ".").Maven["app"]; string(input.Files["pom.xml"]) != pomOf("app") || input.Project.File != "app/pom.xml" {
+	writeTree(t, root, map[string]string{"pom.xml": pomOf("app"), "app/pom.xml": "<project><parent/></project>"})
+	if input := Detect(root, "", ".").Maven["app"]; string(input.Files["pom.xml"]) != pomOf("app") || input.Project.File != "app/pom.xml" ||
+		!maps.Equal(input.Project.Looked, map[string]string{"pom.xml": "read"}) {
 		t.Errorf("%+v", input)
+	}
+}
+
+// Each form of a place that a file can name. Nothing is read through a link.
+func TestLookForPom(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	writeTree(t, root, map[string]string{"lib/pom.xml": plainPom, "base.xml": plainPom, "empty/readme": "", "odd/pom.xml/readme": "", "real/pom.xml": plainPom,
+		"linked/readme": "", "c:d/pom.xml": plainPom})
+	writeTree(t, outside, map[string]string{"pom.xml": plainPom})
+	for name, to := range map[string]string{"link": "real", "out": outside, "file.xml": "base.xml", "linked/pom.xml": "../base.xml", "broken": "nowhere"} {
+		if err := os.Symlink(to, filepath.Join(root, filepath.FromSlash(name))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	large, err := os.Create(filepath.Join(root, "large.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(large.Truncate(64<<20+1), large.Close()); err != nil {
+		t.Fatal(err)
+	}
+	target, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Close()
+	for place, want := range map[string]string{
+		"lib": "read lib/pom.xml", "lib/pom.xml": "read lib/pom.xml", "base.xml": "read base.xml", "c:d": "read c:d/pom.xml",
+		"gone": "absent ", "gone/x.xml": "absent ", "empty": "absent ", ".": "absent ",
+		"link": "unreadable link", "link/pom.xml": "unreadable link", "out": "unreadable out", "file.xml": "unreadable file.xml", "broken": "unreadable broken",
+		"linked": "unreadable linked/pom.xml", "odd": "unreadable odd/pom.xml", "odd/pom.xml": "unreadable odd/pom.xml",
+		"base.xml/pom.xml": "unreadable base.xml", "large.xml": "unreadable large.xml",
+	} {
+		file, data, state := lookForPom(target, place)
+		if got := state + " " + file; got != want || (state == inventory.Read) != (string(data) == plainPom) {
+			t.Errorf("%s: %s, %d bytes, and not %s", place, got, len(data), want)
+		}
+	}
+}
+
+// A module and a parent behind links are named by the project that names them, and nothing of them is used.
+func TestMavenDiscoveryNamesLinks(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{"real/pom.xml": plainPom,
+		"app/pom.xml": "<project><parent><relativePath>../base</relativePath></parent><profiles><profile><modules><module>it</module><module>gone</module></modules></profile></profiles></project>"})
+	for _, link := range []string{"base", "app/it"} {
+		if err := os.Symlink(filepath.Join(root, "real"), filepath.Join(root, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := Detect(root, "").Maven["app"].Project
+	if want := map[string]string{"base": "unreadable", "app/it": "unreadable", "app/gone/pom.xml": "absent"}; !maps.Equal(p.Looked, want) {
+		t.Errorf("looked %v", p.Looked)
+	}
+	if !slices.Equal(p.Refused, []string{"app/pom.xml: it", "app/pom.xml: ../base"}) || !slices.Equal(p.NotRead, []string{"app/pom.xml: gone"}) || p.Failure != "" {
+		t.Errorf("%+v", p)
 	}
 }

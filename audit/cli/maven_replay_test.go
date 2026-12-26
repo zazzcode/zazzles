@@ -257,7 +257,7 @@ func TestMavenRunSavesOtherFiles(t *testing.T) {
 	if p := mavenProjectOf(t, findings(t, out)); p.Status != "audited" || !slices.Equal(p.Workspaces, []string{"."}) {
 		t.Errorf("%s %q: %s", p.Status, p.Workspaces, p.Reason)
 	}
-	want := []inventory.File{{Path: "parent/base.xml", SHA256: digest(base)}}
+	want := []inventory.File{{Path: "parent/base.xml", State: inventory.Read, SHA256: digest(base)}}
 	replay := replayed(t, 0, out)
 	for _, dir := range []string{out, replay} {
 		if i := savedInventory(t, dir); !slices.Equal(i.Files, want) || len(i.Modules) != 1 || i.Modules[0].Packages[0].ID() != "org.yaml:snakeyaml@1.33" {
@@ -267,9 +267,9 @@ func TestMavenRunSavesOtherFiles(t *testing.T) {
 	sameRun(t, out, replay)
 }
 
-// The parent comes from Maven Central when the place in the target holds none, or another project.
-// The run saves the place, because another file there would give another parent.
-func TestMavenRunSavesPassedPlaces(t *testing.T) {
+// The parent comes from Maven Central when the place in the target holds none, a link, or
+// another project. The run saves the place, because another file there would give another parent.
+func TestMavenRunSavesParentsNotTaken(t *testing.T) {
 	parallel(t)
 	base := func(version string) string {
 		return "<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>base</artifactId><version>" + version + "</version><packaging>pom</packaging></project>"
@@ -279,11 +279,17 @@ func TestMavenRunSavesPassedPlaces(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		edit func(target string)
-		want inventory.Passed
+		want inventory.File
 	}{
-		{"no file", func(string) {}, inventory.Passed{Path: "parent/pom.xml", Reason: "no file is there"}},
+		{"no file", func(string) {}, inventory.File{Path: "parent/pom.xml", State: inventory.Absent}},
+		{"a link", func(target string) {
+			put(t, filepath.Join(target, "real", "pom.xml"), []byte(central))
+			if err := os.Symlink("real", filepath.Join(target, "parent")); err != nil {
+				t.Fatal(err)
+			}
+		}, inventory.File{Path: "parent", State: inventory.Unreadable}},
 		{"another project", func(target string) { put(t, filepath.Join(target, "parent", "pom.xml"), []byte(other)) },
-			inventory.Passed{Path: "parent/pom.xml", SHA256: digest([]byte(other)), Reason: "it is not the parent g:base:1 that pom.xml names"}},
+			inventory.File{Path: "parent/pom.xml", State: inventory.Read, SHA256: digest([]byte(other))}},
 	} {
 		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
 		put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/pom.xml</relativePath></parent>"+
@@ -292,9 +298,13 @@ func TestMavenRunSavesPassedPlaces(t *testing.T) {
 		expect(t, 0, mavenCentral(t, map[string]*string{"g/base/1/base-1.pom": &central}), "run", "--target", target, "--out", out)
 		replay := replayed(t, 0, out)
 		for _, dir := range []string{out, replay} {
-			if i := savedInventory(t, dir); !slices.Equal(i.Passed, []inventory.Passed{c.want}) || i.Files != nil {
-				t.Errorf("%s: passed %+v, files %+v", c.name, i.Passed, i.Files)
+			if i := savedInventory(t, dir); !slices.Equal(i.Files, []inventory.File{c.want}) {
+				t.Errorf("%s: files %+v", c.name, i.Files)
 			}
+		}
+		const limit = "1 parent or module that a `pom.xml` names was not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out"
+		if f := findings(t, out); slices.Contains(projectLimits(f, mavenProjectOf(t, f)), limit) != (c.want.State == inventory.Unreadable) {
+			t.Errorf("%s: limits %q", c.name, f.Limits)
 		}
 		sameRun(t, out, replay)
 	}

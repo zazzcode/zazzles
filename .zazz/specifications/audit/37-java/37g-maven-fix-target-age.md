@@ -1,7 +1,7 @@
 # Audit 37g — The age of a Java fix target
 
 [Plan](README.md) · **Branch:** `audit-java-fix-target-age`, on `stage`.
-**Size:** about 35 counted files, one of them this page. **Evaluator change:** none. No model is called.
+**Size:** 48 counted files, fixtures and three schema mirrors. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 
@@ -30,10 +30,10 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 
 | Time | Finding |
 |---|---|
-| `Last-Modified` of a release's POM | **Not the publish time.** It is the time of the upload, and many publishers stage a release and vote on it for days. `activemq-client` 6.4.1: POM of 20 December, listed on 25 December. In 324 releases of 33 packages, 81 POMs were 1 to 60 days older than the release's folder. Among them all ten newest of Tomcat, Log4j, Struts, Commons IO, Commons Lang, CXF and ActiveMQ. Read as an age, it calls a release that is an hour old "five days old" |
-| `Last-Modified` of the release's folder page, such as `.../6.4.1/` | **At or after the publish time.** There for 324 of 324, never before the POM. For a release that is not staged it is mostly 5 to 60 minutes after the POM. Central wrote the pages of many old releases again in October 2023, so an old release can look younger than it is, never older |
+| `Last-Modified` of a release's POM | **Not the publish time.** It is the time of the upload, and many publishers stage a release and vote on it for days. `activemq-client` 6.4.1: POM of 20 December, listed on 25 December. In 324 releases of 33 packages, 81 POMs were 1 to 60 days older than the release's folder. Among them the last ten in the lists of Tomcat, Log4j, Struts, Commons IO, Commons Lang, CXF and ActiveMQ. Read as an age, it calls a release that is an hour old "five days old" |
+| `Last-Modified` of the release's folder page, such as `.../6.4.1/` | **At or after the publish time.** There for 324 of 324, never before the POM. For a release that is not staged it is mostly minutes, and up to about two hours, after the POM. Central wrote the pages of many old releases again in October 2023, so an old release can look younger than it is, never older |
 | `lastUpdated` in `maven-metadata.xml` | At or after the newest POM in 51 of 53 packages. The other two, `dom4j` and `commons-httpclient`, have none |
-| `Last-Modified` of `maven-metadata.xml` | There for 53 of 53. Equal to `lastUpdated` for almost all, and within four days for the rest. The folder of no release was written more than 24 hours after it, apart from the pages of October 2023 |
+| `Last-Modified` of `maven-metadata.xml` | There for 53 of 53. In every package whose list changed since 2024 it is `lastUpdated` or up to 24 seconds later. Older lists differ: `mysql-connector-java` four days earlier, `opensaml` eight years later, and `dom4j` has a POM five months younger than its list, of 2006. No folder was written more than 24 hours after the list, apart from the pages of October 2023 |
 
 ## 3. The five questions
 

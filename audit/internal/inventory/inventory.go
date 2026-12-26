@@ -41,8 +41,17 @@ type Inventory struct {
 	Level   string   `json:"level"`
 	Modules []Module `json:"modules"` // the root first, then sorted by path
 	Limits  []Limit  `json:"limits"`
+	// Files are the files of the target that decided the inventory and are no manifest of a module: a
+	// parent or an imported BOM. They are sorted by path, and nil when there is none.
+	Files []File `json:"files,omitzero"`
 	// Releases is nil when no registry was asked. It is sorted by name.
 	Releases []Releases `json:"releases,omitzero"`
+}
+
+// File is a file of the target with its digest. Path is relative to the target.
+type File struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
 }
 
 // Module is one member of the project. Path is relative to the project's directory and Manifest to
@@ -210,6 +219,9 @@ func (i Inventory) check() error {
 			return invalid("a subject of limit %q holds a path of the machine", l.Kind)
 		}
 	}
+	if err := i.checkFiles(); err != nil {
+		return err
+	}
 	for n, r := range i.Releases {
 		if r.Name == "" || n > 0 && r.Name <= i.Releases[n-1].Name {
 			return invalid("the releases of %q are without a name, out of order or repeated", r.Name)
@@ -219,6 +231,24 @@ func (i Inventory) check() error {
 		}
 		if slices.ContainsFunc(r.Versions, func(v string) bool { return v == "" || strings.ContainsFunc(v, unicode.IsSpace) }) {
 			return invalid("a release of %q is empty or holds a space", r.Name)
+		}
+	}
+	return nil
+}
+
+// checkFiles holds the list of files to one form: absent or not empty, sorted, each path once.
+func (i Inventory) checkFiles() error {
+	if i.Files != nil && len(i.Files) == 0 {
+		return invalid("the list of files is empty; it is absent when there is none")
+	}
+	for n, f := range i.Files {
+		switch {
+		case !model.SafeRelative(f.Path) || f.Path == ".":
+			return invalid("file %q is not a clean path of a file inside the target", f.Path)
+		case n > 0 && f.Path <= i.Files[n-1].Path:
+			return invalid("file %q is out of order or repeated", f.Path)
+		case !sha256Text.MatchString(f.SHA256):
+			return invalid("the digest of file %q is not a SHA-256 in lower case", f.Path)
 		}
 	}
 	return nil

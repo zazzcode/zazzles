@@ -269,6 +269,13 @@ func TestInventoryFixtureMatchesSchema(t *testing.T) {
 func TestQueryValidateChecksInventory(t *testing.T) {
 	parallel(t)
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", inventoryBundle)
+	base, other := `{"path": "parent/base.xml", "sha256": "`+strings.Repeat("a", 64)+`"}`, `{"path": "bom.xml", "sha256": "`+strings.Repeat("b", 64)+`"}`
+	with := copyInventoryBundle(t)
+	with.text(`"limits": [`, `"files": [`+other+", "+base+`], "limits": [`)
+	expect(t, 0, testEnv(), "query", "validate", "--bundle", with.dir)
+	if _, _, replayErr, queryErr := with.read(); replayErr != nil || queryErr != nil {
+		t.Errorf("with files of the target: replay reader: %v, query reader: %v", replayErr, queryErr)
+	}
 	for _, tc := range []struct {
 		name, reason string
 		change       func(inventoryCopy)
@@ -279,6 +286,9 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 		}},
 		{"an edge to a package that is not listed", "names a package that is not listed", func(c inventoryCopy) {
 			c.text(`"to": "org.example:zz-core@1.4.0"`, `"to": "org.example:zz-core@1.4.1"`)
+		}},
+		{"files out of order", "is out of order or repeated", func(c inventoryCopy) {
+			c.text(`"limits": [`, `"files": [`+base+", "+other+`], "limits": [`)
 		}},
 		{"other modules than the workspaces", "the modules differ", func(c inventoryCopy) {
 			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} })

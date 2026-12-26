@@ -96,12 +96,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Destination of outbound calls | Language adapters; shared provenance in `scan/internal/parse` | Observation descriptors (`outbound.go`) and the SSRF contracts (`ssrf.go`) |
 | Findings and exports | `scan/internal/report`, `scan/cli` | JSON carries the detailed selection provenance |
 
-For every language, start with the [owner of the rule](README.md#where-a-rule-belongs).
-Keep the syntax, binding and source tests together in the language package. The family owns
-one decision for every language. A new spelling changes the binding. A new decision needs
-a fact that any reader can supply. Keep related helpers together. Near 500 lines, look for
-a responsibility a reader can understand and test separately. Keep a cohesive file intact
-when splitting would scatter a single change across small files.
+A material item has one runtime owner. A family reuses selected shared language sections and does not create a second policy path.
 
 Catalog identities are `pack.<family>`, `claim.<family>`, `evidence.<family>`, `flow.<family>` or `flow.local`, `language.<language>` for SQL
 and `language.<family>.<language>` for the others, `entry.<kind>`, `source.<input>` and `api.<operation-contract-id>`. Each family projection

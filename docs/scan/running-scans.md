@@ -217,7 +217,7 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
   [XStream.fromXML(String)](analysis/deserialization.md#java-http-strings).
   The record stays in Review because the installed version and type permissions remain unknown.
 - The `outbound` family records a [fixed Java destination](analysis/ssrf.md#java-fixed-destinations)
-  on a bound Spring client, including in a handler with no request parameters.
+  passed to `RestOperations.headForHeaders(String)`, including in a handler with no request parameters.
   The observation has no questions.
 - The `redirect` family follows a named HTTP field to the single destination of
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can

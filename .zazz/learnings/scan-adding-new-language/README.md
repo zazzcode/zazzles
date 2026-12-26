@@ -179,8 +179,9 @@ all four visits after the rows of the report are shuffled. Keep use IDs opaque.
 
 Decide before Go what a saved reader checks. For Java fixed destinations
 both readers first tried to prove from report excerpts that a call, its
-field and a helper signature agree. Eleven reviews each found one more
-report, edited in several places at once, that was still accepted. A
+field and a helper signature agree. In eleven reviews, 13 of 18 findings
+were one more report, edited in several places at once, that was still
+accepted. A
 reader now checks roles, files, digests, ranges and order, and a review
 changes one field at a time
 ([what the readers check](../../architecture/saved-results.md#what-the-readers-check)).

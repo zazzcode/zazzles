@@ -42,6 +42,17 @@ func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 	if !o.fixedLiteral(site) {
 		return "Java destination and literal citations disagree"
 	}
+	excerpts := []Site{o.Sink, o.Operand, o.Literal}
+	for _, rows := range [][]E{o.Context, o.Transfers} {
+		for _, row := range rows {
+			excerpts = append(excerpts, site(row))
+		}
+	}
+	for _, s := range excerpts {
+		if len(s.Text) != s.End-s.Start {
+			return "Java citation and its excerpt differ in length"
+		}
+	}
 	return ""
 }
 

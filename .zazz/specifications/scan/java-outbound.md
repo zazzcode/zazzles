@@ -82,13 +82,13 @@ reader and local tests. The lead integrates the rest.
 
 | Action | Repository files | Responsibility |
 |---|---|---|
-| Add | `scan/internal/langjava/outbound.go`, `scan/internal/langjava/outbound_test.go` | Verify the client, literal and exact destination position. |
-| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/fields.go` | Reuse the field index and per-call binding. Preserve earlier uses. |
-| Edit | `scan/internal/analysispacks/outbound.go`, `scan/internal/analysispacks/select.go`, `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/families_test.go` | Bind HTTP observations separately from judged families. |
+| Add | `scan/internal/langjava/outbound.go`, `scan/internal/langjava/helper.go`, `scan/internal/langjava/outbound_test.go`, `scan/internal/langjava/outbound_growth_test.go` | Verify the client, literal and exact destination position. |
+| Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/fields.go`, `scan/internal/langjava/source.go` | Reuse the field index and per-call binding. Preserve earlier uses. |
+| Edit | `scan/internal/analysispacks/outbound.go`, `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/families_test.go` | Bind HTTP observations separately from judged families. |
 | Add | `scan/internal/analysispacks/java_outbound_test.go`, `scan/internal/pipeline/java_outbound_test.go`, `scan/internal/judge/java_outbound_test.go`, `agent/cli/scan_java_outbound_test.go` | Check identities, filtering, grouping and absence of questions. |
-| Add or edit | `internal/scanreceipt/java_outbound.go`, `scan/internal/analysis/saved_evidence.go`, `agent/internal/codescan/wire_indices.go`, `agent/internal/codescan/wire_scan.go` | Require the same binding and destination association at intake. |
+| Add or edit | `internal/scanreceipt/java_outbound.go`, `internal/scanreceipt/java_code.go`, `internal/scanreceipt/java_http.go`, `scan/internal/analysis/saved_evidence.go`, `scan/internal/analysis/saved_operations.go`, `agent/internal/codescan/wire_indices.go`, `agent/internal/codescan/wire_operations.go`, `agent/internal/codescan/wire_report.go` | Require the same binding and destination association at intake. |
 | Edit | `docs/scan/analysis/ssrf.md`, `docs/scan/running-scans.md`, `.zazz/architecture/analysis-packs.md` | Describe observation limits and regenerate the family table. |
-| Update | `.zazz/specifications/scan/java-outbound.md`, `.zazz/specifications/spec-index.md`, `.zazz/learnings/scan-adding-new-language/README.md` | Record results and lessons after the specification lands. |
+| Update | `.zazz/specifications/scan/java-outbound.md`, `.zazz/learnings/scan-adding-new-language/README.md`, `.zazz/learnings/tried-and-dropped.md`, `.zazz/architecture/saved-results.md`, `.zazz/project/scan-language-foundation.md` | Record results and lessons after the specification lands. |
 
 ## Acceptance and implementation
 
@@ -108,7 +108,8 @@ reader and local tests. The lead integrates the rest.
    receiver and declarations, two operations in one helper and shuffled rows. Change one
    field of one record at a time: the owner, entry, origin, source digest, receiver, field,
    operand, literal, transfers, helper call, helper signature, handler, API, library,
-   operation, contract, status, decision and grouping. Refresh pair digests. Both readers
+   operation, contract, status, decision and grouping, and the range or text of the call,
+   operand and handler by one byte. Refresh pair digests. Both readers
    reject each of these changes. This list is closed. The readers compare roles, files,
    digests, ranges and order. They do not parse excerpt text, and a report in which
    several records were changed together so that they still agree is

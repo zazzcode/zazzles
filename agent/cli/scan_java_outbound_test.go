@@ -70,6 +70,11 @@ import org.springframework.web.client.RestOperations;
 		value any
 	}{
 		{"outer call role", u["sink"].(javaObject), "kind", "destination_operand"},
+		{"outer call text", u["sink"].(javaObject), "text", u["sink"].(javaObject)["text"].(string) + " "},
+		{"operand text", p["operand"].(javaObject), "text", "dat"},
+		{"operand range", p["operand"].(javaObject), "span", widerSpan(p["operand"].(javaObject))},
+		{"handler text", firstContext["invoked_callable"], "text", firstContext["invoked_callable"]["text"].(string) + " "},
+		{"handler range", firstContext["invoked_callable"], "span", widerSpan(firstContext["invoked_callable"])},
 		{"forwarded literal text", literal, "text", origin(other)["source"].(javaObject)["text"]},
 		{"direct literal text", origin(direct)["source"].(javaObject), "text", `"https://other.invalid/"`},
 		{"formal text", formal, "text", "String else"},
@@ -295,4 +300,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 		t.Fatal("unexpected origin or binding")
 	}
 	acceptJavaOutbound(t, r, m)
+}
+
+// One byte more than the excerpt of the record holds.
+func widerSpan(row javaObject) javaObject {
+	span := maps.Clone(row["span"].(javaObject))
+	span["end_byte"] = span["end_byte"].(float64) + 1
+	return span
 }

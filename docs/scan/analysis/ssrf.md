@@ -70,6 +70,12 @@ A request value, substitution, escape, text block, extra argument or unresolved
 receiver leaves a gap for this operation. A builder and a response header supply
 no evidence of a destination.
 
+The call must be a statement of its own. A call whose result is assigned or used in a
+chain, a call inside a branch, a lambda or another expression, and a call after a
+statement that the reader does not follow give no record and no gap. The same holds
+for a helper that has no parameters, is overloaded, is not private or is reached
+through a second helper.
+
 ## Assessment and outcomes
 
 The model answers `destination_control` (`full_url`, `host`, `path_or_query`, `none`, `unknown`),

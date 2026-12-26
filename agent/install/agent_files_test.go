@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-const sectionStart, sectionEnd = "<!-- zazzles:start -->", "<!-- zazzles:end -->\n"
-
 func TestAgentFilesLifecycle(t *testing.T) {
 	const rules = "# Our rules\n\nUse tabs.\n"
 	windows := func(text string) string { return strings.ReplaceAll(text, "\n", "\r\n") }
@@ -20,7 +18,7 @@ func TestAgentFilesLifecycle(t *testing.T) {
 		{"Windows line ends", windows(rules), windows(rules), windows(rules + "\n" + agentsSection), windows(rules + "\n" + agentsSection)},
 		{"mixed line ends", "A\r\nB\n", rules, "A\r\nB\n" + windows("\n"+agentsSection), rules + "\n" + agentsSection},
 		{"blank lines at the end", rules + "\n\n", "\n", rules + "\n\n\n" + agentsSection, "\n\n" + agentsSection},
-		{"a rule names the markers", "Keep `" + sectionStart + "`.\n", rules, "Keep `" + sectionStart + "`.\n\n" + agentsSection, rules + "\n" + agentsSection},
+		{"a rule names the section", "Keep `" + sectionStart + "`.\n", rules, "Keep `" + sectionStart + "`.\n\n" + agentsSection, rules + "\n" + agentsSection},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			source, target := fixtureSource(t), fixtureTarget(t)
@@ -71,7 +69,7 @@ func TestAgentFilesLifecycle(t *testing.T) {
 func TestAgentFilesKeepRulesAroundTheSection(t *testing.T) {
 	source, target := fixtureSource(t), fixtureTarget(t)
 	invoke(t, source, target, "install", "--detected")
-	const old = sectionStart + "\nAn earlier text.\n" + sectionEnd
+	const old = sectionStart + "\nAn earlier text.\n" + sectionEnd + "\n"
 	saved := starterTexts
 	starterTexts += digest([]byte(old)) + "  agents-section.md\n"
 	t.Cleanup(func() { starterTexts = saved })
@@ -100,12 +98,12 @@ func TestAgentFilesWaitForTheBundle(t *testing.T) {
 
 func TestAgentFilesThatStay(t *testing.T) {
 	for _, c := range []struct{ name, text, reason string }{
-		{"edited section", sectionStart + "\nOur own words.\n" + sectionEnd, "the text between its Zazzles markers is not from Zazzles"},
-		{"empty section", sectionStart + "\n" + sectionEnd, "the text between its Zazzles markers is not from Zazzles"},
-		{"markers of a formatter", strings.ReplaceAll(agentsSection, "<!-- zazzles:start -->", "<!--zazzles:start-->"), "the text between its Zazzles markers is not from Zazzles"},
-		{"no end", "# Rules\n" + sectionStart + "\n", "markers are not one start and one end"},
-		{"wrong order", sectionEnd + sectionStart + "\n", "markers are not one start and one end"},
-		{"two sections", agentsSection + agentsSection, "markers are not one start and one end"},
+		{"edited section", sectionStart + "\nOur own words.\n" + sectionEnd + "\n", "somebody edited its Zazzles section"},
+		{"empty section", sectionStart + "\n" + sectionEnd + "\n", "somebody edited its Zazzles section"},
+		{"another heading level", strings.Replace(agentsSection, "## ", "# ", 1), "the first and the last line of the Zazzles section once each"},
+		{"no end", "# Rules\n" + sectionStart + "\n", "the first and the last line of the Zazzles section once each"},
+		{"wrong order", sectionEnd + "\n" + sectionStart + "\n", "the first and the last line of the Zazzles section once each"},
+		{"two sections", agentsSection + agentsSection, "the first and the last line of the Zazzles section once each"},
 		{"not text", "#\x00 \x00R\x00", "it is not plain text"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

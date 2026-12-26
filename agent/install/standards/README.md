@@ -37,11 +37,12 @@ scan or repair. No preference and no standard switches it off.
 ## Let every coding agent read them
 
 Coding agents read `AGENTS.md` or `CLAUDE.md` in the root of the project. The
-installer adds a short section to them, between `<!-- zazzles:start -->` and
-`<!-- zazzles:end -->`. It sends every agent to this folder before a change to
+installer adds a short section to them, with the heading
+"Zazzles: security work and standards". It sends every agent to this folder before a change to
 code, and to the remediation guide before an audit, a scan or a repair. All
 other text in these files is yours and stays as it is. If you edit the section,
-the installer keeps your text. To do without it, leave only the two markers.
+the installer keeps your text. To do without it, leave only its first and last
+line.
 
 ## Add a standard
 

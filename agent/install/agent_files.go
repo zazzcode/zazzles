@@ -12,17 +12,19 @@ import (
 )
 
 // Coding agents read AGENTS.md or CLAUDE.md at the start of every session. The team owns both files.
-// The installer owns only its section, from marker to marker, and only while it has a text that Zazzles wrote.
+// The installer owns only its section, from the first to the last line, and only while it has a text that Zazzles wrote.
+// Both lines are visible text: a hidden marker in the rules of an agent is something that a careful team refuses.
 const (
-	agentsFile = "AGENTS.md"
-	claudeFile = "CLAUDE.md"
+	agentsFile   = "AGENTS.md"
+	claudeFile   = "CLAUDE.md"
+	sectionStart = "## Zazzles: security work and standards"
+	sectionEnd   = "End of the Zazzles section. The installer updates it. Write your own rules outside of it."
 )
 
 var (
 	//go:embed agents-section.md
 	agentsSection string
-	// A marker counts only on a line of its own, so that a rule can name it.
-	sectionMarker = regexp.MustCompile(`(?m)^[ \t]*<!--[ \t]*zazzles:(start|end)[ \t]*-->[ \t]*\r?(\n|\z)`)
+	sectionEdge = regexp.MustCompile(`(?m)^(` + regexp.QuoteMeta(sectionStart) + "|" + regexp.QuoteMeta(sectionEnd) + `)[ \t]*\r?(\n|\z)`)
 )
 
 type agentFilesPlan struct {
@@ -98,19 +100,19 @@ func withoutSection(text string) (string, error) {
 	return head + tail, nil
 }
 
-// cutSection returns the text before, in and after the section. Without markers the section is empty.
+// cutSection returns the text before, in and after the section. Without its first and last line the section is empty.
 func cutSection(text string) (head, section, tail string, err error) {
-	marks := sectionMarker.FindAllStringSubmatchIndex(text, -1)
-	if len(marks) == 0 {
+	edges := sectionEdge.FindAllStringSubmatchIndex(text, -1)
+	if len(edges) == 0 {
 		return text, "", "", nil
 	}
-	if len(marks) != 2 || text[marks[0][2]:marks[0][3]] != "start" || text[marks[1][2]:marks[1][3]] != "end" {
-		return "", "", "", errors.New("its Zazzles markers are not one start and one end")
+	if len(edges) != 2 || text[edges[0][2]:edges[0][3]] != sectionStart || text[edges[1][2]:edges[1][3]] != sectionEnd {
+		return "", "", "", errors.New("it does not have the first and the last line of the Zazzles section once each")
 	}
-	from, to := marks[0][0], marks[1][1]
+	from, to := edges[0][0], edges[1][1]
 	plain := strings.TrimRight(strings.ReplaceAll(text[from:to], "\r\n", "\n"), "\n") + "\n"
 	if !(starter{path: "agents-section.md"}).published(digest([]byte(plain))) {
-		return "", "", "", errors.New("the text between its Zazzles markers is not from Zazzles")
+		return "", "", "", errors.New("somebody edited its Zazzles section")
 	}
 	return text[:from], text[from:to], text[to:], nil
 }

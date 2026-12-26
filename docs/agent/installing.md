@@ -111,10 +111,11 @@ for Audit and for Code Scan work.
 | A file with your text | Adds the section at the end |
 | One file as a symbolic link to the other | Changes the real file only |
 
-The section stands between `<!-- zazzles:start -->` and `<!-- zazzles:end -->`. Everything outside of them is yours and is
-never changed. An update renews the section only while nobody edited it. If you edited it, or if the file cannot be changed
-safely, such as a link out of the project, the installer prints `keep` with the reason. To do without the section, leave the two markers with nothing between
-them. `remove` takes the section out, and deletes a file that holds nothing else. `verify` and `rollback` do not look at it.
+The section starts with the heading "Zazzles: security work and standards" and ends with the line "End of the Zazzles
+section." and what follows on it. Everything outside is yours and is never changed. An update renews the section only while
+nobody edited it. If you edited it, or if the file cannot be changed safely, such as a link out of the project, the
+installer prints `keep` with the reason. To do without the section, leave only its first and last line. `remove` takes the
+section out, and deletes a file that holds nothing else. `verify` and `rollback` do not look at it.
 
 Another tool that reads only a file of its own, such as `GEMINI.md`, needs a line there that names `AGENTS.md`.
 

@@ -86,7 +86,7 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
 | [Script source](../specifications/scan/java-code.md) | `scan-java-code` | 21–29 | Use a declared instance field. Verify that adding one code operation leaves the template row unchanged. |
 | [Template source](../specifications/scan/java-template.md) | `scan-java-template` | 16–24 | Reuse the script field lookup. Separate inline compilation from the values a template receives. |
-| [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 18–27 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
+| [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 20–29 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
 
 ### Entry and analyzer checks
 

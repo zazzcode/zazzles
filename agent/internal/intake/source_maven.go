@@ -12,7 +12,7 @@ import (
 
 const pomFile = "pom.xml"
 
-const mavenUnverified = "Audit resolved the Maven versions from the committed pom.xml files; the build's own resolution, its profiles and settings, " +
+const mavenUnverified = "Audit resolves Maven versions itself, from the pom.xml files that it read; the build's own resolution, its profiles and settings, " +
 	"repositories other than Maven Central, and a local parent that is not a module of the same project are unverified"
 
 var mavenPass = passWords{"OSV-Scanner", "not every pom.xml of the project could be bound to the committed revision"}

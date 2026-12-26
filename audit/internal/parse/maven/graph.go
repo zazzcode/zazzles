@@ -16,6 +16,18 @@ type Graph struct {
 	// and the same for every module of the project that was collected. Each of them decides the
 	// graph, also one that is no module and is not named pom.xml.
 	Files []string
+	// Passed are the places of the target where the resolution looked for a parent and took none:
+	// the file is absent, or it is another project than the one that is named. The parent then came
+	// from the registry, so each of these places decides the graph as a file of Files does. Sorted
+	// by path, each path once.
+	Passed []Passed
+}
+
+// Passed is a place of the target that was looked at and not used.
+type Passed struct {
+	Path   string // relative to the target
+	SHA256 string // of the file that is there, or "" when there is none
+	Reason string // why it was not used
 }
 
 // Node is one package of the graph.
@@ -55,6 +67,10 @@ const (
 	// LimitRegistryProfilesNotJudged names a profile in a POM of the registry, or of another module,
 	// that would change what the POM requires and that Maven judges on the computer that builds.
 	LimitRegistryProfilesNotJudged = "registry_profiles_not_judged"
+	// LimitRegistryNotAskedForOwnName names a module of the project that is required with a range.
+	// Maven takes the highest version of the range that the project or the registry holds. Audit
+	// never asks a registry for a name of the project, so it knows the project's versions only.
+	LimitRegistryNotAskedForOwnName = "registry_not_asked_for_own_name"
 )
 
 // limits collects subjects by kind.
@@ -76,7 +92,8 @@ func (l limits) sorted() []Limit {
 // the number of its artifacts: it takes the widest of their scopes. A package with the file's own
 // coordinates is the file.
 func (r *resolution) graph() Graph {
-	result := Graph{Name: r.own.name(), Version: r.own.version, Files: r.files()}
+	result := Graph{Name: r.own.name(), Version: r.own.version}
+	result.Files, result.Passed = r.files()
 	installed := r.installed()
 	alive := map[*node]bool{}
 	packages := map[string]*Node{}
@@ -98,18 +115,23 @@ func (r *resolution) graph() Graph {
 	}
 	for _, from := range append([]*node{r.root}, installed...) {
 		fromKey := r.nodeKey(from)
-		if from != r.root && fromKey == "" {
-			continue // The file's own dependencies are the edges of the file.
-		}
 		for _, needed := range r.settled.collected[from.children] {
-			winner := r.settled.winners[needed.group]
-			if winner == nil || !alive[winner] {
+			// A dependency that is still in the tree is its own end. One that lost leads to the
+			// winner of its group, when there is one.
+			end := needed
+			if !alive[end] {
+				end = r.settled.winners[needed.group]
+			}
+			if end == nil || !alive[end] {
 				continue
 			}
-			to := r.nodeKey(winner)
+			to := r.nodeKey(end)
+			if fromKey == "" && to == "" {
+				continue // The file needs itself: no edge says more than the node does.
+			}
 			result.Edges = append(result.Edges, Edge{From: fromKey, To: to, Requirement: needed.text, Scope: knownScope(needed.edgeScope)})
-			if from == r.root && to != "" {
-				packages[to].Direct = true
+			if fromKey == "" {
+				packages[to].Direct = packages[to].Direct || from == r.root
 			}
 		}
 	}

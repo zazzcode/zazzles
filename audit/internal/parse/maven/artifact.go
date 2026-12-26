@@ -77,12 +77,12 @@ var noExclusions = &exclusions{}
 
 // with returns the set with more names. It returns the set itself when nothing is new.
 func (x *exclusions) with(more []excludedName) *exclusions {
-	list := x.list
-	for _, added := range more {
-		if at, found := slices.BinarySearchFunc(list, added, compareExclusions); !found {
-			list = slices.Insert(slices.Clone(list), at, added)
-		}
+	if len(more) == 0 {
+		return x
 	}
+	list := slices.Concat(x.list, more)
+	slices.SortFunc(list, compareExclusions)
+	list = slices.Compact(list)
 	if len(list) == len(x.list) {
 		return x
 	}

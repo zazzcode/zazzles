@@ -2,6 +2,8 @@ package maven
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -31,10 +33,14 @@ type model struct {
 }
 
 // newEntries makes the entries of one list of a POM and records them for the accounting.
-func (m *model) newEntries(k kind, list []maven.Dependency, origin *pom, profile string) []*entry {
+func (m *model) newEntries(k kind, list []maven.Dependency, origin *pom, profile string, from listOf) []*entry {
 	entries := make([]*entry, len(list))
+	writes := origin.facts.entries[from]
 	for i, d := range list {
 		entries[i] = newEntry(k, d, origin, profile)
+		if i < len(writes) {
+			entries[i].facts = writes[i]
+		}
 	}
 	m.entries = append(m.entries, entries...)
 	return entries
@@ -104,12 +110,14 @@ type reader struct {
 	// descriptions are the packages that were described, by the coordinates that were asked for.
 	descriptions map[coordinates]described
 	replaced     *textBudget // what replacing properties has produced in this resolution
+	// passed holds, for a file of the target, the place where it looked for its parent in vain.
+	passed map[*pom]Passed
 }
 
 func newReader(s *source) *reader {
 	return &reader{source: s, readings: map[*pom]*reading{}, reading: map[*pom]bool{},
 		names: map[*pom]coordinates{}, naming: map[*pom]bool{}, observe: func(*model) {}, descriptions: map[coordinates]described{},
-		replaced: &textBudget{}}
+		replaced: &textBudget{}, passed: map[*pom]Passed{}}
 }
 
 var errImportCycle = errors.New("its imports form a cycle")
@@ -150,6 +158,12 @@ func (r *reader) read(ctx context.Context, p *pom) (*reading, error) {
 			result.requirements = append(result.requirements, newRequirement(required, d))
 		}
 	}
+	for _, e := range m.entries {
+		e.inModel = !slices.Contains(e.ends, merged)
+	}
+	if reason := r.problem(result); reason != "" {
+		return nil, &invalidModel{p, reason}
+	}
 	r.observe(m)
 	r.readings[p] = result
 	return result, nil
@@ -167,14 +181,14 @@ func (r *reader) merge(ctx context.Context, p *pom, javaLevel string) (*model, e
 		l := layer{pom: current, profiles: judgeProfiles(current.project.Profiles, javaLevel)}
 		project := current.project
 		properties := slices.Clone(project.Properties.Properties) // the parsed POM is shared
-		declarations := mergeEntries(nil, m.newEntries(declaration, project.Dependencies, current, ""), true)
-		managements := m.newEntries(management, project.DependencyManagement.Dependencies, current, "")
-		for _, j := range l.profiles {
+		declarations := mergeEntries(nil, m.newEntries(declaration, project.Dependencies, current, "", listOf{-1, false}), true)
+		managements := m.newEntries(management, project.DependencyManagement.Dependencies, current, "", listOf{-1, true})
+		for at, j := range l.profiles {
 			if j.active {
 				id := profileName(j.profile)
 				properties = append(properties, j.profile.Properties.Properties...)
-				declarations = mergeEntries(declarations, m.newEntries(declaration, j.profile.Dependencies, current, id), true)
-				managements = mergeEntries(managements, m.newEntries(management, j.profile.DependencyManagement.Dependencies, current, id), true)
+				declarations = mergeEntries(declarations, m.newEntries(declaration, j.profile.Dependencies, current, id, listOf{at, false}), true)
+				managements = mergeEntries(managements, m.newEntries(management, j.profile.DependencyManagement.Dependencies, current, id, listOf{at, true}), true)
 			}
 		}
 		inherited := maven.Project{ProjectKey: project.ProjectKey, Parent: project.Parent, Packaging: project.Packaging,
@@ -193,6 +207,7 @@ func (r *reader) merge(ctx context.Context, p *pom, javaLevel string) (*model, e
 	}
 	m.properties = newReplacer(m.project, r.replaced)
 	m.interpolate()
+	m.properties.all()
 	if err := m.properties.failure(p); err != nil {
 		return nil, err
 	}
@@ -276,13 +291,32 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 				return candidate, nil
 			}
 		}
+		r.pass(child, candidate, named)
 	}
 	if asked.Hard() {
 		if named.version, err = r.highestParent(ctx, child, named.name(), asked); err != nil {
 			return nil, err
 		}
 	}
+	// A parent can be named with one of Maven's words for "the newest".
+	if named.version, err = r.source.concreteVersion(ctx, named); err != nil {
+		return nil, err
+	}
 	return r.source.at(ctx, named)
+}
+
+// pass notes that a file of the target looked for its parent at a place of the target and did not
+// take what is there. A place outside the target is none.
+func (r *reader) pass(child, candidate *pom, named coordinates) {
+	place := Passed{Path: r.source.parentPlace(child), Reason: "no file is there"}
+	if candidate != nil {
+		digest := sha256.Sum256(r.source.files[candidate.path])
+		place = Passed{Path: candidate.path, SHA256: hex.EncodeToString(digest[:])}
+		place.Reason = fmt.Sprintf("it is not the parent %s that %s names", named, child)
+	}
+	if place.Path != "" {
+		r.passed[child] = place
+	}
 }
 
 // highestParent returns the version that Maven takes for a parent that is named with a range: the
@@ -344,6 +378,7 @@ func holdsProperty(text string) bool { return strings.Contains(text, "${") }
 func (m *model) interpolate() {
 	for _, e := range m.entries {
 		m.replaceIn(&e.dependency)
+		e.systemPath, e.settled = m.text(e.facts.systemPath), e.dependency
 		for _, x := range e.exclusions {
 			m.replaceIn(&x.dependency)
 		}
@@ -499,7 +534,12 @@ func lastOfEach(entries []*entry) []*entry {
 }
 
 func (r *reader) importOf(ctx context.Context, d maven.Dependency) (*reading, error) {
-	bom, err := r.source.at(ctx, coordinates{string(d.GroupID), string(d.ArtifactID), string(d.Version)})
+	named := coordinates{string(d.GroupID), string(d.ArtifactID), string(d.Version)}
+	var err error
+	if named.version, err = r.source.concreteVersion(ctx, named); err != nil {
+		return nil, err
+	}
+	bom, err := r.source.at(ctx, named)
 	if err != nil {
 		return nil, err
 	}
@@ -512,12 +552,16 @@ func (r *reader) importOf(ctx context.Context, d maven.Dependency) (*reading, er
 func (m *model) require(e *entry, in managed) (maven.Dependency, bool) {
 	d := e.dependency
 	exclusions := e.exclusions
+	// An element that is written and empty is not filled, as in Maven: only an absent one is.
 	for _, held := range in.forKey(d.Key()) {
-		if d.Version == "" {
+		if d.Version == "" && !e.facts.emptyVersion {
 			d.Version = held.dependency.Version
 		}
-		if d.Scope == "" {
+		if d.Scope == "" && !e.facts.emptyScope {
 			d.Scope = held.dependency.Scope
+		}
+		if e.systemPath == "" {
+			e.systemPath = held.systemPath
 		}
 		if len(exclusions) == 0 {
 			exclusions = managedExclusions(e, held)
@@ -526,6 +570,7 @@ func (m *model) require(e *entry, in managed) (maven.Dependency, bool) {
 	if d.Scope == "" {
 		d.Scope = "compile"
 	}
+	e.settled = d
 	if reason := unreadableVersion(string(d.Version)); reason != "" {
 		m.leave(e, reason, followed(d))
 		return d, false

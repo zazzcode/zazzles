@@ -5,7 +5,7 @@ The search that this proposal describes exists as a prototype outside the reposi
 projects and reviewed four times. It is not ready, and this page says why and what must be true first.
 
 [Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
-[Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Contract with the Agent](#the-contract-with-the-agent) ·
+[Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) ·
 [Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Plan](#the-implementation-plan-in-outline) ·
 [Limits and risks](#what-it-will-not-do-and-risks) · [Five questions](#the-five-questions) ·
 [Owner decisions](#decisions-for-the-owner) · [Sources](#sources)
@@ -29,7 +29,10 @@ pages for recommendations, with four review passes). Raw outputs are under `<con
    numbers are estimates.
 4. **What it does not promise:** that the application compiles or runs after a step. A plan says what POMs
    state and what Maven resolves, and it says so at its head.
-5. **The search does not move into the repository until a gate passes** that four reviews have shown to be
+5. **Two ways to repair are planned for:** an upgrade alone, and an upgrade with code changes. The plan says
+   which one it expects for a step; the Agent's trial with the project's build and tests decides
+   ([the two ways](#the-two-ways-to-repair)).
+6. **The search does not move into the repository until a gate passes** that four reviews have shown to be
    necessary: real Maven on a larger corpus, and an independent review that finds no flaw of a new kind
    ([gates](#how-it-will-be-proven)).
 
@@ -217,6 +220,93 @@ Rule 8 is the one rule that changes what a plan accepts, and it is not built. Be
 finds one more, fit is no longer a reason to refuse: the plan keeps what rule 2 proves, names every misfit, and
 counts the steps that have one apart.
 
+## The two ways to repair
+
+A vulnerable Java dependency is repaired in one of two ways, and the plan and the Agent must handle both:
+
+| Way | What changes | Who can know it |
+|---|---|---|
+| **An upgrade alone** | Values in `pom.xml` files. The application's code stays as it is | The plan expects it. The trial shows it: the project compiles and its tests pass |
+| **An upgrade with code changes** | The same values, and the code that calls an API that changed, moved or is gone | The plan can only say that it is likely. The trial shows it: the compiler names the places |
+
+A third case is neither: no release clears the advisory. The framework already has a way for it,
+[replace the used part or the library](../../agent/assets/remediate/references/substitution.md), and this
+proposal adds nothing to it.
+
+**This is not special to Java.** For npm, Python and PHP the plan also comes from files, and the Agent's trial
+installs, builds and tests. What is special to Maven is how versions are chosen: one copy of a package for the
+whole application, no lockfile, and one value of a parent or a BOM that moves dozens of packages. A compiled
+language helps here: an API that is gone fails the build, where a script would fail only when the line runs.
+
+**This section is the part of the proposal to iterate on.** Most of it is proposed and not measured.
+
+### Who decides which way a step goes
+
+The plan gives a first answer from facts that it can read. The trial gives the final answer.
+
+| Sign that code must change | Where the planner reads it | Status |
+|---|---|---|
+| The step writes a value across a major line, or moves a package across one | The resolution before and after the step | Built in the prototype |
+| The target needs a newer Java than the project builds for | The project's Java level is read by the resolver. The level that a release needs would be read from its published archive | **Proposed; verify** how reliably an archive says it |
+| The API of the old and the new release differs in something that the project's code imports | A comparison of the two published archives, and the imports in the project's sources. Free tools compare two archives; Audit has no usage scan for Java yet | **Proposed; verify** the tools. General knowledge, not measured |
+| The package moved to other coordinates or another namespace, such as `javax` to `jakarta` | A relocation in the POM is read by the resolver. A move of a namespace is not seen | A stated limit of every plan |
+
+A step without any of these signs is expected to be an upgrade alone. It is still tried.
+
+### What the Agent does on each way
+
+**An upgrade alone,** for each step of the first part:
+
+1. Apply the step's rows. Run Audit again: the packages give the step's digest, and `audit compare` names
+   the copies that the step clears.
+2. Try it with the project's own build: Maven resolves, the project compiles, the tests run.
+3. All pass: one pull request for the step, with the evidence.
+4. The build or a test fails: the step is not an upgrade alone. The Agent either takes it as an upgrade with
+   code changes, or tells the planner that this target failed and takes the next plan
+   ([below](#what-the-planner-can-do-before-the-agent-starts)).
+
+**An upgrade with code changes,** for a step of the second part, and for a step of the first part that failed
+its trial:
+
+1. Choose the version, as the framework says for
+   [a row that crosses a major version](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack):
+   support, findings, and the breaking changes matched against the callers in this repository.
+2. Try it in a separate checkout. The compiler's errors are the list of work.
+3. Where a tested recipe exists for the change, use it in the trial; else change the callers by hand. Which
+   recipes exist is **not verified** ([tools](#where-the-ecosystems-tools-still-do-the-work)).
+4. Write the design in the target repository and make the code changes as a
+   [caller migration](../../agent/assets/remediate/references/migration.md).
+5. Show the behavior before and after, as the framework says for
+   [every change](../../agent/assets/remediate/references/behavior.md).
+6. The draft pull request is the owner's gate. The Agent does not merge it.
+
+Both ways end the same: a fresh Audit run and the comparison show what was cleared, and the build and the
+tests show that the application still works.
+
+### What the planner can do before the Agent starts
+
+Each of these makes the sequence better without a build. All run in Go, from files and published data.
+
+| Improvement | What the Agent gains | Status |
+|---|---|---|
+| Order by risk: the steps inside the major line first, the migration apart, a step that moves packages across a major line marked | It starts with what is expected to be an upgrade alone | In the design: rules of [the two parts](#the-design-as-rules) |
+| The Java level of a target, checked against the project's | A step that cannot compile on the project's Java is not offered as an upgrade alone | **Proposed**, as above |
+| Which steps stand alone, and which stand on another | Steps that stand alone become separate pull requests that can be tried in parallel. The others form a chain | **Proposed.** The prototype orders the steps of a part; it does not say which are independent |
+| The API difference against the project's imports | The Agent knows before the first build which steps need code changes, and where | **Proposed; verify.** Build it only if the measurement below shows the need |
+| "This target failed" as an input of a run | When a trial fails, the planner leaves that target out and gives the next plan. The Agent does not search for a version itself | **Proposed.** Small: one more reason to pass over a release, saved in the record |
+
+### What must be measured before this is decided
+
+How often does an upgrade alone hold? Nobody knows yet. So the first phase measures it on the corpus: each step
+of each first part is applied, and real Maven compiles the project and runs its tests in the container. The
+result is three counts for every project: steps that pass, steps that fail to compile, steps that fail a test.
+
+- If nearly all steps of the first parts pass, the API comparison is not worth building: the trial is enough.
+- If many fail, the signs of the table above are measured against the failures: which sign would have told.
+  Only a sign that tells is built.
+- A build needs the new versions' archives, so this measurement downloads from Maven Central and needs the
+  owner's word.
+
 ## The contract with the Agent
 
 **How the Agent works today,** for npm, pnpm and Yarn
@@ -377,9 +467,10 @@ are is **not chosen yet**.
 | The comparison | `audit compare` of the run before and the run after each step of each first part of the samples names the copies that the step says it clears, and no other change | | ✓ |
 | The digest of packages | A fresh run on the project with a step applied gives the step's digest | | ✓ |
 | The Agent, supervised | On the three samples the Agent applies each first part step by step from the bundle, without a search of its own, and its record shows each check. It does not start a second part | | ✓ |
+| The trial with real Maven | For each step that the Agent applies on the three samples: Maven resolves to the step's digest, the project compiles, and its tests run. A step that fails goes the way of an upgrade with code changes, or back to the planner as a failed target | | ✓ |
 | The owner | Reads three plans in `report.html` and approves the Maven card | | ✓ |
 
-**Not proven by any gate:** that an application compiles or runs with a part applied. The plan says so itself.
+**Not proven by a plan:** that an application compiles or runs with a step applied. The plan says so itself. The trial of each step shows it for that project ([the two ways to repair](#the-two-ways-to-repair)).
 
 ## The implementation plan in outline
 
@@ -395,6 +486,7 @@ with an owner checkpoint.
 | 0.3 | In the prototype, make the five points of review 4 true: (1) a Spring Boot project with `starter-test` or `data-jpa` gets its migration, with the publisher's misfits named: rule 8; (2) the head says when the first part moves packages across a major line: rule 6; (3) a later run names the project's values that block a raise, also when the trial fails to resolve: rule 10; (4) every value that the first part writes has a fate, and a test proves the way from the first part to the second; (5) the record of two parts is decided |
 | 0.4 | Rule 13, the two smaller findings of review 4, and the digest of packages |
 | 0.5 | Run the corpus. Gate A, without the review |
+| 0.5b | With the owner's word for the downloads: apply each step of each first part and let real Maven compile the project and run its tests. Count the steps that pass, that fail to compile and that fail a test ([what must be measured](#what-must-be-measured-before-this-is-decided)) |
 | 0.6 | One independent review pass with projects of its own. Then the owner checkpoint: the measured plans, the decisions below, and whether the search moves |
 
 **Then the slices.** Sizes are counted files, estimated from the pages of #704 and not from a trial diff.
@@ -468,6 +560,9 @@ reviews are on #704.
 | 7 | The bounds of a search: 400 trials, 300 seconds, 5,000 documents? | **Provisional.** Fix the time after it was measured with the product's way to ask OSV | The most used: 166 trials, 1,713 documents, 116 s |
 | 8 | What may the Agent do with the second part? | **What it does today for a Node row that crosses a major version, with no new rule for Java:** choose the version, trial it with the project's build and tests in a separate checkout, and make the code changes as a caller migration, with a design and the draft pull request as the owner's gate. The first part it applies step by step | The framework already separates migrations from compatible work and already implements the code changes of an upgrade. The migration's first step for verademo moves 25 packages across a major line, and the sources import an API that is gone after it: that is work for a trial with a build, which a plan from POM files cannot do |
 | 9 | Which limits of a Maven plan hold the Agent's planning? | **Those that say something is missing for this project. Not those that every Maven plan has.** | Today any limit makes the evidence partial |
+| 10 | Who decides whether a step is an upgrade alone or needs code changes? | **The plan gives the expected way from what it can read. The Agent's trial decides:** the project's build and tests, for every step | A plan from POM files cannot see code. The framework already tries every change for the other ecosystems |
+| 11 | May the Agent give a failed target back to the planner? | **Yes.** The planner leaves it out and gives the next plan; the Agent does not search for versions itself | Without it a failed trial ends the plan's use, or the Agent searches, which the plan exists to prevent. Not built |
+| 12 | Build the checks that tell before a build: the Java level of a target, and the API difference against the project's imports? | **Measure first** (step 0.5b). Build a check only if it would have told a failure that was measured | Not measured: nobody knows how often an upgrade alone holds |
 
 ## Sources
 

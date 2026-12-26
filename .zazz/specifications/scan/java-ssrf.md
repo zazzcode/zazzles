@@ -28,6 +28,13 @@ a client name or a method reference alone cannot supply that evidence.
    builder and an invented client, before applying any library rule. Rename the receiver,
    helper and input independently. Preserve the source of each operand. Never infer
    destination control from an unrelated request value or an unexecuted builder.
+   Inspect the [argument evidence](java-outbound.md#argument-evidence-before-assigning-http-roles)
+   before deciding any role. The first client keeps the request at position zero through
+   a renamed method, but only the verified call can yield a claim. In the second client
+   the request at position one must remain separate from the method at zero. The builder only
+   retains its argument at zero. The latter two produce no claim. An unresolved
+   receiver with the supported spelling keeps its gap. Keep the import, declaration,
+   invocation, helper actual, formal and expression spans in all three comparisons.
 2. Extend the [bound Spring call](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestOperations.html#headForHeaders(java.lang.String,java.lang.Object...))
    only for a named query or header supplying its whole string. Reuse the fixed call's
    receiver checks and single-argument rule. Follow a direct call or one non-overridable
@@ -61,6 +68,7 @@ the first row. The lead owns integration, including any assigned tests.
 | Add or edit | `scan/internal/guidelines/ssrf_java.md`, `scan/internal/guidelines/ssrf.go`, `scan/internal/guidelines/ssrf_test.go` | Supply Java-specific operand limits. Exercise language isolation. |
 | Add | `scan/internal/analysispacks/java_ssrf_test.go`, `scan/internal/pipeline/java_ssrf_test.go`, `scan/internal/judge/java_ssrf_test.go`, `agent/cli/scan_java_ssrf_test.go` | Check claims, question material, mixed callers and saved exchanges. |
 | Edit | `internal/scanreceipt/java_outbound.go`, `scan/internal/analysis/saved_evidence.go`, `agent/internal/codescan/wire_indices.go`, `agent/internal/codescan/wire_scan.go` | Check request, invocation, data position and origin in both readers. |
+| Add or edit | `scan/internal/report/findings.go`, `scan/internal/report/finding_types.go`, `scan/internal/report/java_ssrf_test.go` | Extend the report coverage only for a selected Java request claim. |
 | Edit | `docs/scan/analysis/ssrf.md`, `docs/scan/detection-capabilities/server-side-request-forgery.md`, `docs/scan/running-scans.md`, `docs/scan/detection-capabilities.md`, `.zazz/architecture/analysis-packs.md` | State the verified subset and regenerate the two tables. |
 | Update | `.zazz/specifications/scan/java-ssrf.md`, `.zazz/specifications/spec-index.md` | Add the results and evidence after the specification lands. |
 
@@ -83,6 +91,10 @@ the first row. The lead owns integration, including any assigned tests.
    and standalone, then refreshed digests with independent mutations of the owner, source,
    API, origin, dependency, destination citation, transfer, grouping and protection status.
    Exchange valid observation and request records at equal totals. Reject each mismatch.
+   Check the saved glossary in Java-only and mixed reports, in both entry orders.
+   Include the one-string Java operation only when its claim is selected. An observation
+   alone or a selection excluding Java must preserve the previous coverage byte for byte,
+   including in a later run in the same process.
 4. Run `go test -count=3 -run '^TestJava(SSRF|Outbound)' ./scan/internal/... ./agent/cli`
    and the common gates. For 1, 32 and 128 repeated calls measure charged steps,
    allocations, time and request bytes. Compare earlier records, work limits and previews,

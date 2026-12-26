@@ -29,12 +29,13 @@ contracts establishes a Java receiver. Java can use the same constant origin and
 separation of destination, body and response. A fixed string alone says nothing about
 whether a client actually ran or which host received a request.
 
-1. Establish a client call and the position of its destination separately. Compare an API
-   taking the URL first, one taking a method before the URL and an unfamiliar request
-   builder. Rename the clients and methods. Preserve the argument and its caller when
-   comparing the three. A method name alone or a request builder without a send cannot
-   prove an HTTP operation. For an apparent supported call without a verified binding,
-   keep a gap at the call. Do not infer a network operation from an unrelated method.
+1. Before checking the type or method name, collect a call on an instance field with
+   one or more string arguments. Retain its invocation ID, call span, receiver, declaration,
+   import when used and ordered arguments. For each argument preserve its exact expression,
+   origin and any helper actual and formal. Reuse the invocation walk. Test this intermediate
+   evidence directly for all three cases below. Skipping an unfamiliar call fails the test.
+   Changing the receiver name, method name or library must preserve these associations at
+   their new spans. Only the verified operation may assign the destination role.
 2. Bind a final instance field declared as `org.springframework.web.client.RestOperations`
    by full name or unambiguous explicit import. Spring documents
    [`headForHeaders(String, Object...)`](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestOperations.html#headForHeaders(java.lang.String,java.lang.Object...)).
@@ -57,6 +58,23 @@ whether a client actually ran or which host received a request.
    `pack.outbound` semantics, including `not_run`. Do not infer URL validity, redirects,
    DNS, host reachability, credential handling or deployment policy.
 
+### Argument evidence before assigning HTTP roles
+
+| Inert client shape | Required evidence before API checks | Result after API checks |
+|---|---|---|
+| URL first on the declared Spring client | Position zero holds the supplied string and the exact origin in this invocation. | The verified one-string operation identifies the position. A renamed method keeps the evidence but loses the observation. |
+| Method first on a second client | Position zero holds the method literal. Position one holds the candidate address. Swap the two and verify the ordered arguments swap. | Neither position can be labelled a destination without its operation contract. No observation or claim. |
+| Builder only in an invented package | Retain the field call and the supplied string at position zero. No send is present. | No observation or claim. Changing the method name to the supported spelling must still leave a receiver gap at the call. |
+
+Use the same three checks with the string passed through a helper. The intermediate call
+is local to the Java reader. Discard unrelated calls without adding a report gap. A call
+with the supported spelling but an unresolved receiver or argument keeps a located gap.
+[Syntax and local tracing](../../standards/general-detection.md#when-something-is-not-detected)
+give positions and origins. They cannot tell whether the external method sends a request,
+prepares a builder or treats a string as a method. Package origin alone has the same
+ambiguity. A closed question needs the exact overload and slot before it can assess
+destination control. The API contract supplies those facts without a model call.
+
 ## Scope and ownership
 
 One implementation PR, estimated at 18–28 files. The dedicated implementer owns the
@@ -74,7 +92,7 @@ reader and local tests. The lead integrates the rest.
 
 ## Acceptance and implementation
 
-1. First fail `TestJavaOutboundDestination`. Use reserved, inert strings. Exercise the
+1. First fail `TestJavaOutboundArguments` and `TestJavaOutboundDestination`. Use reserved, inert strings. Exercise the
    three call shapes and exclusions above. Pass two literals through one helper, reverse
    the callers and swap the actuals at equal totals. Check the exact UTF-8 spans, digest,
    import, declaration, receiver, operand, origin, invocation, actual and formal. Include

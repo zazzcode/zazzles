@@ -6,7 +6,7 @@ projects and reviewed four times. It is not ready, and this page says why and wh
 
 [Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
 [Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) · [Framework](#what-the-remediation-framework-needs-for-java) ·
-[Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Plan](#the-implementation-plan-in-outline) ·
+[Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Validation](#how-the-whole-is-validated-audit-and-the-agent-together) · [Plan](#the-implementation-plan-in-outline) ·
 [Limits and risks](#what-it-will-not-do-and-risks) · [Five questions](#the-five-questions) ·
 [Owner decisions](#decisions-for-the-owner) · [Sources](#sources)
 
@@ -701,6 +701,103 @@ Agent changes, and the application is shown to work. It runs on copies of the sa
 
 **Not proven by a plan:** that an application compiles or runs with a step applied. The plan says so itself. The trial of each step shows it for that project ([the two ways to repair](#the-two-ways-to-repair)).
 
+## How the whole is validated: Audit and the Agent together
+
+**The measure of Audit's output is whether the Agent can repair with it.** A plan with good counts that the
+Agent cannot apply is a failed plan. So the Audit side and the Agent's side are not finished one after the
+other. They are worked in the same session and tested against each other on the sample applications, in
+rounds. The repository has a method for exactly this, the
+[improvement loop](../../.agents/skills/zazzles-improvement-loop/SKILL.md): sample applications go through
+the remediation from start to end, as a test bench, and each gap becomes a recommendation for Audit, for the
+framework or for both.
+
+This section is a recommendation of how to do it. The session that builds it should refine it.
+
+### One round
+
+1. **Audit** a copy of a sample at a recorded commit. Save the bundle.
+2. **A fresh agent** gets the bundle and the framework's texts, and nothing else: not this proposal, not the
+   lead's knowledge of the planner. It works the plan on the copy, step by step, with one branch for each
+   step.
+3. **Watch where it leaves the plan.** Each of these is a finding:
+
+   | What the agent did | What it shows | Who repairs it |
+   |---|---|---|
+   | Searched for a version, a file or a place itself | A fact is missing in the record, or it is there and hard to find | Audit: the record or the digest |
+   | Guessed, or asked | A rule is missing in the framework | The framework's texts |
+   | Applied a row and the result was not the step's digest | The row or the plan is wrong | The planner |
+   | Went on after a failed build or test | The workflow does not stop it | The framework's texts |
+   | Stopped where it could have gone on | A limit holds too much, or a reason is not clear | Audit's limits, or the texts |
+   | Failed on something that was broken before | The state before was not recorded | The test, not the product |
+
+4. **Repair** what the finding names, in Audit or in the texts, and run the same sample again.
+5. **Then another sample.** A repair that helps one sample and is not tried on another is not accepted. When
+   a third round finds one more form of the same problem, the approach changes
+   ([stop rule](../standards/design-principles.md#4-nothing-fragile)).
+
+### What is validated, layer by layer
+
+| Layer | The question | How it is tested | State |
+|---|---|---|---|
+| Inventory and findings | Does Audit still find the same packages and advisories? | The four samples against the saved runs: packages, findings, limits equal | Built; run after every change of the resolver |
+| The plan | Is every row right, and does real Maven agree? | Gate A of [the gates](#how-it-will-be-proven) | Prototype; the gate is not passed |
+| The record for the Agent | Can the steps be applied from the record alone? | A script without a model applies each part from its saved rows; the result equals the part's look. Then the fresh agent of a round | The script exists in the prototype; the agent's round is proposed |
+| The Agent's intake | Does the Agent read the run, bind it to the commit, and see the plan and its limits? | `remediate coverage`, also in its strict form, on each sample | Built for a run without a plan (#719) |
+| The trial of a step | Does the changed project resolve to the digest, compile and pass its tests? | Real Maven in a container, on the branch of the step | Proposed |
+| Behavior | Does the application still do what it did? | The framework's [proof of behavior](../../agent/assets/remediate/references/behavior.md), before and after. For verademo, which has no tests, this is the only check beyond the compiler | Proposed. Whether verademo starts in a container without the network is **not verified** |
+| The stack of drafts | Is each draft one step on its parent, small enough to review? | The Agent's own check of a stack, and a reviewer who reads the drafts cold | The check exists for the other ecosystems; **verify** that it reads a Maven stack |
+| The end | Is what stays open exactly what the plan said? | One Audit run on the top of the stack, and `audit compare` with the first run | Needs `audit compare` for Maven, slice 39a |
+
+### Cases that must fail, and how
+
+A test that only passes proves little. Each of these is set up on purpose:
+
+| Case | What must happen |
+|---|---|
+| A step whose target is known to break the code | The trial fails; the Agent does not push it through; the target goes back to the planner or the step becomes an upgrade with code changes |
+| A row whose `from` text is no longer in the file | The Agent holds the step and runs Audit again |
+| A sample that does not build before any change | The round stops at the state before and says so |
+| The Gradle sample | The Agent reports a hold and changes nothing |
+| A plan with a limit that says something is missing for this project | The Agent holds planning and names the limit |
+| A bundle that is not the one of the commit | The intake refuses it |
+
+### What is saved, and where
+
+Raw outputs stay outside the repository, as the [standard for run artifacts](../standards/run-artifacts.md)
+says. For each round: the bundle before; for each step its diff, its bundle, the comparison, Maven's log and
+the result of the tests; the agent's work record; and the list of findings with the owner of each. A short
+page of results under `.zazz/evaluation/` names the round, the commits and the numbers, and links nothing
+outside the repository by a home path.
+
+### What counts
+
+| Measure, for each sample and round | Recommended |
+|---|---|
+| Steps that the agent applied without a search of its own | All. One search is a finding |
+| Steps whose result equals the step's digest | All |
+| Steps that build and pass the tests without a code change | Counted, no threshold yet: nobody knows the number ([what must be measured](#what-must-be-measured-before-this-is-decided)) |
+| Failed steps that have a recorded way on | All |
+| Vulnerable packages cleared at the top of the stack, against what the plan said | Equal |
+| Findings of the round, by who repairs them | Falling from round to round. A round without a finding on two samples in a row ends the loop for that layer |
+| Time and model cost of a sample | Recorded, so that the owner can judge the price of a repair |
+
+### The order of work that this recommends
+
+- **Do not wait for the planner to be in the repository before the Agent's side starts.** The measured plans
+  of the three samples exist from the prototype. A first round can run with them, by hand. It will show which
+  facts the record must carry before slice 38d fixes the record's form. That is the cheapest moment to learn
+  it.
+- **Drafts of the Java texts are tried before they are approved.** A draft of the Maven card and of the trial
+  rules is given to the fresh agent as an addition, on a scratch copy, and is not written into
+  `agent/assets/`. What survives the rounds goes to the owner for approval.
+- **Two tracks, one session.** The planner's first phase and the rounds with the Agent run side by side, and
+  each finding is assigned to its track. The owner checkpoint at the end of the first phase shows both: the
+  gates of the plan, and what the rounds found.
+- **The agent of a round is fresh each time,** and its model is shown. An agent that has seen the plan's
+  design repairs gaps from memory and hides them.
+- **Nothing leaves the scratch copies** without the owner's word: no branch and no draft in a sample's
+  repository on GitHub.
+
 ## The implementation plan in outline
 
 For a separate session. It writes the specifications; this is the order and the size.
@@ -717,6 +814,7 @@ with an owner checkpoint.
 | 0.4 | Rule 13, the two smaller findings of review 4, and the digest of packages |
 | 0.5 | Run the corpus. Gate A, without the review |
 | 0.5b | With the owner's word for the downloads: apply each step of each first part and let real Maven compile the project and run its tests. Count the steps that pass, that fail to compile and that fail a test ([what must be measured](#what-must-be-measured-before-this-is-decided)) |
+| 0.5c | A first round of [the validation](#how-the-whole-is-validated-audit-and-the-agent-together) with the prototype's plans of the three samples: a fresh agent applies them on scratch copies. Its findings say what the record and the framework's texts must carry |
 | 0.6 | One independent review pass with projects of its own. Then the owner checkpoint: the measured plans, the decisions below, and whether the search moves |
 
 **Then the slices.** Sizes are counted files, estimated from the pages of #704 and not from a trial diff.
@@ -795,6 +893,7 @@ reviews are on #704.
 | 11 | May the Agent give a failed target back to the planner? | **Yes.** The planner leaves it out and gives the next plan; the Agent does not search for versions itself | Without it a failed trial ends the plan's use, or the Agent searches, which the plan exists to prevent. Not built |
 | 12 | Build the checks that tell before a build: the Java level of a target, and the API difference against the project's imports? | **Measure first** (step 0.5b). Build a check only if it would have told a failure that was measured | Not measured: nobody knows how often an upgrade alone holds |
 | 13 | How does Java enter the framework? | **With a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP. One draft for each step of a plan, each on the one before, as the framework's stack already works.** Gradle is held | The framework holds a manager without a card. Nothing of the Java texts is written; each needs the owner's approval |
+| 14 | Are Audit's output and the Agent's texts for Java worked and validated together, in rounds on the samples, starting with the prototype's plans before the planner is in the repository? | **Yes.** Drafts of the Java texts are tried on scratch copies and reach `agent/assets/` only with the owner's approval | The measure of a plan is whether the Agent can repair with it. The record's form is fixed in slice 38d; what it must carry is cheapest to learn before |
 
 ## Sources
 

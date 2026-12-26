@@ -168,8 +168,7 @@ func (s *source) pathPrior(use *analysis.CandidateUse, prior *priorCall) []analy
 		// Show the exact operand and the method name when the complete call
 		// would be truncated. Mark the omitted context explicitly.
 		evidence = append(evidence, s.evidence("prior_input", prior.input))
-		name := prior.call.ChildByFieldName("name")
-		if name.EndByte()-name.StartByte() <= maxExcerptBytes {
+		if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
 			evidence = append(evidence, s.evidence("prior_method", name))
 		}
 		use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})

@@ -320,3 +320,31 @@ func TestJavaPathLateLog(t *testing.T) {
 		t.Fatalf("lost logging around read expansion: %s, %s (%d uses)", first.Kind, last.Kind, len(out.Uses))
 	}
 }
+
+func TestJavaPathRepeatedPrior(t *testing.T) {
+	const read = "Files.readString(Path.of(résumé));"
+	const count = 32
+	pad := strings.Repeat("/*x*/", 256)
+	for _, earlier := range []string{"résumé." + pad + "trim();", "résumé.trim(" + pad + ");"} {
+		r := loggingReport(t, pathImports+pathHandler+earlier+strings.Repeat(read, count)+"}}")
+		if len(r.Uses) != count+1 || r.Uses[0].Kind != "log_sink_candidate" {
+			t.Fatalf("expected a log and %d reads, got %d uses", count, len(r.Uses))
+		}
+		for _, u := range r.Uses[1:] {
+			if u.Path == nil || len(u.Path.Paths) != 1 || u.Path.Paths[0].Protection != "unknown" || u.Completeness == nil {
+				t.Fatal("repeated read lost the effect of the earlier call")
+			}
+			control := u.Completeness.Evidence["control_flow"]
+			for kind, want := range map[string]string{"prior_method": "trim", "prior_input": "résumé"} {
+				if !slices.ContainsFunc(control, func(e analysis.Evidence) bool { return e.Kind == kind && e.Text == want }) {
+					t.Fatalf("missing %s in %v", kind, control)
+				}
+			}
+			for _, kind := range []string{"java_path_prior_call", "work_limit"} {
+				if !slices.ContainsFunc(u.Completeness.Blockers, func(g analysis.Gap) bool { return g.Kind == kind }) {
+					t.Fatalf("missing %s in %v", kind, u.Completeness.Blockers)
+				}
+			}
+		}
+	}
+}

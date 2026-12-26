@@ -160,3 +160,13 @@ the method name when it fits, and a blocking excerpt-limit gap.
 the offline policy. `TestJavaPathCoverage` compares a read, a log and browser-only selection. The runner
 executes before the user filters a report, so leave its limitations unchanged. The report glossary alone
 adds the read description for a selected read. This removes `operation_function.go` from the change.
+
+### 2026-12-26 · Repeated reads after a long call
+
+Capture the method node while visiting the earlier call. Looking up the name in each read can scan
+the same comments again. An offline counter on a call with 32,000 comments found 1, 32 and 1,024
+name lookups for 1, 32 and 1,024 reads. The revised traversal does one in each case. The 1,024 reads
+still charge 25,600 nodes. With comments before the method name, two runs took 594 and 542 ms
+before the change and 115 and 113 ms after it. Times vary with machine load.
+`TestJavaPathRepeatedPrior` checks both comment positions. Each read retains the method, input,
+unknown effect and both blockers.

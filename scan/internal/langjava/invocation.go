@@ -23,7 +23,7 @@ type argument struct {
 
 // Retain the input separately. A long call can hide it beyond the excerpt.
 type priorCall struct {
-	call, input *sitter.Node
+	call, input, method *sitter.Node
 }
 
 type invocation struct {
@@ -151,22 +151,28 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool)
 			return
 		}
 		// A helper inherits what happened before its call, never the call itself.
+		// Looking up a method can walk every comment before its name.
+		// Capture it once for an oversized call, even if many reads follow.
+		var method *sitter.Node
+		if call.EndByte()-call.StartByte() > maxExcerptBytes {
+			method = call.ChildByFieldName("name")
+		}
 		for _, a := range args {
-			f.notePrior(call, a.node, a)
+			f.notePrior(call, a.node, method, a)
 		}
 		if receiver != nil && receiver.Kind() == "identifier" {
-			f.notePrior(call, receiver, f.values[src.text(receiver)])
+			f.notePrior(call, receiver, method, f.values[src.text(receiver)])
 		}
 	}
 }
 
 // Different parameters can read the same HTTP field. Track uncertainty by
 // field within this invocation, retaining each parameter's own source span.
-func (f *invocation) notePrior(call, input *sitter.Node, a argument) {
+func (f *invocation) notePrior(call, input, method *sitter.Node, a argument) {
 	if a.key == "" || a.prior != nil {
 		return
 	}
-	prior := &priorCall{call, input}
+	prior := &priorCall{call: call, input: input, method: method}
 	for name, bound := range f.values {
 		if bound.container != a.container {
 			continue

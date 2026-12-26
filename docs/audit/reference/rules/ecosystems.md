@@ -536,9 +536,17 @@ limits are those of Maven, because the packages come from the same registry.
 
 `audit run --java-inventory <dir>=<file>` audits the project in `<dir>` from a CycloneDX JSON file of version
 1.4 to 1.7. A directory with `build.gradle` or `build.gradle.kts` is then a `gradle` project. One with a
-`pom.xml` is a `maven` project, and its files are not resolved. A module that only such a `pom.xml` lists
-becomes a project of its own. A directory without such a file, or one named twice, ends the command before
-anything is audited.
+`pom.xml` is a `maven` project, and its packages come from the file: its `pom.xml` is not resolved for them. A
+module that only such a `pom.xml` lists becomes a project of its own. A directory without such a file, or one
+named twice, ends the command before anything is audited.
+
+A flag holds for its own directory only. When a module has a flag and the root that lists it has none, the root
+is still resolved with all its modules, so that module is audited in both projects: once from the file and once
+as a module of the root. To audit a build of several modules from files only, give a flag for the root too. A
+directory whose file names no Maven package with a version is `failed`, also when the root has no dependency of
+its own. Without a flag such a root is resolved, and is `failed` when its parent is not on Maven Central. A Gradle
+root with a build file and no flag is `unsupported`. In each of these cases the run is not clean, and the other
+projects are audited.
 
 - **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
   the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL
@@ -558,7 +566,8 @@ anything is audited.
   `--scope prod`, a path leads through production packages where there is such a path, and else through the
   development packages that bring the package in.
 - **Source.** Audit cannot tell whether the file belongs to the audited revision. A limit gives the name of the
-  file and its SHA-256, and the SBOM names it as the source of the packages. No build file is read.
+  file and its SHA-256, and the SBOM names it as the source of the packages. No package comes from a build file.
+  For a Maven project, discovery still reads the `pom.xml` to find modules and parents.
 - **Failures.** A file that is missing, [too large](../../guides/running.md#the-flag-and-its-limits), or no
   CycloneDX JSON, or one without a Maven package that has a version, makes the project `failed` without packages.
 

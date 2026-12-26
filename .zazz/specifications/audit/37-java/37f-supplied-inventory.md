@@ -1,7 +1,7 @@
 # Audit 37f — Audit a JVM project from an inventory that its own build wrote
 
 [Plan](README.md) · **Branch:** `audit-37f-supplied-inventory`, on `audit-37d-maven-findings`.
-**Size:** 47 counted files, plus fixtures. **Evaluator change:** none. No model is called.
+**Size:** 49 counted files, plus fixtures. **Evaluator change:** none. No model is called.
 
 Added to the lane during the build night of 2026-12-25, for the owner's goal that all three Java samples can be
 audited. It pulls the first half of the plan's [phase 3](README.md#later-phases) forward.
@@ -239,5 +239,15 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   `-DincludeTestScope=false` can leave test packages in the file, and that packages for compiling only are missing
   from the Gradle file. (5) and (6), sand, stay as they are.
 - **2026-12-26, second merge of 37d.** The inventory's `files` is one list of every path that Audit read or looked for.
-  A `pom.xml` whose project has a supplied inventory counts for no project and no module, and it can still be the
-  parent of another project: that project's list then says that it was read.
+  A `pom.xml` whose project has a supplied inventory starts no resolved project of its own, and it can still be the
+  parent of another project: that project's list then says that it was read. A root without a flag that lists
+  such a module still resolves it as its module, so the module is audited in both projects.
+- **2026-12-26, review pass 3:** no boulder, no rock, 2 pebbles, 6 sand. (1) The guide and the rules page said that
+  the files of a project with a supplied inventory "are not resolved", and were silent about a build of several
+  modules: a module with a flag below a root without one is audited in both projects; a root needs a flag too; a
+  root without packages of its own, or with a parent that is not on Maven Central, is `failed` and the run is not
+  clean. Both pages say so now. Accepting a file without a package as an empty project would be a new decision, and
+  is left to the owner. (2) The pull request text is written again. Sand: the Maven part of the guide has its
+  "what was tested" line and says that the file does not tell `provided` packages; "no build file is read" is
+  exact. Left: the report does not say that a step of a path is a development package; the report gives no warning
+  for a file that lists tools of the build; the limit does not count packages without a mark.

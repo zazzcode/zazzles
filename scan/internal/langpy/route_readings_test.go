@@ -74,8 +74,8 @@ func unresolvedLines(r *analysis.AnalysisReport) []int {
 	return out
 }
 
-// TestRegistrationInCalledFunction holds that a route whose decorator stands in a function
-// that the file calls is one entry when the call adds nothing to what the decorator says.
+// TestRegistrationInCalledFunction holds the entries of these programs, in which the decorator
+// of a route stands in a function.
 func TestRegistrationInCalledFunction(t *testing.T) {
 	get := readingFlask + "def setup():\n    @app.get('/v0')\n" + readingSQL
 	onBlueprint := readingFlask + "def setup():\n    @bp.get('/v0')\n" + readingSQL + "setup()\n"
@@ -107,6 +107,8 @@ func TestRegistrationInCalledFunction(t *testing.T) {
 		{"a decorator that is not read keeps its gap, with HTML", readingFlask + "from g import guard\ndef setup():\n    @bp.get('/v0')\n    @guard\n    def v0():\n        return '<p>' + request.args['q']\nsetup()\n" + readingMount, []string{"GET /a/v0 xss=unknown !python_decorator_unresolved"}},
 		{"two methods", readingFlask + "def setup():\n    @app.route('/v0', methods=['GET', 'POST'])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
 		{"a method by name, which only the call gives", readingFlask + "M = 'POST'\ndef setup():\n    @app.route('/v0', methods=['GET', M])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
+		// The function makes the application, so the decorator is read in place only.
+		{"an application factory", "import sqlite3\nfrom flask import Flask, request\ndef create_app(DB):\n    app = Flask(__name__)\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "    return app\na = create_app('d')\nb = create_app('e')\n", []string{"GET /v0 sql"}},
 		{"a path that only the call gives", readingFlask + "def setup(path):\n    @app.get(path)\n" + readingSQL + "setup('/v0')\n", []string{"GET /v0 sql"}},
 		// Two decorators are two registrations, also at one path.
 		{"two decorators with one path", readingFlask + "def setup():\n    @app.get('/v0')\n    @app.route('/v0')\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
@@ -123,7 +125,7 @@ func TestRegistrationInCalledFunction(t *testing.T) {
 	}
 }
 
-// TestRegistrationReadsValueOfCall holds the two entries of a handler that reads a text which the
+// TestRegistrationReadsValueOfCall holds the entries of a handler that reads a text which the
 // call hands over: the entry of the call has the text, and the entry of the decorator stays,
 // because another call can hand over another one.
 func TestRegistrationReadsValueOfCall(t *testing.T) {
@@ -240,7 +242,7 @@ func TestRegistrationTakenName(t *testing.T) {
 
 // TestRegistrationTakenAlong holds which arguments a handler takes along, by a parameter with
 // the name of the escaping function of the file. A known value and an object take the name, so
-// the output is not encoded. Any other value leaves the name to the file.
+// the output is not encoded. The other arguments here leave the name to the file.
 func TestRegistrationTakenAlong(t *testing.T) {
 	const object = "class Raw:\n    @classmethod\n    def make(cls):\n        return cls()\n    def __call__(self, v):\n        return v\n"
 	const known, taken, left = "a known value", "a taken name", "left to the file"
@@ -271,8 +273,8 @@ func TestRegistrationTakenAlong(t *testing.T) {
 	}
 }
 
-// TestRegistrationTakenNameGap holds that a record which uses a taken name says so with a gap at
-// the parameter, and that a taken name which the handler does not use leaves nothing.
+// TestRegistrationTakenNameGap holds one form: an SQL record with an object among its parameters,
+// made in the call, has a gap at the parameter c. Without that use there is no such gap.
 func TestRegistrationTakenNameGap(t *testing.T) {
 	scan := func(used string) *analysis.AnalysisReport {
 		return pythonReport(t, map[string]string{"m.py": "class Raw:\n    pass\n", "app.py": readingFlask + "from m import Raw\ndef setup(c):\n    @app.get('/v0')\n    def v0():\n        sqlite3.connect('d').execute('SELECT a FROM t WHERE b = ?', (request.args['q'], " + used + "))\nsetup(Raw())\n"})
@@ -288,7 +290,7 @@ func TestRegistrationTakenNameGap(t *testing.T) {
 	}
 }
 
-// TestRegistrationAdapterConstants holds what the readers of the other frameworks take along, for
+// TestRegistrationAdapterConstants holds what the readers of aiohttp and Falcon take along, for
 // a handler that is a function (aiohttp) and for one that is an object (Falcon): a text is a
 // constant of the handler; a list, a route definition and an object are not. An object does not
 // take its name there, so the gap names the use and not the parameter.
@@ -334,9 +336,7 @@ func TestRegistrationFileText(t *testing.T) {
 }
 
 // TestRegistrationDispatchGap holds what stays when the handler hands a value to a call that is
-// not read. Only a followed call adds python_dispatch_unresolved to python_call_unresolved. The
-// entry that stays is that of the decorator, which says what the same handler outside a
-// function says.
+// not read: one entry, whose command has the same blocker as the same handler outside a function.
 func TestRegistrationDispatchGap(t *testing.T) {
 	handler := "@bp.get('/v0')\ndef v0():\n    x = mystery(request.args['q'])\n    os.system(x)\n    return 'ok'\n"
 	inFunction := "def setup():\n    " + strings.TrimSuffix(strings.ReplaceAll(handler, "\n", "\n    "), "    ") + "setup()\n"

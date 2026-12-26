@@ -264,10 +264,11 @@ are found when the source lists their members: a fixed registry, a list of local
 captured literal. Each route keeps its own values and conditions. A registry that changes at run
 time, an unresolved callback or a member from another package leaves a gap.
 
-A Flask, FastAPI or Quart decorator with a literal path inside a function is read where it stands, and again through each call
-of the function that the scan follows. The entry of the decorator stays. The entry of a call is left out when it repeats that one: the same method
-and path, a handler that uses no name which the call hands over, and no mount that is read through the call only. Otherwise
-both are in the report.
+A Flask, FastAPI or Quart decorator with a literal path inside a function is read where it stands, and that entry stays. A
+followed call is read too only when the name before the decorator is also that of an application, blueprint or router at the
+top level of a file ([issue 725](https://github.com/zazzcode/zazzles/issues/725)). Its entry is left out when it repeats the
+first: the same method and path, a handler that uses no name which the call hands over, and no mount that is read through the
+call only.
 
 Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
 project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the
@@ -276,9 +277,8 @@ object or a class takes its name in the handler, and its value is not known; a r
 an object.
 
 This holds for the arguments of the call, for the names that the function assigns before the decorator, and for those that the
-file assigns above the function. A handler that uses a parameter for which two calls hand over a text has three entries. With
-`DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` has two entries with the same finding
-([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
+file assigns above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
+entries with the same finding ([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
 
 ## Limits and nuances
 

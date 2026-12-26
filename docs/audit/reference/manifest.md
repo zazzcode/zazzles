@@ -162,6 +162,25 @@ saved; the project's limits count the keys. So the file holds no URL or path. Re
 this file, the lockfile and the pass; a changed file, or one whose members differ from the
 project's `workspaces`, is rejected.
 
+A project whose ecosystem has no lockfile names an `inventory` instead of `lock_evidence`: an input
+for `raw/projects/<key>/inventory.json`, with the `scope` `inventory`
+([`zazzles.audit.inventory.v1.schema.json`](../schema/zazzles.audit.inventory.v1.schema.json)). Only
+the ecosystem `maven` has one. The commands read such a saved file. No command writes one yet, and
+`audit ingest --raw` stops at a Maven project that still has to be read into findings.
+
+| Field of the file | Meaning |
+| --- | --- |
+| `level` | Where the packages come from: `resolved`, `locked`, `built` or `shipped` |
+| `modules[]` | The root with the `path` `.`, then every other module, sorted by `path`. Each has its `name` and `version`, and the `manifest` it was read from with its `manifest_sha256` |
+| `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
+| `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself |
+| `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
+
+A project with an inventory has at most one pass, with the scope `all`. A project that was read and
+not scanned has an inventory and no pass. One that was excluded, or failed before, has neither.
+Replay refuses a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
+modules differ from the project's `workspaces`.
+
 Composer projects retain the exact `composer.json` as `composer_manifest` with scope
 `manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes
 include a separate `stderr` reference and digest, even when stderr is empty. The stdout

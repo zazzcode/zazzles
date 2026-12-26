@@ -302,7 +302,7 @@ func (q *queryBundle) assignMissingIDs(c *copyCompanion) error {
 }
 
 // rawBundle reads the saved evidence the builder and the evaluator read: each project's
-// lockfile, declarations, usage scan and tool outputs, and the platform evidence; with inputs
+// lockfile or inventory, declarations, usage scan and tool outputs, and the platform evidence; with inputs
 // it also restores the candidate inputs. Every file is bounded and checked against run.json.
 func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	b := bundle{Manifest: q.m, Raw: q.raw, oldLayout: q.old}
@@ -342,6 +342,14 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 		for _, input := range []*model.Input{p.PythonDeclarations, p.CopyDeclarations, p.YarnDeclarations} {
 			if err := read(input, copyFileLimit); err != nil {
 				return b, err
+			}
+		}
+		if input := p.Inventory; input != nil {
+			if err := read(input, schema.InventoryLimit); err != nil {
+				return b, err
+			}
+			if err := checkInventory(p, q.raw[input.Path]); err != nil {
+				return b, invalidFile(input.Path, 0, err)
 			}
 		}
 		if err := read(p.UsageEvidence, usageFileLimit); err != nil {

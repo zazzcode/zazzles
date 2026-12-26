@@ -1,0 +1,77 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	inventoryName = "inventory.json"
+	inventoryRole = "inventory"
+)
+
+// inventoryProblem says what is wrong with the evidence that run.json declares for a project whose
+// ecosystem has an inventory in place of a lockfile, or "" when nothing is. A project without an
+// inventory and without a pass was not read; one with an inventory and without a pass was read and
+// not scanned. For every other ecosystem, a declared inventory is the problem.
+func inventoryProblem(i int, entry projectRun, m manifest) string {
+	p := entry.Project
+	row := model.EcosystemOf(p.Ecosystem)
+	switch {
+	case !row.Inventory:
+		if entry.Inventory != nil {
+			return "a project of this ecosystem has no inventory"
+		}
+		return ""
+	case entry.Lock != nil || p.Lockfile != nil:
+		return "a project with an inventory has no lockfile"
+	case entry.Composer != nil || entry.PythonDeclarations != nil || entry.CopyDeclarations != nil || entry.YarnDeclarations != nil ||
+		len(entry.Python) != 0 || len(p.PythonInputs) != 0 || p.Markers != nil || entry.Action != "" || entry.Consent != "":
+		return "the project declares evidence of another ecosystem"
+	case p.Tool.Name == "" && len(entry.Passes) > 0 || p.Tool.Name != "" && !slices.Contains(row.Tools, p.Tool.Name):
+		return "the project names no tool that reads an inventory"
+	case slices.ContainsFunc(p.Workspaces, func(member string) bool { return !safeRelative(member) }):
+		return "a workspace is not a path inside the project"
+	case entry.Inventory != nil && !validEvidence(i, *entry.Inventory, inventoryName, inventoryRole):
+		return "the inventory has another path, role or digest form"
+	case len(p.Inputs) != len(entry.Passes):
+		return "the inputs differ from the passes"
+	case len(entry.Passes) > 0 && entry.Inventory == nil:
+		return "a pass has no inventory"
+	case len(entry.Passes) > 1:
+		return "the project has more than one pass"
+	}
+	for n, pass := range entry.Passes {
+		if pass.Scope != "all" || !validEvidence(i, pass.Input, p.Tool.Name+"-all.json", "all") || p.Inputs[n] != pass.Input ||
+			pass.Stderr != nil || model.HasFilePath(pass.Reason) || pass.Exit == externalExit && m.Mode != "external" {
+			return "the pass is not the one pass of all scopes that reads an inventory"
+		}
+	}
+	return ""
+}
+
+// checkInventory reads a project's inventory and compares its modules with the project's members.
+func checkInventory(p projectRun, data []byte) error {
+	document, err := inventory.Decode(data)
+	if err != nil {
+		return err
+	}
+	if !slices.EqualFunc(document.Modules, p.Project.Workspaces, func(m inventory.Module, member string) bool { return m.Path == member }) {
+		return errors.New("the modules differ from the project's workspaces")
+	}
+	return nil
+}
+
+// unreadInventory refuses a bundle with a project whose inventory no reader turns into findings yet.
+func (b *bundle) unreadInventory() error {
+	for _, p := range b.Manifest.Projects {
+		if p.Project.Status == "" && model.EcosystemOf(p.Project.Ecosystem).Inventory {
+			return fmt.Errorf("project %s: Audit has no reader for the ecosystem %s yet", p.Project.Dir, p.Project.Ecosystem)
+		}
+	}
+	return nil
+}

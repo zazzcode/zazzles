@@ -46,8 +46,8 @@ helpers read it.
 |---|---|
 | Name | `AuditEcosystemKnown` |
 | OSV name, package URL type | `OSVEcosystem`, `PackageURLType` |
-| Lockfile names | `run.LockName`, `NodeLockName`, `safeProject` in `internal/report/json.go`, `internal/evidence/members.go` |
-| Detector tool | `project` in `internal/run/detect.go`, the tool list of `cli/tools.go` |
+| Lockfile names | `run.LockName`, `NodeLockName`, `safeProject` in `internal/report/json.go` (it takes the name from the ecosystem, and only for a tool of that ecosystem), `internal/evidence/members.go` |
+| Detector tool | `project` in `internal/run/detect.go`, the tool list of `cli/tools.go`, the check of saved tools in `internal/model/run_record.go` |
 | Default manifest | `manifestName` in `internal/digest/header.go`, `ManifestPath` in `internal/digest/ids.go` |
 | Advisory feed, registry label, display name | `feedName` in `internal/publisher/match.go`, `cli/recommendation_report.go` |
 | Failed projects keep their libraries | `internal/report/json.go` |
@@ -68,6 +68,8 @@ helpers read it.
   two users, the caller of `NodeFix` and `affectedRange.contains`, choose it by ecosystem and refuse an ecosystem
   they do not know. That the scheme of Python and PHP is npm's is recorded in the
   pull request as an observation; changing it is not in this lane.
+- **The `go` row has the version scheme too**, and no other cell for reading. The readers of OSV and NVD records are
+  tested with captured Go advisories, which they read in this order today. No Go project is audited.
 - A cell that is empty means that the capability is not there for the ecosystem.
 
 **Wrong defaults.** Each gets an explicit list of the ecosystems it serves and a default that refuses.
@@ -78,15 +80,15 @@ helpers read it.
 | 2 | `prerelease`, `matcherFor` and the version comparison in `internal/compare/decide.go` | Python's rules | Undecided, as for a version that cannot be read today. No new reason value |
 | 3 | `osvEcosystem`, `internal/freshness/candidate_advisories.go` | Asks OSV for npm advisories | Not checked |
 | 4 | The OSV name in `internal/facts/candidate_advisories.go` | npm | `model.OSVEcosystem`; no entries for an empty name |
-| 5 | `RegistryCandidateKey`, `internal/freshness/candidate_registries.go`, and its callers in `cli/candidate_evidence.go` | The npm registry | `registry_ineligible` |
+| 5 | `RegistryCandidateKey`, `internal/freshness/candidate_registries.go`, and its callers in `cli/candidate_evidence.go` | The npm registry | `registry_ineligible`. An empty key already means "an npm package", so every reader of a registry first asks `freshness.CandidateEcosystem` |
 | 6 | `foreignRelease`, `cli/candidate_evidence.go` | Packagist | Explicit for Composer |
 | 7 | `feedName`, `osvName` in `internal/publisher/match.go`; `orderOf` in `internal/publisher/order.go` | npm's feed, names and order | Undecided |
 | 8 | `coversLock`, `cli/publisher_advisories.go` | Reported as covered | Not covered |
 | 9 | `Inventory`, `internal/sbom/cyclonedx.go` | Empty, without a gap or an error | An error, shown as unavailable |
 | 10 | `osvRangeCoverage` in `internal/enrich/osv.go`; `internal/enrich/fix.go`; the default of `namesFixedRelease` in `aliases.go` | npm's order; a bound that is not three numbers loses the fix | The scheme of the table's cell; with an empty cell, the state that a range which cannot be read gets today. `namesFixedRelease` keeps its branches for PyPI and Packagist, which use Python's and Composer's order |
 | 11 | `describeEcosystemEdges`, `internal/facts/copies.go` | npm's pins and aliases | Explicit for npm |
-| 12 | `manifestName` in `internal/digest/header.go` | `package.json` | Empty. `ManifestPath` in `ids.go` has no ecosystem and turns an empty name into `package.json`: its callers stop passing an empty name for a project that is not a Node project |
-| 13 | `PackageURLType` used to compare or to group, in `internal/evidence/sources.go`, `cli/publisher_findings.go`, `internal/digest/publisher.go` | Two unknown ecosystems are equal | Where two are compared: `model.SameRegistry`, false when either is unknown. Where the type is a map key: an entry with an empty type is left out |
+| 12 | `manifestName` in `internal/digest/header.go` | `package.json` | Empty. `ManifestPath` in `ids.go` takes the ecosystem and uses its default manifest for an empty name; without a default, the path is the directory |
+| 13 | `PackageURLType` used to compare or to group, in `internal/evidence/sources.go`, `cli/publisher_findings.go`, `internal/digest/publisher.go` | Two unknown ecosystems are equal | Where two are compared: `model.SameRegistry`, false when either is unknown. Where the type is a map key: `toolIDs` leaves out an entry with an empty type; `publisherOpen` counts every package that was not checked, under the name of the ecosystem when it has no type |
 | 14 | `affectedRange.contains`, `internal/report/patch.go` | npm's comparison | The ecosystem is passed in; with an empty cell, "not known", which the function can already return |
 | 15 | `NodeFix` and `intervalEnd` in `internal/model/ecosystems.go`; the covered check in `internal/enrich/nvd.go`; the comparison of fixes in `internal/evidence/disagreements.go` | npm's comparison, npm's test for a version, npm's reading of a minimum and of the size of a change | The scheme of the table; with an empty cell, the advisory is unresolved and the fixes are not compared |
 | 16 | `newProjectBuilder`, `internal/digest/project.go` | Fills an empty policy with npm's comparison, change size and version test | Leaves it empty and compares no version. No project of this lane reaches it: a project without copies gets no builder |
@@ -100,7 +102,8 @@ place that words the wrong reason.
 
 **Routing.** Where `PythonTool` decides the path, the ecosystem decides first: `cli/manifest.go`, `cli/ingest.go`,
 `internal/run/tools.go`, `internal/run/python_tool.go`. A project that uses OSV-Scanner and is neither Yarn nor
-Python is refused there.
+Python is refused there, with the existing reason `unsupported tool evidence`. `run.CheckPythonTool` checks pip-audit
+and OSV-Scanner for a Python project, beside `CheckYarnTool`; `CheckTool` refuses both tools.
 
 **Other closed lists** read the table: `internal/publisher/saved.go`, `internal/evidence/comparison_lookup.go`.
 
@@ -113,7 +116,9 @@ and `VersionPolicy.NPM` itself.
   missing cell is a compile-time zero value that the callers already treat as unknown. Rejected: an interface per
   ecosystem, which this slice does not need.
 - **The empty ecosystem keeps meaning npm where it does today.** Why: saved bundles of the first Audit versions carry
-  it, and their bytes must not change. The table states it in one place.
+  it, and their bytes must not change. The table states it in one place, `ProjectEcosystem`. npm's answer stays in rows 1, 3 to
+  5, 7, 10 to 12 and 14 to 16. The empty name is refused where it did not mean npm before: the comparison (row 2),
+  `foreignRelease` (row 6), `coversLock` (row 8), `Inventory` (row 9), and the package URL type (row 13).
 - **Refusal uses states that exist.** Why: a new status would change schemas and reports. Each row of the table above
   names the state.
 - **No behavior for `jvm` changes.** Why: this slice has no user-visible effect by design; 37c adds the `maven` row and 37d its discovery.
@@ -141,8 +146,8 @@ and `VersionPolicy.NPM` itself.
 
 ## 6. Test strategy
 
-- One table-driven test per package, with the made-up name `zz-unknown` and with `""`, asserting the refusal and that
-  `npm` still gets its value. A row is one function, so a new default later adds a row.
+- One table-driven test per package, with the made-up name `zz-unknown`, asserting the refusal and that `npm` still
+  gets its value. The empty name is tested for the answer that section 4 gives it. A row is one function, so a new default later adds a row.
 - `TestEcosystemTableKeepsValues` pins the existing rows by literal values.
 - The existing golden, replay and saved-bundle tests are the proof that nothing changed. They are not edited.
 - Not tested separately: each caller of a helper. The helper's test and the unchanged goldens cover them.
@@ -172,4 +177,25 @@ npm's policy.
 
 ## 10. Implementation and review change log
 
-No changes recorded.
+The rows and decisions above already say what the code does. This list says what changed from the first text, and why.
+
+**Implementation**
+
+- The `go` row got the version scheme (section 3). With an empty cell, existing tests of captured Go records would fail.
+- `ManifestPath` takes the ecosystem (row 12). One change in the function covers every caller.
+- `freshness.CandidateEcosystem` is new (row 5). A later reader of a registry adds its ecosystem there and asks it first.
+- `safeProject` matches the lockfile name to the ecosystem and its tools. A tool of another ecosystem is refused.
+- `run.CheckPythonTool` is new (routing), so that a check of these tools always names its ecosystem.
+- The empty ecosystem keeps npm's answer or is refused as section 4 lists. The first test strategy asked for a refusal
+  in every row, which the invariant on existing results does not allow.
+- The slice has 72 counted files, not 42: the callers of a scheme and the tests of each package were not in the estimate.
+
+**Review pass 1**
+
+- Row 13: `publisherOpen` left out a package of an unknown registry, so the sentence about an incomplete check could end
+  without a reason. It now counts every such package and does not merge two unknown ecosystems.
+- `TestUnsupportedProjectsUnchanged` also compares the three reports with text from the build before this slice.
+- An advisory block takes its version scheme from the first project that has the advisory. That is harmless while every
+  scheme is the same. [37d](37d-maven-findings.md) compares the fixes per ecosystem.
+- `targetStatement` in `internal/report/patch.go` says nothing about a target of an ecosystem without a scheme, so the
+  line reads like a plain confirmation. It is left as it is: no project reaches it before phase 2.

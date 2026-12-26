@@ -283,7 +283,7 @@ func (r *RunRecord) ValidFor(version, scope, failOn, advisoryDetails string) boo
 		origin = "supplied"
 	}
 	for i, tool := range r.Tools {
-		if !slices.Contains([]string{"npm", "pnpm", "pip-audit", "osv-scanner", "composer"}, tool.Name) ||
+		if !auditTool(tool.Name) ||
 			tool.Origin != origin || tool.Version != "" && !runToolVersion.MatchString(tool.Version) ||
 			i > 0 && CompareRunTools(r.Tools[i-1], tool) >= 0 {
 			return false

@@ -10,6 +10,8 @@ projects and reviewed four times. It is not ready, and this page says why and wh
 [Limits and risks](#what-it-will-not-do-and-risks) · [Five questions](#the-five-questions) ·
 [Owner decisions](#decisions-for-the-owner) · [Sources](#sources)
 
+Beside this page: [the remediation plan as a page for the owner](remediation-plan-for-the-owner.md) and
+[how the framework's documents are organized](remediation-framework-documents.md), both for every ecosystem.
 Earlier pages: the [proposal for Java](audit-java.md), [every capability](audit-java-capabilities.md), the
 [results of step 0](../evaluation/audit-java-step-0.md). The work that this page rests on came in with pull
 requests of `zazzcode/zazzles` that are merged into `stage` since 2026-12-26. They are named by number: #691 (the
@@ -42,12 +44,13 @@ Maven run). #704 (the plan pages for recommendations, with four review passes) i
 This page is long. The critical path is short:
 
 1. **Read** the [decision](#decision-requested), [the two ways to repair](#the-two-ways-to-repair),
-   [the workflow](#the-workflow-one-draft-for-each-step-each-on-the-one-before) and
+   [the workflow](#the-workflow-two-option-stacks-from-one-base) and
    [the decisions for the owner](#decisions-for-the-owner). The workflow section is the one that binds; where
    another section tells the Agent's steps in short, the workflow section is right.
-2. **Get three decisions before any design:** how the second part relates to the first (decision 15), whether
-   the smallest part of the Java runtime is in scope (decision 17), and what result of the first measurement
-   reshapes the work (decision 18).
+2. **Two decisions are made** (2026-12-26): the plan's two parts are two option stacks from one base, and
+   fixes are grouped into pull requests under 50 files (decisions 15 and 13). **Get two more before any
+   design:** whether the smallest part of the Java runtime is in scope (decision 17), and what result of the
+   first measurement reshapes the work (decision 18).
 3. **Run this first,** with the owner's word for the downloads: build the three samples as they are with real
    Maven, then apply the steps of their first parts that the prototype already found, and build and test each
    (step 0.2a). It says whether the samples build at all, and how often an upgrade alone holds.
@@ -683,6 +686,10 @@ and the young release gets its own draft beside the stack.
 
 ### The second part and the first: an open choice
 
+**Decided by the owner on 2026-12-26: A, two plans from one base, each as a stack,** with the upgrades that
+both hold below the fork ([the workflow](#the-workflow-two-option-stacks-from-one-base)). The rest of this
+section is kept as the record of the choice.
+
 Earlier drafts of this page said three different things about the branch of a migration. They cannot all
 hold, because the framework has a rule for each:
 
@@ -700,38 +707,58 @@ one" drafts are then not needed. That is the test of fewer rules. If B does not 
 the card that a first part is then one draft. Whichever is taken is tested with the Agent, not only as a
 plan. This is decision 15.
 
-### The workflow: one draft for each step, each on the one before
+### The workflow: two option stacks from one base
 
-The framework already publishes a stack of drafts, parents first. **One draft for each step is an exception
-to its default, not today's behavior.** The framework keeps at most three dependent layers, groups
-compatible raises into one review unit, and says that an Audit pass alone is no reason for another branch.
-verademo's first part has nine steps. The owner's wish is one draft for each step, each on the one before;
-the other form is one draft for a group of steps with one commit for each step. Decision 13 asks which, and
-the first rounds record the review cost of verademo in both forms. As the owner asked, the steps below show
-one draft for each step:
+**Decided by the owner on 2026-12-26.** Fixes are grouped into fewer pull requests, each under 50 counted
+files where that is possible, and a large piece is a stack of slices. Where the plan forks into compatible
+upgrades and a migration, the Agent prepares both as two stacks from one base, and the owner merges one. The
+owner does not mind the Agent's time for two options: how large the rework of a migration is shows only by
+doing it. Two options, and not more.
 
-1. **Base.** If the project has no working tests, the framework's draft with working tests comes first. The
-   removal of unused packages comes next, as the framework says; Java has no usage scan, so the card must say
-   how unused packages are found or that the removal is skipped. **Then run Audit on the head of those
-   drafts.** That run's plan is the plan for the stack, because tests and removals change what Maven
-   resolves. Record the plan and its claim.
-2. **Step 1.** A branch from the base. Apply the rows of the step and its companions, and nothing else.
-3. **Check the step.** Run Audit on the branch: the packages give the step's digest. `audit compare` against
-   the run before names the copies that the step clears, and no other change.
-4. **Try the step.** The project's build with real Maven: it resolves, compiles, and the tests run. Where
-   code must change, the changes go into this same branch, with a design when the framework asks for one.
-5. **Open the draft** for the step, against its parent, with the step's row and the evidence in its text.
-6. **Step 2** is a branch from step 1, and so on.
-7. **A step fails its trial** and no small code change repairs it: the drafts below it stay. The Agent gives
-   the target back to the planner, at most twice for one value, and goes on with the later steps that hold
-   without the failed one ([improvements 2 and 4](#the-four-improvements-in-detail)).
-8. **After the last step:** one Audit run on the top of the stack. It must equal what the plan said the first
-   part leaves. What is open is reported with its reason.
-9. **The migration:** as [the open choice](#the-second-part-and-the-first-an-open-choice) is decided. In
-   both forms it is never put on top of the first part without a new Audit run, and a Java that must rise
-   comes before it.
+```text
+base commit
+└─ tests              working tests that can fail; the base of everything
+   └─ common          upgrades that both options hold and that do not depend on the choice
+      ├─ OPTION A     the compatible upgrades: one draft, or slices under 50 files
+      └─ OPTION B     the migration: the Java raise, the major line, the code changes, in slices
+(beside the stack)    a marked draft for a fix under 24 hours old
+```
 
-The owner merges from the bottom of the stack. The Agent merges nothing.
+1. **Tests.** If the project has no working tests that can fail, the framework's draft with working tests
+   comes first. Without it "still works" means only "still compiles". The removal of unused packages comes
+   next, as the framework says; Java has no usage scan, so the card must say how unused packages are found or
+   that the removal is skipped.
+2. **The plan.** Run Audit on the head of those drafts. That run's plan is the plan for the stack, because
+   tests and removals change what Maven resolves. Record the plan and its claim.
+3. **The common layer.** The steps that both parts of the plan hold with the same target, and that hold
+   without the others, form one draft below the fork. The planner says which steps these are.
+4. **Option A.** The other steps of the first part, grouped: one commit for each step, one draft while it
+   stays under the size aim, else slices. For each step: apply its rows; run Audit, check the step's digest
+   and `audit compare`; build with real Maven and run the tests.
+5. **Option B.** From the same parent: the Java raise where the migration needs one, then the rows of the
+   second part, then the code changes, sliced by the framework's rules for a caller migration. Each slice is
+   checked the same way.
+6. **A step fails its trial** and no small code change repairs it: it is taken out of its group and named in
+   the draft. The target goes back to the planner, at most twice for one value. The later steps that hold
+   without it stay ([improvements 2 and 4](#the-four-improvements-in-detail)).
+7. **Titles and texts.** Every draft of an option carries its name and place, such as
+   `OPTION A, 2 of 3 (merge only one stack):`, and links the first draft of the other option. Each option
+   says what it fixes and leaves open, what it costs and risks, and which one the Agent recommends.
+8. **At the top of each option:** one Audit run. It must equal what the plan said that part leaves.
+9. **The owner merges** the tests and the common layer, then one option stack from its bottom. The Agent
+   merges nothing and closes nothing.
+
+What the framework's texts need for this is in [the framework's documents](remediation-framework-documents.md):
+an option may be a stack since the change of 2026-12-26; that a common layer stands below the fork, and that
+there are two options and not more, is not written yet.
+
+**Not settled:** whether Option B is prepared also when the planner's estimate says that it is very large,
+as for BenchmarkJava with thousands of imports of an API that is gone. Recommended: then a reported hold with
+the size, and the owner asks for it if wanted.
+
+**After Option A is merged** the migration is not gone. A later run must find it from the upgraded project,
+which needs rule 10. That rule is no longer needed for the first delivery; it is needed for the second.
+
 
 ## The Go code
 
@@ -814,7 +841,7 @@ are is **not chosen yet**.
 | The way from the first part to the second | On three projects: the first part is made; Audit runs again; the new plan holds the migration | ✓ | |
 | The comparison | `audit compare` of the run before and the run after each step of each first part of the samples names the copies that the step says it clears, and no other change | | ✓ |
 | The digest of packages | A fresh run on the project with a step applied gives the step's digest | | ✓ |
-| The Agent, supervised | On the three samples the Agent applies each first part step by step from the bundle, without a search of its own, and its record shows each check. It opens one draft for each step, each on the one before. A second part is a draft of its own from the base and is never merged by the Agent | | ✓ |
+| The Agent, supervised | On the three samples the Agent applies each first part step by step from the bundle, without a search of its own, and its record shows each check. It opens the tests, the common layer and the two option stacks as [the workflow](#the-workflow-two-option-stacks-from-one-base) says, and merges nothing | | ✓ |
 | The samples, end to end | [The test on the sample applications](#the-test-on-the-sample-applications-end-to-end) holds on verademo, WebGoat and BenchmarkJava, and VulnerableApp is reported as held | | ✓ |
 | The trial with real Maven | For each step that the Agent applies on the three samples: Maven resolves to the step's digest, the project compiles, and its tests run. A step that fails goes the way of an upgrade with code changes, or back to the planner as a failed target | | ✓ |
 | One migration to the end | On one named project the migration ends compiled, tested and audited again, with its Java raised first where that is needed, and with the Agent, not only as a plan. verademo, or a small Spring Boot project with tests from the corpus | | ✓ |
@@ -1081,9 +1108,9 @@ reviews are on #704.
 | 10 | Who decides whether a step is an upgrade alone or needs code changes? | **The plan gives the expected way from what it can read. The Agent's trial decides:** the project's build and tests, for every step | A plan from POM files cannot see code. The framework already tries every change for the other ecosystems |
 | 11 | May the Agent give a failed target back to the planner? | **Yes.** The planner leaves it out and gives the next plan; the Agent does not search for versions itself | Without it a failed trial ends the plan's use, or the Agent searches, which the plan exists to prevent. Not built |
 | 12 | Build the checks that tell before a build: the Java level of a target, and the API difference against the project's imports? | **Measure first** (step 0.5b). Build a check only if it would have told a failure that was measured | Not measured: nobody knows how often an upgrade alone holds |
-| 13 | How does Java enter the framework, and how large is a draft? | **With a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP.** Gradle is held. **One draft for each step, each on the one before, as the owner asked,** recorded as an exception to the framework's default of three dependent layers; the other form is one draft for a group of steps with one commit for each. Record the review cost of verademo's nine steps in both forms before the card fixes it | The framework holds a manager without a card. Its default groups compatible raises and limits the depth of a stack to three. Nothing of the Java texts is written; each needs the owner's approval |
+| 13 | How does Java enter the framework, and how large is a draft? | **Decided 2026-12-26 for the size: fixes are grouped into fewer pull requests, each under 50 counted files where possible, with one commit for each step; a large piece is a stack of slices.** Still open: Java enters with a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP; Gradle is held | The owner: fewer pull requests help the process. The framework's aim was changed from 70 to 50 files on the same day. Nothing of the Java texts is written; each needs the owner's approval |
 | 14 | Are Audit's output and the Agent's texts for Java worked and validated together, in rounds on the samples, starting with the prototype's plans before the planner is in the repository? | **Yes.** Drafts of the Java texts are tried on scratch copies and reach `agent/assets/` only with the owner's approval | The measure of a plan is whether the Agent can repair with it. The record's form is fixed in slice 38d; what it must carry is cheapest to learn before |
-| 15 | How does the second part relate to the first: two plans from one base, of which one is merged, or one chain in which the migration is the last step? | **Measure the chain first** (it needs rule 10). Take it if it reaches the same end; else two plans, with the first part as one draft | [The open choice](#the-second-part-and-the-first-an-open-choice). The framework has a different rule for each, and earlier drafts of this page mixed them |
+| 15 | How does the second part relate to the first: two plans from one base, of which one is merged, or one chain in which the migration is the last step? | **Decided 2026-12-26: two plans from one base, each as a stack of pull requests, with the common upgrades below the fork. The owner merges one.** Two options and not more | The owner's rule: two options with different benefits or risks give two pull requests. The Agent's time for two options is accepted, because the size of a rework shows only by doing it. Rule 10 is then needed only for a later run after Option A |
 | 16 | A forced change in the Agent's hands: as an override today, without an owner decision, or only by the owner's word? | **Only by the owner's word, until Java has a usage scan.** Stricter than today's rule for the other ecosystems | The trial of an override must exercise the callers of each library it overrules. Without a usage scan nobody can list them |
 | 17 | Is the smallest part of the Java runtime in scope: the declared level, the level a step needs, and a row "raise Java first"? | **Yes.** Without it, migrations are held | verademo declares Java 1.8 and BenchmarkJava 8; their migrations go to lines that are said to need 17 or later (**not verified**). No migration can be proven without it |
 | 18 | Which result of the first measurement reshapes the work? | **Agree before the run.** Recommended: if fewer than half of the first-part steps of the samples build and pass unchanged, the target rule of the first part is looked at again before the search is changed further | The measurement exists to decide. A threshold that is set after the result decides nothing. The number one half is a proposal, not a finding |

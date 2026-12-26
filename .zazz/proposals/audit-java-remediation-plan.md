@@ -5,7 +5,7 @@ The search that this proposal describes exists as a prototype outside the reposi
 projects and reviewed four times. It is not ready, and this page says why and what must be true first.
 
 [Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
-[Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) ·
+[Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) · [Framework](#what-the-remediation-framework-needs-for-java) ·
 [Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Plan](#the-implementation-plan-in-outline) ·
 [Limits and risks](#what-it-will-not-do-and-risks) · [Five questions](#the-five-questions) ·
 [Owner decisions](#decisions-for-the-owner) · [Sources](#sources)
@@ -385,6 +385,57 @@ the specification.
 | `audit compare` decides nothing by version for a Maven run, as the plan pages of #704 found; **verify** | It compares two Maven runs by copy, with Maven's order of versions. Without it no step can be verified |
 | The cards have no Maven card | One card: how to make a row's changes in a `pom.xml`, and what the two parts mean. Texts under `agent/assets/` need the owner's approval |
 
+## What the remediation framework needs for Java
+
+The framework's rules are the same for every ecosystem, and most apply to Java as they stand: the
+[dependency loop](../../agent/assets/remediate/references/dependencies.md), the
+[upgrade strategy](../../agent/assets/remediate/references/strategy.md), the
+[branches and drafts of a stack](../../agent/assets/remediate/references/stack.md), the
+[proof of behavior](../../agent/assets/remediate/references/behavior.md) and the
+[caller migration](../../agent/assets/remediate/references/migration.md). What differs for a package manager
+is in its card. **Java has no card,** and the framework says: no card means that the dependency work is on
+hold. So Java needs texts of its own, and each one needs the owner's approval.
+
+**All of this section is proposed.** Nothing of it is written or tried.
+
+### The texts that are missing
+
+| Text | What it must say | Why Java needs it |
+|---|---|---|
+| A card for Maven, and its row in the [list of package managers](../../agent/assets/remediate/references/ecosystems/index.md) | The files (`pom.xml`, parents, BOMs, profiles, `osv-scanner.toml`); that there is no lockfile, so the step's digest of packages takes its place; how a plan row is applied; that a managed version over a library's own choice is a forced change and is treated as an override | No other manager chooses one version for the whole application without a lockfile |
+| Rules for a trial of a Java project | Which build command, from the project's own instructions; which Java, the one the project builds for; the container and what it may reach; how Maven's tree is compared with the step's digest; what counts when a project has no tests | The Agent has trial rules for Node, Python and PHP only |
+| Strategies that are special to Maven | Raise the parent or the BOM before a single package, because one value moves many; raise a property and not the declarations that read it; keep a companion in the same unit as its step; never pin a package against its framework's set without the owner's word | The plan's rows already follow these. The Agent must know why, to judge a row and to explain it |
+| The two parts in the strategy | The first part is the compatible work. The second part is one of the framework's mutually exclusive options: a draft of its own from the same parent, with a design, compared with the first part by the owner | Today a plan is one list |
+| Gradle | Held: Audit reads a Gradle build's inventory and makes no plan for it | So that the Agent reports the hold and borrows no Maven command |
+
+The first status of Java in the list of package managers should be the one that Python and PHP have:
+supervised trials only. The work is done and the drafts are opened, and the result cannot be signed.
+
+### The workflow: one draft for each step, each on the one before
+
+The framework already publishes a stack of drafts, parents first. For a Maven plan the stack follows the
+steps:
+
+1. **Base.** Run Audit on the commit to repair. Record the plan and its claim. If the project has no working
+   tests, the framework's draft with working tests comes first and is the base of everything else.
+2. **Step 1.** A branch from the base. Apply the rows of the step and its companions, and nothing else.
+3. **Check the step.** Run Audit on the branch: the packages give the step's digest. `audit compare` against
+   the run before names the copies that the step clears, and no other change.
+4. **Try the step.** The project's build with real Maven: it resolves, compiles, and the tests run. Where
+   code must change, the changes go into this same branch, with a design when the framework asks for one.
+5. **Open the draft** for the step, against its parent, with the step's row and the evidence in its text.
+6. **Step 2** is a branch from step 1, and so on. A step that stands alone branches from the base and is its
+   own draft; the plan must say which steps these are
+   ([improvements](#what-the-planner-can-do-before-the-agent-starts)).
+7. **A step fails its trial** and no small code change repairs it: the Agent stops the chain there, gives the
+   target back to the planner, and builds the rest on the new plan. The drafts below the failed step stay.
+8. **After the last step:** one Audit run on the top of the stack. It must equal what the plan said the first
+   part leaves. What is open is reported with its reason.
+9. **The migration,** when the owner wants it compared: a draft of its own from the base, never on top of the
+   first part without a new Audit run.
+
+The owner merges from the bottom of the stack. The Agent merges nothing.
+
 ## The Go code
 
 Paths are the repository's. "Exists" means on `stage`.
@@ -466,9 +517,55 @@ are is **not chosen yet**.
 | The way from the first part to the second | On three projects: the first part is made; Audit runs again; the new plan holds the migration | ✓ | |
 | The comparison | `audit compare` of the run before and the run after each step of each first part of the samples names the copies that the step says it clears, and no other change | | ✓ |
 | The digest of packages | A fresh run on the project with a step applied gives the step's digest | | ✓ |
-| The Agent, supervised | On the three samples the Agent applies each first part step by step from the bundle, without a search of its own, and its record shows each check. It does not start a second part | | ✓ |
+| The Agent, supervised | On the three samples the Agent applies each first part step by step from the bundle, without a search of its own, and its record shows each check. It opens one draft for each step, each on the one before. A second part is a draft of its own from the base and is never merged by the Agent | | ✓ |
+| The samples, end to end | [The test on the sample applications](#the-test-on-the-sample-applications-end-to-end) holds on verademo, WebGoat and BenchmarkJava, and VulnerableApp is reported as held | | ✓ |
 | The trial with real Maven | For each step that the Agent applies on the three samples: Maven resolves to the step's digest, the project compiles, and its tests run. A step that fails goes the way of an upgrade with code changes, or back to the planner as a failed target | | ✓ |
 | The owner | Reads three plans in `report.html` and approves the Maven card | | ✓ |
+
+### The test on the sample applications, end to end
+
+The gates above test the plan. This test shows that the whole way works: Audit finds, the planner plans, the
+Agent changes, and the application is shown to work. It runs on copies of the samples, never in them.
+
+| Sample | What it has | What the prototype's plan says, measured | What the test can show |
+|---|---|---|---|
+| verademo | One `pom.xml`, Spring Boot. **No test file.** `mvn package` built it in [step 0](../evaluation/audit-java-step-0.md) | First part: nine steps clear 13 of 33 vulnerable packages. Second part: 25 | The stack of nine drafts; each step compiles or names what breaks; the migration as a draft of its own. Without tests, "works" needs the framework's proof of behavior on the running application |
+| WebGoat | One `pom.xml`, builds for Java 25, 138 test files | 3 of 3 by the first part | A short stack where tests can decide. Whether its tests run offline in the container is **not verified** |
+| BenchmarkJava | One `pom.xml`, one test file | First part 3, second part 11 | A project whose second part matters more than its first. Whether it builds in the container is **not verified** |
+| VulnerableApp | Gradle, 70 test files | No plan | The hold: the Agent reports it and changes nothing |
+
+**The test, for each Maven sample:**
+
+1. Clone the sample into a scratch folder at a recorded commit. Run Audit; save the bundle.
+2. Build the project as it is, with real Maven in the container, and run its tests. This is the state before:
+   a step is not blamed for what was already broken.
+3. For each step of the first part, in order: a branch on the one before; apply the rows; run Audit and
+   `audit compare`; build and test in the container; record the result as pass, fails to compile, or fails a
+   test.
+4. For a step that fails: let the Agent make the code changes, and record how large they are. Or give the
+   target back to the planner and record the next plan.
+5. At the top of the stack: Audit once more. Compare with what the plan said.
+6. The second part: a branch from the base, tried the same way. Record what breaks.
+
+**What must hold:**
+
+| Check | Holds when |
+|---|---|
+| Every step's digest | The Audit run on the branch gives the packages that the step named |
+| Every step's clearing | `audit compare` names the copies that the step says it clears, and nothing else changed |
+| The end | The top of the stack leaves exactly what the plan said the first part leaves |
+| Nothing was already broken | A failure of a step is not in the state before |
+| Every failure has a way on | Code changes in the same draft, or the next plan from the planner, or a reported hold |
+| The stack is readable | Each draft holds one step, names its parent, and shows its evidence |
+
+**What this test costs and needs:**
+
+- Maven must download the new versions once, so the first run of each sample needs the network and the
+  owner's word. After that the container runs offline.
+- The branches stay in the scratch clones. Drafts in the sample repositories on GitHub are opened only when
+  the owner says so.
+- Three samples are few, and the planner was shaped on them. The corpus of the gates stands beside this test;
+  it does not replace it.
 
 **Not proven by a plan:** that an application compiles or runs with a step applied. The plan says so itself. The trial of each step shows it for that project ([the two ways to repair](#the-two-ways-to-repair)).
 
@@ -501,7 +598,7 @@ with an owner checkpoint.
 | 38g | The guides | 14 | 38e | — |
 | 39a | `audit compare` for two Maven runs, by copy | 20 | 38a | 38d, 38e |
 | 39b | The Agent reads a Maven plan: the list of ecosystems, the limits, the two parts | 12 | 38e, 39a | — |
-| 39c | The Maven card and the other texts | 6 | 39b; the owner's approval; **gate B** | — |
+| 39c | The texts of the framework for Java: the Maven card and its row, the rules for a trial, the strategies, the two parts, the hold for Gradle ([what the framework needs](#what-the-remediation-framework-needs-for-java)) | 10 | 39b; the owner's approval of each text; **gate B** | — |
 
 - 38a, 38b and 38c were judged ready to build by the fourth review. They do not wait for phase 0.
 - The pages of #704 are the starting text for the specifications of 38a to 38g. Where this proposal and those
@@ -563,6 +660,7 @@ reviews are on #704.
 | 10 | Who decides whether a step is an upgrade alone or needs code changes? | **The plan gives the expected way from what it can read. The Agent's trial decides:** the project's build and tests, for every step | A plan from POM files cannot see code. The framework already tries every change for the other ecosystems |
 | 11 | May the Agent give a failed target back to the planner? | **Yes.** The planner leaves it out and gives the next plan; the Agent does not search for versions itself | Without it a failed trial ends the plan's use, or the Agent searches, which the plan exists to prevent. Not built |
 | 12 | Build the checks that tell before a build: the Java level of a target, and the API difference against the project's imports? | **Measure first** (step 0.5b). Build a check only if it would have told a failure that was measured | Not measured: nobody knows how often an upgrade alone holds |
+| 13 | How does Java enter the framework? | **With a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP. One draft for each step of a plan, each on the one before, as the framework's stack already works.** Gradle is held | The framework holds a manager without a card. Nothing of the Java texts is written; each needs the owner's approval |
 
 ## Sources
 

@@ -78,7 +78,8 @@ sibling module.
 and a client of our own decides which hosts are read.
 
 **Result.** The first run equalled OSV-Scanner exactly on verademo and WebGoat, with the graph. Against real Maven
-it then showed the same misses as attempt 1 on the probe, and a wrong scope for 9 packages of two samples. Five
+it then showed two of the three misses of attempt 1 on the probe, because our client already knew the sibling
+module, and a wrong scope for 9 packages of two samples. Five
 repairs in our own code, none in the library, brought it to 500 of 500:
 
 1. Scope by Maven's rule: a declaration of the project keeps its scope; any other package gets the widest scope its
@@ -161,7 +162,8 @@ Read from each project's own pages on 2026-12-25. Trivy, Grype and Syft, OWASP D
 
 ## Threats to validity
 
-- **Five modules, four of them much alike:** public parents, Maven Central only, one Java version. See
+- **Five modules that are alike:** two inherit from a public parent, both Spring Boot, and all read Maven Central
+  only, on one Java version. See
   [what the measurements do not show](../../evaluation/audit-java-step-0.md#what-this-does-not-show).
 - **The probe was written by the same session** that wrote the glue. It was written before the comparison and found
   three misses, but it holds only the hard forms that we thought of.

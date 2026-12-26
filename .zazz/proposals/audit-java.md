@@ -39,7 +39,7 @@ result came from.
 ## What was measured
 
 Step 0 ran real Maven and real Gradle in containers, on copies of the samples, and compared them with the tools.
-The [results page](../evaluation/audit-java-step-0.md) alone states the measurements, each with the saved file behind it. This proposal says only
+The [results page](../evaluation/audit-java-step-0.md) alone states the measurements, each with its saved file, or marked as not saved. This proposal says only
 what follows from them, and links the section.
 
 | What the design rests on | Measured in |
@@ -49,7 +49,7 @@ what follows from them, and links the section.
 | OSV-Scanner's own resolution of a `pom.xml` gives no paths, marks few test packages, and misses packages on a hard project | [OSV-Scanner's command line](../evaluation/audit-java-step-0.md#osv-scanners-command-line) |
 | OSV-Scanner finds the same advisories on an inventory that Audit writes as on the build's own | [Detection](../evaluation/audit-java-step-0.md#detection) |
 | OSV-Scanner's own reading of a built WAR found 21 of the 32 vulnerable packages that are shipped, and a JAR without Maven metadata can be named by its hash | [The built archive](../evaluation/audit-java-step-0.md#the-built-archive) |
-| A Maven build writes a right inventory for each module, and a Gradle build through an init script that names the classpaths. The default file of either is wrong | [Inventories from real builds](../evaluation/audit-java-step-0.md#inventories-from-real-builds) |
+| A Maven build writes a right inventory for each module, and a Gradle build through an init script that names the classpaths. In a multi-module build, the aggregate Maven file is wrong for one module. Gradle's default file is wrong | [Inventories from real builds](../evaluation/audit-java-step-0.md#inventories-from-real-builds) |
 | `provided` libraries are shipped in a Spring Boot WAR | [The built archive](../evaluation/audit-java-step-0.md#the-built-archive) |
 | deps.dev gives every release of a package with its date | [Release dates](../evaluation/audit-java-step-0.md#release-dates) |
 | `osv-scanner fix` does not supply an upgrade plan | [`osv-scanner fix`](../evaluation/audit-java-step-0.md#osv-scanner-fix) |
@@ -147,8 +147,8 @@ audit run --target . --java-inventory .=target/bom.json
 ```
 
 The Gradle command ran on VulnerableApp in step 0. `makeBom` ran on the two-module probe; the three Maven samples,
-which have one module each, were run with the aggregate goal. `makeBom` writes one file for each module; the aggregate goal is wrong
-for a single module. Audit writes the Gradle init script into the output folder, never into the target. The script
+which have one module each, were run with the aggregate goal. `makeBom` writes one file for each module. In a multi-module build, the
+aggregate file is wrong for one module. Audit writes the Gradle init script into the output folder, never into the target. The script
 applies the plugin without a change to `build.gradle` and names the classpaths: `runtimeClasspath` and
 `testRuntimeClasspath`. It needs Gradle 8.4 or later; VulnerableApp uses 8.5.
 
@@ -210,7 +210,7 @@ move before an override, a replacement last. For each trial, Audit reads off the
 which are still affected, and which new versions it brings. It checks the new versions against every published
 advisory, as the engine does today.
 
-The verademo trial above shows why trying matters. Managing `tomcat-embed-core` alone leaves its three sibling
+Step 0's [trial on verademo](../evaluation/audit-java-step-0.md#trials) shows why trying matters. Managing `tomcat-embed-core` alone leaves its three sibling
 packages far behind it. The Spring Boot parent defines one property, `tomcat.version`, that moves all four. Audit can
 find that in the parent's POM, which it has saved: the managed entries of the four packages name the same property.
 This is plain Maven, not a rule about Spring.
@@ -302,14 +302,13 @@ The numbers are those of [detection in step 0](../evaluation/audit-java-step-0.m
 | WebGoat | Maven, Spring Boot parent, 79 declarations | Report and bundle, `resolved`, with paths: 243 packages, 3 vulnerable, 38 advisories | `built`: the same 243 packages | Recommendations with trials |
 | VulnerableApp | Gradle, versions from the Spring Boot plugin, no lockfile | `no_lockfile`, with the reason | `built`, with paths: 110 packages, 15 vulnerable, 43 advisories | Targets and move kinds |
 
-BenchmarkJava, a fourth Maven checkout that the trial code was not written for, gives 132 packages, 15 vulnerable
-and 48 advisories.
+BenchmarkJava, a third Maven sample, gives 132 packages, 15 vulnerable and 48 advisories.
 
 ## Gaps and risks
 
 | Gap or risk | What it means | What we do |
 |---|---|---|
-| **The resolver was measured on five modules that are alike** | Public parents, Maven Central only, one Java version. A company repository, Maven extensions and large builds are not measured | The comparison of step 0 becomes a test that any new sample can join. Input C stays the more exact one |
+| **The resolver was measured on five modules that are alike** | Two inherit from a public parent, both Spring Boot. All read Maven Central only, on one Java version. A company repository, Maven extensions and large builds are not measured | The comparison of step 0 becomes a test that any new sample can join. Input C stays the more exact one |
 | **Profiles** | A profile that a JDK activates is applied with the Java version the project declares, which may not be the one that builds it. Conditions on files, properties and the operating system are not applied | A limit names the profiles of the project that were not applied, and the Java version that was used |
 | **The repairs are in our glue** | The five repairs of step 0 are ours to keep right. OSV-Scanner has the same misses on the probe | Each repair gets a test: from the probe, or from a small case of its own. The misses are worth reporting to OSV-Scanner |
 | **Relocation lookups double the documents** | The trial program reads the POM of every requirement, also of those that lose, which doubles the documents ([what it reads](../evaluation/audit-java-step-0.md#what-it-reads)) | The specification looks up only the packages that win, and measures it against the probe |
@@ -333,7 +332,7 @@ and 48 advisories.
 | **A JAR with several `pom.properties`** | A shaded JAR can hold the metadata of the packages it swallowed. Which one names the file is not decided | The specification of step 9 decides it: each one is a package inside the JAR, and the JAR itself is named by its hash |
 | **A second Google service** | deps.dev gets package names for release dates, and file hashes for archives | Listed in the network guide. Both answers are saved with the run |
 | **Advisories that only NVD holds** | OSV for Maven is the GitHub Advisory Database | Stated in the advisory sources guide. Trivy and Grype have the same limit |
-| **Network** | Input A reads some hundreds of small documents from Maven Central ([what it reads](../evaluation/audit-java-step-0.md#what-it-reads)), then sends names and versions to OSV | Listed in the network guide. Step 0 saw no rate limit |
+| **Network** | Input A reads some hundreds of small documents from Maven Central ([what it reads](../evaluation/audit-java-step-0.md#what-it-reads)), then sends names and versions to OSV | Listed in the network guide |
 | **OSV-Scanner 2.8.1 is three days old** | Audit tests 2.7.1 | Stay on 2.7.1. The move to 2.8 is its own change |
 | **Size** | About 8,600 lines of ours, in ten steps | Each step is one specification and one reviewed pull request, and ends with something a user can run |
 

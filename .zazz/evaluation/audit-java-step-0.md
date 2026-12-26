@@ -55,7 +55,8 @@ Maven's tree, a JAR and one with the classifier `native`. The resolver has it on
 ### As the first run
 
 The same program with its repairs switched off, which is how the first run called the libraries, and how
-OSV-Scanner calls them.
+OSV-Scanner calls them. One difference remains: our client was given the sibling modules of the build, so the
+probe's `app` resolved here, where OSV-Scanner fails.
 
 | Module | Difference from real Maven |
 |---|---|
@@ -185,7 +186,7 @@ kept with the raw outputs, so the counts below can be computed again. OSV-Scanne
 | What is inside? | 77 JARs: 68 in `WEB-INF/lib` and 9 in `WEB-INF/lib-provided`. They are 77 of the 78 packages of the inventory. `spring-boot-devtools`, an optional package, is not packed |
 | Are `provided` libraries shipped? | Yes, all 9, among them Tomcat |
 | How many JARs have no `pom.properties`? | 30 of 77, among them the Spring JARs |
-| What does OSV-Scanner do with those? | It names 6 of the 30 rightly and 24 wrongly, with a made-up group: `spring-core:spring-core`, `org.apache.tomcat-embed-core:tomcat-embed-core`, `com.mysql.jdbc:mysql-connector-java`. No advisory matches such a name |
+| What does OSV-Scanner do with those? | Its output has 78 rows: the 77 JARs and the application itself. It names 6 of the 30 rightly and 24 wrongly, with a made-up group: `spring-core:spring-core`, `org.apache.tomcat-embed-core:tomcat-embed-core`, `com.mysql.jdbc:mysql-connector-java`. No advisory matches such a name |
 | What is lost? | 32 vulnerable packages are shipped. OSV-Scanner finds 21. The other 11 are under wrong names: 4 of Spring Framework, 3 of Spring Boot, 2 of Tomcat, the MySQL driver and `commons-httpclient`. Nothing in the output says so |
 | Can such a JAR be identified? | Yes, in the one case tried. The deps.dev API finds a package by the SHA-1 of the file: the Spring Core JAR gave `org.springframework:spring-core` 5.2.7.RELEASE. From the session, not saved |
 
@@ -203,8 +204,8 @@ The deps.dev record of a version also names the source repository, the licences 
 
 ## What this does not show
 
-- **The samples are alike.** Four of the five Maven modules inherit from a public parent and read Maven Central
-  only. Not measured: a company repository or a mirror, a build with Maven extensions, a `settings.xml` with
+- **The samples are alike.** Two of the five Maven modules inherit from a public parent, both Spring Boot. All read
+  Maven Central only. Not measured: a company repository or a mirror, a build with Maven extensions, a `settings.xml` with
   profiles, `system` scope, and a project with tens of modules.
 - **The probe was written in the same session as the glue.** It holds the hard forms that we thought of. Two
   repairs were found by the samples, not by the probe: the scopes and the unreadable profile condition.

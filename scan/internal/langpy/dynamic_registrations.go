@@ -57,15 +57,19 @@ type pythonStatic struct {
 	provenance []analysis.Evidence
 }
 
-// handedOver reports a value that a handler takes along from the call that registers it.
-// Evidence decides that the name is taken, for a value without evidence cannot be the origin
-// of an input; isText decides whether its value is known. A function, a module, a list and a
-// dictionary are not taken along: such a name still resolves to the file.
+// handedOver reports a value that a handler takes along from the call that registers it. Taken
+// along is only what the scan reads as a text, a whole number, True, False or None, or as an
+// object or class of the project. Any other value is not taken along, for example a function, a
+// list, an object of a library or a setting from the environment; its name can still mean the
+// one of the file. A route definition of aiohttp or Django counts as an object. Evidence is
+// needed, for an input cannot have an origin without it.
 func (v *pythonStaticValue) handedOver() bool {
 	return v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
 }
 
-// isText reports a value that its text says in full: a text, a number, True, False or None.
+// isText reports a value that is no class, object or route definition. For one that is handed
+// over, the handler takes the text as its value; for the others it takes only the name, and
+// registerAdapter leaves them out.
 func (v *pythonStaticValue) isText() bool {
 	return v.class == nil && v.instance == nil && v.route == nil
 }
@@ -275,11 +279,11 @@ func (f *pythonStatic) appendRoute(r pythonRoute) {
 }
 
 // joinReadings joins the two readings of the registrations. placed is read where a decorator
-// stands and knows what holds for any call of the function around it; called is read by
-// following a call and knows what that one call hands over. Neither replaces the other, so a
-// placed route always stays, and a called route is left out only as an exact double: the same
-// site, method and path, a handler that uses no name which the followed call hands over, and
-// no mount that only the called reading knows.
+// stands, without a call of the function around it; called is read by following a call, with
+// what that one call hands over. Neither replaces the other, so a placed route stays, and a
+// called route is left out when it is a double: the same site, method and path, a handler that
+// uses no name which the followed call hands over, and no mount that is read through the call
+// only.
 func joinReadings(placed, called []pythonRoute) []pythonRoute {
 	key := func(r pythonRoute) string {
 		at := r.route.Registration

@@ -264,18 +264,21 @@ are found when the source lists their members: a fixed registry, a list of local
 captured literal. Each route keeps its own values and conditions. A registry that changes at run
 time, an unresolved callback or a member from another package leaves a gap.
 
-A decorator with a literal path inside a function is read where it stands, which shows what holds for any call, and again
-through each call that is followed, which has what that call hands over. The entry of the decorator always stays. The entry
-of a call is left out when it repeats that one: the same method and path, a handler that uses no name which the call hands
-over, and no mount that only the call shows. Otherwise both are entries of the report. A call hands over:
+A Flask, FastAPI or Quart decorator with a literal path inside a function is read where it stands, and again through each call
+of the function that the scan follows. The entry of the decorator stays. The entry of a call is left out when it repeats that one: the same method
+and path, a handler that uses no name which the call hands over, and no mount that is read through the call only. Otherwise
+both are in the report.
 
-- **A known text, number, `True`, `False` or `None`.** The handler has that value. A handler that uses one that two calls
-  hand over has three entries. The known constants of the file count too: with `DB = 'd'` in the file, a handler that runs
-  `sqlite3.connect(DB)` has two entries with the same finding.
-- **An object of a class of the project, or such a class.** Its name is taken, and its value is not known. An object that the
-  file makes counts too.
-- **Not a function, a list, a dictionary or a module.** It is not taken along, and in the handler its name can still mean the
-  one of the file with that spelling ([issue 696](https://github.com/zazzcode/zazzles/issues/696)).
+Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
+project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the
+environment; its name can still mean the one of the file ([issue 696](https://github.com/zazzcode/zazzles/issues/696)). An
+object or a class takes its name in the handler, and its value is not known; a route definition of aiohttp or Django counts as
+an object.
+
+This holds for the arguments of the call, for the names that the function assigns before the decorator, and for those that the
+file assigns above the function. A handler that uses a parameter for which two calls hand over a text has three entries. With
+`DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` has two entries with the same finding
+([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
 
 ## Limits and nuances
 

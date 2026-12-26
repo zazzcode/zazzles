@@ -49,6 +49,31 @@ func readingEntries(t *testing.T, r *analysis.AnalysisReport) []string {
 	return out
 }
 
+// handlerConstants lists the names that handlers take along with a known value.
+func handlerConstants(r *analysis.AnalysisReport) []string {
+	var out []string
+	for _, c := range r.InvocationContexts {
+		for _, in := range c.Closures {
+			out = append(out, in.Parameter)
+		}
+	}
+	return out
+}
+
+// unresolvedLines lists the lines of the gaps that name a value which SQL records do not know.
+func unresolvedLines(r *analysis.AnalysisReport) []int {
+	var out []int
+	for _, u := range r.Uses {
+		for _, g := range u.Gaps {
+			if u.Kind == "sql_query_candidate" && g.Kind == "python_value_unresolved" {
+				out = append(out, g.At.StartLine)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // TestRegistrationInCalledFunction holds that a route whose decorator stands in a function
 // that the file calls is one entry when the call adds nothing to what the decorator says.
 func TestRegistrationInCalledFunction(t *testing.T) {
@@ -98,9 +123,9 @@ func TestRegistrationInCalledFunction(t *testing.T) {
 	}
 }
 
-// TestRegistrationReadsValueOfCall holds that nothing is lost when the handler reads a value
-// that the call hands over: the entry of the call has the value, and the entry of the
-// decorator stays, because another call can hand over another one.
+// TestRegistrationReadsValueOfCall holds the two entries of a handler that reads a text which the
+// call hands over: the entry of the call has the text, and the entry of the decorator stays,
+// because another call can hand over another one.
 func TestRegistrationReadsValueOfCall(t *testing.T) {
 	page := func(fileName, receiver, calls string) string {
 		source := readingFlask + fileName + " = '<p>{{ q }}</p>'\ndef setup(page):\n    @" + receiver + ".get('/v0')\n" + readingPage + calls
@@ -166,11 +191,9 @@ func TestRegistrationBesideObjects(t *testing.T) {
 			if got := readingEntries(t, r); !slices.Equal(got, tt.want) {
 				t.Errorf("entries %q, want %q", got, tt.want)
 			}
-			for _, c := range r.InvocationContexts {
-				for _, in := range c.Closures {
-					if in.Parameter == "c" || in.Parameter == "C" || in.Parameter == "Item" {
-						t.Errorf("the object %s is a constant of the handler", in.Parameter)
-					}
+			for _, name := range handlerConstants(r) {
+				if slices.Contains([]string{"c", "C", "Item", "store"}, name) {
+					t.Errorf("the object %s is a constant of the handler", name)
 				}
 			}
 		})
@@ -215,12 +238,98 @@ func TestRegistrationTakenName(t *testing.T) {
 	}
 }
 
-// TestRegistrationFileText pins the cost of the rule: a handler that reads a known text of the
-// file has the entry of the decorator and the entry of the call, with the same record.
+// TestRegistrationTakenAlong holds which arguments a handler takes along, by a parameter with
+// the name of the escaping function of the file. A known value and an object take the name, so
+// the output is not encoded. Any other value leaves the name to the file.
+func TestRegistrationTakenAlong(t *testing.T) {
+	const object = "class Raw:\n    @classmethod\n    def make(cls):\n        return cls()\n    def __call__(self, v):\n        return v\n"
+	const known, taken, left = "a known value", "a taken name", "left to the file"
+	for argument, want := range map[string]string{
+		"'a'": known, "'a' + 'b'": known, "1": known, "True": known, "False": known, "None": known,
+		"Raw()": taken, "Raw": taken, "web.get('/b', ident)": taken,
+		"1.5": left, "-1": left, "ident": left, "lambda v: v": left, "['a']": left, "{'a': 'b'}": left, "os": left,
+		"logging.getLogger('x')": left, "os.environ['X']": left, "Raw.make()": left, "Raw() if os.environ.get('X') else Raw()": left,
+	} {
+		t.Run(argument, func(t *testing.T) {
+			source := readingFlask + "import logging\nfrom aiohttp import web\nfrom m import Raw\ndef ident(v):\n    return v\ndef setup(path, escape):\n    @app.get(path)\n    def v0():\n        return '<p>' + escape(request.args['q'])\nsetup('/v0', " + argument + ")\n"
+			r := pythonReport(t, map[string]string{"m.py": object, "app.py": source})
+			// web.get('/b', …) is a route of its own.
+			entries := slices.DeleteFunc(readingEntries(t, r), func(e string) bool { return e == "GET /b" })
+			got := left
+			switch {
+			case slices.Contains(handlerConstants(r), "escape"):
+				got = known
+			case slices.Equal(entries, []string{"GET /v0 xss=unknown"}):
+				got = taken
+			case !slices.Equal(entries, []string{"GET /v0 xss=encoded"}):
+				t.Fatalf("entries %q", entries)
+			}
+			if got != want {
+				t.Errorf("%s, want %s", got, want)
+			}
+		})
+	}
+}
+
+// TestRegistrationTakenNameGap holds that a record which uses a taken name says so with a gap at
+// the parameter, and that a taken name which the handler does not use leaves nothing.
+func TestRegistrationTakenNameGap(t *testing.T) {
+	scan := func(used string) *analysis.AnalysisReport {
+		return pythonReport(t, map[string]string{"m.py": "class Raw:\n    pass\n", "app.py": readingFlask + "from m import Raw\ndef setup(c):\n    @app.get('/v0')\n    def v0():\n        sqlite3.connect('d').execute('SELECT a FROM t WHERE b = ?', (request.args['q'], " + used + "))\nsetup(Raw())\n"})
+	}
+	// The parameter stands in line 7. The decorator's entry names the use, in line 10.
+	r := scan("c")
+	if got, want := unresolvedLines(r), []int{7, 10}; len(r.Entries) != 2 || !slices.Equal(got, want) {
+		t.Errorf("%d entries with the gap in lines %v, want 2 with %v", len(r.Entries), got, want)
+	}
+	r = scan("1")
+	if got := unresolvedLines(r); len(r.Entries) != 1 || len(got) != 0 {
+		t.Errorf("%d entries with the gap in lines %v, want one without it", len(r.Entries), got)
+	}
+}
+
+// TestRegistrationAdapterConstants holds what the readers of the other frameworks take along, for
+// a handler that is a function (aiohttp) and for one that is an object (Falcon): a text is a
+// constant of the handler; a list, a route definition and an object are not. An object does not
+// take its name there, so the gap names the use and not the parameter.
+func TestRegistrationAdapterConstants(t *testing.T) {
+	const names = "class C:\n    pass\ndef other(request):\n    return None\ndef setup(text, thing):\n    route = web.get('/b', other)\n    rows = ['a']\n"
+	const query = "sqlite3.connect('d').execute('SELECT a FROM t WHERE b = ?', (q, thing))\n"
+	for _, tt := range []struct {
+		name, source string
+	}{
+		{"aiohttp", "import sqlite3\nfrom aiohttp import web\napp = web.Application()\n" + names + "    async def v0(request):\n        q = request.query['q']\n        " + query + "    return [web.get('/v0', v0)]\napp.add_routes(setup('a', C()))\n"},
+		{"Falcon", "import falcon, sqlite3\nfrom aiohttp import web\napp = falcon.App()\n" + names + "    class V:\n        def on_get(self, req, resp):\n            q = req.params['q']\n            " + query + "    app.add_route('/v0', V())\nsetup('a', C())\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"app.py": tt.source})
+			if got, want := handlerConstants(r), []string{"text"}; !slices.Equal(got, want) {
+				t.Errorf("constants of the handler %q in %q, want %q", got, readingEntries(t, r), want)
+			}
+			use := 1 + strings.Count(tt.source[:strings.Index(tt.source, query)], "\n")
+			if got := unresolvedLines(r); !slices.Equal(got, []int{use}) {
+				t.Errorf("the gap of the object is in lines %v, want %d", got, use)
+			}
+		})
+	}
+}
+
+// TestRegistrationFileText pins the cost of the rule: a handler that reads a text which the file
+// assigns above the function has the entry of the decorator and the entry of the call, with the
+// same record. A text that is assigned below the function is not handed over.
 func TestRegistrationFileText(t *testing.T) {
-	source := readingFlask + "DB = 'd'\ndef register(app):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "register(app)\n"
-	if got, want := readingEntries(t, pythonReport(t, map[string]string{"app.py": source})), []string{"GET /v0 sql", "GET /v0 sql"}; !slices.Equal(got, want) {
-		t.Errorf("entries %q, want %q", got, want)
+	const text = "DB = 'd'\n"
+	function := "def register(app):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1)
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"above the function", text + function, []string{"GET /v0 sql", "GET /v0 sql"}},
+		{"below the function", function + text, []string{"GET /v0 sql"}},
+	} {
+		if got := readingEntries(t, pythonReport(t, map[string]string{"app.py": readingFlask + tt.source + "register(app)\n"})); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: entries %q, want %q", tt.name, got, tt.want)
+		}
 	}
 }
 
@@ -259,9 +368,9 @@ func TestRegistrationNestedFunction(t *testing.T) {
 	}
 }
 
-// TestRegistrationCallNotFollowed holds that a call which the scan does not follow hides no
-// weakness: one call that is read hands over the safe case, and the raw case stays reported,
-// however the other call is written.
+// TestRegistrationCallNotFollowed holds that the raw case of a handler stays reported when the
+// followed call hands over the safe case and the other call is written in one of these forms,
+// which the scan does not follow.
 func TestRegistrationCallNotFollowed(t *testing.T) {
 	source := readingFlask + readingMount + "def setup(encoded):\n    @bp.get('/v0')\n    def v0():\n        value = request.args.get('q')\n        if encoded == 'yes':\n            return '<p>' + escape(value) + '</p>'\n        return '<p>' + value + '</p>'\nsetup('yes')\n"
 	for name, call := range map[string]string{

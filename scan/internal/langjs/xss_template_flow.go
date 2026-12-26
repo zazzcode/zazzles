@@ -74,9 +74,7 @@ func libraryObject(m *sourceModule, node *sitter.Node) string {
 		v = v.NamedChild(0)
 	}
 	if v != nil && v.Kind() == "call_expression" {
-		fn, args := v.ChildByFieldName("function"), v.ChildByFieldName("arguments")
-		if fn != nil && fn.Utf8Text(m.src) == "import" && args != nil && args.NamedChildCount() == 1 {
-			path, _ := stringLiteral(args.NamedChild(0), m.src)
+		if loader, path, _ := loadCall(v, m.src); loader == "import" {
 			return path
 		}
 	}

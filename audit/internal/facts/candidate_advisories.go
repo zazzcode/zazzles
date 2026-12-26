@@ -40,25 +40,18 @@ func osvEntries(ecosystem string, advisory model.Advisory) []osvEntry {
 	if advisory.Enrichment == nil || advisory.Enrichment.OSV == nil {
 		return nil
 	}
+	feed := model.OSVEcosystem(model.ProjectEcosystem(ecosystem))
+	if feed == "" {
+		return nil
+	}
 	var out []osvEntry
 	for _, affected := range advisory.Enrichment.OSV.Affected {
 		name := osvPackage(ecosystem, affected.Package)
-		if strings.EqualFold(affected.Ecosystem, osvEcosystem(ecosystem)) && name != "" {
+		if strings.EqualFold(affected.Ecosystem, feed) && name != "" {
 			out = append(out, osvEntry{name, affected})
 		}
 	}
 	return out
-}
-
-// osvEcosystem names a project ecosystem as OSV does.
-func osvEcosystem(ecosystem string) string {
-	switch ecosystem {
-	case "python":
-		return "PyPI"
-	case "php":
-		return "Packagist"
-	}
-	return "npm"
 }
 
 // osvPackage normalizes a package name as the project ecosystem's records name it.
@@ -197,7 +190,7 @@ func ClassifyOSVRanges(policy VersionPolicy, entry model.OSVAffected, version st
 	var out []OSVRangeClass
 	for _, scope := range decidableRanges(entry) {
 		class := OSVRangeClass{Range: scope, State: RangeUnsupportedSyntax}
-		if versionRange(scope.Type) {
+		if policy.Compare != nil && versionRange(scope.Type) {
 			class.State = s.intervalState(scope.Events)
 		}
 		if class.State == RangeValid && policy.Valid(version) {

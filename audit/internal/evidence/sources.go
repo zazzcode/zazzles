@@ -214,7 +214,7 @@ func (s sourceBuilder) enrichmentRow(p model.Project, scope, source string, dete
 func (s sourceBuilder) publisherRow(p model.Project, scope string, check model.PublisherAdvisories) SourceRow {
 	open := slices.ContainsFunc(check.NotChecked, func(n model.PublisherNotChecked) bool {
 		return n.Project == p.Dir && n.Ecosystem == p.Ecosystem ||
-			n.Project == "" && model.PackageURLType(n.Ecosystem) == model.PackageURLType(p.Ecosystem)
+			n.Project == "" && model.SameRegistry(n.Ecosystem, p.Ecosystem)
 	}) || slices.ContainsFunc(check.Undecided, func(u model.PublisherUndecided) bool { return u.Project == p.Dir && u.Ecosystem == p.Ecosystem })
 	found := slices.ContainsFunc(scopeLibraries(p.Libraries, scope), func(l model.Library) bool {
 		return slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Source == model.SourcePublisher })

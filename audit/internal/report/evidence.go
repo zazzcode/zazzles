@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // The report and summary.md render the run evidence as evidence.json holds it: every value
@@ -41,7 +42,7 @@ func notFinal(e *evidence.Evidence) []evidence.SourceRow {
 // evidenceBlock is the first-screen block's lines, without the closing pointer each view adds:
 // exposure by scope in affected copies with the projects covered, excluded member locks,
 // sources that are not final, open disagreements, inconsistent lock edges and completeness.
-func evidenceBlock(e *evidence.Evidence) [][]segment {
+func evidenceBlock(f model.Findings, e *evidence.Evidence) [][]segment {
 	s := e.Exposure.Scopes
 	exposure := []segment{words("Affected copies by scope: ")}
 	for i, scope := range []struct {
@@ -86,6 +87,9 @@ func evidenceBlock(e *evidence.Evidence) [][]segment {
 			}
 		}
 		sources = append(sources, moreSegment(len(pending)), words("."))
+		if text := publishersNotAsked(f); text != "" {
+			sources = append(sources, words(" "+text))
+		}
 	}
 	return [][]segment{
 		exposure,
@@ -98,8 +102,8 @@ func evidenceBlock(e *evidence.Evidence) [][]segment {
 }
 
 // evidenceCollapsed is the block as one line: the exposure line and the other facts as counts.
-func evidenceCollapsed(e *evidence.Evidence) []segment {
-	exposure := evidenceBlock(e)[0]
+func evidenceCollapsed(f model.Findings, e *evidence.Evidence) []segment {
+	exposure := evidenceBlock(f, e)[0]
 	line := append([]segment{words("Run evidence, collapsed to fit 60,000 bytes: ")}, exposure[:len(exposure)-1]...)
 	return append(line, words(fmt.Sprintf("; %s; %s not final; %s; %s; complete: %s.",
 		quantity(len(e.Exposure.ExcludedLocks), "excluded member lock"), quantity(len(notFinal(e)), "source"),
@@ -155,7 +159,7 @@ func markdownSegments(line []segment) string {
 }
 
 // summaryEvidence is summary.md's evidence block, full or collapsed to one line.
-func summaryEvidence(e *evidence.Evidence, collapsed bool) string {
+func summaryEvidence(f model.Findings, e *evidence.Evidence, collapsed bool) string {
 	if e == nil {
 		return ""
 	}
@@ -168,11 +172,11 @@ func summaryEvidence(e *evidence.Evidence, collapsed bool) string {
 	}
 	pointer := "Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`."
 	if collapsed {
-		return markdownSegments(evidenceCollapsed(e)) + " " + pointer + "\n\n"
+		return markdownSegments(evidenceCollapsed(f, e)) + " " + pointer + "\n\n"
 	}
 	var b strings.Builder
 	b.WriteString("## Run evidence\n\n")
-	for _, line := range evidenceBlock(e) {
+	for _, line := range evidenceBlock(f, e) {
 		b.WriteString("- " + markdownSegments(line) + "\n")
 	}
 	b.WriteString("- " + pointer + "\n\n")

@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -67,7 +66,7 @@ func (r pythonRoute) literalRoute() parse.EntryRoute {
 		return parse.EntryRoute{}
 	}
 	route := parse.EntryRoute{Method: r.route.Method, Path: r.route.PathPattern}
-	if slices.ContainsFunc(r.gaps, func(g analysis.Gap) bool { return g.Kind == "route_mount_unresolved" }) {
+	if r.mountOpen() {
 		m := r.registeredIn()
 		if route.Router = pyDecoratorObject(m, r.decorator); route.Router == "" {
 			route.Path = ""

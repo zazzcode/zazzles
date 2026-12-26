@@ -22,18 +22,7 @@ var skippedDirs = []string{".zazzles", "node_modules", "vendor", ".git", ".venv"
 func EcosystemKnown(s string) bool { return model.AuditEcosystemKnown(s) }
 
 // LockName returns the lockfile name for a supported audit tool.
-func LockName(tool string) string {
-	switch tool {
-	case "npm":
-		return "package-lock.json"
-	case "pnpm":
-		return "pnpm-lock.yaml"
-	case Composer:
-		return "composer.lock"
-	default:
-		return ""
-	}
-}
+func LockName(tool string) string { return model.ToolLockName(tool) }
 
 // Discovery contains the project inventory and any incomplete coverage from the walk.
 type Discovery struct {
@@ -41,6 +30,8 @@ type Discovery struct {
 	Limits   []string
 	Partial  bool
 	Python   map[string]PythonPlan
+	// Maven holds what a run reads for each Maven project, by directory.
+	Maven map[string]MavenInput
 	// MemberLocks lists the workspace member lockfiles the walk excludes, one per member limit.
 	MemberLocks []MemberLock
 }
@@ -59,6 +50,8 @@ type directory struct {
 	manifest     manifest
 	badJSON      bool
 	composerName string
+	// supplied is set when the owner supplied an inventory for a JVM project in this directory.
+	supplied bool
 }
 
 type manifest struct {
@@ -92,9 +85,11 @@ func DiscoveryGapsNamed(limits []string) bool {
 	return named && !slices.Contains(limits, limitUnread)
 }
 
-// Detect walks the target once, excluding the validated destination when it is nested.
-func Detect(root, output string) Discovery {
-	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}}
+// Detect walks the target once, excluding the validated destination when it is nested. supplied are
+// the directories, relative to the target, for which the owner supplied an inventory. A directory
+// among them that holds a build file of the JVM is a project of its own, whatever that file says.
+func Detect(root, output string, supplied ...string) Discovery {
+	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}, Maven: map[string]MavenInput{}}
 	dirs := map[string]*directory{}
 	var order []string
 	skips := 0
@@ -113,7 +108,7 @@ func Detect(root, output string) Discovery {
 				skips++
 				return filepath.SkipDir
 			}
-			dirs[relative] = &directory{relative: relative, files: map[string]fs.DirEntry{}}
+			dirs[relative] = &directory{relative: relative, files: map[string]fs.DirEntry{}, supplied: slices.Contains(supplied, relative)}
 			order = append(order, relative)
 			return nil
 		}
@@ -170,11 +165,12 @@ func IsProjectRoot(dir string) bool {
 		d.badJSON = json.Unmarshal(data, &d.manifest) != nil
 	}
 	_, node := detectNode(&d)
-	return node || pythonCandidates(&d) || len(otherProjects(&d)) > 0
+	return node || d.files[pomFile] != nil || pythonCandidates(&d) || len(otherProjects(&d)) > 0
 }
 
 func collect(root string, dirs map[string]*directory, order []string, result *Discovery) {
 	projectList := collectPython(root, dirs, order, result)
+	projectList = append(projectList, collectMaven(root, dirs, order, result)...)
 	owners := make(map[string]int)
 	// locals holds the local packages an owner's lockfile installs: part of that owner's project.
 	locals := make(map[string]bool)
@@ -356,12 +352,9 @@ func fail(p *model.Project, reason string) {
 
 func project(dir, ecosystem, language string) model.Project {
 	var tool model.Tool
-	switch {
-	case LockName(ecosystem) != "":
-		tool.Name = ecosystem
-	case ecosystem == model.EcosystemYarn:
-		// Yarn is never run: OSV-Scanner reads its lockfile (D-3).
-		tool.Name = OSVScanner
+	// The inputs of a Python project decide which of its tools runs.
+	if tools := model.EcosystemOf(ecosystem).Tools; len(tools) == 1 {
+		tool.Name = tools[0]
 	}
 	p := model.Project{Dir: dir, Name: dir, Language: language, Ecosystem: ecosystem,
 		Workspaces: []string{"."}, Tool: tool, Inputs: []model.Input{}, Libraries: []model.Library{}}
@@ -383,18 +376,27 @@ func otherProjects(d *directory) []model.Project {
 			found["rust"] = true
 		case f == "Gemfile":
 			found["ruby"] = true
-		case f == "pom.xml", f == "build.gradle", f == "build.gradle.kts":
-			found["jvm"] = true
+		case f == "build.gradle", f == "build.gradle.kts":
+			// A pom.xml beside them makes the directory a Maven project or a member of one.
+			switch {
+			case d.files[pomFile] != nil:
+			case d.supplied:
+				found[model.EcosystemGradle] = true
+			default:
+				found["jvm"] = true
+			}
 		case strings.HasSuffix(f, ".csproj"):
 			found["dotnet"] = true
 		}
 	}
-	languages := map[string]string{"php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", "dotnet": ".NET"}
+	languages := map[string]string{"php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", model.EcosystemGradle: "Java", "dotnet": ".NET"}
 	var projects []model.Project
 	for ecosystem := range found {
 		p := project(d.relative, ecosystem, languages[ecosystem])
 		p.Status = "unsupported"
 		switch ecosystem {
+		case model.EcosystemGradle:
+			p.Status = ""
 		case "php":
 			p.Tool.Name = Composer
 			if d.composerName != "" {

@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 )
 
 // Size limits of the bundle files a reader accepts, the same the audit's own readers apply.
@@ -28,6 +30,8 @@ const (
 	UsageLimit        = 1 << 20
 	// ContextLimit bounds the saved comparison capture.
 	ContextLimit = 4 << 20
+	// InventoryLimit bounds a project's inventory.
+	InventoryLimit = inventory.MaxSize
 )
 
 // Results of a file check.
@@ -206,7 +210,7 @@ func ValidateBundle(dir string, evaluator int) (Mode, error) {
 }
 
 // CheckBundle checks raw/run.json, the findings, the remediation companion, the decompressed
-// candidate inputs, every usage.json, the runtime schedule snapshot run.json holds inline and
+// candidate inputs, every inventory.json and usage.json, the runtime schedule snapshot run.json holds inline and
 // every dependencies.jsonl line in the mode run.json selects. A file the bundle does not record
 // and does not hold is absent. The error is set only when raw/run.json cannot be read.
 func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
@@ -314,6 +318,9 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 	}
 
 	for _, p := range shape.Projects {
+		if p.Inventory != nil {
+			readChecked(Inventory, p.Inventory.Path, InventoryLimit)
+		}
 		if p.UsageEvidence != nil {
 			readChecked(Usage, p.UsageEvidence.Path, UsageLimit)
 		}

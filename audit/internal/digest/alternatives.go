@@ -135,7 +135,7 @@ func (b *projectBuilder) withinLine(s *subject, rec *facts.Recommendation) (*tri
 // affected copies minus them. Without a replayable trial only the stored count is known.
 func (b *projectBuilder) alternative(r *row, kind, target, coverage, reason string, stored int) Alternative {
 	s := r.subject
-	a := Alternative{Kind: kind, Target: target, Change: b.policy.ChangeSize(s.installed, target), Status: coverageOrUnknown(coverage)}
+	a := Alternative{Kind: kind, Target: target, Change: b.changeSize(s.installed, target), Status: coverageOrUnknown(coverage)}
 	if reason != "" && reason != "unknown" {
 		a.Reason = reason
 	}

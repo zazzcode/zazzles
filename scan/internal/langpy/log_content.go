@@ -224,7 +224,7 @@ var pyBindingForms = parse.BindingForms{
 		switch parent {
 		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
 			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
-			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "expression_statement", "type", "generic_type", "union_type":
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "relative_import", "expression_statement", "type", "generic_type", "union_type":
 			return true
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
 			return field == "right"

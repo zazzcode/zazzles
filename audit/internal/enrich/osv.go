@@ -69,7 +69,7 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 		}
 		d.CVSS = append(d.CVSS, cvss)
 	}
-	fix := ""
+	versions, fix := model.VersionsOf(ecosystem), ""
 	applicablePackage := false
 	uncertainRange := false
 	for _, a := range r.Affected {
@@ -95,17 +95,17 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 			if rr.Type != "SEMVER" && rr.Type != "ECOSYSTEM" {
 				continue
 			}
-			covered, minimum := osvRangeCoverage(rr, version)
+			covered, minimum := osvRangeCoverage(versions, rr, version)
 			if ecosystem == "Packagist" {
 				valid := stableOSVRange(rr, version)
 				uncertainRange = uncertainRange || !valid || covered && minimum == "" ||
-					minimum != "" && fix != "" && model.CompareVersions(minimum, fix) != 0
+					minimum != "" && fix != "" && versions.Compare(minimum, fix) != 0
 				if !valid {
 					continue
 				}
 			}
 			applicable = applicable || covered
-			if minimum != "" && (fix == "" || model.CompareVersions(minimum, fix) < 0) {
+			if minimum != "" && (fix == "" || versions.Compare(minimum, fix) < 0) {
 				fix = minimum
 			}
 		}
@@ -141,28 +141,30 @@ func cleanOSVRanges(ranges []model.OSVRange) []model.OSVRange {
 	return clean
 }
 
-func osvRangeCoverage(rr model.OSVRange, version string) (bool, string) {
-	if !model.IsVersion(version) {
+// osvRangeCoverage reports whether a range holds a version, and the fixed release that ends it.
+// versions is nil for an ecosystem whose versions Audit cannot order: no range can be read then.
+func osvRangeCoverage(versions *model.VersionScheme, rr model.OSVRange, version string) (bool, string) {
+	if versions == nil || !versions.Valid(version) {
 		return false, ""
 	}
 	open := false
 	for _, event := range rr.Events {
 		switch {
 		case event.Introduced != "":
-			open = event.Introduced == "0" || model.IsVersion(event.Introduced) &&
-				model.CompareVersions(version, event.Introduced) >= 0
+			open = event.Introduced == "0" || versions.Valid(event.Introduced) &&
+				versions.Compare(version, event.Introduced) >= 0
 		case event.Fixed != "":
-			if open && model.IsVersion(event.Fixed) && model.CompareVersions(version, event.Fixed) < 0 {
+			if open && versions.Valid(event.Fixed) && versions.Compare(version, event.Fixed) < 0 {
 				return true, event.Fixed
 			}
 			open = false
 		case event.LastAffected != "":
-			if open && model.IsVersion(event.LastAffected) && model.CompareVersions(version, event.LastAffected) <= 0 {
+			if open && versions.Valid(event.LastAffected) && versions.Compare(version, event.LastAffected) <= 0 {
 				return true, ""
 			}
 			open = false
 		case event.Limit != "":
-			if open && (event.Limit == "*" || model.IsVersion(event.Limit) && model.CompareVersions(version, event.Limit) < 0) {
+			if open && (event.Limit == "*" || versions.Valid(event.Limit) && versions.Compare(version, event.Limit) < 0) {
 				return true, ""
 			}
 			open = false

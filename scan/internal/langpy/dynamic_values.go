@@ -32,6 +32,9 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 	if m == nil || f.set.staticInvalid[m.file+":"+key] {
 		return staticUnknown()
 	}
+	if f.guessed != nil && *f.guessed == "" && !f.set.certain(f.module, name) {
+		*f.guessed = name
+	}
 	if key == "" {
 		return &pythonStaticValue{module: m, known: true}
 	}

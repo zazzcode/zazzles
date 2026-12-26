@@ -36,6 +36,8 @@ type runManifest struct {
 		PythonDeclarations *fileRef       `json:"python_declarations"`
 		CopyDeclarations   *fileRef       `json:"copy_declarations"`
 		YarnDeclarations   *fileRef       `json:"yarn_declarations"`
+		Inventory          *fileRef       `json:"inventory"`
+		Sources            []rawSource    `json:"sources"`
 		Usage              *fileRef       `json:"usage_evidence"`
 		Passes             []manifestPass `json:"passes"`
 		Python             []struct {
@@ -44,11 +46,14 @@ type runManifest struct {
 			Snapshot    *fileRef      `json:"snapshot"`
 			Diagnostics *fileRef      `json:"diagnostics"`
 			Pass        *manifestPass `json:"pass"`
-			Sources     []struct {
-				Raw fileRef `json:"raw"`
-			} `json:"sources"`
+			Sources     []rawSource   `json:"sources"`
 		} `json:"python"`
 	} `json:"projects"`
+}
+
+// rawSource is a saved copy of a file that a scanner read.
+type rawSource struct {
+	Raw fileRef `json:"raw"`
 }
 
 type manifestPass struct {
@@ -168,7 +173,7 @@ func (c *snapshotCopier) projectEvidence(m runManifest) error {
 			}
 			return c.bound(ref, limit)
 		}
-		for _, ref := range []*fileRef{p.Lock, p.Composer} {
+		for _, ref := range []*fileRef{p.Lock, p.Composer, p.Inventory} {
 			if err := read(ref, findingsLimit); err != nil {
 				return err
 			}
@@ -177,6 +182,11 @@ func (c *snapshotCopier) projectEvidence(m runManifest) error {
 		// replays the bundle.
 		for _, ref := range []*fileRef{p.PythonDeclarations, p.CopyDeclarations, p.YarnDeclarations, p.Usage} {
 			if err := read(ref, 1<<20); err != nil {
+				return err
+			}
+		}
+		for _, source := range p.Sources {
+			if err := read(&source.Raw, findingsLimit); err != nil {
 				return err
 			}
 		}

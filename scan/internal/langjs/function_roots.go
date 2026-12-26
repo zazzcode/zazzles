@@ -179,6 +179,7 @@ type madeEntry struct {
 // openCall is a dangerous call.
 type openCall struct {
 	key     string
+	call    string // the call alone (operationPlace)
 	place   analysis.Span
 	fn      originRef   // the function around it
 	at      []originRef // the functions to look at next
@@ -399,7 +400,7 @@ func (x *rootSearch) finish(calls []*openCall) {
 	out := x.out
 	chosen, over := x.pick.commit()
 	kept, keptOrder := map[string]bool{}, []string{}
-	recorded, skipped := map[string]bool{}, 0 // the calls with a record; the records left out
+	skipped := 0 // the records left out
 	var skippedAt analysis.Span
 	for _, u := range chosen {
 		if e := x.byID[u.EntryID]; e != nil && !kept[u.EntryID] {
@@ -413,7 +414,6 @@ func (x *rootSearch) finish(calls []*openCall) {
 			kept[u.EntryID] = true
 			keptOrder = append(keptOrder, u.EntryID)
 		}
-		recorded[dangerousCall(u)] = true
 		out.Uses = append(out.Uses, u)
 	}
 	for _, id := range keptOrder {
@@ -441,8 +441,13 @@ func (x *rootSearch) finish(calls []*openCall) {
 	}
 	left := 0
 	var at analysis.Span
+	counted := map[string]bool{} // a call with a record for one of its values has one
+	for _, u := range out.Uses {
+		counted[operationPlace(u)] = true
+	}
 	for _, c := range calls {
-		if len(x.pick.existing[c.key]) == 0 && !recorded[c.key] {
+		if !counted[c.call] {
+			counted[c.call] = true
 			if left++; left == 1 {
 				at = c.place
 			}

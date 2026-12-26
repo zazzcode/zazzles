@@ -347,7 +347,7 @@ func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 	libraries, found, err := yarn.Libraries(raw, lockData, declData, b.Manifest.Scope)
 	limits = append(limits, found...)
 	for i := range libraries {
-		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange)
+		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange, model.VersionsOf(model.EcosystemYarn))
 	}
 	var missing yarn.NotExamined
 	if errors.As(err, &missing) && b.hasProjectLimit(p, yarnConfigLimit) {

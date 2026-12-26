@@ -416,22 +416,28 @@ func prerelease(ecosystem, version string) bool {
 	case model.ComposerEcosystem(ecosystem):
 		// evaluate already leaves such a version unsupported.
 		return !model.IsComposerStable(v)
-	default:
+	case ecosystem == "python":
 		return pythonPrerelease.MatchString(strings.SplitN(v, "+", 2)[0])
 	}
+	// Not known, so the version is never taken for a plain release.
+	return true
 }
 
 type matcher func(version, constraint string) (bool, bool)
 
+// matcherFor returns the range matcher of an ecosystem. One that decides nothing stands for an
+// ecosystem without a matcher. These rules are explicit lists and not columns of the ecosystem
+// table, because npm's matcher is in a package that imports model.
 func matcherFor(ecosystem string) matcher {
 	switch {
 	case model.NodeEcosystem(ecosystem):
 		return npm.MatchRange
 	case model.ComposerEcosystem(ecosystem):
 		return model.MatchComposerAdvisory
-	default:
+	case ecosystem == "python":
 		return model.MatchPythonSpecifier
 	}
+	return func(string, string) (bool, bool) { return false, false }
 }
 
 // evaluate reports whether version is still inside an advisory's predicate: its affected
@@ -456,9 +462,10 @@ func evaluate(match matcher, ecosystem string, a *Advisory, from, version string
 				return 0, false
 			}
 			return model.CompareComposerVersions(x, y), true
-		default:
+		case ecosystem == "python":
 			return model.ComparePythonVersions(x, y)
 		}
+		return 0, false
 	}
 	// One fix version: the successor is fixed when it reaches a fix above the baseline. Several
 	// fix versions usually belong to separate release lines, so reaching a lower line's fix does

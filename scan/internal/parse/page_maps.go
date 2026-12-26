@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // A value that code replaces before the page gets it makes a safe page look weak. Code can do that in more
@@ -53,11 +54,20 @@ type MapCode struct {
 	Parts func(n *sitter.Node) (parts []MapPart, ok bool)
 	// Method is the call of a method on this value, or nil.
 	Method func(n *sitter.Node) (call *sitter.Node, arguments bool)
+	// Object is a variable with the fields behind it, as ctx and state in ctx.state, or nil for any other node. A key
+	// that is a fixed text is a field.
+	Object func(n *sitter.Node) []string
+	// Step says how the program goes through a statement, or 0 (page_reach.go). A kind that is missing here only costs a question,
+	// except one that jumps: break, continue and goto must be here.
+	Step func(n *sitter.Node) Step
 }
 
 // PageMaps keeps the mentions of each file, which is walked once.
 type PageMaps struct {
-	files map[string]map[string][]mention
+	files   map[string]map[string][]mention
+	objects map[functionPlace][]objectUse
+	texts   map[functionPlace]analysis.Evidence
+	reach   map[functionPlace]*reach
 }
 
 type mention struct {

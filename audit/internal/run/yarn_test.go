@@ -166,7 +166,7 @@ func TestOSVScannerCheckByEcosystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	python := CheckTool(context.Background(), sysenv.Vars{}, OSVScanner, "", dir, "", 10*time.Second)
+	python := CheckPythonTool(context.Background(), sysenv.Vars{}, OSVScanner, "", dir, 10*time.Second)
 	yarn := CheckYarnTool(context.Background(), sysenv.Vars{}, "", dir, 10*time.Second)
 	if !python.Supports() {
 		t.Fatalf("python check: %+v", python)
@@ -177,6 +177,9 @@ func TestOSVScannerCheckByEcosystem(t *testing.T) {
 	writeTree(t, dir, map[string]string{"yarn.lock": string(yarnFixture(t, "v1-basic/yarn.lock")), "uv.lock": "version = 1\n"})
 	if got := AuditYarn(context.Background(), python, PrepareYarn(dir)); got.Reason != "unsupported Yarn audit invocation" {
 		t.Errorf("python-checked tool ran a Yarn snapshot: %+v", got)
+	}
+	if got := CheckTool(context.Background(), sysenv.Vars{}, OSVScanner, "", dir, "", 10*time.Second); got.Reason != "unsupported audit tool" || got.Path != "" {
+		t.Errorf("OSV-Scanner was checked without an ecosystem: %+v", got)
 	}
 	yarn.HasFlags, yarn.Reason = true, ""
 	if got := AuditPython(context.Background(), yarn, PreparePython(dir, "uv.lock")); got.Reason != "unsupported Python audit invocation" {
@@ -196,7 +199,7 @@ func TestYarnScratchWording(t *testing.T) {
 	if got := AuditYarn(context.Background(), yarn, PrepareYarn(dir)); got.Reason != "Yarn audit scratch directory must be outside the target" {
 		t.Errorf("yarn: %q", got.Reason)
 	}
-	python := CheckedTool{name: OSVScanner, target: parent, HasFlags: true}
+	python := CheckedTool{name: OSVScanner, ecosystem: "python", target: parent, HasFlags: true}
 	if got := AuditPython(context.Background(), python, PreparePython(dir, "uv.lock")); got.Reason != "Python audit scratch directory must be outside the target" {
 		t.Errorf("python: %q", got.Reason)
 	}

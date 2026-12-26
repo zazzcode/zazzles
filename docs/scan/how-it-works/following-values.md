@@ -166,6 +166,30 @@ and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It
 can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
 such a value stays in Review.
 
+Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. The last one in the
+file is followed. When another import can lead to different code of the project, the entry has the gap `import_uncertain`. An operation that the
+entry shows from such a function happens only when the last import applies. The other function is not followed from this entry; an operation
+in it is recorded under the function itself.
+
+From then on nothing in that entry counts as protected. Each of its records has the gap too, also one that has nothing to do with the
+function: a record that would be Protected is in Review, and an unsafe answer of the model stands. A value that the entry stores in the
+database does not count as protected on the page that shows it: that record has the gap too. A value that was stored raw stays raw.
+The same holds for a function that a factory or a table hands over, for the target of a thread, for a handler of a path table and for a
+call inside a method that is followed. No other record of another entry is affected.
+
+A comparison with a text that the function hands back rules out no branch. The arguments of the call stay in the result as a whole, because
+the other function can hand them back. They are not added to its single fields. The form of the result is that of the last function: when it
+returns JSON and the other one HTML, there is no cross-site scripting record.
+
+- A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
+- An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.
+- An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last one, it is followed, with the gap when the others lead to different code.
+- An import before an `if` with an `else` raises doubt also when both branches import the name again.
+- When the imports behind a name lead through more than 64 places, the rest is not searched and the entry has the gap.
+- An import of a package raises no doubt. When it is the last one, the name stands for the package.
+- An application, a router, or a view that is registered by its name is taken from the last import without a gap.
+- `from a import *` is not read. It raises no doubt about another import of a name that `a` gives too, so there is no gap.
+
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and
 extensions of libraries. A call that could not be read and a limit that was reached stay visible as gaps and never count as protection.

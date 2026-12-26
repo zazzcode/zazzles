@@ -2,9 +2,11 @@ package langpy
 
 import (
 	"encoding/json"
+	"fmt"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -42,6 +44,9 @@ type pythonStatic struct {
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool
+	// guessed gets the first name that was read although another import of it can apply.
+	// nil: nobody asks.
+	guessed    *string
 	set        *pythonSet
 	module     *pythonModule
 	env        map[string]*pythonStaticValue
@@ -53,6 +58,23 @@ type pythonStatic struct {
 	returned   *pythonStaticValue
 	pos        uint // start of the statement being interpreted
 	provenance []analysis.Evidence
+}
+
+// handedOver reports a value that a handler takes along from the call that registers it. Taken
+// along is only what the scan reads as a text, a whole number, True, False or None, or as an
+// object or class of the project. Any other value is not taken along, for example a function, a
+// list, an object of a library or a setting from the environment; its name can still mean the
+// one of the file. A route definition of aiohttp or Django counts as an object. Evidence is
+// needed, for an input cannot have an origin without it.
+func (v *pythonStaticValue) handedOver() bool {
+	return v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
+}
+
+// isText reports a value that is no class, object or route definition. For one that is handed
+// over, the handler takes the text as its value; for the others it takes only the name, and
+// registerAdapter leaves them out.
+func (v *pythonStaticValue) isText() bool {
+	return v.class == nil && v.instance == nil && v.route == nil
 }
 
 func staticText(text string) *pythonStaticValue {
@@ -184,7 +206,7 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 		r.provenance = pythonMergeEvidence(nil, f.provenance)
 		r.closures = map[string]*pythonStaticValue{}
 		for k, v := range f.env {
-			if v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil {
+			if v.handedOver() {
 				r.closures[k] = v
 			}
 		}
@@ -257,4 +279,48 @@ func (f *pythonStatic) appendRoute(r pythonRoute) {
 		r.route.ID += ":" + parse.SnapshotID("registration", r.module.evidence("entry_registration", r.decorator), r.route.ID, string(key))
 	}
 	*f.routes = append(*f.routes, r)
+}
+
+// joinReadings joins the two readings of the registrations. placed is read where a decorator
+// stands, without a call of the function around it; called is read by following a call, with
+// what that one call hands over. Neither replaces the other, so a placed route stays, and a
+// called route is left out when it is a double: the same site, method and path, a handler that
+// uses no name which the followed call hands over, and no mount that is read through the call
+// only.
+func joinReadings(placed, called []pythonRoute) []pythonRoute {
+	key := func(r pythonRoute) string {
+		at := r.route.Registration
+		return fmt.Sprintf("%s:%d:%s:%s", at.File, at.StartByte, r.route.Method, r.route.PathPattern)
+	}
+	inPlace := map[string]pythonRoute{}
+	for _, r := range placed {
+		inPlace[key(r)] = r
+	}
+	out := slices.Clone(placed)
+	for _, r := range called {
+		if p, ok := inPlace[key(r)]; ok {
+			if !usesHandedOver(r) && (r.mountOpen() || !p.mountOpen()) {
+				continue
+			}
+			if r.instance == "" {
+				// Without a mount of its own it would share the entry ID of the placed route.
+				r.route.ID += ":called"
+			}
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// usesHandedOver reports a handler that uses a name which the followed call hands over, with a
+// known text or taken by a value that is not known. Any identifier with that spelling counts,
+// also a local of the handler: when in doubt both routes stay. A text of the file counts too,
+// although the reading in place has it: only the followed call decides a condition with it
+// (constantCondition), so its records can differ.
+func usesHandedOver(r pythonRoute) bool {
+	found := false
+	pyWalk(r.fn, func(n *sitter.Node) {
+		found = found || n.Kind() == "identifier" && r.closures[pyText(r.module, n)] != nil
+	})
+	return found
 }

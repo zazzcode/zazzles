@@ -154,6 +154,7 @@ func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *D
 	a.Resolutions = append(a.Resolutions, c.unreadResolution(use, data, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.startResolution(use, data, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.renderResolution(use, data, answers, model)...)
+	a.Resolutions = append(a.Resolutions, c.pageValueResolution(use, data, answers, model)...)
 	a.FollowUp = neededFollowUp(answers)
 	splitResolutionAnswers(&a)
 	applyPolicy(use, &a)
@@ -214,7 +215,7 @@ func (c *Client) payloadForm(use analysis.CandidateUse, compact bool) ([]byte, e
 // payloadWith builds the request; resolve false leaves out the resolution
 // questions, the last reduction for a request that does not otherwise fit.
 func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
-	payload, err := c.familyPayload(withoutStartFacts(renderJudgedApart(judgedApart(use))), compact, resolve)
+	payload, err := c.familyPayload(withoutPageValueFacts(withoutStartFacts(renderJudgedApart(judgedApart(use)))), compact, resolve)
 	if err != nil {
 		return nil, err
 	}
@@ -225,6 +226,9 @@ func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) (
 		return nil, err
 	}
 	if payload, err = c.withNamedQuestion(payload, use); err != nil {
+		return nil, err
+	}
+	if payload, err = c.withPageValueQuestion(payload, use); err != nil {
 		return nil, err
 	}
 	if payload, err = c.withStartQuestion(payload, use); err != nil {

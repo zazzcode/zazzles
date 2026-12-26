@@ -53,11 +53,15 @@ func namesFixedRelease(ecosystem, version string, entries []model.OSVAffected) b
 		case "Packagist":
 			return model.IsComposerStable(a) && model.IsComposerStable(b) && model.CompareComposerVersions(a, b) < 0
 		}
+		versions := model.VersionsOf(ecosystem)
+		if versions == nil {
+			return false
+		}
 		// npm records also write a bound such as "13.0".
-		if strings.Trim(b, "0123456789.") == "" {
+		if model.NPMPackages(ecosystem) && strings.Trim(b, "0123456789.") == "" {
 			b += strings.Repeat(".0", max(0, 2-strings.Count(b, ".")))
 		}
-		return model.IsVersion(a) && model.IsVersion(b) && model.CompareVersions(a, b) < 0
+		return versions.Valid(a) && versions.Valid(b) && versions.Compare(a, b) < 0
 	}
 	for _, entry := range entries {
 		for _, scope := range entry.Ranges {

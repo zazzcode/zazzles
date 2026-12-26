@@ -124,7 +124,7 @@ func TestRunsReadme(t *testing.T) {
 
 // Earlier texts are known only when each new text is added to the list with the change.
 func TestStarterTextsAreListed(t *testing.T) {
-	for _, s := range starters {
+	for _, s := range append([]starter{{"agents-section.md", []byte(agentsSection)}}, starters...) {
 		if !s.published(digest(s.body)) {
 			t.Errorf("add this line to %s: %s  %s", filepath.Join("agent/install", "starters.sha256"), digest(s.body), strings.TrimPrefix(s.path, ".zazzles/"))
 		}

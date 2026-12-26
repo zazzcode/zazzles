@@ -29,7 +29,51 @@ func (f *phpFlow) mapCode() parse.MapCode {
 			}
 			return call, len(phpArgs(call)) > 0
 		},
+		Object: f.phpPath,
+		Step: func(n *sitter.Node) parse.Step {
+			if phpExitCall(f.module, n) || n.Kind() == "expression_statement" && strings.EqualFold(phpText(f.module, n.NamedChild(0)), "die") {
+				return parse.Leaves // die("x"); die;
+			}
+			return phpSteps[n.Kind()]
+		},
 	}
+}
+
+// phpSteps are the statements of PHP that parse.MapCode.Step asks for.
+var phpSteps = map[string]parse.Step{
+	"compound_statement": parse.Block, "colon_block": parse.Block, "expression_statement": parse.Block, "catch_clause": parse.Block,
+	"if_statement": parse.Branch,
+	"else_clause":  parse.Arm, "else_if_clause": parse.Arm,
+	"for_statement": parse.Loop, "foreach_statement": parse.Loop, "while_statement": parse.Loop, "do_statement": parse.Loop,
+	"switch_statement": parse.Switch,
+	"try_statement":    parse.Try,
+	"finally_clause":   parse.Finally,
+	"return_statement": parse.Leaves, "throw_expression": parse.Leaves, "exit_statement": parse.Leaves,
+	"break_statement": parse.Breaks, "goto_statement": parse.Breaks,
+	"continue_statement": parse.Again,
+}
+
+// phpPath is a variable with the fields behind it: $this->view->q and $this->view['q'] are $this, view, q.
+func (f *phpFlow) phpPath(n *sitter.Node) []string {
+	if n = phpInner(n); n == nil {
+		return nil
+	}
+	name := ""
+	var object *sitter.Node
+	switch n.Kind() {
+	case "variable_name":
+		return []string{phpText(f.module, n)}
+	case "member_access_expression", "nullsafe_member_access_expression":
+		object, name = phpField(n, "object"), phpText(f.module, phpField(n, "name"))
+	case "subscript_expression":
+		var index *sitter.Node
+		object, index = phpSubscriptParts(n)
+		name, _ = phpStringLiteral(f.module, index)
+	}
+	if path := f.phpPath(object); path != nil && name != "" {
+		return append(path, name)
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.

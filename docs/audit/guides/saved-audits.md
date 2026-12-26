@@ -5,7 +5,10 @@
 Keep the [whole run folder](../how-it-works.md#files-in-a-run) in restricted storage.
 Use `report` to render the saved results, `ingest --raw` to rebuild a run in a new
 folder, or `enrich` to refresh evidence in an existing folder. Copy the original
-before refreshing it if you need to retain the earlier state.
+before refreshing it if you need to retain the earlier state. For a run that the
+[remediation agent](../../agent/how-it-works.md#diagnose-maven-coverage) shall read, set `--target` to the root of
+a checkout or a clone whose Git directory Audit can read. Otherwise the run records no revision: a
+subdirectory of a clone, a clone in the reftable format and a copy made with `git archive` have none.
 
 ## Replay or render without a network
 
@@ -65,6 +68,9 @@ The new folder holds the reevaluated companion and records `reevaluated_from`; t
 folder is not changed. Reevaluation reads only the saved inputs and needs no network.
 
 ## Import tool output
+
+This is not available for a Maven or Gradle project: `audit run` makes its packages, so an import marks the
+project `failed`. The other projects are read.
 
 Set `TARGET` to the checkout that produced the reports. Audit records the revision
 of that checkout at import time. Use a fresh output directory and replace the

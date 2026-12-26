@@ -37,7 +37,7 @@ told: an import in a code block, and a link between the files. Two copies of a s
 
 | Check | Test |
 |---|---|
-| Install, repeat, update, rollback and remove for seven starting points; `remove` restores the files byte for byte | `TestAgentFilesLifecycle` |
+| Install, repeat, update, rollback and remove for eight starting points; `remove` restores the files byte for byte | `TestAgentFilesLifecycle` |
 | Text around the section stays, and an earlier section is renewed | `TestAgentFilesKeepRulesAroundTheSection` |
 | Edited sections, damaged markers and other formats stay, with the reason | `TestAgentFilesThatStay` |
 | A failed installation leaves both files as they were | `TestAgentFilesWaitForTheBundle` |

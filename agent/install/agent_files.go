@@ -92,7 +92,7 @@ func withoutSection(text string) (string, error) {
 	if err != nil || section == "" {
 		return text, err
 	}
-	if blank := lineEnd(text); strings.HasSuffix(head, blank+blank) {
+	if blank := lineEnd(text); strings.HasSuffix(head, "\n"+blank) {
 		head = strings.TrimSuffix(head, blank)
 	}
 	return head + tail, nil

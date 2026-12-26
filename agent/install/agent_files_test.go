@@ -18,6 +18,7 @@ func TestAgentFilesLifecycle(t *testing.T) {
 		{"only CLAUDE.md", "", rules, agentsSection, rules + "\n" + agentsSection},
 		{"CLAUDE.md imports AGENTS.md", rules, "@AGENTS.md\n", rules + "\n" + agentsSection, "@AGENTS.md\n\n" + agentsSection},
 		{"Windows line ends", windows(rules), windows(rules), windows(rules + "\n" + agentsSection), windows(rules + "\n" + agentsSection)},
+		{"mixed line ends", "A\r\nB\n", rules, "A\r\nB\n" + windows("\n"+agentsSection), rules + "\n" + agentsSection},
 		{"blank lines at the end", rules + "\n\n", "\n", rules + "\n\n\n" + agentsSection, "\n\n" + agentsSection},
 		{"a rule names the markers", "Keep `" + sectionStart + "`.\n", rules, "Keep `" + sectionStart + "`.\n\n" + agentsSection, rules + "\n" + agentsSection},
 	} {

@@ -245,11 +245,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
 		if _, shadow := f.env[strings.Split(name, ".")[0]]; !shadow && !f.set.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] && !f.set.staticInvalid[target.file+":"+key] {
-			open := f.importOpen(n, fn)
 			if callable := f.staticCallable(n); callable != nil {
-				return pythonValue{callable: callable.opened(open)}
+				return pythonValue{callable: callable}
 			}
-			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: open}, values, kwValues)
+			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: f.importOpen(n, fn)}, values, kwValues)
 		}
 	}
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
@@ -318,7 +317,7 @@ func (f *pythonFlow) helper(call *sitter.Node, callable *pythonBoundCallable, va
 			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
 			return v
 		}
-		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
+		v.binding, v.callable = wsgiItemBinding, f.route.dispatch.opened(callable.open)
 	}
 	return v
 }
@@ -326,8 +325,10 @@ func (f *pythonFlow) helper(call *sitter.Node, callable *pythonBoundCallable, va
 // boundHelper runs a project function. named are the values of its named arguments.
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, named ...pythonValue) pythonValue {
 	if open := callable.open; open != nil {
-		v := f.boundHelper(call, callable.opened(nil), values, named...)
-		return openValue(withArguments(v, slices.Concat(values, named)), open, f.module.evidence("call_argument_dependency", call), 0)
+		last := *callable
+		last.open = nil
+		v := f.boundHelper(call, &last, values, named...)
+		return openValue(withArguments(v, slices.Concat(values, named)), open, f.module.evidence("call_argument_dependency", call))
 	}
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)

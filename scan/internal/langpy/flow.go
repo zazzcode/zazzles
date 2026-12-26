@@ -46,6 +46,9 @@ type pythonValue struct {
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool
+	// guessed: the text is what the function of the last import gives, and another import can
+	// apply. It finds an operation, and proves nothing.
+	guessed bool
 	// methods resolves self.<name>() for a class-based resource handler.
 	methods map[string]*pythonBoundCallable
 	// thread is a threading.Thread whose target runs on start().

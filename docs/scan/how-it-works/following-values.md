@@ -127,15 +127,21 @@ can flow there, not that a row exists. Joins, ORM calls and the other database d
 such a value stays in Review.
 
 Two imports can give the same name, for example one in `if` and one in `else`, or one in `try` and one in `except`. The last one in the
-file is followed. When another import can lead to different code of the project, the entry has a gap at the call that says so. An operation
-that the entry shows from such a function happens only when the last import applies. What the function hands back never counts as
-protected, and the arguments of the call stay in the result, because the other function can hand them back. The other function is not
-followed from this entry; an operation in it is recorded under the function itself.
+file is followed. When another import can lead to different code of the project, the entry has a gap that says so. An operation that the
+entry shows from such a function happens only when the last import applies. The other function is not followed from this entry; an operation
+in it is recorded under the function itself.
+
+What the function hands back can find an operation, and it proves nothing. An escape, a check, a fixed text or a template of it does not
+count as protection, and a comparison with its text rules out no branch. The arguments of the call stay in the result as a whole, because
+the other function can hand them back. They are not added to its single fields. The same holds for a function that a factory or a table
+hands over, for the target of a thread and for a handler of a path table.
 
 - A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
 - An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.
 - An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last one, it is followed, with the gap when the others lead to different code.
+- An import before an `if` with an `else` raises doubt also when both branches import the name again.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
+- An application, a router, or a view that is registered by its name is taken from the last import without a gap.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and

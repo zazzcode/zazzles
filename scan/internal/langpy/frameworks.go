@@ -34,7 +34,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			if len(v.deps) > 0 {
 				f.recordXSS(m.evidence("template_source", nodes[0]), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
 			} else if v.constant {
-				f.renderInline(n, v.literal)
+				f.renderInline(n, v)
 			}
 		}
 		return pythonValue{rendered: true}, true

@@ -52,7 +52,7 @@ type pythonModule struct {
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool
-	// certain is filled by certainFunction, by name.
+	// certain is filled by certain, by name.
 	certain map[string]bool
 }
 type pythonSet struct {

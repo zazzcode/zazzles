@@ -32,17 +32,18 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 	if m == nil || f.set.staticInvalid[m.file+":"+key] {
 		return staticUnknown()
 	}
+	open := ""
+	if !f.set.certain(f.module, name) {
+		open = name
+	}
 	if key == "" {
-		return &pythonStaticValue{module: m, known: true}
+		return &pythonStaticValue{module: m, known: true, open: open}
 	}
 	if fn := m.funcs[key]; fn != nil {
-		if f.proof && !f.set.certainFunction(f.module, name) {
-			return staticUnknown()
-		}
 		if fn.Parent() != nil && fn.Parent().Kind() == "decorated_definition" {
 			return staticUnknown()
 		}
-		return &pythonStaticValue{module: m, fn: fn}
+		return &pythonStaticValue{module: m, fn: fn, open: open}
 	}
 	if n := m.vars[key]; n != nil {
 		if f.proof && !pythonFiniteExpression(m, n) {
@@ -57,9 +58,28 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 		h := *f
 		h.module = m
 		h.env = map[string]*pythonStaticValue{}
-		return h.eval(n)
+		return f.through(h.eval(n), open)
 	}
 	return staticUnknown()
+}
+
+// through returns a value that was read through an import, or through a module. open is the name
+// when another import can apply. A function or a module keeps it. Of anything else, as a table,
+// the whole result depends on it.
+func (f *pythonStatic) through(v *pythonStaticValue, open string) *pythonStaticValue {
+	if open == "" || v.module == nil {
+		f.guess(open)
+		return v
+	}
+	out := *v
+	out.open = open
+	return &out
+}
+
+func (f *pythonStatic) guess(open string) {
+	if f.guessed != nil && *f.guessed == "" {
+		*f.guessed = open
+	}
 }
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	if n == nil || !f.tick(n) {
@@ -123,10 +143,10 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 			if !v.known && v.fn == nil && v.module == nil && strings.HasSuffix(obj.module.file, "__init__.py") {
 				// pkg.sub after `import pkg.sub`: the submodule is an attribute of its package.
 				if sub := f.set.importModule(obj.module, "."+key); sub != nil {
-					return &pythonStaticValue{module: sub, known: true}
+					v = &pythonStaticValue{module: sub, known: true}
 				}
 			}
-			return v
+			return f.through(v, obj.open)
 		}
 		return staticUnknown()
 	case "subscript":

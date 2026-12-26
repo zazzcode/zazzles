@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"cmp"
 	"slices"
 	"sort"
 	"strconv"
@@ -155,8 +156,9 @@ func (c *wsgiCallback) register(out *[]pythonRoute, covered map[string]bool) boo
 	}
 	count := 0
 	// Reading a table must not register routes of other frameworks a second time.
-	f := &pythonStatic{noComments: true, set: c.set, module: c.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &[]pythonRoute{}}
+	f := &pythonStatic{noComments: true, guessed: &c.guessed, set: c.set, module: c.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &[]pythonRoute{}}
 	for _, table := range c.tables {
+		c.guessed = table.open
 		values, listed := f.pathTable(table)
 		keys, ok := staticItems(values)
 		changed := c.set.staticInvalid[table.id()]
@@ -258,6 +260,10 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	route := c.set.routeFromRegistration(reg, fn, "GET")
 	route.generated = true
 	route.dispatch = &pythonBoundCallable{module: target.module, fn: target.fn, evidence: []analysis.Evidence{m.evidence("registry_item", fn)}}
+	if open := cmp.Or(target.open, c.guessed); open != "" {
+		gap := analysis.Gap{Kind: "python_call_unresolved", Detail: openDetail + open, At: parse.Span(m.file, fn)}
+		route.dispatch.open, route.gaps = &gap, append(route.gaps, gap)
+	}
 	if selector == nil {
 		route.table = table
 	} else {

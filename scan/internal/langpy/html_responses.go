@@ -157,9 +157,7 @@ func (f *pythonFlow) renderJinjaFile(n *sitter.Node, template pythonValue) {
 	}
 	locals := f.templateLocals(n)
 	if template.templateEscape == "unknown" {
-		for key, v := range locals {
-			locals[key] = pyProtect(v, "unknown")
-		}
+		unprotected(locals)
 	}
 	f.templateOutputs(n, file, locals, template.templateEscape == "encoded")
 }

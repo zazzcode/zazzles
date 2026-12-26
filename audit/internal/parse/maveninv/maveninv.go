@@ -66,6 +66,13 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		l.SetPaths(paths)
 		l.PathCount = total
 		l.Fix = model.NodeFix(l, model.MavenMatchRange, model.MavenVersions)
+		if l.Fix.Target != "" {
+			n := slices.IndexFunc(i.Releases, func(r inventory.Releases) bool { return r.Name == l.Name })
+			if n < 0 {
+				return nil, fmt.Errorf("the inventory does not hold the releases of %s", model.CleanText(l.Name))
+			}
+			l.Fix = publishedFix(l, i.Releases[n].Versions)
+		}
 		libraries = append(libraries, l)
 	}
 	model.SortLibraries(libraries)
@@ -73,6 +80,59 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		return libraries, NotExamined(missing)
 	}
 	return libraries, nil
+}
+
+// Affected names the packages with an advisory in OSV-Scanner's output, sorted. It is empty for
+// output that cannot be read.
+func Affected(raw []byte) []string {
+	rows, _ := osvscanner.ReadMaven(raw)
+	var names []string
+	for _, row := range rows {
+		if len(row.Advisories) > 0 {
+			names = append(names, row.Name)
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// publishedFix moves the target of a library to a release that the registry holds: the lowest one
+// at or above the target that may take the place of the installed version and lies outside the
+// affected ranges. An advisory whose ranges hold every such release cannot be escaped, so it does
+// not decide, and stays unresolved. Without a release the library has no target.
+func publishedFix(l model.Library, releases []string) model.Fix {
+	outside := func(a model.Advisory, version string) bool {
+		inside, understood := model.MavenMatchRange(version, a.Affected)
+		return understood && !inside
+	}
+	candidates := slices.DeleteFunc(slices.Clone(releases), func(r string) bool {
+		return !model.MavenEligible(l.Version, r) || model.MavenCompare(r, l.Fix.Target) < 0
+	})
+	slices.SortStableFunc(candidates, model.MavenCompare)
+	escapable := slices.DeleteFunc(slices.Clone(l.Advisories), func(a model.Advisory) bool {
+		return !slices.ContainsFunc(candidates, func(r string) bool { return outside(a, r) })
+	})
+	n := slices.IndexFunc(candidates, func(r string) bool {
+		return !slices.ContainsFunc(escapable, func(a model.Advisory) bool { return !outside(a, r) })
+	})
+	fix := model.Fix{Source: l.Fix.Source, Change: "unknown", Unresolved: []string{}}
+	if n >= 0 {
+		fix = l.Fix
+		fix.Target, fix.Unresolved = candidates[n], []string{}
+		fix.Change = model.MavenVersions.Change(l.Version, fix.Target)
+	}
+	for _, a := range l.Advisories {
+		if fix.Target == "" || a.Patched == "" || !outside(a, fix.Target) {
+			fix.Unresolved = append(fix.Unresolved, a.IDs[0])
+		}
+	}
+	return fix
+}
+
+// Unpublished reports whether advisories name a fixed version of a library, and no release that the
+// registry holds can be its target.
+func Unpublished(l model.Library) bool {
+	return l.Fix.Target == "" && slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Patched != "" })
 }
 
 // Packages lists every package of the requested scope once, by name and version. A package is

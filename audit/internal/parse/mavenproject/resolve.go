@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -83,6 +85,32 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	return result, Outcome{}
 }
 
+// Releases reads the releases of packages, sorted by name, for the inventory. A package that the
+// registry does not hold has none. An error words a list that could not be read.
+func Releases(ctx context.Context, registry maven.Registry, names []string) ([]inventory.Releases, error) {
+	var lists []inventory.Releases
+	for _, name := range names {
+		versions, err := maven.Releases(ctx, registry, name)
+		if err != nil {
+			return nil, errors.New(unreadableReason(err, nil))
+		}
+		lists = append(lists, inventory.Releases{Name: name, Versions: releaseTexts(versions)})
+	}
+	return lists, nil
+}
+
+// releaseTexts keeps what an inventory can hold, so that one odd list does not fail a project: the
+// texts that are versions and, of a longer list than it can hold, the end, where the newest are.
+func releaseTexts(versions []string) []string {
+	kept := []string{}
+	for _, v := range versions {
+		if model.MavenIsVersion(v) && !strings.ContainsFunc(v, unicode.IsSpace) {
+			kept = append(kept, v)
+		}
+	}
+	return kept[max(0, len(kept)-inventory.MaxReleases):]
+}
+
 // moduleOf maps a graph to a module. Only the scope test is development.
 func moduleOf(m Member, file []byte, graph maven.Graph) inventory.Module {
 	digest := sha256.Sum256(file)
@@ -90,9 +118,12 @@ func moduleOf(m Member, file []byte, graph maven.Graph) inventory.Module {
 		Name: graph.Name, Version: graph.Version}
 	for _, n := range graph.Nodes {
 		module.Packages = append(module.Packages, inventory.Package{Name: n.Name, Version: n.Version, Scope: n.Scope,
-			Dev: n.Scope == "test", Direct: n.Direct, Missing: n.Missing})
+			Dev: n.Scope == "test", Direct: n.Direct, Missing: model.CleanTextUnbounded(n.Missing)})
 	}
 	for _, e := range graph.Edges {
+		if e.From == "" && e.To == "" {
+			continue // The module names its own coordinates. That is no way to a package.
+		}
 		module.Edges = append(module.Edges, inventory.Edge(e))
 	}
 	return module
@@ -110,9 +141,30 @@ func (s subjects) add(kind, subject string) {
 	s[kind][subject] = true
 }
 
+// repositorySubject keeps the address of a repository only when it is one of the web. Another can
+// name a folder of the machine, so only its scheme stays.
+func repositorySubject(subject string) string {
+	file, address, _ := strings.Cut(subject, ": ")
+	scheme, _, ok := strings.Cut(address, ":")
+	switch scheme = strings.ToLower(scheme); {
+	case ok && (scheme == "http" || scheme == "https"):
+		return subject
+	case ok && scheme == "file":
+		return file + ": file: (a local address)"
+	case ok && addressScheme.MatchString(scheme):
+		return file + ": " + scheme + ": (not an address of the web)"
+	}
+	return file + ": an address without http"
+}
+
+var addressScheme = regexp.MustCompile(`^[a-z][a-z0-9+.-]*$`)
+
 func (s subjects) addMember(module inventory.Module, limits []maven.Limit) {
 	for _, l := range limits {
 		for _, subject := range l.Subjects {
+			if l.Kind == maven.LimitRepositoriesNotContacted {
+				subject = repositorySubject(subject)
+			}
 			s.add(l.Kind, subject)
 		}
 	}

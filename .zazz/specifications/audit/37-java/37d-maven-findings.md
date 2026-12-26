@@ -118,6 +118,14 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   reader writes. 37a made `NodeFix` and the other readers of versions ask the table for the scheme, and 37c put
   Maven's scheme on the `maven` row. This slice passes Maven's range matcher where npm's is passed for Yarn. Why one rule: a target that still lies inside another
   advisory's range would look right.
+- **A fix target is a release that Maven Central holds.** The version that the two rules above give is what the
+  library needs. The target is the lowest release, in Maven's order, that is at or above it, that
+  `model.MavenEligible` accepts for the installed version, and that lies outside the affected ranges of the
+  library's advisories. An advisory whose ranges hold every such release does not decide; it stays unresolved.
+  Where there is no such release, the library has no target, its advisories are unresolved, and the limit
+  `targets_not_published` counts it. The lists come from the run's one registry, only for packages with an
+  advisory, and are saved in the inventory's `releases`. A list that cannot be read makes the project
+  `failed`, as any other `Unreadable`.
 - **Advisory detail does not set the fix of a Maven library.** The step that fills fixes from advisory detail takes
   the lowest `fixed` of any entry, sets it as the library's target and takes the advisory off the unresolved list.
   That can name a version inside another affected range, and it would undo the two rules above. The scanner's
@@ -276,3 +284,14 @@ Changes while building:
 - The scanner is checked before the resolution, so that a missing scanner costs no request.
 - A module whose path has a colon or a backslash fails the project, because a saved run cannot hold the path.
 - A network error in a reason holds no address of the machine.
+
+Review pass 1:
+
+- What the inventory lacks is asked after every way through the scanner's output, so a project whose only
+  dependency could not be read is `failed` and not clean.
+- A fix target must be a release that Maven Central holds (lead's decision; section 4). Why: 5 of the 40
+  targets of the samples were not published.
+- The comparison of the sources and the last affected versions use Maven's order (`rangePolicy`). Candidates and
+  recommendations ask `versionPolicy`, which has no Maven row.
+- The limit `targets_not_audited` says that a target can have advisories of its own. The limits have singular forms.
+- A `repositories_not_contacted` subject keeps only the scheme of an address that is not `http` or `https`.

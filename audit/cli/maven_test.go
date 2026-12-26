@@ -42,6 +42,13 @@ func mavenCentral(t *testing.T, changed map[string]*string) Env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var releases map[string][]string
+	if err := json.Unmarshal(fixture(t, "maven/probe", "releases.json"), &releases); err != nil {
+		t.Fatal(err)
+	}
+	for name, versions := range releases {
+		saved[releaseList(name)] = releaseListText(versions...)
+	}
 	for path, text := range changed {
 		saved[path] = text
 	}
@@ -59,6 +66,17 @@ func mavenCentral(t *testing.T, changed map[string]*string) Env {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(*text))}, nil
 	})
 	return env
+}
+
+// releaseList is the document in which Maven Central lists the releases of a package.
+func releaseList(name string) string {
+	group, artifact, _ := strings.Cut(name, ":")
+	return strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/maven-metadata.xml"
+}
+
+func releaseListText(versions ...string) *string {
+	text := "<metadata><versioning><versions><version>" + strings.Join(versions, "</version><version>") + "</version></versions></versioning></metadata>"
+	return &text
 }
 
 // mavenScanner installs a fake OSV-Scanner that only scans Audit's CycloneDX document.
@@ -231,9 +249,10 @@ func TestMavenRunLimits(t *testing.T) {
 	_, out, _ := runProbe(t)
 	f := findings(t, out)
 	want := []string{
-		"1 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
-		"1 packages were moved by their publisher; the inventory names the new coordinates",
-		"1 profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages",
+		"1 package has the scope `provided` or `system`: the build expects the server to supply it. It is reported as production",
+		"1 package was moved by its publisher; the inventory names the new coordinates",
+		"1 profile of the project's `pom.xml` files was not active; a build that activates it can install other packages",
+		"10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
 		"profiles that a JDK activates were evaluated for Java 17",
 	}
 	if got := projectLimits(f, mavenProjectOf(t, f)); !slices.Equal(got, want) {

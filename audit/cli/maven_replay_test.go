@@ -76,6 +76,18 @@ func TestMavenRunFailures(t *testing.T) {
 	edit := func(file, old, new string) func(*testing.T, string) {
 		return func(t *testing.T, target string) { editText(t, filepath.Join(target, file), old, new) }
 	}
+	// only makes the project one file with one dependency.
+	only := func(version string) func(*testing.T, string) {
+		return func(t *testing.T, target string) {
+			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies>"+
+				"<dependency><groupId>log4j</groupId><artifactId>log4j</artifactId>"+version+"</dependency></dependencies></project>"))
+			for _, dir := range []string{"app", "lib"} {
+				if err := os.RemoveAll(filepath.Join(target, dir)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
 	for _, c := range []struct {
 		name      string
 		edit      func(t *testing.T, target string)
@@ -107,6 +119,13 @@ func TestMavenRunFailures(t *testing.T) {
 			}
 			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version></project>"))
 		}, raw: []byte(""), exit: 128, audited: true},
+		{name: "nothing but a declaration that was left out", edit: only("<version>${log4j.version}</version>"), raw: []byte(""), exit: 128,
+			reason: []string{"Audit could not read 1 dependency: ", "log4j:log4j", "${log4j.version}"}},
+		{name: "nothing but a package that is not held", edit: only("<version>9</version>"), changed: map[string]*string{"log4j/log4j/9/log4j-9.pom": nil},
+			raw:    []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"log4j:log4j","version":"9","ecosystem":"Maven"}}]}]}`),
+			reason: []string{"Audit could not read 1 dependency: pom.xml needs log4j:log4j@9, and Maven Central does not hold log4j:log4j:9."}},
+		{name: "a release list that cannot be read", changed: map[string]*string{releaseList("org.yaml:snakeyaml"): new(string)}, raw: scan, exit: 1,
+			reason: []string{"Maven Central could not be read: org/yaml/snakeyaml/maven-metadata.xml"}},
 		{name: "a listed module without a file", edit: edit("pom.xml", "<module>lib</module>", "<module>lib</module><module>gone</module>"), raw: scan, exit: 1,
 			reason: []string{"Module gone of pom.xml has no file."}},
 		{name: "a module whose directory no saved path can name", edit: func(t *testing.T, target string) {

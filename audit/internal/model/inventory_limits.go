@@ -12,18 +12,49 @@ const (
 	limitJavaLevel           = "java_level"
 )
 
-// inventoryLimits are the words after the count of each kind of limit of an inventory.
-var inventoryLimits = map[string]string{
-	"registry_declarations_not_read": "declarations in packages of Maven Central could not be read; what they bring in is not in the inventory",
-	"repositories_not_contacted":     "repositories that `pom.xml` names were not contacted; only Maven Central was read",
-	"profiles_not_active":            "profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages",
-	"profile_conditions_not_read":    "profile conditions could not be read; those profiles were left off",
-	"managed_not_applied":            "managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
-	"java_level_unknown": "profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, " +
-		"`maven.compiler.target` or `java.version`",
-	"relocated":        "packages were moved by their publisher; the inventory names the new coordinates",
-	"provided":         "packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
-	"modules_not_read": "modules that only a profile lists have no file and were not read",
+// The limits of a Maven project that come from its fix targets and not from the inventory.
+const (
+	LimitTargetsNotPublished = "targets_not_published"
+	LimitTargetsNotAudited   = "targets_not_audited"
+)
+
+const noJavaLevel = "`pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version`"
+
+// inventoryLimits are the words after the count of each kind of limit, for one and for more.
+var inventoryLimits = map[string][2]string{
+	"registry_declarations_not_read": {
+		"declaration in a package of Maven Central could not be read; what it brings in is not in the inventory",
+		"declarations in packages of Maven Central could not be read; what they bring in is not in the inventory"},
+	"repositories_not_contacted": {
+		"repository that `pom.xml` names was not contacted; only Maven Central was read",
+		"repositories that `pom.xml` names were not contacted; only Maven Central was read"},
+	"profiles_not_active": {
+		"profile of the project's `pom.xml` files was not active; a build that activates it can install other packages",
+		"profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages"},
+	"profile_conditions_not_read": {
+		"profile condition could not be read; that profile was left off",
+		"profile conditions could not be read; those profiles were left off"},
+	"managed_not_applied": {
+		"managed entry sets a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
+		"managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only"},
+	"java_level_unknown": {
+		"profile that a JDK activates was left off; " + noJavaLevel,
+		"profiles that a JDK activates were left off; " + noJavaLevel},
+	"relocated": {
+		"package was moved by its publisher; the inventory names the new coordinates",
+		"packages were moved by their publisher; the inventory names the new coordinates"},
+	"provided": {
+		"package has the scope `provided` or `system`: the build expects the server to supply it. It is reported as production",
+		"packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production"},
+	"modules_not_read": {
+		"module that only a profile lists has no file and was not read",
+		"modules that only a profile lists have no file and were not read"},
+	LimitTargetsNotPublished: {
+		"vulnerable package has no fixed release on Maven Central; the fixed version that an advisory names is not published for it",
+		"vulnerable packages have no fixed release on Maven Central; the fixed version that an advisory names is not published for them"},
+	LimitTargetsNotAudited: {
+		"fix target was checked only against the advisories of the installed version; it can have advisories of its own",
+		"fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own"},
 }
 
 // InventoryLimit words one limit of an inventory. It is "" for the kind that fails the project: its
@@ -37,9 +68,13 @@ func InventoryLimit(kind string, subjects []string) string {
 	}
 	words, ok := inventoryLimits[kind]
 	if !ok {
-		words = strings.ReplaceAll(kind, "_", " ")
+		name := strings.ReplaceAll(kind, "_", " ")
+		words = [2]string{name, name}
 	}
-	return strconv.Itoa(len(subjects)) + " " + words
+	if len(subjects) == 1 {
+		return "1 " + words[0]
+	}
+	return strconv.Itoa(len(subjects)) + " " + words[1]
 }
 
 // javaLevels returns each level once from subjects such as "app/pom.xml: 17 from java.version".

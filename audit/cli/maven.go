@@ -13,7 +13,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
 	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
-	"github.com/zazzcode/zazzles/audit/internal/parse/osvscanner"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -64,22 +63,30 @@ func (b *bundle) runMaven(i int, target string, env Env, stderr io.Writer, timeo
 		fail(outcome.Reason)
 		return
 	}
+	result := run.AuditMaven(env.Context, tool, mavenproject.ScannerInput(resolved), config)
+	toolDiagnostic(stderr, result.Stderr)
+	var unread error
+	if result.Reason == "" {
+		resolved.Releases, unread = mavenproject.Releases(env.Context, b.mavenRegistry, maveninv.Affected(result.Stdout))
+	}
 	data, err := inventory.Encode(resolved)
 	if err != nil {
 		fail(err.Error())
 		return
 	}
 	p.Inventory = b.addRaw(i, inventoryName, inventoryRole, data)
-	result := run.AuditMaven(env.Context, tool, mavenproject.ScannerInput(resolved), config)
-	toolDiagnostic(stderr, result.Stderr)
 	b.addPass(i, "all", result)
-	if result.Reason == "canceled" {
+	switch {
+	case result.Reason == "canceled" || env.Context.Err() != nil:
 		fail("canceled")
+	case unread != nil:
+		fail(unread.Error())
 	}
 }
 
 // mavenLibraries reads a Maven project from its saved inventory and OSV-Scanner pass. The records
-// are kept when a dependency could not be read or the check of what was examined fails.
+// are kept when a dependency could not be read or the check of what was examined fails. What the
+// inventory lacks is asked last, so no way through the scanner's output leads past it.
 func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) {
 	if p.Inventory == nil {
 		return nil, nil, errors.New("inventory evidence missing")
@@ -88,46 +95,7 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 	if err != nil {
 		return nil, nil, err
 	}
-	var limits []string
-	for _, l := range packages.Limits {
-		if text := model.InventoryLimit(l.Kind, l.Subjects); text != "" {
-			limits = append(limits, text)
-		}
-	}
-	slices.Sort(limits)
-	if len(p.Passes) != 1 {
-		return nil, limits, errors.New("OSV-Scanner evidence missing")
-	}
-	pass := p.Passes[0]
-	raw := b.Raw[pass.Input.Path]
-	switch {
-	case pass.Reason != "":
-		return nil, limits, errors.New(pass.Reason)
-	case pass.Exit == 128:
-		// OSV-Scanner found no package in the document: clean only when there is none.
-		if len(maveninv.Packages(packages, "all")) > 0 {
-			return nil, limits, errors.New("OSV-Scanner exited 128: no packages were extracted")
-		}
-		return []model.Library{}, limits, nil
-	case pass.Exit != 0 && pass.Exit != 1 && pass.Exit != externalExit:
-		return nil, limits, fmt.Errorf("%s exited with code %d", run.OSVScanner, pass.Exit)
-	}
-	libraries, err := maveninv.Libraries(raw, packages, b.Manifest.Scope)
-	var missing maveninv.NotExamined
-	switch {
-	case errors.As(err, &missing):
-		if b.hasProjectLimit(p, mavenConfigLimit) {
-			err = errors.New(err.Error() + yarnConfigExcludes)
-		}
-	case err != nil:
-		return nil, limits, err
-	default:
-		rows, _ := osvscanner.ReadMaven(raw)
-		vulnerable := slices.ContainsFunc(rows, func(r osvscanner.MavenPackage) bool { return len(r.Advisories) > 0 })
-		if pass.Exit == 1 && !vulnerable || pass.Exit == 0 && vulnerable {
-			err = errors.New("tool exit code disagrees with its JSON findings")
-		}
-	}
+	libraries, err := b.mavenScan(p, packages)
 	if gaps := mavenproject.Gaps(packages); gaps != "" {
 		reason := model.CleanTextUnbounded(gaps)
 		if err != nil {
@@ -135,5 +103,60 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 		}
 		err = errors.New(reason)
 	}
+	var limits []string
+	add := func(kind string, subjects []string) {
+		if text := model.InventoryLimit(kind, subjects); text != "" && len(subjects) > 0 {
+			limits = append(limits, text)
+		}
+	}
+	for _, l := range packages.Limits {
+		add(l.Kind, l.Subjects)
+	}
+	var targets, unpublished []string
+	for _, l := range libraries {
+		switch id := l.Name + "@" + l.Version; {
+		case l.Fix.Target != "":
+			targets = append(targets, id)
+		case maveninv.Unpublished(l):
+			unpublished = append(unpublished, id)
+		}
+	}
+	add(model.LimitTargetsNotPublished, unpublished)
+	add(model.LimitTargetsNotAudited, targets)
+	slices.Sort(limits)
 	return libraries, limits, err
+}
+
+// mavenScan joins the one OSV-Scanner pass of a project with its packages.
+func (b bundle) mavenScan(p projectRun, packages inventory.Inventory) ([]model.Library, error) {
+	if len(p.Passes) != 1 {
+		return nil, errors.New("OSV-Scanner evidence missing")
+	}
+	pass := p.Passes[0]
+	raw := b.Raw[pass.Input.Path]
+	switch {
+	case pass.Reason != "":
+		return nil, errors.New(pass.Reason)
+	case pass.Exit == 128:
+		// OSV-Scanner found no package in the document: clean only when there is none.
+		if len(maveninv.Packages(packages, "all")) > 0 {
+			return nil, errors.New("OSV-Scanner exited 128: no packages were extracted")
+		}
+		return []model.Library{}, nil
+	case pass.Exit != 0 && pass.Exit != 1 && pass.Exit != externalExit:
+		return nil, fmt.Errorf("%s exited with code %d", run.OSVScanner, pass.Exit)
+	}
+	libraries, err := maveninv.Libraries(raw, packages, b.Manifest.Scope)
+	var missing maveninv.NotExamined
+	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
+	case errors.As(err, &missing):
+		if b.hasProjectLimit(p, mavenConfigLimit) {
+			err = errors.New(err.Error() + yarnConfigExcludes)
+		}
+	case err != nil:
+		return nil, err
+	case pass.Exit == 1 && !vulnerable || pass.Exit == 0 && vulnerable:
+		err = errors.New("tool exit code disagrees with its JSON findings")
+	}
+	return libraries, err
 }

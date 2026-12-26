@@ -21,7 +21,7 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 		return nil
 	}
 	entries := facts.OSVAffectedFor(ecosystem, l.Name, a)
-	if !facts.OSVRangesHold(versionPolicy(ecosystem), entries, l.Version) {
+	if !facts.OSVRangesHold(rangePolicy(ecosystem), entries, l.Version) {
 		return nil // The ranges do not describe what the audit tool reports.
 	}
 	return entries
@@ -62,7 +62,7 @@ func rangeLeavesOut(policy facts.VersionPolicy, affected, version string) bool {
 func settleLastAffected(f *model.Findings) {
 	for i := range f.Projects {
 		p := &f.Projects[i]
-		policy := versionPolicy(p.Ecosystem)
+		policy := rangePolicy(p.Ecosystem)
 		if !policy.Known() {
 			continue
 		}

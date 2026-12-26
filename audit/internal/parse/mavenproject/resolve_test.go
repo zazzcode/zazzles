@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -331,5 +332,79 @@ func TestLimitsAreJoined(t *testing.T) {
 		{Kind: "repositories_not_contacted", Subjects: []string{"pom.xml: https://repo.example.test/"}}}
 	if !slices.EqualFunc(i.Limits, want, func(a, b inventory.Limit) bool { return a.Kind == b.Kind && slices.Equal(a.Subjects, b.Subjects) }) {
 		t.Errorf("limits %+v", i.Limits)
+	}
+}
+
+// An odd list of a registry does not make an inventory that Encode refuses.
+func TestReleasesFitAnInventory(t *testing.T) {
+	many := make([]string, inventory.MaxReleases+2)
+	for n := range many {
+		many[n] = fmt.Sprintf("1.%d", n)
+	}
+	lists := map[string][]string{"g/odd/": {"1.0", "1 .1", "two words", "1.2"}, "g/many/": many}
+	registry := registryFunc(func(path string) ([]byte, bool, error) {
+		for prefix, versions := range lists {
+			if strings.HasPrefix(path, prefix) {
+				return []byte("<metadata><versioning><versions><version>" + strings.Join(versions, "</version><version>") + "</version></versions></versioning></metadata>"), true, nil
+			}
+		}
+		return nil, false, nil
+	})
+	releases, err := Releases(context.Background(), registry, []string{"g:many", "g:none", "g:odd"})
+	if err != nil || len(releases) != 3 {
+		t.Fatalf("%d lists, %v", len(releases), err)
+	}
+	if v := releases[0].Versions; len(v) != inventory.MaxReleases || v[0] != "1.2" || v[len(v)-1] != many[len(many)-1] {
+		t.Errorf("the long list has %d versions from %s", len(v), v[0])
+	}
+	if releases[1].Versions == nil || len(releases[1].Versions) != 0 || !slices.Equal(releases[2].Versions, []string{"1.0", "1.2"}) {
+		t.Errorf("%+v", releases[1:])
+	}
+	i := inventory.Inventory{Schema: inventory.Schema, Level: inventory.Resolved, Modules: []inventory.Module{{Path: ".", Name: "g:a", Version: "1"}}, Releases: releases}
+	if _, err := inventory.Encode(i); err != nil {
+		t.Error(err)
+	}
+	failing := registryFunc(func(string) ([]byte, bool, error) { return nil, false, errors.New("HTTP 403") })
+	if _, err := Releases(context.Background(), failing, []string{"g:a"}); err == nil || err.Error() != "Maven Central could not be read: g/a/maven-metadata.xml: HTTP 403." {
+		t.Error(err)
+	}
+}
+
+// Another address than one of the web can name a folder of the machine.
+func TestRepositorySubjects(t *testing.T) {
+	for address, want := range map[string]string{
+		"https://repo.example.test/maven": "https://repo.example.test/maven",
+		"HTTP://repo.example.test":        "HTTP://repo.example.test",
+		"file:///Users/me/repo":           "file: (a local address)",
+		"file:/Users/me/repo":             "file: (a local address)",
+		"s3://bucket/Users/me":            "s3: (not an address of the web)",
+		"/Users/me/repo":                  "an address without http",
+		"${basedir}/repo":                 "an address without http",
+	} {
+		if got := repositorySubject("app/pom.xml: " + address); got != "app/pom.xml: "+want {
+			t.Errorf("%s: %s", address, got)
+		}
+	}
+	files := filesOf(map[string]string{"pom.xml": pom("r", "<repositories><repository><id>x</id><url>file:///Users/me/repo</url></repository></repositories>")})
+	projects, _ := Discover(files)
+	i, _ := Resolve(context.Background(), registryFunc(func(string) ([]byte, bool, error) { return nil, false, nil }), files, projects[0])
+	if len(i.Limits) != 1 || !slices.Equal(i.Limits[0].Subjects, []string{"pom.xml: file: (a local address)"}) {
+		t.Errorf("limits %+v", i.Limits)
+	}
+	if _, err := inventory.Encode(i); err != nil {
+		t.Error(err)
+	}
+}
+
+// What a module says about itself and about a missing document fits an inventory.
+func TestModuleFitsAnInventory(t *testing.T) {
+	graph := maven.Graph{Name: "g:a", Version: "1", Nodes: []maven.Node{{Name: "g:x", Version: "1", Scope: "compile", Direct: true, Missing: "/Users/me/x"}},
+		Edges: []maven.Edge{{From: "", To: ""}, {From: "", To: "g:x@1"}, {From: "g:x@1", To: ""}}}
+	m := moduleOf(Member{".", "pom.xml"}, nil, graph)
+	if len(m.Edges) != 2 || m.Packages[0].Missing == "" {
+		t.Errorf("%+v", m)
+	}
+	if _, err := inventory.Encode(inventory.Inventory{Schema: inventory.Schema, Level: inventory.Resolved, Modules: []inventory.Module{m}}); err != nil {
+		t.Error(err)
 	}
 }

@@ -9,5 +9,8 @@ and each `manifest_sha256` is the digest of a placeholder text, not of a real `p
 bom.cdx.json --format json --all-packages --no-resolve` on the document that `mavenproject.ScannerInput`
 writes, and replace the path of the machine by `bom.cdx.json`.
 
+`probe/releases.json` holds the versions that Maven Central listed on 2026-12-25 for the packages of the probe
+that have an advisory, from the `maven-metadata.xml` of each.
+
 `ranges.json` holds affected ranges with the answer for one version. The scanner's reader, the report and
 the advisory detail read the same rows, so that they agree.

@@ -119,7 +119,7 @@ func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 		locks[i] = data
 		return data, nil
 	}
-	in := evidence.Input{Findings: f, FindingsSHA256: findingsSHA, Project: project, RawLock: rawLock, Policy: versionPolicy,
+	in := evidence.Input{Findings: f, FindingsSHA256: findingsSHA, Project: project, RawLock: rawLock, Policy: rangePolicy,
 		Graph: func(i int) *facts.Graph {
 			data, err := rawLock(i)
 			if err != nil {

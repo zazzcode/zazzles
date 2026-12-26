@@ -19,6 +19,8 @@ func TestInventoryLimit(t *testing.T) {
 		"provided":                       "3 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
 		"modules_not_read":               "3 modules that only a profile lists have no file and were not read",
 		"declarations_not_read":          "",
+		"targets_not_published":          "3 vulnerable packages have no fixed release on Maven Central; the fixed version that an advisory names is not published for them",
+		"targets_not_audited":            "3 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
 		"a_later_kind":                   "3 a later kind",
 	} {
 		got := InventoryLimit(kind, subjects)
@@ -27,6 +29,18 @@ func TestInventoryLimit(t *testing.T) {
 		}
 		if HasFilePath(strings.ReplaceAll(got, "`", "")) {
 			t.Errorf("%s reads as a path of the machine", kind)
+		}
+	}
+	for kind, want := range map[string]string{
+		"provided":                   "1 package has ",
+		"relocated":                  "1 package was moved by its publisher; ",
+		"profiles_not_active":        "1 profile of ",
+		"repositories_not_contacted": "1 repository that `pom.xml` names was ",
+		"modules_not_read":           "1 module that only a profile lists has ",
+		"targets_not_published":      "1 vulnerable package has ",
+	} {
+		if got := InventoryLimit(kind, subjects[:1]); !strings.HasPrefix(got, want) {
+			t.Errorf("%s: %q", kind, got)
 		}
 	}
 }

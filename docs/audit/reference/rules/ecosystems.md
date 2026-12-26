@@ -478,9 +478,20 @@ is installed, and Audit sees only the files.
 ### Maven fix targets
 
 The fix of an advisory is the end of the affected range that holds the installed version, in Maven's
-order of versions. The fix of a package is the highest of these, raised while another advisory still
-holds it. An advisory without a fixed version is listed as unresolved. Advisory detail does not change
-this target.
+order of versions. The highest of these is what a package needs. Its **fix target** is then the lowest
+release on Maven Central that is at or above it, is no pre-release, keeps the kind of the installed
+version (`-jre` stays `-jre`) and lies outside the affected ranges of the package's advisories. So a
+target is always a version that you can install.
+
+- Where Maven Central lists no such release, the package has no target, and a limit counts these packages.
+  An example is a package that moved to a new name before the fix.
+- An advisory without a fixed version, or one that no release leaves, is listed as unresolved. Advisory
+  detail can settle one whose last affected version is below the target. It does not change the target.
+- **A target can have advisories of its own.** OSV-Scanner gives the advisories of the installed version
+  only, so Audit checks the target against no others. A limit says so. Audit the project again after the
+  change.
+
+The run saves the release lists that it read, so a replay gives the same targets without the network.
 
 Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
 Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
@@ -491,4 +502,5 @@ package. No flag of `audit ingest` supplies saved scanner output for a Maven pro
 path names. For another, look for a newer release of the first package of the path, or set the version in
 `dependencyManagement`. Then build, test and run Audit again.
 
-**Why.** The lowest fix over all ranges can belong to another release line.
+**Why.** The lowest fix over all ranges can belong to another release line, and an advisory can name a fixed
+version that was never published under that name.

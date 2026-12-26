@@ -54,7 +54,7 @@ func describe(l model.Library) string {
 
 // Two modules hold d: app through the test-scoped t, lib by its own declaration.
 func two() inventory.Inventory {
-	return inventory.Inventory{Modules: []inventory.Module{
+	return inventory.Inventory{Releases: []inventory.Releases{{Name: "g:d", Versions: []string{"2"}}, {Name: "g:t", Versions: []string{"2"}}}, Modules: []inventory.Module{
 		{Path: "app", Packages: []inventory.Package{packageOf("t", "test", true), packageOf("d", "test", false)}, Edges: edges(">t", "t>d", "d>t")},
 		{Path: "lib", Packages: []inventory.Package{packageOf("d", "compile", true)}, Edges: edges(">d", "d>")},
 	}}
@@ -111,8 +111,53 @@ func TestPathsOfManyRoutes(t *testing.T) {
 	for _, p := range m.Packages {
 		names = append(names, strings.TrimPrefix(p.Name, "g:"))
 	}
-	libraries, err := Libraries(scan(append(names[:len(names)-1:len(names)-1], "b19!")...), inventory.Inventory{Modules: []inventory.Module{m}}, "all")
+	libraries, err := Libraries(scan(append(names[:len(names)-1:len(names)-1], "b19!")...), inventory.Inventory{Modules: []inventory.Module{m}, Releases: []inventory.Releases{{Name: "g:b19", Versions: []string{"2"}}}}, "all")
 	if err != nil || len(libraries) != 1 || len(libraries[0].Paths) != maxPaths || libraries[0].PathCount != 1<<19 {
 		t.Fatalf("%v %v", libraries, err)
+	}
+}
+
+// The target of each row is what the advisories ask for; the release is what the registry holds.
+func TestPublishedFix(t *testing.T) {
+	for _, c := range []struct {
+		name, installed string
+		affected        []string // of each advisory; one that ends in "<X" is fixed in X
+		target          string
+		releases        []string
+		want            string
+		unresolved      int
+	}{
+		{"the last release is below the fix", "1.2.17", []string{">=0 <2.0", "<=1.2.17"}, "2.0", []string{"1.2.16", "1.2.17"}, "", 2},
+		{"the release has the publisher's qualifier", "5.2.7.RELEASE", []string{">=5.2.0 <5.2.19"}, "5.2.19", []string{"5.2.18.RELEASE", "5.2.20.RELEASE", "5.2.19.RELEASE", "5.3.0"}, "5.2.19.RELEASE", 0},
+		{"the package ended before the fix", "1.60", []string{">=0 <1.78"}, "1.78", []string{"1.60", "1.70"}, "", 1},
+		{"the next line, where the line of the fix ended", "5.3.20", []string{">=5.3.0 <5.3.42"}, "5.3.42", []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.0.1"}, "6.0.0", 0},
+		{"the flavour of the installed version", "31.1-jre", []string{">=1.0 <32.0.0-android"}, "32.0.0-android", []string{"31.1-jre", "32.0.0-android", "32.0.0-jre", "32.1.0-jre"}, "32.0.0-jre", 0},
+		{"a release inside the range of another advisory", "1.0", []string{">=0 <1.5", "<=1.6"}, "1.5", []string{"1.5", "1.6", "1.7"}, "1.7", 1},
+		{"an advisory that no release leaves", "1.0", []string{">=0 <1.5", ">=0"}, "1.5", []string{"1.5", "1.6"}, "1.5", 1},
+		{"no release at all", "1.0", []string{">=0 <1.5"}, "1.5", nil, "", 1},
+	} {
+		l := model.Library{Name: "g:a", Version: c.installed, Fix: model.Fix{Source: "tool", Available: true, Package: "g:a", Target: c.target}}
+		for n, affected := range c.affected {
+			a := model.Advisory{IDs: []string{fmt.Sprint("GHSA-", n)}, Affected: affected}
+			if _, end, ok := strings.Cut(affected, " <"); ok {
+				a.Patched = ">=" + end
+			}
+			l.Advisories = append(l.Advisories, a)
+		}
+		fix := publishedFix(l, c.releases)
+		if fix.Target != c.want || fix.Available != (c.want != "") || (fix.Package != "") != fix.Available || len(fix.Unresolved) != c.unresolved {
+			t.Errorf("%s: %+v", c.name, fix)
+		}
+		if l.Fix = fix; Unpublished(l) != (c.want == "") {
+			t.Errorf("%s: unpublished is %v", c.name, Unpublished(l))
+		}
+	}
+}
+
+func TestLibrariesNeedsReleases(t *testing.T) {
+	i := two()
+	i.Releases = i.Releases[1:]
+	if libraries, err := Libraries(scan("t", "d!"), i, "all"); err == nil || !strings.Contains(err.Error(), "releases of g:d") {
+		t.Errorf("%v %v", libraries, err)
 	}
 }

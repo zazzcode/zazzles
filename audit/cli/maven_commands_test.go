@@ -17,8 +17,9 @@ import (
 )
 
 // A library of two advisories: the first is fixed in 2.0 in one entry and in 1.40 in another entry
-// that also holds the version, the second has no fix. Advisory detail takes the lowest fix and
-// would take the advisory off the list; for Maven the reader's fix stays.
+// that also holds the version, the second ends at the last affected version 1.33. Advisory detail
+// takes the lowest fix; for Maven the reader's target stays. The target is above 1.33, so the second
+// advisory is settled, with the reader's fix kept beside it.
 func TestMavenDetailKeepsTheFix(t *testing.T) {
 	parallel(t)
 	entry := func(end, version string) map[string]any {
@@ -63,7 +64,9 @@ func TestMavenDetailKeepsTheFix(t *testing.T) {
 	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv")
 	p := mavenProjectOf(t, findings(t, out))
 	l := p.Libraries[slices.IndexFunc(p.Libraries, func(l model.Library) bool { return l.Name == "org.yaml:snakeyaml" })]
-	if l.Fix.Target != "2.0" || !slices.Equal(l.Fix.Unresolved, []string{"GHSA-3333-3333-3333"}) || l.ToolFix != nil {
+	if l.Fix.Target != "2.0" || len(l.Fix.Unresolved) != 0 ||
+		!slices.Equal(l.Fix.AboveLastAffected, []model.LastAffected{{ID: "GHSA-3333-3333-3333", Version: "1.33"}}) ||
+		l.ToolFix == nil || l.ToolFix.Target != "2.0" || !slices.Equal(l.ToolFix.Unresolved, []string{"GHSA-3333-3333-3333"}) {
 		t.Errorf("fix %+v", l.Fix)
 	}
 	if asked != 2 || l.Advisories[0].Enrichment == nil || l.Advisories[0].Enrichment.OSV == nil {
@@ -215,6 +218,120 @@ func TestMavenRunOptions(t *testing.T) {
 		t.Error("audit report changed the findings")
 	}
 	expect(t, 0, testEnv(), compareArgs(out, out, "--format", "jsonl")...)
+}
+
+// The advisory database gives the records that OSV-Scanner read, so no source disagrees. Candidates
+// are asked for, and none is evaluated for Maven: Maven Central gets no request beside those of a
+// run without them (mavenCentral refuses others).
+func TestMavenSourcesAgree(t *testing.T) {
+	parallel(t)
+	var scan struct {
+		Results []struct {
+			Packages []struct{ Vulnerabilities []json.RawMessage }
+		}
+	}
+	if err := json.Unmarshal(probeScan(t), &scan); err != nil {
+		t.Fatal(err)
+	}
+	records := map[string][]byte{}
+	for _, p := range scan.Results[0].Packages {
+		for _, raw := range p.Vulnerabilities {
+			var v struct{ ID string }
+			if err := json.Unmarshal(raw, &v); err != nil {
+				t.Fatal(err)
+			}
+			records[v.ID] = raw
+		}
+	}
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, probeScan(t), 1)
+	env := mavenCentral(t, nil)
+	env.advisoryTransport = adviceTransport(func(r *http.Request) (*http.Response, error) {
+		if data := records[path.Base(r.URL.Path)]; data != nil {
+			return releaseReply(data)
+		}
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+	})
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts")
+	p := mavenProjectOf(t, findings(t, out))
+	for _, l := range p.Libraries {
+		for _, a := range l.Advisories {
+			if a.Enrichment == nil || a.Enrichment.OSV == nil {
+				t.Errorf("%s of %s has no advisory detail", a.IDs[0], l.Name)
+			}
+		}
+	}
+	var e struct {
+		Disagreements []json.RawMessage `json:"disagreements"`
+	}
+	data := get(t, filepath.Join(out, "evidence.json"))
+	if err := json.Unmarshal(data, &e); err != nil || !bytes.Contains(data, []byte(`"disagreements"`)) || len(e.Disagreements) != 0 {
+		t.Errorf("%d disagreements, %v, first %s", len(e.Disagreements), err, slices.Concat(e.Disagreements...)[:min(400, len(slices.Concat(e.Disagreements...)))])
+	}
+	if versionPolicy(model.EcosystemMaven).Known() {
+		t.Error("Maven has a policy for candidates")
+	}
+	var f struct {
+		Remediation struct {
+			Projects []struct{ Candidates string }
+		}
+	}
+	if err := json.Unmarshal(get(t, filepath.Join(out, "findings.json")), &f); err != nil || len(f.Remediation.Projects) != 1 || f.Remediation.Projects[0].Candidates != "unsupported" {
+		t.Errorf("candidates %+v %v", f.Remediation, err)
+	}
+	if records := digestRecords(t, out); len(records) != 0 {
+		t.Errorf("%d recommendations", len(records))
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+// A target is a release that Maven Central holds. The lists are in the inventory for the replay.
+func TestMavenTargetsArePublished(t *testing.T) {
+	parallel(t)
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, probeScan(t), 1)
+	env := mavenCentral(t, map[string]*string{
+		releaseList("org.yaml:snakeyaml"):                    releaseListText("1.33", "2.0-rc1", "2.2"),
+		releaseList("commons-fileupload:commons-fileupload"): nil,
+	})
+	expect(t, 0, env, "run", "--target", target, "--out", out)
+	f := findings(t, out)
+	p := mavenProjectOf(t, f)
+	fixes := map[string]model.Fix{}
+	for _, l := range p.Libraries {
+		fixes[l.Name] = l.Fix
+	}
+	if fix := fixes["org.yaml:snakeyaml"]; fix.Target != "2.2" || !fix.Available || len(fix.Unresolved) != 0 {
+		t.Errorf("snakeyaml %+v", fix)
+	}
+	if fix := fixes["commons-fileupload:commons-fileupload"]; fix.Target != "" || fix.Available || len(fix.Unresolved) == 0 {
+		t.Errorf("commons-fileupload %+v", fix)
+	}
+	if fix := fixes["com.google.guava:guava"]; !strings.HasSuffix(fix.Target, "-jre") {
+		t.Errorf("guava %+v", fix)
+	}
+	const limit = "1 vulnerable package has no fixed release on Maven Central; the fixed version that an advisory names is not published for it"
+	if limits := projectLimits(f, p); !slices.Contains(limits, limit) {
+		t.Errorf("limits %q", limits)
+	}
+	lists := savedInventory(t, out).Releases
+	if len(lists) != len(p.Libraries) {
+		t.Errorf("%d release lists for %d vulnerable packages", len(lists), len(p.Libraries))
+	}
+	sameRun(t, out, replayed(t, 0, out))
+}
+
+// An inventory that was changed after the run, and is still well formed, is refused.
+func TestMavenQueryValidate(t *testing.T) {
+	parallel(t)
+	_, out, _ := runProbe(t)
+	expect(t, 0, testEnv(), "query", "validate", "--bundle", out)
+	editText(t, filepath.Join(out, "raw", "projects", "1", inventoryName), `"2.0",`, `"2.0.1",`)
+	savedInventory(t, out)
+	got := expect(t, exitNotClean, testEnv(), "query", "validate", "--bundle", out)
+	if !strings.Contains(got.stdout+got.stderr, "does not match the digest") {
+		t.Errorf("%+v", got)
+	}
 }
 
 // namesMaven checks every project and package that the saved files name with an ecosystem. An empty

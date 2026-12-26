@@ -22,10 +22,14 @@ func requireBinding(m *sourceModule, n *sitter.Node) (string, string, bool) {
 		return "", "", false
 	}
 	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-	if fn == nil || fn.Utf8Text(m.src) != "require" || args == nil || args.NamedChildCount() != 1 {
+	if fn == nil || fn.Utf8Text(m.src) != "require" || args == nil {
 		return "", "", false
 	}
-	path, ok := stringLiteral(args.NamedChild(0), m.src)
+	given := namedChildren(args)
+	if len(given) != 1 {
+		return "", "", false
+	}
+	path, ok := stringLiteral(given[0], m.src)
 	return path, member, ok
 }
 
@@ -68,10 +72,14 @@ func (m *sourceModule) readRequireDestructuring(pattern, v, declaration *sitter.
 }
 
 func (m *sourceModule) readCommonJSExport(n *sitter.Node) {
-	if n.Kind() != "expression_statement" || n.NamedChildCount() != 1 {
+	if n.Kind() != "expression_statement" {
 		return
 	}
-	a := n.NamedChild(0)
+	parts := namedChildren(n)
+	if len(parts) != 1 {
+		return
+	}
+	a := parts[0]
 	if a.Kind() != "assignment_expression" {
 		return
 	}

@@ -523,7 +523,14 @@ Every vulnerable package is counted in one of three limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` names the first fixed version of the later lines, when there is one |
+| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later line" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
+
+When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. It is
+the lowest release of step 1 that is above the target, or above the installed version, and outside the ranges of **every** known
+advisory of the package. The page also says when it is a new major version and when ranges hold releases above it again. When there is no such
+release, the page says so. Such a release is no fix target: Audit tested it only against the ranges that the advisories of the
+installed version state. An advisory that ends in a last affected version does not say that the next release is fixed. Without `raw/` the page
+has no list of releases and names none.
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.

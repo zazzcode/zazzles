@@ -217,7 +217,7 @@
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .DirectnessUnknown}}Directness unknown{{else if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
 <td class="scope-column">{{.Scope}}{{with $.Provided .}}<span class="fix-note"><code>{{.}}</code></span>{{end}}</td><td class="severity-column">{{severity .}}</td>
-<td class="fix-column">{{template "fixTarget" .}}{{with noFixReason $.Ecosystem .}}<span class="fix-note">{{inline .}}</span>{{end}}{{with unresolvedReason $.Ecosystem .}}<span class="fix-note">{{.}}</span>{{end}}</td>
+<td class="fix-column">{{template "fixTarget" .}}{{with $.FixReason .}}<span class="fix-note">{{inline .}}</span>{{end}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</summary>

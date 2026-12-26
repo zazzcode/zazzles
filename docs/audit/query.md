@@ -95,7 +95,7 @@ The digest's verdict as one object: `unit` (`affected_copies`), `total`, `prod`,
 and `evaluator`. `limits` holds the items of the digest's `Limits` run condition, run-level and
 project-level, with the same text in the same order. `complete` is false when copies of unknown status exist, when a project's copies
 are partial, or when a project's copies were not computed.
-For a Maven or Gradle project, `limits` also says that the totals leave the project out, because Audit does not count its copies yet.
+For each Maven or Gradle project, `limits` also says that the totals leave the project out, and why: Audit does not count its copies yet, the project failed, or it was not audited.
 
 `--units` adds `units` with the other counting units of the digest's run conditions:
 `affected_package_versions`, `advisories` (distinct primary IDs), `advisory_id_sets`,

@@ -40,56 +40,57 @@ func TestRecommendationAdvice(t *testing.T) {
 	}
 }
 
-// TestUnresolvedReason tells apart what an advisory without a fix for the installed version still names, with
-// a target and without one.
-func TestUnresolvedReason(t *testing.T) {
+// TestFixReason prints facts: one clause for each case, one version at most, and why there is none. The facts
+// themselves are tested in maveninv, and what a page may name in audit/cli.
+func TestFixReason(t *testing.T) {
 	const (
-		start  = "The target is the lowest release that clears the other advisories. Of the unresolved, "
-		notIn  = " The target does not include such a version, because the advisory states no fix for the range that holds the installed version. A move to such a version can clear "
-		noFix  = "No advisory states a fix for the range that holds this version. Of the advisories, "
-		latest = "<=5.3.39 || >=6.1.0 <=6.1.21 || >=6.2.0 <6.2.19 || >=7.0.0 <7.0.8"
+		checked = " It was checked only against the advisories of the installed version, and only by the ranges that they state. It can still be affected when an advisory gives a last affected version and no fix."
+		lowest  = "The lowest later release that is outside the range of every known advisory of this package is "
+		open    = "The target is the lowest release that clears the other advisories. Of the unresolved, "
+		noFix   = "No advisory states a fix for the range that holds this version. Of the advisories, "
+		none    = "No later stable release of the same kind on Maven Central is outside every range."
 	)
+	advisory := func(affected, patched string) model.Advisory {
+		return model.Advisory{IDs: []string{affected}, Affected: affected, Patched: patched}
+	}
 	for _, c := range []struct {
 		name, target string
-		affected     []string // of the advisories without a fix for the installed version
-		others       int      // unresolved advisories that name one
+		advisories   []model.Advisory
+		releases     []string
 		want         string
 	}{
-		{"no later fix", "5.3.30", []string{"<=5.3.39"}, 0, start + "1 names no later fixed version."},
-		{"no end", "5.3.30", []string{">=0.0.0"}, 0, start + "1 names no later fixed version."},
-		{"a later line", "5.3.30", []string{latest}, 0, start + "1 names a fixed version only for a later line (first fixed: 6.2.19)." + notIn + "it."},
-		{"each kind", "5.3.30", []string{"<=5.3.39", latest, latest, "<=5.3.40 || >=6.1.0 <6.1.14", ""}, 1,
-			start + "1 names no later fixed version; 1 gives no version range that Audit can read; 3 name a fixed version only for a later line (first fixed: 6.1.14, 6.2.19); 1 is cleared by no later stable release of the same kind." + notIn + "them."},
-		{"a fix below the target", "6.2.5", []string{"<=5.3.40 || >=6.1.0 <6.1.14 || >=6.2.0 <6.2.19"}, 0, start + "1 names a fixed version only for a later line (first fixed: 6.2.19)." + notIn + "it."},
-		{"the target is outside", "6.2.5", []string{"<=5.3.40 || >=6.1.0 <6.1.14"}, 0, start + "1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear."},
-		{"no target, no later fix", "", []string{"<=5.3.39", ">=0.0.0"}, 0, "The advisories name no later fixed version."},
-		{"no target, a later line", "", []string{latest, "<=5.3.39"}, 0, noFix + "1 names no later fixed version; 1 names a fixed version only for a later line (first fixed: 6.2.19). A move to such a version can clear it."},
-		{"no target, no range", "", []string{""}, 0, noFix + "1 gives no version range that Audit can read."},
-		{"no target, a fix that no release has", "", nil, 1, "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories. " + sameKind},
+		{"a later line", "5.3.30", []model.Advisory{advisory("<=5.3.39 || >=6.1.0 <6.1.9", ""), advisory("<=5.3.40 || >=6.0.0 <6.2.1", "")}, []string{"6.1.9", "6.2.1"},
+			open + "2 name a fixed version only for a later line. " + lowest + "6.2.1 (a major version)." + checked},
+		{"between two ranges", "", []model.Advisory{advisory("<=5.3.39 || >=5.5 <5.6", "")}, []string{"5.4", "5.5"},
+			noFix + "1 names a fixed version only for a later line. " + lowest + "5.4. Some releases above it are affected again." + checked},
+		{"each other case", "5.3.30", []model.Advisory{advisory(">=0.0.0", ""), advisory("<=5.3.39", ""), advisory("<=5.3.30", ""), advisory("<5.2", ""), advisory("<5.4", ">=5.4")}, []string{"5.3.30"},
+			open + "1 gives no end of the affected versions; 2 give only a last affected version (5.3.30, 5.3.39); 1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear; " +
+				"1 is cleared by no later stable release of the same kind. " + none},
+		{"no range", "", []model.Advisory{advisory("", "")}, []string{"9"},
+			noFix + "1 gives no version range that Audit can read. No later release is named here, because Audit cannot compare one with every advisory."},
+		{"the target is outside", "5.3.30", []model.Advisory{advisory("<5.2", "")}, []string{"9"},
+			open + "1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear. The target is outside the range of every known advisory of this package."},
+		{"no release list", "", []model.Advisory{advisory("<=5.3.39", "")}, nil,
+			noFix + "1 gives only a last affected version (5.3.39). No later release is named here: the list of releases is in the raw files of the run, in `raw/`."},
+		{"another kind", "", []model.Advisory{advisory("<=5.3.39", "")}, []string{"6.0-jre"}, noFix + "1 gives only a last affected version (5.3.39). " + none + " " + sameKind},
+		{"a fix that no release has", "", []model.Advisory{advisory("<5.4", ">=5.4")}, []string{"5.3.1"}, "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories."},
 	} {
-		l := model.Library{Version: "5.3.0", Fix: model.Fix{Target: c.target}}
-		for i, affected := range c.affected {
-			l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{"A" + string(rune('0'+i))}, Affected: affected})
-		}
-		for range c.others {
-			l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{"B"}, Affected: "<5.4", Patched: ">=5.4"})
-		}
+		l := model.Library{Name: "g:a", Version: "5.3.0", Advisories: c.advisories, Fix: model.Fix{Target: c.target}}
 		for _, a := range l.Advisories {
 			l.Fix.Unresolved = append(l.Fix.Unresolved, a.IDs[0])
 		}
-		reason := unresolvedReason
-		if c.target == "" {
-			reason = noFixReason
+		releases := map[string][]string{}
+		if c.releases != nil {
+			releases["g:a"] = c.releases
 		}
-		if got := reason("maven", l); got != c.want {
+		if got := fixReason("maven", l, releases); got != c.want {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
 		}
-		if got := reason("python", l); got != "" {
+		if got := fixReason("python", l, releases); got != "" {
 			t.Errorf("%s, another ecosystem: %q", c.name, got)
 		}
-		l.Fix.Unresolved = nil
-		if got := unresolvedReason("maven", l); got != "" {
-			t.Errorf("%s, nothing unresolved: %q", c.name, got)
+		if l.Fix.Unresolved = nil; c.target != "" && fixReason("maven", l, releases) != "" {
+			t.Errorf("%s: a reason with nothing unresolved", c.name)
 		}
 	}
 }

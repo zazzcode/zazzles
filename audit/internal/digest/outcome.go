@@ -541,20 +541,17 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 		text += group.head + ": " + strings.Join(parts, "; ") + ". "
 	}
 	text += "This is not a clean result."
-	var ways, wrong []ProjectHeader
+	var wrong []ProjectHeader
 	for _, p := range projects {
-		if p.Way != "" {
-			ways = append(ways, p)
-		}
-		if p.notRead {
+		if p.state.NotRead {
 			wrong = append(wrong, p)
 		}
 	}
 	if len(wrong) > 0 {
 		text += " " + correctFiles(wrong)
 	}
-	if len(ways) > 0 {
-		text += " " + inventoryWay(ways)
+	if way := wayOut(projects); way != "" {
+		text += " " + way
 	}
 	return text
 }

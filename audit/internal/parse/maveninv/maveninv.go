@@ -140,33 +140,118 @@ func LeavesOut(a model.Advisory, version string) bool {
 	return understood && !inside
 }
 
-// OpenFix says what an advisory without a fixed version for the installed version still names.
-type OpenFix struct {
-	// Unread is set when it has no range that Audit can read.
-	Unread bool
-	// First is the lowest fixed version above the version that it names in any range, "" for none.
-	First string
+// Facts is what the saved evidence says about the advisories of a package that stay open, and about one
+// later release. It has no words, and a report prints it without a conclusion of its own.
+type Facts struct {
+	// Each unresolved advisory is in one of these counts. "Here" is the fix target, or the installed
+	// version when there is none.
+	Unread       int // no range that Audit can read
+	Outside      int // its ranges do not hold the version here
+	Named        int // it names a fixed version for the installed version, and still holds the version here
+	Later        int // it names a fixed version above the version here, only for another range
+	NoEnd        int // a range has no end, and none that ends above the version here has a fixed version
+	LastAffected int // its last range ends in a last affected version
+	// LastVersions has the last affected versions of LastAffected, each once, in order.
+	LastVersions []string
+	// Clear is set when no range of any advisory holds the version here.
+	Clear bool
+	// Listed is set when the release list of the package was there to read. Without it, nothing below is known.
+	Listed bool
+	// Next is the lowest release above the version here that may follow the installed one and that no range
+	// of any advisory of the package holds. It is "" for none, and when Clear is set.
+	Next string
+	// Change is the step from the installed version to Next.
+	Change string
+	// Between is set when a range holds a release above Next, so that Next is between two affected ranges.
+	Between bool
+	// OtherKind is set when there is no Next only because of the kind of the releases: a later stable one is
+	// outside every range and may not follow the installed version.
+	OtherKind bool
 }
 
-// OpenFixAt reads the ranges of an advisory for what lies above a version.
-func OpenFixAt(version string, a model.Advisory) OpenFix {
-	_, understood := model.MavenMatchRange(version, a.Affected)
-	o := OpenFix{Unread: !understood}
-	for part := range strings.SplitSeq(a.Affected, "||") {
-		if end := fixedEnd(part); end != "" && model.MavenCompare(end, version) > 0 && (o.First == "" || model.MavenCompare(end, o.First) < 0) {
-			o.First = end
+// FactsOf reads the advisories of a package against its saved releases, which it finds by name.
+// Rule: Next is tested against every advisory, so that it never brings back what the target cleared.
+func FactsOf(l model.Library, releases map[string][]string) Facts {
+	here := cmp.Or(l.Fix.Target, l.Version)
+	outside := func(version string) bool {
+		return !slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return !LeavesOut(a, version) })
+	}
+	f := Facts{Clear: outside(here)}
+	for _, a := range l.Advisories {
+		if l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0]) {
+			f.count(l.Version, here, a)
 		}
 	}
-	return o
+	slices.SortFunc(f.LastVersions, model.MavenCompare)
+	f.LastVersions = slices.Compact(f.LastVersions)
+	versions, listed := releases[l.Name]
+	if f.Listed = listed; f.Clear {
+		return f
+	}
+	held := "" // the highest release that a range holds
+	for _, r := range versions {
+		switch eligible := model.MavenEligible(l.Version, r); {
+		case !model.MavenIsVersion(r) || model.MavenPreRelease(r) || model.MavenCompare(r, here) <= 0:
+		case !outside(r):
+			if eligible && (held == "" || model.MavenCompare(r, held) > 0) {
+				held = r
+			}
+		case !eligible:
+			f.OtherKind = true
+		case f.Next == "" || model.MavenCompare(r, f.Next) < 0:
+			f.Next = r
+		}
+	}
+	if f.Next != "" {
+		f.Change, f.OtherKind = model.MavenVersions.Change(l.Version, f.Next), false
+		f.Between = held != "" && model.MavenCompare(held, f.Next) > 0
+	}
+	return f
 }
 
-// fixedEnd is the fixed version that ends a range, which the reader writes as "<X", and "" for a last
-// affected one, "<=X", and for no end.
-func fixedEnd(part string) string {
-	if _, end, _ := strings.Cut(part, "<"); !strings.HasPrefix(end, "=") {
-		return strings.TrimSpace(end)
+// count puts one advisory in its case.
+func (f *Facts) count(installed, here string, a model.Advisory) {
+	if _, understood := model.MavenMatchRange(here, a.Affected); !understood {
+		f.Unread++
+		return
 	}
-	return ""
+	if LeavesOut(a, here) {
+		f.Outside++
+		return
+	}
+	if namesFix(installed, a) {
+		f.Named++
+		return
+	}
+	last, open := "", false
+	for part := range strings.SplitSeq(a.Affected, "||") {
+		end, fixed := rangeEnd(part)
+		switch {
+		case end == "":
+			open = true
+		case model.MavenCompare(end, here) < 0 || fixed && model.MavenCompare(end, here) == 0:
+		case fixed:
+			f.Later++
+			return
+		case last == "" || model.MavenCompare(end, last) > 0:
+			last = end
+		}
+	}
+	if open {
+		f.NoEnd++
+		return
+	}
+	f.LastAffected++
+	f.LastVersions = append(f.LastVersions, last)
+}
+
+// rangeEnd is the version that ends a range, and whether it is the fixed one, which the reader writes as
+// "<X", or the last affected one, "<=X". It is "" for a range without an end.
+func rangeEnd(part string) (end string, fixed bool) {
+	_, end, _ = strings.Cut(part, "<")
+	end, last := strings.CutPrefix(end, "=")
+	end = strings.TrimSpace(end)
+	return end, end != "" && !last
 }
 
 // NamesFix reports whether an advisory of the library names a fixed version for it.
@@ -178,8 +263,10 @@ func NamesFix(l model.Library) bool {
 // fixed version.
 func namesFix(installed string, a model.Advisory) bool {
 	for part := range strings.SplitSeq(a.Affected, "||") {
-		if inside, _ := model.MavenMatchRange(installed, part); inside && fixedEnd(part) != "" {
-			return true
+		if inside, _ := model.MavenMatchRange(installed, part); inside {
+			if _, fixed := rangeEnd(part); fixed {
+				return true
+			}
 		}
 	}
 	return false

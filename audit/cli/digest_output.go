@@ -13,9 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
-	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
@@ -88,7 +86,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
-			in.Projects[i].Inventory, in.Projects[i].OtherRepository = b.inventorySource(i, p)
+			in.Projects[i].Inventory, in.Projects[i].State = b.inventorySource(i, p)
 		}
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
@@ -118,37 +116,35 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 }
 
 // inventorySource says where the packages of a project with a saved inventory come from, nil for
-// another project, and whether a package can be missing because its repository was not read. Without raw/
-// it has the digest of the inventory only.
-func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySource, bool) {
+// another project, and what the run saved about a project that needs an inventory. Without raw/ the source has
+// the digest of the inventory only.
+func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySource, *depdigest.InventoryState) {
 	saved := b.Manifest.Projects[i].Inventory
 	if saved == nil {
-		// A parent that Maven Central does not hold leaves no inventory, only the reason.
-		return nil, model.EcosystemOf(p.Ecosystem).Inventory && mavenproject.NamesNotHeld(p.Reason)
+		return nil, nil
 	}
 	source := &depdigest.InventorySource{SHA256: saved.SHA256}
 	packages, err := inventory.Decode(b.Raw[saved.Path])
 	if err != nil {
-		return source, false
+		return source, nil
 	}
+	state := depdigest.StateOf(p, &packages)
 	source.Level, source.Incomplete, source.Provided = packages.Level, packages.Incomplete(), maveninv.Provided(packages)
 	source.File, source.FileSHA256 = packages.SuppliedFile()
 	if len(packages.Modules) > 0 {
 		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
 	}
-	// The project's build has what another repository holds. A declaration that cannot be read is no such
-	// gap: the build refuses the file too.
-	other := slices.ContainsFunc(packages.Modules, func(m inventory.Module) bool {
-		return slices.ContainsFunc(m.Packages, func(p inventory.Package) bool { return p.Missing != "" })
-	})
+	source.Releases = map[string][]string{}
+	for _, r := range packages.Releases {
+		source.Releases[r.Name] = r.Versions
+	}
 	for _, l := range packages.Limits {
-		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 {
+		// A kind without words stands in no report, so nothing sends the reader to its names.
+		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 && model.InventoryLimit(l.Kind, l.Subjects) != "" {
 			source.Path = saved.Path
 		}
-		source.NotRead = source.NotRead || l.Kind == inventory.DeclarationsNotRead && len(l.Subjects) > 0
-		other = other || l.Kind == maven.LimitRepositoriesNotContacted && len(l.Subjects) > 0
 	}
-	return source, source.File == "" && other
+	return source, &state
 }
 
 // lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity

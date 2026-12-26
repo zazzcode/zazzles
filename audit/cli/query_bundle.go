@@ -549,20 +549,39 @@ func nameAt(location string) string {
 // that needs an inventory yet, with or without a companion.
 func (q *queryBundle) noCopies(project string) (reason string, only bool) {
 	var projects []model.Project
+	var states []depdigest.NamedState
 	for _, p := range q.m.Projects {
-		if project == "" || p.Project.Dir == project {
-			projects = append(projects, p.Project)
+		if project != "" && p.Project.Dir != project {
+			continue
+		}
+		// The status of the project itself is the one from before its tool ran.
+		p.Project.Status, p.Project.Reason = p.Outcome, p.OutcomeReason
+		projects = append(projects, p.Project)
+		if p.Project.Status != "excluded" && model.EcosystemOf(p.Project.Ecosystem).NeedsInventory() {
+			states = append(states, depdigest.NamedState{Dir: p.Project.Dir, InventoryState: depdigest.StateOf(p.Project, q.inventory(p))})
 		}
 	}
 	names, only := model.InventoryEcosystems(projects)
 	if len(names) == 0 {
 		return "", false
 	}
-	where := "; the packages, paths and fix targets are in findings.json"
-	if !slices.ContainsFunc(projects, func(p model.Project) bool { return p.Status != "excluded" && model.EcosystemOf(p.Ecosystem).Inventory }) {
-		where = ", and the project was not audited"
+	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet" + depdigest.WhereInstead(states), only
+}
+
+// inventory is the saved inventory of a project, nil when it has none or it cannot be read.
+func (q *queryBundle) inventory(p projectRun) *inventory.Inventory {
+	if p.Inventory == nil {
+		return nil
 	}
-	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet" + where, only
+	data, err := q.load(p.Inventory.Path, p.Inventory.SHA256, schema.InventoryLimit)
+	if err != nil {
+		return nil
+	}
+	packages, err := inventory.Decode(data)
+	if err != nil {
+		return nil
+	}
+	return &packages
 }
 
 // orNoCopies returns the lines of an answer that is built from copies. When a project of the asked range has
@@ -584,15 +603,11 @@ func (q *queryBundle) unknownCopy(o queryOptions) error {
 		return unknown
 	}
 	for _, p := range q.m.Projects {
-		if p.Inventory == nil || o.project != "" && p.Project.Dir != o.project {
+		if o.project != "" && p.Project.Dir != o.project {
 			continue
 		}
-		data, err := q.load(p.Inventory.Path, p.Inventory.SHA256, schema.InventoryLimit)
-		if err != nil {
-			continue
-		}
-		packages, err := inventory.Decode(data)
-		if err != nil {
+		packages := q.inventory(p)
+		if packages == nil {
 			continue
 		}
 		for _, m := range packages.Modules {

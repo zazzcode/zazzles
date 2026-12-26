@@ -124,8 +124,8 @@ func (h Header) Totals() Totals {
 		if p.State == stateNoCopies {
 			if p.Reason != "not_requested" {
 				t.NotComputed++
-				if strings.HasPrefix(p.noCopies(), notBuilt) {
-					t.Limits = append(t.Limits, notCountedLimit(codeText(p.Dir)+" ("+codeText(p.Ecosystem)+")", ecosystemName(p.Ecosystem)))
+				if ofInventory(p.Ecosystem) {
+					t.Limits = append(t.Limits, leftOutLimit(codeText(p.Dir)+" ("+codeText(p.Ecosystem)+")", p.noCopies()))
 				}
 			}
 			continue
@@ -191,8 +191,8 @@ func ParseTotals(markdown []byte) (Totals, error) {
 			if strings.Contains(line, "; copies not computed (") && !strings.Contains(line, "; copies not computed (not_requested).") {
 				t.NotComputed++
 			}
-			if m := notBuiltProject.FindStringSubmatch(line); m != nil {
-				notCounted = append(notCounted, notCountedLimit(m[1]+" "+m[2], m[3]))
+			if m := leftOutProject.FindStringSubmatch(line); m != nil {
+				notCounted = append(notCounted, leftOutLimit(m[1]+" "+m[2], m[3]))
 			}
 			t.Partial = t.Partial || strings.Contains(line, " Copies: partial (")
 			if _, rest, found := strings.Cut(line, " Copies of unknown status: "); found {

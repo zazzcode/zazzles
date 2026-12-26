@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -56,7 +57,8 @@ func TestInventoryProjectBesideOthers(t *testing.T) {
 	// digest.md and the saved findings give the same totals.
 	parsed, err := ParseTotals([]byte(text))
 	direct := Build(in).Header.Totals()
-	if err != nil || parsed.NotComputed != 2 || direct.NotComputed != 2 || !slices.Equal(parsed.Limits, direct.Limits) || len(direct.Limits) != 0 {
+	if err != nil || parsed.NotComputed != 2 || direct.NotComputed != 2 || !slices.Equal(parsed.Limits, direct.Limits) ||
+		!slices.Equal(direct.Limits, []string{"shop (maven): the project failed, so the totals leave this project out"}) {
 		t.Errorf("limits %q and %q, %v", parsed.Limits, direct.Limits, err)
 	}
 }
@@ -73,23 +75,63 @@ func TestFailedInventoryProject(t *testing.T) {
 		found, condition                string
 		way                             int
 	}{
-		{"packages missing", "maven", "failed", "a is missing.", ProjectInput{Inventory: source, OtherRepository: true}, "Not audited: `a is missing`. This is not a clean result. " + way,
+		{"packages missing", "maven", "failed", "a is missing.", ProjectInput{Inventory: source, State: &InventoryState{Status: "failed", NotHeld: true}}, "Not audited: `a is missing`. This is not a clean result. " + checkNames + way,
 			"Maven packages read by Audit from `api/pom.xml`, not completely, inventory `sha256:01234567`; copies not computed (the project failed).\n", 2},
-		{"a declaration not read", "maven", "failed", "x has no version", ProjectInput{Inventory: &InventorySource{Level: "resolved", Manifest: "api/pom.xml", Incomplete: true, NotRead: true}},
-			"This is not a clean result. Correct the declarations that the reason names, at the place that it gives, and run Audit again. Only when the build sets a missing value on its command line, " +
+		{"a declaration not read", "maven", "failed", "x has no version", ProjectInput{Inventory: &InventorySource{Level: "resolved", Manifest: "api/pom.xml", Incomplete: true}, State: &InventoryState{Status: "failed", NotRead: true}},
+			"This is not a clean result. Correct the declarations that the reason names, at the place that it gives, and run Audit again. Only when the build sets a missing value on its command line, in `settings.xml` or in `.mvn/maven.config`, " +
 				"supply an inventory that the build writes as CycloneDX JSON, with `--java-inventory api=<file>`.\n", "copies not computed (the project failed).\n", 0},
 		{"another failure", "maven", "failed", "canceled", ProjectInput{}, "Not audited: `canceled`. This is not a clean result.\n", "tool ``; copies not computed (the project failed).\n", 0},
 		{"no inventory", "jvm", "unsupported", "unsupported ecosystem: jvm", ProjectInput{}, "Not audited: `Audit does not read Gradle build files`. This is not a clean result. " + way,
 			"tool ``; copies not computed (the project was not audited).\n", 2},
 		{"another ecosystem", "ruby", "unsupported", "unsupported ecosystem: ruby", ProjectInput{}, "Not audited: `unsupported ecosystem: ruby`. This is not a clean result.\n",
 			"tool ``; copies not computed (no companion).\n", 0},
-		{"a repository not read", "maven", "audited", "", ProjectInput{Inventory: &InventorySource{Level: "resolved", Manifest: "api/pom.xml"}, OtherRepository: true}, "No known advisories found.",
+		{"a repository not read", "maven", "audited", "", ProjectInput{Inventory: &InventorySource{Level: "resolved", Manifest: "api/pom.xml"}, State: &InventoryState{Status: "audited", OtherRepository: true}}, "No known advisories found.",
 			"copies not computed (not built yet for Maven). A package from a repository that Audit does not read can be missing. " + way, 1},
 	} {
 		text, _ := rendered(t, Input{Findings: model.Findings{Projects: []model.Project{project("api", c.ecosystem, c.status, c.reason)}}, Projects: []ProjectInput{c.input}})
 		if !strings.Contains(text, c.found) || !strings.Contains(text, c.condition) || strings.Count(text, way) != c.way {
 			t.Errorf("%s: want %q, %q and the way out %d times:\n%s", c.name, c.found, c.condition, c.way, text)
 		}
+	}
+}
+
+// TestStateOf reads the state of a project from what the run saved, and says where its packages are.
+func TestStateOf(t *testing.T) {
+	held, missing := inventory.Package{Name: "g:a", Version: "1"}, inventory.Package{Name: "g:b", Version: "1", Missing: "g:b:1"}
+	saved := func(limit string, packages ...inventory.Package) *inventory.Inventory {
+		i := &inventory.Inventory{Level: inventory.Resolved, Modules: []inventory.Module{{Path: ".", Packages: packages}}}
+		if limit != "" {
+			i.Limits = []inventory.Limit{{Kind: limit, Subjects: []string{"x"}}}
+		}
+		return i
+	}
+	const packages, failed = "; the packages, paths and fix targets are in findings.json", "; the project failed, and its reason is in findings.json"
+	var all []NamedState
+	for _, c := range []struct {
+		name, ecosystem, status, reason string
+		saved                           *inventory.Inventory
+		want                            InventoryState
+		where                           string
+	}{
+		{"audited", "maven", "audited", "", saved("", held), InventoryState{Packages: true}, packages},
+		{"empty", "maven", "audited", "", saved(""), InventoryState{}, ""},
+		{"unreadable", "maven", "audited", "", nil, InventoryState{Packages: true}, packages},
+		{"part", "maven", "failed", "x", saved("", held, missing), InventoryState{Packages: true, NotHeld: true}, packages + failed},
+		{"nothing", "maven", "failed", "x", saved("", missing), InventoryState{NotHeld: true}, failed},
+		{"parent", "maven", "failed", "Not on Maven Central, and Audit reads no other repository: g/p/1/p-1.pom", nil, InventoryState{NotHeld: true}, failed},
+		{"file", "maven", "failed", "x", saved(inventory.DeclarationsNotRead), InventoryState{NotRead: true}, failed},
+		{"repository", "maven", "audited", "", saved("repositories_not_contacted", held), InventoryState{Packages: true, OtherRepository: true}, packages},
+		{"gradle", "jvm", "unsupported", "x", nil, InventoryState{Unread: true}, ", and the project was not audited"},
+	} {
+		c.want.Status = c.status
+		got := StateOf(model.Project{Dir: c.name, Ecosystem: c.ecosystem, Status: c.status, Reason: c.reason}, c.saved)
+		if where := WhereInstead([]NamedState{{c.name, got}}); got != c.want || where != c.where {
+			t.Errorf("%s: %+v, %q", c.name, got, where)
+		}
+		all = append(all, NamedState{c.name, got})
+	}
+	if got, want := WhereInstead(all), "; the packages, paths and fix targets of audited, unreadable, part and repository are in findings.json; part, nothing, parent and file failed, and the reason is in findings.json; Audit did not read gradle"; got != want {
+		t.Errorf("%q, want %q", got, want)
 	}
 }
 

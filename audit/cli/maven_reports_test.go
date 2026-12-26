@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"html"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -155,8 +158,8 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	expect(t, 0, releaseLists(t, releases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, gradleDocument(t)))
 	text := mavenReports(t, out)["report.html"]
 	for row, want := range map[string]string{
-		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories. Audit counts only releases of the same kind: -jre is not followed by -android, a plain number not by -jre, and a number not by a date.",
-		"org.apache.commons:commons-lang3 3.17.0 · ": "The advisories name no later fixed version.",
+		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories.",
+		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). The lowest later release that is outside the range of every known advisory of this package is 3.18.0.",
 	} {
 		if !strings.Contains(text, row+want) {
 			t.Errorf("no reason after %q", row)
@@ -389,6 +392,198 @@ func TestReportWithoutRawFiles(t *testing.T) {
 	page, _, _ := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), "<script>")
 	if text := html.UnescapeString(htmlTag.ReplaceAllString(page, "")); !strings.Contains(text, sentence) || strings.Contains(text, "`") {
 		t.Errorf("the sentence %v, a backtick %v", strings.Contains(text, sentence), strings.Contains(text, "`"))
+	}
+}
+
+// The shapes are packages whose ranges and releases differ from those of the other fixtures. A range is
+// "introduced fixed <X" or "introduced last <X", and without an end it has only its start.
+var shapes = map[string]struct {
+	installed string
+	ranges    [][]string // for each advisory
+	releases  []string
+}{
+	"shape:next":        {"5.2.7", [][]string{{"5.2.0 <5.2.20"}, {"0 <=5.3.40", "6.1.0 <6.1.14"}, {"0 <=5.3.39", "6.1.0 <=6.1.21", "6.2.0 <6.2.19"}, {"5.0 <5.2.9", "6.2.19 <6.2.21"}}, []string{"5.2.7", "5.2.20", "5.3.39", "6.1.14", "6.2.18", "6.2.19", "6.2.21", "6.2.20"}},
+	"shape:between":     {"1.0", [][]string{{"0 <=1.4", "2.0 <2.5"}}, []string{"1.0", "1.4", "1.5", "2.0", "2.5"}},
+	"shape:two-ranges":  {"1.0", [][]string{{"0 <1.5", "0.5 <=1.6"}, {"0 <1.2"}}, []string{"1.0", "1.2", "1.5", "1.6", "1.7"}},
+	"shape:pre-release": {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1", "2.0-M1", "2.0"}},
+	"shape:only-pre":    {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1"}},
+	"shape:flavour":     {"31.0-jre", [][]string{{"0 <=31.0-jre"}}, []string{"31.0-jre", "31.5-android", "32.0-jre"}},
+	"shape:other":       {"20.0", [][]string{{"0 <32.0-android"}}, []string{"20.0", "32.0-android", "32.0-jre"}},
+	"shape:dated":       {"1.6.1", [][]string{{"0 <=1.6.1"}}, []string{"1.6.1", "20040902.021138"}},
+	"shape:open":        {"1.0", [][]string{{"0"}, {"0 <1.2"}}, []string{"1.0", "1.2", "3.0"}},
+	"shape:gone":        {"1.0", [][]string{{"0 <=1.0"}}, []string{"1.0"}},
+}
+
+// runShapes audits the shapes as the inventory of a Gradle build.
+func runShapes(t *testing.T) string {
+	t.Helper()
+	var components, packages []string
+	releases := map[string][]string{}
+	for n, name := range slices.Sorted(maps.Keys(shapes)) {
+		s := shapes[name]
+		group, artifact, _ := strings.Cut(name, ":")
+		components = append(components, fmt.Sprintf(`{"type":"library","bom-ref":%q,"group":%q,"name":%q,"version":%q,"purl":"pkg:maven/%s/%s@%s?type=jar"}`, name, group, artifact, s.installed, group, artifact, s.installed))
+		var groups, records []string
+		for k, ranges := range s.ranges {
+			id := fmt.Sprintf("GHSA-%04d-%04d-aaaa", n+2222, k+2222)
+			var events []string
+			for _, r := range ranges {
+				start, end, _ := strings.Cut(r, " <")
+				events = append(events, fmt.Sprintf(`{"introduced":%q}`, start))
+				if last, found := strings.CutPrefix(end, "="); found {
+					events = append(events, fmt.Sprintf(`{"last_affected":%q}`, last))
+				} else if end != "" {
+					events = append(events, fmt.Sprintf(`{"fixed":%q}`, end))
+				}
+				events[len(events)-1] += "\n"
+			}
+			var written []string
+			for _, r := range strings.Split(strings.TrimSuffix(strings.Join(events, ","), "\n"), "\n,") {
+				written = append(written, `{"type":"ECOSYSTEM","events":[`+r+`]}`)
+			}
+			groups = append(groups, fmt.Sprintf(`{"ids":[%q],"aliases":[%q],"max_severity":"7.5"}`, id, id))
+			records = append(records, fmt.Sprintf(`{"id":%q,"summary":"s","database_specific":{"severity":"HIGH"},"affected":[{"package":{"ecosystem":"Maven","name":%q},"ranges":[%s]}]}`, id, name, strings.Join(written, ",")))
+		}
+		packages = append(packages, fmt.Sprintf(`{"package":{"name":%q,"version":%q,"ecosystem":"Maven"},"groups":[%s],"vulnerabilities":[%s]}`, name, s.installed, strings.Join(groups, ","), strings.Join(records, ",")))
+		releases[name] = s.releases
+	}
+	document := `{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"metadata":{"component":{"type":"application","bom-ref":"app","group":"g","name":"app","version":"1"}},"components":[` + strings.Join(components, ",") + `]}`
+	target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, []byte(`{"results":[{"source":{"path":"bom.cdx.json","type":"sbom"},"packages":[`+strings.Join(packages, ",")+`]}]}`), 1)
+	expect(t, 0, releaseLists(t, releases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, []byte(document)))
+	return out
+}
+
+var namedRelease = regexp.MustCompile(`outside the range of every known advisory of this package is ([0-9A-Za-z][0-9A-Za-z.+_-]*[0-9A-Za-z])`)
+
+// TestJavaReportsKeepTheirProperties walks runs and checks what holds for each, without the wording of one:
+// a release that a page names as a way on clears every known advisory, no text sends the reader to packages that
+// were not saved, no option is named that does nothing, and each limit has words. The checks read the saved
+// files and use no function of the reports.
+func TestJavaReportsKeepTheirProperties(t *testing.T) {
+	parallel(t)
+	const coordinate = "<groupId>g</groupId><artifactId>a</artifactId><version>1</version>"
+	failing := func(changed map[string]*string, pom string) string {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion>"+pom+"</project>"))
+		mavenScanner(t, cleanScan(), 0)
+		expect(t, 3, mavenCentral(t, changed), "run", "--target", target, "--out", out)
+		return out
+	}
+	unread := func() string {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "build.gradle"), nil)
+		expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
+		return out
+	}
+	_, probe, _ := runProbe(t)
+	_, _, gradle := runGradle(t, gradleDocument(t))
+	bare := filepath.Join(t.TempDir(), "bare")
+	copyTree(t, probe, bare)
+	if err := os.RemoveAll(filepath.Join(bare, "raw")); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, 0, testEnv(), "report", "--out", bare)
+	named, refused := 0, 0
+	for name, out := range map[string]string{
+		"probe": probe, "gradle": gradle, "shapes": runShapes(t), "without raw": bare, "unread": unread(),
+		"parent":   failing(map[string]*string{"x/p/1/p-1.pom": nil}, "<parent><groupId>x</groupId><artifactId>p</artifactId><version>1</version></parent><artifactId>a</artifactId>"),
+		"version":  failing(map[string]*string{"x/b/9/b-9.pom": nil}, coordinate+"<dependencies><dependency><groupId>x</groupId><artifactId>b</artifactId><version>9</version></dependency></dependencies>"),
+		"misspelt": failing(nil, coordinate+"<dependencies><dependancy/></dependencies>"),
+	} {
+		f, texts := findings(t, out), mavenReports(t, out)
+		p := f.Projects[0]
+		saved, listed := false, map[string][]string{}
+		if _, err := os.Stat(filepath.Join(out, "raw", "projects", "1", inventoryName)); err == nil {
+			i := savedInventory(t, out)
+			for _, m := range i.Modules {
+				saved = saved || slices.ContainsFunc(m.Packages, func(p inventory.Package) bool { return p.Missing == "" })
+			}
+			for _, r := range i.Releases {
+				listed[r.Name] = r.Versions
+			}
+		}
+		if name != "without raw" {
+			texts["summary"] = queryOK(t, "summary", "--bundle", out)
+			if !strings.Contains(texts["summary"], ". ("+p.Ecosystem+"): ") || !strings.Contains(texts["summary"], "leave this project out") {
+				t.Errorf("%s: the summary does not name the project: %s", name, texts["summary"])
+			}
+			for _, args := range [][]string{{"deps"}, {"residual"}, {"copy", "x"}, {"why", "x"}} {
+				texts[args[0]] = queryRun(t, append(args, "--bundle", out)...).stderr
+			}
+			for _, query := range []string{"deps", "residual", "copy", "why"} {
+				if sent := strings.Contains(texts[query], "packages, paths and fix targets"); sent != saved {
+					t.Errorf("%s: %s sends the reader to the packages: %v, saved: %v", name, query, sent, saved)
+				}
+				if p.Status == "failed" && !strings.Contains(texts[query], "failed") {
+					t.Errorf("%s: %s does not say that the project failed: %s", name, query, texts[query])
+				}
+			}
+		}
+		for file, text := range texts {
+			for _, wrong := range []string{"--publisher-advisories", "--inspect-artifacts", "--remediation-facts", "has no words for"} {
+				if strings.Contains(text, wrong) {
+					t.Errorf("%s: %s says %q", name, file, wrong)
+				}
+			}
+			if strings.Contains(text, "Names behind the limits") && len(projectLimits(f, p)) == 0 {
+				t.Errorf("%s: %s names the place of the names behind no limit", name, file)
+			}
+		}
+
+		// Every release that a row names is a way on, and a row without one says so only when there is none.
+		page, _, _ := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), "<script>")
+		for _, l := range p.Libraries {
+			open := l.Fix.Target == "" || len(l.Fix.Unresolved) > 0
+			here := cmp.Or(l.Fix.Target, l.Version)
+			clear := func(version string) bool {
+				return !slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool {
+					inside, understood := model.MavenMatchRange(version, a.Affected)
+					return inside || !understood
+				})
+			}
+			var ways []string
+			for _, r := range listed[l.Name] {
+				if model.MavenEligible(l.Version, r) && model.MavenCompare(r, here) > 0 && clear(r) {
+					ways = append(ways, r)
+				}
+			}
+			slices.SortFunc(ways, model.MavenCompare)
+			rows := 0
+			for _, row := range strings.Split(page, "<tr")[1:] {
+				if !strings.Contains(row, `data-name="`+l.Name+`"`) || !strings.Contains(row, l.Version) {
+					continue
+				}
+				rows++
+				text := html.UnescapeString(htmlTag.ReplaceAllString(row, ""))
+				got := namedRelease.FindStringSubmatch(text)
+				// Another release of the package in the note can only be a last affected version.
+				_, note, _ := strings.Cut(text, "unresolved")
+				for _, word := range strings.FieldsFunc(note, func(r rune) bool { return strings.ContainsRune(" (),;", r) }) {
+					word = strings.TrimSuffix(word, ".")
+					if slices.Contains(listed[l.Name], word) && model.MavenCompare(word, here) > 0 && (got == nil || word != got[1]) &&
+						!slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return strings.Contains(a.Affected+" ", "<="+word+" ") }) {
+						t.Errorf("%s: %s names %s beside its way on: %s", name, l.Name, word, note)
+					}
+				}
+				switch {
+				case got == nil && open && !clear(here) && len(ways) > 0:
+					t.Errorf("%s: %s %s names no release, and %s is one", name, l.Name, l.Version, ways[0])
+				case got == nil:
+					refused++
+				case !open || clear(here) || len(ways) == 0 || got[1] != ways[0]:
+					t.Errorf("%s: %s %s names %s, want the lowest of %q", name, l.Name, l.Version, got[1], ways)
+				default:
+					named++
+				}
+			}
+			if rows == 0 {
+				t.Errorf("%s: no row for %s", name, l.Name)
+			}
+		}
+	}
+	if named < 4 || refused < 4 {
+		t.Errorf("%d rows name a release and %d do not, so the walk checks too little", named, refused)
 	}
 }
 

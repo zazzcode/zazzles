@@ -430,11 +430,14 @@ func conditions(h Header, views []view) []Condition {
 }
 
 // limitNames says where the reader finds the packages and files that the limits of projects with an inventory
-// count. It is "" when there is no such limit.
+// count. It is "" when the run conditions show no limit of such a project.
 func (h Header) limitNames() string {
 	var places, texts []string
 	vulnerable := false
 	for _, p := range h.Projects {
+		if !slices.ContainsFunc(h.Limits, func(l string) bool { return strings.HasPrefix(l, p.Dir+" ("+p.Ecosystem+"): ") }) {
+			continue
+		}
 		vulnerable = vulnerable || ofInventory(p.Ecosystem) && len(p.outcome.versions) > 0
 		if p.limitNames != "" {
 			places = append(places, span(p.limitNames))

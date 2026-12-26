@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -239,6 +240,50 @@ func TestPublishedFix(t *testing.T) {
 	}
 	if counts[target]+counts[notProvided]+counts[notNamed] != len(rows) || counts[notProvided] == 0 || counts[notNamed] == 0 {
 		t.Errorf("%v of %d rows", counts, len(rows))
+	}
+}
+
+// TestFactsOf gives the facts of each shape of ranges and releases.
+func TestFactsOf(t *testing.T) {
+	const later = "<=5.3.39 || >=6.1.0 <=6.1.21 || >=6.2.0 <6.2.19 || >=7.0.0 <7.0.8"
+	for _, c := range []struct {
+		name, installed, target string
+		affected                []string
+		releases                []string
+		want                    Facts
+	}{
+		{"the lowest release outside every range, and not the first fixed one", "5.2.7.RELEASE", "5.2.20.RELEASE",
+			[]string{"<=5.3.40 || >=6.1.0 <6.1.14", later, "<5.2.20.RELEASE || >=6.2.19 <6.2.20 || >=7.0.8 <7.0.9"},
+			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9"}, Facts{Listed: true, Later: 2, Next: "7.0.9", Change: "major"}},
+		{"between two ranges", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.1.0", "7.0.8"}, Facts{Listed: true, Later: 1, Next: "6.0.0", Change: "major", Between: true}},
+		{"a last affected version", "1.0", "", []string{"<=1.2", "<=1.5", "<=1.2"}, []string{"1.2", "1.5", "1.6-rc1", "1.6"},
+			Facts{Listed: true, LastAffected: 3, LastVersions: []string{"1.2", "1.5"}, Next: "1.6", Change: "minor"}},
+		{"no end", "1.0", "", []string{">=0.0.0", ">=0.5 || >=2 <=3"}, []string{"1.0", "9.0"}, Facts{Listed: true, NoEnd: 2}},
+		{"a range that cannot be read", "1.0", "", []string{"", "<=1.2"}, []string{"1.3"}, Facts{Listed: true, Unread: 1, LastAffected: 1, LastVersions: []string{"1.2"}}},
+		{"two ranges hold the version, one with a fix", "1.0", "1.7", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7", "1.8"}, Facts{Listed: true, Outside: 1, Clear: true}},
+		{"two ranges hold the version, and no release leaves both", "1.0", "", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6"}, Facts{Listed: true, Named: 1}},
+		{"only a pre-release", "1.0", "", []string{"<=1.4"}, []string{"1.5-rc1", "2.0-M1"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}}},
+		{"only another kind", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre", "33.0.0-jre"}, Facts{Listed: true, Named: 1, OtherKind: true}},
+		{"another kind, and it is affected too", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre"}, Facts{Listed: true, Named: 1}},
+		{"another kind below the one that may follow", "31.0-jre", "", []string{"<=31.0-jre"}, []string{"31.5-android", "32.0-jre"},
+			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"31.0-jre"}, Next: "32.0-jre", Change: "major"}},
+		{"no release list", "1.0", "", []string{"<=1.4"}, nil, Facts{LastAffected: 1, LastVersions: []string{"1.4"}}},
+	} {
+		l := model.Library{Name: "g:a", Version: c.installed, Fix: model.Fix{Target: c.target}}
+		for n, affected := range c.affected {
+			a := advisoryOf(fmt.Sprint("GHSA-", n), c.installed, affected)
+			l.Advisories = append(l.Advisories, a)
+			if c.target == "" || a.Patched == "" {
+				l.Fix.Unresolved = append(l.Fix.Unresolved, a.IDs[0])
+			}
+		}
+		releases := map[string][]string{"g:b": {"99"}}
+		if c.releases != nil {
+			releases["g:a"] = c.releases
+		}
+		if got := FactsOf(l, releases); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
+		}
 	}
 }
 

@@ -70,12 +70,9 @@ A request value, substitution, escape, text block, extra argument or unresolved
 receiver leaves a gap for this operation. A builder and a response header supply
 no evidence of a destination.
 
-The call must be a statement of its own. A call whose result is assigned or used in a
-chain, a call inside a branch, a lambda or another expression, and a call after a
-statement that the reader does not follow give no record and no gap. The same holds
-for a helper that has no parameters, is overloaded, is neither private, final nor
-static, has a parameter that is not a plain `String`, has type parameters or is
-reached through a second helper.
+Not every use of the call is read. A use can give no record and no gap: for example
+a result that is assigned or used in a chain, or a call inside a branch or a lambda.
+A handler without a record can still make an outbound call.
 
 ## Assessment and outcomes
 

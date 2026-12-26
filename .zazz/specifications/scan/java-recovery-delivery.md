@@ -25,7 +25,12 @@ and [record specification](java-authorization.md) are pending in
    mail defaults cannot establish Java delivery. JS/TS and Python have
    no recovery adapter.
 2. Require a void handler with two named String inputs. One identifies
-   the account and the other supplies a distinct recipient. Accept
+   the account and the other supplies a distinct recipient. Compare
+   the transport and external key together. Query keys use exact
+   spelling. Header names use case-insensitive comparison. If the two
+   inputs coincide, keep `java_recovery_delivery_unresolved` at the
+   recipient argument and emit no candidate. A query and a header with
+   the same spelling remain distinct. Accept
    only the following six statements in order. Permit `final` locals.
    The method body and required citations must fit the common limits.
 
@@ -99,7 +104,9 @@ Use `JavaRecoveryDelivery` with the [common checks](java-password-hash.md#checks
 1. `TestJavaRecoveryDeliverySource` checks message identity, both input
    orders, generator binding, receiver identity and the update witness.
    Interleave two messages. Replace the generated local on either path.
-   Neither variation establishes this delivery.
+   Neither variation establishes this delivery. Check identical query
+   keys and case-equivalent headers under two different formals. Both
+   require the located gap. Accept the same key on different transports.
 2. `TestJavaRecoveryDeliverySelection` and `TestJavaRecoveryDeliveryRequest`
    verify the three questions and the inconsistent and supported
    outcomes. Require the correct contract, recipient and content.
@@ -107,7 +114,9 @@ Use `JavaRecoveryDelivery` with the [common checks](java-password-hash.md#checks
    compare mixed callers and the separate recovery language list.
    `TestJavaRecoveryDeliveryReceipts` mutates generation, 63 and 65
    source bits, an unknown size, recipient, count, coverage, account,
-   update, message and fabricated protection independently. Require
+   update, message and fabricated protection independently. Also
+   collapse two query keys and two case-equivalent header names, updating
+   their repeated citations. Preserve the same key across transports. Require
    both readers to reject each change. Check Review and confirmed
    repair separately through export and installed routing.
 4. Record measurements and prior comparisons. Roll back this kind if
@@ -120,3 +129,5 @@ Use `JavaRecoveryDelivery` with the [common checks](java-password-hash.md#checks
 ## Implementation and review change log
 
 Initial single-message replacement credential contract.
+
+Pass 1 separated recipient identity from the spelling of the two formals.

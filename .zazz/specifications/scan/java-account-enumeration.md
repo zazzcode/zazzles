@@ -62,7 +62,9 @@ within its existing language scope.
    coverage and blockers. Require `needs_evidence` with the same located
    blocker in the assessment and Review finding regardless of the
    answers. Never infer public access from a public Java method. A
-   permitted caller and an actual response are both unproven.
+   permitted caller and an actual response are both unproven. The
+   [Java entry access follow-up](https://github.com/zazzcode/zazzles/issues/731)
+   tracks evidence for a declared access restriction and its enforcement.
    Project each `BranchResponse.Span` in the Agent. The partial
    `savedResponse` projection currently reads an evidence field. Keep
    the existing wire key and verify earlier response records.
@@ -106,3 +108,5 @@ Use `JavaAccountEnumeration` with the [common checks](java-password-hash.md#chec
 ## Implementation and review change log
 
 Initial lookup and literal response contract.
+
+Pass 1 linked the checked entry access examples and follow-up.

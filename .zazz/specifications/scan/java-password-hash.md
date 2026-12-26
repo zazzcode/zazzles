@@ -192,7 +192,9 @@ Use the test stem `JavaPasswordHash` and the checks above.
 3. `TestJavaPasswordHashEntries` and `TestJavaPasswordHashGlossary`
    verify the filtered language lists and the individual caller.
    `TestJavaPasswordHashReceipts` changes the algorithm, salt,
-   iteration, target, basis, response kind, protocol and each operand.
+   iteration, target, basis, protocol and each operand. Replace the
+   password claim kind with enumeration and inject sibling enumeration
+   facts separately. Both readers must reject each change.
    Reject a fabricated Protected result. Check Review and confirmed
    repair separately through export and installed routing.
 4. Record the shared measurements and stop conditions. Roll back this
@@ -204,3 +206,5 @@ Use the test stem `JavaPasswordHash` and the checks above.
 ## Implementation and review change log
 
 Initial password storage and shared account delivery contract.
+
+Pass 1 specified separate claim and sibling fact mutations.

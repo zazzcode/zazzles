@@ -10,12 +10,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// Keep nodes only for the lifetime of the class tree. A duplicate declaration
-// leaves the name unavailable, even if one initializer looks like a factory.
-type loggers map[string]*sitter.Node
+// Every field can shadow a type, including one declared later in the class.
+// Only a unique verified logger has a non-nil declaration. The index lives
+// until the reader finishes the class.
+type classFields map[string]*sitter.Node
 
-func loggerFields(c *class) loggers {
-	fields := make(loggers)
+func indexFields(c *class) classFields {
+	fields := make(classFields)
 	type candidate struct {
 		name, namespace string
 		decl            *sitter.Node
@@ -66,7 +67,7 @@ func finalLoggerField(field *sitter.Node) bool {
 	return false
 }
 
-func loggerFactory(c *class, call *sitter.Node, namespace string, fields loggers) bool {
+func loggerFactory(c *class, call *sitter.Node, namespace string, fields classFields) bool {
 	src := c.src
 	if call == nil || call.Kind() != "method_invocation" || src.text(call.ChildByFieldName("name")) != "getLogger" || call.ChildByFieldName("type_arguments") != nil {
 		return false
@@ -125,11 +126,11 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 		if _, shadowed := f.values[id]; shadowed {
 			return
 		}
-		decl = f.log[id]
+		decl = f.members[id]
 	case "field_access":
 		object := receiver.ChildByFieldName("object")
 		if object != nil && object.Kind() == "this" {
-			decl = f.log[src.text(receiver.ChildByFieldName("field"))]
+			decl = f.members[src.text(receiver.ChildByFieldName("field"))]
 		}
 	}
 	if decl == nil {
@@ -143,14 +144,10 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	}
 	sink := src.evidence("log_sink_candidate", call)
 	context, ok := loggerEvidence(src, decl, receiver, name)
-	// The transfer names alone do not show which actual argument filled
-	// each formal. Include both lists in full or report the missing evidence.
-	if via := f.via; ok && via != nil {
-		params := m.node.ChildByFieldName("parameters")
-		ok = via.EndByte()-via.StartByte() <= maxExcerptBytes && params.EndByte()-m.node.StartByte() <= maxExcerptBytes
-		if ok {
-			context = append(context, src.evidence("helper_call", via), src.rangeEvidence("helper_signature", m.node, params))
-		}
+	if ok {
+		var helper []analysis.Evidence
+		helper, ok = f.helperEvidence(m)
+		context = append(context, helper...)
 	}
 	if !ok || arg.dep.Source.Span.EndByte-arg.dep.Source.Span.StartByte > maxExcerptBytes {
 		f.out.Gaps = append(f.out.Gaps, analysis.Gap{At: sink.Span, Kind: "work_limit", Detail: "Java logging evidence exceeds the excerpt limit."})

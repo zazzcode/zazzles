@@ -22,6 +22,10 @@ type source struct {
 	registrations *registrationCollector
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
+	pending     []pendingRead
+
+	wildcardImport bool
+	unicodeEscape  bool
 }
 
 type importBinding struct {
@@ -124,6 +128,9 @@ func (s *source) declare(n *sitter.Node) {
 				path = child
 			}
 		}
+		if wildcard {
+			s.wildcardImport = true
+		}
 		if path == nil || wildcard {
 			return
 		}
@@ -158,6 +165,7 @@ func (s *source) resolve(name string) string {
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
 		s.project(&defs[i].Definition)
@@ -195,7 +203,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			}
 			c.methods[name] = m
 		}
-		var log loggers
+		var members classFields
 		for _, m := range ordered {
 			h, ok := httpHandler(m)
 			if !ok {
@@ -213,12 +221,13 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if len(ctx.Inputs) == 0 {
 				continue
 			}
-			if log == nil {
-				log = loggerFields(c)
+			if members == nil {
+				members = indexFields(c)
 			}
-			m.analyze(out, ctx, log)
+			m.analyze(out, ctx, members)
 		}
 	}
+	s.resumeReads(out)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

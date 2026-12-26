@@ -3,7 +3,7 @@
 [Analysis index](README.md) · [Command injection](command-injection.md) · [Input validation](input-validation.md) · [Coverage and known gaps](../detection-capabilities/path-traversal.md)
 
 The Path Traversal Analyzer traces request values into the file-path argument of verified
-filesystem reads and writes in JavaScript, TypeScript, Python and plain PHP. It separates three claims: whether
+filesystem operations in JavaScript, TypeScript, Python, PHP and Java. It separates three claims: whether
 request text can select a file outside the intended location, what enforced **containment** (if any)
 prevents that, and whether every request-derived path and branch is covered. Field validation is a
 different claim with its own record. Reports state a static source judgment (CWE-22) under a declared
@@ -20,6 +20,7 @@ or independent Findings Review.
 | JS/TS | Express `res.sendFile`, `res.download` (a parameter of the enclosing handler, module imports `express`) | first argument; a constant `root` option adds library-enforced containment |
 | JS | `adm-zip` `extractAllTo` on an `AdmZip(...)` instance | the request-supplied archive (entry names), see below |
 | JS/TS | Caller writes from verified `unzipper.Open.buffer(...).files` entry names; `hbs` `res.render` with verified view-engine registration | archive `entry.path`, or the effective `options.layout` after spreads/overrides |
+| Java | `java.nio.file.Files.readString(Path.of(value))` with both types verified | The entire `Path.of(value)` expression is the file operand. The string `value` supplies its name. |
 | Python | builtin `open`, `io.open` | first positional argument or `file=`; the mode decides read or write |
 | Python | `pathlib.Path.open/read_text/read_bytes/write_text/write_bytes/unlink` | the `Path` receiver (built by `Path(...)`, a module-level `Path`, or the `/` operator) |
 | Python | `tarfile.open`, `TarFile`, `TarFile.open`, `bz2.open`, `BZ2File`, `gzip.open`, `GzipFile`, `lzma.open`, `LZMAFile` | the file name argument |
@@ -61,6 +62,11 @@ manifest below the fixed release (0.4.11) is a witness; a fixed release is a lib
 missing declaration stays unresolved. Other archive libraries and hand-written entry loops are not covered.
 
 ## Operation semantics that matter
+
+On Java 11 and later, [Files.readString(Path)](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html#readString(java.nio.file.Path))
+reads a file as UTF-8. [Path.of](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Path.html#of(java.lang.String,java.lang.String...))
+with a single string uses the default filesystem. Constructing that path gives no assurance that
+it stays within a particular directory. The scan assumes POSIX and does not infer the deployed provider.
 
 `path.join` concatenates and normalizes, so `..` still climbs and an absolute later segment is appended.
 `path.resolve`, Python `os.path.join` and the `pathlib` `/` operator replace everything before an absolute
@@ -131,6 +137,20 @@ lists, verified configuration-parameter router mounts and immediate closures: Ex
 handlers, GraphQL and unary gRPC contexts, and Python Flask, FastAPI, Quart, Django, Falcon, Bottle,
 Pyramid, aiohttp and WSGI dispatch, in the forms listed under
 [Python entries](../python-support.md#entries-and-request-values). Repeated exposures of one sink are separate contexts, not separate defects.
+
+For [annotated Java HTTP handlers](../running-scans.md#java-scan-scope-and-coverage), the reader follows a
+named query or header string into a file read, directly or through a single same-class helper. It checks
+both imported or qualified types and retains the caller's argument and the helper parameter. For example,
+`Files.readString(Path.of(file))` uses `file` even if the next line logs a different parameter.
+A fixed name provides no request source. Unresolved qualifiers, other overloads, writes and archive
+operations are outside this binding. A wildcard import or Unicode escape anywhere in the file excludes
+even qualified reads. The same applies if the controller extends a class or implements an interface.
+The reader records `java_path_unresolved` when it reaches such a nested read and cannot verify its types.
+A branch or assignment ends the supported straight-line prefix. If an earlier call took the same input,
+the reader keeps one such call and records `java_path_prior_call`. Two parameters can refer to the
+same query field or header. Header names ignore case. A query field and a header are distinct even when
+their names match. A long call can leave only its input and method name, with an excerpt-limit gap.
+The read needs evidence of what the call did before it can support a conclusion.
 
 For PHP, [server-mapped file entries](../php-support.md) cover dynamic `include`/`require`
 (`php-include-v1`), `move_uploaded_file` (`php-upload-move-v1`) and filesystem read/write calls

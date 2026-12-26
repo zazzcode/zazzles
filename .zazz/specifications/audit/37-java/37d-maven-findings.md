@@ -149,6 +149,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   |---|---|---|---|
   | Every member resolved, nothing was left out in the project's files, every package is held, the scanner reported on each | `audited` | All | — |
   | A package has `Missing`, or a member has the limit `declarations_not_read` | `failed` | Kept | Names up to five of them, with the document that Maven Central does not hold or the reason the declaration was left out, and the count |
+  | The registry holds a package's document and Maven cannot use it | `audited` | All | —. The limit `registry_documents_not_read` names the package |
   | `Unresolvable` | `failed` | None | "Audit cannot resolve `<file>`:" and the text. Then, when the list is not empty: "Not on Maven Central, and Audit reads no other repository:" and the documents |
   | `Unreadable` | `failed` | None | "Maven Central could not be read:" and the path with its cause, or the bound |
   | The scanner fails | `failed` | None | As the Yarn path words it |
@@ -166,17 +167,23 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `repositories_not_contacted` | `<n>` repositories that `pom.xml` names were not contacted; only Maven Central was read |
   | `profiles_not_active` | `<n>` profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages |
   | `profile_conditions_not_read` | `<n>` profile conditions could not be read; those profiles were left off |
-  | `managed_not_applied` | `<n>` managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only |
+  | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them |
+  | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
   | `provided` | `<n>` packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production |
 
+  `registry_documents_not_read` is a note and no gap: the inventory holds what Maven installs.
+  `registry_profiles_not_judged` is a gap, as `java_level_unknown` is: packages can be missing. 37e words the gaps
+  in `NotChecked`.
+
   `declarations_not_read` is not in this table: it fails the project and is its reason. `provided` is counted by
   this slice from the scopes; the other kinds come from the resolver.
 
 - **Inputs of the project** are those of its passes, as for Yarn. The `pom.xml` files and their digests are in
-  the inventory's modules (37c), not on the project.
+  the inventory's modules (37c), not on the project. A file of the target that a resolution read and that is
+  no member's own, such as a parent that is no module, is in the inventory's `files` with its digest.
 - **`--offline`** keeps its meaning: it concerns advisory detail. A Maven run still needs Maven Central, and says so
   when it cannot reach it.
 - **The transport** of the registry client is the one that the run's environment hands to its other registry
@@ -196,8 +203,9 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
 3. Its findings are those of the scanner fixture: 32 packages in the project, 10 of them vulnerable; 9 of the 10
    are in `app` and 5 in `lib`. Every vulnerable library has at least one path, and each path starts at a
    declaration of a member and ends at the library. `TestMavenRunFindings`.
-4. Its limits are of exactly four kinds: `java_level`, with `17` from `maven.compiler.release`; `relocated`, one
-   pair; `profiles_not_active`, one profile, `by-property`; `provided`, one package. A subject that three members
+4. Its limits are of exactly five kinds: `java_level`, with `17` from `maven.compiler.release`; `relocated`, one
+   pair; `profiles_not_active`, one profile, `by-property`; `provided`, one package;
+   `registry_profiles_not_judged`, three profiles of Netty's parent. A subject that three members
    share is counted once. `TestMavenRunLimits`.
 5. Fix targets, on advisories written by hand in `internal/parse/osvscanner`: the range that holds the installed
    version gives its fix; `2.9.10.8` is read as above `2.9.10`; two entries for one package give the highest; a range
@@ -214,7 +222,9 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
    their advisories are in `findings.json`. `TestMavenRunNotFound`.
 7. Each other row of the outcome table gives its status, its libraries and its reason, and the saved run of each
    replays to the same bytes. `TestMavenRunFailures`, one table: a declaration that was left out, a parent that is nowhere, the registry failing, the scanner failing, the
-   scanner leaving out one package, a project without packages.
+   scanner leaving out one package, a project without packages, a `pom.xml` that Maven refuses (the project ends too
+   early; a closing tag too many). The digest of a parent that is no module is saved and kept by a replay:
+   `TestMavenRunSavesOtherFiles`.
 8. Each row of the discovery table gives its result. A target with a `pom.xml` and a `package-lock.json` in two
    directories reports both projects, each by its own rules. A target with only `build.gradle` reports `jvm`,
    unsupported, as today. `TestMavenDiscovery` in `internal/run`.
@@ -318,3 +328,12 @@ Review pass 2 (lead's decision; section 4):
   (`guava` 20.0). `fixes_not_provided` and `fixes_not_named` replace it.
 - A run without its release lists is refused with the names of the packages.
 - The guide says that build plugins are not audited.
+
+The resolver's new core (37b, through 37c):
+
+- `managed_not_applied` is gone, because managed scopes and exclusions are applied. `registry_documents_not_read`
+  and `registry_profiles_not_judged` are new.
+- `Inventory.Files` holds the files of the target that were read and are no module's manifest.
+- A `pom.xml` that Maven refuses makes the project `failed`. It was read leniently and reported as clean
+  (review pass 2, finding 4).
+- Of the probe run's expected values, only the limits changed: the new kind, with three profiles.

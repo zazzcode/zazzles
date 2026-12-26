@@ -43,13 +43,13 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	reevaluate := fs.Bool("reevaluate", false, "with --raw, evaluate the saved candidate inputs again with this build's evaluator")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.Composer} {
-		flagTool := tool
+		flagTool, ecosystem := tool, ""
 		if tool == run.PipAudit {
-			flagTool = "pip"
+			flagTool, ecosystem = "pip", "python"
 		}
 		for _, pass := range []string{"all", "prod"} {
 			fs.Func(flagTool+"-"+pass, "saved JSON as [dir[::input]=]file", func(value string) error {
-				inputs = append(inputs, suppliedPass{tool, pass, value, ""})
+				inputs = append(inputs, suppliedPass{tool, pass, value, ecosystem})
 				return nil
 			})
 		}
@@ -228,7 +228,7 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		}
 		dir, source, explicit := strings.Cut(selector, "::")
 		yarnInput := input.ecosystem == model.EcosystemYarn
-		python := run.PythonTool(input.tool) && !yarnInput
+		python := input.ecosystem == "python"
 		if !safeRelative(dir) || file == "" || explicit && (!python || !safeRelative(source) || source == ".") ||
 			!python && !yarnInput && !slices.Contains(scopes(b.Manifest.Scope), input.scope) ||
 			input.tool == run.PipAudit && b.Manifest.Scope == "prod" && input.scope == "all" {
@@ -286,8 +286,12 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		return nil
 	}
 	if run.PythonTool(p.Project.Tool.Name) {
-		if p.Project.Status == "" {
+		switch {
+		case p.Project.Status != "":
+		case p.Project.Ecosystem == "python":
 			b.ingestPython(index, target, inputs, versions)
+		default:
+			p.Project.Status, p.Project.Reason = "failed", errUnsupportedEvidence.Error()
 		}
 		return nil
 	}
@@ -665,7 +669,7 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).
 	yarnProject := p.Ecosystem == model.EcosystemYarn
 	if run.PythonTool(p.Tool.Name) && !yarnProject {
-		return validPythonRuns(i, entry, m)
+		return p.Ecosystem == "python" && validPythonRuns(i, entry, m)
 	}
 	if yarnProject && !validYarnRun(i, entry) {
 		return false

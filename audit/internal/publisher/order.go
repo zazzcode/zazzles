@@ -17,6 +17,9 @@ type order struct {
 	lowest string
 }
 
+// orderOf returns the version order of an ecosystem. In one without an order no version is valid. The
+// orders are listed here and not in the ecosystem table, because they read build metadata and
+// pre-releases in another way than its version schemes.
 func orderOf(ecosystem string) order {
 	switch ecosystem {
 	case "python":
@@ -29,6 +32,9 @@ func orderOf(ecosystem string) order {
 		}, ".dev0"}
 	case "php":
 		return order{model.IsComposerStable, model.CompareComposerVersions, ""}
+	}
+	if !model.NPMPackages(ecosystem) {
+		return order{func(string) bool { return false }, func(string, string) int { return 0 }, ""}
 	}
 	return order{model.IsVersion, func(a, b string) int {
 		// Build metadata has no precedence.

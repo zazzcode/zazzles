@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -206,6 +207,7 @@ func sourceComponents(in Input, scope string) []maybe {
 }
 
 // Inventory lists the registry packages of one saved input, and the reasons why it can miss some.
+// Input of an ecosystem without a reader is an error, so it never reads as a project without packages.
 func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {
 	if len(in.Data) == 0 {
 		return nil, nil, nil
@@ -268,6 +270,8 @@ func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 			}
 			out = append(out, model.LockedPackage{Name: n.Name, Version: n.Version, Scope: n.Scope})
 		}
+	default:
+		return nil, nil, errors.New("no inventory reader for this ecosystem")
 	}
 	return out, gaps, nil
 }

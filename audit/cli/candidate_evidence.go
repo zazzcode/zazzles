@@ -85,7 +85,7 @@ func (s *candidateEvidence) prefetch(copies facts.ProjectCopies, graph facts.Gra
 	}
 	var names []string
 	add := func(name, ecosystem string, public bool) {
-		if public && freshness.RegistryCandidateKey(ecosystem, name) == "" {
+		if public && freshness.CandidateEcosystem(ecosystem) && freshness.RegistryCandidateKey(ecosystem, name) == "" {
 			names = append(names, name)
 		}
 	}
@@ -115,7 +115,7 @@ func (s *candidateEvidence) captureTime() time.Duration {
 }
 
 func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
-	if !node.Public {
+	if !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) {
 		return facts.ReleaseSnapshot{Reason: "registry_ineligible"}
 	}
 	key := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
@@ -142,7 +142,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 		result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: advisory.ID, Affected: advisory.Affected})
 	}
 	if s.publishers != nil {
-		_, stated, _ := s.publishers.Of(projectEcosystem(node), node.Name)
+		_, stated, _ := s.publishers.Of(model.ProjectEcosystem(node.Ecosystem), node.Name)
 		for _, a := range stated {
 			if blocked := a.Blocked(node.Name); blocked != nil {
 				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Affected: blocked})
@@ -179,22 +179,11 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	return result
 }
 
-// projectEcosystem names the ecosystem of a graph node as its project does. Node graphs leave it empty.
-func projectEcosystem(node facts.Node) string {
-	switch node.Ecosystem {
-	case "":
-		return model.EcosystemNPM
-	case "composer":
-		return "php"
-	}
-	return node.Ecosystem
-}
-
 // ProjectionReleases answers a projection's lookup of a package outside the lock. A live run
 // charges a lookup that needs a fetch to the projection allowance, not the capture's, and saves
 // each stop with the inputs; replay reads the saved stop, so it stops at the same package.
 func (s *candidateEvidence) ProjectionReleases(node facts.Node) facts.ReleaseSnapshot {
-	if !node.Public {
+	if !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) {
 		return facts.ReleaseSnapshot{Reason: "registry_ineligible"}
 	}
 	key := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
@@ -228,7 +217,7 @@ func (s *candidateEvidence) ProjectionReleases(node facts.Node) facts.ReleaseSna
 // which does all the accounting. Nothing is fetched once the projection allowance or its wall
 // time is spent, or for a package whose lookup already stopped.
 func (s *candidateEvidence) PrefetchProjection(node facts.Node) {
-	if s.live == nil || !node.Public || s.projection.Spent() {
+	if s.live == nil || !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) || s.projection.Spent() {
 		return
 	}
 	stop := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
@@ -271,7 +260,7 @@ func knownSelectors(release freshness.CandidateRelease, field string, value map[
 }
 
 func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.ArchiveSnapshot {
-	if !s.inspect || !node.Public || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
+	if !s.inspect || !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
 		return facts.ArchiveSnapshot{Reason: "bundle_unverified"}
 	}
 	archive, ok := s.snapshot.Artifacts[node.Name+"@"+version]
@@ -491,6 +480,8 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 	f.CandidateReport = overview
 }
 
+// foreignRelease reads a saved release of PyPI or Packagist. A release of another ecosystem states
+// nothing.
 func foreignRelease(node facts.Node, release freshness.CandidateRelease) facts.Release {
 	out := facts.Release{
 		Source: freshness.Packagist, Artifact: release.Artifact, Dependencies: release.Dependencies,
@@ -499,10 +490,14 @@ func foreignRelease(node facts.Node, release freshness.CandidateRelease) facts.R
 		Ineligible: release.Ineligible, EligibilityUnknown: release.EligibilityUnknown, DependencyReason: release.DependencyReason,
 		OptionalDependencies: map[string]string{}, PeerDependencies: map[string]string{}, Overrides: map[string]string{}, Bundled: []string{},
 	}
-	if node.Ecosystem != "python" {
+	switch node.Ecosystem {
+	case "composer":
 		return out
+	case "python":
+		out.Source = freshness.PyPI
+	default:
+		return facts.Release{}
 	}
-	out.Source = freshness.PyPI
 	if release.Requirements == nil {
 		return out
 	}

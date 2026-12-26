@@ -86,7 +86,7 @@ func validFindings(f model.Findings) bool {
 		case "audited":
 		case "failed", "excluded", "no_lockfile", "unsupported":
 			// A Python, PHP or Yarn project keeps the records found when its cross-check fails.
-			if p.Reason == "" || len(p.Libraries) != 0 && (p.Status != "failed" || !slices.Contains([]string{"python", "php", model.EcosystemYarn}, p.Ecosystem)) {
+			if p.Reason == "" || len(p.Libraries) != 0 && (p.Status != "failed" || !model.EcosystemOf(p.Ecosystem).KeepsFailed) {
 				return false
 			}
 		default:
@@ -279,19 +279,10 @@ func safeProject(p model.Project) bool {
 		return false
 	}
 	if p.Lockfile != nil {
-		names := map[string]string{"npm": "package-lock.json", "pnpm": "pnpm-lock.yaml", "composer": "composer.lock"}
-		name := names[p.Tool.Name]
-		if model.NodeEcosystem(p.Ecosystem) {
-			// A Node project's lockfile is keyed by its ecosystem; its tool is the manager, or
-			// OSV-Scanner for Yarn (D-3).
-			name = model.NodeLockName(p.Ecosystem)
-			tool := p.Ecosystem
-			if p.Ecosystem == model.EcosystemYarn {
-				tool = "osv-scanner"
-			}
-			if p.Tool.Name != tool {
-				name = ""
-			}
+		// The lockfile's name is keyed by the ecosystem, and only its own tools read it (D-3).
+		name := ""
+		if row := model.EcosystemOf(p.Ecosystem); slices.Contains(row.Tools, p.Tool.Name) {
+			name = row.Lockfile
 		}
 		if name == "" || !relative(p.Lockfile.Path) || p.Lockfile.Path != path.Join(p.Dir, name) ||
 			!digestPattern.MatchString(p.Lockfile.SHA256) && (p.Status == "audited" || p.Lockfile.SHA256 != "") {

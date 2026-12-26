@@ -38,10 +38,14 @@ func (s Saved) Of(ecosystem, name string) (p Package, stated []Stated, found boo
 }
 
 // Decide returns what an advisory says about an installed version. The matcher that reads the
-// written range elsewhere must agree, else the version is undecided.
+// written range elsewhere must agree, else the version is undecided. match is nil for an ecosystem
+// without a matcher.
 func (l Line) Decide(version string, match func(version, constraint string) (matches, supported bool)) State {
 	state := l.State(version)
 	if state == Affected {
+		if match == nil {
+			return Undecided
+		}
 		if matches, supported := match(version, l.Affected()); !matches || !supported {
 			return Undecided
 		}

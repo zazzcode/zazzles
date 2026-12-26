@@ -169,7 +169,7 @@ func stepChange(s facts.RecommendationStep, b *projectBuilder) string {
 		return s.ChangeSize
 	}
 	if s.Current != "" && s.Target != "" {
-		return b.policy.ChangeSize(s.Current, s.Target)
+		return b.changeSize(s.Current, s.Target)
 	}
 	return changeUnknown
 }

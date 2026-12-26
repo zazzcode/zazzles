@@ -97,7 +97,7 @@ func (b *bundle) runPython(project int, target string, env Env, stderr io.Writer
 			continue
 		}
 		if !checked {
-			tool = run.CheckTool(env.Context, env.vars, p.Project.Tool.Name, target, dir, "", timeout)
+			tool = run.CheckPythonTool(env.Context, env.vars, p.Project.Tool.Name, target, dir, timeout)
 			checked = true
 			if tool.Supports() {
 				p.Project.Tool.Version, p.Project.Markers = tool.Version, tool.Markers

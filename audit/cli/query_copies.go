@@ -184,7 +184,7 @@ func fixedVersions(a model.Advisory) []string {
 func copyControllers(p *facts.ProjectCopies, c facts.Copy) []string {
 	var ids []string
 	for _, route := range c.Paths {
-		id := depdigest.DependencyID(p.Ecosystem, depdigest.ManifestPath(p.Dir, route.Manifest), route.Name)
+		id := depdigest.DependencyID(p.Ecosystem, depdigest.ManifestPath(p.Ecosystem, p.Dir, route.Manifest), route.Name)
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)
 		}

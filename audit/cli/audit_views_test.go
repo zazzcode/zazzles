@@ -354,7 +354,7 @@ func completeSampleVersions(t *testing.T, in depdigest.Input, records []depdiges
 		}
 		for _, r := range *p.Recommendations {
 			c := r.Controller
-			k := key{p.Dir, p.Ecosystem, depdigest.DependencyID(p.Ecosystem, depdigest.ManifestPath(p.Dir, c.Manifest), c.Name)}
+			k := key{p.Dir, p.Ecosystem, depdigest.DependencyID(p.Ecosystem, depdigest.ManifestPath(p.Ecosystem, p.Dir, c.Manifest), c.Name)}
 			for _, a := range r.Actions {
 				if a.Location != c.To || a.Package != c.Name || a.Current == "" || c.To == "" {
 					continue

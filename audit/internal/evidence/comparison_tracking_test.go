@@ -154,6 +154,14 @@ func TestComparisonEvidenceLibraryQuery(t *testing.T) {
 		{"Django_REST.framework@python", "Django_REST.framework", "python", entry("python", "django-rest-framework"), true},
 		{"django-rest-framework", "django-rest-framework", "", entry("python", "Django_Rest_Framework"), true},
 		{"Lib", "Lib", "", entry("npm", "lib"), false},
+		{"lib@yarn", "lib", "yarn", entry("yarn", "lib"), true},
+		{"acme/lib@composer", "acme/lib", "composer", entry("composer", "acme/lib"), true},
+		{"acme/lib@php", "acme/lib", "php", entry("php", "acme/lib"), true},
+		// Not audited or not known, so the text after @ belongs to the name.
+		{"lib@jvm", "lib@jvm", "", entry("jvm", "lib"), false},
+		{"lib@bun", "lib@bun", "", entry("bun", "lib"), false},
+		{"lib@zz-unknown", "lib@zz-unknown", "", entry("npm", "lib"), false},
+		{"lib@", "lib@", "", entry("npm", "lib"), false},
 	} {
 		name, eco := parseLibraryQuery(tc.query)
 		if name != tc.name || eco != tc.eco {

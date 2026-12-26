@@ -35,24 +35,18 @@ func (c *CandidateClient) CheckAdvisories(transport http.RoundTripper) {
 	c.withAdvisories, c.osvClient = true, registryClient(transport)
 }
 
-// osvEcosystem names the OSV ecosystem of a candidate registry ecosystem.
+// osvEcosystem names the OSV ecosystem of a candidate registry ecosystem, or "" when unknown.
 func osvEcosystem(ecosystem string) string {
-	switch ecosystem {
-	case "python":
-		return "PyPI"
-	case "composer":
-		return "Packagist"
-	default:
-		return "npm"
-	}
+	return model.OSVEcosystem(model.ProjectEcosystem(ecosystem))
 }
 
 // attachAdvisories attaches every advisory published for the package, so a proposed release is
 // checked against more than the advisories found on installed copies. A cached package whose
 // advisories were already evidenced is reused. Offline or failed lookups record a reason and
-// never fail the candidate search.
+// never fail the candidate search. An ecosystem that OSV does not name stays not checked.
 func (c *CandidateClient) attachAdvisories(ctx context.Context, pkg CandidatePackage, ecosystem, name string) CandidatePackage {
-	if !c.withAdvisories || pkg.Releases == nil || pkg.AdvisoriesChecked {
+	feed := osvEcosystem(ecosystem)
+	if !c.withAdvisories || pkg.Releases == nil || pkg.AdvisoriesChecked || feed == "" {
 		return pkg
 	}
 	pkg.Advisories, pkg.AdvisoryReason = nil, ""
@@ -60,7 +54,7 @@ func (c *CandidateClient) attachAdvisories(ctx context.Context, pkg CandidatePac
 		pkg.AdvisoryReason = "advisories_offline"
 		return pkg
 	}
-	advisories, reason := c.fetchAdvisories(ctx, osvEcosystem(ecosystem), name)
+	advisories, reason := c.fetchAdvisories(ctx, feed, name)
 	if reason != "" {
 		pkg.AdvisoryReason = reason
 		return pkg
@@ -291,10 +285,11 @@ func advisoryPayload(ecosystem, name, token string) []byte {
 // the client runs.
 func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name string) {
 	store := c.registry.store
-	if !c.withAdvisories || c.offline || !store.Enabled() {
+	feed := osvEcosystem(ecosystem)
+	if !c.withAdvisories || c.offline || !store.Enabled() || feed == "" {
 		return
 	}
-	payload := advisoryPayload(osvEcosystem(ecosystem), name, "")
+	payload := advisoryPayload(feed, name, "")
 	origin, request := cachedir.Origin(osvQuery), string(payload)
 	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
 	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK &&

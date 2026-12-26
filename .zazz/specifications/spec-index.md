@@ -150,6 +150,8 @@ Specifications live in [`scan/`](scan/).
 | 144 | [Java multipart writes](scan/java-upload.md) | Keep the part, client filename and destination separate | 2026-12-26 | Planned |
 | 149 | [Java declared field validation](scan/java-validation.md) | Join a named request field to its nonempty policy and guard | 2026-12-26 | Planned |
 | 150 | [Java session cookie settings](scan/java-configuration.md) | Tie explicit flags to the cookie carrying a session identifier | 2026-12-26 | Planned |
+| 151 | [Java request-selected fields](scan/java-mass-assignment.md) | Distinguish the name of a property from the assigned value | 2026-12-26 | Planned |
+| 152 | [Java record authorization](scan/java-authorization.md) | Tie the manager lookup and removal to the requested record | 2026-12-26 | Planned |
 | 145 | [Java reflected HTML output](scan/java-xss.md) | Bind a string to its servlet response and markup context | 2026-12-26 | Planned |
 | 146 | [Java diagnostic response output](scan/java-exposure.md) | Require the diagnostic operation inside an HTTP body write | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |

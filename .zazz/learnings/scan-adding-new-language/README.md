@@ -16,6 +16,28 @@ The [delivery plan](../../project/scan-language-foundation.md) and
 
 ## What Java taught us
 
+### Compare the independent versions of a fact
+
+A supplied SQL check and a Java declaration can have the same ID on the
+same handler. In the first trial a validation use increased the SQL count
+from zero to one. [Check matching](../../../scan/internal/analysis/selectors.go)
+and [coverage](../../../scan/internal/analysis/coverage.go) must separate
+the source requirement from the supplied check. Test the collision in
+both directions. Reload a standalone report as well as a pair. A manifest
+caught an incorrect count that one standalone reader accepted.
+
+A second trial kept the [deployment gap](../../../scan/internal/judge/configuration.go)
+on the Java cookie setting while the displayed finding lost its reason
+for Review. Follow a blocker through source, policy and presentation.
+Change each location independently. Refresh the pair digest every time.
+When the contract requires an empty list, test omission and null separately.
+
+Before Go, run the table generator on disposable copies of all its output
+pages at each feature boundary. The generated family and class lists read
+files directly, so a Go source overlay alone can compare new code with old
+pages. Verify the rendered rows after the change. Keep the correction
+with the feature that introduces each new language binding.
+
 ### Verify what survives selection
 
 A registration, a candidate method and a dispatched call answer different

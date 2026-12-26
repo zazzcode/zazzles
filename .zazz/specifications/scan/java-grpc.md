@@ -86,14 +86,19 @@ and [both saved readers](../../architecture/saved-results.md#the-two-readers).
    headers. Each reader must require the same file and digest, the class
    enclosing both distinct methods, the builder method enclosing the entire
    registration and reference, and the exact other method matching the
-   callback name, signature and dispatch callable. Reject a second class
+   callback name and declared signature. Reject a second class
    in the same file even if its method has the same name and signature.
+   For an unresolved declaration the target is candidate evidence only.
+   Both readers require the candidate and owner spans, the located binding
+   gap and an unresolved dispatch with no callable ID, inputs or log claim.
+   For a resolved binding both readers additionally require the dispatch
+   callable to equal the exact target method identified above.
    For resolved dispatch use `parse.RegisterKnownInvocation` with the
    inventoried `java_method`, `java_grpc_unary` dispatch and `grpc-java`
    registration. The registration belongs to the builder method. Verify
    the callback reference against the separate implementation in the same
    class. Never assume the implementation encloses the registration.
-6. Bind the request formal as `grpc.request`, external, with its own
+6. Only for resolved dispatch, bind the request formal as `grpc.request`, external, with its own
    declaration evidence and projection `["value"]` for the single supported
    field. Bind the observer as `grpc.callback` with unknown origin, its
    formal evidence and no projection. Preserve both local names. Only an
@@ -103,7 +108,7 @@ and [both saved readers](../../architecture/saved-results.md#the-two-readers).
    one proven same-class helper. Reject an unrelated getter, an observer,
    metadata, a constant, an alias, reassignment or unsupported control flow.
    A field declaration alone creates no log operation.
-7. Enable only the existing `logging` family with `log_sink_candidate` on
+7. On resolved bindings enable only the existing `logging` family with `log_sink_candidate` on
    this Java route. Use `parse.LogDataClass` with `grpc.request` and the
    external field name `value`. Test with an explicit project field-list
    match and a control without it. The local parameter name cannot supply
@@ -159,7 +164,11 @@ shared edits. Split at a tested reusable boundary if the estimate grows.
 3. `TestJavaGRPCEntries` covers full, file, `--entry-id`, `--entry-kind grpc`,
    HTTP path, GraphQL and browser filters, one, two and default workers,
    embedded and separate UI, shared code and registration-only controls.
-   `TestJavaGRPCReceipts` accepts valid standalone and paired reports. Change
+   `TestJavaGRPCReceipts` first requires both readers to accept all three
+   valid fixtures as standalone reports and as pairs. Check both unresolved
+   declarations for the candidate evidence and gap, absent callable ID,
+   empty inputs and zero claims. Remove the gap or candidate, insert an
+   input or attach a callable and require rejection. On the resolved case change
    service, package, method, streaming, descriptor, callback, implementation,
    origin, getter, projection, digest, coverage and grouping separately.
    Replace the class or builder span, substitute an identical callback

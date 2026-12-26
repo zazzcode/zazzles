@@ -5,9 +5,12 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -115,5 +118,19 @@ func TestSavedRegistry(t *testing.T) {
 	}
 	if _, _, err := saved.Document(context.Background(), "other"); err == nil {
 		t.Error("a document that was never saved looks like an answer")
+	}
+}
+
+// The text of a network error goes into a report. It names no address of the machine.
+func TestNetworkErrorNamesNoAddress(t *testing.T) {
+	address := &net.TCPAddr{IP: net.IPv4(192, 168, 7, 9), Port: 53}
+	for want, err := range map[string]error{
+		"the name of the server was not found: no such host": &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "x", Server: address.String()}},
+		"connection reset by peer":                           &net.OpError{Op: "read", Net: "tcp", Source: address, Addr: address, Err: syscall.ECONNRESET},
+		"unexpected EOF":                                     io.ErrUnexpectedEOF,
+	} {
+		if got := cause(&url.Error{Op: "Get", URL: Central, Err: err}); got.Error() != want {
+			t.Errorf("%v, want %s", got, want)
+		}
 	}
 }

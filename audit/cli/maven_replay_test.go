@@ -3,10 +3,14 @@ package cli
 import (
 	"bytes"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // sameRun compares every file of two runs. The clock of a run, its cache use and the name of the
@@ -61,4 +65,107 @@ func TestMavenReplayIsByteEqual(t *testing.T) {
 		}
 		sameRun(t, out, replayed(t, 0, out))
 	}
+}
+
+// Each row changes the files of the probe, the answers of Maven Central or the scanner. The saved
+// run of each replays to the same bytes.
+func TestMavenRunFailures(t *testing.T) {
+	parallel(t)
+	const fileupload = "      <version>1.4</version>\n"
+	scan := probeScan(t)
+	edit := func(file, old, new string) func(*testing.T, string) {
+		return func(t *testing.T, target string) { editText(t, filepath.Join(target, file), old, new) }
+	}
+	for _, c := range []struct {
+		name      string
+		edit      func(t *testing.T, target string)
+		changed   map[string]*string
+		status    int // of every answer of Maven Central, when it is not 0
+		raw       []byte
+		exit      int
+		audited   bool
+		libraries int
+		reason    []string
+	}{
+		{name: "a declaration that was left out", edit: edit("app/pom.xml", fileupload, "      <version>${nowhere}</version>\n"),
+			raw: osvWithout(t, scan, "commons-fileupload:commons-fileupload", "1.4"), exit: 1, libraries: 9,
+			reason: []string{"Audit could not read 1 dependency: ", "app/pom.xml", "commons-fileupload:commons-fileupload", "${nowhere}"}},
+		{name: "a parent that is nowhere", edit: edit("app/pom.xml", "    <version>1.0.0</version>\n", "    <version>9.9.9</version>\n"),
+			changed: map[string]*string{"com/example/probe/probe-parent/9.9.9/probe-parent-9.9.9.pom": nil}, raw: scan, exit: 1,
+			reason: []string{"Audit cannot resolve `app/pom.xml`: ", "was not found. Not on Maven Central, and Audit reads no other repository: com/example/probe/probe-parent/9.9.9/probe-parent-9.9.9.pom"}},
+		{name: "the registry fails", status: 403, raw: scan, exit: 1, reason: []string{"Maven Central could not be read: ", "HTTP 403"}},
+		{name: "the scanner fails", raw: scan, exit: 127, reason: []string{"osv-scanner exited with code 127"}},
+		{name: "the scanner writes no JSON", raw: []byte("{bad"), exit: 1, reason: []string{"invalid OSV-Scanner JSON"}},
+		{name: "the scanner finds no package", raw: []byte(""), exit: 128, reason: []string{"OSV-Scanner exited 128: no packages were extracted"}},
+		{name: "the scanner leaves out one package", raw: osvWithout(t, scan, "org.slf4j:slf4j-api", "2.0.9"), exit: 1, libraries: 10,
+			reason: []string{"OSV-Scanner did not examine 1 packages of the inventory"}},
+		{name: "a project without packages", edit: func(t *testing.T, target string) {
+			for _, dir := range []string{"app", "lib"} {
+				if err := os.RemoveAll(filepath.Join(target, dir)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version></project>"))
+		}, raw: []byte(""), exit: 128, audited: true},
+		{name: "a listed module without a file", edit: edit("pom.xml", "<module>lib</module>", "<module>lib</module><module>gone</module>"), raw: scan, exit: 1,
+			reason: []string{"Module gone of pom.xml has no file."}},
+		{name: "a module whose directory no saved path can name", edit: func(t *testing.T, target string) {
+			editText(t, filepath.Join(target, "pom.xml"), "<module>lib</module>", "<module>l:b</module>")
+			if err := os.Rename(filepath.Join(target, "lib"), filepath.Join(target, "l:b")); err != nil {
+				t.Fatal(err)
+			}
+		}, raw: scan, exit: 1, reason: []string{"Module l:b of pom.xml has a colon"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+			if c.edit != nil {
+				c.edit(t, target)
+			}
+			mavenScanner(t, c.raw, c.exit)
+			env := mavenCentral(t, c.changed)
+			if c.status != 0 {
+				env.packageTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: c.status, Body: http.NoBody}, nil
+				})
+			}
+			code, status := 3, "failed"
+			if c.audited {
+				code, status = 0, "audited"
+			}
+			expect(t, code, env, "run", "--target", target, "--out", out)
+			p := mavenProjectOf(t, findings(t, out))
+			if p.Status != status || (p.Reason == "") != c.audited || len(p.Libraries) != c.libraries {
+				t.Fatalf("%s, %d libraries: %s", p.Status, len(p.Libraries), p.Reason)
+			}
+			for _, text := range c.reason {
+				if !strings.Contains(p.Reason, text) {
+					t.Errorf("reason %q has no %q", p.Reason, text)
+				}
+			}
+			if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
+				t.Error(err)
+			}
+			sameRun(t, out, replayed(t, code, out))
+		})
+	}
+}
+
+// Maven Central does not hold one package. The others and their advisories are kept.
+func TestMavenRunNotFound(t *testing.T) {
+	parallel(t)
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, probeScan(t), 1)
+	env := mavenCentral(t, map[string]*string{"commons-fileupload/commons-fileupload/1.4/commons-fileupload-1.4.pom": nil})
+	expect(t, 3, env, "run", "--target", target, "--out", out)
+	p := mavenProjectOf(t, findings(t, out))
+	const want = "Audit could not read 1 dependency: app/pom.xml needs commons-fileupload:commons-fileupload@1.4, and Maven Central does not hold commons-fileupload:commons-fileupload:1.4."
+	if p.Status != "failed" || p.Reason != want || len(p.Libraries) != 10 {
+		t.Fatalf("%s, %d libraries: %s", p.Status, len(p.Libraries), p.Reason)
+	}
+	for _, l := range p.Libraries {
+		if len(l.Advisories) == 0 {
+			t.Errorf("%s has no advisory", l.Name)
+		}
+	}
+	sameRun(t, out, replayed(t, 3, out))
 }

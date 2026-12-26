@@ -56,6 +56,8 @@ func TestDiscover(t *testing.T) {
 			[]Project{project(".", root, Member{"target/gen", "target/gen/pom.xml"})}, nil},
 		{"a listed module without a file", map[string]string{"pom.xml": listing("app", "gone"), "app/pom.xml": plain},
 			[]Project{failed(project(".", root, Member{"app", "app/pom.xml"}), "Module gone of pom.xml has no file.")}, []string{"gone", "gone/pom.xml"}},
+		{"a module whose path a saved run cannot hold", map[string]string{"pom.xml": listing("a:b"), "a:b/pom.xml": plain},
+			[]Project{failed(project(".", root), "Module a:b of pom.xml has a colon or a backslash in its path, which a saved run cannot hold.")}, nil},
 		{"a module outside the root's directory", map[string]string{"parent/pom.xml": listing("../app"), "app/pom.xml": plain},
 			[]Project{failed(project("parent", Member{".", "parent/pom.xml"}), "Module ../app of parent/pom.xml is outside the directory of the project. "+notYet+".")}, nil},
 		{"a module outside the target", map[string]string{"pom.xml": listing("../app")},

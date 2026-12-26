@@ -168,6 +168,8 @@ func (l *listings) project(root string, files []string) Project {
 			switch {
 			case outside(m.at) || m.file != "" && !inside:
 				problem = "is outside the directory of the project." + notYet
+			case m.file != "" && strings.ContainsAny(relative, `:\`):
+				problem = "has a colon or a backslash in its path, which a saved run cannot hold."
 			case m.file == "" && m.profile:
 				p.NotRead = append(p.NotRead, file+": "+m.text)
 			case m.file == "":

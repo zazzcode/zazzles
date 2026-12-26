@@ -80,9 +80,8 @@ and are read by nothing, so they stay out.
 Files that pass the test are, for example: a fixture or a golden file, source data that is pinned as it was
 published and a generated file that the product embeds
 ([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)), a decision trace, a published sample
-report, and a report or a screenshot that a specification shows. A file that passes MUST be as small as its reader
-allows: a fixture is the smallest input that shows the case, with its expected result beside it
-([testing](testing.md)).
+report, and a report or a screenshot that a specification shows. A fixture MUST be the smallest input that shows
+the case, with its expected result beside it ([testing](testing.md)).
 
 A pull request that adds a file larger than 1 MiB outside `docs/samples/` MUST say in its description why the file
 cannot be smaller. This limit is proposed with this standard and has no earlier decision behind it. The size of
@@ -121,8 +120,9 @@ Raw output is under `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<sample>/bearer-
 These rules are proposed with this standard.
 
 When the measurement ends, its raw output stays in the run folder. The session MUST remove everything else that the
-measurement created, wherever it is, unless the owner keeps it: for example copies, caches, containers, images and
-volumes. It MUST ask the owner before it removes a volume that holds data which is not saved in the run folder.
+measurement created, wherever it is, unless the table above keeps it longer or the owner keeps it. That is, for
+example, the caches, the containers, images and volumes, and the copies that it made to build or to measure. It MUST
+ask the owner before it removes a volume that holds data which is not saved in the run folder.
 
 While the measurement goes on, what a later session needs is kept in the run folder, with a note there that lists
 it.

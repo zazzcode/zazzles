@@ -43,8 +43,8 @@ statements.
 | VulnerableApp-test | 0 → 0 | 0 → 1 | 0 → 0 |
 
 Of the 20 records in WebGoat-test, 9 are at a call that executes or prepares a statement, 1 passes the statement
-to a method of another class, and 10 write the statement as text. The 543 gaps are the places where a request
-value goes into code that is not read; they are the measure for the next parts: the other analyzers on the new
+to a method of another class, and 10 write the statement as text. The gaps are the places where a request
+value goes into code that is not read and the result is used; they are the measure for the next parts: the other analyzers on the new
 walk, and methods of other classes and superclasses. BenchmarkJava-test needs servlets.
 
 **Order of work.**

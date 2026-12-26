@@ -64,7 +64,9 @@ without reading it against this contract).
    and the steps that carried it, and a mark that part of it was not read. A literal carries no input. Bound
    the number of inputs and steps per value; past the bound, keep the first ones and add a `work_limit` gap.
 2. **Expressions.** One function evaluates every expression. A name gives its value. `+` on strings, a
-   parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A call that
+   parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A part that may not run, the right
+   side of `&&` and `||` and each arm of a conditional expression, is evaluated on a copy of the names, and the
+   copies are joined. A pattern variable takes the value of the expression that it is matched against. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
    `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
    or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and
@@ -73,7 +75,8 @@ without reading it against this contract).
    not know evaluates its children, joins them, and is marked the same way. No expression ends the walk.
 3. **Statements.** A local declaration and an assignment set the value of the name; a later assignment
    replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
-   walked: each branch starts from a copy of the values and the copies are joined after it. A loop body is
+   walked: each branch starts from a copy of the values and the copies are joined after it. A local that one
+   group of a `switch` declares is known in the groups after it. A loop body is
    walked once and joined with the state before it. When the body, the condition or the update of a loop
    changes a name that was set outside it, every record of a call inside that loop carries a gap
    `java_loop_unresolved` and that loop under its coverage: a later round can bring a value that the single
@@ -134,7 +137,17 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    - declaration, reassignment, `+=`, concatenation, a cast, a conditional expression;
    - a name set to a literal after it held an input: no input reaches the call;
    - `if` without `else`, `if`/`else` where one branch sets a literal, a value set in both branches;
-   - `try` with resources, `catch`, `finally`; a `for`, an enhanced `for` and a `while`; a `switch`;
+   - `try` with resources, `catch`, `finally`, also a `finally` that follows a `try` which set the name and
+     a `return` inside `finally`; a `for` with an update that changes the name, an enhanced `for`, a `while`
+     and a `do`; a `switch` with and without a default arm, with a case label that is the text `"default"`,
+     and with a local of one group used in the next;
+   - a call in a loop whose text changes later in the body or in the update: `java_loop_unresolved` on the
+     record; a loop that changes nothing from outside: none;
+   - an assignment on the right side of `&&` and in both arms of a conditional expression: both values reach
+     the call; a pattern variable of `instanceof` and of a `case`;
+   - `return port.f(value)`: one `java_call_unread`;
+   - a method that is final, a static method and a method of a final class: no `java_method_overridable`; an
+     overridable method whose result is returned: the gap;
    - an early `return` before the call on one path;
    - an unknown call on the value (`value.trim()`, `URLDecoder.decode(value, "UTF-8")`): the input is kept, the
      value is marked, one `java_call_unread`;
@@ -180,3 +193,7 @@ leave a gap and keep the walk going; do both readers accept the reports of the s
 
 2026-12-26. Initial contract, after the design investigation of the Java body walk. Owner approval of the
 approach the same day.
+
+2026-12-26, after review pass 1 of [#760](https://github.com/zazzcode/zazzles/pull/760): a record inside a loop
+whose values change in a later round carries `java_loop_unresolved`, as in the Python and PHP readers; parts of
+an expression that may not run are evaluated on copies; pattern variables and locals of a `switch` group.

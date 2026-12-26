@@ -369,8 +369,9 @@ func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], 
 			continue // the page never names it
 		}
 		v := h.Value
+		read := p.known && !v.guessed // the function of a guessed value was read, and another one can apply
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool {
-			return h.Skipped(d.dep, recorded, p.known)
+			return h.Skipped(d.dep, recorded, read)
 		})
 		all = pyCombine(all, v)
 	}

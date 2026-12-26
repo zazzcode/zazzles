@@ -6,7 +6,8 @@ here is approved or built. It records what the owner asked for on 2026-12-26 and
 [What is asked](#what-is-asked) · [Why now](#why-now) · [When it is made](#when-it-is-made) ·
 [What it shows](#what-it-shows) · [The pictures](#the-pictures) · [Is it a gate](#is-it-a-gate) ·
 [Where the data comes from](#where-the-data-comes-from) · [Documents](#documents-that-it-needs) ·
-[Questions](#questions-for-the-owner) · [What to do first](#what-to-do-first)
+[Questions](#questions-for-the-owner) · [What to do first](#what-to-do-first) ·
+[The first page](#the-first-page-the-mvp-reference)
 
 Related: [Java remediation plans](audit-java-remediation-plan.md), which made the need visible, and
 [how the framework's documents are organized](remediation-framework-documents.md).
@@ -139,3 +140,48 @@ Agent writes facts and reasons into a record; it does not write HTML.
 2. Draw the page by hand for one real run of a sample, with a fork, and show it to the owner. A picture is
    cheaper to change than a design.
 3. Then a specification: the record that the Agent writes, the Go code that draws, the card and the guide.
+
+## The first page: the MVP reference
+
+Step 2 above is done. [The first page](remediation-plan-for-the-owner/verademo-first-version.html) was made by
+hand on 2026-12-26 for verademo, from the plan that the prototype of the Java planner saved and the Audit run
+of the same day. Open the file in a browser. **The owner accepted it on 2026-12-26 as the MVP for content and
+styling.** A generator must give this page for this run before it changes anything.
+
+Nothing on the page was built or tested, and the page says so at its top.
+
+**Content, in this order:**
+
+1. The header line "Zazzles · Dependency Audit · Remediation Plan", so that the page is not taken for a
+   remediation plan of Code Scan.
+2. A box that says which stage the page shows and what was not built or tested.
+3. What you must decide: each decision once, two options side by side, each with what it fixes, leaves open,
+   costs and risks. Then the recommendation with its reason and what must hold for it. Then the points that a
+   merge cannot answer.
+4. The picture: the tree of pull requests (the base, tests, common upgrades, the fork, two option stacks, and
+   a box beside the stack for a fix under 24 hours old). Then bars of vulnerable packages by severity: today,
+   after the common pull requests, after Option A, after Option B. The same numbers are a table behind a fold.
+5. Each pull request in a row: what it changes, what it clears, its size and its state. Steps are behind a
+   fold.
+6. Warnings, each with a short label: amber for what needs the owner's eye, gray for information.
+7. What stays open after everything, and what stays open only with one option.
+8. Where it came from: the sources, what was checked and what was not.
+
+**Styling:** one HTML file with no script and no network, and the pictures inside the page. The colors and
+type of Audit's `report.html`. Option A is green and Option B is violet. Severity is one blue from dark to
+light, and gray for unknown. A statement that is general knowledge and not measured carries the mark "not
+verified".
+
+**Made by hand, and not in the prototype's plan:** the grouping into pull requests with the common layer; the
+pull request that raises Java (decision 17 of the [Java proposal](audit-java-remediation-plan.md) is open);
+the migration and its code changes as one pull request; severity and the known-exploited list, from the Audit
+run; the counts in the sample's sources; the recommendation. These are what the record of the planner and of
+the Agent must carry before Go code can draw the page.
+
+**Questions that the page raised:**
+
+| # | Question |
+|---:|---|
+| 6 | Does stage 1 give a recommendation, or none before the Agent has tried both options? |
+| 7 | The bars color a package by its highest severity today. Advisories that are new after an option have no severity in the saved data. Is that good enough for stage 1? |
+| 8 | Is the row "Beside the stack: none" shown when there is no young fix, or only when there is one? |

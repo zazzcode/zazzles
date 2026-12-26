@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependency Audit · Remediation Plan for verademo · first version</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;
+ --warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;
+ --s-crit:#0e3d7e;--s-high:#257de0;--s-mod:#84b9f3;--s-unk:#a9b4b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px max(4%,(100% - 1180px)/2)}
+main{width:92%;max-width:1180px;margin:auto;padding-bottom:70px}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.22;margin:12px 0 8px}
+h1{font-size:clamp(24px,3vw,32px)}h2{font-size:22px;margin-top:38px}h3{font-size:17px}
+p{margin:8px 0}a{color:var(--green)}
+code{font:13px ui-monospace,monospace}
+.logo{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:#fff;border-radius:6px;font:bold italic 19px/26px system-ui;width:26px;text-align:center}
+.sub{color:var(--muted)}
+.stage{background:var(--warn-bg);border:1px solid var(--warn-line);border-left-width:6px;border-radius:8px;padding:12px 16px;margin:18px 0}
+.stage strong{display:block;font-size:16px}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0 0;font-size:14px}
+.num{display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:var(--ink);color:#fff;text-align:center;font-size:14px;font-weight:700;margin-right:8px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.options{grid-template-columns:1fr}}
+.opt{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:14px 18px}
+.opt.b{border-top-color:var(--b)}
+.opt h3{margin-top:2px}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 7px;background:var(--a-bg);color:var(--a)}
+.opt.b .tag,.tag.b{background:var(--b-bg);color:var(--b)}
+.tag.plain{background:#e8eef0;color:var(--ink)}
+.tag.planned{background:#e8eef0;color:var(--muted)}
+.big{font-size:30px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.big small{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:12px 0 0}
+dt{font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+dd{margin:0}
+dd ul,.card ul{margin:0;padding-left:18px}
+.rec{border-left:6px solid var(--b);background:var(--paper);border-radius:8px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 18px;margin:16px 0}
+.rec h3{margin-top:0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:8px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#f7faf9}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--green);font-weight:650}
+details.block{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}
+details.block>summary{font-size:16px}
+.fig{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;overflow-x:auto}
+.fig svg{display:block;min-width:900px;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin:0 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.warn{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:12px 16px;margin:10px 0}
+.warn.info{border-left-color:#9fb4ba}
+.warn b.k{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+@media(max-width:700px){.warn{grid-template-columns:1fr}dl{grid-template-columns:1fr}}
+.nv{background:#fff1c9;border-radius:3px;padding:0 4px;font-size:13px;white-space:nowrap}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media print{body{background:#fff}details::details-content{content-visibility:visible!important;display:block!important}.fig svg{min-width:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>z</b> Zazzles · Dependency Audit · Remediation Plan</div>
+  <h1>Remediation plan for <code style="font-size:.85em">verademo</code></h1>
+  <div class="sub">Project <code>app/pom.xml</code> (Maven) · sample <code>zazzcode/verademo-test</code> at commit <code>d2d1a34</code> · plan searched on 2026-12-26</div>
+  <nav>
+    <a href="#decide">1 What you must decide</a>
+    <a href="#picture">2 The picture</a>
+    <a href="#prs">3 Each pull request</a>
+    <a href="#warnings">4 Warnings</a>
+    <a href="#open">5 What stays open</a>
+    <a href="#source">6 Where it came from</a>
+  </nav>
+</header>
+<main>
+
+<div class="stage">
+  <strong>First version, made by hand. Stage 1: from the plan's data alone.</strong>
+  This page was written by hand from the plan that the prototype of the Java planner saved for this sample.
+  <b>Nothing was built, compiled or tested, and no pull request exists.</b> The grouping into pull requests is a
+  proposal. Every size and every statement about code changes is an estimate until the remediation Agent has
+  tried it. Points marked <span class="nv">not verified</span> are general knowledge, not a measurement.
+</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="decide"><span class="num">1</span>What you must decide</h2>
+
+<div class="card">
+  <strong>One decision: which option stack is merged.</strong>
+  The plan forks. Both options stand on the same two pull requests (tests, then four upgrades that both hold).
+  You merge those two, then <b>one</b> option stack from its bottom. The Agent prepares both and merges nothing.
+</div>
+
+<div class="options">
+  <section class="opt">
+    <span class="tag">Option A</span>
+    <h3>Compatible upgrades: stay on Spring Boot 2 and Java 8</h3>
+    <div class="big">13 of 33 <small>vulnerable packages cleared · 20 left</small></div>
+    <dl>
+      <dt>Fixes</dt>
+      <dd>The 4 common packages and 9 more: Tomcat (46 advisories on <code>tomcat-embed-core</code>), Jackson,
+        <code>log4j</code> 1.2 is no longer brought in, <code>logback-classic</code>, <code>junit</code>,
+        <code>jakarta.el</code>, <code>spring-boot-starter-web</code>. All four advisories that the
+        known-exploited list names are cleared.</dd>
+      <dt>Leaves open</dt>
+      <dd><b>20 packages, 6 of them critical today.</b> Among them every Spring package
+        (<code>spring-webmvc</code> with 17 advisories, <code>spring-web</code>, <code>spring-beans</code>,
+        <code>spring-boot</code>), <code>snakeyaml</code> and <code>logback-core</code>. The plan found no
+        release inside Spring Boot 2 that clears them.</dd>
+      <dt>Costs</dt>
+      <dd>1 pull request on top of the common ones. 1 file (<code>app/pom.xml</code>), 5 steps, 6 changed values.
+        No code change is expected.</dd>
+      <dt>Risks</dt>
+      <dd><ul>
+        <li>Its largest step, the parent to 2.7.17, moves 35 packages. None crosses a major line.</li>
+        <li>It brings 8 advisories that the project does not have today, on packages it moves and does not
+          clear (<code>spring-webmvc</code> 6, <code>spring-core</code> 1, <code>spring-boot-autoconfigure</code> 1).</li>
+        <li>It is not a step toward Option B: three of its values hold Tomcat, Jackson and Logback below what
+          the migration needs and must be taken back later.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="opt b">
+    <span class="tag">Option B</span>
+    <h3>Migration: Spring Boot 4.2.1, with a newer Java and code changes</h3>
+    <div class="big">25 of 33 <small>vulnerable packages cleared · 8 left</small></div>
+    <dl>
+      <dt>Fixes</dt>
+      <dd>The 4 common packages and 21 more, all by one step: the parent to Spring Boot 4.2.1. Everything
+        that Option A fixes, and the 12 that A leaves: Spring 5 to 7, Spring Boot, <code>snakeyaml</code>,
+        <code>logback-core</code>, <code>log4j-api</code>. All four known-exploited advisories are cleared.</dd>
+      <dt>Leaves open</dt>
+      <dd><b>8 packages, 2 of them critical today.</b> The same 8 that Option A also leaves. No plan clears
+        them (<a href="#open">section 5</a>).</dd>
+      <dt>Costs</dt>
+      <dd>2 pull requests on top of the common ones: the Java raise (3 files expected), then the major line
+        with its code changes (at least 8 files: <code>app/pom.xml</code> and the 7 Java files that import
+        <code>javax.servlet</code>). The real size shows only when the Agent tries it.</dd>
+      <dt>Risks</dt>
+      <dd><ul>
+        <li>25 packages move to another major version: Tomcat 9 to 11, Spring 5 to 7, SLF4J 1.7 to 2.0.</li>
+        <li>The project builds for Java 1.8. Spring Boot 4 is said to need Java 17 or later
+          <span class="nv">not verified</span>. A change of the runtime needs your word.</li>
+        <li>The code imports <code>javax.servlet</code> (14 imports). After the step nothing provides that API.
+          The plan does not see this; the compiler will.</li>
+        <li>verademo has no tests today. Without the tests pull request, "works" means only "compiles".</li>
+      </ul></dd>
+    </dl>
+  </section>
+</div>
+
+<div class="rec">
+  <h3>Recommendation at this stage: Option B, if its trial holds. Option A if it does not.</h3>
+  <p><b>Why B:</b> Option A leaves every Spring package vulnerable, and the plan found no release in its line
+    that clears them. So A ends in a place from which only the migration goes on, and A's three added values
+    must be taken back before it. B clears 12 packages more and leaves 2 critical packages where A leaves 6.</p>
+  <p><b>What must hold for B:</b> the Java raise builds; the migration compiles after the code changes; the
+    tests of the first pull request pass on it. None of this is known today. If the Agent's trial shows that
+    the rework is too large, A is the stack to merge, as a stop on the way.</p>
+  <p class="sub">This recommendation comes from the plan's numbers alone. Stage 2 of this page replaces it with
+    the Agent's, after it has built both stacks.</p>
+</div>
+
+<div class="card">
+  <strong>Also needs your word, because a merge cannot answer it</strong>
+  <ul>
+    <li><b>The Java raise in Option B</b> (a change of the runtime): to which level, 17 or a later one with long support.</li>
+    <li><b>Forced versions:</b> for 6 of the 8 packages that stay open, a version set over a library's own
+      choice would clear them. No pull request of this plan does that (<a href="#open">section 5</a>).</li>
+  </ul>
+</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="picture"><span class="num">2</span>The picture of the plan</h2>
+
+<div class="fig">
+<svg viewBox="0 0 1080 668" role="img" aria-labelledby="t1 d1" font-family="system-ui,sans-serif" font-size="13" fill="#182d38">
+  <title id="t1">Tree of the planned pull requests</title>
+  <desc id="d1">From the base commit: pull request 1 with tests, pull request 2 with four common upgrades, then a fork into Option A with one pull request and Option B with two pull requests. Merge only one option stack.</desc>
+
+  <!-- option bands -->
+  <rect x="30" y="318" width="490" height="336" rx="12" fill="#eaf4f1"/>
+  <rect x="560" y="318" width="490" height="336" rx="12" fill="#f1edf8"/>
+
+  <!-- connectors -->
+  <g stroke="#536971" stroke-width="2" fill="none">
+    <path d="M540 52 V84"/>
+    <path d="M540 170 V200"/>
+    <path d="M540 286 V302 H275 V318"/>
+    <path d="M540 302 H805 V318"/>
+    <path d="M275 470 V586"/>
+    <path d="M805 452 V478"/>
+    <path d="M805 578 V586"/>
+  </g>
+  <circle cx="540" cy="302" r="5" fill="#536971"/>
+
+  <!-- base -->
+  <rect x="350" y="16" width="380" height="36" rx="18" fill="#182d38"/>
+  <text x="540" y="39" text-anchor="middle" fill="#fff" font-weight="700">Base: commit d2d1a34 · 33 vulnerable packages</text>
+
+  <!-- PR 1 -->
+  <rect x="330" y="84" width="420" height="86" rx="10" fill="#fff" stroke="#182d38" stroke-width="1.5"/>
+  <text x="346" y="107" font-weight="700" font-size="14">PR 1 · Tests that can fail</text>
+  <text x="734" y="107" text-anchor="end" fill="#536971">planned</text>
+  <text x="346" y="128">verademo has no test file today. These come first.</text>
+  <text x="346" y="150" fill="#536971">Clears 0 · size not known until written</text>
+
+  <!-- PR 2 -->
+  <rect x="330" y="200" width="420" height="86" rx="10" fill="#fff" stroke="#182d38" stroke-width="1.5"/>
+  <text x="346" y="223" font-weight="700" font-size="14">PR 2 · Common upgrades</text>
+  <text x="734" y="223" text-anchor="end" fill="#536971">planned</text>
+  <text x="346" y="244">commons-io, collections4, jbcrypt, commons-fileupload</text>
+  <text x="346" y="266" fill="#536971">Clears 4 · 1 file · 4 steps · both options hold them</text>
+
+  <!-- beside the stack -->
+  <rect x="790" y="84" width="260" height="86" rx="10" fill="#fff" stroke="#536971" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="806" y="107" font-weight="700">Beside the stack</text>
+  <text x="806" y="128">Marked pull request for a fix</text>
+  <text x="806" y="146">under 24 hours old:</text>
+  <text x="806" y="164" fill="#536971">none named in this plan</text>
+
+  <!-- fork label -->
+
+  <!-- Option A -->
+  <text x="48" y="344" font-weight="700" font-size="14" fill="#165f52">OPTION A · compatible upgrades</text>
+  <text x="502" y="344" text-anchor="end" fill="#165f52" font-size="12" font-weight="700">MERGE ONLY ONE STACK</text>
+  <rect x="48" y="366" width="454" height="104" rx="10" fill="#fff" stroke="#165f52" stroke-width="2"/>
+  <text x="64" y="389" font-weight="700" font-size="14">A, 1 of 1 · Spring Boot 2.7.17 and four more steps</text>
+  <text x="486" y="389" text-anchor="end" fill="#536971">planned</text>
+  <text x="64" y="410">Parent 2.3.1 to 2.7.17 · slf4j-log4j12 1.7.36 · new values for</text>
+  <text x="64" y="428">Logback 1.2.13, Jackson 2.18.11, Tomcat 9.0.124</text>
+  <text x="64" y="452" fill="#536971">Clears 9 · 1 file · 5 steps · no code change expected</text>
+
+  <rect x="105" y="586" width="340" height="44" rx="22" fill="#165f52"/>
+  <text x="275" y="606" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">After Option A: 13 cleared, 20 left</text>
+  <text x="275" y="622" text-anchor="middle" fill="#fff" font-size="12">6 of the 20 are critical today</text>
+
+  <!-- Option B -->
+  <text x="578" y="344" font-weight="700" font-size="14" fill="#5b3f8f">OPTION B · migration</text>
+  <text x="1032" y="344" text-anchor="end" fill="#5b3f8f" font-size="12" font-weight="700">MERGE ONLY ONE STACK</text>
+  <rect x="578" y="366" width="454" height="86" rx="10" fill="#fff" stroke="#5b3f8f" stroke-width="2"/>
+  <text x="594" y="389" font-weight="700" font-size="14">B, 1 of 2 · Raise Java from 1.8</text>
+  <text x="1016" y="389" text-anchor="end" fill="#536971">planned</text>
+  <text x="594" y="410">pom.xml, Dockerfile, azure-pipelines.yml · needs your word</text>
+  <text x="594" y="432" fill="#536971">Clears 0 · 3 files expected · not in the saved plan</text>
+
+  <rect x="578" y="478" width="454" height="100" rx="10" fill="#fff" stroke="#5b3f8f" stroke-width="2"/>
+  <text x="594" y="501" font-weight="700" font-size="14">B, 2 of 2 · Spring Boot 4.2.1 with code changes</text>
+  <text x="1016" y="501" text-anchor="end" fill="#536971">planned</text>
+  <text x="594" y="522">Parent 2.3.1 to 4.2.1 · javax.servlet to its new name in 7 files</text>
+  <text x="594" y="540">25 packages to another major version</text>
+  <text x="594" y="564" fill="#536971">Clears 21 · at least 8 files · size shows by trial</text>
+
+  <rect x="635" y="586" width="340" height="44" rx="22" fill="#5b3f8f"/>
+  <text x="805" y="606" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">After Option B: 25 cleared, 8 left</text>
+  <text x="805" y="622" text-anchor="middle" fill="#fff" font-size="12">2 of the 8 are critical today</text>
+</svg>
+</div>
+
+<h3>Vulnerable packages, before and after</h3>
+<div class="fig">
+<div class="legend">
+  <span><i style="background:var(--s-crit)"></i>Critical</span>
+  <span><i style="background:var(--s-high)"></i>High</span>
+  <span><i style="background:var(--s-mod)"></i>Moderate</span>
+  <span><i style="background:var(--s-unk)"></i>Severity unknown</span>
+  <span class="sub">Each package counts once, by its highest severity today.</span>
+</div>
+<svg viewBox="0 0 1000 214" role="img" aria-labelledby="t2 d2" font-family="system-ui,sans-serif" font-size="13" fill="#182d38">
+  <title id="t2">Vulnerable packages by severity: today, after the common upgrades, after Option A, after Option B</title>
+  <desc id="d2">Today 33. After the common upgrades 29. After Option A 20. After Option B 8.</desc>
+  <!-- scale: 20px for a package, origin x=230 -->
+  <g font-weight="700">
+    <text x="218" y="33" text-anchor="end">Today</text>
+    <text x="218" y="83" text-anchor="end">After PR 1 and PR 2</text>
+    <text x="218" y="133" text-anchor="end">After Option A</text>
+    <text x="218" y="183" text-anchor="end">After Option B</text>
+  </g>
+  <line x1="229" y1="8" x2="229" y2="206" stroke="#d5e0e4"/>
+  <g fill="#fff" font-weight="700" text-anchor="middle">
+    <!-- today 11 15 5 2 -->
+    <rect x="230" y="14" width="218" height="28" fill="#0e3d7e"><title>Today: 11 critical</title></rect><text x="339" y="33">11</text>
+    <rect x="450" y="14" width="298" height="28" fill="#257de0"><title>Today: 15 high</title></rect><text x="599" y="33">15</text>
+    <rect x="750" y="14" width="98" height="28" fill="#84b9f3"><title>Today: 5 moderate</title></rect><text x="799" y="33" fill="#182d38">5</text>
+    <rect x="850" y="14" width="40" height="28" rx="4" fill="#a9b4b8"><title>Today: 2 of unknown severity</title></rect><text x="870" y="33" fill="#182d38">2</text>
+    <!-- common 9 14 5 1 -->
+    <rect x="230" y="64" width="178" height="28" fill="#0e3d7e"><title>After PR 2: 9 critical</title></rect><text x="319" y="83">9</text>
+    <rect x="410" y="64" width="278" height="28" fill="#257de0"><title>After PR 2: 14 high</title></rect><text x="549" y="83">14</text>
+    <rect x="690" y="64" width="98" height="28" fill="#84b9f3"><title>After PR 2: 5 moderate</title></rect><text x="739" y="83" fill="#182d38">5</text>
+    <rect x="790" y="64" width="20" height="28" rx="4" fill="#a9b4b8"><title>After PR 2: 1 of unknown severity</title></rect><text x="800" y="83" fill="#182d38">1</text>
+    <!-- A 6 10 3 1 -->
+    <rect x="230" y="114" width="118" height="28" fill="#0e3d7e"><title>After Option A: 6 critical</title></rect><text x="289" y="133">6</text>
+    <rect x="350" y="114" width="198" height="28" fill="#257de0"><title>After Option A: 10 high</title></rect><text x="449" y="133">10</text>
+    <rect x="550" y="114" width="58" height="28" fill="#84b9f3"><title>After Option A: 3 moderate</title></rect><text x="579" y="133" fill="#182d38">3</text>
+    <rect x="610" y="114" width="20" height="28" rx="4" fill="#a9b4b8"><title>After Option A: 1 of unknown severity</title></rect><text x="620" y="133" fill="#182d38">1</text>
+    <!-- B 2 4 1 1 -->
+    <rect x="230" y="164" width="38" height="28" fill="#0e3d7e"><title>After Option B: 2 critical</title></rect><text x="249" y="183">2</text>
+    <rect x="270" y="164" width="78" height="28" fill="#257de0"><title>After Option B: 4 high</title></rect><text x="309" y="183">4</text>
+    <rect x="350" y="164" width="18" height="28" fill="#84b9f3"><title>After Option B: 1 moderate</title></rect><text x="359" y="183" fill="#182d38">1</text>
+    <rect x="370" y="164" width="20" height="28" rx="4" fill="#a9b4b8"><title>After Option B: 1 of unknown severity</title></rect><text x="380" y="183" fill="#182d38">1</text>
+  </g>
+  <g font-weight="700">
+    <text x="900" y="33">33 packages</text>
+    <text x="820" y="83">29</text>
+    <text x="640" y="133">20</text>
+    <text x="400" y="183">8</text>
+  </g>
+</svg>
+<details><summary>The same numbers as a table</summary>
+<div class="scroll"><table>
+  <tr><th>State</th><th class="n">Critical</th><th class="n">High</th><th class="n">Moderate</th><th class="n">Unknown</th><th class="n">Packages</th><th class="n">Advisories on them</th></tr>
+  <tr><td>Today</td><td class="n">11</td><td class="n">15</td><td class="n">5</td><td class="n">2</td><td class="n">33</td><td class="n">167</td></tr>
+  <tr><td>After PR 1 and PR 2</td><td class="n">9</td><td class="n">14</td><td class="n">5</td><td class="n">1</td><td class="n">29</td><td class="n">not in the plan</td></tr>
+  <tr><td>After Option A</td><td class="n">6</td><td class="n">10</td><td class="n">3</td><td class="n">1</td><td class="n">20</td><td class="n">77</td></tr>
+  <tr><td>After Option B</td><td class="n">2</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="n">8</td><td class="n">24</td></tr>
+</table></div>
+<p class="sub">Advisories are counted once for each package that has them; Audit's run counts 162 different advisories today.
+A package that Option A moves and does not clear can have a lower or higher severity afterwards: 8 of its 77 advisories are new,
+and their severity is not in the saved data.</p>
+</details>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="prs"><span class="num">3</span>Each pull request</h2>
+<p class="sub">All are planned. None is open, so there is no link and no check result yet.</p>
+
+<div class="scroll"><table>
+<tr><th style="width:17%">Pull request</th><th>What it changes</th><th style="width:22%">What it clears</th><th style="width:14%">Size</th><th style="width:11%">State</th></tr>
+
+<tr>
+<td><span class="tag plain">PR 1</span><br><b>Tests that can fail</b><br><span class="sub">on the base</span></td>
+<td>Working tests for the application, so that a later step can fail them. verademo has no test file.
+  Which tests, and how they start the application, is the Agent's work in the repository.</td>
+<td>Nothing. It is what makes "still works" mean more than "still compiles".</td>
+<td>Not known until written</td>
+<td><span class="tag planned">planned</span></td>
+</tr>
+
+<tr>
+<td><span class="tag plain">PR 2</span><br><b>Common upgrades</b><br><span class="sub">on PR 1</span></td>
+<td>Four steps in <code>app/pom.xml</code>, the same in both options:
+  <details><summary>The 4 steps</summary><ol>
+    <li><code>commons-io</code> 2.4 to 2.14.0</li>
+    <li><code>commons-collections4</code> 4.0 to 4.1</li>
+    <li><code>jbcrypt</code> 0.3m to 0.4</li>
+    <li>Value <code>fileupload.version</code> 1.3.2 to 1.6.0, and with it <code>commons-io</code> 2.14.0 to 2.19.0, because the new <code>commons-fileupload</code> asks for it</li>
+  </ol></details></td>
+<td><b>4 packages</b>, 8 advisories: <code>commons-collections4</code> (critical), <code>commons-fileupload</code> (critical), <code>commons-io</code> (high), <code>jbcrypt</code></td>
+<td>1 file, 5 changed values<br><span class="sub">one commit for each step</span></td>
+<td><span class="tag planned">planned</span></td>
+</tr>
+
+<tr>
+<td><span class="tag">Option A</span><br><b>A, 1 of 1</b><br>Spring Boot 2.7.17 and four more steps<br><span class="sub">on PR 2</span></td>
+<td>Five steps in <code>app/pom.xml</code>. No value leaves its major line.
+  <details><summary>The 5 steps</summary><ol>
+    <li>Parent <code>spring-boot-starter-parent</code> 2.3.1.RELEASE to 2.7.17, and with it the value <code>springboot.version</code> to 2.7.17. Moves 35 packages to another version, none across a major line.</li>
+    <li><code>slf4j-log4j12</code> 1.7.7 to 1.7.36. <code>log4j</code> 1.2.17 is no longer brought in; 2 packages are new.</li>
+    <li>New value <code>logback.version</code> 1.2.13 (the parent gives 1.2.12)</li>
+    <li>New value <code>jackson-bom.version</code> 2.18.11 (the parent gives 2.13.5). Moves 4 packages.</li>
+    <li>New value <code>tomcat.version</code> 9.0.124 (the parent gives 9.0.82). Moves 3 packages.</li>
+  </ol>
+  <p class="sub">Steps 3 to 5 set a version over the one that Spring Boot 2.7.17 chose for its own set, inside the same major line.</p></details></td>
+<td><b>9 packages</b>: <code>tomcat-embed-core</code> (critical, 46 advisories), <code>log4j</code> (critical), <code>spring-boot-starter-web</code> (critical), <code>jackson-databind</code>, <code>jackson-core</code>, <code>tomcat-embed-websocket</code>, <code>logback-classic</code>, <code>junit</code>, <code>jakarta.el</code></td>
+<td>1 file, 6 changed values<br><span class="sub">one commit for each step; no code change expected</span></td>
+<td><span class="tag planned">planned</span></td>
+</tr>
+
+<tr>
+<td><span class="tag b">Option B</span><br><b>B, 1 of 2</b><br>Raise Java from 1.8<br><span class="sub">on PR 2</span></td>
+<td>The Java level where it is written: the build (<code>app/pom.xml</code>; today the level comes from the Spring Boot parent),
+  the image (<code>Dockerfile</code> installs <code>openjdk-8</code>) and the pipeline (<code>azure-pipelines.yml</code>, JDK 1.8).
+  <p class="sub">This pull request is <b>not in the saved plan</b>. It was added by hand, because Spring Boot 4 is said to need Java 17 or later <span class="nv">not verified</span>. The planner does not read the Java level of a target yet.</p></td>
+<td>Nothing by itself. Option B's second pull request needs it.</td>
+<td>3 files expected</td>
+<td><span class="tag planned">planned</span><br><span class="sub">needs your word</span></td>
+</tr>
+
+<tr>
+<td><span class="tag b">Option B</span><br><b>B, 2 of 2</b><br>Spring Boot 4.2.1 with code changes<br><span class="sub">on B, 1 of 2</span></td>
+<td>One step of the plan in <code>app/pom.xml</code>, and the code that it breaks, in one pull request, because the step alone is not expected to compile.
+  <details><summary>The step, and what it moves</summary><ul>
+    <li>Parent <code>spring-boot-starter-parent</code> 2.3.1.RELEASE to 4.2.1</li>
+    <li>With it: value <code>springboot.version</code> to 4.2.1; <code>slf4j-log4j12</code> 1.7.7 to 2.0.20; <code>javax.servlet:jstl</code> gets 1.2 written, because the new parent no longer sets its version</li>
+    <li>17 packages to another version, 15 new, 6 gone</li>
+    <li><b>25 packages to another major version,</b> among them: Tomcat 9.0.36 to 11.0.30 (5 packages), Spring 5.2.7 to 7.1.1 (7), Spring Boot 2.3.1 to 4.2.1 (7), SLF4J 1.7.30 to 2.0.20 (2), <code>snakeyaml</code> 1.26 to 2.7, <code>jakarta.annotation-api</code> 1.3.5 to 3.0.0, Hamcrest 2.2 to 3.0 (2)</li>
+  </ul></details>
+  <details><summary>The code changes that are expected</summary><ul>
+    <li>14 imports of <code>javax.servlet</code> in 7 files: <code>Utils</code>, <code>UserFactory</code>, <code>ResetController</code>, <code>HomeController</code>, <code>ToolsController</code>, <code>BlabController</code>, <code>UserController</code></li>
+    <li>The 10 JSP pages and <code>jstl</code> 1.2 on Tomcat 11: whether they still work is <span class="nv">not verified</span></li>
+    <li>What else breaks is not known. The compiler's errors are the list of work.</li>
+  </ul></details></td>
+<td><b>21 packages</b>: the 9 of Option A and 12 more: <code>spring-webmvc</code>, <code>spring-web</code>, <code>spring-beans</code>, <code>spring-boot-autoconfigure</code> (critical today), <code>spring-core</code>, <code>spring-context</code>, <code>spring-expression</code>, <code>spring-boot</code>, <code>spring-boot-devtools</code>, <code>snakeyaml</code>, <code>logback-core</code>, <code>log4j-api</code></td>
+<td>At least 8 files<br><span class="sub">4 changed values and the code; shows by trial. Sliced if it passes 50 files.</span></td>
+<td><span class="tag planned">planned</span></td>
+</tr>
+
+<tr>
+<td><span class="tag plain">Beside</span><br><b>Marked pull request</b><br><span class="sub">for a fix under 24 hours old</span></td>
+<td colspan="3">None in this plan. The saved plan names no release that is younger than 24 hours as the only fix for a weakness. See the warning below for what that statement rests on.</td>
+<td><span class="tag planned">none</span></td>
+</tr>
+</table></div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="warnings"><span class="num">4</span>Warnings that need your eye</h2>
+
+<div class="warn"><b class="k">Across a major line</b><div><b>Option B, 2 of 2.</b> Three values are written across a major line and 25 packages change their major version. Expect code changes.</div></div>
+<div class="warn"><b class="k">Runtime</b><div><b>Option B, 1 of 2.</b> Java moves up from 1.8, in the build, the image and the pipeline. The Agent does not do this without your word, and the target level is yours to choose.</div></div>
+<div class="warn"><b class="k">What the plan cannot see</b><div>A plan is read from POMs. It does not say that the project compiles or runs, and it does not see an API that moved to another name. Here that is <code>javax.servlet</code>: after Option B nothing provides it, and the plan row does not say so.</div></div>
+<div class="warn"><b class="k">No tests</b><div>verademo has no test file. Until PR 1 exists, no step of either option can be shown to keep the application working.</div></div>
+<div class="warn"><b class="k">New advisories</b><div><b>Option A.</b> The move to Spring Boot 2.7.17 brings 8 advisories that the project does not have today, on <code>spring-webmvc</code> (6), <code>spring-core</code> (1) and <code>spring-boot-autoconfigure</code> (1). Those packages stay vulnerable in Option A either way. In all, Option A leaves 77 advisories where the project has 167 today.</div></div>
+<div class="warn"><b class="k">A does not lead to B</b><div>If Option A is merged, a later migration must first take back its three new values (<code>logback.version</code>, <code>jackson-bom.version</code>, <code>tomcat.version</code>). A new search on the project with Option A found no way on: 0 of the 20 packages cleared. The planner's rule for that is not built.</div></div>
+<div class="warn"><b class="k">Forced versions</b><div>None in any pull request. Six are known and left out: see <a href="#open">section 5</a>.</div></div>
+<div class="warn info"><b class="k">Known to be exploited</b><div>Four advisories of this project are on the known-exploited list: CVE-2025-24813, CVE-2023-44487 and CVE-2023-45648 in Tomcat, and CVE-2022-22965 in Spring. <b>Both options clear all four.</b> PR 2 alone clears none of them.</div></div>
+<div class="warn info"><b class="k">Under 24 hours old</b><div>No target of this plan is marked as young. The search passed over releases younger than 24 hours at 2026-12-26 10:51 UTC. The saved rows carry no publish time, so this page cannot show the age of a target, and it cannot say whether a younger release would have cleared more.</div></div>
+<div class="warn info"><b class="k">Size</b><div>No pull request is above the aim of 50 files by estimate. The size of B, 2 of 2 is not known.</div></div>
+<div class="warn info"><b class="k">Fit</b><div>Today 5 libraries do not get the version of a package that they ask for. After Option A: 4. After Option B: 3. No step adds one.</div></div>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="open"><span class="num">5</span>What stays open after everything, and why</h2>
+
+<p><b>8 packages stay vulnerable after either option.</b> Two have no release that clears them. For six, a
+forced version would clear them and leaves a library with another version than it asks for.</p>
+
+<div class="scroll"><table>
+<tr><th>Package</th><th>Version</th><th>Severity today</th><th class="n">Advisories</th><th>Why it stays</th><th>The forced version that would clear it</th></tr>
+<tr><td><code>plexus-utils</code></td><td>1.0.4</td><td>Critical</td><td class="n">4</td><td>A fix does not fit: nine libraries ask for 1.0.4</td><td>3.6.1</td></tr>
+<tr><td><code>org.apache.sling.commons.json</code></td><td>2.0.4-incubator</td><td>Critical</td><td class="n">1</td><td>A fix does not fit: <code>maven-sling-plugin</code> asks for the old one</td><td>2.0.24</td></tr>
+<tr><td><code>keycloak-saml-core</code></td><td>1.8.1.Final</td><td>High</td><td class="n">4</td><td>A fix does not fit: 6 libraries would get another version than they ask for</td><td>26.6.2; it clears <code>xmlsec</code> too</td></tr>
+<tr><td><code>xmlsec</code></td><td>1.5.1</td><td>High</td><td class="n">5</td><td>A fix does not fit: <code>keycloak-saml-core</code> asks for 1.5.1</td><td>4.0.1</td></tr>
+<tr><td><code>plexus-archiver</code></td><td>1.0-alpha-3</td><td>High</td><td class="n">2</td><td>A fix does not fit: <code>maven-archiver</code> asks for the old one; 4 misfits</td><td>4.14.0, with <code>commons-io</code> 2.22.0</td></tr>
+<tr><td><code>mysql-connector-java</code></td><td>5.1.48</td><td>High</td><td class="n">4</td><td>No higher release is free of known advisories</td><td>none</td></tr>
+<tr><td><code>org.apache.sling.api</code></td><td>2.0.2-incubator</td><td>Moderate</td><td class="n">3</td><td>A fix does not fit: <code>sling.commons.osgi</code> asks for the old one</td><td>2.25.4</td></tr>
+<tr><td><code>commons-httpclient</code></td><td>3.1</td><td>Unknown</td><td class="n">1</td><td>No higher release exists</td><td>none</td></tr>
+</table></div>
+
+<p class="sub">For the two without a release, the framework's way is to replace the library or the used part.
+For the six, the ways are a forced version by your word, or a newer release of the library that brings them
+(<code>keycloak-saml-core</code>, <code>maven-sling-plugin</code>). Neither is planned here.</p>
+
+<details class="block"><summary>12 more stay open only if Option A is merged</summary>
+<p>Option B's parent step clears all of them. Inside Spring Boot 2 the plan found no change that does.</p>
+<div class="scroll"><table>
+<tr><th>Package</th><th>Today</th><th>After Option A</th><th>Severity today</th><th class="n">Advisories after A</th></tr>
+<tr><td><code>spring-webmvc</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>Critical</td><td class="n">17</td></tr>
+<tr><td><code>spring-web</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>Critical</td><td class="n">7</td></tr>
+<tr><td><code>spring-beans</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>Critical</td><td class="n">1</td></tr>
+<tr><td><code>spring-boot-autoconfigure</code></td><td>2.3.1.RELEASE</td><td>2.7.17</td><td>Critical</td><td class="n">2</td></tr>
+<tr><td><code>snakeyaml</code></td><td>1.26</td><td>1.30</td><td>High</td><td class="n">7</td></tr>
+<tr><td><code>logback-core</code></td><td>1.2.3</td><td>1.2.13</td><td>High</td><td class="n">6</td></tr>
+<tr><td><code>spring-expression</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>High</td><td class="n">5</td></tr>
+<tr><td><code>spring-context</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>High</td><td class="n">2</td></tr>
+<tr><td><code>spring-boot</code></td><td>2.3.1.RELEASE</td><td>2.7.17</td><td>High</td><td class="n">2</td></tr>
+<tr><td><code>spring-boot-devtools</code></td><td>2.3.1.RELEASE</td><td>2.7.17</td><td>High</td><td class="n">1</td></tr>
+<tr><td><code>spring-core</code></td><td>5.2.7.RELEASE</td><td>5.3.30</td><td>Moderate</td><td class="n">2</td></tr>
+<tr><td><code>log4j-api</code></td><td>2.13.3</td><td>2.17.2</td><td>Moderate</td><td class="n">1</td></tr>
+</table></div>
+</details>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="source"><span class="num">6</span>Where it came from</h2>
+
+<div class="scroll"><table>
+<tr><th style="width:24%">What</th><th>Source</th></tr>
+<tr><td>Stage of this page</td><td><b>Stage 1, by hand.</b> From saved data alone. The remediation Agent has not run on this project.</td></tr>
+<tr><td>The project</td><td><code>zazzcode/verademo-test</code>, commit <code>d2d1a34119a6</code> of 2026-06-10, project <code>app/pom.xml</code>, one module</td></tr>
+<tr><td>The steps, what they clear, what stays open</td><td>The prototype of the Java planner (<code>mavenplan</code>, outside the repository), searched live against Maven Central and OSV on 2026-12-26 at 10:51 UTC. 166 trial resolutions, 1,713 documents read. The search ended by itself.<br><code>&lt;container&gt;/_test-findings/audit-38-cases/out-two-parts/verademo/1/plan.json</code></td></tr>
+<tr><td>Severity, the known-exploited list</td><td>Audit run of 2026-12-26 at 13:25 UTC, Audit built from commit <code>40a4688c</code>, OSV-Scanner 2.7.1, sources <code>osv</code>, <code>kev</code>, <code>epss</code>. The same 33 packages as the plan.<br><code>&lt;container&gt;/_test-findings/audit-37/runs-2026-12-26-after-resolver-round-5/verademo-test/</code></td></tr>
+<tr><td>Imports, JSP pages, the Java level</td><td>Counted by hand in the sample's sources, <code>Dockerfile</code> and <code>azure-pipelines.yml</code></td></tr>
+<tr><td>The grouping into pull requests, the recommendation</td><td>Written by hand for this page, by the rules that the owner decided on 2026-12-26: tests first, common upgrades below the fork, two option stacks, each pull request under 50 files where possible</td></tr>
+</table></div>
+
+<h3>What was checked</h3>
+<ul>
+  <li>Each part of the plan was applied from its rows to a copy of the project and resolved again: every package has the version that the plan says.</li>
+  <li>Maven 3.9.12, in a container without a network, resolved the dependency tree of each changed project: the same versions.</li>
+</ul>
+<h3>What was not checked</h3>
+<ul>
+  <li><b>That the project compiles, that it runs, that anything passes.</b> No build and no test ran, for the project as it is or for any step.</li>
+  <li>The Java that Spring Boot 4.2.1 and the other targets need.</li>
+  <li>The publish time of any target, and the support dates of Spring Boot 2.7 and of Java 8.</li>
+  <li>That the four common steps give the same result when they stand alone below the fork. The plan tried them inside each part, not as a group of their own.</li>
+  <li>The severity of the 8 advisories that are new after Option A.</li>
+  <li>The size of any pull request.</li>
+</ul>
+
+<footer>
+  First version of the owner's plan page, for discussion. Hand-made on 2026-12-26; no generator exists.
+  One file, no script, no network.
+</footer>
+</main>
+</body>
+</html>

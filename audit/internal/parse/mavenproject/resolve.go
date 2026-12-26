@@ -82,7 +82,7 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	if stopped != nil {
 		reason := unresolvableReason(stopped)
 		if len(p.Refused) > 0 {
-			reason += ". Audit does not read a link, or what is no regular file: " + model.CleanTextUnbounded(strings.Join(firstOf(p.Refused, "more"), ", "))
+			reason += ". Audit could not read, for example because of a link: " + model.CleanTextUnbounded(strings.Join(firstOf(p.Refused, "more"), ", "))
 		}
 		return inventory.Inventory{}, Outcome{Unresolvable, reason}
 	}

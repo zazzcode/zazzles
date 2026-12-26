@@ -124,12 +124,13 @@ func TestLookForPom(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer target.Close()
+	long := strings.Repeat("n", 300) // No file system here has such a name, so nothing is there.
 	for place, want := range map[string]string{
 		"lib": "read lib/pom.xml", "lib/pom.xml": "read lib/pom.xml", "base.xml": "read base.xml", "c:d": "read c:d/pom.xml",
 		"gone": "absent ", "gone/x.xml": "absent ", "empty": "absent ", ".": "absent ",
 		"link": "unreadable link", "link/pom.xml": "unreadable link", "out": "unreadable out", "file.xml": "unreadable file.xml", "broken": "unreadable broken",
 		"linked": "unreadable linked/pom.xml", "odd": "unreadable odd/pom.xml", "odd/pom.xml": "unreadable odd/pom.xml",
-		"base.xml/pom.xml": "unreadable base.xml", "large.xml": "unreadable large.xml",
+		"base.xml/pom.xml": "unreadable base.xml", "large.xml": "unreadable large.xml", long: "unreadable " + long,
 	} {
 		file, data, state := lookForPom(target, place)
 		if got := state + " " + file; got != want || (state == inventory.Read) != (string(data) == plainPom) {

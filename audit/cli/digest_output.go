@@ -13,6 +13,9 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
+	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
@@ -85,7 +88,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
-			in.Projects[i].Inventory = b.inventorySource(i)
+			in.Projects[i].Inventory, in.Projects[i].OtherRepository = b.inventorySource(i, p)
 		}
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
@@ -115,23 +118,32 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 }
 
 // inventorySource says where the packages of a project with a saved inventory come from, nil for
-// another project. Without raw/ it has the digest of the inventory only.
-func (b bundle) inventorySource(i int) *depdigest.InventorySource {
+// another project, and whether a package can be missing because its repository was not read. Without raw/
+// it has the digest of the inventory only.
+func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySource, bool) {
 	saved := b.Manifest.Projects[i].Inventory
 	if saved == nil {
-		return nil
+		// A parent that Maven Central does not hold leaves no inventory, only the reason.
+		return nil, model.EcosystemOf(p.Ecosystem).Inventory && mavenproject.NamesNotHeld(p.Reason)
 	}
 	source := &depdigest.InventorySource{SHA256: saved.SHA256}
 	packages, err := inventory.Decode(b.Raw[saved.Path])
 	if err != nil {
-		return source
+		return source, false
 	}
-	source.Level = packages.Level
+	source.Level, source.Incomplete, source.Provided = packages.Level, packages.Incomplete(), maveninv.Provided(packages)
 	source.File, source.FileSHA256 = packages.SuppliedFile()
 	if len(packages.Modules) > 0 {
 		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
 	}
-	return source
+	other := false
+	for _, l := range packages.Limits {
+		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 {
+			source.Path = saved.Path
+		}
+		other = other || l.Kind == maven.LimitRepositoriesNotContacted && len(l.Subjects) > 0
+	}
+	return source, source.File == "" && (other || source.Incomplete)
 }
 
 // lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity

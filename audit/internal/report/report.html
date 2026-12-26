@@ -21,7 +21,7 @@
 {{with .Conditions}}<dl class="conditions">{{range $i, $c := .}}{{if eq $i listCap}}</dl><details><summary>{{quantity (sub (len $.Screen.Conditions) listCap) "more condition"}}</summary><dl class="conditions">{{end}}<dt>{{$c.Term}}</dt><dd>{{if $c.Limits}}<span class="flag">Coverage gap</span> {{end}}{{$c.Text}}</dd>{{end}}</dl>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{with $.ReleaseAge}}<ul class="release-age">{{range $k, $line := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.ReleaseAge) listCap}} more</summary><ul class="release-age">{{end}}<li>{{range $i, $l := $line.Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{$line.HTML}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if not .Present}}<p>{{with $.RunOptionsNotice}}{{.}} {{end}}Limits: {{if $.Limits}}{{join $.Limits "; "}}{{else}}none{{end}}.</p>{{end}}
-{{- with $.Evidence}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul>{{range evidenceBlock .}}<li>{{template "segments" .}}</li>{{end}}<li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div>{{else}}{{with $.EvidenceUnwritten}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Evidence not written: <code>{{.}}</code>.</li></ul></div>{{end}}{{end}}
+{{- with $.Evidence}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul>{{range evidenceBlock $.Findings .}}<li>{{template "segments" .}}</li>{{end}}<li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div>{{else}}{{with $.EvidenceUnwritten}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Evidence not written: <code>{{.}}</code>.</li></ul></div>{{end}}{{end}}
 {{- with $.RuntimeBlock}}<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul>{{range .}}<li>{{template "segments" .}}</li>{{end}}<li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div>{{end}}</details></section>
 <details class="ledger no-print" id="ledger"><summary>{{if and $.Results.PackagePlan (not $.Results.Planned) (not $.Results.Instances)}}Installation records unavailable{{else}}Saved dependency records · {{quantity $.Results.Rows "row"}}{{end}}</summary>
 {{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}
@@ -30,7 +30,7 @@
 {{end}}{{range .Selected}}<section class="scope"><h2>Selected copies of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}
 <div class="scroll"><table><thead><tr><th>Copy</th><th>Package</th><th>Scope</th><th>Reach</th><th>Other members</th></tr></thead><tbody>
 {{range .Copies}}<tr><td><code>{{.ID}}</code></td><td><code>{{.Name}} {{.Version}}</code></td><td>{{.Scope}}</td><td>{{.Disposition}}</td><td>{{join .OtherMembers ", "}}</td></tr>{{end}}</tbody></table></div></section>
-{{end}}<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
+{{end}}{{if not $.NotBuilt.Only}}<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
 {{if .HasActions}}<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option>{{range classes}}<option>{{.}}</option>{{end}}</select></label>
@@ -39,7 +39,7 @@
 {{if .Rows.Rest}}<input type="checkbox" class="more-toggle" id="actions-{{$p}}-more">{{end}}<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 {{range .Rows.Shown}}{{template "actionRow" .}}{{end}}{{range .Rows.Rest}}{{template "actionRow" .}}{{end}}</table></div>
 {{with .Rows.Rest}}<label class="more-label" for="actions-{{$p}}-more">{{quantity (len .) "more row"}}</label>{{end}}
-{{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>
+{{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>{{end}}
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
 {{if .Present}}{{range .Outcomes}}<p>{{.}}</p>{{end}}
 {{if .Left.Shown}}{{if .Left.Rest}}<input type="checkbox" class="more-toggle" id="left-more">{{end}}<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
@@ -57,10 +57,11 @@
 {{with $projects.Rest}}<label class="more-label" for="overview-more">{{quantity (len .) "more project"}}</label>{{end}}
 {{range $i, $p := .Projects}}<section class="dependency-group" id="project-{{$i}}-{{$p.Ecosystem}}">
 <h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>
-<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{if $p.ScopeRule}}
+<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{with readerReason $p}} · {{.}}{{end}}</p>{{if $p.ScopeRule}}
 <p>Scope rule: {{$p.ScopeRule}}{{with $p.Markers}} · Python {{.Version}} · {{.Platform}}/{{.Machine}}{{end}}</p>{{end}}{{if yarnScope $p}}
 {{template "yarnScopeNote"}}{{end}}{{with $.Screen.Source $p}}
-<p>Source: {{.}}</p>{{end}}{{with $p.PythonInputs}}
+<p>Source: {{.}}</p>{{end}}{{with $.Screen.Way $p}}
+<p>{{.}}</p>{{end}}{{with $p.PythonInputs}}
 <ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$scope := $.Scope}}{{if index $.SelectedProjects $i}}{{$scope = "all"}}{{end}}{{$groups := groups $p.Libraries $scope}}
@@ -71,7 +72,7 @@
 {{if .Libraries}}
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
 {{$id := printf "dependencies-%d-%s" $i .Scope}}
-{{template "dependencyTable" (table $i $p.Ecosystem $id .Libraries)}}
+{{template "dependencyTable" (table $i $p $id .Libraries $.Screen)}}
 {{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{with publisherNote $.Findings}} {{.}} See <a href="#publisher-check">Publisher advisories</a>.{{end}}{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
 {{with abandoned $p.Libraries}}
@@ -95,8 +96,7 @@
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 {{with .Marker}}<p>{{template "segments" .}}</p>{{end}}{{with .Availability}}<p>Not available: {{join . "; "}}.</p>{{end}}
 {{if .Recorded}}{{template "runtimeRows" .Rows.Shown}}{{with .Rows.Rest}}<details><summary>{{quantity (len .) "more runtime row"}}</summary>{{template "runtimeRows" .}}</details>{{end}}
-{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}{{with $.NotBuilt.Names}}
-<p>Audit does not check the support of the Java version or the age of the packages of {{.}} projects yet.</p>{{end}}
+{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}
 </section>{{end}}
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 {{with supportProjects .Projects}}<p class="sub">{{supportIntro}} <code>findings.json</code>.</p>
@@ -115,11 +115,11 @@
 {{with .Platform}}{{template "platform" .}}{{else}}<p class="sub">No database or image declarations were assessed.</p>{{end}}
 </section>
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
-<h3>Project status</h3>{{$unaudited := unaudited .Projects}}<ul>{{range $i, $p := $unaudited}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $unaudited) listCap}} more</summary><ul>{{end}}<li>{{$p.Dir}} · {{$p.Ecosystem}} · {{$p.Status}} · {{$p.Reason}}</li>{{end}}</ul>{{if gt (len $unaudited) listCap}}</details>{{end}}
-<h3>Scope and limits</h3><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p>{{$limits := capStrings .Limits}}<ul>{{range $limits.Shown}}<li>{{.}}</li>{{end}}</ul>{{with $limits.Rest}}<details><summary>{{quantity (len .) "more limit"}}</summary><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+<h3>Project status</h3>{{$unaudited := unaudited .Projects}}<ul>{{range $i, $p := $unaudited}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $unaudited) listCap}} more</summary><ul>{{end}}<li>{{$p.Dir}} · {{$p.Ecosystem}} · {{$p.Status}} · {{readerReason $p}}</li>{{end}}</ul>{{if gt (len $unaudited) listCap}}</details>{{end}}
+<h3>Scope and limits</h3><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p>{{$limits := capStrings .Limits}}<ul>{{range $limits.Shown}}<li>{{limitText $.Projects .}}</li>{{end}}</ul>{{with $limits.Rest}}<details><summary>{{quantity (len .) "more limit"}}</summary><ul>{{range .}}<li>{{limitText $.Projects .}}</li>{{end}}</ul></details>{{end}}
 {{template "publisherCheck" (publisherCheck .Findings)}}
 {{with .CandidateReport}}<details><summary>Assessment details</summary>
-{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}</p>{{end}}{{end}}
+{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{if notBuiltFor .Ecosystem}}{{candidateCoverage .}}{{else}}{{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}{{end}}</p>{{end}}{{end}}
 {{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 {{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 </details>
@@ -138,7 +138,7 @@
 <li>{{quantity .Occurrences.Total "advisory occurrence"}} (advisory and package-version pairs)</li>
 {{with .Copies}}<li>{{quantity . "affected installed copy"}}</li>{{end}}
 <li>{{if or .RecordsProd (ne $.Scope "dev")}}Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}}{{end}}{{if eq $.Scope "all" ""}} · {{end}}{{if or .RecordsDev (ne $.Scope "prod")}}Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}{{end}}</li>
-<li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}</li>
+<li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}{{with $.NotBuilt.Names}} (for {{.}}, a fix is a fix target, which can leave advisories open){{end}}</li>
 </ul>{{end}}{{end}}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p>{{with .Evidence}}{{$native := capNative .Exposure.Native}}<ul>{{range $native.Shown}}{{template "nativeItem" .}}{{end}}</ul>{{with $native.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "nativeItem" .}}{{end}}</ul></details>{{end}}{{else}}<p class="sub">Not stated: this bundle has no run evidence.</p>{{end}}
 </section>
@@ -154,7 +154,8 @@
 <h4>Association precision</h4>{{$precision := capPrecision .Exposure.AssociationPrecision}}{{if .Exposure.AssociationPrecision}}<ul>{{range $precision.Shown}}<li><code>{{.Project}}</code> · {{.Precision}}</li>{{end}}</ul>{{with $precision.Rest}}<details><summary>{{quantity (len .) "more project"}}</summary><ul>{{range .}}<li><code>{{.Project}}</code> · {{.Precision}}</li>{{end}}</ul></details>{{end}}{{else}}<p>None.</p>{{end}}
 <h4>Overlap</h4><p>Facts relating units; none is a sum.</p>{{$overlap := capOverlap .Exposure.Overlap}}<ul>{{range $overlap.Shown}}{{template "overlapItem" .}}{{end}}</ul>{{with $overlap.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "overlapItem" .}}{{end}}</ul></details>{{end}}
 <h4>Not covered</h4>{{$uncovered := capNotCovered .Exposure.NotCovered}}{{if .Exposure.NotCovered}}<ul>{{range $uncovered.Shown}}<li><code>{{.Project}}</code> · <code>{{.Reason}}</code></li>{{end}}</ul>{{with $uncovered.Rest}}<details><summary>{{quantity (len .) "more project"}}</summary><ul>{{range .}}<li><code>{{.Project}}</code> · <code>{{.Reason}}</code></li>{{end}}</ul></details>{{end}}{{else}}<p>None.</p>{{end}}
-<h3>Sources</h3>{{$sources := capSources .Sources}}{{if .Sources}}<div class="scroll"><table><thead><tr><th>Project</th><th>Scope</th><th>Source</th><th>Role</th><th>State</th><th>Reason</th><th>Tool</th><th>Feed</th><th>Acquired</th><th>Response</th><th>Gaps</th><th>Next step</th></tr></thead><tbody>{{range $sources.Shown}}{{template "sourceRow" .}}{{end}}</tbody></table></div>{{with $sources.Rest}}<details><summary>{{quantity (len .) "more source"}}</summary><div class="scroll"><table><tbody>{{range .}}{{template "sourceRow" .}}{{end}}</tbody></table></div></details>{{end}}{{else}}<p>None.</p>{{end}}
+<h3>Sources</h3>{{$sources := capSources .Sources}}{{if .Sources}}<div class="scroll"><table><thead><tr><th>Project</th><th>Scope</th><th>Source</th><th>Role</th><th>State</th><th>Reason</th><th>Tool</th><th>Feed</th><th>Acquired</th><th>Response</th><th>Gaps</th><th>Next step</th></tr></thead><tbody>{{range $sources.Shown}}{{template "sourceRow" .}}{{end}}</tbody></table></div>{{with $sources.Rest}}<details><summary>{{quantity (len .) "more source"}}</summary><div class="scroll"><table><tbody>{{range .}}{{template "sourceRow" .}}{{end}}</tbody></table></div></details>{{end}}{{with publishersNotAsked $.Findings}}
+<p>{{.}}</p>{{end}}{{else}}<p>None.</p>{{end}}
 <h3>Open disagreements</h3>{{$rows := capDisagreements .Disagreements}}{{if .Disagreements}}<div class="scroll"><table><thead><tr><th>Project</th><th>Package</th><th>Copy</th><th>Reason</th><th>Claims</th><th>Alias basis</th><th>Next step</th></tr></thead><tbody>{{range $rows.Shown}}{{template "disagreementRow" .}}{{end}}</tbody></table></div>{{with $rows.Rest}}<details><summary>{{quantity (len .) "more disagreement"}}</summary><div class="scroll"><table><tbody>{{range .}}{{template "disagreementRow" .}}{{end}}</tbody></table></div></details>{{end}}{{else}}<p>None.</p>{{end}}{{with .DisagreementsCut}}<p class="sub">{{.}} more cut to fit <code>evidence.json</code>; <code>audit query evidence --section disagreements</code> lists every row.</p>{{end}}
 <h3>Graph consistency</h3><p>Lock-only evidence: edges whose resolved version contradicts their declaration.</p>{{$edges := capEdges .Graph.InconsistentEdges}}{{if .Graph.InconsistentEdges}}<div class="scroll"><table><thead><tr><th>Project</th><th>From</th><th>Name</th><th>Range</th><th>Resolved</th><th>Reason</th></tr></thead><tbody>{{range $edges.Shown}}{{template "edgeRow" .}}{{end}}</tbody></table></div>{{with $edges.Rest}}<details><summary>{{quantity (len .) "more inconsistent edge"}}</summary><div class="scroll"><table><tbody>{{range .}}{{template "edgeRow" .}}{{end}}</tbody></table></div></details>{{end}}{{else}}<p>No inconsistent edge.</p>{{end}}{{with .Graph.Cut}}<p class="sub">{{.}} more cut to fit <code>evidence.json</code>.</p>{{end}}
 <p>Unchecked edges, never reported inconsistent:</p>{{template "countEntries" (countEntries .Graph.UncheckedEdges)}}
@@ -177,7 +178,7 @@
 {{with .CandidateReport}}{{if .Groups}}<details id="candidate-groups"><summary>{{quantity (len .Groups) "exact-version candidate group"}}</summary>
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>{{end}}
-<p>{{if $.SelectedProjects}}Whole-lockfile candidate coverage · {{end}}{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
+{{if not $.NotBuilt.Only}}<p>{{if $.SelectedProjects}}Whole-lockfile candidate coverage · {{end}}{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}{{end}}
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>{{.Target}}</strong>{{with .SourceURL}} · <a href="{{.}}">Source repository</a>{{end}}{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
@@ -213,8 +214,8 @@
 <tr class="library-row" data-record="package" id="{{libraryAnchor $.Project .}}" data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .DirectnessUnknown}}Directness unknown{{else if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
-<td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
-<td class="fix-column">{{template "fixTarget" .}}{{with noFixReason $.Ecosystem .}}<span class="fix-note">{{.}}</span>{{end}}</td>
+<td class="scope-column">{{.Scope}}{{with $.Provided .}}<span class="fix-note"><code>{{.}}</code></span>{{end}}</td><td class="severity-column">{{severity .}}</td>
+<td class="fix-column">{{template "fixTarget" .}}{{with noFixReason $.Ecosystem .}}<span class="fix-note">{{inline .}}</span>{{end}}{{with unresolvedReason $.Ecosystem .}}<span class="fix-note">{{.}}</span>{{end}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</summary>
@@ -333,7 +334,7 @@
 {{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
 </details>
 {{end -}}
-{{define "overviewRow"}}{{$p := .P}}<tr><td><a href="#project-{{.I}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if $p.HasAuditResult}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if $p.HasAuditResult}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end -}}
+{{define "overviewRow"}}{{$p := .P}}<tr><td><a href="#project-{{.I}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if $p.HasAuditResult}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if $p.HasAuditResult}}{{fixes $p}}{{else}}—{{end}}</td></tr>{{end -}}
 {{define "needsList"}}{{if .}}<ul>{{range $i, $line := .}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $) listCap) "more release"}}</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}{{end -}}
 {{define "publisherMark"}}{{with .}} · <a href="{{.URL}}">{{.Mark}}</a>{{end}}{{end -}}
 {{define "publisherNames"}}{{range $i, $n := .}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}{{end -}}
@@ -341,7 +342,7 @@
 {{with .NotChecked}}<h4>Not checked</h4><ul>{{range .}}<li>{{.Reason}} ({{len .Names}}): {{$names := capStrings .Names}}{{template "publisherNames" $names.Shown}}{{with $names.Rest}}<details><summary>{{len .}} more</summary>{{template "publisherNames" .}}</details>{{end}}</li>{{end}}</ul>{{end}}
 {{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $rows) listCap}} more</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 <h4>What this check can miss</h4><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end -}}
-{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}{{with .Why}} · {{.}}{{end}}</li>{{end -}}
+{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}{{with .Why}} · {{inline .}}{{end}}</li>{{end -}}
 
 {{define "runtimeRows"}}<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 {{range .}}<tr data-runtime-row data-project="{{.Project}}" data-runtime="{{.Runtime}}" data-environment="{{.Environment}}" data-context="{{.Context}}" data-status="{{.Status}}"><td><code>{{.Project}}</code></td><td>{{.Runtime}}</td><td>{{.Environment}}{{with .Context}} <code>{{.}}</code>{{end}}</td>

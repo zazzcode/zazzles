@@ -3,6 +3,7 @@ package maveninv
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -247,5 +248,22 @@ func TestLibrariesNeedsReleases(t *testing.T) {
 		if libraries, err := Libraries(scan("t!", "d!"), i, "all"); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
 			t.Errorf("%v %v", libraries, err)
 		}
+	}
+}
+
+// TestProvided marks a package by the scopes of all modules that need it.
+func TestProvided(t *testing.T) {
+	module := func(scopes ...string) (m inventory.Module) {
+		for n, scope := range scopes {
+			if scope != "" {
+				m.Packages = append(m.Packages, inventory.Package{Name: string(rune('a' + n)), Version: "1", Scope: scope})
+			}
+		}
+		return m
+	}
+	got := Provided(inventory.Inventory{Modules: []inventory.Module{module("provided", "provided", "compile", "system"), module("provided", "runtime", "test", "")}})
+	want := map[string]string{"a@1": "provided", "b@1": "provided in part", "d@1": "system"}
+	if !maps.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
 	}
 }

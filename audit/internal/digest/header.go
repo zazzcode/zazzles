@@ -38,6 +38,10 @@ type Header struct {
 	// Other units, never used for clears or leaves of copies.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
+	// notBuilt names the ecosystems whose installed copies Audit does not count yet, and onlyNotBuilt is
+	// set when an option for such a part does nothing in the run.
+	notBuilt     []string
+	onlyNotBuilt bool
 	// Support has each project's support dates, nil when the bundle did not record any.
 	Support []model.SupportText
 	// Needs has the pins that recommended Python releases need to move, nil when none was collected.
@@ -57,7 +61,13 @@ type ProjectHeader struct {
 	LockDigest           string
 	// Source says where the packages come from when that is an inventory, "" for a project with a
 	// lockfile and for one without packages.
-	Source        string
+	Source string
+	// Way says how the reader gets the packages that Audit could not read, "" when nothing says that it
+	// left any out for want of a repository or an inventory.
+	Way string
+	// Provided is InventorySource.Provided, and limitNames its Path.
+	Provided      map[string]string
+	limitNames    string
 	State         int
 	Reason        string
 	Affected      int
@@ -144,13 +154,18 @@ func newHeader(in Input) Header {
 			}
 		}
 		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
-			ph.Source = sourceText(p.Ecosystem, *in.Projects[i].Inventory)
+			source := *in.Projects[i].Inventory
+			ph.Source, ph.Provided, ph.limitNames = sourceText(p.Ecosystem, source, p.Status == "failed"), source.Provided, source.Path
+		}
+		if p.Status == "unsupported" && model.EcosystemOf(p.Ecosystem).Unread != "" || i < len(in.Projects) && in.Projects[i].OtherRepository {
+			ph.Way = inventoryWay([]ProjectHeader{ph})
 		}
 		h.Projects = append(h.Projects, ph)
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
 	h.Needs = model.NeedsTexts(f.Projects, digestCode)
 	h.Publisher = NewPublisherText(f)
+	h.notBuilt, h.onlyNotBuilt = model.InventoryEcosystems(f.Projects)
 	if in.Notes != nil {
 		h.Notes = in.Notes(in.Candidates)
 	}

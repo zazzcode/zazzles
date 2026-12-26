@@ -15,6 +15,13 @@ type InventorySource struct {
 	// Manifest is the file of the first module, relative to the target, and Modules counts the others.
 	Manifest string
 	Modules  int
+	// Incomplete is set when a dependency could not be read, so packages can be missing.
+	Incomplete bool
+	// Path is the saved inventory, relative to the bundle, when it names what its limits count.
+	Path string
+	// Provided has the packages, as name@version, that the server is expected to supply, with the build
+	// tool's own scope, or "in part" beside it when another module needs the package otherwise.
+	Provided map[string]string
 	// File and FileSHA256 name the document that the owner supplied, when there is one.
 	File, FileSHA256 string
 	SHA256           string
@@ -22,15 +29,23 @@ type InventorySource struct {
 
 // sourceText words the source of a project's packages. The evidence decides, so it holds for every
 // ecosystem.
-func sourceText(ecosystem string, s InventorySource) string {
+func sourceText(ecosystem string, s InventorySource, failed bool) string {
 	text := ecosystemName(ecosystem) + " packages "
 	switch {
 	case s.File != "":
 		return text + "from the supplied inventory " + span(s.File) + shortDigest(s.FileSHA256)
 	case s.Level == inventory.Resolved && s.Manifest != "":
-		text += "resolved by Audit from " + span(s.Manifest)
+		if failed {
+			text += "read by Audit from "
+		} else {
+			text += "resolved by Audit from "
+		}
+		text += span(s.Manifest)
 		if s.Modules > 0 {
 			text += " and " + quantity(s.Modules, "module")
+		}
+		if s.Incomplete {
+			text += ", not completely"
 		}
 		return text + ", inventory" + shortDigest(s.SHA256)
 	case s.Level != "":
@@ -53,7 +68,13 @@ func ofInventory(ecosystem string) bool { return model.EcosystemOf(ecosystem).In
 // noCopies is why a project's copies were not computed, as the run conditions say it. Rule: Reason
 // stays the recorded one, which speaks of a file that such a project never has.
 func (p ProjectHeader) noCopies() string {
-	if ofInventory(p.Ecosystem) && p.Reason != "not_requested" {
+	switch {
+	case p.Way != "" && p.outcome.status == "unsupported":
+		return "the project was not audited"
+	case !ofInventory(p.Ecosystem) || p.Reason == "not_requested":
+	case p.outcome.status == "failed":
+		return "the project failed"
+	default:
 		return notBuilt + ecosystemName(p.Ecosystem)
 	}
 	return codeText(p.Reason)
@@ -62,6 +83,27 @@ func (p ProjectHeader) noCopies() string {
 const notBuilt = "not built yet for "
 
 var notBuiltProject = regexp.MustCompile("^- Project `(.*?)` (\\([a-z]+\\)): .*; copies not computed \\(" + notBuilt + "([^)]+)\\)\\.")
+
+// inventoryGuide is the place of the guide that says how a build writes an inventory.
+const inventoryGuide = "docs/audit/guides/running.md"
+
+// inventoryWay says how the reader gets the packages of projects that Audit cannot read itself: from an
+// inventory of the project's own build. The option is the one of the ecosystem table.
+func inventoryWay(projects []ProjectHeader) string {
+	var flags []string
+	for _, p := range projects[:min(len(projects), maxOutcomeProjects)] {
+		flags = append(flags, span(model.EcosystemOf(p.Ecosystem).InventoryOption+" "+p.Dir+"=<file>"))
+	}
+	build := "The project's own build"
+	if len(projects) > 1 {
+		build = "The build of each project"
+	}
+	if extra := len(projects) - len(flags); extra > 0 {
+		flags = append(flags, "in the same way for "+quantity(extra, "more project"))
+	}
+	return build + " can write an inventory of its packages, also of those from a private repository. Audit reads the file with " +
+		andList(flags) + ". See \"Java inventory from the build\" in " + span(inventoryGuide) + "."
+}
 
 // notCountedLimit says for a reader of the totals which project they leave out. project is the
 // directory with the ecosystem, and label the name of the ecosystem.

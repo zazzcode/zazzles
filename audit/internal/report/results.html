@@ -5,7 +5,7 @@
 {{end}}{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Assumes every proposed step succeeds. Changes are unverified.
 {{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
 {{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only.
-{{else if .NotBuilt.Only}}{{if not .Screen.Outcomes}}Audit does not build recommendations for {{.NotBuilt.Names}} yet.{{end}}
+{{else if .NotBuilt.NoAdvice}}{{if and .NotBuilt.Only (not .Screen.Outcomes)}}Audit does not build recommendations for {{.NotBuilt.Names}} yet.{{end}}
 {{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}
 {{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}{{end}}
 <div class="metrics">
@@ -73,7 +73,7 @@
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances ({{if and (not .Instances) (or .PackageCount $.CopyDetailsUnavailable $.Screen.Mismatch $.Unchecked)}}unavailable{{else}}{{len .Instances}}{{end}})</a> <a href="#packages">Affected packages ({{if $.Unchecked}}unavailable{{else}}{{.PackageCount}}{{end}})</a> <a href="#advisories">Security advisories ({{if $.Unchecked}}unavailable{{else}}{{len $.Advisories}}{{end}})</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2>{{template "tools" "instance"}}
-{{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>No installation records available. See <a href="#packages">affected packages</a>.</p>{{end}}</section>
+{{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>{{if $.NotBuilt.Only}}Audit does not count installed copies for {{$.NotBuilt.Names}} yet.{{else}}No installation records available.{{end}} See <a href="#packages">affected packages</a>.</p>{{end}}</section>
 {{end}}{{end}}
 {{- define "proposal-summary"}}<summary><strong>{{.Name}}</strong> <span>{{.Label}}</span> <small>{{.Scope}}</small> <b>{{.Kind}}</b>{{if .Refactor}}<em>Refactor likely</em>{{end}}</summary>{{end}}
 {{- define "publisherAdvice"}}{{with .}}<p>From the publisher: {{range $i, $a := .}}{{if $i}}, {{end}}<a href="#{{$a.Anchor}}">{{$a.Shown}}</a>{{template "publisherMark" $a.Publisher}}{{end}}</p>{{end}}{{end}}

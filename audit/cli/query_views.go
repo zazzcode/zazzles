@@ -159,7 +159,7 @@ func (q *queryBundle) deps(o queryOptions) ([]outLine, error) {
 		}
 		lines = append(lines, q.recordLine(i))
 	}
-	return limited(lines, o.limit), nil
+	return q.orNoCopies(o, limited(lines, o.limit))
 }
 
 // decisionSet marks the records of the decision set: the rows and residual groups the
@@ -460,7 +460,7 @@ func (q *queryBundle) residual(o queryOptions) ([]outLine, error) {
 		}
 		lines = append(lines, outLine{obj: line})
 	}
-	return limited(lines, o.limit), nil
+	return q.orNoCopies(o, limited(lines, o.limit))
 }
 
 // routeObject prints a route object.

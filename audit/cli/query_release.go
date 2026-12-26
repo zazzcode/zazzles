@@ -19,6 +19,9 @@ import (
 // include the package, once per install of the package the action moves (`at`). The evaluation
 // trace is not an input.
 func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
+	if reason := q.noCopies(o.project); reason != "" {
+		return nil, bundleFailure("copies_not_computed", entry{"message", reason})
+	}
 	if !q.hasRun || q.m.CandidateInputs == nil {
 		return nil, bundleFailure("inputs_missing")
 	}

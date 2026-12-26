@@ -244,6 +244,12 @@ func incompleteReason(texts []string) string {
 	return "Audit could not read " + count + ": " + strings.Join(firstOf(texts, "more"), "; ") + "."
 }
 
+const notHeld = "Not on Maven Central, and Audit reads no other repository: "
+
+// NamesNotHeld reports whether the reason of a project without an inventory names a document that Maven
+// Central does not hold. The run saves no other sign of it.
+func NamesNotHeld(reason string) bool { return strings.Contains(reason, notHeld) }
+
 // unresolvableReason names each file with its text, then every document that no repository gave.
 func unresolvableReason(stopped []*maven.Unresolvable) string {
 	var texts, documents []string
@@ -254,7 +260,7 @@ func unresolvableReason(stopped []*maven.Unresolvable) string {
 	texts = firstOf(texts, "more files.")
 	if len(documents) > 0 {
 		slices.Sort(documents)
-		texts = append(texts, "Not on Maven Central, and Audit reads no other repository: "+strings.Join(slices.Compact(documents), ", "))
+		texts = append(texts, notHeld+strings.Join(slices.Compact(documents), ", "))
 	}
 	return strings.Join(texts, " ")
 }

@@ -498,7 +498,7 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
-The other advisories are listed as unresolved. One of them that names only a last affected version does not
+The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version does not
 move the target. When the target is above that version, advisory detail can settle it.
 
 Every vulnerable package is counted in one of three limits:
@@ -514,9 +514,13 @@ plan that fits together is the work of the recommendations, which Audit does not
 
 The run saves the release lists that it read, so a replay gives the same targets without the network.
 
+The run knows a new name only when the old package's own file points to it; Maven then installs the new package, and the
+limit "moved by its publisher" counts it. `log4j:log4j` has no such pointer, so the reports cannot name its successor.
+
 Audit does not yet count installed copies, look for candidate releases, write an upgrade plan or look up
-support dates for Maven, and it does not ask the publishers of the packages. The reports say so. They leave the
-advisories open and give each package its fix target, or the reason why it has none. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+support dates for Maven, and it does not ask the publishers of the packages. The reports say so and leave the
+advisories open. `report.html` gives each package its fix target, or the reason why it has none, and says why a target
+leaves advisories unresolved. `digest.md` and `summary.md` count the targets and what they leave open. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
 --raw` replays a saved run.
 
 **What we recommend.** For a package with a path of one step, change its version in the module that the
@@ -528,7 +532,10 @@ your release line would otherwise move the package to another major version, whi
 
 ### Limits of a Maven or Gradle project
 
-The reports list these limits in the run conditions, each with a count. When an audit finds nothing, the first one that
+The reports list these limits in the run conditions. Most have a count; the limits on the supplied file, the Java level
+and the scopes of the supplied inventory say one thing about the whole project instead. The names behind a count are in the saved
+inventory, `raw/projects/<n>/inventory.json`, under `limits[].subjects`, and the run conditions give the path. The packages
+behind the counts of fix targets are in `findings.json`. No `audit query` shows them. When an audit finds nothing, the first one that
 applies is named after "Not checked:", with the number of the others.
 
 | What was not checked | What you can do |
@@ -547,9 +554,12 @@ applies is named after "Not checked:", with the number of the others.
 | Whether the supplied inventory belongs to the audited revision | Write it in the same job, from a clean checkout |
 
 The other limits leave nothing unchecked. They say how packages are counted, such as `provided` and moved packages, which Java
-level was used, or what is known about [fix targets](#maven-fix-targets).
+level was used, or what is known about [fix targets](#maven-fix-targets). In `report.html` a vulnerable package with the
+scope `provided` or `system` has that word beside its scope, and "in part" when another module needs it with another scope. A
+replay reads the same inventory and shows the same mark.
 
-The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or "from the supplied inventory".
+The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or
+"from the supplied inventory". For a project that failed they say "read by Audit from `pom.xml`".
 
 ## Gradle
 

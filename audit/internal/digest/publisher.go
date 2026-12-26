@@ -28,6 +28,8 @@ type PublisherText struct {
 	NotChecked         []PublisherGap
 	Undecided          []model.PublisherUndecided
 	open               string
+	// notBuilt is set when the run has only projects whose publishers Audit does not ask yet.
+	notBuilt string
 }
 
 // PublisherFound is a record with the advisories that its publisher lists.
@@ -114,10 +116,20 @@ func publisherStoppedEarly(c model.PublisherAdvisories) bool {
 // NewPublisherText words the check of a bundle.
 func NewPublisherText(f model.Findings) PublisherText {
 	const start = "Publishers' own advisories: "
+	const missing = "An advisory that only a package's publisher lists would be missing here."
 	c := f.PublisherAdvisories
+	names, only := model.InventoryEcosystems(f.Projects)
 	if c == nil {
-		return PublisherText{Verdict: start + "not checked. An advisory that only a package's publisher lists would be missing here.",
-			Condition: "not checked (`--publisher-advisories` was not used)."}
+		t := PublisherText{Verdict: start + "not checked. " + missing, Condition: "not checked (`--publisher-advisories` was not used)."}
+		switch {
+		case only:
+			t.notBuilt = publishersNotAsked(names) + "."
+			t.Verdict, t.Condition = start+"not checked. "+t.notBuilt+" "+missing, "not checked; "+t.notBuilt
+		case len(names) > 0:
+			t.Verdict += " " + publishersNotAsked(names) + "."
+			t.Condition += " " + publishersNotAsked(names) + ", with or without it."
+		}
+		return t
 	}
 	t := PublisherText{Asked: true, Complete: c.State == "done", Undecided: c.Undecided, NotChecked: publisherGaps(c.NotChecked), Found: publisherFound(f)}
 	t.open = publisherOpen(*c)
@@ -131,11 +143,15 @@ func NewPublisherText(f model.Findings) PublisherText {
 		}
 	}
 	labels := notAskedOf(*c)
+	if only {
+		labels = names
+	}
 	onlyNotAsked := len(labels) > 0 && len(t.Found) == 0 && c.PackagesChecked == 0 &&
 		!slices.ContainsFunc(c.NotChecked, func(n model.PublisherNotChecked) bool { return !ofInventory(n.Ecosystem) })
 	switch {
 	case onlyNotAsked:
-		t.Verdict = start + "not checked. " + publishersNotAsked(labels) + ". An advisory that only a package's publisher lists would be missing here."
+		t.Verdict = start + "not checked. " + publishersNotAsked(labels) + ". " + missing
+		t.notBuilt = publishersNotAsked(labels) + "."
 	case c.State == "nothing_to_ask":
 		t.Verdict = start + "not checked. There was nobody to ask, because no installed package is proven public: " + t.open + "."
 	case t.Complete:
@@ -172,6 +188,8 @@ func NewPublisherText(f model.Findings) PublisherText {
 // Note follows a sentence that would read as clean. It is empty after a complete check.
 func (t PublisherText) Note() string {
 	switch {
+	case t.notBuilt != "":
+		return t.notBuilt
 	case !t.Asked:
 		return "The packages' own publishers were not asked."
 	case !t.Complete:

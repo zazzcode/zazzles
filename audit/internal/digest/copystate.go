@@ -124,7 +124,7 @@ func (h Header) Totals() Totals {
 		if p.State == stateNoCopies {
 			if p.Reason != "not_requested" {
 				t.NotComputed++
-				if ofInventory(p.Ecosystem) {
+				if strings.HasPrefix(p.noCopies(), notBuilt) {
 					t.Limits = append(t.Limits, notCountedLimit(codeText(p.Dir)+" ("+codeText(p.Ecosystem)+")", ecosystemName(p.Ecosystem)))
 				}
 			}

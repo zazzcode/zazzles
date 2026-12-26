@@ -155,6 +155,32 @@ func namesFix(installed string, a model.Advisory) bool {
 	return false
 }
 
+// Provided names the packages, by name and version, that a module needs with a scope that expects the
+// server to supply them. The text is the build tool's own scope, with "in part" when another module needs
+// the package with another scope.
+func Provided(i inventory.Inventory) map[string]string {
+	scopes := map[string][]string{}
+	for _, m := range i.Modules {
+		for _, p := range m.Packages {
+			if !slices.Contains(scopes[p.ID()], p.Scope) {
+				scopes[p.ID()] = append(scopes[p.ID()], p.Scope)
+			}
+		}
+	}
+	marks := map[string]string{}
+	for id, all := range scopes {
+		for _, scope := range all {
+			if scope == "provided" || scope == "system" {
+				marks[id] = scope
+				if len(all) > 1 {
+					marks[id] += " in part"
+				}
+			}
+		}
+	}
+	return marks
+}
+
 // Packages lists every package of the requested scope once, by name and version. A package is
 // development when it is in every module that holds it, and direct when a module declares it.
 func Packages(i inventory.Inventory, scope string) []model.LockedPackage {

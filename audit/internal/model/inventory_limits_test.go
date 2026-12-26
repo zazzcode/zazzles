@@ -34,7 +34,7 @@ func TestInventoryLimit(t *testing.T) {
 		"components_not_maven":            "3 components of the supplied inventory have no Maven package URL and were not audited",
 		"packages_without_version":        "3 Maven packages of the supplied inventory were not audited: their package URLs do not name one version of a package",
 		"paths_unknown":                   "3 packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known",
-		"a_later_kind":                    "3 a later kind",
+		"a_later_kind":                    LimitWithoutWords + "`a_later_kind`, 3",
 	} {
 		got := InventoryLimit(kind, subjects)
 		if got != want {

@@ -15,7 +15,7 @@
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. The advisories and the fix targets are in <code>report.html</code> and <code>findings.json</code>.</p>
+<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p>
 
 
 <div class="metrics">
@@ -23,25 +23,22 @@
 
 
 <a href="#advisories">Security advisories<b>27</b><small>Distinct advisory IDs</small></a></div>
-<p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
+<p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. The advisories and the fix targets are in <code>report.html</code> and <code>findings.json</code>.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p><p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. Deployment unverified.</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (maven)</dt><dd><span class="flag">Coverage gap</span> tool <code>osv-scanner 2.7.1</code>, Maven packages resolved by Audit from <code>pom.xml</code> and 2 modules, inventory <code>sha256:e6ae6b2a</code>; copies not computed (not built yet for Maven).</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>. (maven): 1 package has the scope &#39;provided&#39; or &#39;system&#39;: the build expects the server to supply it. It is reported as production</code>; <code>. (maven): 1 package was moved by its publisher; the inventory names the new coordinates</code>; <code>. (maven): 1 profile of the project&#39;s &#39;pom.xml&#39; files was not active; a build that activates it can install other packages</code>; <code>. (maven): 10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own</code>; <code>. (maven): 3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages</code>; <code>. (maven): profiles that a JDK activates were evaluated for Java 17</code>.</dd><dt>Other units</dt><dd>10 affected package versions; 27 advisories; 27 advisory ID sets; 27 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (maven)</dt><dd><span class="flag">Coverage gap</span> tool <code>osv-scanner 2.7.1</code>, Maven packages resolved by Audit from <code>pom.xml</code> and 2 modules, inventory <code>sha256:e6ae6b2a</code>; copies not computed (not built yet for Maven).</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked; Audit does not ask the publishers of Maven packages yet.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected; Audit does not inspect the archives of Maven packages yet.</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>. (maven): 1 package has the scope &#39;provided&#39; or &#39;system&#39;: the build expects the server to supply it. It is reported as production</code>; <code>. (maven): 1 package was moved by its publisher; the inventory names the new coordinates</code>; <code>. (maven): 1 profile of the project&#39;s &#39;pom.xml&#39; files was not active; a build that activates it can install other packages</code>; <code>. (maven): 10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own</code>; <code>. (maven): 3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages</code>; <code>. (maven): profiles that a JDK activates were evaluated for Java 17</code>.</dd><dt>Names behind the limits</dt><dd><code>raw/projects/1/inventory.json</code>, in <code>limits[].subjects</code>. The packages behind the counts of fix targets are in <code>findings.json</code>.</dd><dt>Other units</dt><dd>10 affected package versions; 27 advisories; 27 advisory ID sets; 27 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>
 
 <div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all null <code>copies_not_computed</code> (0/1 projects) · prod null <code>copies_not_computed</code> (0/1 projects) · dev null <code>copies_not_computed</code> (0/1 projects) · unknown null <code>copies_not_computed</code> (0/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: 8: <code>.</code> epss, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> kev, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> nvd, all pass: <code>missing_input</code> (<code>skipped_offline</code>); and 5 more.</li><li>Open disagreements: 0.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 7 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 0 rows</summary>
-<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
-<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 
-</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. The advisories and the fix targets are in <code>report.html</code> and <code>findings.json</code>.</p>
+<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p>
 </section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
@@ -276,7 +273,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (10)</a> <a href="#advisories">Security advisories (27)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<p>No installation records available. See <a href="#packages">affected packages</a>.</p></section>
+<p>Audit does not count installed copies for Maven yet. See <a href="#packages">affected packages</a>.</p></section>
 
 <section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
@@ -284,7 +281,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Advisory detail was not fetched (offline).</p>
 <h3>Repository overview</h3><p>Layout: workspace · Ecosystems: maven · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
-<tbody><tr><td><a href="#project-0-maven">.</a></td><td>.</td><td>Java</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 14 high · 12 moderate · 1 low · 0 info · 0 unknown</td><td>10</td></tr></tbody></table></div>
+<tbody><tr><td><a href="#project-0-maven">.</a></td><td>.</td><td>Java</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 14 high · 12 moderate · 1 low · 0 info · 0 unknown</td><td>10 packages have a fix target</td></tr></tbody></table></div>
 
 <section class="dependency-group" id="project-0-maven">
 <h3>. <small>. · maven</small></h3>
@@ -535,7 +532,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
 <h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
-<p class="sub">No vulnerable dependencies found in this scope. The packages&#39; own publishers were not asked. See <a href="#publisher-check">Publisher advisories</a>.</p>
+<p class="sub">No vulnerable dependencies found in this scope. Audit does not ask the publishers of Maven packages yet. See <a href="#publisher-check">Publisher advisories</a>.</p>
 </section>
 </section>
 <h3>No fix available</h3>
@@ -933,9 +930,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Not available: recommendations not requested; package freshness not requested.</p>
+<p>Not available: the support of the Java version and the age of the packages (not built yet for Maven).</p>
 <p class="sub">No runtime lifecycle was recorded for this bundle.</p>
-<p>Audit does not check the support of the Java version or the age of the packages of Maven projects yet.</p>
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 <p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
@@ -951,8 +947,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
-<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>. (maven): 1 package has the scope `provided` or `system`: the build expects the server to supply it. It is reported as production</li><li>. (maven): 1 package was moved by its publisher; the inventory names the new coordinates</li><li>. (maven): 1 profile of the project&#39;s `pom.xml` files was not active; a build that activates it can install other packages</li><li>. (maven): 10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own</li><li>. (maven): 3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages</li><li>. (maven): profiles that a JDK activates were evaluated for Java 17</li></ul>
-<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>. (maven): 1 package has the scope <code>provided</code> or <code>system</code>: the build expects the server to supply it. It is reported as production</li><li>. (maven): 1 package was moved by its publisher; the inventory names the new coordinates</li><li>. (maven): 1 profile of the project&#39;s <code>pom.xml</code> files was not active; a build that activates it can install other packages</li><li>. (maven): 10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own</li><li>. (maven): 3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages</li><li>. (maven): profiles that a JDK activates were evaluated for Java 17</li></ul>
+<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
@@ -965,7 +961,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li>27 advisory occurrences (advisory and package-version pairs)</li>
 
 <li>Production records: 10 · 27 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
-<li>Records with a fix: 10 · Records without a fix: 0</li>
+<li>Records with a fix: 10 · Records without a fix: 0 (for Maven, a fix is a fix target, which can leave advisories open)</li>
 </ul>
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><ul><li data-native="."><code>.</code> (osv-scanner 2.7.1) · null, native_total_absent</li></ul>
 </section>

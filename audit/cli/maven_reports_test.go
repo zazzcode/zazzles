@@ -52,32 +52,90 @@ func TestMavenReportsNameTheSource(t *testing.T) {
 	}
 }
 
-// TestMavenReportsGiveNoWrongReason runs with every flag that asks for a part that Audit does not have
-// for such a project.
+// TestMavenReportsGiveNoWrongReason checks a run without an option and one with every option that asks for a
+// part that Audit does not have for such a project. Both give the same true reasons.
 func TestMavenReportsGiveNoWrongReason(t *testing.T) {
 	parallel(t)
-	flags := []string{"--remediation-facts", "--publisher-advisories", "--package-freshness"}
+	flags := []string{"--remediation-facts", "--publisher-advisories", "--package-freshness", "--inspect-artifacts"}
 	_, plain, _ := runProbe(t)
 	_, maven, _ := runProbe(t, flags...)
 	_, _, gradle := runGradle(t, gradleDocument(t), flags...)
 	for out, name := range map[string]string{plain: "Maven", maven: "Maven", gradle: "Gradle"} {
 		for file, text := range mavenReports(t, out) {
 			for _, wrong := range []string{"no_repository", "ockfile not readable", "could not be read from a lockfile", "no companion", "with --remediation-facts",
-				"not proven public", "The lockfile or the requirements", "No supported projection", "plan for maven", "plan for gradle"} {
+				"not proven public", "The lockfile or the requirements", "No supported projection", "plan for maven", "plan for gradle",
+				"--publisher-advisories", "--inspect-artifacts", "not requested", "publishers is not complete", "publishers were not asked", "coverage unsupported", "Order: canonical",
+				"without an available candidate", "No installation records", "one installed instance of"} {
 				if strings.Contains(text, wrong) {
 					t.Errorf("%s %s says %q", name, file, wrong)
 				}
 			}
 			for _, want := range []string{"This report has no step-by-step plan for " + name + ".", "Audit does not build recommendations for " + name + " yet.",
-				"Audit does not look up support dates for " + name + " packages yet."} {
+				"Audit does not look up support dates for " + name + " packages yet.", "Audit does not ask the publishers of " + name + " packages yet.",
+				"not inspected; Audit does not inspect the archives of " + name + " packages yet."} {
 				if !strings.Contains(text, want) {
 					t.Errorf("%s %s does not say %q", name, file, want)
 				}
 			}
-			if asked := strings.Contains(text, "Audit does not ask the publishers of "+name+" packages yet"); asked != (out != plain) {
-				t.Errorf("%s %s: publishers %v", name, file, asked)
+			if file == "summary.md" && out != plain && !strings.Contains(text, "candidate coverage not built yet for "+name+".") {
+				t.Errorf("%s: no word on the candidate coverage", name)
+			}
+			if file == "report.html" {
+				for _, want := range []string{"Not available: the support of the Java version and the age of the packages (not built yet for " + name + ").", "Audit does not count installed copies for " + name + " yet. See affected packages."} {
+					if !strings.Contains(text, want) {
+						t.Errorf("%s does not say %q", file, want)
+					}
+				}
+				if strings.Contains(text, "report.html") {
+					t.Error("the page sends the reader to itself")
+				}
+			}
+			// The evidence names a missing input for the publishers. The sentence beside it says that none is.
+			if beside := strings.Contains(text, "For them no input is missing."); beside != (out != plain && file != "digest.md") {
+				t.Errorf("%s %s: no input is missing: %v", name, file, beside)
 			}
 		}
+		if got := queryOK(t, "runtime", "--bundle", out); !strings.Contains(got, `"availability":["the support of the Java version and the age of the packages (not built yet for `+name+`)"]`) {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+// TestMavenReportsNameTheScopeAndTheTargets checks the mark of a package that the server supplies, what a
+// fix target leaves open, the place of the names behind the limits, and that no backtick is left on the page.
+func TestMavenReportsNameTheScopeAndTheTargets(t *testing.T) {
+	parallel(t)
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	pom := filepath.Join(target, "app", "pom.xml")
+	data := get(t, pom)
+	changed := bytes.Replace(data, []byte("<artifactId>commons-fileupload</artifactId>"), []byte("<artifactId>commons-fileupload</artifactId><scope>provided</scope>"), 1)
+	if bytes.Equal(data, changed) {
+		t.Fatal("the probe declares no commons-fileupload")
+	}
+	put(t, pom, changed)
+	mavenScanner(t, probeScan(t), 1)
+	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+	for name, text := range mavenReports(t, out) {
+		for _, want := range []string{"10 packages have a fix target", "Names behind the limits", "raw/projects/1/inventory.json, in limits[].subjects."} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s does not say %q", name, want)
+			}
+		}
+	}
+	page, _, _ := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), "<script>")
+	if strings.Contains(htmlTag.ReplaceAllString(page, ""), "`") {
+		t.Error("a backtick on the page")
+	}
+	const mark = `<td class="scope-column">prod<span class="fix-note"><code>provided</code></span></td>`
+	row, _, _ := strings.Cut(page[strings.Index(page, `data-name="commons-fileupload:commons-fileupload"`):], "</tr>")
+	if !strings.Contains(row, mark) {
+		t.Errorf("no scope of the build beside the package: %s", row)
+	}
+	// A replay reads the same inventory.
+	again := filepath.Join(t.TempDir(), "again")
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+	if !strings.Contains(string(get(t, filepath.Join(again, "report.html"))), mark) {
+		t.Error("the replay has no mark")
 	}
 }
 
@@ -93,7 +151,7 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	expect(t, 0, releaseLists(t, releases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, gradleDocument(t)))
 	text := mavenReports(t, out)["report.html"]
 	for row, want := range map[string]string{
-		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version. Maven Central lists no later stable release of this kind that clears all such advisories.",
+		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release on Maven Central clears all such advisories. Audit counts only releases of the same kind: -jre is not followed by -android, nor a number by a date.",
 		"org.apache.commons:commons-lang3 3.17.0 · ": "The advisories name no fixed version for this version.",
 	} {
 		if !strings.Contains(text, row+want) {
@@ -105,7 +163,8 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	}
 }
 
-// TestMavenReportsShowTheWholeReason checks three ways in which a project fails.
+// TestMavenReportsShowTheWholeReason checks four ways in which a project fails, and that the reports name the
+// inventory of the build when a package or a parent is not on Maven Central.
 func TestMavenReportsShowTheWholeReason(t *testing.T) {
 	parallel(t)
 	absent := map[string]*string{}
@@ -117,12 +176,15 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 		name, pom string
 		changed   map[string]*string
 		want      string
+		way       bool
 	}{
-		{"no XML", "not XML", nil, "pom.xml"},
-		{"packages that Maven Central does not hold", "", absent, "Maven Central does not hold org.apache.commons:commons-collections4:4.1"},
+		{"no XML", "not XML", nil, "pom.xml", false},
+		{"a parent that is nowhere", `<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.example.private</groupId><artifactId>parent</artifactId><version>1</version></parent>` +
+			`<artifactId>a</artifactId></project>`, map[string]*string{"org/example/private/parent/1/parent-1.pom": nil}, "Not on Maven Central, and Audit reads no other repository: org.example.private:parent", true},
+		{"packages that Maven Central does not hold", "", absent, "Maven Central does not hold org.apache.commons:commons-collections4:4.1", true},
 		{"no version in the range", `<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies><dependency>` +
 			`<groupId>commons-fileupload</groupId><artifactId>commons-fileupload</artifactId><version>[99.0,)</version></dependency></dependencies></project>`,
-			nil, "no version of commons-fileupload:commons-fileupload is within [99.0,)"},
+			nil, "no version of commons-fileupload:commons-fileupload is within [99.0,)", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
@@ -133,7 +195,7 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 			mavenScanner(t, probeScan(t), 1)
 			expect(t, 3, mavenCentral(t, maps.Clone(c.changed)), "run", "--target", target, "--out", out)
 			reason := strings.ReplaceAll(mavenProjectOf(t, findings(t, out)).Reason, "`", "")
-			if !strings.Contains(reason, c.want) || c.changed != nil && len(reason) < 300 {
+			if !strings.Contains(reason, c.want) || len(c.changed) > 1 && len(reason) < 300 {
 				t.Fatalf("reason %q", reason)
 			}
 			for name, text := range mavenReports(t, out) {
@@ -141,6 +203,14 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 				text, whole := strings.ReplaceAll(text, "'", ""), strings.ReplaceAll(strings.TrimSuffix(reason, "."), "'", "")
 				if strings.Count(text, whole) < 2 {
 					t.Errorf("%s does not show the whole reason twice: %q", name, whole)
+				}
+				if strings.Contains(text, "Audit reads the file with --java-inventory .=<file>. See") != c.way {
+					t.Errorf("%s: the way out %v", name, !c.way)
+				}
+				for _, wrong := range []string{"packages resolved by Audit", "copies not computed (not built yet"} {
+					if strings.Contains(text, wrong) {
+						t.Errorf("%s says %q of a project that failed", name, wrong)
+					}
 				}
 				if strings.Contains(text, whole+"..") {
 					t.Errorf("%s ends the reason with two periods", name)
@@ -150,15 +220,26 @@ func TestMavenReportsShowTheWholeReason(t *testing.T) {
 	}
 }
 
-// TestMavenQueryAndCompareDecideNothing checks that a query for copies gives the answer that it gives for a
-// Python project, that a zero of the summary is explained, and that a comparison calls nothing cleared
+// TestMavenQueryAndCompareDecideNothing checks that a query for copies gives the true reason and no silent
+// empty answer, that a zero of the summary is explained, and that a comparison calls nothing cleared
 // or new because of the order of two versions.
 func TestMavenQueryAndCompareDecideNothing(t *testing.T) {
 	parallel(t)
 	_, out, _ := runProbe(t)
-	r := queryRun(t, "copy", "commons-fileupload:commons-fileupload", "--bundle", out)
-	if r.code != 3 || r.stdout != "" || !strings.HasPrefix(r.stderr, `{"error":"copies_not_computed","message":`) {
-		t.Errorf("exit %d\nstdout: %q\nstderr: %s", r.code, r.stdout, r.stderr)
+	_, asked, _ := runProbe(t, "--remediation-facts")
+	const reason = `"copies_not_computed","message":"Audit does not count installed copies for Maven yet; the packages, paths and fix targets are in findings.json"}` + "\n"
+	const name = "commons-fileupload:commons-fileupload"
+	for _, bundle := range []string{out, asked} {
+		for _, args := range [][]string{{"copy", name}, {"why", name}, {"release", name, "1.6.0"}} {
+			if r := queryRun(t, append(args, "--bundle", bundle)...); r.code != 3 || r.stdout != "" || r.stderr != `{"error":`+reason {
+				t.Errorf("%v: exit %d\nstdout: %q\nstderr: %s", args, r.code, r.stdout, r.stderr)
+			}
+		}
+		for _, args := range [][]string{{"deps"}, {"residual"}, {"deps", "--project", "."}} {
+			if r := queryRun(t, append(args, "--bundle", bundle)...); r.code != 0 || r.stdout != "" || r.stderr != `{"note":`+reason {
+				t.Errorf("%v: exit %d\nstdout: %q\nstderr: %s", args, r.code, r.stdout, r.stderr)
+			}
+		}
 	}
 	_, _, before := runGradle(t, gradleDocument(t))
 	for out, limit := range map[string]string{

@@ -21,6 +21,9 @@ type projectCopy struct {
 
 // companionCopies lists the companion's copies, or fails when the bundle has none.
 func (q *queryBundle) companionCopies(project string) ([]projectCopy, error) {
+	if reason := q.noCopies(project); reason != "" {
+		return nil, bundleFailure("copies_not_computed", entry{"message", reason})
+	}
 	companion, err := q.loadCompanion()
 	if err != nil {
 		return nil, err

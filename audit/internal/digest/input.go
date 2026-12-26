@@ -70,6 +70,9 @@ type ProjectInput struct {
 	YarnLine int
 	// Inventory is set for a project whose evidence is a saved inventory.
 	Inventory *InventorySource
+	// OtherRepository is set when the run saved that the project needs, or can need, a package from a
+	// repository that Audit does not read.
+	OtherRepository bool
 }
 
 // LockEntry is a lockfile entry's source evidence.

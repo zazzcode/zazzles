@@ -542,4 +542,30 @@ func nameAt(location string) string {
 	return path.Base(location)
 }
 
+// noCopies says why a query for installed copies has no answer, "" when nothing says that it has none.
+// Audit does not count the copies of a project with an inventory yet, with or without a companion.
+func (q *queryBundle) noCopies(project string) string {
+	var projects []model.Project
+	for _, p := range q.m.Projects {
+		if project == "" || p.Project.Dir == project {
+			projects = append(projects, p.Project)
+		}
+	}
+	names, only := model.InventoryEcosystems(projects)
+	if !only {
+		return ""
+	}
+	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet; the packages, paths and fix targets are in findings.json"
+}
+
+// orNoCopies returns the lines of an answer that is built from copies. An empty one says why it is empty, as
+// a note beside the output and not as a failure.
+func (q *queryBundle) orNoCopies(o queryOptions, lines []outLine) ([]outLine, error) {
+	reason := q.noCopies(o.project)
+	if len(lines) > 0 || reason == "" {
+		return lines, nil
+	}
+	return nil, &queryError{exit: exitOK, object: object{{"note", "copies_not_computed"}, {"message", reason}}}
+}
+
 var errNoCompanion = errors.New("the bundle has no remediation companion; copies were not computed")

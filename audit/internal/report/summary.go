@@ -41,11 +41,11 @@ func fittedSummary(f model.Findings, d *Digest, e *evidence.Evidence) string {
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
 		cut := none
 		cut.Level = level
-		if text := summaryText(f, d, cut, summaryEvidence(e, false)+summarySupport(f, false)+summaryNeeds(f, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
+		if text := summaryText(f, d, cut, summaryEvidence(f, e, false)+summarySupport(f, false)+summaryNeeds(f, false)+summaryRuntime(f, false)); len(text) <= SummaryLimit {
 			return text
 		}
 	}
-	block := summaryEvidence(e, true) + summarySupport(f, true) + summaryNeeds(f, true) + summaryRuntime(f, true)
+	block := summaryEvidence(f, e, true) + summarySupport(f, true) + summaryNeeds(f, true) + summaryRuntime(f, true)
 	members := d.Header.MemberRows()
 	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1, OmitMembers: members}
 	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c, block)) <= SummaryLimit }
@@ -98,7 +98,9 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 	b.WriteString(s.Conditions)
 	summaryThreshold(&b, f, d)
 	b.WriteString(s.MemberTables)
-	b.WriteString(s.Order + "\n")
+	if s.Order != "" {
+		b.WriteString(s.Order + "\n")
+	}
 	for _, p := range s.Projects {
 		b.WriteString(p.Table)
 	}
@@ -164,7 +166,7 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	summaryThreshold(&b, f, nil)
 	b.WriteString(publishers.Section())
 	summaryCoverage(&b, f)
-	b.WriteString(summaryEvidence(e, false))
+	b.WriteString(summaryEvidence(f, e, false))
 	b.WriteString(summarySupport(f, false))
 	b.WriteString(summaryNeeds(f, false))
 	b.WriteString(summaryRuntime(f, false))
@@ -244,8 +246,7 @@ func summaryCoverage(b *strings.Builder, f model.Findings) {
 	for _, p := range f.Projects {
 		if p.Status != "audited" {
 			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): " + digest.CodeText(p.Status)
-			if p.Reason != "" {
-				reason := p.Reason
+			if reason := model.ReaderReason(p); reason != "" {
 				if model.EcosystemOf(p.Ecosystem).Inventory {
 					// These reasons are whole sentences, and the line ends with a period of its own.
 					reason = strings.TrimSuffix(reason, ".")
@@ -260,10 +261,7 @@ func summaryCoverage(b *strings.Builder, f model.Findings) {
 			if p.Candidates == "computed" {
 				continue
 			}
-			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): candidate coverage " + digest.CodeText(statusLabel(p.Candidates))
-			if len(p.Reasons) > 0 {
-				line += " (" + digest.CodeText(strings.Join(candidateReasonLabels(p.Reasons), ", ")) + ")"
-			}
+			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): candidate coverage " + digest.CodeText(candidateCoverage(p))
 			lines = append(lines, line+".")
 		}
 	}

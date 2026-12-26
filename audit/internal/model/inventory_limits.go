@@ -182,9 +182,12 @@ func inventoryGap(limit string) (place int, text string, ok bool) {
 	return 0, "", false
 }
 
+// LimitWithoutWords starts the text of a kind that inventoryLimits does not have.
+const LimitWithoutWords = "a limit that this version of Audit has no words for: "
+
 // InventoryLimit words one limit of an inventory. It is "" for the kind that fails the project: its
-// subjects are the reason, and for a counted kind without a subject. A kind without words is named, so
-// that it is never lost.
+// subjects are the reason, and for a counted kind without a subject. A kind without words gives
+// LimitWithoutWords, so that it is neither lost nor taken for a sentence. No run of a test may give it.
 func InventoryLimit(kind string, subjects []string) string {
 	switch kind {
 	case limitDeclarationsNotRead:
@@ -203,11 +206,11 @@ func InventoryLimit(kind string, subjects []string) string {
 	case kind == limitJavaLevel:
 		return "profiles that a JDK activates were evaluated for Java " + strings.Join(javaLevels(subjects), ", ")
 	}
-	name := strings.ReplaceAll(kind, "_", " ")
-	words := inventoryLimit{one: name, many: name}
-	if i := slices.IndexFunc(inventoryLimits, func(l inventoryLimit) bool { return l.kind == kind && l.one != "" }); i >= 0 {
-		words = inventoryLimits[i]
+	i := slices.IndexFunc(inventoryLimits, func(l inventoryLimit) bool { return l.kind == kind && l.one != "" })
+	if i < 0 {
+		return LimitWithoutWords + "`" + kind + "`, " + strconv.Itoa(countSubjects(subjects))
 	}
+	words := inventoryLimits[i]
 	if len(subjects) == 1 {
 		return "1 " + words.one
 	}

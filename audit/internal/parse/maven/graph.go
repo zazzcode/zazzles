@@ -16,18 +16,6 @@ type Graph struct {
 	// and the same for every module of the project that was collected. Each of them decides the
 	// graph, also one that is no module and is not named pom.xml.
 	Files []string
-	// Passed are the places of the target where the resolution looked for a parent and took none:
-	// the file is absent, or it is another project than the one that is named. The parent then came
-	// from the registry, so each of these places decides the graph as a file of Files does. Sorted
-	// by path, each path once.
-	Passed []Passed
-}
-
-// Passed is a place of the target that was looked at and not used.
-type Passed struct {
-	Path   string // relative to the target
-	SHA256 string // of the file that is there, or "" when there is none
-	Reason string // why it was not used
 }
 
 // Node is one package of the graph.
@@ -43,7 +31,11 @@ type Node struct {
 }
 
 // Edge says that one package needs another. From and To are Name@Version; the file itself is "".
-type Edge struct{ From, To, Requirement, Scope string }
+// Requirement is the version text that Maven worked with: that of the declaration or, where the
+// file's management sets the version, that of the management. Asked is the version text of the
+// declaration itself, in the POM of From, before the file's management replaced it. For a
+// declaration of the file the two are the same.
+type Edge struct{ From, To, Requirement, Scope, Asked string }
 
 // Limit names what a resolution did not read or did not apply, or a choice that it made.
 type Limit struct {
@@ -93,7 +85,7 @@ func (l limits) sorted() []Limit {
 // coordinates is the file.
 func (r *resolution) graph() Graph {
 	result := Graph{Name: r.own.name(), Version: r.own.version}
-	result.Files, result.Passed = r.files()
+	result.Files = r.files()
 	installed := r.installed()
 	alive := map[*node]bool{}
 	packages := map[string]*Node{}
@@ -129,7 +121,7 @@ func (r *resolution) graph() Graph {
 			if fromKey == "" && to == "" {
 				continue // The file needs itself: no edge says more than the node does.
 			}
-			result.Edges = append(result.Edges, Edge{From: fromKey, To: to, Requirement: needed.text, Scope: knownScope(needed.edgeScope)})
+			result.Edges = append(result.Edges, Edge{From: fromKey, To: to, Requirement: needed.text, Scope: knownScope(needed.edgeScope), Asked: needed.wanted})
 			if fromKey == "" {
 				packages[to].Direct = packages[to].Direct || from == r.root
 			}
@@ -143,7 +135,7 @@ func (r *resolution) graph() Graph {
 	})
 	slices.SortFunc(result.Edges, func(a, b Edge) int {
 		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.To, b.To),
-			cmp.Compare(a.Requirement, b.Requirement), cmp.Compare(a.Scope, b.Scope))
+			cmp.Compare(a.Requirement, b.Requirement), cmp.Compare(a.Scope, b.Scope), cmp.Compare(a.Asked, b.Asked))
 	})
 	result.Edges = slices.Compact(result.Edges)
 	return result

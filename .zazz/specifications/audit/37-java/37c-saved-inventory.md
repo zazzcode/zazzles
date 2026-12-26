@@ -1,7 +1,7 @@
 # Audit 37c — A saved run can name an inventory that Audit wrote
 
 [Plan](README.md) · **Branch:** `audit-37c-saved-inventory`, on `audit-37b-maven-resolver`.
-**Size:** about 12 counted files, plus two schema mirrors and one fixture bundle. **Evaluator change:** none.
+**Size:** about 14 counted files, plus two schema mirrors and one fixture bundle. **Evaluator change:** none.
 
 ## 0. Capability
 
@@ -25,7 +25,10 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
   `model.Input` on `projectRun`, allowed for one ecosystem, loaded by both readers and named in the schema. Start at
   `YarnDeclarations` in `audit/cli/manifest.go` and follow its uses through `audit/cli/ingest.go`,
   `audit/cli/query_bundle.go` and `CheckBundle` in `audit/internal/schema/bundle.go`.
-- The Agent's copier, `agent/internal/intake/capture.go`, and `TestCopierIgnoresTargetRelativeLocks`.
+- The Agent's two copiers. `agent/internal/intake/capture.go` takes every declared file under `raw/`; see
+  `TestCopierIgnoresTargetRelativeLocks`. `projectEvidence` in `agent/internal/comparison/snapshot_manifest.go`
+  copies a fixed list of a project's files and then runs `audit compare` on the copy; see
+  `TestSnapshotCopiesYarnDeclarations`.
 
 ## 2. Invariants
 
@@ -50,10 +53,11 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 | `audit/schema/zazzles.audit.run.v1.schema.json` and its mirror in `docs/audit/schema/` | Modified | `$defs/projectRun` gets `inventory` |
 | `audit/schema/zazzles.audit.inventory.v1.schema.json`, its mirror, `audit/schema/embed.go` | New | The schema of the document |
 | `docs/audit/reference/manifest.md` | Modified | The field and the file |
+| `agent/internal/comparison/snapshot_manifest.go`, test | Modified | The Agent's own run type gets `inventory`, and `projectEvidence` copies it, with the limit it has for a lockfile |
 | `audit/testdata/maven/inventory-bundle/` | New fixture | A saved run written by hand: one Maven project, a root and two modules, one inventory |
 
 **Out of scope:** writing an inventory, reading one into findings, discovery, the registry documents, `gradle.lockfile`,
-a supplied inventory, and any change to the Agent.
+a supplied inventory, and any other change to the Agent.
 
 ## 4. Decisions
 
@@ -107,6 +111,10 @@ a supplied inventory, and any change to the Agent.
 - **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
   version, each once; every edge end exists; `path` and `manifest` are relative, clean and inside the target; at
   most 64 MiB, the limit of a lockfile today.
+- **One addition to the Agent.** Its snapshot copier lists the files of a project by name, so a file it does not
+  know is missing from the copy, and `audit compare` on that copy fails. Without the addition, the Agent's
+  `discover`, `compare` and `relations` would fail after 37d on a repository with a Node project and a `pom.xml`.
+  This is the only change to the Agent in the lane.
 - **The `maven` row lands here.** Why: the run record refuses a project whose ecosystem has no row, so the fixture of
   this slice needs it. Discovery still reports a `pom.xml` as `jvm` until 37d. `--ecosystems maven` is accepted from
   here on and selects nothing until then.
@@ -153,8 +161,10 @@ a supplied inventory, and any change to the Agent.
 6. The schema mirrors are equal, the new object is closed and every field has a description: the existing schema
    tests pass with the new file listed.
 7. The fixture validates against both schemas. `TestInventoryFixtureMatchesSchema`.
-8. The Agent's copier takes the inventory: its capture of the fixture holds `raw/projects/1/inventory.json` with the
-   same digest, and takes no `manifest` path of the inventory for a file of the run. One case in the existing capture test of `agent/internal/intake`, with no change to the Agent's code.
+8. Both copiers of the Agent take the inventory. The copying step of `agent/internal/intake`, called on the
+   fixture, holds `raw/projects/1/inventory.json` with the same digest and takes no `manifest` path of the inventory
+   for a file of the run; no code changes there. The snapshot of `agent/internal/comparison` holds the file too.
+   `TestSnapshotCopiesInventory`, after the model of `TestSnapshotCopiesYarnDeclarations`.
 9. `docs/audit/reference/manifest.md` names the field and the file, and the documentation tests pass.
 10. `audit ingest --raw` on the fixture ends as section 4 says, and writes no file. `TestInventoryProjectHasNoReaderYet`.
 
@@ -162,7 +172,9 @@ a supplied inventory, and any change to the Agent.
 
 - The fixture is written by hand and small: a root and two modules, five packages. It is the only new saved run.
 - Each refusal of criterion 2 is one row that changes one thing in a copy of the fixture.
-- Criterion 8 runs the Agent's own code on the fixture; it proves that no change is needed there.
+- Criterion 8 runs the Agent's own code on the fixture. It proves that the intake copier needs no change and
+  that the snapshot copier's one addition is enough. It calls the copying step, not the whole capture, which
+  also replays the run.
 - Not tested: the content of a real inventory. 37d writes one and compares it with Maven.
 
 ## 7. Execution sequence
@@ -178,7 +190,7 @@ a supplied inventory, and any change to the Agent.
 
 ## 8. Halt conditions
 
-- The Agent's copier does not take the file without a change to the Agent.
+- The Agent needs more than the field and the line that section 3 names.
 - A saved run of an existing ecosystem changes its bytes.
 - The run schema cannot take an optional field without a new schema version.
 

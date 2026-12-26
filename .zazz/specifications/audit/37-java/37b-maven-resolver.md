@@ -116,7 +116,7 @@ one end:
 | A requirement, or an exclusion that is applied | It was read |
 | Merged | Another entry has the same key, as when a child repeats a declaration of its parent. Maven keeps one, and so does the reader |
 | Management in use | A management entry, or the entries of an import, that the reader holds for later declarations |
-| Left out, with a reason | A value still holds `${`; a declaration has no version after management; an import could not be read |
+| Left out, with a reason | A value still holds `${`; a declaration has no version after management |
 
 Why: the library drops such a declaration, management entry or import without an error, skips an import whose
 reading failed, and never replaces properties in exclusions. The reader replaces them itself.
@@ -157,7 +157,7 @@ library error would be a list that the next library version breaks.
 - **A dependency on a member** of the same project is found by those coordinates among `Options.Members`, before
   the registry is asked. A file of the target that is not a member is not found this way.
 - **Limits belong to the file** that was resolved and the files of the target it inherits from. A subject starts
-  with the file's path.
+  with the file's path, except for the two kinds whose subject the table below gives as a package.
 
 ### The other decisions
 
@@ -174,9 +174,19 @@ library error would be a list that the next library version breaks.
   Only packages of the graph are
   looked up, which answers [the proposal's question](../../../proposals/audit-java.md#gaps-and-risks) about the
   doubled documents.
-- **Scope is Maven's.** A declaration of the file keeps its scope. Any other package gets the widest scope that its
-  parents hand down, where a parent hands down its own scope, narrowed to `runtime` when the edge is `runtime` and
-  the parent is `compile`. Widest first: `compile`, `runtime`, `provided` and `system`, `test`.
+- **Scope is Maven's.** A declaration of the file keeps its scope. For any other package, each path gives a scope,
+  step by step from the declaration:
+
+  | The edge's own scope | The parent's scope | The package gets |
+  |---|---|---|
+  | `system` or `test` | Any | The edge's own scope |
+  | Any other | `compile` | The edge's own scope |
+  | Any other | `runtime` or `test` | The parent's scope |
+  | Any other | `provided` or `system` | `provided` |
+
+  When several paths reach one package, it gets the widest of their scopes: `compile`, then `runtime`, then
+  `provided`, then `test`. `system` counts only when no path gives another scope. Why a table: these are the rows
+  of Maven's own scope class. A sentence about "handing down" was wrong for `system`.
 - **A `system` declaration,** in a file of the project or in a document of the registry, is a node without
   dependencies. The registry is not asked for it. Why: Maven takes the file that the declaration names.
 - **Managed scope and managed exclusions are not applied.** Maven lets a management entry set the scope and the
@@ -200,7 +210,7 @@ library error would be a list that the next library version breaks.
   | `declarations_not_read` | The file, the entry and the reason |
   | `registry_declarations_not_read` | The package, the entry and the reason |
   | `repositories_not_contacted` | The file and the repository's address |
-  | `profiles_not_active` | The file and the profile, for a profile whose conditions were evaluated and not met, and whose model holds anything: properties, management, dependencies or repositories. A profile that another kind names is not named here |
+  | `profiles_not_active` | The file and the profile, for a profile that has no condition, or whose conditions were evaluated and not met, and whose model holds anything: properties, management, dependencies or repositories. A profile that another kind names is not named here |
   | `profile_conditions_not_read` | The file and the profile |
   | `java_level`, `java_level_unknown` | The file with the level and its property, or the file and the profile |
   | `managed_not_applied` | The file, the package, and `scope` or `exclusions` |
@@ -232,7 +242,7 @@ and the fixture keeps Maven's beside it.
 | `revision` | A root, `lib` and `app`, all with the version `${revision}` from a property of the root; `app` needs `lib` | Equal |
 | `relative-parent` | A file whose parent is at `../parent/pom.xml` and is listed by no file | Equal |
 | `managed-relocation` | A declaration without a version; the management selects a version that its publisher relocated | Equal: the new coordinates only |
-| `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Equal, in both members |
+| `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Equal, in both members: `system` in each. If Maven's module inventory leaves out the edge to the `system` package, its tree decides for that edge |
 | `two-scopes` | A package that the file declares `provided` and that a `compile` path also reaches | Equal |
 | `range` | A declaration with a range | Equal |
 | `optional-exclusion` | A dependency with an optional dependency of its own, and a declaration with an exclusion | Equal |
@@ -305,9 +315,14 @@ and the fixture keeps Maven's beside it.
     profile off, is named, and the resolution completes; with no level, a profile whose condition is that the
     property `skip` is absent is active; a profile with a JDK condition that is met and a file condition stays off
     and is named; a profile with a condition on the operating system stays off and is named.
-11. The scope rule, on graphs written by hand: a `runtime` edge below a `compile` parent gives `runtime`; a package
-    below a `test` declaration only is `test`; a package reached by a `test` and a `compile` path is `compile`.
-    `TestMavenScopeRule`, one table.
+11. The scope rule, on graphs written by hand, `TestMavenScopeRule`, one table:
+    - a `runtime` edge below a `compile` parent gives `runtime`, and a `compile` edge below a `runtime` parent too;
+    - a package below a `test` declaration only is `test`;
+    - a `system` edge below a `compile` parent gives `system`;
+    - a `compile` edge below a `system` parent, and below a `provided` parent, gives `provided`;
+    - a package reached by a `test` and a `compile` path is `compile`;
+    - a package reached by a `system` path and a `compile` path is `compile`;
+    - a package that the file declares `provided` stays `provided` when a `compile` path also reaches it.
 12. The HTTP registry returns "not found" for 404, retries 503 and then succeeds, returns an error after four
     failures and for a document over the size limit. `TestHTTPRegistry`, with a `http.RoundTripper`.
 13. Maven's version scheme, `TestMavenVersionScheme`:

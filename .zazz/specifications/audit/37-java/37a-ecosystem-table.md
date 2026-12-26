@@ -74,7 +74,7 @@ helpers read it.
 
 | # | Function | Answer for an unknown ecosystem today | After |
 |---|---|---|---|
-| 1 | `versionPolicy`, `cli/recommendation_inputs.go` | npm's policy | No policy; the caller reports candidates as unsupported |
+| 1 | `versionPolicy`, `cli/recommendation_inputs.go` | npm's policy | No policy. Every caller checks for it before it calls one of its functions; the candidates are reported as unsupported |
 | 2 | `prerelease`, `matcherFor` and the version comparison in `internal/compare/decide.go` | Python's rules | Undecided, as for a version that cannot be read today. No new reason value |
 | 3 | `osvEcosystem`, `internal/freshness/candidate_advisories.go` | Asks OSV for npm advisories | Not checked |
 | 4 | The OSV name in `internal/facts/candidate_advisories.go` | npm | `model.OSVEcosystem`; no entries for an empty name |

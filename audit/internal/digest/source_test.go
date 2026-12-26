@@ -105,7 +105,7 @@ func TestStateOf(t *testing.T) {
 		}
 		return i
 	}
-	const packages, failed = "; the packages, paths and fix targets are in findings.json", "; the project failed, and its reason is in findings.json"
+	const packages, failed = "; findings.json has each vulnerable package with its paths and fix target", "; the project failed, and its reason is in findings.json"
 	var all []NamedState
 	for _, c := range []struct {
 		name, ecosystem, status, reason string
@@ -130,7 +130,7 @@ func TestStateOf(t *testing.T) {
 		}
 		all = append(all, NamedState{c.name, got})
 	}
-	if got, want := WhereInstead(all), "; the packages, paths and fix targets of audited, unreadable, part and repository are in findings.json; part, nothing, parent and file failed, and the reason is in findings.json; Audit did not read gradle"; got != want {
+	if got, want := WhereInstead(all), "; findings.json has each vulnerable package of audited, unreadable, part and repository with its paths and fix target; part, nothing, parent and file failed, and the reason is in findings.json; Audit did not read gradle"; got != want {
 		t.Errorf("%q, want %q", got, want)
 	}
 }

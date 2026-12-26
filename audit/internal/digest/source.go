@@ -99,9 +99,9 @@ func WhereInstead(states []NamedState) string {
 	}
 	text := ""
 	if names, n := named(func(s NamedState) bool { return s.Packages }); n > 0 {
-		text = "; the packages, paths and fix targets are in findings.json"
+		text = "; findings.json has each vulnerable package with its paths and fix target"
 		if n < len(states) {
-			text = "; the packages, paths and fix targets of " + names + " are in findings.json"
+			text = "; findings.json has each vulnerable package of " + names + " with its paths and fix target"
 		}
 	}
 	if names, n := named(func(s NamedState) bool { return s.Status == "failed" }); len(states) == 1 && n == 1 {

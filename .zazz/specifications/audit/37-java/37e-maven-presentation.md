@@ -66,8 +66,8 @@ Paths are under `audit/` unless they start with `docs/`.
     The reports and `audit query` word it, and the way out follows from it.
 - **At most one later release is named.** It is the lowest one of the saved release list that may follow the installed version, is above the
   target (above the installed version without one) and is outside every saved range of every advisory of the package. So zero known advisories stay
-  open there. When no release does that, the page says so and promises nothing. Why no release with the fewest open: over seven runs, the packages without such a release
-  are those whose line has ended, or whose advisory has no end. Why every advisory: a release tested only against the unresolved ones could bring
+  open there. When no release does that, the page says so and promises nothing. Why no release with the fewest open: in the reviewed runs 57 packages have
+  such a release and 31 have none, and for those another version would not help: 15 have no later stable release, 6 have only releases of another kind outside, 6 have a range without an end, and for 4 the last release is affected too. Why every advisory: a release tested only against the unresolved ones could bring
   back what the target cleared.
 - **The page says what the named release is not.** It was compared with the advisories of the installed version only, by the ranges that they state.
   When a range holds releases above it again, the page says that too, because the lowest release can lie between two affected ranges.

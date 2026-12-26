@@ -245,7 +245,7 @@ func TestMavenQueryAndCompareDecideNothing(t *testing.T) {
 	parallel(t)
 	_, out, _ := runProbe(t)
 	_, asked, _ := runProbe(t, "--remediation-facts")
-	const reason = `"copies_not_computed","message":"Audit does not count installed copies for Maven yet; the packages, paths and fix targets are in findings.json"}` + "\n"
+	const reason = `"copies_not_computed","message":"Audit does not count installed copies for Maven yet; findings.json has each vulnerable package with its paths and fix target"}` + "\n"
 	const name = "commons-fileupload:commons-fileupload"
 	for _, bundle := range []string{out, asked} {
 		for _, args := range [][]string{{"copy", name}, {"why", name}, {"release", name, "1.6.0"}} {
@@ -512,7 +512,7 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 				texts[args[0]] = queryRun(t, append(args, "--bundle", out)...).stderr
 			}
 			for _, query := range []string{"deps", "residual", "copy", "why"} {
-				if sent := strings.Contains(texts[query], "packages, paths and fix targets"); sent != saved {
+				if sent := strings.Contains(texts[query], "with its paths and fix target"); sent != saved {
 					t.Errorf("%s: %s sends the reader to the packages: %v, saved: %v", name, query, sent, saved)
 				}
 				if p.Status == "failed" && !strings.Contains(texts[query], "failed") {

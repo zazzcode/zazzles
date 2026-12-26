@@ -273,12 +273,26 @@ be missing without a gap ([issue 735](https://github.com/zazzcode/zazzles/issues
 
 Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
 project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the
-environment; its name can still mean the one of the file ([issue 696](https://github.com/zazzcode/zazzles/issues/696)). An
-object or a class takes its name in the handler, and its value is not known; a route definition of aiohttp or Django counts as
+environment. The value of an object or a class is not known in the handler; a route definition of aiohttp or Django counts as
 an object.
 
-This holds for the arguments of the call, for the names that the function assigns before the decorator, and for those that the
-file assigns above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
+When a function around the handler binds a name, the handler does not get the value that the file has under it. A parameter,
+an assignment, a loop, a `with` statement, a `def` or a `class` in that function binds it; `global` gives the name back to the
+file. The value is known when a followed call hands it over. So with `page = '<p>{{ q }}</p>'` in the file and a handler inside
+`def setup(page):`, the entry read where the decorator stands does not count the output of
+`render_template_string(page, q=request.args['q'])` as escaped.
+
+- An import in the function is read as an import.
+- A call on a logger, a Jinja environment, a path object or the application of the file is still recorded under a parameter of
+  that name.
+- A function of the file that is handed over under its own name, as in `setup(run)`, is not followed under the route. In the same
+  way a parameter `request` hides the `request` of Flask.
+- Where the handler calls, reads or hands on such a name and its value is not known, the route has the gap
+  `python_value_unresolved` with the name. An object that the function gets from a package, as in `app = Flask(__name__)`,
+  leaves no gap.
+
+A call hands over its arguments, the names that the function assigns before the decorator, and those that the file assigns
+above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
 entries with the same finding ([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
 
 ## Limits and nuances

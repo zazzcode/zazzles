@@ -235,7 +235,7 @@ func (f *pythonFlow) pythonPathGuards(call *sitter.Node, u *analysis.CandidateUs
 	var declEvidence []analysis.Evidence
 	declSeen := map[int]bool{}
 	collection := func(name string) bool {
-		if !pyConstantCollection(m, name) {
+		if f.taken(name) || !pyConstantCollection(m, name) {
 			return false
 		}
 		if decl := pyModuleVarDecl(m, name); decl != nil && !declSeen[int(decl.StartByte())] {
@@ -246,7 +246,7 @@ func (f *pythonFlow) pythonPathGuards(call *sitter.Node, u *analysis.CandidateUs
 	}
 	baseConst := func(name string) bool {
 		trimmed := strings.TrimSpace(name)
-		if v := m.vars[trimmed]; v != nil && !pythonReassigned(m, trimmed) && f.pyConstantPath(m, v, 0) {
+		if v := m.vars[trimmed]; v != nil && !f.taken(trimmed) && !pythonReassigned(m, trimmed) && f.pyConstantPath(m, v, 0) {
 			if decl := pyModuleVarDecl(m, trimmed); decl != nil && !declSeen[int(decl.StartByte())] {
 				declSeen[int(decl.StartByte())] = true
 				declEvidence = append(declEvidence, m.evidence("constant_base", decl))

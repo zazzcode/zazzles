@@ -35,6 +35,8 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 				f.recordXSS(m.evidence("template_source", nodes[0]), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
 			} else if v.constant {
 				f.renderInline(n, v.literal)
+			} else {
+				f.unknownTemplate(n, nodes[0], all)
 			}
 		}
 		return pythonValue{rendered: true}, true
@@ -100,6 +102,15 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		return pyTransfer(v, m.evidence("template_source_construction", n)), true
 	}
 	return pythonValue{}, false
+}
+
+// unknownTemplate records a page that gets data and whose template is not known: the template
+// decides whether the data is escaped.
+func (f *pythonFlow) unknownTemplate(n, template *sitter.Node, handed pythonValue) {
+	m := f.module
+	handed = pyProtect(handed, "unknown")
+	handed.gaps = append(slices.Clone(handed.gaps), f.gap("python_value_unresolved", "Template is not resolved: "+pyText(m, template), template))
+	f.recordXSS(m.evidence("template_source", template), handed, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
 }
 
 func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) pythonValue {
@@ -213,7 +224,7 @@ func (f *pythonFlow) ssrf(n *sitter.Node, q string, fn *sitter.Node, destination
 		}
 	}
 	for _, decl := range parse.CollectionDefinitions(conditions, m.src, func(name string) *sitter.Node {
-		if pyConstantCollection(m, name) {
+		if !f.taken(name) && pyConstantCollection(m, name) {
 			return pyModuleVarDecl(m, name)
 		}
 		return nil

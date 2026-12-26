@@ -159,6 +159,7 @@ func (f *pythonStatic) invoke(call *sitter.Node, v *pythonStaticValue, args []*p
 	h := *f
 	h.module = v.module
 	h.env = staticEnv(v.closure)
+	h.closeBoundNames(v.fn)
 	h.depth++
 	h.returned = nil
 	h.provenance = append(append([]analysis.Evidence{}, f.provenance...), f.evidence("factory_call", call), v.module.evidence("factory_definition", v.fn))

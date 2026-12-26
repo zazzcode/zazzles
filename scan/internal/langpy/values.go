@@ -35,6 +35,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
+	a.taken = a.taken && b.taken
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
@@ -172,23 +173,17 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	m := f.module
 	switch n.Kind() {
 	case "identifier":
-		if v, ok := f.env[pyText(m, n)]; ok {
+		name := pyText(m, n)
+		v, ok := f.env[name]
+		if ok && !v.open() {
 			return pyTransfer(v, m.evidence("value_reference", n))
 		}
-		if text, ok := pyStaticString(m, m.vars[pyText(m, n)]); ok {
+		if text, constant := pyStaticString(m, m.vars[name]); constant && !ok {
 			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
-		if global := pyFirstLogger(m, m.vars[pyText(m, n)]); global != nil && global.Kind() == "call" {
-			if q := f.qualified(pyText(m, global.ChildByFieldName("function"))); q == "logging.getLogger" {
-				return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", global)}}
-			} else if q == "jinja2.Environment" || q == "jinja2.environment.Environment" || q == "jinja2.sandbox.SandboxedEnvironment" {
-				return pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", global)}}
-			}
-		}
-		if global := m.vars[pyText(m, n)]; global != nil && global.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, global.ChildByFieldName("function")))] {
-			// A module-level Path(...) keeps its legacy unresolved-value record; the
-			// binding only lets a later read, write or / operator recognize the object.
-			return pythonValue{unknown: true, binding: "pathlib_path", gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		f.noteOpen(n)
+		if object, ok := f.madeObject(n, name); ok {
+			return object
 		}
 		if f.qualified(pyText(m, n)) == "flask.request" {
 			return pythonValue{binding: "flask_request"}
@@ -564,7 +559,7 @@ func (f *pythonFlow) qualified(name string) string {
 
 func (f *pythonFlow) qualifiedRaw(name string) string {
 	root := strings.Split(name, ".")[0]
-	if value, shadow := f.env[root]; shadow {
+	if value, shadow := f.env[root]; shadow && !f.importedAround(root) {
 		if value.binding == "flask_request" {
 			return "flask.request" + strings.TrimPrefix(name, root)
 		}
@@ -581,4 +576,34 @@ func (f *pythonFlow) qualifiedRaw(name string) string {
 		return ""
 	}
 	return f.set.qualified(f.module, name)
+}
+
+// madeObject returns the logger, the Jinja environment or the path object that a name stands for,
+// by the expression that makes it.
+func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool) {
+	m := f.module
+	unresolved := []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)}
+	for _, made := range f.makers(name) {
+		if first := pyFirstLogger(m, made); first != nil && first.Kind() == "call" {
+			v := pythonValue{}
+			switch f.qualified(pyText(m, first.ChildByFieldName("function"))) {
+			case "logging.getLogger":
+				v = pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", first)}}
+			case "jinja2.Environment", "jinja2.environment.Environment", "jinja2.sandbox.SandboxedEnvironment":
+				v = pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", first)}}
+			}
+			if v.binding != "" {
+				if f.env[name].open() && made != f.env[name].made {
+					v.unknown, v.gaps = true, unresolved // it can be another object than the one of the file
+				}
+				return v, true
+			}
+		}
+		if made.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, made.ChildByFieldName("function")))] {
+			// A Path(...) keeps its legacy unresolved-value record; the binding only lets a
+			// later read, write or / operator recognize the object.
+			return pythonValue{unknown: true, binding: "pathlib_path", gaps: unresolved}, true
+		}
+	}
+	return pythonValue{}, false
 }

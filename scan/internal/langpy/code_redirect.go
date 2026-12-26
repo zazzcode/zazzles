@@ -12,7 +12,7 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 	name := pyText(f.module, fn)
 	q := f.qualified(name)
 	root := strings.Split(name, ".")[0]
-	if _, shadow := f.env[root]; shadow {
+	if _, shadow := f.env[root]; shadow && !f.importedAround(root) {
 		return
 	}
 	if f.set.staticInvalid[f.module.file+":"+root] {
@@ -157,7 +157,7 @@ func (f *pythonFlow) pythonOperandGuards(u *analysis.CandidateUse, n *sitter.Nod
 		}
 	}
 	for _, decl := range parse.CollectionDefinitions(conditions, m.src, func(name string) *sitter.Node {
-		if pyConstantCollection(m, name) {
+		if !f.taken(name) && pyConstantCollection(m, name) {
 			return pyModuleVarDecl(m, name)
 		}
 		return nil

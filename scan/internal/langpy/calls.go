@@ -16,6 +16,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
+	f.noteOpen(fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
@@ -377,6 +378,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[k] = v
 	}
 	h.imports = map[string]pythonImport{}
+	h.openEnclosingNames(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")

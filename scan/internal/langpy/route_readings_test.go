@@ -143,18 +143,18 @@ func TestRegistrationReadsValueOfCall(t *testing.T) {
 		name, source string
 		want         []string
 	}{
-		{"raw", page("other", "bp", readingRaw), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
-		{"raw, a name of the file spelled the same", page("page", "bp", readingRaw), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=raw"}},
-		{"raw, on the application", page("page", "app", readingRaw), []string{"GET /v0 xss=encoded", "GET /v0 xss=raw"}},
-		{"encoded, then raw", page("other", "bp", readingSafe+readingRaw), []string{"GET /a/v0", "GET /a/v0 xss=encoded", "GET /a/v0 xss=raw"}},
-		{"encoded, then raw, on the application", page("other", "app", readingSafe+readingRaw), []string{"GET /v0", "GET /v0 xss=encoded", "GET /v0 xss=raw"}},
-		{"in a text", body("        return render_template_string(f'{page}', q=request.args['q'])\n"), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
-		{"in a comprehension", body("        return ''.join([render_template_string(page, q=v) for v in request.args.getlist('q')])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown xss=unknown"}},
+		{"raw", page("other", "bp", readingRaw), []string{"GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
+		{"raw, a name of the file spelled the same", page("page", "bp", readingRaw), []string{"GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
+		{"raw, on the application", page("page", "app", readingRaw), []string{"GET /v0 xss=raw", "GET /v0 xss=unknown"}},
+		{"encoded, then raw", page("other", "bp", readingSafe+readingRaw), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
+		{"encoded, then raw, on the application", page("other", "app", readingSafe+readingRaw), []string{"GET /v0 xss=encoded", "GET /v0 xss=raw", "GET /v0 xss=unknown"}},
+		{"in a text", body("        return render_template_string(f'{page}', q=request.args['q'])\n"), []string{"GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
+		{"in a comprehension", body("        return ''.join([render_template_string(page, q=v) for v in request.args.getlist('q')])\n"), []string{"GET /a/v0 xss=unknown xss=unknown", "GET /a/v0 xss=unknown xss=unknown"}},
 		// The lambda is an entry of its own, a function without a route.
 		{"in a lambda", body("        show = lambda q: render_template_string(page, q=q)\n        return show(request.args['q'])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown", "function (no name) (app.py:9) xss=raw"}},
 		// A text of the file is known in both readings, but only the followed call decides a
 		// condition with it: without its entry the raw page is not seen.
-		{"a condition with a text of the file", strings.Replace(body("        page = '<p>{{ q|safe }}</p>'\n        if MODE != 'raw':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"), "def setup(page)", "MODE = 'raw'\ndef setup(name)", 1), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
+		{"a condition with a text of the file", strings.Replace(body("        page = '<p>{{ q|safe }}</p>'\n        if MODE != 'raw':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"), "def setup(page)", "MODE = 'raw'\ndef setup(name)", 1), []string{"GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
 		// A local of the same spelling is no value of the call. Both routes stay all the same.
 		{"a local of the handler spelled the same", body("        page = '<p>{{ q }}</p>'\n        return render_template_string(page, q=request.args['q'])\n"), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=encoded"}},
 	} {
@@ -178,7 +178,7 @@ func TestRegistrationBesideObjects(t *testing.T) {
 		want         []string
 	}{
 		{"a class that the handler names", model + "register(app)\n", []string{"POST /items sql"}},
-		{"a class beside a value that the handler reads", readingFlask + class + "def setup(page):\n    @app.get('/v0')\n" + readingPage + readingRaw, []string{"GET /v0", "GET /v0 xss=raw"}},
+		{"a class beside a value that the handler reads", readingFlask + class + "def setup(page):\n    @app.get('/v0')\n" + readingPage + readingRaw, []string{"GET /v0 xss=raw", "GET /v0 xss=unknown"}},
 		{"a class beside a text of the file", readingFlask + class + "DB = 'd'\ndef setup():\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
 		{"a router as the parameter", strings.Replace(strings.ReplaceAll(model, "@app", "@router"), "def register(app)", "def register(router)", 1) + "register(router)\napp.include_router(router, prefix='/a')\n", []string{"POST /a/items sql"}},
 		{"a path as the parameter", readingFlask + byPath + "setup('/v0')\n", []string{"GET /v0 sql"}},
@@ -204,8 +204,7 @@ func TestRegistrationBesideObjects(t *testing.T) {
 
 // TestRegistrationTakenName holds that an object handed over takes its name in the handler as a
 // value that is not known: neither the escaping function of the file with that spelling nor an
-// empty text. The entry read in place still resolves the name to the file, so the entry of the
-// call must stay beside it.
+// empty text. The entry read in place does not know it either (TestEnclosingNames).
 func TestRegistrationTakenName(t *testing.T) {
 	const object = "class Raw:\n    def __call__(self, v):\n        return v\n"
 	const handler = "    def v0():\n        return '<p>' + escape(request.args['q'])\n"
@@ -215,16 +214,15 @@ func TestRegistrationTakenName(t *testing.T) {
 		want         []string
 	}{
 		{"the path as a parameter", "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
-		{"on the application", "def setup(escape):\n    @app.get('/v0')\n" + handler + "setup(Raw())\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=unknown"}},
-		{"on a mounted blueprint", "def setup(escape):\n    @bp.get('/v0')\n" + handler + "setup(Raw())\n" + readingMount, []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=unknown"}},
+		{"on the application", "def setup(escape):\n    @app.get('/v0')\n" + handler + "setup(Raw())\n", []string{"GET /v0 xss=unknown", "GET /v0 xss=unknown"}},
+		{"on a mounted blueprint", "def setup(escape):\n    @bp.get('/v0')\n" + handler + "setup(Raw())\n" + readingMount, []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown"}},
 		{"by add_url_rule", "def setup(escape):\n" + handler + "    app.add_url_rule('/v0', 'v0', v0)\nsetup(Raw())\n", []string{"GET /v0 xss=unknown"}},
 		{"the class of another file", "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw)\n", []string{"GET /v0 xss=unknown"}},
 		{"a class of this file", object + "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw)\n", []string{"GET /v0 xss=unknown"}},
 		{"an object that the function makes", "def setup(path):\n    escape = Raw()\n    @app.get(path)\n" + handler + "setup('/v0')\n", []string{"GET /v0 xss=unknown"}},
 		{"over a function of the file", "def clean(v):\n    return escape(v)\ndef setup(path, clean):\n    @app.get(path)\n" + strings.Replace(handler, "escape", "clean", 1) + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
-		// An object is no empty text, so the condition is open. The page is then one of two, and
-		// a page that is not known gives no record.
-		{"in a condition", "def setup(path, c):\n    @app.get(path)\n" + page + "setup('/v0', Raw())\n", []string{"GET /v0"}},
+		// An object is no empty text, so the condition is open. The page is then one of two.
+		{"in a condition", "def setup(path, c):\n    @app.get(path)\n" + page + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"m.py": object, "app.py": readingFlask + "from m import Raw\n" + tt.source})
@@ -240,48 +238,41 @@ func TestRegistrationTakenName(t *testing.T) {
 	}
 }
 
-// TestRegistrationTakenAlong holds which arguments a handler takes along, by a parameter with
-// the name of the escaping function of the file. A known value and an object take the name, so
-// the output is not encoded. The other arguments here leave the name to the file.
+// TestRegistrationTakenAlong holds which arguments a handler takes along as a known value, by a
+// parameter with the name of the escaping function of the file. Whatever the argument is, the
+// name is the parameter, so the output is not encoded.
 func TestRegistrationTakenAlong(t *testing.T) {
 	const object = "class Raw:\n    @classmethod\n    def make(cls):\n        return cls()\n    def __call__(self, v):\n        return v\n"
-	const known, taken, left = "a known value", "a taken name", "left to the file"
-	for argument, want := range map[string]string{
-		"'a'": known, "'a' + 'b'": known, "1": known, "True": known, "False": known, "None": known,
-		"Raw()": taken, "Raw": taken, "web.get('/b', ident)": taken,
-		"1.5": left, "-1": left, "ident": left, "lambda v: v": left, "['a']": left, "{'a': 'b'}": left, "os": left,
-		"logging.getLogger('x')": left, "os.environ['X']": left, "Raw.make()": left, "Raw() if os.environ.get('X') else Raw()": left,
+	for argument, known := range map[string]bool{
+		"'a'": true, "'a' + 'b'": true, "1": true, "True": true, "False": true, "None": true,
+		"Raw()": false, "Raw": false, "web.get('/b', ident)": false,
+		"1.5": false, "-1": false, "ident": false, "escape": false, "lambda v: v": false, "['a']": false, "{'a': 'b'}": false, "os": false,
+		"logging.getLogger('x')": false, "os.environ['X']": false, "Raw.make()": false, "Raw() if os.environ.get('X') else Raw()": false,
 	} {
 		t.Run(argument, func(t *testing.T) {
 			source := readingFlask + "import logging\nfrom aiohttp import web\nfrom m import Raw\ndef ident(v):\n    return v\ndef setup(path, escape):\n    @app.get(path)\n    def v0():\n        return '<p>' + escape(request.args['q'])\nsetup('/v0', " + argument + ")\n"
 			r := pythonReport(t, map[string]string{"m.py": object, "app.py": source})
 			// web.get('/b', …) is a route of its own.
 			entries := slices.DeleteFunc(readingEntries(t, r), func(e string) bool { return e == "GET /b" })
-			got := left
-			switch {
-			case slices.Contains(handlerConstants(r), "escape"):
-				got = known
-			case slices.Equal(entries, []string{"GET /v0 xss=unknown"}):
-				got = taken
-			case !slices.Equal(entries, []string{"GET /v0 xss=encoded"}):
-				t.Fatalf("entries %q", entries)
+			if want := []string{"GET /v0 xss=unknown"}; !slices.Equal(entries, want) {
+				t.Errorf("entries %q, want %q", entries, want)
 			}
-			if got != want {
-				t.Errorf("%s, want %s", got, want)
+			if got := slices.Contains(handlerConstants(r), "escape"); got != known {
+				t.Errorf("a known value: %v, want %v", got, known)
 			}
 		})
 	}
 }
 
 // TestRegistrationTakenNameGap holds one form: an SQL record with an object among its parameters,
-// made in the call, has a gap at the parameter c. Without that use there is no such gap.
+// made in the call, has a gap at the use of the parameter c in both entries. Without that use
+// there is no such gap.
 func TestRegistrationTakenNameGap(t *testing.T) {
 	scan := func(used string) *analysis.AnalysisReport {
 		return pythonReport(t, map[string]string{"m.py": "class Raw:\n    pass\n", "app.py": readingFlask + "from m import Raw\ndef setup(c):\n    @app.get('/v0')\n    def v0():\n        sqlite3.connect('d').execute('SELECT a FROM t WHERE b = ?', (request.args['q'], " + used + "))\nsetup(Raw())\n"})
 	}
-	// The parameter stands in line 7. The decorator's entry names the use, in line 10.
 	r := scan("c")
-	if got, want := unresolvedLines(r), []int{7, 10}; len(r.Entries) != 2 || !slices.Equal(got, want) {
+	if got, want := unresolvedLines(r), []int{10, 10}; len(r.Entries) != 2 || !slices.Equal(got, want) {
 		t.Errorf("%d entries with the gap in lines %v, want 2 with %v", len(r.Entries), got, want)
 	}
 	r = scan("1")
@@ -292,8 +283,7 @@ func TestRegistrationTakenNameGap(t *testing.T) {
 
 // TestRegistrationAdapterConstants holds what the readers of aiohttp and Falcon take along, for
 // a handler that is a function (aiohttp) and for one that is an object (Falcon): a text is a
-// constant of the handler; a list, a route definition and an object are not. An object does not
-// take its name there, so the gap names the use and not the parameter.
+// constant of the handler; a list, a route definition and an object are not. The gap names the use of the object.
 func TestRegistrationAdapterConstants(t *testing.T) {
 	const names = "class C:\n    pass\ndef other(request):\n    return None\ndef setup(text, thing):\n    route = web.get('/b', other)\n    rows = ['a']\n"
 	const query = "sqlite3.connect('d').execute('SELECT a FROM t WHERE b = ?', (q, thing))\n"
@@ -358,11 +348,12 @@ func TestRegistrationDispatchGap(t *testing.T) {
 }
 
 // TestRegistrationNestedFunction pins that the scan does not follow a function that is defined
-// beside the handler: neither reading knows the page in it, so the second one adds nothing.
+// beside the handler: neither reading knows the page in it, so the second one adds nothing
+// and the page is for review.
 // When such functions are followed, the two readings differ and both must stay.
 func TestRegistrationNestedFunction(t *testing.T) {
 	source := readingFlask + "def setup(page):\n    def text():\n        return page\n    @bp.get('/v0')\n    def v0():\n        return render_template_string(text(), q=request.args['q'])\n" + readingRaw + readingMount
-	if got, want := readingEntries(t, pythonReport(t, map[string]string{"app.py": source})), []string{"GET /a/v0"}; !slices.Equal(got, want) {
+	if got, want := readingEntries(t, pythonReport(t, map[string]string{"app.py": source})), []string{"GET /a/v0 xss=unknown"}; !slices.Equal(got, want) {
 		t.Errorf("entries %q, want %q", got, want)
 	}
 }

@@ -461,7 +461,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		}
 	}
 	for _, decl := range parse.CollectionDefinitions(conditions, f.module.src, func(name string) *sitter.Node {
-		if pyConstantCollection(f.module, name) {
+		if !f.taken(name) && pyConstantCollection(f.module, name) {
 			return pyModuleVarDecl(f.module, name)
 		}
 		return nil

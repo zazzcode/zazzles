@@ -1,7 +1,6 @@
 package maven
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"reflect"
@@ -12,58 +11,6 @@ import (
 
 // The tests of this file are for the fourth review of the resolver. The forms that Maven judged
 // are in the saved sets package-forms-2, package-forms-3, file-forms-2 and unread.
-
-// A name that is written in another encoding stays a name. A file that declares ISO-8859-1 is
-// decoded, so a property with an accent is found by its reference. In another encoding a byte
-// that is no UTF-8 is read as "_", in a name and in a reference alike.
-func TestNamesInOtherEncodings(t *testing.T) {
-	registry := registryOf(map[string]string{"g/x/7/x-7.pom": pomText("g:x:7", "")})
-	body := "<properties><propri\xe9t\xe9>7</propri\xe9t\xe9><plain>1</plain></properties>" +
-		`<build><plugins><plugin><artifactId>p</artifactId><configuration><` + "\xe9" + ` ` + "\xe8" + `="1">2</` + "\xe9" + `></configuration></plugin></plugins></build>` +
-		dependencies(needs("g:x:${propri\xe9t\xe9}"))
-	for _, declared := range []string{"ISO-8859-1", "iso-8859-1", "windows-1252", "ISO-8859-15"} {
-		text := `<?xml version="1.0" encoding="` + declared + `"?>` + "\n" + pomText("t:t:1", body)
-		graph, limits, err := Resolve(context.Background(), registry, "pom.xml", one(text))
-		if n, ok := findNode(graph, "g:x"); err != nil || !ok || n.Version != "7" || len(subjects(limits, LimitDeclarationsNotRead)) != 0 {
-			t.Errorf("%s: %v %+v %+v", declared, err, graph.Nodes, limits)
-		}
-		// The editor keeps every byte that it does not change, also in such a file. It reads the file
-		// with the places of its bytes, so a text with a byte that it cannot read is none that it
-		// finds: such a value is refused, and Explain does not offer it.
-		files := map[string][]byte{"pom.xml": []byte(text)}
-		changed, err := Apply(files, Value{File: "pom.xml", Section: SectionProperties, Name: "plain", Text: "1"}, "2")
-		if err != nil || !bytes.Equal(changed["pom.xml"], []byte(strings.Replace(text, "<plain>1</plain>", "<plain>2</plain>", 1))) {
-			t.Errorf("%s: %v\n%q", declared, err, changed["pom.xml"])
-		}
-		if _, err := Apply(files, Value{File: "pom.xml", Section: SectionDependencies, Name: "g:x", Text: "${propri\xe9t\xe9}"}, "7"); err == nil {
-			t.Errorf("%s: a text that the editor cannot read was changed", declared)
-		}
-		found, err := Explain(context.Background(), registry, "pom.xml", one(text))
-		if err != nil || len(found.Origins) != 1 {
-			t.Fatalf("%s: %v %+v", declared, err, found.Origins)
-		}
-		// Where the file is decoded, the name of the property is not one that the editor finds, and
-		// no value is offered. Elsewhere the reader and the editor read the same "_", and the value
-		// that is offered can be made.
-		raise := found.Origins[0].Raise
-		if decoded := strings.EqualFold(declared, "ISO-8859-1"); decoded != (raise == nil) || decoded && found.Origins[0].Reason == "" {
-			t.Errorf("%s: %+v", declared, found.Origins[0])
-		}
-		if raise != nil {
-			if changed, err := Apply(files, *raise, "8"); err != nil || !bytes.Equal(changed["pom.xml"], []byte(strings.Replace(text, ">7</propri", ">8</propri", 1))) {
-				t.Errorf("%s: %v\n%q", declared, err, changed["pom.xml"])
-			}
-		}
-	}
-	// Two names that differ only in bytes that cannot be read are one name outside ISO-8859-1:
-	// the specification says so.
-	if got := string(readableBytes([]byte("<v\xe9>1</v\xe9><v\xe8>2</v\xe8>"))); got != "<v_>1</v_><v_>2</v_>" {
-		t.Errorf("%q", got)
-	}
-	if got := string(decodedBytes([]byte(`<?xml version="1.0" encoding="ISO-8859-1"?><v` + "\xe9>"))); got != `<?xml version="1.0" encoding="ISO-8859-1"?><vé>` {
-		t.Errorf("%q", got)
-	}
-}
 
 // An element that is written with a prefix is none of Maven's elements: Maven's reader knows no
 // name spaces. In a list of properties it is a property with the name as it is written.

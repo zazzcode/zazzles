@@ -181,8 +181,11 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 	root := tree.RootNode()
 	cursor := root.Walk()
 	defer cursor.Close()
+	if s.registrations != nil && bytes.Contains(raw, []byte("::")) {
+		s.invocations = make(map[uint][]*sitter.Node)
+	}
 	start := len(out.Callables)
-	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil) {
+	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil, 0) {
 		out.Callables = out.Callables[:start]
 		if s.registrations != nil {
 			s.registrations.unread(path, parse.UnreadFailed)
@@ -197,16 +200,21 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 
 // Each method starts a new scope. A lambda ends the enclosing method's scope
 // for its descendants, but local classes can still introduce their own methods.
-func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, returned *string) bool {
+func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport, returned *string, top uint) bool {
 	file, raw := s.file, s.raw
 	if cursor.Depth() > maxDepth {
 		return false
 	}
 	node := cursor.Node()
 	if cursor.Depth() == 1 {
+		top = node.StartByte()
 		s.declare(node)
 	}
 	switch node.Kind() {
+	case "method_invocation":
+		if s.invocations != nil {
+			s.invocations[top] = append(s.invocations[top], node)
+		}
 	case "block_comment", "line_comment":
 		s.maskComment(node)
 	case "method_declaration":
@@ -243,7 +251,7 @@ func (s *source) collect(cursor *sitter.TreeCursor, out *analysis.AnalysisReport
 		return true
 	}
 	for {
-		if !s.collect(cursor, out, returned) {
+		if !s.collect(cursor, out, returned, top) {
 			return false
 		}
 		if !cursor.GotoNextSibling() {

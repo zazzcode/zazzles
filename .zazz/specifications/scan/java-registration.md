@@ -110,7 +110,7 @@ three damaged records and a valid report beside an unread file. These tests run 
 `go test -run '^TestJavaRegistration' ./scan/internal/langjava ./scan/internal/pipeline ./scan/cli ./agent/cli`.
 
 On one inert file, five repetitions with no references cost one additional allocation per run at the median.
-At 128 references the reader with registration used 17,667 allocations against 3,643 with collection disabled.
+At 128 references the reader with registration used 14,265 allocations against 3,643 with collection disabled.
 The saved rows stopped at 64 while the collector retained the candidates for the existing in-memory protocol.
 These trials measure the cost of collecting evidence. They do not evaluate judgment accuracy or establish
 which entries run a callback.
@@ -126,3 +126,10 @@ zero-argument target. Names inherited from `Object` remain unverified. The new c
 `TestJavaRegistrationFolder` checks the same folder set with and without a sibling reference and across
 both file orders. Every registered handler supplies its marks, even when its class has no reference.
 The folder set can include an HTTP entry. The saved registration still has no entry link.
+
+The callable walk now groups invocations by top-level declaration only for files that contain `::`.
+The registration reader reuses those nodes before the tree closes. `TestJavaRegistrationCalls` covers
+an initializer, nested classes and a separate class that declares a method of the same name.
+In five runs on an inert class with one handoff and 4,000 unrelated calls, removing the second walk
+reduced median allocations from 120,888 to 64,771. The same class without a handoff stayed near 56,380.
+These counts describe this fixture only.

@@ -76,6 +76,7 @@ func TestJavaRegistrationCalls(t *testing.T) {
 		{"ambiguous receiver", "other.observe();", 0},
 		{"nested", "task(() -> this.observe());", 0},
 		{"independent method", "}\n void run() { this.observe();", 0},
+		{"initializer", "} { observe();", 0},
 		{"nested class", "}\n class Child { void test() { Hooks.this.observe(); }", 0},
 		{"same line", "this.observe();", 0},
 		{"unrelated class", "}\n}\n class Separate { void observe() {} void run() { observe();", 1},

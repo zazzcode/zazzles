@@ -20,6 +20,8 @@ type source struct {
 	masked        []byte
 	remaining     int
 	registrations *registrationCollector
+	// Invocations grouped by top-level declaration, only for files with method references.
+	invocations map[uint][]*sitter.Node
 }
 
 type importBinding struct {
@@ -164,7 +166,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			byStart[def.Definition.Span.StartByte] = def
 		}
 	}
-	if s.registrations != nil && bytes.Contains(s.raw, []byte("::")) {
+	if s.invocations != nil {
 		s.registrations.collect(s, root, byStart)
 	}
 	for _, n := range parse.Children(root) {

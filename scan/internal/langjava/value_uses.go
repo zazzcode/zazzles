@@ -55,12 +55,21 @@ func (f *registrationFile) readClass(r *registrationCollector, node *sitter.Node
 	if len(r.uses.Uses) == start {
 		return
 	}
-	if r.calls == nil {
-		r.calls = make(map[analysis.Span]callExtent)
+	// The callable walk includes nested types. A zero-argument call in the
+	// nest can rule out an untied row even when its receiver is ambiguous.
+	for _, n := range s.invocations[node.StartByte()] {
+		if def, ok := c.targets[s.text(n.ChildByFieldName("name"))]; ok && len(codeChildren(n.ChildByFieldName("arguments"))) == 0 {
+			if r.calls == nil {
+				r.calls = make(map[analysis.Span]callExtent)
+			}
+			extent, seen := r.calls[def]
+			if !seen {
+				extent.first = int(n.StartByte())
+			}
+			extent.last = max(extent.last, int(n.EndByte()))
+			r.calls[def] = extent
+		}
 	}
-	cursor := node.Walk()
-	defer cursor.Close()
-	c.indexCalls(r, cursor)
 }
 
 func hasModifier(node *sitter.Node, kind string) bool {
@@ -91,37 +100,6 @@ func inheritedObjectMethod(name string) bool {
 func privateTarget(node *sitter.Node) bool {
 	return hasModifier(node, "private") && !hasModifier(node, "static") &&
 		node.ChildByFieldName("type_parameters") == nil && len(codeChildren(node.ChildByFieldName("parameters"))) == 0
-}
-
-// A zero-argument invocation of that name in the nest can rule out an untied row, even
-// when its receiver is unclear. It cannot supply a positive identity.
-func (c *registrationClass) indexCalls(r *registrationCollector, cursor *sitter.TreeCursor) {
-	n := cursor.Node()
-	kind := n.Kind()
-	// Match the bounded callable walk. A declaration without a body
-	// cannot invoke the private method, even in a deeply nested type.
-	if kind == "method_declaration" && n.ChildByFieldName("body") == nil {
-		return
-	}
-	if kind == "method_invocation" {
-		if def, ok := c.targets[c.src.text(n.ChildByFieldName("name"))]; ok && len(codeChildren(n.ChildByFieldName("arguments"))) == 0 {
-			extent, seen := r.calls[def]
-			if !seen {
-				extent.first = int(n.StartByte())
-			}
-			extent.last = max(extent.last, int(n.EndByte()))
-			r.calls[def] = extent
-		}
-	}
-	if cursor.GotoFirstChild() {
-		for {
-			c.indexCalls(r, cursor)
-			if !cursor.GotoNextSibling() {
-				break
-			}
-		}
-		cursor.GotoParent()
-	}
 }
 
 type registrationMethod struct {

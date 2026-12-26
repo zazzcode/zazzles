@@ -74,7 +74,10 @@ without reading it against this contract).
 3. **Statements.** A local declaration and an assignment set the value of the name; a later assignment
    replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
    walked: each branch starts from a copy of the values and the copies are joined after it. A loop body is
-   walked once and joined with the state before it. A `return` or `throw` ends its path. A statement kind that
+   walked once and joined with the state before it. When the body, the condition or the update of a loop
+   changes a name that was set outside it, every record of a call inside that loop carries a gap
+   `java_loop_unresolved` and that loop under its coverage: a later round can bring a value that the single
+   walk did not see. A `return` or `throw` ends its path. A statement kind that
    the walk does not know is walked for the expressions inside it and gives one gap `java_statement_unread`.
 4. **Methods of the same class.** A call without a receiver, or on `this`, to a method name that the class
    declares exactly once is entered, whatever its modifiers, with the values of its arguments bound to its

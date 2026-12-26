@@ -14,10 +14,13 @@ header string through the body of the handler: local variables, assignments, `+`
 loops and methods of the same class, to a depth of three. Exactly one argument of the call must contain
 recognizable SQL text.
 
-Code that is not read does not end this. A call on the value that the reader does not know, such as
-`value.trim()` or a method of another class, keeps the value and leaves a gap `java_call_unread`; a method
-that a subclass could replace leaves `java_method_overridable`. The record lists these under its coverage,
-so it cannot be reported as protected. A value that leaves the method through another class, a superclass,
+Code that is not read does not end this for a request value. A call on the value that the reader does not
+know, such as `value.trim()` or a method of another class, keeps the value and leaves a gap
+`java_call_unread`; a method that a subclass could replace leaves `java_method_overridable`; a call in a
+loop whose values change in a later round leaves `java_loop_unresolved`. The record lists these under its
+coverage, so it cannot be reported as protected. The statement text itself is different: after an unread
+call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
+that takes the result has no record, only the gap. A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
 the reader records `id` separately. In a statement built with `+`, the value is part of the text.
 The same value can occupy both positions.

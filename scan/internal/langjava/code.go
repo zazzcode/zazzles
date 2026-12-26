@@ -29,10 +29,7 @@ func (f *invocation) recordCode(m *method, call *sitter.Node, args []argument, b
 	gap := func(kind, detail string) {
 		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(s.file.Span.File, call), Detail: detail})
 	}
-	unresolved := "java_code_unresolved"
-	if b.kind == analysispacks.TemplateKind {
-		unresolved = "java_template_unresolved"
-	}
+	const unresolved = "java_code_unresolved"
 	if len(args) != 1 {
 		gap(unresolved, "Java "+b.operation+" requires one bound string operand.")
 		return
@@ -109,10 +106,7 @@ func (f *invocation) addCode(call *sitter.Node, arg argument, b codeBinding, bin
 }
 
 func (s *source) codePrior(use *analysis.CandidateUse, prior *priorCall) []analysis.Evidence {
-	kind := "java_code_prior_call"
-	if use.Kind == analysispacks.TemplateKind {
-		kind = "java_template_prior_call"
-	}
+	const kind = "java_code_prior_call"
 	detail := "An earlier call received this HTTP field. Its effect on reaching " + use.Code.Operation + " is unresolved."
 	path := &use.Code.Paths[0]
 	path.Protection, path.Reason = "unknown", detail

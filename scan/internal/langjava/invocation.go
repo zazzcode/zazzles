@@ -198,7 +198,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			ok = false
 		}
 		if !ok {
-			f.recordOperation(m, call, nil, phase)
+			f.recordOperation(m, call, nil, false)
 			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
@@ -206,10 +206,10 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		if receiver == nil || receiver.Kind() == "this" {
 			if !f.visitHelper(m, call, args, phase) {
-				f.recordOperation(m, call, args, phase)
+				f.recordOperation(m, call, args, false)
 			}
 		} else {
-			f.recordOperation(m, call, args, phase)
+			f.recordOperation(m, call, args, phase == responseHandlers)
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
@@ -240,15 +240,16 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 }
 
 // Resolve a local helper first. A name can identify an unresolved
-// candidate, but never establishes its receiver or operand.
-func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, phase pass) {
+// candidate, but never establishes its receiver or operand. A response
+// call with a readable empty argument list also has a nil args slice.
+func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
 	switch m.class.src.text(call.ChildByFieldName("name")) {
 	case "eval":
 		f.recordCode(m, call, args, scriptBinding)
 	case "sendRedirect":
 		f.recordRedirect(m, call, args)
 	default:
-		if phase == responseHandlers && args != nil {
+		if responseCall {
 			f.recordRedirect(m, call, args)
 		}
 	}

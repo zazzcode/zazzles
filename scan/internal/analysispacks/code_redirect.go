@@ -259,6 +259,7 @@ func validJavaCode(use analysis.CandidateUse, id string) bool {
 		return false
 	}
 	path := facts.Paths[0]
-	return path.Operand == "code" && path.Dependency == 0 && len(path.Controls) == 0 &&
+	return len(use.Dependencies) == 1 && use.Dependencies[0].SinkSlot == "code" &&
+		path.Operand == "code" && path.Dependency == 0 && len(path.Controls) == 0 &&
 		(path.Protection == "raw" || path.Protection == "unknown")
 }

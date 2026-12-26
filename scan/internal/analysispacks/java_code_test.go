@@ -19,6 +19,7 @@ func TestJavaCodeSelection(t *testing.T) {
 	}
 	valid := func() analysis.CandidateUse {
 		return analysis.CandidateUse{Kind: kind, EntryKind: "http", Sink: analysis.Evidence{Span: analysis.Span{File: "Processing.java"}}, APIModel: CodeContract(id),
+			Dependencies: []analysis.Dependency{{SinkSlot: "code"}},
 			Code:         &analysis.CodeFacts{Operation: operation, ContractID: id, ExecutionContext: "server", Shape: "whole_program", Paths: []analysis.CommandPath{{Dependency: 0, Operand: "code", Protection: "raw"}}},
 			Completeness: &analysis.Completeness{ClaimKind: "code", Evidence: map[string][]analysis.Evidence{"sink_binding": {{Kind: "sink_binding"}}}}}
 	}
@@ -53,6 +54,9 @@ func TestJavaCodeSelection(t *testing.T) {
 		name   string
 		change func(*analysis.CandidateUse)
 	}{
+		{"missing dependency", func(u *analysis.CandidateUse) { u.Dependencies = nil }},
+		{"extra dependency", func(u *analysis.CandidateUse) { u.Dependencies = append(u.Dependencies, u.Dependencies[0]) }},
+		{"wrong slot", func(u *analysis.CandidateUse) { u.Dependencies[0].SinkSlot = "data" }},
 		{"missing facts", func(u *analysis.CandidateUse) { u.Code = nil }},
 		{"missing binding", func(u *analysis.CandidateUse) { u.Completeness = nil }},
 		{"foreign contract", func(u *analysis.CandidateUse) { u.APIModel = CodeContract("js-eval-v1") }},

@@ -21,17 +21,28 @@ and [both saved readers](../../architecture/saved-results.md#the-two-readers).
 
 ## Decisions
 
-1. First collect a builder receiver, ordered chained calls, type arguments,
-   literal arguments, nested builder results, a callback reference and the
-   declaration to which it resolves. Keep this evidence before selecting an
-   API. Compare the same intermediate associations in gRPC Java, another
-   library with the same method names and an invented builder with renamed
-   methods. Only the verified library qualifies. The
-   [Node binding](../../../scan/internal/langjs/grpc_entries.go) links a
+1. Discover the unary registration from the builder structure before
+   consulting the package. Require the port builder to receive a nested
+   service definition, a literal service name matching the full method
+   coordinate, an explicit unary type, request and response codecs, and a
+   direct callback reference in the same method registration. Use the
+   chained operations below as a shared protocol shape across namespaces.
+   Test three libraries, including an invented package, with identical
+   structure. Require a typed entry, service, method, candidate callback
+   and exact evidence for each. A port, a slash-delimited string or a
+   similarly named builder alone cannot establish the protocol. A broken
+   chain, conflicting coordinate or stream leaves a located gap.
+   For a complete declaration with unverified provider semantics, record
+   framework `java-grpc-declaration`. Use `parse.RegisterInvocation` with
+   no callable or input, a located `java_grpc_binding_unresolved` gap
+   and the candidate callback in `DerivedFrom`. Preserve logger call evidence
+   as unresolved at the actual site. Never infer completion or protection.
+   The following library checks add verified dispatch and scalar semantics.
+   The [Node binding](../../../scan/internal/langjs/grpc_entries.go) links a
    descriptor loaded from a proto file. Here the descriptor and the service
    definition both occur in Java. PHP and Python have no gRPC entry adapter
    in this catalog.
-2. Require an unshadowed `io.grpc.ServerBuilder.forPort` call with one
+2. For resolved dispatch, require an unshadowed `io.grpc.ServerBuilder.forPort` call with one
    literal port in range 0 through 65535 and an immediate
    [addService](https://grpc.github.io/grpc-java/javadoc/io/grpc/ServerBuilder.html)
    on that result. In a concrete top-level class, accept a direct statement
@@ -70,7 +81,14 @@ and [both saved readers](../../architecture/saved-results.md#the-two-readers).
    Preserve the ordered builder, service name, descriptor name, unary type,
    codecs, method reference, target declaration and request parameter in
    `DerivedFrom` with separate bounded citations. A large chain must never
-   require a truncated proof. Use `parse.RegisterKnownInvocation` with the
+   require a truncated proof. Include the enclosing top-level class, builder
+   method and target method as three distinct owner spans with bounded
+   headers. Each reader must require the same file and digest, the class
+   enclosing both distinct methods, the builder method enclosing the entire
+   registration and reference, and the exact other method matching the
+   callback name, signature and dispatch callable. Reject a second class
+   in the same file even if its method has the same name and signature.
+   For resolved dispatch use `parse.RegisterKnownInvocation` with the
    inventoried `java_method`, `java_grpc_unary` dispatch and `grpc-java`
    registration. The registration belongs to the builder method. Verify
    the callback reference against the separate implementation in the same
@@ -96,6 +114,10 @@ and [both saved readers](../../architecture/saved-results.md#the-two-readers).
    projection, getter and source digest in both forms. Preserve earlier
    Java HTTP, GraphQL and syntax-only reports. Keep partial coverage and
    typed selection distinct from the HTTP route listing.
+   Select `language.logging.java.grpc` only for a proven Java unary request.
+   Supply one language guideline about the request field and getter.
+   Exclude HTTP key, GraphQL argument and Node input instructions. Preserve
+   earlier HTTP and GraphQL components and their exact request bytes.
 
 ## Delivery and file ownership
 
@@ -107,7 +129,8 @@ shared edits. Split at a tested reusable boundary if the estimate grows.
 |---|---|---|
 | Add | `scan/internal/langjava/grpc.go`, `grpc_descriptor.go` and `grpc_test.go` | Collect nested calls, verify the service and bind the unary method. |
 | Edit | `scan/internal/langjava/source.go`, `operation_function.go`, `invocation.go`, `logging.go` and `registrations.go` | Retain the callback registration and follow the request getter under existing limits. |
-| Add or edit | `scan/internal/analysispacks/select.go`, `java_grpc_test.go` and `scan/internal/judge/java_grpc_test.go` | Verify applicability and logging requests independently of other protocols. |
+| Edit | `scan/internal/analysispacks/select.go`, `descriptors.go`, `material.go` and `scan/internal/guidelines/families.go` | Select and materialize only the unary logging component. |
+| Add | `scan/internal/guidelines/logging_java_grpc.md`, `scan/internal/analysispacks/java_grpc_test.go` and `scan/internal/judge/java_grpc_test.go` | Supply unary guidance and test applicability and logging requests. |
 | Add or edit | `internal/scanreceipt/java_grpc.go`, `java_http.go`, `scan/internal/analysis/entry_validation.go`, `coverage_validation.go` and `saved_evidence.go` | Verify separate registration and target, scalar projection and invocation. |
 | Edit | `agent/internal/codescan/wire_evidence.go`, `wire_coverage.go`, `wire_scope.go` and `wire_report.go` | Reuse descriptor, source pin, input and control checks. |
 | Add | `scan/internal/pipeline/java_grpc_test.go` and `agent/cli/scan_java_grpc_test.go` | Check actual typed filters, mixed UI and both saved consumers. |
@@ -119,7 +142,10 @@ shared edits. Split at a tested reusable boundary if the estimate grows.
 1. Fail `TestJavaGRPCSource` first. Verify exact UTF-8 byte ranges with
    comments, reordered descriptor setters, qualified and imported classes,
    differently named targets, repeated method names on different services,
-   two builders and all three library comparisons. Cover every exclusion,
+   two builders and all three library comparisons. Assert identical typed
+   discovery in three namespaces, verified dispatch for gRPC Java and
+   unresolved records for the other two. Reject a lookalike lacking a
+   service registration. Cover every exclusion,
    including both streaming flags, bidi, a mismatched descriptor, a discarded
    unregistered definition, duplicate setters and an overloaded handler.
    Preserve byte, node, depth, excerpt, derived-entry and expansion limits.
@@ -128,13 +154,18 @@ shared edits. Split at a tested reusable boundary if the estimate grows.
    a custom sensitive field list and zero operations. Check the exact offline
    questions, choices, field hint, preview and decision controls. Reject every
    unrelated Java family and an invocation with a substituted callback.
+   Check for unary guidance, absence of HTTP key, GraphQL and Node input
+   instructions, and byte-identical earlier HTTP and GraphQL previews.
 3. `TestJavaGRPCEntries` covers full, file, `--entry-id`, `--entry-kind grpc`,
    HTTP path, GraphQL and browser filters, one, two and default workers,
    embedded and separate UI, shared code and registration-only controls.
    `TestJavaGRPCReceipts` accepts valid standalone and paired reports. Change
    service, package, method, streaming, descriptor, callback, implementation,
    origin, getter, projection, digest, coverage and grouping separately.
-   Swap two valid registrations at constant totals. Refresh pair digests
+   Replace the class or builder span, substitute an identical callback
+   signature from a second class in the same file, and try promoting an
+   unresolved declaration to a resolved binding. Swap two valid registrations
+   at constant totals. Refresh pair digests
    and require both readers to reject every substitution.
 4. Run `go test -count=3 -run '^TestJavaGRPC' ./scan/internal/... ./agent/cli`
    and the [common checks](../../project/scan-language-foundation.md#entry-and-analyzer-checks).

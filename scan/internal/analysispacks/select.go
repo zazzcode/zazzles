@@ -51,6 +51,16 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if family.Name == "sql" && language == lang.Java && contract.ID != SQLTextContract {
 			return nil, fmt.Errorf("Java supports only statement text")
 		}
+		if family.Name == "code" {
+			if (language == lang.Java) != (contract.ID == JavaScriptEngineContract) {
+				return nil, fmt.Errorf("script contract and Java source language disagree")
+			}
+			if language == lang.Java {
+				if !validJavaCode(use, contract.ID) {
+					return nil, fmt.Errorf("Java script source and code facts disagree")
+				}
+			}
+		}
 		if family.Name == "redirect" && (language == lang.Java) != (contract.ID == JavaRedirectContract) {
 			return nil, fmt.Errorf("redirect contract and Java source language disagree")
 		}

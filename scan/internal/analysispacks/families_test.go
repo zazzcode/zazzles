@@ -284,7 +284,7 @@ func TestLoggingCatalogSelectionAndFailure(t *testing.T) {
 func TestFamilyLanguageIdentity(t *testing.T) {
 	for _, f := range Families() {
 		t.Run(f.Name, func(t *testing.T) {
-			if f.supports(lang.Java) != (f.Name == "logging" || f.Name == "path" || f.Name == "sql" || f.Name == "command" || f.Name == "redirect") {
+			if f.supports(lang.Java) != (f.Name == "logging" || f.Name == "path" || f.Name == "sql" || f.Name == "command" || f.Name == "redirect" || f.Name == "code") {
 				t.Fatal("Java requires an explicit family binding")
 			}
 			prefix := "language." + f.Name + "."

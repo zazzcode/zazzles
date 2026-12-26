@@ -149,6 +149,11 @@ func validateSavedControlIndices(u CandidateUse) error {
 			return errors.New("command.operands: Java vector evidence disagrees with position")
 		}
 	}
+	if u.Code != nil {
+		if problem := checkSavedCode(u); problem != "" {
+			return errors.New(problem)
+		}
+	}
 	if u.Redirect != nil {
 		if problem := savedRedirect(u).Check(); problem != "" {
 			return errors.New(problem)
@@ -414,4 +419,30 @@ func savedRedirect(u CandidateUse) scanreceipt.Redirect {
 		}
 	}
 	return r
+}
+
+// Keep conversion local. Both readers check the same native references.
+func checkSavedCode(u CandidateUse) string {
+	f := u.Code
+	c := scanreceipt.Code{Sink: javaSite(u.Sink), Kind: u.Kind, Operation: f.Operation, Contract: f.ContractID,
+		ExecutionContext: f.ExecutionContext, Shape: f.Shape, Constraint: f.Constraint, Paths: len(f.Paths), Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		c.API, c.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if len(f.Paths) > 0 {
+		p := f.Paths[0]
+		c.Dependency = p.Dependency
+		c.Operand, c.Protection, c.Controls = p.Operand, p.Protection, len(p.Controls)
+	}
+	if len(u.Dependencies) > 0 {
+		d := u.Dependencies[0]
+		c.SinkSlot, c.Source = d.SinkSlot, javaSite(d.Source)
+		if len(d.Transfers) > 0 {
+			c.Transfer = javaSite(d.Transfers[len(d.Transfers)-1])
+		}
+	}
+	if u.Completeness == nil {
+		return scanreceipt.CheckCode(c, u.Context, nil, javaSite)
+	}
+	return scanreceipt.CheckCode(c, u.Context, u.Completeness.Evidence, javaSite)
 }

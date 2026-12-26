@@ -150,6 +150,24 @@ shows a handoff to the framework. Each fact has a different source span. Groupin
 must preserve the caller and outcome for every use. Showing a handoff alone cannot establish that code
 ran for a route or protected an operation.
 
+### Check individual operations and the filtered result
+
+The script and template claims share the `code` family. Adding Java to the family would
+also advertise a template reader. The [class table](../../../scan/internal/report/docs_lists_test.go)
+keeps its own language list for a claim that covers fewer languages. Compare both
+generated rows after adding a single operation. Before Go, make this a routine check
+for each family that groups more than one claim.
+
+A second issue appeared when filtering a mixed report. Two copies of one callback can
+pass the same count check as two distinct callbacks. Select each expected registration
+again after filtering. Compare its entry, invocation, dispatch and callable with the
+original record. Change one excerpt without changing an ID to exercise the comparison.
+
+For imported types, check the first segment the project can own. A local type can
+also own nested types. When testing Go selectors, include two packages with the same
+local import name, a local shadow and a promoted method. Retain a located gap when
+the evidence cannot establish the receiver. An unambiguous spelling alone is insufficient.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.

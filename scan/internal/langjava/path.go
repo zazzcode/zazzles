@@ -125,20 +125,6 @@ func (s *source) pathPrior(use *analysis.CandidateUse, prior *priorCall) []analy
 	const detail = "A preceding call received this input. Its effect on reaching the file read is unresolved."
 	use.Path.Paths[0].Protection = "unknown"
 	use.Path.Paths[0].Reason = detail
-	at := parse.Span(s.file.Span.File, prior.call)
-	use.Gaps = []analysis.Gap{{Kind: "java_path_prior_call", At: at, Detail: detail}}
-	var evidence []analysis.Evidence
-	if at.EndByte-at.StartByte <= maxExcerptBytes {
-		evidence = append(evidence, s.evidence("prior_call", prior.call))
-	} else {
-		// Show the exact operand and the method name when the complete call
-		// would be truncated. Mark the omitted context explicitly.
-		evidence = append(evidence, s.evidence("prior_input", prior.input))
-		if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
-			evidence = append(evidence, s.evidence("prior_method", name))
-		}
-		use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})
-	}
-	use.Context = append(use.Context, evidence...)
+	evidence := s.priorEvidence(use, prior, "java_path_prior_call", detail)
 	return append(evidence, use.Sink)
 }

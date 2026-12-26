@@ -14,7 +14,7 @@ import (
 
 const pomFile = "pom.xml"
 
-var mavenPass = passWords{"OSV-Scanner", "not every Maven file that the run read for the project could be bound to the committed revision"}
+var mavenPass = passWords{"OSV-Scanner", "what the run read for the project, or found missing, could not all be matched with the committed revision"}
 
 // The reasons that hold every file of a project, whatever the commit has.
 const (

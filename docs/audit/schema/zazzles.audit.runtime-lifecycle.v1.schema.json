@@ -64,7 +64,10 @@
               "pnpm",
               "yarn",
               "python",
-              "php"
+              "php",
+              "maven",
+              "gradle",
+              "jvm"
             ]
           },
           "status": {
@@ -129,7 +132,8 @@
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "source": {
@@ -153,6 +157,14 @@
             "setup_node",
             "setup_python",
             "setup_php",
+            "maven_compiler",
+            "gradle_toolchain",
+            "gradle_compatibility",
+            "java_version_file",
+            "sdkmanrc",
+            "tool_versions",
+            "setup_java",
+            "azure_task",
             "container_stage"
           ]
         },

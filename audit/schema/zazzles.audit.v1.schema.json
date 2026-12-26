@@ -3113,23 +3113,27 @@
           "type": "string"
         },
         "ecosystem": {
-          "description": "The project's ecosystem: npm, pnpm, yarn, python or php.",
+          "description": "The project's ecosystem: npm, pnpm, yarn, python, php, maven, gradle, or jvm for a Gradle project without an inventory.",
           "type": "string",
           "enum": [
             "npm",
             "pnpm",
             "yarn",
             "python",
-            "php"
+            "php",
+            "maven",
+            "gradle",
+            "jvm"
           ]
         },
         "runtime": {
-          "description": "The runtime: node, python or php.",
+          "description": "The runtime: node, python, php or java.",
           "type": "string",
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "environment": {
@@ -3209,6 +3213,20 @@
           "description": "The fallback line's end of support.",
           "type": "string"
         },
+        "vendor": {
+          "description": "Java only: the publisher of the build. not_read says that Audit did not look for it, so the status is that of OpenJDK.",
+          "type": "string",
+          "enum": [
+            "not_read"
+          ]
+        },
+        "sources": {
+          "description": "Java only: the pages that the status of the row rests on.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeSource"
+          }
+        },
         "declarations": {
           "description": "Ids of the row's declarations.",
           "type": "array",
@@ -3218,7 +3236,7 @@
           }
         },
         "limits": {
-          "description": "Row limits: the declarations' limits and deployment_unobserved.",
+          "description": "Row limits: the declarations' limits and deployment_unobserved, or image_java_not_read for Java.",
           "type": "array",
           "items": {
             "description": "A limit.",
@@ -3240,6 +3258,26 @@
         "conflict",
         "declarations",
         "limits"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeSource": {
+      "description": "A page that a status rests on and the day it was read.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The page's URL.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "The day the schedule snapshot read the page.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "url",
+        "retrieved"
       ],
       "additionalProperties": false
     },
@@ -3329,12 +3367,13 @@
           "type": "string"
         },
         "runtime": {
-          "description": "The runtime: node, python or php.",
+          "description": "The runtime: node, python, php or java.",
           "type": "string",
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "source": {
@@ -3358,6 +3397,14 @@
             "setup_node",
             "setup_python",
             "setup_php",
+            "maven_compiler",
+            "gradle_toolchain",
+            "gradle_compatibility",
+            "java_version_file",
+            "sdkmanrc",
+            "tool_versions",
+            "setup_java",
+            "azure_task",
             "container_stage"
           ]
         },

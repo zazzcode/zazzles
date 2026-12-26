@@ -24,7 +24,8 @@
       "enum": [
         "node",
         "python",
-        "php"
+        "php",
+        "java"
       ]
     },
     "version": {

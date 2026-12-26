@@ -14,13 +14,20 @@ const staleAfterDays = 90
 
 var (
 	majorMinor = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)(?:\.|$)`)
-	majorOnly  = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
+	// javaVersion is a Java version after an optional vendor: 8, 1.8, 1.8.0_292, 8u292-b10,
+	// 21.0.2-tem or temurin-21.0.2+13. Before Java 9 the line is the second number.
+	javaVersion = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9]*-)*(?:1\.)?([1-9][0-9]*)((?:\.[0-9]+)*(?:[_u][0-9]+)?)(?:[-+]\S*)?$`)
+	majorOnly   = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
 )
 
 // LineKey is the release line of a version: "22" or "0.10" for Node, "3.12" or "8.3" for
-// Python and PHP, "" when the version names no line.
+// Python and PHP, "8" or "21" for Java, "" when the version names no line.
 func LineKey(runtime, version string) string {
 	version = strings.TrimSpace(version)
+	if runtime == javaRuntime {
+		line, _ := JavaLine(version)
+		return line
+	}
 	if runtime == "node" {
 		parts := majorOnly.FindStringSubmatch(version)
 		if parts == nil {
@@ -35,6 +42,17 @@ func LineKey(runtime, version string) string {
 		return parts[1] + "." + parts[2]
 	}
 	return ""
+}
+
+// JavaLine is the line a Java version names, "" for none, and whether the text names one release
+// of it rather than the line. A text that names Java beside another version, such as
+// graalvm-22.3.1+java17, states a product's version first, so it names no line.
+func JavaLine(version string) (line string, exact bool) {
+	parts := javaVersion.FindStringSubmatch(version)
+	if parts == nil || strings.Contains(strings.ToLower(version), "java") {
+		return "", false
+	}
+	return parts[1], strings.Count(parts[2], ".") >= 2 || strings.ContainsAny(parts[2], "_u")
 }
 
 // endInstants are the earliest and latest first unsupported instants of an end value: equal
@@ -111,8 +129,19 @@ func lineStatus(line ScheduleLine, at time.Time) LineStatus {
 			}
 		}
 		result.Reasons = []string{reason}
+	case line.Upstream == upstreamRetired:
+		result.Status, result.Reasons = "eol", []string{"upstream_retired"}
+	case line.Upstream != "" && (line.SecurityEnd == "" || at.Before(end.earliest)):
+		// OpenJDK states no end date, so its state decides and the line is never ending.
+		result.Reasons = []string{"upstream_unknown"}
+		if line.Upstream == upstreamMaintained {
+			result.Status, result.Reasons = "supported", []string{"upstream_only"}
+		}
 	case !at.Before(end.latest):
 		result.Status = "eol"
+		if line.Upstream != "" {
+			result.Reasons = []string{"not_long_term"}
+		}
 	case !at.Before(end.earliest):
 		result.Status, result.Reasons = "ending", []string{"end_month_precision"}
 	case end.earliest.Before(at.AddDate(1, 0, 0)):

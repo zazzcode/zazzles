@@ -34,7 +34,6 @@ func TestFailureClasses(t *testing.T) {
 			[]string{"g/nobom/3/nobom-3.pom"}, "g:nobom:3 was not found"},
 		{"range on a package that is not held", dependencies(needs("g:absent:[1,2]")), []string{"g/absent/maven-metadata.xml"}, "g:absent"},
 		{"range that no version meets", dependencies(needs("g:ranged:[5,6]")), nil, "[5,6]"},
-		{"a document that is no POM", dependencies(needs("g:broken:1")), nil, "g/broken/1/broken-1.pom"},
 		{"coordinates that hold a property", "<name>${x}</name>", nil, "the coordinates of pom.xml cannot be read: t:t:${unset}"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,6 +72,24 @@ func TestFailureClasses(t *testing.T) {
 			}
 		})
 	}
+
+	// Maven warns about a bad document of a package, keeps the package without dependencies and
+	// builds. Only a file of the project fails for what it holds.
+	t.Run("a document of a package that is no POM", func(t *testing.T) {
+		graph, limits, err := Resolve(context.Background(), registryOf(documents), "pom.xml", one(pomText("t:t:1", dependencies(needs("g:broken:1"), needs("g:a:1")))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, ok := findNode(graph, "g:broken"); !ok || !strings.Contains(n.Invalid, "g/broken/1/broken-1.pom") || n.Missing != "" {
+			t.Errorf("%+v", n)
+		}
+		if got := subjects(limits, LimitRegistryDocumentsNotRead); len(got) != 1 || !strings.HasPrefix(got[0], "g:broken:1: g/broken/1/broken-1.pom: ") {
+			t.Errorf("registry_documents_not_read %q", got)
+		}
+		if got := packagesOf(graph); len(got) != 3 || got["g:b@1"] != "compile" {
+			t.Errorf("packages %v", got)
+		}
+	})
 
 	t.Run("the registry fails", func(t *testing.T) {
 		cause := errors.New("connection reset")
@@ -224,11 +241,16 @@ func TestRelocation(t *testing.T) {
 			t.Errorf("relocated %q", got)
 		}
 	})
-	t.Run("relocations without an end", func(t *testing.T) {
-		_, _, err := resolve(t, dependencies(needs("g:ping:1")))
-		var unresolvable *Unresolvable
-		if !errors.As(err, &unresolvable) || !strings.Contains(unresolvable.Reason, "does not end after 10 rounds") {
-			t.Error(err)
+	t.Run("relocations without an end mark the package", func(t *testing.T) {
+		graph, limits, err := resolve(t, dependencies(needs("g:ping:1"), needs("g:b:1")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, ok := findNode(graph, "g:ping"); !ok || n.Invalid != "the relocations of g:ping:1 form a cycle" || len(graph.Nodes) != 2 {
+			t.Errorf("%+v of %v", n, names(graph))
+		}
+		if got := subjects(limits, LimitRegistryDocumentsNotRead); !slices.Equal(got, []string{"g:ping:1: the relocations of g:ping:1 form a cycle"}) {
+			t.Errorf("registry_documents_not_read %q", got)
 		}
 	})
 }

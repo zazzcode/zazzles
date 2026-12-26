@@ -2,6 +2,7 @@ package maven
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"deps.dev/util/maven"
@@ -87,9 +88,25 @@ func changesModel(p maven.Profile) bool {
 	return len(p.Properties.Properties)+len(p.DependencyManagement.Dependencies)+len(p.Dependencies)+len(p.Repositories) > 0
 }
 
+// changesRequirements reports whether a profile holds anything that changes what a POM requires:
+// a management entry, a property that a text of the model reads, or a declaration. For the POM of
+// a package only a declaration that Maven follows counts; for the file itself every one does.
+func changesRequirements(p maven.Profile, m *model, ofPackage bool) bool {
+	if len(p.DependencyManagement.Dependencies) > 0 {
+		return true
+	}
+	if slices.ContainsFunc(p.Dependencies, func(d maven.Dependency) bool { return !ofPackage || followed(d) }) {
+		return true
+	}
+	return slices.ContainsFunc(p.Properties.Properties, func(property maven.Property) bool { return m.properties.asked[property.Name] })
+}
+
+// defaultProfile is Maven's own name for a profile without an id.
+const defaultProfile = "default"
+
 func profileName(p maven.Profile) string {
 	if p.ID == "" {
-		return "default" // Maven's own name for a profile without an id
+		return defaultProfile
 	}
 	return string(p.ID)
 }

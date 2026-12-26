@@ -1,0 +1,202 @@
+{
+  "declared-beats-managed": {
+    "add-managed": {
+      "file": "pom.xml",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencyManagement",
+      "to": "1.15"
+    },
+    "set-version": {
+      "file": "pom.xml",
+      "from": "1.11",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencies",
+      "to": "1.15"
+    }
+  },
+  "import-property": {
+    "add-managed-after": {
+      "file": "pom.xml",
+      "name": "org.apache.tomcat.embed:tomcat-embed-core",
+      "note": "written after the import",
+      "section": "dependencyManagement",
+      "to": "9.0.37"
+    },
+    "add-managed-before": {
+      "file": "pom.xml",
+      "name": "org.apache.tomcat.embed:tomcat-embed-core",
+      "note": "written before the import",
+      "section": "dependencyManagement",
+      "to": "9.0.37"
+    },
+    "add-property": {
+      "file": "pom.xml",
+      "name": "tomcat.version",
+      "section": "properties",
+      "to": "9.0.37"
+    },
+    "set-import": {
+      "file": "pom.xml",
+      "from": "2.3.1.RELEASE",
+      "name": "org.springframework.boot:spring-boot-dependencies",
+      "section": "dependencyManagement",
+      "to": "2.3.12.RELEASE"
+    }
+  },
+  "managed-bringer": {
+    "set-declared": {
+      "file": "pom.xml",
+      "from": "4.5.13",
+      "name": "org.apache.httpcomponents:fluent-hc",
+      "section": "dependencies",
+      "to": "4.5.14"
+    },
+    "set-managed": {
+      "file": "pom.xml",
+      "from": "4.3.6",
+      "name": "org.apache.httpcomponents:httpclient",
+      "section": "dependencyManagement",
+      "to": "4.5.13"
+    }
+  },
+  "modules": {
+    "add-managed-c": {
+      "file": "c/pom.xml",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencyManagement",
+      "to": "1.15"
+    },
+    "add-managed-e": {
+      "file": "e/pom.xml",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencyManagement",
+      "to": "1.15"
+    },
+    "add-managed-root": {
+      "file": "pom.xml",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencyManagement",
+      "to": "1.15"
+    },
+    "plan": [
+      {
+        "file": "pom.xml",
+        "name": "commons-codec:commons-codec",
+        "section": "dependencyManagement",
+        "to": "1.15"
+      },
+      {
+        "file": "c/pom.xml",
+        "name": "commons-codec:commons-codec",
+        "section": "dependencyManagement",
+        "to": "1.15"
+      },
+      {
+        "file": "e/pom.xml",
+        "name": "commons-codec:commons-codec",
+        "section": "dependencyManagement",
+        "to": "1.15"
+      }
+    ],
+    "set-version-a": {
+      "file": "a/pom.xml",
+      "from": "4.5.13",
+      "name": "org.apache.httpcomponents:httpclient",
+      "section": "dependencies",
+      "to": "4.5.14"
+    }
+  },
+  "parent-import-property": {
+    "add-property": {
+      "file": "pom.xml",
+      "name": "jackson-bom.version",
+      "section": "properties",
+      "to": "2.11.4"
+    }
+  },
+  "parent-property": {
+    "add-managed": {
+      "file": "pom.xml",
+      "name": "org.apache.tomcat.embed:tomcat-embed-core",
+      "section": "dependencyManagement",
+      "to": "9.0.37"
+    },
+    "add-property": {
+      "file": "pom.xml",
+      "name": "tomcat.version",
+      "section": "properties",
+      "to": "9.0.37"
+    },
+    "set-parent": {
+      "file": "pom.xml",
+      "from": "2.3.1.RELEASE",
+      "name": "org.springframework.boot:spring-boot-starter-parent",
+      "section": "parent",
+      "to": "2.3.12.RELEASE"
+    }
+  },
+  "pin-transitive": {
+    "add-managed": {
+      "file": "pom.xml",
+      "name": "commons-codec:commons-codec",
+      "section": "dependencyManagement",
+      "to": "1.15"
+    }
+  },
+  "project-property": {
+    "set-property-declared": {
+      "file": "pom.xml",
+      "from": "2.11.0",
+      "name": "io.version",
+      "section": "properties",
+      "to": "2.15.1"
+    },
+    "set-property-managed": {
+      "file": "pom.xml",
+      "from": "1.11",
+      "name": "codec.version",
+      "section": "properties",
+      "to": "1.15"
+    }
+  },
+  "raise-bringer": {
+    "set-version": {
+      "file": "pom.xml",
+      "from": "4.3.6",
+      "name": "org.apache.httpcomponents:httpclient",
+      "section": "dependencies",
+      "to": "4.5.13"
+    }
+  },
+  "root-property": {
+    "add-property-module": {
+      "file": "b/pom.xml",
+      "name": "codec.version",
+      "section": "properties",
+      "to": "1.15"
+    },
+    "set-property-root": {
+      "file": "pom.xml",
+      "from": "1.11",
+      "name": "codec.version",
+      "section": "properties",
+      "to": "1.15"
+    }
+  },
+  "two-imports": {
+    "set-first-import": {
+      "file": "pom.xml",
+      "from": "2.10.5",
+      "name": "com.fasterxml.jackson:jackson-bom",
+      "section": "dependencyManagement",
+      "to": "2.11.4"
+    },
+    "set-second-import": {
+      "file": "pom.xml",
+      "from": "2.3.1.RELEASE",
+      "name": "org.springframework.boot:spring-boot-dependencies",
+      "section": "dependencyManagement",
+      "to": "2.3.12.RELEASE"
+    }
+  }
+}

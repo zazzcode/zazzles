@@ -64,7 +64,7 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
 
-Slice 1 has 14 counted files, and 11 saved results that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
+Slice 1 has 14 counted files, and 11 fixtures that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
 
 The cases are the [acceptance cases of the proposal](../../proposals/shared-symbol-index.md#acceptance-cases). Where one of them expects a reason such as `overridden`, today's record is expected. S14 has no `limit`: a base at any level is found.
 
@@ -84,7 +84,7 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - **A class below can replace it.** For a declared type and for `self` or `cls`, every project class below must find the same method. A class whose base is not known can be below any class, so it must not have a method of this name.
   A file that cannot be read means: not entered.
 - **Code that changes at run time which method runs is not read, and not looked for** (owner decision, 2026-12-25): `Store.find = other`, `setattr`, `type(…)`, a metaclass, `__new__`, `self.__class__ = Other`. Three reviews of a search for them each found
-  further ways. The rule on the name of the method was measured too: it is still wrong for 8 of 14 new ways and loses `create`, `get` and `save`. PHP and JavaScript follow the named method in the same way.
+  further ways. PHP and JavaScript follow the named method in the same way.
   - **Cost of a wrong target:** a record under the route for code that this route does not run, and at most one request. No old record changes.
   - **Cost of a call that is not entered:** the request value is missing, and the weakness can be missing. Six of the 25 records that slice 1 adds in the samples are the only record of their SQL call.
 - **The bare `*`:** parameters after it are bound by keyword. This also holds for a plain function that is called by name. A real `*args` or `**kwargs`, in the function or in the call, is not entered.
@@ -97,12 +97,12 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 - **When:** the file does not bind the name, or binds it before the star.
 - **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, there is a gap.
-  A handler of a route is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
+  A handler that only a star gives is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
 - **Where the gap goes:** on the entry when only this slice made the entry. Otherwise on each record that this slice adds, and in the gaps of the report. An old entry keeps its gaps, so its line in the comparison stays the same.
 - **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. With an `__all__` that is built in another way, nothing is followed.
 - **What the file itself has before a star that gives the same name:**
-  - A function or a class: nothing new is followed, and today's record stays. These are two definitions, and the lookup takes one or none.
-  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition.
+  - A function, a class or an assigned value: when the star leads back to the same definition, there is one (case 5). When it gives another one, nothing new is followed, and today's record stays.
+  - An import by name: the old path keeps what it follows, and the function of the star is followed in addition. This is for a called function: a route that has a handler today keeps its entry and gets no second one.
 - **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
 - **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. When [672](https://github.com/zazzcode/zazzles/pull/672) is merged, which reads the list of entries for each request, the new entries join that list only then.
 - **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
@@ -119,9 +119,10 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 - **Only a literal text.** Every other expression stays open: `BASE + '/x'`, a value from the environment, also with a default beside it.
 - **Writes by text** refuse the constant too, because the owner's decision not to look for them is about methods, and a constant can make a record look safe:
-  - `exec`, `eval`, `globals`, `locals`, `vars` or `setattr` in the file that has the constant or in one that hands it on (`dynamic` in the binding index).
+  - `exec`, `eval`, `globals`, `locals`, `vars` or `setattr` in the file that uses the constant, in the file that has it, or in one that hands it on (`dynamic` in the binding index).
   - In any other project file, `setattr` with this name as its text, or with a name that is not a literal text.
-  - Both are test cases beside S6.
+  - Each of these places is a test case beside S6.
+  - The second rule can cost much: one `setattr(object, key, value)` refuses every constant of another file. Two of the sample applications with Python call `setattr`. The builder counts first how many constants are left.
 - **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
 - **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
 
@@ -138,7 +139,7 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `parse/entry_context.go`, `analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
 | 2 | `langpy/star_imports.go`, new | Which file gives a name through a star, and the end of a search that comes back |
 | | `langpy/unread_calls.go`, `modules.go` | One call of it in `boundTo`, and the star kept with the imports of a file |
-| | `langpy/followed_methods.go` | Notes a call of a plain name that only a star gives. Today it notes `object.name(…)` only |
+| | `langpy/followed_methods.go` | Notes a call of a plain name for which a star gives a function. Today `noteMethod` takes `object.name(…)` only |
 | | `langpy/general_routes.go` | Asks for a handler through a star, after the old records. `definition` and `resolve` stay as they are, because the old path uses them |
 | | `langpy/general_entries.go`, `parse/entry_context.go` | The routes that are read after the old records, and the entry that replaces one without a handler |
 | 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |

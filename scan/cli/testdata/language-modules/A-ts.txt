@@ -1,0 +1,42 @@
+== A1a
+/one app.ts:5 app.ts:6 read store.ts:3 store.ts:4 name - reach
+/two app.ts:10 app.ts:11 read store.ts:3 store.ts:4 shelf app.ts:11 reach
+-- app.ts --
+import express, { Request, Response } from 'express'
+import { read } from './store'
+const app = express()
+
+app.get('/one', (req: Request, res: Response) => {
+  read(req.query.name as string)
+  res.end()
+})
+
+app.get('/two', (req: Request, res: Response) => {
+  read(Number(req.query.shelf as string))
+  res.end()
+})
+-- store.ts --
+import { createPool } from 'mysql'
+const db = createPool({ host: 'localhost' })
+export function read(value: string | number) {
+  return db.query("SELECT * FROM items WHERE name = '" + value + "'")
+}
+== A1b
+/one app.ts:5 app.ts:6 read store.ts:3 store.ts:4 name - reach
+/one app.ts:5 app.ts:7 read store.ts:3 store.ts:4 shelf app.ts:7 reach
+-- app.ts --
+import express, { Request, Response } from 'express'
+import { read } from './store'
+const app = express()
+
+app.get('/one', (req: Request, res: Response) => {
+  read(req.query.name as string)
+  read(Number(req.query.shelf as string))
+  res.end()
+})
+-- store.ts --
+import { createPool } from 'mysql'
+const db = createPool({ host: 'localhost' })
+export function read(value: string | number) {
+  return db.query("SELECT * FROM items WHERE name = '" + value + "'")
+}

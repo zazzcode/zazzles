@@ -569,7 +569,7 @@
       "record_type": "analysis",
       "status": "needs_evidence",
       "title": "Process execution needs review",
-      "summary": "Scan identified a request-derived value reaching subprocess.run under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "summary": "Scan identified a request-derived value reaching subprocess.run under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets. This row stands for 2 records from 2 entries that reach this sink with status needs_evidence (grouped_use_ids lists the other 1; each keeps its own evidence and judgment in JSON). Origins across them: input source in 2.",
       "input_validation": "Not established from the supplied evidence.",
       "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
@@ -604,6 +604,9 @@
             "end_byte": 187
           }
         }
+      ],
+      "grouped_use_ids": [
+        "candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2"
       ]
     },
     {
@@ -719,6 +722,40 @@
           "source": "policy"
         }
       ]
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2",
+      "use_id": "candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2",
+      "entry_id": "entry:v1:9ac6dc99c7bf8157208a9e5d4f7e1a9fdd88feb31a87145467c3b3820ee50567",
+      "invocation_context_id": "invocation:v1:e0a6bb1a1473b0332065462b0a72dd6bcac906bdf4663ac00b8e347bef270de1",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching subprocess.run under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at tools.py:10: subprocess.run('cp ' + name + ' /vault', shell=True). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "grouped_into": "finding:candidate:v1:ae87ef095ff3114b262464bf3da7434aff4901d19b340feb184ebe0b0c15cab3"
     }
   ],
   "selected_scope": {},
@@ -7888,6 +7925,1010 @@
           }
         ]
       }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.get('/vault')",
+          "span": {
+            "file": "app.py",
+            "start_line": 24,
+            "end_line": 24,
+            "start_byte": 392,
+            "end_byte": 410
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 446,
+                "end_byte": 458
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args.get('name')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 26,
+                  "end_line": 26,
+                  "start_byte": 446,
+                  "end_byte": 470
+                },
+                "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+              },
+              {
+                "kind": "field_projection",
+                "text": "name",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 26,
+                  "end_line": 26,
+                  "start_byte": 446,
+                  "end_byte": 470
+                },
+                "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+              },
+              {
+                "kind": "argument_to_parameter",
+                "text": "name",
+                "span": {
+                  "file": "tools.py",
+                  "start_line": 9,
+                  "end_line": 9,
+                  "start_byte": 120,
+                  "end_byte": 124
+                },
+                "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+              },
+              {
+                "kind": "value_reference",
+                "text": "name",
+                "span": {
+                  "file": "tools.py",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_byte": 158,
+                  "end_byte": 162
+                },
+                "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+              },
+              {
+                "kind": "expression",
+                "text": "'cp ' + name",
+                "span": {
+                  "file": "tools.py",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_byte": 150,
+                  "end_byte": 162
+                },
+                "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+              },
+              {
+                "kind": "expression",
+                "text": "'cp ' + name + ' /vault'",
+                "span": {
+                  "file": "tools.py",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_byte": 150,
+                  "end_byte": 174
+                },
+                "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "command_invoked_callable",
+            "text": "def vault_route():\n    vault.store(request.args.get('name'))\n    return 'ok'",
+            "span": {
+              "file": "app.py",
+              "start_line": 25,
+              "end_line": 27,
+              "start_byte": 411,
+              "end_byte": 487
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.get('/vault')",
+            "span": {
+              "file": "app.py",
+              "start_line": 24,
+              "end_line": 24,
+              "start_byte": 393,
+              "end_byte": 410
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 162,
+              "end_byte": 177
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+            "span": {
+              "file": "tools.py",
+              "start_line": 9,
+              "end_line": 10,
+              "start_byte": 104,
+              "end_byte": 187
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          },
+          {
+            "kind": "call_binding",
+            "text": "vault.store(request.args.get('name'))",
+            "span": {
+              "file": "app.py",
+              "start_line": 26,
+              "end_line": 26,
+              "start_byte": 434,
+              "end_byte": 471
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+            "span": {
+              "file": "tools.py",
+              "start_line": 9,
+              "end_line": 10,
+              "start_byte": 104,
+              "end_byte": 187
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          },
+          {
+            "kind": "call_binding",
+            "text": "vault.store(request.args.get('name'))",
+            "span": {
+              "file": "app.py",
+              "start_line": 26,
+              "end_line": 26,
+              "start_byte": 434,
+              "end_byte": 471
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "import subprocess",
+            "span": {
+              "file": "tools.py",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 0,
+              "end_byte": 17
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "subprocess.run",
+            "span": {
+              "file": "tools.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 135,
+              "end_byte": 149
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          },
+          {
+            "kind": "execution_configuration",
+            "text": "subprocess.run('cp ' + name + ' /vault', shell=True)",
+            "span": {
+              "file": "tools.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 135,
+              "end_byte": 187
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          },
+          {
+            "kind": "command_operand",
+            "text": "'cp ' + name + ' /vault'",
+            "span": {
+              "file": "tools.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 150,
+              "end_byte": 174
+            },
+            "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.python-subprocess-v1",
+            "version": "1",
+            "digest": "eec35df3c65a53114da851d3c1a0f111d8933aa08bf8d6e6926e2d1903b4f5d4"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.python",
+            "version": "1",
+            "digest": "a30b91189fcdb433cc66cefc7d588056f7d8e9abb944520af61a861b303e6c57"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "a237800e275b555da185ea9b7f39f6123013edab30e92872db7a5df8a375f084"
+          }
+        ],
+        "digest": "50721e1e579b6802b8a9acf2d1cb70351e3a0e92d73a1a68e38d77ab7ef26f53",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "subprocess.run",
+        "contract_id": "python-subprocess-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              10
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "python-subprocess-v1",
+        "library": "subprocess",
+        "semantics": "subprocess.run, Popen, call, check_call and check_output default to shell=False. With shell=False a sequence is an executable plus separate arguments, and a string is the program name, not shell text. On POSIX with shell=True a string is shell command text; for a sequence the first item is shell command text and the remaining items are arguments to the shell itself, not concatenated into that command. The executable keyword replaces the shell or program. stdin/stdout/stderr/timeout/input are not command text; cwd and env are separate configuration. A literal sh/bash with -c is an interpreter command operand even when shell=False.",
+        "reference": "https://docs.python.org/3/library/subprocess.html#popen-constructor"
+      },
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (request.args) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "call_binding": [
+            {
+              "kind": "call_binding",
+              "text": "vault.store(request.args.get('name'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 434,
+                "end_byte": 471
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "call_binding",
+              "text": "vault.store(request.args.get('name'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 434,
+                "end_byte": 471
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'cp ' + name + ' /vault'",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 150,
+                "end_byte": 174
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 135,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def vault_route():\n    vault.store(request.args.get('name'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 25,
+                "end_line": 27,
+                "start_byte": 411,
+                "end_byte": 487
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.get('/vault')",
+              "span": {
+                "file": "app.py",
+                "start_line": 24,
+                "end_line": 24,
+                "start_byte": 393,
+                "end_byte": 410
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 162,
+                "end_byte": 177
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 104,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "call_binding",
+              "text": "vault.store(request.args.get('name'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 434,
+                "end_byte": 471
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 104,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "call_binding",
+              "text": "vault.store(request.args.get('name'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 434,
+                "end_byte": 471
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get('/vault')",
+              "span": {
+                "file": "app.py",
+                "start_line": 24,
+                "end_line": 24,
+                "start_byte": 392,
+                "end_byte": 410
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get('/vault')",
+              "span": {
+                "file": "app.py",
+                "start_line": 24,
+                "end_line": 24,
+                "start_byte": 392,
+                "end_byte": 410
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 135,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            }
+          ],
+          "helper_definition": [
+            {
+              "kind": "helper_definition",
+              "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 104,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+              "span": {
+                "file": "tools.py",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 104,
+                "end_byte": 187
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 446,
+                "end_byte": 458
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 446,
+                "end_byte": 458
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "def vault_route():\n    vault.store(request.args.get('name'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 25,
+                "end_line": 27,
+                "start_byte": 411,
+                "end_byte": 487
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def vault_route():\n    vault.store(request.args.get('name'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 25,
+                "end_line": 27,
+                "start_byte": 411,
+                "end_byte": 487
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "receiver_binding": [
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 162,
+                "end_byte": 177
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get('/vault')",
+              "span": {
+                "file": "app.py",
+                "start_line": 24,
+                "end_line": 24,
+                "start_byte": 393,
+                "end_byte": 410
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "import subprocess",
+              "span": {
+                "file": "tools.py",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 17
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "subprocess.run",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 135,
+                "end_byte": 149
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            }
+          ],
+          "transformation": null
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2",
+      "entry_id": "entry:v1:9ac6dc99c7bf8157208a9e5d4f7e1a9fdd88feb31a87145467c3b3820ee50567",
+      "invocation_context_id": "invocation:v1:e0a6bb1a1473b0332065462b0a72dd6bcac906bdf4663ac00b8e347bef270de1",
+      "function_id": "fn:v1:aeb0243fdb9606a5de5315467f5813742bfe8fcb99d8d1f93b3d359c622742bf",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "subprocess.run('cp ' + name + ' /vault', shell=True)",
+        "span": {
+          "file": "tools.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 135,
+          "end_byte": 187
+        },
+        "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 26,
+              "end_line": 26,
+              "start_byte": 446,
+              "end_byte": 458
+            },
+            "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args.get('name')",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 446,
+                "end_byte": 470
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "field_projection",
+              "text": "name",
+              "span": {
+                "file": "app.py",
+                "start_line": 26,
+                "end_line": 26,
+                "start_byte": 446,
+                "end_byte": 470
+              },
+              "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+            },
+            {
+              "kind": "argument_to_parameter",
+              "text": "name",
+              "span": {
+                "file": "tools.py",
+                "start_line": 9,
+                "end_line": 9,
+                "start_byte": 120,
+                "end_byte": 124
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "value_reference",
+              "text": "name",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 158,
+                "end_byte": 162
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "expression",
+              "text": "'cp ' + name",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 150,
+                "end_byte": 162
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            },
+            {
+              "kind": "expression",
+              "text": "'cp ' + name + ' /vault'",
+              "span": {
+                "file": "tools.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 150,
+                "end_byte": 174
+              },
+              "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "command_invoked_callable",
+          "text": "def vault_route():\n    vault.store(request.args.get('name'))\n    return 'ok'",
+          "span": {
+            "file": "app.py",
+            "start_line": 25,
+            "end_line": 27,
+            "start_byte": 411,
+            "end_byte": 487
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get('/vault')",
+          "span": {
+            "file": "app.py",
+            "start_line": 24,
+            "end_line": 24,
+            "start_byte": 393,
+            "end_byte": 410
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 162,
+            "end_byte": 177
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+          "span": {
+            "file": "tools.py",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 104,
+            "end_byte": 187
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        },
+        {
+          "kind": "call_binding",
+          "text": "vault.store(request.args.get('name'))",
+          "span": {
+            "file": "app.py",
+            "start_line": 26,
+            "end_line": 26,
+            "start_byte": 434,
+            "end_byte": 471
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def store(self, name):\n        subprocess.run('cp ' + name + ' /vault', shell=True)",
+          "span": {
+            "file": "tools.py",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 104,
+            "end_byte": 187
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        },
+        {
+          "kind": "call_binding",
+          "text": "vault.store(request.args.get('name'))",
+          "span": {
+            "file": "app.py",
+            "start_line": 26,
+            "end_line": 26,
+            "start_byte": 434,
+            "end_byte": 471
+          },
+          "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "import subprocess",
+          "span": {
+            "file": "tools.py",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 17
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "subprocess.run",
+          "span": {
+            "file": "tools.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 135,
+            "end_byte": 149
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "subprocess.run('cp ' + name + ' /vault', shell=True)",
+          "span": {
+            "file": "tools.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 135,
+            "end_byte": 187
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'cp ' + name + ' /vault'",
+          "span": {
+            "file": "tools.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 150,
+            "end_byte": 174
+          },
+          "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "8cfd7e42dcd7ec93e75a5f61b26bb92837a40e790816fe3a064387ee26c3bb42",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
     }
   ],
   "gaps": [],
@@ -7951,7 +8992,7 @@
     "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
     "4 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "1 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 5 distinct candidate signatures across 5 total entry contexts (0 derived across equivalent entry contexts)."
+    "Judged 6 distinct candidate signatures across 6 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {
@@ -7964,8 +9005,64 @@
   ],
   "shared_code": {
     "version": 5,
-    "places": [],
-    "cards": [],
+    "places": [
+      {
+        "id": "place:v1:d37d308e073c9e283f505b3a794ddafb82dda8adab3d3401d23739cc97817968",
+        "role": "operation",
+        "evidence_kind": "command_execution_candidate",
+        "location": {
+          "file": "tools.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 135,
+          "end_byte": 187
+        },
+        "sha256": "eb2de2f992006ae7f7f64d4d1075cca749cf6f52f65cc4dfd0dabe034749f3de",
+        "title": "def store(self, name):",
+        "counts": {
+          "entries": 2,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 2,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:887c6a63172f6c9b95449df7b6ee7d7ad73d2b2359c1a049fbe7b1c609ed1fae",
+            "use_ids": [
+              "candidate:v1:ae87ef095ff3114b262464bf3da7434aff4901d19b340feb184ebe0b0c15cab3"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:9ac6dc99c7bf8157208a9e5d4f7e1a9fdd88feb31a87145467c3b3820ee50567",
+            "use_ids": [
+              "candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      }
+    ],
+    "cards": [
+      {
+        "id": "card:v1:fccb52b3443af862e1560d7090693c1edfddf0235adf9f109a750dddacabff34",
+        "function_id": "fn:v1:aeb0243fdb9606a5de5315467f5813742bfe8fcb99d8d1f93b3d359c622742bf",
+        "place_ids": [
+          "place:v1:d37d308e073c9e283f505b3a794ddafb82dda8adab3d3401d23739cc97817968"
+        ]
+      }
+    ],
     "included_pages": [],
     "registrations": [],
     "objects": [],

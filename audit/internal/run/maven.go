@@ -14,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/mavenlayout"
 )
 
 const (
@@ -46,7 +47,7 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 		if dirs[rel].supplied {
 			projects = append(projects, project(rel, model.EcosystemMaven, "Java"))
 		}
-		if mavenproject.BelowTarget(file) {
+		if mavenlayout.BelowTarget(file) {
 			continue
 		}
 		data, err := readPythonSource(target, file)

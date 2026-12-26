@@ -1,0 +1,385 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "target": "001",
+  "target_revision": "90b932c769bf99bce33ec1d9fdd2b0bcb3672091",
+  "mode": "run",
+  "advisory_details": "offline",
+  "scope": "all",
+  "layout": "monorepo",
+  "ecosystems": [
+    "maven"
+  ],
+  "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "osv-scanner",
+        "version": "2.7.1",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "remediation": {
+    "projects": [
+      {
+        "dir": "shop",
+        "ecosystem": "maven",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "shop/b",
+        "ecosystem": "maven",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      }
+    ]
+  },
+  "support_dates": {
+    "assessed_at": "2026-11-29T12:00:00Z",
+    "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",
+    "snapshot": {
+      "schema": "zazzles.audit.support-dates/v1",
+      "id": "support-dates-harness",
+      "retrieved": "2026-11-29",
+      "products": [
+        {
+          "name": "django",
+          "url": "https://endoflife.date/django",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:pypi/django"
+            }
+          ],
+          "lines": [
+            {
+              "line": "4.2",
+              "until": "2026-04-07",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5.2",
+              "until": "2028-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.0",
+              "until": "2027-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.1",
+              "until": "2027-12",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "url": "https://endoflife.date/express",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/express"
+            }
+          ],
+          "lines": [
+            {
+              "line": "3",
+              "until": "2015-07",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "4",
+              "until": "2027-12",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5"
+            }
+          ]
+        },
+        {
+          "name": "nextjs",
+          "url": "https://endoflife.date/nextjs",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/next"
+            }
+          ],
+          "lines": [
+            {
+              "line": "13",
+              "until": "2024-12-21"
+            },
+            {
+              "line": "14",
+              "until": "2025-10-26"
+            },
+            {
+              "line": "15",
+              "until": "2027-01-31",
+              "source": "https://nextjs.org/support-policy",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "16",
+              "until": "2027-10-22"
+            }
+          ]
+        },
+        {
+          "name": "react",
+          "url": "https://endoflife.date/react",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/react"
+            }
+          ],
+          "lines": [
+            {
+              "line": "17"
+            },
+            {
+              "line": "18"
+            },
+            {
+              "line": "19"
+            }
+          ]
+        },
+        {
+          "name": "symfony",
+          "url": "https://symfony.com/releases",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:composer/symfony/http-foundation"
+            },
+            {
+              "purl": "pkg:composer/symfony/http-kernel"
+            },
+            {
+              "purl": "pkg:composer/symfony/symfony"
+            },
+            {
+              "purl": "pkg:composer/symfony/yaml"
+            }
+          ],
+          "lines": [
+            {
+              "line": "5.4",
+              "until": "2029-02",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.4",
+              "until": "2027-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "7.4",
+              "until": "2029-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "8.2",
+              "until": "2027-07",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "eb64562fd32884c26608592cb5af77613b4783eab8dbede346531a81e7bacdf5"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limits": [
+    "repository discovery skipped 1 build, cache, metadata or output directories",
+    "shop (maven): osv-scanner.toml beside pom.xml can suppress advisories",
+    "shop/b (maven): osv-scanner.toml beside pom.xml can suppress advisories"
+  ],
+  "projects": [
+    {
+      "project": {
+        "dir": "shop",
+        "name": "shop",
+        "language": "Java",
+        "ecosystem": "maven",
+        "workspaces": [
+          ".",
+          "a"
+        ],
+        "tool": {
+          "name": "osv-scanner",
+          "version": "2.7.1"
+        },
+        "status": "",
+        "inputs": [
+          {
+            "path": "raw/projects/1/osv-scanner-all.json",
+            "sha256": "7f827f64e33c26aac8441fdfcddd6997fb37512912f72a9daa62e0185b6ec9e7",
+            "scope": "all"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "inventory": {
+        "path": "raw/projects/1/inventory.json",
+        "sha256": "17ba1ca1af736eead4afe639027a5925b1b1ee92caf6730ce5ef246388b21bb4",
+        "scope": "inventory"
+      },
+      "sources": [
+        {
+          "source": "osv-scanner.toml",
+          "raw": {
+            "path": "raw/projects/1/source-1",
+            "sha256": "a0785e4ab34d30a0f8ae4b73054398da7b70afe8a565e81c4b8a927eae1bcb7b",
+            "scope": "source"
+          }
+        }
+      ],
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 0,
+          "input": {
+            "path": "raw/projects/1/osv-scanner-all.json",
+            "sha256": "7f827f64e33c26aac8441fdfcddd6997fb37512912f72a9daa62e0185b6ec9e7",
+            "scope": "all"
+          }
+        }
+      ]
+    },
+    {
+      "project": {
+        "dir": "shop/b",
+        "name": "shop/b",
+        "language": "Java",
+        "ecosystem": "maven",
+        "workspaces": [
+          "."
+        ],
+        "tool": {
+          "name": "osv-scanner",
+          "version": "2.7.1"
+        },
+        "status": "",
+        "inputs": [
+          {
+            "path": "raw/projects/2/osv-scanner-all.json",
+            "sha256": "7f827f64e33c26aac8441fdfcddd6997fb37512912f72a9daa62e0185b6ec9e7",
+            "scope": "all"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "inventory": {
+        "path": "raw/projects/2/inventory.json",
+        "sha256": "00207fd32aec5f8d48fb6ad2f6d42dc520e1fa04a091d07962451c9f696e7efe",
+        "scope": "inventory"
+      },
+      "sources": [
+        {
+          "source": "osv-scanner.toml",
+          "raw": {
+            "path": "raw/projects/2/source-1",
+            "sha256": "ac30332863f7a807bf2c432ab72d8043c090e4a4173ee7911d31b5725780c8dc",
+            "scope": "source"
+          }
+        }
+      ],
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 0,
+          "input": {
+            "path": "raw/projects/2/osv-scanner-all.json",
+            "sha256": "7f827f64e33c26aac8441fdfcddd6997fb37512912f72a9daa62e0185b6ec9e7",
+            "scope": "all"
+          }
+        }
+      ]
+    }
+  ]
+}

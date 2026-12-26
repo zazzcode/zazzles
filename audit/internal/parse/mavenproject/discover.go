@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
+	"github.com/zazzcode/zazzles/internal/mavenlayout"
 )
 
 const pomFile = "pom.xml"
@@ -97,7 +98,7 @@ func readListings(files map[string][]byte, without []string) *listings {
 		if links, err := maven.ReadLinks(files[file]); err == nil {
 			l.links[file] = links
 		}
-		if path.Base(file) == pomFile && !BelowTarget(file) && !slices.Contains(without, file) {
+		if path.Base(file) == pomFile && !mavenlayout.BelowTarget(file) && !slices.Contains(without, file) {
 			next = append(next, file)
 		}
 	}
@@ -131,12 +132,6 @@ func readListings(files map[string][]byte, without []string) *listings {
 		slices.Sort(listers)
 	}
 	return l
-}
-
-// BelowTarget reports whether a file is below the directory where Maven writes. A pom.xml there is
-// a copy that a build wrote.
-func BelowTarget(file string) bool {
-	return slices.Contains(strings.Split(path.Dir(file), "/"), "target")
 }
 
 // candidates are the files that a path can mean: itself, or the pom.xml of a directory. There is

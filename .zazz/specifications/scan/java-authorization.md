@@ -17,24 +17,10 @@ specifications are pending in [#727](https://github.com/zazzcode/zazzles/pull/72
 
 ## Reader boundary
 
-Use one public, concrete, unambiguous instance method on an existing HTTP
-controller. Exclude inherited or generic types and methods, overloads,
-shadowed types, wildcard imports and ambiguous declarations. Keep each
-external name distinct from its formal. Reject browser, function, GraphQL
-and gRPC entries for this binding.
-
-First prove reachability. The [straight-line walk](../../../scan/internal/langjava/invocation.go)
-stops at a local declaration. Add a separate deferred visit after existing
-operations. In the language package, index only direct top-level classes
-in this source by exact local name once. A duplicate invalidates that
-name. Resolve a target only in this file, with no competing import,
-nested type or formal. Retain the AST until the visit finishes. Charge
-the index and each inspected body to the existing expansion budget.
-Test the visit and its limit before adding candidate production. Stop at
-a located `work_limit` gap if a proof needs a truncated citation or more
-work. Keep the 256-byte limit on each excerpt and the existing source and
-argument limits. Preserve earlier calls, registrations and `parse.HoldsUse`.
-No global type index or cross-file search.
+Apply the [shared HTTP and class lookup rules](java-mass-assignment.md#reader-boundary).
+Reuse the tested index and deferred visit for the lookup and removal.
+Keep their work within the same file budget. Resolve the manager and
+entity separately as described below.
 
 ## Decisions
 
@@ -189,3 +175,5 @@ contract, selection and readers together. Leave other languages intact.
 Initial contract for request-selected record removal with unresolved access.
 
 Pass 1 required both blockers, export and installed routing, and linked the pending contracts.
+
+Pass 2 linked the shared reader boundary to its owner.

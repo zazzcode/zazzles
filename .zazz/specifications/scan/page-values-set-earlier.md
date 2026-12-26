@@ -98,8 +98,11 @@ The owner decided to replace it with a full analysis of how a function runs. It 
 **Changed after review pass 7, 2026-12-25.** The review compared 112,000 random programs with real runs and called the approach sound. It found one value that arrives and was held: a `break` in the `else` of a Python loop leaves the loop around it. Repaired, and with it:
 a `catch` or `finally` that is missing in the table of a language now costs a question too, a function with two page calls has a test, and `die('x')` of PHP ends a branch as `exit` does.
 
-**Changed after review pass 8, 2026-12-25.** The review found a second value that arrives and was held: an empty `try { }` vanished, so its `catch` was taken for the body. Now no known part vanishes. Reviews and random programs had each time found one more form, so the check itself changed:
+**Changed after review pass 8, 2026-12-25.** The review found a second value that arrives and was held: an empty `try { }` vanished, so its `catch` was taken for the body. Now an empty part keeps its place. Reviews and random programs had each time found one more form, so the check itself changed:
 all programs with one compound statement and up to two lines in each block, alone, in a loop and in a labelled one, were really run in three languages. This found one more, a `break out` in a `try` whose `finally` gives the value. After its repair none of 422,542 values that arrive is held.
+
+**Changed after review pass 9, 2026-12-25.** The review found a third value that arrives and was held: a Python `with` can end an error, as `contextlib.suppress` does, and the table took it for plain lines. It is read as a `try` with an `except` that does nothing now. The review also went through
+every statement of the three grammars that can hold lines or end an error, and found no second one. The check is part of the repository now ([page-reach](../../evaluation/page-reach/README.md)), with a `with` that ends errors. None of 458,370 values that arrive is held.
 
 ## 2. Goals and pass rules, fixed before the build
 

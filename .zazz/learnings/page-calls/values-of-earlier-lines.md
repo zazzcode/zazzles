@@ -65,18 +65,19 @@ Two functions in each of three languages, each with a page in six branches (6 pr
 - **Now it goes the other way.** One pass from the end of the function to its start marks each part from which the program can still get to the page call. For each part it knows where the program goes on: behind it, after `break`, after `continue`,
   and after an error. Every doubt is a way: a condition can have any value, each line of a `try` can fail, and a jump to a label or an unknown statement with lines in it can lead anywhere.
 - **So a gap costs a question and hides nothing.** With any one kind of statement taken out of a table, no value that arrives is held. Only `break`, `continue` and `goto` must be there, because without them the program seems to go on with the next line.
-- **Checked with every small program, really run.** All programs with one compound statement (`if`, `else if`, loops, `switch` or `match`, `try`), with up to two lines in each block, also empty ones, and a condition that gives the value or shows the page.
-  Each one alone, in a loop, and in JavaScript and PHP with jumps to an outer place. Beside them random programs that are nested up to five deep. Each ran on all its ways, up to nine decisions, and the result was compared with the answer of `reaches`.
+- **Checked with every small program, really run** ([how, and what it leaves out](../../evaluation/page-reach/README.md)). All programs with one compound statement (`if`, `else if`, loops, `switch` or `match`, `try`, `with`), with up to two lines in each block, also empty ones, and a condition that gives the value or shows the page.
+  Each one alone, in a loop, and in JavaScript and PHP with jumps to an outer place. Beside them random programs that are nested up to five deep. Each ran on all its ways, up to nine decisions, and the result was compared with the answer of `Reaches`.
 
-  | 658,897 programs | JavaScript | PHP | Python |
+  | 714,184 programs | JavaScript | PHP | Python |
   | --- | --- | --- | --- |
-  | A run brings the value to the page: asked | 216,412 | 102,498 | 103,632 |
+  | A run brings the value to the page: asked | 218,554 | 120,397 | 119,419 |
   | A run brings the value to the page: held | 0 | 0 | 0 |
-  | Both lines run, but no run brings the value to the page: held | 14,418 | 12,775 | 12,750 |
-  | Both lines run, but no run brings the value to the page: asked | 13,660 | 9,663 | 4,237 |
+  | Both lines run, but no run brings the value to the page: held | 14,184 | 13,741 | 12,674 |
+  | Both lines run, but no run brings the value to the page: asked | 13,401 | 9,728 | 4,351 |
 
 - **Random programs were not enough.** 7,500 of ours in each language showed nothing wrong. 112,000 of the reviewer showed a `break` in the `else` of a Python loop, and 48,000 more with empty blocks an empty `try { }`. The set of all small programs finds both in a few minutes,
-  and a third one that no review had seen: `out: { try { break out; } finally { view.set('q', q); } return; } view.show('list')`. Use such a set for the table of each new language.
+  and a third one that no review had seen: `out: { try { break out; } finally { view.set('q', q); } return; } view.show('list')`.
+- **All programs are not enough either when the list of statements comes from memory.** Python's `with suppress(KeyError):` ends an error, so the program goes on behind it. The table took `with` for plain lines, and so did the program that ran them. List the statements from the grammar.
 - **Values that arrive without any record are another matter:** 2 % in random programs of JavaScript, 8 % in PHP and 30 % in Python, there mostly because nothing uses the result of the page call ([issue 665](https://github.com/zazzcode/zazzles/issues/665)).
 - **The walk is about one run of a function.** `rows.forEach((row) => { if (!row.ok) { view.set('q', q); return; } view.show('list'); })` shows the value in the next run. So the walk decides nothing in a function inside another one when the object comes from outside.
   A handler inside `module.exports = (app) => { … }` gets its object as a parameter and keeps the rule.

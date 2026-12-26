@@ -419,7 +419,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"if b:\n        match b:\n            case 1 if v.put('q', a):\n                b()\n        return\n    return v.show('list')":                                          "held",
 		"for x in b:\n        v.put('q', a)\n        if x:\n            break\n        return ''\n    return v.show('list')":                                                     "q",
 		"while b:\n        v.put('q', a)\n        if a:\n            continue\n        return ''\n    return v.show('list')":                                                     "q",
-		"if b:\n        with b:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                                                    "held",
+		"if b:\n        with b:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                                                    "q",
 		"if b:\n        for x in b:\n            v.put('q', a)\n        else:\n            b()\n        return ''\n    return v.show('list')":                                    "held",
 		"match b:\n        case 1:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                                                 "held",
 		"v.put('q', a)\n    match b:\n        case 1:\n            return ''\n    return v.show('list')":                                                                         "q",
@@ -434,6 +434,8 @@ func TestValueSetEarlier(t *testing.T) {
 		"for y in b:\n        for x in y:\n            v.put('q', a)\n        else:\n            break\n        return ''\n    return v.show('list')":                            "q",
 		"for y in b:\n        while y:\n            v.put('q', a)\n        else:\n            continue\n        return ''\n    return v.show('list')":                            "q",
 		"if b:\n        v.put('q', a)\n        return v.show('error')\n    return v.show('list')":                                                                                "q held",
+		"with b:\n        if a:\n            v.put('q', a)\n            return ''\n        return v.show('list')":                                                                "held",
+		"with v.put('q', a):\n        return v.show('list')":                                                                                                                     "q",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"def each(x):\n        if not x:\n            v.put('q', a)\n            return ''\n        return v.show('list')\n    return [each(x) for x in b]":                              "q",
 		"def each(x):\n        w = made_up.pages()\n        if not x:\n            w.put('q', a)\n            return ''\n        return w.show('list')\n    return [each(x) for x in b]": "held",

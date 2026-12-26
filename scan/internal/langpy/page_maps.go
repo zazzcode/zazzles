@@ -38,10 +38,11 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 
 // pySteps are the statements of Python that parse.MapCode.Step asks for.
 var pySteps = map[string]parse.Step{
-	"block": parse.Block, "with_statement": parse.Block, "match_statement": parse.Block, "except_clause": parse.Block,
+	"block": parse.Block, "match_statement": parse.Block, "except_clause": parse.Block,
 	"if_statement": parse.Branch,
 	"elif_clause":  parse.Arm, "else_clause": parse.Arm, "case_clause": parse.Arm,
 	"for_statement": parse.Loop, "while_statement": parse.Loop,
+	"with_statement":   parse.Catches,
 	"try_statement":    parse.Try,
 	"finally_clause":   parse.Finally,
 	"return_statement": parse.Leaves, "raise_statement": parse.Leaves,

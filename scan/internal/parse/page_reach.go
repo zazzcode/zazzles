@@ -10,13 +10,14 @@ import (
 // has ended cannot reach the page call of a later one. Asked about such a line, the model often answered that its value arrives, so
 // this is decided here.
 //
-// For one page call, reaches goes through the function from its end to its start and notes for each part whether the program can
+// For one page call, Reaches goes through the function from its end to its start and notes for each part whether the program can
 // still get to the call from there. It is about one run of the function (runsAgain has the others). Each doubt is a way to the call,
 // and the model is asked: a condition can have any value, every line of a try can fail, a jump to a label can lead anywhere, and so can
 // each statement with lines in it that MapCode.Step does not know.
 
 // Step says how the program goes through a node. A language whose syntax tree has another shape than the one named here, or whose
-// switch does not go on with the next case, needs a Step of its own. Compare the table of a new language with all small programs, really run (values-of-earlier-lines.md).
+// switch does not go on with the next case, needs a Step of its own. Compare the table of a new language
+// with all small programs, really run: .zazz/evaluation/page-reach.
 type Step int
 
 const (
@@ -26,6 +27,7 @@ const (
 	Loop                    // can run again, or not at all. An Arm in it runs when the loop ends without a break
 	Switch                  // the last node in it has the cases, and each can run after the one before it
 	Try                     // the first part can fail at each line, and then another part runs. The Finally is the last one
+	Catches                 // its lines, but an error in one of them can end here: with
 	Finally                 // runs after all other parts of a Try, whatever happened there
 	Leaves                  // return, throw
 	Breaks                  // goes on behind the Loop or Switch around it
@@ -57,8 +59,8 @@ type reach struct {
 	call stretch
 }
 
-// reaches reports that the program can get from one place to a later one in the same function.
-func (m *PageMaps) reaches(c MapCode, from, to *sitter.Node) bool {
+// Reaches reports that the program can get from one place to a later one in the same function.
+func (m *PageMaps) Reaches(c MapCode, from, to *sitter.Node) bool {
 	fn := c.functionAround(to)
 	key := functionPlace{c.File, stretchOf(fn)}
 	r := m.reach[key]
@@ -119,6 +121,8 @@ func (c MapCode) part(n *sitter.Node) *part {
 			}
 			p.parts = append(p.parts, one)
 		}
+	case Catches: // a try with a catch that does nothing
+		p.step, p.parts = Try, []*part{c.block(n, children), {step: Block, stretch: stretch{p.stretch.end, p.stretch.end}}}
 	case 0, Loop, Try:
 		if p.parts = c.block(n, children).parts; len(p.parts) == 0 {
 			return nil

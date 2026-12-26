@@ -15,9 +15,9 @@ analyzer covers is in the [detection capabilities](../../docs/scan/detection-cap
 
 ## Current implementation status
 
-[Family declarations](../../scan/internal/analysispacks/families.go) specify the languages available
-to each family. Every judged family uses the catalog. In this table “All” means JavaScript and TypeScript,
-Python and PHP. Java is listed separately. The linked coverage pages describe supported forms.
+The family declarations live in `scan/internal/analysispacks/families.go`. Every judged family uses the catalog.
+"All" means JavaScript and TypeScript, Python and PHP. A listed language has an adapter; which forms it reads differs, and the coverage
+pages say so.
 
 | Analyzer | Family | Languages | Pack and protocols | Analysis guide |
 | --- | --- | --- | --- | --- |

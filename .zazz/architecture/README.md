@@ -254,6 +254,10 @@ language has its own binding and tests.
 
 ### Code Scan
 
+The JS/TS, Python and PHP packages expose `Run` for an analysis report. The
+[production pipeline](../../scan/internal/pipeline/pipeline.go) calls their `RunWithRegistrations`
+functions so the debug listing can show registration rows. `Routes` serves a separate listing.
+
 | Package | Responsibility |
 | --- | --- |
 | `scan/cmd/scan`, `cmd/scan` | The program, and a wrapper for the old path |
@@ -263,7 +267,7 @@ language has its own binding and tests.
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
 | `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |
 | `scan/internal/langjava` | `Run` and `Routes` share HTTP discovery. `invocation.go` binds calls and `logging.go` checks logger fields and messages |
-| `scan/internal/langjs`, `langpy`, `langphp` | `RunWithRegistrations` for the pipeline and `Routes` for the route list |
+| `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |
 | `scan/internal/guidelines` | Embedded guidance for each language and family, and the notes of fact codes |

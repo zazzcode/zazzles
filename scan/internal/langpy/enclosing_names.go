@@ -1,6 +1,8 @@
 package langpy
 
 import (
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -108,9 +110,9 @@ func (f *pythonFlow) hidesKnown(name string) bool {
 
 // noteOpen keeps a gap of the entry where the code reads an open name, and returns it: what the
 // name stands for is not known, so a call that names it, a part of it or a call that gets it can
-// do what no record shows. There is none for a name that is known, as an import or as a function
-// that the handler defines, and none for an object of a package or a name of the handler itself
-// that hides nothing. n is the name, or the expression that a call runs.
+// do what no record shows. There is none for a function that the handler defines or for an import
+// of a package. There is none for an import of a project file, which is not followed, an object of
+// a package or a name of the handler itself either, when it hides nothing that is known. n is the name, or the expression that a call runs.
 func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
 	if n = leftmostName(n); n == nil {
 		return nil
@@ -118,13 +120,25 @@ func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
 	name := pyText(f.module, n)
 	v := f.env[name]
 	switch {
-	case !v.open(), f.importedAround(name), v.inner && v.made != nil && v.made.Kind() == "function_definition",
+	case !v.open(), f.importedAround(name) && !(f.fromProject(f.imports[name]) && f.hidesKnown(name)), v.inner && v.made != nil && v.made.Kind() == "function_definition",
 		(v.inner || f.madeByPackage(name)) && !f.hidesKnown(name):
 		return nil
 	}
 	gap := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
 	f.keepGaps([]analysis.Gap{gap})
 	return &gap
+}
+
+// fromProject reports an import that names a file of the project, as its module or as its name.
+func (f *pythonFlow) fromProject(imp pythonImport) bool {
+	if f.set.importModule(f.module, imp.module) != nil {
+		return true
+	}
+	module := imp.module
+	if !strings.HasSuffix(module, ".") {
+		module += "."
+	}
+	return imp.name != "" && f.set.importModule(f.module, module+imp.name) != nil
 }
 
 // importedAround reports an open name that the function around, or the handler itself, imports.

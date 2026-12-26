@@ -41,8 +41,8 @@ func (s *pythonSet) indexStaticMutations() {
 					name := pyText(m, left)
 					global := m.vars[name]
 					if global != nil {
-						// Count only module-scope assignments; a global write inside a function
-						// is conservatively invalidated as well.
+						// Only assignments of the module count. A write inside a function, also one
+						// under a global statement, does not mark the name here.
 						top := true
 						for p := n.Parent(); p != nil; p = p.Parent() {
 							if p.Kind() == "function_definition" {
@@ -90,8 +90,7 @@ func (s *pythonSet) indexStaticMutations() {
 						if arg.Kind() != "identifier" || m.vars[pyText(m, arg)] == nil {
 							continue
 						}
-						// A call can change an object that it gets, but no text.
-						if _, text := pyStaticString(m, m.vars[pyText(m, arg)]); !text {
+						if !m.keepsText(pyText(m, arg)) {
 							mark(pyText(m, arg))
 						}
 					}
@@ -121,4 +120,12 @@ func (s *pythonSet) indexStaticMutations() {
 			}
 		})
 	}
+}
+
+// keepsText reports a name of the file that has one text and keeps it: a text is bound to it once,
+// no global statement names it, and the file reaches no name by its text (globals, setattr, exec).
+// A call that gets the text cannot change it. Of any other name nothing is said.
+func (m *pythonModule) keepsText(name string) bool {
+	_, text := pyStaticString(m, m.vars[name])
+	return text && len(m.bindingsIn(nil, name)) == 1 && !m.bindingIndex().dynamic
 }

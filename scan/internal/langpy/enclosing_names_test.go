@@ -470,6 +470,40 @@ func TestEnclosingLoss(t *testing.T) {
 	}
 }
 
+// TestEnclosingProjectImport holds that an import of a project file in the function leaves the gap
+// when it hides something that the scan knows. It is not followed.
+func TestEnclosingProjectImport(t *testing.T) {
+	const run = "def run(c):\n    os.system(c)\n"
+	files := map[string]string{
+		"tools.py": "import os\n" + run, "compat.py": "import os, subprocess\nfrom flask import request\n",
+		"pkg/run.py": "x = 1\n",
+	}
+	for _, tt := range []struct {
+		name, file, load, hidden, body string
+		gaps                           int
+	}{
+		{"a function", run, "from tools import run", "run", "run(request.args['c'])", 1},
+		{"a file of a folder", run, "from pkg import run", "run", "run(request.args['c'])", 1},
+		{"the request", "", "from compat import request", "request", "return '<p>' + request.args['q']", 1},
+		{"os", "", "from compat import os", "os", "os.system(request.args['c'])", 1},
+		{"subprocess", "", "from compat import subprocess", "subprocess", "subprocess.run(request.args['c'], shell=True)", 1},
+		{"a project file that hides nothing", "", "from tools import run", "run", "run(request.args['c'])", 0},
+		{"the import of the file again", "from tools import run\n", "from tools import run", "run", "run(request.args['c'])", 0},
+		{"a package that hides nothing", "", "from vendor import run", "run", "run(request.args['c'])", 0},
+		{"the same thing of a package by another path", "", "from flask.globals import request", "request", "return '<p>' + request.args['q']", 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			all := map[string]string{"app.py": around(aroundFlask+tt.file, "", "    "+tt.load+"\n", "        "+tt.body+"\n", "")}
+			for name, text := range files {
+				all[name] = text
+			}
+			if got := routeGaps(pythonReport(t, all), tt.hidden); got != tt.gaps {
+				t.Errorf("%d gaps, want %d", got, tt.gaps)
+			}
+		})
+	}
+}
+
 // TestEnclosingUse holds the forms of a use that leave the gap, and that a name which the
 // function around gives an object of a package leaves none.
 func TestEnclosingUse(t *testing.T) {
@@ -634,6 +668,34 @@ func TestEnclosingFileText(t *testing.T) {
 			checkEntries(t, around(aroundFlask+tt.file, "card", "", aroundPage, tt.after), tt.want...)
 		})
 	}
+	t.Run("a text that decides a branch", func(t *testing.T) {
+		const wire = "def wire(prefix, mode):\n    @app.get(prefix + '/v0')\n    def v0():\n        if mode == 'on':\n            %s\n        return 'x'\n"
+		const command, both = "os.system(request.args['c'])", "return '<p>' + request.args['q']\n        return '<p>' + str(escape(request.args['q']))"
+		for _, tt := range []struct {
+			name, change string
+			known        bool
+		}{
+			{"kept", "announce(MODE)\n", true},
+			{"kept, with a local of that name elsewhere", "announce(MODE)\ndef other():\n    MODE = 'on'\n", true},
+			{"global", "def configure():\n    global MODE\n    MODE = read(MODE)\nconfigure()\n", false},
+			{"global, and another call", "def configure():\n    global MODE\n    MODE = 'on'\nconfigure()\nannounce(MODE)\n", false},
+			{"with", "with read(MODE) as MODE:\n    pass\n", false},
+			{"for", "for MODE in read(MODE):\n    pass\n", false},
+			{"an assignment expression", "if (MODE := read(MODE)):\n    pass\n", false},
+			{"match", "match read(MODE):\n    case MODE:\n        pass\n", false},
+			{"globals", "globals()['MODE'] = read(MODE)\n", false},
+			{"setattr", "setattr(sys.modules[__name__], 'MODE', read(MODE))\n", false},
+			{"a second assignment", "MODE = read(MODE)\n", false},
+		} {
+			for kind, body := range map[string]string{"command_execution_candidate": command, "xss_candidate": both} {
+				r := pythonReport(t, map[string]string{"app.py": aroundFlask + "import sys\nfrom settings import announce, read\nMODE = 'off'\n" + tt.change + strings.Replace(wire, "%s", body, 1) + "wire('/a', MODE)\n"})
+				weak := kindsOf(r)["command_execution_candidate"] > 0 || slices.ContainsFunc(usesOf(r, "xss_candidate", ""), func(u analysis.CandidateUse) bool { return u.XSS.Protection == "raw" })
+				if len(r.Entries) != 1 || weak == tt.known {
+					t.Errorf("%s, %s: %d entries, weak %v, want one with %v", tt.name, kind, len(r.Entries), weak, !tt.known)
+				}
+			}
+		}
+	})
 	t.Run("a start of a path that a call gets", func(t *testing.T) {
 		checkEntries(t, aroundFlask+"from setup import announce\nPREFIX = '/api'\nannounce(PREFIX)\n@app.get(PREFIX + '/v0')\ndef v0():\n    return '<p>' + request.args['q']\n", "GET /api/v0 xss=raw")
 	})

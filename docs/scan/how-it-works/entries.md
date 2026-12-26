@@ -285,7 +285,8 @@ So with `page = '<p>{{ q }}</p>'` in the file and a handler inside `def setup(pa
 does not count the output of `render_template_string(page, q=request.args['q'])` as escaped. Its protection is not known, and
 the record names `page`.
 
-- An import in the function is read as an import.
+- An import of a package in the function is read as an import. An import of a project file there is not followed. When it hides a
+  name that the scan knows, such as a function of the file or `request`, the route has the gap below.
 - A call on a logger, a Jinja environment, a path object or the application of the file is still recorded under a parameter of
   that name.
 - A function of the file that is handed over under its own name, as in `setup(run)`, is not followed under the route. In the same

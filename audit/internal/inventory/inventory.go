@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -75,6 +76,18 @@ type Edge struct {
 type Limit struct {
 	Kind     string   `json:"kind"`
 	Subjects []string `json:"subjects"`
+}
+
+// DeclarationsNotRead is the kind of limit that names declarations that were left out.
+const DeclarationsNotRead = "declarations_not_read"
+
+// Incomplete reports whether packages can be missing because a declaration was left out or the
+// registry does not hold a document.
+func (i Inventory) Incomplete() bool {
+	return slices.ContainsFunc(i.Limits, func(l Limit) bool { return l.Kind == DeclarationsNotRead && len(l.Subjects) > 0 }) ||
+		slices.ContainsFunc(i.Modules, func(m Module) bool {
+			return slices.ContainsFunc(m.Packages, func(p Package) bool { return p.Missing != "" })
+		})
 }
 
 // ErrInvalid is in every error of Encode and Decode.

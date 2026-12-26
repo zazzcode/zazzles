@@ -15,7 +15,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -27,6 +29,7 @@ const Filename = "sbom.cdx.json"
 type Input struct {
 	Project, Ecosystem, Source, Scope string
 	Data                              []byte
+	// Data is the saved lockfile, or the inventory that Audit wrote where there is none.
 	// Declarations are a Yarn project's saved yarn-declarations.json, which scope the lockfile.
 	Declarations []byte
 	Members      []string
@@ -144,6 +147,10 @@ var safeVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+!~-]*$`)
 var composerBranch = regexp.MustCompile(`^dev-[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
 
 func library(in Input, pkg model.LockedPackage) (component, bool) {
+	if in.Ecosystem == model.EcosystemMaven {
+		// Maven writes group:artifact where the others write group/name.
+		pkg.Name = strings.Replace(pkg.Name, ":", "/", 1)
+	}
 	if !safeName.MatchString(pkg.Name) || !(safeVersion.MatchString(pkg.Version) || in.Ecosystem == "php" && composerBranch.MatchString(pkg.Version)) {
 		return component{}, false
 	}
@@ -224,6 +231,15 @@ func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 	case model.EcosystemYarn:
 		packages, err := yarn.Inventory(in.Data, in.Declarations, scope)
 		return packages, nil, err
+	case model.EcosystemMaven:
+		packages, err := inventory.Decode(in.Data)
+		if err != nil {
+			return nil, nil, err
+		}
+		if packages.Incomplete() {
+			gaps = append(gaps, "dependencies that could not be read")
+		}
+		return maveninv.Packages(packages, scope), gaps, nil
 	case "php":
 		type entry struct{ Name, Version string }
 		var lock struct {

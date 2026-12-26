@@ -314,10 +314,10 @@ func testPythonToolPreflight(t *testing.T, name, version, help string, required 
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
 			rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
-			// audit tools checks OSV-Scanner twice, for Python and for Yarn; the run checks once.
+			// audit tools checks OSV-Scanner for Python, Yarn and Maven; the run checks once.
 			checks := 2
 			if name == "osv-scanner" {
-				checks = 3
+				checks = 4
 			}
 			if len(rows) != 2*checks || slices.ContainsFunc(rows, func(row string) bool {
 				return !strings.HasSuffix(row, "--version") && !strings.HasSuffix(row, "--help")

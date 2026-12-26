@@ -45,8 +45,11 @@ type affectedRange struct {
 // reader. npm's reader also reads those of pip-audit and Composer. The list is here and not in the
 // ecosystem table, because the reader is in a package that imports model.
 func toolRangeMatcher(ecosystem string) model.RangeMatcher {
-	if model.NPMPackages(ecosystem) || ecosystem == "python" || ecosystem == "php" {
+	switch {
+	case model.NPMPackages(ecosystem) || ecosystem == "python" || ecosystem == "php":
 		return npm.MatchRange
+	case ecosystem == model.EcosystemMaven:
+		return model.MavenMatchRange
 	}
 	return nil
 }

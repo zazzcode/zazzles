@@ -201,6 +201,12 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 		}
 		return
 	}
+	if p.Project.Ecosystem == model.EcosystemMaven {
+		if p.Project.Status == "" {
+			b.runMaven(i, target, env, stderr, timeout)
+		}
+		return
+	}
 	if env.Context.Err() != nil {
 		p.Project.Status, p.Project.Reason = "failed", "canceled"
 		return

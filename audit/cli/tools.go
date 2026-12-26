@@ -22,8 +22,8 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	neutral := filepath.VolumeName(dir) + string(os.PathSeparator)
 	exit := exitOK
 	reported := map[string]bool{}
-	// OSV-Scanner is checked twice, as a run checks it: for Python lockfiles and, with
-	// --all-packages required, for Yarn (D-3).
+	// OSV-Scanner is checked for each ecosystem, as a run checks it: for Python lockfiles and, with
+	// --all-packages required, for Yarn (D-3) and Maven.
 	listed := map[string]bool{}
 	for _, check := range auditTools() {
 		tool := check.tool
@@ -35,6 +35,8 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		switch check.ecosystem {
 		case model.EcosystemYarn:
 			checked = run.CheckYarnTool(env.Context, env.vars, "", neutral, defaultTimeout)
+		case model.EcosystemMaven:
+			checked = run.CheckMavenTool(env.Context, env.vars, "", neutral, defaultTimeout)
 		case "python":
 			checked = run.CheckPythonTool(env.Context, env.vars, check.tool, "", neutral, defaultTimeout)
 		default:
@@ -69,13 +71,9 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 
 type auditTool struct{ ecosystem, tool string }
 
-// auditTools lists the audit tools of each ecosystem in the order of the table. An ecosystem whose
-// evidence is an inventory is left out: no command runs a tool for it yet.
+// auditTools lists the audit tools of each ecosystem in the order of the table.
 func auditTools() (out []auditTool) {
 	for _, e := range model.Ecosystems() {
-		if e.Inventory {
-			continue
-		}
 		for _, tool := range e.Tools {
 			out = append(out, auditTool{e.Name, tool})
 		}

@@ -38,9 +38,6 @@ func (b *bundle) recordAdvisories(f model.Findings, encoded []byte) {
 }
 
 func (b *bundle) replay() (model.Findings, error) {
-	if err := b.unreadInventory(); err != nil {
-		return model.Findings{}, err
-	}
 	f := b.normalize()
 	for i, p := range b.Manifest.Projects {
 		if p.Outcome != f.Projects[i].Status || p.OutcomeReason != f.Projects[i].Reason {

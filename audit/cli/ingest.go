@@ -285,6 +285,12 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		}
 		return nil
 	}
+	if p.Project.Ecosystem == model.EcosystemMaven {
+		if p.Project.Status == "" {
+			p.Project.Status, p.Project.Reason = "failed", "a Maven project is audited by audit run; no evidence can be supplied for it"
+		}
+		return nil
+	}
 	if run.PythonTool(p.Project.Tool.Name) {
 		switch {
 		case p.Project.Status != "":

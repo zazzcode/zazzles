@@ -2,6 +2,7 @@ package cli
 
 import (
 	"io"
+	"path"
 	"path/filepath"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -20,7 +21,7 @@ func (b bundle) writeSBOM(stage string, f model.Findings) error {
 	return writeArtifact(filepath.Join(stage, sbom.Filename), func(w io.Writer) error { return sbom.Write(w, f.Target, f.TargetRevision, f.Scope, inputs) })
 }
 
-// inventoryInputs returns the saved lockfiles of one project, as the inventory readers take them.
+// inventoryInputs returns the saved lockfiles, or the inventory, of one project, as the inventory readers take them.
 func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 	pr := b.Manifest.Projects[i]
 	p := pr.Project
@@ -48,6 +49,9 @@ func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 	}
 	if p.Lockfile != nil {
 		in.Source = p.Lockfile.Path
+	}
+	if pr.Inventory != nil {
+		in.Data, in.Source = b.Raw[pr.Inventory.Path], path.Join(p.Dir, model.EcosystemOf(p.Ecosystem).Manifest)
 	}
 	return []sbom.Input{in}
 }

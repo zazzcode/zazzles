@@ -253,28 +253,7 @@ func TestInventoryFixtureMatchesSchema(t *testing.T) {
 	}
 }
 
-func TestInventoryProjectHasNoReaderYet(t *testing.T) {
-	parallel(t)
-	// The recorded outcome does not matter: the refusal comes before the comparison.
-	for _, outcome := range []string{"audited", "failed"} {
-		c := copyInventoryBundle(t)
-		c.entry(func(e *projectRun) {
-			if e.Outcome = outcome; outcome == "failed" {
-				e.OutcomeReason = "stopped"
-			}
-		})
-		out := filepath.Join(t.TempDir(), "out")
-		got := expect(t, 3, testEnv(), "ingest", "--raw", c.dir, "--out", out)
-		if !strings.Contains(got.stderr, "maven") || !strings.Contains(got.stderr, "Audit has no reader") || got.stdout != "" {
-			t.Errorf("%s: %+v", outcome, got)
-		}
-		if _, err := os.Lstat(out); !os.IsNotExist(err) {
-			t.Errorf("%s: the output was written: %v", outcome, err)
-		}
-	}
-}
-
-// A project that failed after its inventory was written needs no reader. The rebuilt run holds the
+// A project that failed after its inventory was written is not read again. The rebuilt run holds the
 // same inventory.
 func TestInventoryIsWrittenBack(t *testing.T) {
 	parallel(t)
@@ -293,9 +272,8 @@ func TestInventoryIsWrittenBack(t *testing.T) {
 	}
 }
 
-// The maven row names a tool that no command checks for it yet. audit tools prints the rows it
-// printed before the table had that row, and exits clean.
-func TestToolsLeaveOutInventoryEcosystems(t *testing.T) {
+// audit tools prints one row for each tool of the table, and exits clean.
+func TestToolsListInventoryEcosystems(t *testing.T) {
 	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	pythonTool(t, "pip-audit", "2.10.1", "", nil, 0)
@@ -319,6 +297,7 @@ func TestToolsLeaveOutInventoryEcosystems(t *testing.T) {
 		"osv-scanner found tested audit flags: supported",
 		"osv-scanner (yarn) found tested audit flags: supported",
 		"composer found tested audit flags: supported",
+		"osv-scanner (maven) found tested audit flags: supported",
 	}
 	if !slices.Equal(rows, want) || lines[len(lines)-1] != "Versions shown are defaults. A project may pin a different version." || got.stderr != "" {
 		t.Errorf("stdout %s\nstderr %s", got.stdout, got.stderr)

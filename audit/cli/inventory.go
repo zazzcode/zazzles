@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
@@ -62,16 +61,6 @@ func checkInventory(p projectRun, data []byte) error {
 	}
 	if !slices.EqualFunc(document.Modules, p.Project.Workspaces, func(m inventory.Module, member string) bool { return m.Path == member }) {
 		return errors.New("the modules differ from the project's workspaces")
-	}
-	return nil
-}
-
-// unreadInventory refuses a bundle with a project whose inventory no reader turns into findings yet.
-func (b *bundle) unreadInventory() error {
-	for _, p := range b.Manifest.Projects {
-		if p.Project.Status == "" && model.EcosystemOf(p.Project.Ecosystem).Inventory {
-			return fmt.Errorf("project %s: Audit has no reader for the ecosystem %s yet", p.Project.Dir, p.Project.Ecosystem)
-		}
 	}
 	return nil
 }

@@ -200,7 +200,10 @@ func (f *pythonFlow) quiet(n *sitter.Node) pythonValue {
 	if f.entryGaps != nil {
 		defer func(gaps []analysis.Gap) { *f.entryGaps = gaps }(*f.entryGaps)
 	}
+	repeats := f.repeats
+	f.repeats = true // the first reading noted its calls of methods
 	v := f.eval(n)
+	f.repeats = repeats
 	f.report.Uses, f.gaps, f.context, *calls = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
 	f.set.completeUses = min(f.set.completeUses, uses)
 	return v

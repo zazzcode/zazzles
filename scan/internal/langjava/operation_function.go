@@ -71,6 +71,9 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 		Gaps:               []analysis.Gap{},
 		Limitations:        []string{"Java coverage is limited to syntax: concrete methods and lambdas directly returned by methods."},
 	}
+	// Keep only the rows after closing each file's tree. Merge and sort once,
+	// so an unrelated file never makes us reindex every earlier operation.
+	var functions []analysis.EnclosingFunction
 	for _, file := range inv.Files {
 		if file.Language != lang.Java {
 			continue
@@ -85,7 +88,14 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 			return nil, fmt.Errorf("read Java source %q: %w", file.Path, err)
 		}
 		src := source{raw: raw, fields: inv.SensitiveFields, imports: map[string]importBinding{}, remaining: maxExpansion}
-		src.readCallables(parser, out, file.Path, routes)
+		rows, err := src.readCallables(parser, out, file.Path, routes)
+		if err != nil {
+			return nil, fmt.Errorf("attach Java methods in %q: %w", file.Path, err)
+		}
+		functions = append(functions, rows...)
+	}
+	if err := out.MergeFunctions(functions); err != nil {
+		return nil, err
 	}
 	if len(out.Entries) > 0 {
 		out.SyntaxOnly = false
@@ -143,7 +153,7 @@ func readSource(root *os.Root, path string, inputs *analysis.InputRecorder) ([]b
 	return raw, nil
 }
 
-func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisReport, path string, routes *[]analysis.Route) {
+func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisReport, path string, routes *[]analysis.Route) ([]analysis.EnclosingFunction, error) {
 	raw := s.raw
 	file := analysis.Evidence{
 		Kind:   "java_source",
@@ -158,7 +168,7 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 	}
 	if tree == nil || tree.RootNode().HasError() || !utf8.Valid(raw) {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_syntax_error", Detail: "Java syntax could not be read.", At: file.Span})
-		return
+		return nil, nil
 	}
 	root := tree.RootNode()
 	cursor := root.Walk()
@@ -167,11 +177,15 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 	if root.DescendantCount() > maxNodes || !s.collect(cursor, out, nil) {
 		out.Callables = out.Callables[:start]
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Java syntax exceeds the node or nesting limit.", At: file.Span})
-		return
+		return nil, nil
 	}
-	if len(out.Callables) > start {
-		s.discover(root, out, out.Callables[start:], routes)
+	if len(out.Callables) == start {
+		return nil, nil
 	}
+	first := len(out.Uses)
+	s.discover(root, out, out.Callables[start:], routes)
+	rows, _, err := s.enclosingMethods(root, out.Uses[first:])
+	return rows, err
 }
 
 // Each method starts a new scope. A lambda ends the enclosing method's scope

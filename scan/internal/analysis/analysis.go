@@ -105,7 +105,10 @@ type CandidateUse struct {
 	// is the call. An operation in the handler itself has none. It is the
 	// identity of the invocation beside EntryID and Sink (SameCallPath). It is
 	// not saved: a report that is read back has none.
-	CallPath     []Evidence   `json:"-"`
+	CallPath []Evidence `json:"-"`
+	// Added marks a record that only following more code found: it changes no fact of its
+	// entry (parse.FinalizeEntries). It is not saved.
+	Added        bool         `json:"-"`
 	Kind         string       `json:"kind"`
 	Sink         Evidence     `json:"sink"`
 	Dependencies []Dependency `json:"dependencies"`

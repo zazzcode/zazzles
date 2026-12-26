@@ -180,6 +180,9 @@ func enrichInvocationEvidence(out *analysis.AnalysisReport) {
 			}
 
 		}
+		if u.Added {
+			continue // its checks stay in its own context: the entry keeps the controls it had
+		}
 		for _, e := range u.Context {
 			switch e.Kind {
 			case "guard_test", "conditional_test", ConditionalFalseTest, "branch_precondition", "authentication_adapter", "invoked_callable":

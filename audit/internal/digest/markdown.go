@@ -429,22 +429,27 @@ func conditions(h Header, views []view) []Condition {
 	return out
 }
 
-// limitNames says where the reader finds the packages and files that the limits count. It is "" when no
-// project has such a list.
+// limitNames says where the reader finds the packages and files that the limits of projects with an inventory
+// count. It is "" when there is no such limit.
 func (h Header) limitNames() string {
-	var places []string
+	var places, texts []string
+	vulnerable := false
 	for _, p := range h.Projects {
+		vulnerable = vulnerable || ofInventory(p.Ecosystem) && len(p.outcome.versions) > 0
 		if p.limitNames != "" {
 			places = append(places, span(p.limitNames))
 		}
 	}
-	if len(places) == 0 {
-		return ""
-	}
 	if extra := len(places) - maxOutcomeProjects; extra > 0 {
 		places = append(places[:maxOutcomeProjects], quantity(extra, "more file"))
 	}
-	return andList(places) + ", in `limits[].subjects`. The packages behind the counts of fix targets are in `findings.json`."
+	if len(places) > 0 {
+		texts = append(texts, andList(places)+", in `limits[].subjects`.")
+	}
+	if vulnerable {
+		texts = append(texts, "The packages behind the counts of fix targets are in `findings.json`.")
+	}
+	return strings.Join(texts, " ")
 }
 
 func writeConditions(b *strings.Builder, h Header, views []view) {

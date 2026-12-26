@@ -95,7 +95,7 @@ owner assigns. This plan and its specifications are one documentation pull reque
 | 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1, Maven's results for the cases | The probe and the cases equal Maven's results offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
 | 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 14 | The table of 37a, the version scheme of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
 | 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 50 | 37a, 37b, 37c | The probe's saved run validates and replays to the same bytes | Maven projects are audited |
-| 37e | `audit-37e-maven-presentation` | `audit-37f-supplied-inventory` | 45 | 37d, 37f | The documentation tests pass | Reports and guides name Maven |
+| 37e | `audit-37e-maven-presentation` | `audit-37f-supplied-inventory` | 58 | 37d, 37f | The documentation tests pass | Reports and guides name Maven |
 
 The estimates come from the places that [the research](#research-behind-the-estimates) found, not from a trial
 diff. The warning and the cap are the settings of [PR slices](../../../standards/pr-slices.md). If 37d passes the

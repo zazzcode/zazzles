@@ -1,15 +1,16 @@
 # Audit 37e — Reports and guides say what Audit does for Maven, and what it does not yet
 
 [Plan](README.md) · **Branch:** `audit-37e-maven-presentation`, on [`audit-37f-supplied-inventory`](37f-supplied-inventory.md).
-**Size:** about 45 counted files. **Evaluator change:** none.
+**Size:** about 58 counted files, above the warning at 50 and below the cap. **Evaluator change:** none.
 
 ## 0. Capability
 
 A reader of `report.html`, `summary.md` or `digest.md` of a Maven or Gradle project sees where the packages come from:
-resolved by Audit from `pom.xml`, or from an inventory that the build wrote. The line stands where a lockfile's name stands
+resolved by Audit from `pom.xml`, or from an inventory that the build wrote. When Audit could not get a package, or cannot read
+the build files, the reader learns that the build can write an inventory and which option takes it. The line stands where a lockfile's name stands
 for other ecosystems. Each limit is worded, and a clean result names what was not checked. A package without a fix target has
 the reason beside it. A failed project shows its whole reason. No report gives a wrong reason for a part that Audit does not
-have for such a project, or names a flag that adds nothing for it. The guides name Maven and Gradle.
+have for such a project, or names a flag that adds nothing for it. The reports count the fix targets that leave advisories open. The guides name Maven and Gradle.
 
 **Why we need this.** After 37d and 37f a report of such a project said `copies not computed (no companion)`, "Request candidate
 evaluation with `--remediation-facts`", "could not be read from a lockfile" and "no installed package is proven public". None of
@@ -43,12 +44,14 @@ Paths are under `audit/` unless they start with `docs/`.
 
 | Area | Files | Change |
 |---|---|---|
-| Where the packages come from | `internal/digest/source.go`, `header.go`, `input.go`, `markdown.go`, `cli/digest_output.go`, `internal/report/report.html`, `decisions.go` | The source line in the run conditions of all three files and in the project's block of the page |
+| Where the packages come from | `internal/digest/source.go`, `header.go`, `input.go`, `markdown.go`, `sections.go`, `cli/digest_output.go`, `internal/report/report.html`, `decisions.go` | The source line in the run conditions of all three files and in the project's block of the page |
+| What the reader can do | `internal/model/ecosystems.go`, `internal/digest/source.go`, `outcome.go`, `internal/parse/mavenproject/resolve.go` | Two cells of the ecosystem table: the option that takes an inventory, and what Audit does not read without one. The sentence with the option |
+| Scope of the build | `internal/parse/maveninv/maveninv.go`, `internal/report/advisories.go` | The word `provided` or `system` beside the scope of a package |
 | Limits | `internal/model/inventory_limits.go`, `coverage_limits.go` | One table of the kinds, with the words of the limit and the words of the gap. `NotChecked` reads it |
-| Wrong reasons | `internal/model/support_text.go`, `internal/digest/support.go`, `publisher.go`, `outcome.go`, `cli/publisher_advisories.go`, `internal/report/results.html`, `not_built.go` | The texts for support dates, publishers, copies and recommendations say "not yet" for these ecosystems |
+| Wrong reasons | `internal/model/support_text.go`, `internal/digest/support.go`, `publisher.go`, `outcome.go`, `cli/publisher_advisories.go`, `internal/report/results.html`, `not_built.go`, `publisher.go`, `runtimes.go`, `evidence.go`, `markup.go` | The texts for support dates, publishers, archives, lifecycle, copies and recommendations say "not yet" for these ecosystems |
 | Fix reasons and failures | `internal/report/html.go`, `advisories.go`, `summary.go`, `internal/digest/outcome.go` | Why a package has no fix target; the whole reason of a failed project |
-| Queries | `internal/digest/copystate.go` | `audit query summary` names the projects that its totals leave out |
-| Guides | `docs/audit/guides/recommendations.md`, `maintenance.md`, `ci.md`, `results.md`, `query.md`, `findings-schema.md`, `advisory-sources.md`, `reference/commands.md`, `compare.md`, `records.md`, `reference/rules/ecosystems.md`, `evidence.md`, `docs/README.md`, the root `README.md` | What holds for Maven and Gradle, what each limit means and what the reader can do |
+| Queries | `internal/digest/copystate.go`, `cli/query_bundle.go`, `query_copies.go`, `query_release.go`, `query_views.go` | `audit query summary` names the projects that its totals leave out. The queries for copies give the true reason |
+| Guides | `docs/audit/guides/recommendations.md`, `maintenance.md`, `ci.md`, `results.md`, `query.md`, `findings-schema.md`, `advisory-sources.md`, `reference/commands.md`, `compare.md`, `records.md`, `reference/rules/ecosystems.md`, `evidence.md`, `guides/troubleshooting.md`, `docs/README.md`, the root `README.md` | What holds for Maven and Gradle, what each limit means and what the reader can do |
 | Goldens | `testdata/maven/golden/` | Digest, summary and report of the probe run and of a run with a supplied inventory |
 
 **Out of scope:** building any part that the texts name as missing, a new plan state, a published sample under
@@ -69,6 +72,17 @@ Paths are under `audit/` unless they start with `docs/`.
   `components_not_maven`, `supplied`. A row has the words of its gap, or says why it is none: `registry_documents_not_read`,
   `relocated`, `provided`, `paths_unknown`, `fixes_not_provided`, `fixes_not_named`, `targets_not_audited`, `java_level`,
   `scope_from_mark`. `scope_not_split` is a gap of a development audit only, and `declarations_not_read` fails the project.
+- **An option is named only where it does something.** The rule for publishers, archives, lifecycle, recommendations, the order of a plan and
+  the unit "affected copy": when no other project of the run than those with an inventory has an audit tool in the table, the text gives
+  the state of Audit. When another one has, the option stays and a sentence for these ecosystems follows. A run without such a
+  project keeps its bytes, also a Python run, which has the same legend. Excluded projects do not count.
+- **The way out is decided by what the run saved, not by the ecosystem alone.** A row of the table that has no inventory but an option for one
+  (`jvm`): always. A project with a saved inventory of Audit's own: when a package or declaration is missing in it, or when it has the limit
+  `repositories_not_contacted`. A failed project without an inventory: when its reason has the resolver's sentence on documents that
+  Maven Central does not hold, which `mavenproject.NamesNotHeld` recognizes. The run saves no class for that case. Without `raw/` only the
+  table and that sentence decide.
+- **The mark `provided`** comes from the saved inventory when a report is written, so a replay shows the same mark. `findings.json` has no new field.
+- **A kind of limit without words** gives a text that names it as such. The test helper that runs `audit` fails when a run writes that text.
 - **A whole reason.** The bound for these projects is 2,000 characters and not 300. Why: the reason names up to five packages, and the
   reader needs each name to supply what is missing.
 - **No mockup round.** Why: no element is new; a line of text stands where another stands for a lockfile.
@@ -79,10 +93,11 @@ Paths are under `audit/` unless they start with `docs/`.
    words. `TestMavenReportsNameTheSource` in `audit/cli`.
 2. Each kind of limit that the code writes has words, and is a gap or says why it is none. A new kind without a row fails.
    `TestMavenLimitTexts` and `TestInventoryLimitKindsAreWorded` in `audit/internal/model`; `TestCleanMavenReportsNameTheGaps`.
-3. No file gives a wrong reason or names a flag as the way to copies or a plan, also when every such flag is set.
-   `TestMavenReportsGiveNoWrongReason`; `TestRecommendationAdvice` in `audit/internal/report`; `TestPublishersOfInventoryNotAsked`
+3. No file gives a wrong reason or names a flag that does nothing, without a flag and when every such flag is set.
+   `TestMavenReportsGiveNoWrongReason`; `TestOptionsThatDoNothing` in `audit/internal/digest`; `TestRecommendationAdvice` in `audit/internal/report`; `TestPublishersOfInventoryNotAsked`
    and `TestInventoryProjectBesideOthers` in `audit/internal/digest`.
-4. `audit query copy` gives the answer that it gives for a Python project, and `audit query summary` names the project that its totals
+4. `audit query copy`, `why` and `release` exit 3 with `copies_not_computed` and say that Audit does not count copies for the ecosystem yet.
+   `deps` and `residual` print no line and exit 0, and a note on stderr says why. `audit query summary` names the project that its totals
    leave out. `audit compare` of two runs in which a package has another version, once higher and once lower, calls no record cleared, left
    or new. `TestMavenQueryAndCompareDecideNothing`.
 5. A project of a made-up ecosystem that has an inventory gets the source line with its own name.
@@ -93,7 +108,15 @@ Paths are under `audit/` unless they start with `docs/`.
 8. The pull request shows `report.html` of the probe run, light and dark, as the review of a report change asks.
 9. A package without a fix target has the reason in the table and in the list. `TestMavenReportsSayWhyThereIsNoFix`.
 10. The reason of a failed project is whole in the three files: a `pom.xml` that is no XML, packages that Maven Central does not hold,
-    and no version in a range. `TestMavenReportsShowTheWholeReason`.
+    a parent that it does not hold, and no version in a range. `TestMavenReportsShowTheWholeReason`.
+11. A project for which the run saved that a package or a parent is not on Maven Central, or that a repository was not contacted, and a
+    Gradle project without an inventory, name the option with their directory. A failed project is not called resolved, nor its
+    copies "not built yet". `TestFailedInventoryProject` in `audit/internal/digest`; `TestUnsupportedProjectsUnchanged`.
+12. The three files count the fix targets and what they leave open, and the page says beside each target why.
+    `TestFixTargetsLeaveAdvisoriesOpen`; `TestUnresolvedReason` in `audit/internal/report`.
+13. A vulnerable package that the server supplies has the word of the build beside its scope, also after a replay. The run
+    conditions name the file with the names behind the limits, and the page has no backtick.
+    `TestMavenReportsNameTheScopeAndTheTargets`; `TestProvided` in `audit/internal/parse/maveninv`.
 
 ## 6. Test strategy
 
@@ -120,7 +143,7 @@ Paths are under `audit/` unless they start with `docs/`.
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 10 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] Criteria 1 to 13 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
 - [ ] The review passes have ended with no finding that needs a change.
 
 ## 10. Implementation and review change log
@@ -132,3 +155,17 @@ Paths are under `audit/` unless they start with `docs/`.
   change `findings.json`. Criteria 9 and 10 are new: fix reasons and whole failure reasons, from the reviews and from reading the
   reports of four samples. `rules.md` already named Maven and did not change.
 - **2026-12-26, merge of 37f.** The table has the kind `files_not_read`: a parent or a module that is a link.
+- **2026-12-26, review pass 1: 5 rocks, 6 pebbles, 5 sand.** Fixed:
+  - Rock 1: the texts on publishers, archives and lifecycle name no option for these projects, in every run. The test asserted the wrong text.
+  - Rock 2: a Gradle directory without an inventory says that Audit does not read Gradle build files, and names `--java-inventory`. The saved
+    reason stays.
+  - Rock 3: a missing package or parent and a repository that was not contacted name the same way out, also in the troubleshooting guide.
+  - Rock 4: the reports count the targets that leave advisories open, and the page gives the reason beside each.
+  - Rock 5: the mark `provided`, and the place of the names behind the limits.
+  - Pebble 6: no order of a plan, no empty "Actions" and another unit where nothing is counted.
+  - Pebble 7: the note on publishers, the candidate coverage, the two zero counts and the word on `missing_input`.
+  - Pebble 8: the kind of a release is explained beside the package. A successor is not named: the run knows one only from the limit `relocated`,
+    and `log4j:log4j` has none.
+  - Pebbles 9 to 11: two sentences of the rules page; a kind without words is visible and fails the tests; the queries give the reason.
+  - Sand 12, 13, 14 and 16: code on the page, the source of a failed project, the console and the page that pointed to itself.
+  - Sand 15, the raw `null` in the run evidence, stays: the Python reports have it too, and they keep their bytes.

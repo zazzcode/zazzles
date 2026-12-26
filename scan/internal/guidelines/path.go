@@ -11,7 +11,7 @@ import (
 // The path documents are embedded separately and are deliberately not part of
 // the default language pack, so adding the family changes no existing request.
 //
-//go:embed path_javascript.md path_python.md path_php.md
+//go:embed path_javascript.md path_python.md path_php.md path_java.md
 var pathFiles embed.FS
 
 // pathSections are required, exactly once, in every path document.
@@ -22,6 +22,8 @@ func PathBody(language lang.Language) (AnalysisGuidelines, error) {
 	name := "path_javascript.md"
 	switch language {
 	case lang.JavaScript, lang.TypeScript:
+	case lang.Java:
+		name = "path_java.md"
 	case lang.Python:
 		name = "path_python.md"
 	case lang.PHP:

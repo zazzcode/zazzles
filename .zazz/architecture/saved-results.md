@@ -408,7 +408,7 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   no safety badge. The row shows where the entry is declared; the place of the operation is inside.
 - **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
   `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
-- **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes.go`, one row for each card),
+- **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes_cards.go`, one row for each card),
   then the entries. All four tables share one grid of eleven tracks, `--grid` in `:root`: three identity cells, the six outcomes in
   column order, a reach cell and the categories. The reach cell is "Entries behind it"
   in the first two and "Shared findings" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).

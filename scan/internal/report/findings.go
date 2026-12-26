@@ -41,12 +41,19 @@ func enrichFindings(r *analysis.AnalysisReport) {
 	}
 	r.Findings = make([]analysis.Finding, 0, len(r.Uses))
 	present := map[string]bool{}
+	javaRead := false
 	for _, u := range r.Uses {
+		if u.Path != nil && u.Path.ContractID == analysispacks.JavaReadStringContract {
+			javaRead = true
+		}
 		f := describe(u)
 		r.Findings = append(r.Findings, f)
 		for _, id := range f.TypeIDs {
 			present[id] = true
 		}
+	}
+	if javaRead {
+		includeJavaRead(r.FindingTypes)
 	}
 	for _, t := range append(append(append([]analysis.FindingType{}, applicationFindingTypes...), accountFindingTypes...), configurationFindingTypes...) {
 		if present[t.ID] {

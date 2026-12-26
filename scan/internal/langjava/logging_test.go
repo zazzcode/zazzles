@@ -411,7 +411,7 @@ func BenchmarkWideLoggerFields(b *testing.B) {
 			c := &class{src: &source{raw: raw}, node: tree.RootNode().NamedChild(0)}
 			b.ReportAllocs()
 			for b.Loop() {
-				if len(loggerFields(c)) != width {
+				if len(indexFields(c)) != width {
 					b.Fatal("missing declarations")
 				}
 			}

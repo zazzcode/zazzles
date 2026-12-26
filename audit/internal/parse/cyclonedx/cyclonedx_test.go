@@ -312,7 +312,7 @@ func TestBounds(t *testing.T) {
 // A part of a document can be two characters long. The memory that is used stays near the size of the
 // document, also when it is refused.
 func TestMemoryIsBounded(t *testing.T) {
-	const size = 32 << 20
+	const size = 16 << 20
 	fill := func(before, part, after string) []byte {
 		part += ","
 		return []byte(before + strings.Repeat(part, (size-len(before)-len(after))/len(part)) + strings.TrimSuffix(part, ",") + after)

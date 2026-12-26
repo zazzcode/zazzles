@@ -1,7 +1,7 @@
 # Audit 37f — Audit a JVM project from an inventory that its own build wrote
 
 [Plan](README.md) · **Branch:** `audit-37f-supplied-inventory`, on `audit-37d-maven-findings`.
-**Size:** about 25 counted files, plus fixtures. **Evaluator change:** none. No model is called.
+**Size:** 47 counted files, plus fixtures. **Evaluator change:** none. No model is called.
 
 Added to the lane during the build night of 2026-12-25, for the owner's goal that all three Java samples can be
 audited. It pulls the first half of the plan's [phase 3](README.md#later-phases) forward.
@@ -42,8 +42,10 @@ on Maven Central has the same need.
   none.
 - Audit cannot know whether the supplied inventory belongs to the audited revision. Every such project says so in
   a limit, and names the file's digest.
-- What the inventory does not say is not invented: without a split of production and development, every package is
-  production, and a limit says so.
+- What the inventory does not say is not invented: without a mark for development, every package is production, and
+  a limit says so. A package that no path reaches is not said to be transitive.
+- The memory that a document takes stays bounded, whatever its parts are.
+- No file that was not read is named as the source of a package.
 - No output of npm, pnpm, Yarn, Python, PHP or of a Maven project audited without the flag changes. A JVM directory
   without the flag is reported as before.
 
@@ -75,33 +77,54 @@ inventory for a specific project; recommendations; the Agent.
   | From CycloneDX | Into the inventory |
   |---|---|
   | `metadata.component` | The module's `name` and `version`; the root of the edges |
-  | A component with a package URL of type `maven` | A package: `group:name`, version, scope `compile` |
+  | A component with a package URL of type `maven` | A package: `group:name`, version, scope `compile`, or `test` for a development package |
+  | A component with a Maven package URL without a usable group, name or version | Left out; counted in the limit `packages_without_version`. It is a gap: a clean result names it |
   | Any other component | Left out; counted in the limit `components_not_maven` |
+  | The property `cdx:maven:package:test` of a component | Development, when its value is `true` |
   | `dependencies[].ref` and `dependsOn`, matched by `bom-ref` | Edges. An edge from the root makes a package direct |
-  | Two components with one name and version (two classifiers) | One package |
-  | A component inside another component | Read like any other |
+  | Two components with one name and version (two classifiers) | One package; development when both are |
+  | A component inside another component, also inside `metadata.component` | Read like any other |
 
-  Where the package URL and the `group`, `name` and `version` fields disagree, the package URL decides. A Maven
-  package URL without a usable group, name or version is left out and counted with the components that are no Maven
-  package. A name of a component or of the project that is a path of the machine keeps only its last part.
+  Where the package URL and the `group`, `name` and `version` fields disagree, the package URL decides. A
+  name of a component or of the project that is a path of the machine keeps only its last part. The group and the
+  name are cleaned once more as one text, because the slash between them can make a path of the two. So a component
+  that is left out cannot fail the project.
 
 - **One module, `.`.** A multi-module build supplies one inventory per module directory, each its own flag and its
   own project. Why: an aggregate inventory is wrong per module (step 0).
-- **Scope.** CycloneDX has no Maven or Gradle scope. Every package is production, and the limit `scope_not_split`
-  says: "the supplied inventory does not tell development from production; all packages are reported as
-  production". Why not the document's `scope` field: `required` and `optional` there mean something else.
-- **No edges, no root, or a root without an outgoing edge:** the packages are still audited. Direct is unknown and reported as not direct, paths are
-  absent, and the limit `paths_unknown` says so. Why: an inventory without a graph still finds every vulnerable
-  package.
-- **Limits of every such project:** `supplied` ("the inventory was supplied by the owner, SHA-256 `<digest>`; Audit
-  cannot tell whether it belongs to this revision"), plus those above where they apply.
+- **Scope.** One rule, which names no build tool. When at least one component has the property
+  `cdx:maven:package:test`, a component with the value `true` is development, and all others are production. The
+  limit `scope_from_mark` says that the split comes from the mark of the build. When no component has it, every
+  package is production, and the limit `scope_not_split` says: "the supplied inventory carries no development mark;
+  all packages are reported as production". Why a limit of its own and not silence: the mark is only as right as
+  the configuration of the plugin. Step 0 found 39 of 40 build tools marked as no test package when `includeConfigs`
+  was missing, so the guide says what to configure and that listed build tools are reported.
+- **What is not read, and why.** The `scope` field of a component: Maven's documents have `required` for 77 and
+  `optional` for 1 of verademo's 78 packages, with and without the test scope, so it does not tell development. The
+  plugin's own `maven.scopes` in the metadata names the scopes of the whole document and not of a package. No
+  document that we have uses `excluded`, so we give it no meaning.
+- **A package that no path reaches** is still audited. It has no path, `directness_unknown` is set for it, and the
+  limit `paths_unknown` names and counts such packages. One rule covers a document without edges or without a root,
+  where that is every package, and one with a gap: a path through a component that was left out, or through a
+  reference that no component has. Why: an inventory without a graph still finds every vulnerable package, and
+  "transitive" would be a guess.
+- **Limits of every such project:** `supplied` ("the inventory `<file>` was supplied by the owner, SHA-256
+  `<digest>`; Audit cannot tell whether it belongs to this revision"), one of the two for the scope, plus those above
+  where they apply. `<file>` is the base name.
+- **The source** that the SBOM names is the supplied file, by its base name and its SHA-256. The note about an
+  `osv-scanner.toml` names the build file that exists.
+- **Bounds.** 64 MiB, 50,000 components of any kind and 150,000 entries in the dependency lists. They are counted while
+  the document is read, because two characters of it can be a component. The saved inventory of a document at these
+  bounds, with names of a usual length, stays below 48 MiB. That is asked right after the reading, so a document
+  that Audit cannot save is refused before the scanner runs. The other 16 MiB of the saved inventory's own bound are
+  for the release lists.
 - **Outcome.**
 
   | Case | Status | Reason |
   |---|---|---|
   | The file is read and holds at least one Maven package | As 37d from the scanner onward | — |
-  | The file is missing, too large (64 MiB, 50,000 packages or 500,000 edges), not JSON, not a CycloneDX document, or of a specification version other than 1.4 to 1.7 | `failed`, no libraries | Says which, without the path of the machine: the file's base name only |
-  | The file holds no Maven package | `failed`, no libraries | "the supplied inventory names no Maven package" |
+  | The file is missing, over a bound, not JSON, not a CycloneDX document, or of a specification version other than 1.4 to 1.7 | `failed`, no libraries | Says which, without the path of the machine: the file's base name only |
+  | The file holds no Maven package with a version | `failed`, no libraries | "the supplied inventory names no Maven package with a version" |
 
 - **A `maven` project with the flag** is not resolved: the supplied inventory decides, at level `built`. Why: the
   owner asked for the build's answer.
@@ -123,8 +146,10 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
    `dependencies` gives packages and no edges; `bomFormat` other than `CycloneDX`, invalid JSON, a document over the
    bound and an unknown specification version are refused.
 2. `audit run --java-inventory .=<file>` on a directory with only `build.gradle` reports one project: ecosystem
-   `gradle`, status `audited`, level `built`, the packages of the file, the limits `supplied` and `scope_not_split`.
-   `TestSuppliedInventoryRun`.
+   `gradle`, status `audited`, level `built`, the packages of the file, the limits `supplied` and `scope_from_mark`,
+   and an SBOM that names the supplied file as the source. `TestSuppliedInventoryRun`. With marked packages,
+   `--scope prod` and `--scope dev` split the findings and the SBOM: `TestSuppliedInventoryScopes`. The real
+   Gradle document gives 83 production and 27 development packages: `TestGradleBuild` of the reader.
 3. The same directory without the flag is reported as `jvm`, unsupported, with the bytes of before.
    `TestJVMWithoutInventoryUnchanged`.
 4. A `pom.xml` directory with the flag is a `maven` project of level `built`; the resolver and Maven Central are
@@ -134,11 +159,16 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
 6. `audit ingest --raw` on the saved run of criterion 2 rebuilds the same bytes without the supplied file.
    `TestSuppliedInventoryReplay`.
 7. A flag for a directory without a JVM build file, and two flags for one directory, end before anything runs, with
-   a message that names the directory. `TestJavaInventoryFlag`.
+   a message that names the directory. `app/` and `./app` name the directory `app`. `TestJavaInventoryFlag`.
 8. The goldens of the existing ecosystems pass without `-update`; new test data is only under
    `audit/testdata/maven/supplied/`.
 9. The guides name the flag and the two commands that write an inventory, and the documentation tests pass.
-10. **Live, once, by the lead:** VulnerableApp with the inventory of step 0 gives 110 packages and 15 vulnerable
+10. Packages behind a component that was left out, behind an unknown reference and behind a module inside the project:
+    `TestSuppliedInventoryWithGaps`.
+11. In the reader: a document at the bounds is read and can be saved, `TestBounds`; six documents of tiny parts take at
+    most four times their size, `TestMemoryIsBounded`; no name of a left-out component fails the project,
+    `TestOddNamesFailNothing`.
+12. **Live, once, by the lead:** VulnerableApp with the inventory of step 0 gives 110 packages and 15 vulnerable
     ones, and the same vulnerable packages as OSV-Scanner on that file run the same day.
 
 ## 6. Test strategy
@@ -166,8 +196,8 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 9 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
-- [ ] The lead has run criterion 10.
+- [ ] Criteria 1 to 11 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] The lead has run criterion 12.
 
 ## 10. Implementation and review change log
 
@@ -185,3 +215,13 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   module, so the modules that only it lists become projects of their own; a listed file with another name than
   `pom.xml` cannot be one and is reported as `failed`. (5) A flag whose project `--ecosystems` excludes is an error.
   (6) `audit tools` has one more row, `osv-scanner (gradle)`.
+- **2026-12-26, review pass 1** (head `de5d9a2ce`: 3 rocks, 5 pebbles, 2 sand). (1) Fixed: the development mark is
+  read. (2) Fixed: `paths_unknown` counts every package that the project does not reach, and only for these is direct
+  unknown; components inside the project are read. The reader's report, which nobody read, is gone. (3) Fixed: the
+  guide names `cyclonedxDirectBom` and its file, one flag for each project, and what was not tested. The saved log of
+  step 0 and the class file of plugin 3.6.1 confirm the names of the task and of the directory. (4) Fixed: the bounds
+  are asked while the document is read. (5) Fixed: the bounds were lowered from 500,000 edges to 150,000 entries, and
+  a document that cannot be saved is refused before the scan. (6) Fixed: the group and the name are cleaned as one
+  text. (7) Fixed: the supplied file is the source in the SBOM. (8) Fixed: Maven packages without a usable version have
+  a limit of their own; the guide says which names are saved. The scratch path in the saved scanner output stays with
+  the slice that owns it. (9) Fixed: `app/=` and `./app=` are accepted. (10) Nothing to do.

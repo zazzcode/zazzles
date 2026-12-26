@@ -75,8 +75,8 @@ so run them only in a checkout that you trust**, and at the revision that you au
 
 ### Gradle
 
-The build files need no change. Save this as `cyclonedx.init.gradle` outside the project. It was tested with
-Gradle 8.5 on a build with one module; the plugin needs Gradle 8.4 or later.
+The build files need no change. Save this as `cyclonedx.init.gradle` outside the project. The plugin needs
+Gradle 8.4 or later.
 
 ```groovy
 initscript {
@@ -98,16 +98,31 @@ allprojects {
 }
 ```
 
-Run it in the project, with `./gradlew` if the project has one, and audit with the file that it wrote:
+Run it in the root directory of the build, with `./gradlew` if the project has one, and audit with the file
+that it wrote:
 
 ```bash
-gradle cyclonedxBom --init-script /path/to/cyclonedx.init.gradle
-find build/reports -name bom.json
-./bin/audit run --target "$TARGET" --out ./audit-java --java-inventory .=/path/to/bom.json --no-input
+gradle cyclonedxDirectBom --init-script /path/to/cyclonedx.init.gradle
+./bin/audit run --target "$TARGET" --out ./audit-java \
+  --java-inventory .=/path/to/build/reports/cyclonedx-direct/bom.json --no-input
 ```
 
-Keep the line with `includeConfigs`. Without it the file also holds the tools of the build, and they are
-reported as packages of the application. For production only, leave out `testRuntimeClasspath`.
+- **Which file.** `cyclonedxDirectBom` writes one file for each project of the build,
+  `build/reports/cyclonedx-direct/bom.json` in the directory of that project. Take these. Do not take
+  `build/reports/cyclonedx/bom.json`, which the task `cyclonedxBom` writes: it joins all projects of the
+  build, and a version that one of them uses then counts for the others too.
+- **Several projects.** Repeat the flag for each one, such as
+  `--java-inventory api=/path/to/api/build/reports/cyclonedx-direct/bom.json`. When the root has only a
+  `settings.gradle` and no build file, it is no project for Audit: give one flag for each subproject
+  directory and none for `.`.
+- **Keep the line with `includeConfigs`.** Audit reports a package as development when the plugin marked it as
+  a test package. With these two classpaths, the packages without the mark were exactly those of
+  `runtimeClasspath`. Without the line the file also holds the tools of the build, such as Checkstyle. Most of
+  them are marked as no test package, so they are reported as production packages of the application.
+- **What was tested.** Gradle 8.5 with plugin 3.6.1 on a build with one project, where the task `cyclonedxBom` ran
+  `cyclonedxDirectBom` first and both files had the same packages and dependencies. **Not tested:**
+  `cyclonedxDirectBom` run by itself, a build with several projects, a Kotlin build script and other Gradle
+  versions.
 
 ### Maven
 
@@ -120,8 +135,16 @@ mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -Dout
 you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
 file of `makeAggregateBom`: it mixes the versions of all modules.
 
+This file does not mark the packages of the tests, so all are reported as production. For production only, use
+`-DincludeTestScope=false`.
+
+### The flag and its limits
+
 The directory before `=` is relative to the target; `.` is the target. The report says that the inventory was
-supplied, with its SHA-256. See [what Audit reads and reports](../reference/rules/ecosystems.md#inventory-that-the-build-wrote).
+supplied, with the name of the file and its SHA-256. The file can have at most 64 MiB, 50,000 components and 150,000 entries in its
+dependency lists (each `ref` and each name in a `dependsOn`). What Audit saves of it can have at most 48 MiB,
+which a file within these bounds reaches only with names much longer than usual. A larger file is refused before
+the scanner runs, and the reason names the bound. See [what Audit reads and reports](../reference/rules/ecosystems.md#inventory-that-the-build-wrote).
 
 ## Python and PHP
 

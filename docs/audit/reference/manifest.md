@@ -174,7 +174,7 @@ and the one pass.
 | `modules[]` | The root with the `path` `.`, then every other module, sorted by `path`. Each has its `name` and `version`, and the `manifest` it was read from with its `manifest_sha256` |
 | `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
 | `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
-| `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
+| `limits[]` | What was not read or not applied: a `kind` and its `subjects`. For an inventory that the owner supplied, the kind `supplied` has two subjects: the name of the file and its SHA-256 |
 | `files[]` | The files of the target that were read and are no module's manifest, such as a parent or an imported BOM: `path` and `sha256`, sorted by `path`. Absent when there is none. |
 | `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory |
 

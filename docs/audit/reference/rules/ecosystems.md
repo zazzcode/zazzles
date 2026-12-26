@@ -536,20 +536,28 @@ limits are those of Maven, because the packages come from the same registry.
 becomes a project of its own. A directory without such a file, or one named twice, ends the command before
 anything is audited.
 
-- **Packages.** Every component with a `pkg:maven/` package URL is one. A limit counts the others.
-- **Scope.** The file does not tell development from production, so all packages count as production, and a
-  limit says so. An audit with `--scope dev` finds nothing and says what it did not check.
-- **Paths.** They come from the edges of the file. When no edge leaves the project, no package is reported as
-  direct, `directness_unknown` is set, and a limit says that no path is given.
-- **Revision.** Audit cannot tell whether the file belongs to the audited revision. A limit gives its SHA-256.
-- **Failures.** A file that is missing, larger than 64 MiB, or no CycloneDX JSON, or one without a Maven
-  package, makes the project `failed` without packages.
+- **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
+  the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL
+  names no usable version: they are **not audited**, and a clean result says so.
+- **Development** is a package that the build marked: its component has the property `cdx:maven:package:test`
+  with the value `true`. The Gradle plugin of CycloneDX writes it. When at least one component has the property,
+  all other packages are production, and a limit says where the split comes from. When none has it, as in
+  Maven's own file, all packages are production and a limit says so. An audit with `--scope dev` then finds
+  nothing and says what it did not check. The field `scope` of CycloneDX is not read.
+- **Paths.** They come from the dependencies of the file. A path can lead through a component that is no Maven
+  package, or the file can name no dependency of the project. A limit counts the packages that the project does
+  not reach. They have no path, and `directness_unknown` is set for them.
+- **Source.** Audit cannot tell whether the file belongs to the audited revision. A limit gives the name of the
+  file and its SHA-256, and the SBOM names it as the source of the packages. No build file is read.
+- **Failures.** A file that is missing, [too large](../../guides/running.md#the-flag-and-its-limits), or no
+  CycloneDX JSON, or one without a Maven package that has a version, makes the project `failed` without packages.
 
-The run saves the packages, not the file. A replay needs neither the file nor the target.
+The run saves the packages and their dependencies, the name of the file and the names of up to 1,000 components of
+each kind that was left out. It does not save the file. A replay needs neither the file nor the target.
 
 **What we recommend.** [Write the inventory](../../guides/running.md#java-inventory-from-the-build) from a clean
 checkout of the revision that you audit, in the same job. Include only the classpaths of the application and
-its tests.
+its tests: Audit reports what the file lists, also the tools of the build.
 
 **Why.** Only the build knows what a Gradle script resolves to, and running it runs the project's code. That
 stays your decision, in an environment that you trust.

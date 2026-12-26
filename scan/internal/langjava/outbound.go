@@ -110,7 +110,10 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 	if arg.formal.Kind != "" {
 		origin.Transfers = []analysis.Evidence{arg.actual, arg.formal}
 	}
-	context := append(slices.Clone(observed.binding), helper...)
+	// A helper may supply its own literal. Preserve the calling site even
+	// when there is no actual-to-formal transfer in the destination path.
+	binding := append(slices.Clone(observed.binding), helper...)
+	context := slices.Clone(binding)
 	if arg.formal.Kind != "" {
 		context = append(context, arg.formal)
 	}
@@ -123,7 +126,7 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 			Operation: "RestOperations.headForHeaders", ContractID: api.ID,
 			DestinationOrigin: analysis.DestinationConstant,
 			Provenance: &analysis.DestinationProvenance{
-				Operand: arg.expression, Binding: observed.binding,
+				Operand: arg.expression, Binding: binding,
 				Origins: []analysis.DestinationPath{origin},
 			},
 		},

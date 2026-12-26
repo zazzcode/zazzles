@@ -375,8 +375,8 @@ func checkSavedDecoder(u scanUse) string {
 
 func checkSavedObservation(u scanUse, method evidence) string {
 	a := u.Assessment
-	o := scanreceipt.Observation[evidence]{Method: javaSite(method),
-		Sink: javaSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationID, Context: u.Context,
+	o := scanreceipt.Observation[evidence]{Method: citationSite(method),
+		Sink: citationSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationID, Context: u.Context,
 		Status: a.Status, Decision: a.QuestionVersion != "" || a.RequestDigest != "" || len(a.Answers) != 0 || a.FindingStatus != "" || a.Protection != "",
 		Dependencies: len(u.Dependencies)}
 	if u.APIModel != nil {
@@ -386,12 +386,18 @@ func checkSavedObservation(u scanUse, method evidence) string {
 		o.Operation, o.Contract, o.Origin = f.Operation, f.Contract, f.Origin
 		o.Transport, o.Slot, o.Paths = f.Transport, f.Slot, len(f.Paths)
 		if p := f.Provenance; p != nil {
-			o.Binding, o.Operand, o.Origins, o.Gaps = p.Binding, javaSite(p.Operand), len(p.Origins), len(p.Gaps)
+			o.Binding, o.Operand, o.Origins, o.Gaps = p.Binding, citationSite(p.Operand), len(p.Origins), len(p.Gaps)
 			if len(p.Origins) == 1 {
 				path := p.Origins[0]
-				o.PathOrigin, o.Literal, o.Transfers, o.StorageKey = path.Origin, javaSite(path.Source), path.Transfers, path.StorageKey
+				o.PathOrigin, o.Literal, o.Transfers, o.StorageKey = path.Origin, citationSite(path.Source), path.Transfers, path.StorageKey
 			}
 		}
 	}
-	return scanreceipt.CheckObservation(o, javaSite)
+	return scanreceipt.CheckObservation(o, citationSite)
+}
+
+func citationSite(e evidence) scanreceipt.Site {
+	s := javaSite(e)
+	s.Text, s.FirstLine, s.LastLine = e.Text, e.Span.StartLine, e.Span.EndLine
+	return s
 }

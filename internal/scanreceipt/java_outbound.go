@@ -5,7 +5,7 @@ const restClient = "org.springframework.web.client.RestOperations"
 
 // Observation holds the same destination evidence in either reader.
 // The operand and the literal may live in different methods.
-type Observation[E comparable] struct {
+type Observation[E any] struct {
 	Sink, Method                                        Site
 	Kind, Invocation, API, Library, Operation, Contract string
 	Origin, Slot, Transport, PathOrigin, StorageKey     string
@@ -17,7 +17,7 @@ type Observation[E comparable] struct {
 }
 
 // CheckObservation verifies an unjudged, constant Java HTTP destination.
-func CheckObservation[E comparable](o Observation[E], site func(E) Site) string {
+func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 	if !o.Sink.java() {
 		if o.API == fixedHead || o.Contract == fixedHead || o.Library == restClient {
 			return "Java client requires a Java source"
@@ -34,7 +34,7 @@ func CheckObservation[E comparable](o Observation[E], site func(E) Site) string 
 		o.Origins != 1 || o.PathOrigin != "constant" || o.StorageKey != "" || o.Gaps != 0 {
 		return "Java observation requires a single fixed destination"
 	}
-	if o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) || !fieldBinding(o.Sink, o.Operand, o.Context, o.Binding, site) {
+	if o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) {
 		return "Java destination and receiver citations disagree"
 	}
 	if !o.fixedLiteral(site) {
@@ -44,7 +44,17 @@ func CheckObservation[E comparable](o Observation[E], site func(E) Site) string 
 }
 
 func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
-	extra := o.Context[len(o.Binding):]
+	// The client accounts for a receiver and field, plus an optional import.
+	// A helper adds its call and signature to this invocation's binding.
+	n := len(o.Binding)
+	via := n == 4 || n == 5
+	if via {
+		n -= 2
+	}
+	if !fieldBinding(o.Sink, o.Operand, o.Context, o.Binding[:n], site) {
+		return false
+	}
+	extra := o.Context[n:]
 	if o.Literal.Kind != "destination_literal" || len(extra) != 1 && len(extra) != 3 && len(extra) != 4 {
 		return false
 	}
@@ -52,14 +62,20 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 	if handler.Kind != "invoked_callable" || o.Method.Kind != "java_method" || o.Method.Start != handler.Start || !o.Method.contains(handler) {
 		return false
 	}
-	if len(extra) >= 3 {
+	if via != (len(extra) >= 3) {
+		return false
+	}
+	if via {
 		call, signature := site(extra[0]), site(extra[1])
+		if call != site(o.Binding[n]) || signature != site(o.Binding[n+1]) {
+			return false
+		}
 		if call.Kind != "helper_call" || signature.Kind != "helper_signature" || !o.Method.contains(call) || call.File != o.Sink.File || signature.File != o.Sink.File ||
 			call.Digest != o.Sink.Digest || signature.Digest != o.Sink.Digest || handler.End > call.Start || signature.End > o.Sink.Start {
 			return false
 		}
 		if len(extra) == 4 {
-			if len(o.Transfers) != 2 || extra[2] != o.Transfers[1] {
+			if len(o.Transfers) != 2 || site(extra[2]) != site(o.Transfers[1]) {
 				return false
 			}
 			actual, formal := site(o.Transfers[0]), site(o.Transfers[1])

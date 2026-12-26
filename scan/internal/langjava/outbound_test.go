@@ -144,7 +144,7 @@ func TestJavaOutboundDestination(t *testing.T) {
 					t.Fatal(f)
 				}
 				p := f.Provenance
-				if !slices.Equal(p.Binding, u.Context[:3]) || len(p.Origins) != 1 || p.Origins[0].Origin != "constant" || len(p.Gaps) != 0 {
+				if !slices.Equal(p.Binding, u.Context[:5]) || len(p.Origins) != 1 || p.Origins[0].Origin != "constant" || len(p.Gaps) != 0 {
 					t.Fatal(p)
 				}
 				checkOutboundSpan(t, src, src, sink, u.Kind, u.Sink)

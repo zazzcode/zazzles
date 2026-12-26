@@ -53,12 +53,24 @@ import org.springframework.web.client.RestOperations;
 	}
 	firstContext, secondContext := rowsBy(u, "context", "kind"), rowsBy(other, "context", "kind")
 	formal := tableRows(path, "transfers")[1]
+	// Model-only rendering does not alter a source citation. Neither reader
+	// uses that optional rendering to interpret the observation.
+	t.Run("model rendering", func(t *testing.T) {
+		formal["model_text"] = "rendered string"
+		defer delete(formal, "model_text")
+		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
+		checkStandaloneJava(t, r, 0)
+	})
 	for _, tc := range []struct {
 		name  string
 		row   javaObject
 		key   string
 		value any
 	}{
+		{"forwarded literal text", literal, "text", origin(other)["source"].(javaObject)["text"]},
+		{"direct literal text", origin(direct)["source"].(javaObject), "text", `"https://other.invalid/"`},
+		{"formal text", formal, "text", "String else"},
+		{"binding text", tableRows(p, "binding")[0], "text", "remote.headForHeaders"},
 		{"handler alone", secondContext["invoked_callable"], "span", firstContext["invoked_callable"]["span"]},
 		{"earlier direct handler", rowsBy(direct, "context", "kind")["invoked_callable"], "span", secondContext["invoked_callable"]["span"]},
 		{"formal inside signature", formal, "span", firstContext["helper_signature"]["span"]},
@@ -92,4 +104,35 @@ import org.springframework.web.client.RestOperations;
 			javaHTTPReject(t, r, m, true)(tc.row, tc.key, tc.value)
 		})
 	}
+}
+
+func TestJavaOutboundReceiptCallIdentity(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.client.RestOperations;
+@RestController class Demo {
+ private final RestOperations client;
+ @GetMapping("/one") public void route() { a("x"); b("y"); }
+ private void a(String unused) { client.headForHeaders("one"); }
+ private void b(String unused) { client.headForHeaders("two"); }
+}`
+	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+	uses := tableRows(r, "uses")
+	if len(uses) != 2 {
+		t.Fatal("need two observations")
+	}
+	a, b := rowsBy(uses[0], "context", "kind"), rowsBy(uses[1], "context", "kind")
+	if a["helper_call"]["text"] == b["helper_call"]["text"] {
+		t.Fatal("need distinct helpers")
+	}
+	reject := javaHTTPReject(t, r, m, true)
+	for _, kind := range []string{"helper_call", "helper_signature"} {
+		t.Run(kind, func(t *testing.T) { reject(b[kind], "span", a[kind]["span"]) })
+	}
+	origin := uses[1]["outbound"].(javaObject)["destination_provenance"].(javaObject)
+	binding := rowsBy(origin, "binding", "kind")
+	if binding["helper_call"] == nil {
+		t.Fatal("missing helper at the destination")
+	}
+	reject(binding["helper_call"], "span", a["helper_call"]["span"])
 }

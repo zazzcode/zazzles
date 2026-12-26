@@ -9,6 +9,10 @@ import (
 type Site struct {
 	File, Digest, Kind string
 	Start, End         int
+	// A repeated citation can also compare the source excerpt and lines.
+	// Model-specific rendering never identifies the original source.
+	Text                string
+	FirstLine, LastLine int
 }
 
 func (s Site) java() bool { return strings.EqualFold(path.Ext(s.File), ".java") }

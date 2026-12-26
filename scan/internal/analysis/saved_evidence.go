@@ -499,11 +499,11 @@ func checkSavedDecoder(u CandidateUse) string {
 func (u CandidateUse) ValidateObservation() error {
 	a := u.Assessment
 	o := scanreceipt.Observation[Evidence]{
-		Sink: javaSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationContextID, Context: u.Context,
+		Sink: citationSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationContextID, Context: u.Context,
 		Status: a.Status, Decision: a.QuestionVersion != "" || a.RequestDigest != "" || len(a.Answers) != 0 || a.FindingStatus != "" || a.Protection != "",
 		Dependencies: len(u.Dependencies)}
 	if u.CallableFacts != nil {
-		o.Method = javaSite(u.CallableFacts.Definition)
+		o.Method = citationSite(u.CallableFacts.Definition)
 	}
 	if u.APIModel != nil {
 		o.API, o.Library = u.APIModel.ID, u.APIModel.Library
@@ -512,15 +512,21 @@ func (u CandidateUse) ValidateObservation() error {
 		o.Operation, o.Contract, o.Origin = f.Operation, f.ContractID, f.DestinationOrigin
 		o.Transport, o.Slot, o.Paths = f.Transport, f.Operand, len(f.Paths)
 		if p := f.Provenance; p != nil {
-			o.Binding, o.Operand, o.Origins, o.Gaps = p.Binding, javaSite(p.Operand), len(p.Origins), len(p.Gaps)
+			o.Binding, o.Operand, o.Origins, o.Gaps = p.Binding, citationSite(p.Operand), len(p.Origins), len(p.Gaps)
 			if len(p.Origins) == 1 {
 				path := p.Origins[0]
-				o.PathOrigin, o.Literal, o.Transfers, o.StorageKey = path.Origin, javaSite(path.Source), path.Transfers, path.StorageKey
+				o.PathOrigin, o.Literal, o.Transfers, o.StorageKey = path.Origin, citationSite(path.Source), path.Transfers, path.StorageKey
 			}
 		}
 	}
-	if problem := scanreceipt.CheckObservation(o, javaSite); problem != "" {
+	if problem := scanreceipt.CheckObservation(o, citationSite); problem != "" {
 		return errors.New(problem)
 	}
 	return nil
+}
+
+func citationSite(e Evidence) scanreceipt.Site {
+	s := javaSite(e)
+	s.Text, s.FirstLine, s.LastLine = e.Text, e.Span.StartLine, e.Span.EndLine
+	return s
 }

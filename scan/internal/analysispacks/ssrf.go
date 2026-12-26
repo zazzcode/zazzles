@@ -110,7 +110,7 @@ var ssrfOwners = map[string]string{
 	SymfonyHTTPClientContract:   "internal/langphp/php_url_open.go",
 	PHPShellURLClient:           "internal/langphp/php_shell_url_client.go",
 	PackageHTTPClientContract:   "internal/langpy/http_clients.go",
-	PythonNetworkClientContract: "internal/langpy/calls.go",
+	PythonNetworkClientContract: "internal/langpy/http_clients.go",
 }
 
 // ssrfDescriptors creates every SSRF component. They are separate from the

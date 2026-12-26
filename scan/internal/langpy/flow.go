@@ -22,6 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
+	open     bool // another import can give another function (importOpen)
 }
 
 type pythonValue struct {
@@ -45,6 +46,9 @@ type pythonValue struct {
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool
+	// guessed: the text comes from a function that another import can replace. It rules out no
+	// branch, and an output of the template that it names is recorded also when it escapes.
+	guessed bool
 	// methods resolves self.<name>() for a class-based resource handler.
 	methods map[string]*pythonBoundCallable
 	// thread is a threading.Thread whose target runs on start().
@@ -185,6 +189,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
 	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	defer f.closeEntry()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -220,9 +225,14 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.dispatch != nil && !followed.run {
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
 	}
-	for i := range out.Entries {
-		if out.Entries[i].ID == entry.ID {
-			out.Entries[i].Gaps = pythonMergeGaps(pythonMergeGaps(out.Entries[i].Gaps, f.gaps), *f.entryGaps)
+}
+
+// closeEntry gives the entry the gaps of its reading. It runs also when the reading fails: the
+// records until then are kept.
+func (f *pythonFlow) closeEntry() {
+	for i := range f.report.Entries {
+		if e := &f.report.Entries[i]; e.ID == f.invocation.EntryID {
+			e.Gaps = pythonMergeGaps(pythonMergeGaps(e.Gaps, f.gaps), *f.entryGaps)
 		}
 	}
 }

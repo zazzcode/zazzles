@@ -81,8 +81,9 @@ A request that fails for good, or a judge that stops, also leaves the record una
 `applyPolicy` first looks at the contract (native MongoDB calls, SQL text with no driver contract), then at the kind. Every policy
 starts in Review. It stays there unless a rule for another status holds, and the last branch is always Review.
 
-Four gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`
-and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
+Five gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`,
+`operation_from_name`, an operation of a package that is known by its name only, and `import_uncertain`, a called function that another
+import of its name can replace. The last one bars Protected only: a disclosure in a log that a scanner rule proves stands. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be a Confirmed vulnerability. `applyPolicy` then turns Protected into Review.
 
 `operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.

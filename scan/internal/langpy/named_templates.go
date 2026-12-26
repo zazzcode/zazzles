@@ -24,13 +24,14 @@ var templateFileExt = map[string]bool{".html": true, ".htm": true, ".xhtml": tru
 
 // namedTemplate returns the templates that the call names, read from the project. A name
 // from a lookup in a table of constants is any of its values: every one is read, or none.
-func (f *pythonFlow) namedTemplate(n *sitter.Node) ([]analysis.Evidence, bool) {
+// guessed reports a name that a function gives which another import can replace.
+func (f *pythonFlow) namedTemplate(n *sitter.Node) (files []analysis.Evidence, guessed, named bool) {
 	try := func(a *sitter.Node) ([]analysis.Evidence, bool) {
 		name, ok := pyLiteral(f.module, a)
 		names := []string{name}
 		if v, bound := f.env[pyText(f.module, a)]; !ok && a.Kind() == "identifier" && bound && v.constant && len(v.deps) == 0 {
 			// a name that a function of the project got, or one of a table
-			names, ok = []string{v.literal}, true
+			names, ok, guessed = []string{v.literal}, true, v.guessed
 			if len(v.choices) > 0 {
 				names = v.choices
 			}
@@ -56,17 +57,17 @@ func (f *pythonFlow) namedTemplate(n *sitter.Node) ([]analysis.Evidence, bool) {
 	}
 	for _, a := range pyArgs(n) {
 		if e, ok := try(a); ok {
-			return e, true
+			return e, guessed, true
 		}
 	}
 	for _, key := range []string{"template_name", "name", "template"} {
 		if a := pyKeywordIn(f.module, n, key); a != nil {
 			if e, ok := try(a); ok {
-				return e, true
+				return e, guessed, true
 			}
 		}
 	}
-	return nil, false
+	return nil, false, false
 }
 
 // templateFile finds name in a folder named templates: beside a module of the project or
@@ -117,7 +118,7 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 // cannot be read into the template's names, the call keeps its data on its way. The last result
 // are the values that no output which was read names.
 func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHanded) {
-	files, ok := f.namedTemplate(n)
+	files, guessed, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
 		return false, pythonValue{}, nil
 	}
@@ -126,7 +127,7 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHande
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false, pythonValue{}, nil
 	}
-	f.settledQuiet = true
+	f.settledQuiet = !guessed
 	f.templateUsed = map[string]bool{}
 	for _, file := range files {
 		auto := true

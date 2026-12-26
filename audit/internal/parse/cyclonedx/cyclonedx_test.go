@@ -185,6 +185,9 @@ func marked(ref, purl, value string) string {
 }
 
 func TestDevelopmentMark(t *testing.T) {
+	twice := func(first, second string) string {
+		return fmt.Sprintf(`{"bom-ref":"a","purl":"pkg:maven/g/a@1","properties":[{"name":%[1]q,"value":%[2]q},{"name":%[1]q,"value":%[3]q}]}`, testMark, first, second)
+	}
 	a, b := marked("a", "pkg:maven/g/a@1", "false"), marked("b", "pkg:maven/g/b@2", "true")
 	for _, c := range []struct {
 		title, data, want string
@@ -196,6 +199,15 @@ func TestDevelopmentMark(t *testing.T) {
 		{"two artifacts of one package", doc(root, components(marked("t", "pkg:maven/g/a@1?classifier=tests", "true"), a)), "g:a@1", true},
 		{"another property", doc(root, components(`{"purl":"pkg:maven/g/a@1","properties":[{"name":"x","value":"true"},{}]}`)), "g:a@1", false},
 		{"no property", doc(root, components(`{"purl":"pkg:maven/g/a@1","properties":null}`)), "g:a@1", false},
+		{"both values, true last", doc(root, components(twice("false", "true"), b)), "g:a@1 g:b@2^", true},
+		{"both values, false last", doc(root, components(twice("true", "false"), b)), "g:a@1 g:b@2^", true},
+		{"the same value twice", doc(root, components(twice("true", "true"))), "g:a@1^", true},
+		{"a value that is no mark beside one", doc(root, components(twice("true", "True"))), "g:a@1", true},
+		{"True", doc(root, components(marked("a", "pkg:maven/g/a@1", "True"))), "g:a@1", false},
+		{"1", doc(root, components(marked("a", "pkg:maven/g/a@1", "1"))), "g:a@1", false},
+		{"an empty value", doc(root, components(marked("a", "pkg:maven/g/a@1", ""))), "g:a@1", false},
+		{"only on a component that is not Maven", doc(root, components(lib("a", "pkg:maven/g/a@1"), marked("n", "pkg:npm/n@1", "true"))), "g:a@1", false},
+		{"only on a Maven package without a group", doc(root, components(lib("a", "pkg:maven/g/a@1"), marked("n", "pkg:maven/n@1", "false"))), "g:a@1", false},
 		// CycloneDX has a scope of its own. It is not read.
 		{"the scope field", doc(root, components(`{"purl":"pkg:maven/g/a@1","scope":"optional"}`, `{"purl":"pkg:maven/g/b@1","scope":"excluded"}`)), "g:a@1 g:b@1", false},
 	} {

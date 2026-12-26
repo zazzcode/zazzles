@@ -541,14 +541,20 @@ anything is audited.
 - **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
   the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL
   names no usable version: they are **not audited**, and a clean result says so.
+- **What the file leaves out is not audited.** With the Gradle configuration of the
+  [guide](../../guides/running.md#gradle), that is each package that is only on a compile classpath, such as one
+  declared with `compileOnly`.
 - **Development** is a package that the build marked: its component has the property `cdx:maven:package:test`
-  with the value `true`. The Gradle plugin of CycloneDX writes it. When at least one component has the property,
-  all other packages are production, and a limit says where the split comes from. When none has it, as in
-  Maven's own file, all packages are production and a limit says so. An audit with `--scope dev` then finds
+  with the value `true`. The Gradle plugin of CycloneDX writes it. Only the exact values `true` and `false` on a
+  Maven package are a mark, and a package with different values is production. When at least one Maven package
+  has a mark, all other packages are production, and a limit says where the split comes from. When none has one,
+  as in Maven's own file, all packages are production and a limit says so. An audit with `--scope dev` then finds
   nothing and says what it did not check. The field `scope` of CycloneDX is not read.
 - **Paths.** They come from the dependencies of the file. A path can lead through a component that is no Maven
   package, or the file can name no dependency of the project. A limit counts the packages that the project does
-  not reach. They have no path, and `directness_unknown` is set for them.
+  not reach. They have no path, and `directness_unknown` is set for them. In an audit with
+  `--scope prod`, a path leads through production packages where there is such a path, and else through the
+  development packages that bring the package in.
 - **Source.** Audit cannot tell whether the file belongs to the audited revision. A limit gives the name of the
   file and its SHA-256, and the SBOM names it as the source of the packages. No build file is read.
 - **Failures.** A file that is missing, [too large](../../guides/running.md#the-flag-and-its-limits), or no

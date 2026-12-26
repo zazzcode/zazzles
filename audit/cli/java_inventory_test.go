@@ -25,7 +25,7 @@ const mavenConfigLimit = "osv-scanner.toml beside pom.xml can suppress advisorie
 const suppliedData = "../testdata/maven/supplied"
 
 const (
-	limitScopes = "the supplied inventory carries no development mark; all packages are reported as production"
+	limitScopes = "the supplied inventory has no development mark that Audit can use; all packages are reported as production"
 	limitMarked = "the packages that the build marked with `cdx:maven:package:test` in the supplied inventory are reported as development, and all others as production"
 	limitPath   = "1 package is not reached from the project through the packages of the supplied inventory; it has no path, and whether the project itself needs it is not known"
 	limitPaths  = " packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known"
@@ -93,6 +93,29 @@ func cleanScan(ids ...string) []byte {
 func gradleDocument(t *testing.T) []byte {
 	t.Helper()
 	return get(t, filepath.Join(suppliedData, "gradle.json"))
+}
+
+// scanOf keeps two packages of OSV-Scanner's answer for gradleDocument and adds others.
+func scanOf(t *testing.T, a, b string, others ...any) []byte {
+	t.Helper()
+	var scan struct {
+		Results []struct {
+			Source   any   `json:"source"`
+			Packages []any `json:"packages"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(get(t, filepath.Join(suppliedData, "gradle-scan.json")), &scan); err != nil {
+		t.Fatal(err)
+	}
+	scan.Results[0].Packages = append(slices.DeleteFunc(scan.Results[0].Packages, func(p any) bool {
+		name := p.(map[string]any)["package"].(map[string]any)["name"]
+		return name != a && name != b
+	}), others...)
+	raw, err := json.Marshal(scan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }
 
 const testMark = `"properties": [{"name": "cdx:maven:package:test", "value": "false"}]`
@@ -240,6 +263,42 @@ func TestSuppliedInventoryScopes(t *testing.T) {
 	}
 }
 
+// The document reaches Log4j's API, a production package, through a package of the tests only. Its path
+// says so in every scope that reports it.
+func TestSuppliedInventoryPathThroughTests(t *testing.T) {
+	parallel(t)
+	const document = `{"bomFormat":"CycloneDX","specVersion":"1.6","metadata":{"component":{"bom-ref":"root","name":"shop"}},"components":[
+		{"bom-ref":"l","purl":"pkg:maven/org.apache.logging.log4j/log4j-core@2.24.3","properties":[{"name":"cdx:maven:package:test","value":"true"}]},
+		{"bom-ref":"a","purl":"pkg:maven/org.apache.logging.log4j/log4j-api@2.24.3","properties":[{"name":"cdx:maven:package:test","value":"false"}]}],
+		"dependencies":[{"ref":"root","dependsOn":["l"]},{"ref":"l","dependsOn":["a"]}]}`
+	const core, api = "org.apache.logging.log4j:log4j-core", "org.apache.logging.log4j:log4j-api"
+	for scope, want := range map[string][]string{
+		"all":  {core + " direct=true [" + core + "]", api + " direct=false [" + core + " " + api + "]"},
+		"prod": {api + " direct=false [" + core + " " + api + "]"},
+		"dev":  {core + " direct=true [" + core + "]"},
+	} {
+		target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
+		mavenScanner(t, scanOf(t, "org.apache.logging.log4j:log4j-core", "org.apache.logging.log4j:log4j-api"), 1)
+		expect(t, 0, releaseLists(t, gradleReleases), "run", "--target", target, "--out", out, "--scope", scope,
+			"--java-inventory", ".="+suppliedInventory(t, []byte(document)))
+		f := findings(t, out)
+		var got []string
+		for _, l := range f.Projects[0].Libraries {
+			for _, p := range l.Paths {
+				got = append(got, fmt.Sprintf("%s direct=%v %v", l.Name, l.Direct, p.Chain))
+			}
+			if l.DirectnessUnknown || l.PathCount != 1 {
+				t.Errorf("%s: %+v", scope, l)
+			}
+		}
+		slices.Sort(got)
+		if slices.Sort(want); !slices.Equal(got, want) {
+			t.Errorf("%s: %q", scope, got)
+		}
+		sameRun(t, out, replayed(t, 0, out))
+	}
+}
+
 // A path that leads through something that is no package is not known. The packages behind it are found,
 // and nothing is said about how they get there.
 func TestSuppliedInventoryWithGaps(t *testing.T) {
@@ -261,28 +320,11 @@ func TestSuppliedInventoryWithGaps(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			data := []byte(strings.NewReplacer("PARTS", c.parts, "OTHER", c.other).Replace(document))
 			target, out := gradleTarget(t), filepath.Join(t.TempDir(), "out")
-			var scan struct {
-				Results []struct {
-					Source   any   `json:"source"`
-					Packages []any `json:"packages"`
-				} `json:"results"`
-			}
-			if err := json.Unmarshal(get(t, filepath.Join(suppliedData, "gradle-scan.json")), &scan); err != nil {
-				t.Fatal(err)
-			}
-			packages := slices.DeleteFunc(scan.Results[0].Packages, func(p any) bool {
-				name := p.(map[string]any)["package"].(map[string]any)["name"]
-				return name != "org.apache.logging.log4j:log4j-core" && name != "org.apache.logging.log4j:log4j-api"
-			})
+			var others []any
 			if c.others == nil {
-				packages = append(packages, map[string]any{"package": map[string]any{"name": "com.example:x", "version": "1", "ecosystem": "Maven"}})
+				others = []any{map[string]any{"package": map[string]any{"name": "com.example:x", "version": "1", "ecosystem": "Maven"}}}
 			}
-			scan.Results[0].Packages = packages
-			raw, err := json.Marshal(scan)
-			if err != nil {
-				t.Fatal(err)
-			}
-			mavenScanner(t, raw, 1)
+			mavenScanner(t, scanOf(t, "org.apache.logging.log4j:log4j-core", "org.apache.logging.log4j:log4j-api", others...), 1)
 			expect(t, 0, releaseLists(t, gradleReleases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, data))
 			f := findings(t, out)
 			got := map[string]string{}

@@ -36,14 +36,14 @@ const (
 const (
 	LimitSupplied      = inventory.Supplied         // the name and the SHA-256 of the document
 	LimitScopeFromMark = "scope_from_mark"          // the build marked the development packages
-	LimitScopeNotSplit = "scope_not_split"          // no component carries the mark
+	LimitScopeNotSplit = "scope_not_split"          // no Maven package carries the mark
 	LimitNotMaven      = "components_not_maven"     // the components without a Maven package URL
 	LimitNoVersion     = "packages_without_version" // the Maven packages without a usable name and version
 	LimitPathsUnknown  = inventory.PathsUnknown     // the packages that the project does not reach
 )
 
 // testMark is the property that a build gives to each component. It is "true" for a package that only
-// the tests need.
+// the tests need, and else "false". No other value is a mark.
 const testMark = "cdx:maven:package:test"
 
 // The scopes of the inventory. The document has no scope of a build tool.
@@ -110,8 +110,15 @@ type dependency struct {
 
 type reference string
 
-// mark is what the properties of a component say about development.
-type mark struct{ given, test bool }
+// mark is what the properties of a component say about development: how they gave the mark, once or
+// more than once.
+type mark struct{ yes, no, other bool }
+
+// given reports whether the build marked the component.
+func (m mark) given() bool { return m.yes || m.no }
+
+// test reports whether the component is only for the tests: nothing that was given says otherwise.
+func (m mark) test() bool { return m.yes && !m.no && !m.other }
 
 // UnmarshalJSONFrom reads one property after the other and keeps none.
 func (m *mark) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -132,7 +139,9 @@ func (m *mark) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 			return err
 		}
 		if p.Name == testMark {
-			*m = mark{given: true, test: p.Value == "true"}
+			m.yes = m.yes || p.Value == "true"
+			m.no = m.no || p.Value == "false"
+			m.other = m.other || p.Value != "true" && p.Value != "false"
 		}
 	}
 	_, err := dec.ReadToken()
@@ -262,7 +271,7 @@ type reader struct {
 	root     string                        // the reference of the project, or empty
 	packages map[string]*inventory.Package // by ID
 	refs     map[string]string             // a reference to the ID of its package
-	marked   bool                          // a component carries the mark of a test package
+	marked   bool                          // a Maven package carries the mark
 	leftOut  map[string][]string           // the names of the components that are no package, by kind of limit
 }
 
@@ -277,13 +286,13 @@ func (r *reader) add(components []component) {
 }
 
 func (r *reader) addOne(c component) {
-	r.marked = r.marked || c.Mark.given
 	name, version, unusable := maven(c)
 	if unusable != "" {
 		r.leftOut[unusable] = append(r.leftOut[unusable], componentName(c))
 		return
 	}
-	p := &inventory.Package{Name: name, Version: version, Dev: c.Mark.test}
+	r.marked = r.marked || c.Mark.given()
+	p := &inventory.Package{Name: name, Version: version, Dev: c.Mark.test()}
 	id := p.ID()
 	if known := r.packages[id]; known != nil {
 		known.Dev = known.Dev && p.Dev // Two artifacts of one package: production when one of them is.

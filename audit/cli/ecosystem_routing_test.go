@@ -13,7 +13,7 @@ import (
 // the path before the tool.
 func TestOSVScannerProjectIsNotPython(t *testing.T) {
 	for _, tool := range []string{run.OSVScanner, run.PipAudit} {
-		project := model.Project{Dir: ".", Name: "app", Language: "java", Ecosystem: "jvm", Tool: model.Tool{Name: tool},
+		project := model.Project{Dir: ".", Name: "app", Language: "JVM", Ecosystem: "jvm", Tool: model.Tool{Name: tool},
 			Workspaces: []string{"."}, Inputs: []model.Input{}, Libraries: []model.Library{}}
 		entry := projectRun{Project: project, Passes: []passRun{}}
 		b := bundle{Manifest: manifest{Mode: "external", Scope: "all", Projects: []projectRun{entry}}, Raw: map[string][]byte{}}

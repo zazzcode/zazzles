@@ -60,7 +60,8 @@ publish time for the dated one. The built rule is the rule.
   candidates have, and matches the ranges itself. Nothing in the product asks by version.
 - **Privacy** ([D-35](README.md#shared-design-and-decisions)). OSV gets the names of packages that Maven Central
   holds, and nothing else: no version, no file, no path, and never the name of a module of the project or of a
-  package that Maven Central does not hold.
+  package that Maven Central does not hold. Maven Central gets what the audit of phase 1 sends, for the packages
+  of this slice: the list of releases of each affected package, and the POM of a release for its time.
 - **How an answer ended is saved.** A lookup that failed, one that was not made, and one that found nothing are
   three different things in the saved inputs.
 - No list of qualifier words, package names or groups enters the code.
@@ -97,9 +98,9 @@ nothing to read here.
 - **`osvfacts` has one use left: the test.** OSV's own answer for a package at a version is the expected value
   of Audit's reading of OSV's answer for the package (criterion 3). The pairs are recorded once with it.
 - **The time of this lookup is not known and must be measured.** The plans of the samples were measured with
-  `osvfacts`. The records of the built search hold answers for 193 packages in verademo, 245 in WebGoat and 150
-  in BenchmarkJava; by package that is as many requests, each with all advisories of the package. verademo's
-  search took 120 s of a bound of 300 s, on a computer under load. The lookup is measured on the product, on
+  `osvfacts`. The record of verademo's search in two parts holds answers for 192 packages; by package that is
+  as many requests, each with all advisories of the package. That search took 116 s live, on a busy computer,
+  and 15 s with the answers saved, so most of its time is the asking. The lookup is measured on the product, on
   verademo and WebGoat, before the time bound of a search is fixed
   ([D-25](README.md#shared-design-and-decisions)), and the numbers go into the pull request (criterion 10).
 - **What a spent bound does.** The candidate client allows 2,000 lookups and 64 MiB of advisories in a run. A
@@ -171,7 +172,7 @@ recorded OSV answers behind a stand-in transport.
    named. `TestMavenFactsValidation`.
 9. The goldens of the existing ecosystems pass without `-update`, and their saved inputs validate.
 10. **Live, once, recorded in the pull request:** for verademo and WebGoat, the time and the number of requests
-    of the lookup by package for the packages in the saved records of their plans, 193 and 245, and the size of
+    of the lookup by package for the packages in the saved records of their plans, and the size of
     the answers. The result goes to the owner with D-25.
 
 ## 6. Test strategy
@@ -233,3 +234,9 @@ and the rule "may follow" are built; "What is built" names them.
 with its own client, and "one way to ask OSV" is the one change of pass 2 that is open. The numbers of the
 measurement to make are those of the built search's records (section 4, criterion 10).
 
+**Review pass 3, 2026-12-26.**
+
+| Finding | Outcome |
+|---|---|
+| 12, pebble: privacy covers OSV only | The invariant names what Maven Central gets from this slice; D-35 has the rule for both hosts |
+| The numbers | Those of the search in two parts: section 4 |

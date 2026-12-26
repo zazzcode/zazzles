@@ -14,7 +14,7 @@ their own, words about behavior that exists.
 
 ## 1. Required reading
 
-- [Plan](README.md): D-11 to D-38, and [how to build from here](README.md#how-to-build-from-here).
+- [Plan](README.md): D-11 to D-39, and [how to build from here](README.md#how-to-build-from-here).
 - [38d](38d-manifest-change-rows.md), section 4, the texts of a row. [38e](38e-maven-plan.md), section 4.
 - The documentation standards that [`index.yaml`](../../../standards/index.yaml) matches for `docs/audit/`.
 - The Maven sections that phase 1 wrote, on the branch of 37d:
@@ -31,15 +31,15 @@ their own, words about behavior that exists.
 
 | Guide, under `docs/audit/` | What it gets |
 |---|---|
-| `README.md`, `how-it-works.md` | Maven among the ecosystems with a plan, and in one paragraph how the plan is made: by trying |
-| `guides/recommendations.md` | How to read a Maven row: the change, its companions, what else moves, the order. What a forced route is, and why it is not counted. What the head of a plan says about the orders that were tried, and why a library can follow another across a major line in the same row |
+| `README.md`, `how-it-works.md` | Maven among the ecosystems with a plan, and in one paragraph how the plan is made: by trying, in two parts. What leaves the machine for a plan: D-35, for Maven Central and for OSV |
+| `guides/recommendations.md` | How to read a Maven row: the change, its companions, what else moves, the order. What a forced route is, and why it is not counted. The two parts: the first in its order, stop after any step; the second as a whole, on the project as it is; what "in the second part" says on a row; what to do on a project that has the first part already. What the claim at the head of a plan says and does not say |
 | `guides/results.md` | The Maven plan in `digest.md`, `report.html` and `summary.md` |
 | `guides/saved-audits.md` | What a saved run holds of a search, and that it holds no `pom.xml` |
-| `reference/rules/planning.md` | Steps, companions, the order of routes, another order where the usual one made a step unfit, the best plan, the bounds |
+| `reference/rules/planning.md` | Steps, companions, the order of routes, the two parts and why the second does not stand on the first, the bounds |
 | `reference/rules/candidates.md` | Which releases are tried; the release age for Maven; one way to ask OSV |
-| `reference/rules/ecosystems.md` | The section "Maven fix targets" ends with a pointer to the plan; a new section "Maven plans": fit, with its three kinds of misfit and what it does not know |
+| `reference/rules/ecosystems.md` | The section "Maven fix targets" ends with a pointer to the plan; a new section "Maven plans": fit, with its three kinds of misfit, the claim, and its limits with their cases |
 | `reference/rules/reasons.md` | The reasons of 38e |
-| `reference/candidate-data.md`, `reference/records.md` | `manifest_changes`, `also_moves`, `misfits`, `chain`, `trials` |
+| `reference/candidate-data.md`, `reference/records.md` | `manifest_changes`, `also_moves`, `misfits`, `crosses_major_line`, `in_second_part`, `chain`, `claim`, `counts`, `inside_line`, `across_line`, `trials` |
 | `advisory-sources.md` | What goes to Maven Central and to OSV for a plan, and what never does |
 | `query.md` | The Maven answers of `deps`, `dep`, `residual` and `release` |
 | `docs/contributing.md` | How the fixtures of the plan were made |
@@ -91,5 +91,7 @@ their own, words about behavior that exists.
 **Review pass 2, 2026-12-26.** New page. Finding 21: 38e was estimated at 44 files with 13 guides, against a
 warning at 50. The guides are their own slice from the start.
 
-**Built and measured, 2026-12-26.** The guides also cover the orders that a search tried (D-37) and the rule
-that a step may not make a misfit larger (D-38).
+**Built and measured, 2026-12-26.** The guides also cover the rule that a step may not make a misfit larger (D-38).
+
+**Review pass 3, 2026-12-26.** The guides describe a plan in two parts and the claim at its head. Finding 12:
+the sentence about what Maven Central gets from a plan has its source now, D-35 of the plan.

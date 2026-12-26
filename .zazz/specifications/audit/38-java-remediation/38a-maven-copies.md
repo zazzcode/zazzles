@@ -1,6 +1,6 @@
 # Audit 38a — A Maven project has copies, from its inventory
 
-[Plan](README.md) · **Branch:** `audit-38a-maven-copies`, on `audit-37f-supplied-inventory`, the top of the open
+[Plan](README.md) · **Branch:** `audit-38a-maven-copies`, on `audit-37e-maven-presentation`, the top of the open
 stack of phase 1 ([how to build from here](README.md#how-to-build-from-here)).
 **Size:** about 28 counted files, plus fixtures. **Evaluator change:** none. No model is called.
 
@@ -230,3 +230,9 @@ the project while its `manifest` is relative to the target.
 | 5, rock: "a module holds one version of a package" is false | Fixed. Section 4 says what a copy is when a module holds two versions: two nodes, two copies, and only these have the version in their location. The invariant "two nodes never have one location" and criterion 7, on the resolver's case `two-artifacts` |
 | 11, rock: a project of the level `built` | Fixed. The table "by the table" has a row for a Maven project with a supplied inventory and one for `gradle`: copies yes, also without paths. Criterion 8. The base branch is the top of the open stack of phase 1 |
 | 3, sand: stale names | `Stable` is the built rule, not a placeholder |
+
+**Review pass 3, 2026-12-26.**
+
+| Finding | Outcome |
+|---|---|
+| 9, pebble: 37e was called "not built" | It is pull request #728, on 37f. This slice stands on it, so its goldens and guides start from the texts of 37e |

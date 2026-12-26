@@ -13,8 +13,8 @@ value. All three exist in the prototype of the search, with their tests.
 
 **Why we need this.** The plan of [38e](38e-maven-plan.md) completes a step with companions. When a raise of a
 parent takes a managed version away, the plan must know which declaration lost it, and be able to write it. And
-a property that two packages read must be searched with the releases that both have. In verademo the first is
-the difference between 12 and 25 cleared packages: the raise of the parent stopped at `javax.servlet:jstl`
+a property that two packages read must be searched with the releases that both have. In verademo the first
+decides whether the plan has a second part at all: the raise of the parent stopped at `javax.servlet:jstl`
 until the plan could give it its version back.
 
 ### What is built
@@ -198,3 +198,8 @@ prototype with its tests.
 | The criteria | Those that phase 1 meets are gone from the list; the cases table says which case is made, with Maven or without |
 | An edge of the inventory with what was asked | Dropped from the scope: the record of a search holds the misfits of each look |
 
+**Review pass 3, 2026-12-26.** No finding names this page. The plan in two parts needs nothing more from the
+resolver than this slice had: the three additions. One thing that the designer recommends and that is not
+built would add to it: an edit that takes a value of the project back, a property or a managed version, for the
+companion "take back" ([D-39](README.md#shared-design-and-decisions)). It needs cases of Maven as the edits of
+this page have them, and it is not in this slice's scope until the owner decides.

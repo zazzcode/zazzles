@@ -11,18 +11,22 @@ to that, with everything that the edit needs. They can say what else the change 
 below what. The digest gives such a recommendation a row, also when the value is no package: a property, a parent
 POM, an import. The row shows the changes where a command would stand. One step can hold several changes; one
 package that is pinned in several files is one member with several changes; a plan that is a chain keeps its
-order. `dependencies.jsonl`, `report.html`, `summary.md` and `audit query deps` show all of it. The fixture is a
+order. A plan can have two parts, one inside the major line and one across it, each with its own rows, and the
+counts of the two are kept apart. The head of a plan says what it claims.
+`dependencies.jsonl`, `report.html`, `summary.md` and `audit query deps` show all of it. The fixture is a
 plan written by hand over the copies of the probe run; [38e](38e-maven-plan.md) writes real ones.
 
 **Why we need this.** A plan row today moves a package at a location, and tells the owner how by a command or by
 the name of a declaration. A Maven change is often not about a package of the graph: `tomcat.version`, or the
 version of a parent. Maven has no command that edits a dependency. One change of a parent moved 32 other packages
 in the plan of verademo. And a person who writes a managed version from a row that names only the version brings
-an excluded package back. Without this slice the search of 38e would have nowhere to put what the owner needs.
+an excluded package back. And a plan that begins with a migration is no plan for a team that cannot migrate
+this month: the steps inside the major line have to stand as a plan of their own, beside the one that crosses a
+line. Without this slice the search of 38e would have nowhere to put what the owner needs.
 
 ## 1. Required reading
 
-- [Plan](README.md): D-15, D-18, D-22, D-27, D-28, D-30, D-36, D-37, D-38, and
+- [Plan](README.md): D-15, D-18, D-22, D-27, D-28, D-30, D-31, D-36, D-37, D-38, D-39, and
   [how to build from here](README.md#how-to-build-from-here).
 - [38e](38e-maven-plan.md), section 4: steps, companions, fit, the forced route. This page carries and shows
   them; it decides none of them.
@@ -52,6 +56,9 @@ an excluded package back. Without this slice the search of 38e would have nowher
 - **A copy that is left is never counted as cleared because it has a route.** A step with misfits on a left copy
   is shown apart.
 - Every copy that a member package clears is counted under exactly one of the member's changes.
+- **The two parts of a plan are never added.** Each is a plan for the same project. What only the second part
+  clears is counted apart, and is named as cleared by steps that cross a major line.
+- **The claim of a plan is printed whole** wherever the plan is printed.
 
 ## 3. Scope
 
@@ -59,7 +66,7 @@ Paths are under `audit/` unless they start with `docs/`.
 
 | Area | Files | Change |
 |---|---|---|
-| Record | `internal/facts/recommendation_types.go` | `ManifestChange`, `AlsoMoves`, `Misfit` and `Order`; the optional `manifest_changes`, `also_moves` and `misfits` on an action and on a next step; the optional `chain`, `orders`, `misfits_before` and `misfits_after` on a plan |
+| Record | `internal/facts/recommendation_types.go` | `ManifestChange`, `AlsoMoves`, `Misfit`, `Crossing`, `Standing`, `Looked` and `PlanPart`; the optional `manifest_changes`, `also_moves`, `misfits`, `crosses_major_line`, `in_second_part` and `look` on an action and on a next step; `cleared_by_step_of_other_part` on a remaining copy; the optional `chain`, `claim`, `counts`, `inside_line` and `across_line` on a plan |
 | Schemas | `schema/zazzles.audit.remediation.v1.schema.json`, `schema/zazzles.audit.dependency.v1.schema.json`, their mirrors, `internal/schema` tests | The fields, closed, with descriptions |
 | Digest | `internal/digest/project.go`, `place.go`, `place_remaining.go`, `order.go`, `records.go`, `types.go`, `markdown.go`, `markdown_sections.go`, tests | A subject that is a value; what it reaches; a member that keeps the change of each location; the order of a chain; the changes on a record; the text |
 | Reports | `internal/report/results.go`, `decisions.go`, `summary.go`, their templates, tests | The changes, what else moves and the forced route, where a command stands |
@@ -97,7 +104,7 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   | `to` | The new text | Always |
   | `scope`, `exclusions` | For a managed version that is added: what the new entry must state beside the version, because it takes the place of an entry that states them ([D-28](README.md#shared-design-and-decisions)) | When the entry in force states them |
   | `companion` | Why the change is part of the step: `lost_version`, `held_below` or `apart` | On every entry but the first |
-  | `breaking` | The companion crosses a major line, or its step cannot be sized. Only a companion `apart` can: the package that stayed behind follows its family. The rows of the prototype do not hold this yet | On such a companion |
+  | — | A change that crosses a major line has no mark of its own. The step names it in `crosses_major_line` | — |
 
   Why one list and not the existing `manifest_edits`: those are edges of the graph, with a range and no new text,
   and a property is no edge. Why general names: an npm row could carry `package.json`, `dependencies`, a name and
@@ -129,22 +136,63 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   ```
 
   `from` is the library that asks, with its version; it is empty for the module itself. `kind` is `below`,
-  `across` or `apart`; `size` is there for `below` and for `apart`: patch, minor or major. The field is on the step of a copy that is left with
+  `across` or `apart`; `size` is there for `below` and for `apart`: patch, minor or major. The field is on the
+  step of a copy that is left with
   `fix_does_not_fit`: its forced route. With the switch of D-15 it is also on the steps of the plan's second
   part.
-- **On the plan:** the number of misfits before the plan and after it (`misfits_before`, `misfits_after`), and
-  the orders that the search tried ([D-37](README.md#shared-design-and-decisions)).
+- **What a step writes across a major line, on an action and on a next step.**
 
   ```json
-  "orders": [{"left": 21, "new_advisories": 8},
-             {"first": "org.springframework.boot:spring-boot-starter-parent", "to": "4.2.1", "left": 8, "kept": true},
-             {"first": "org.keycloak:keycloak-saml-core", "left": 33}]
+  "crosses_major_line": [
+    {"name": "org.springframework.boot:spring-boot-starter-parent",
+     "package": "org.springframework.boot:spring-boot-starter-parent", "from": "2.3.1.RELEASE", "to": "4.2.1"},
+    {"name": "springboot.version", "package": "org.springframework.boot:spring-boot-devtools",
+     "from": "2.3.1.RELEASE", "to": "4.2.1"}
+  ]
   ```
 
-  The first entry is the usual order. `first` is the value that another order began with, and `to` its target;
-  without `to` the value had no target on the project as it is, and no plan began with it. `left` is the number
-  of affected copies that the order left. `orders` is absent when only the usual order ran.
-- **A plan that is a chain** carries `"chain": true`: each action and step was tried on top of those before it,
+  One entry for each value that the step writes to another major line, a companion included: the name of the
+  value as its row has it, the package whose release is written, and both versions. For a parent or a property
+  the package is named here. A step of the first part has none. A package that the step brings in has no
+  version before it and is no entry. The packages that the step moves across a major line without writing them
+  are in `also_moves.major`.
+- **`look`, on an action and on a next step,** is the look of the saved record in which the step was accepted.
+- **A plan in two parts** ([D-37](README.md#shared-design-and-decisions)). The plan of a project carries:
+
+  ```json
+  "claim": "A step fits when, after it, every library still gets each package at the version …",
+  "counts": {"aims": 33, "inside_line": 13, "only_across_line": 12, "left": 8},
+  "inside_line": {"misfits": {"start": 5, "end": 4}, "look": 60},
+  "across_line": {"changes": [], "forced": [], "open": [], "misfits": {"start": 5, "end": 3}, "look": 131}
+  ```
+
+  | Field | Meaning |
+  |---|---|
+  | `claim` | What the plan says and what it does not, as one text. The digest and the reports print it at the head of the plan |
+  | `counts` | The affected copies that the plan is for; those that the first part clears; those that only the second clears; those that both leave. The three add up to the first. `only_inside_line`, when it is there, counts those that the first part clears and the second leaves |
+  | `inside_line` | The first part. Its steps and its remaining copies are the lists that a plan has today, so a reader that knows nothing of parts sees the plan that can be applied today. Here it adds the number of misfits before the plan and with the part, and the look of the record that is the project with the part |
+  | `across_line` | The second part, when there is one: its steps (`changes`), its forced changes (`forced`), the copies that it leaves (`open`), its misfits and its look. The entries have the form that the first part's actions and remaining copies have |
+
+  Each part is applied as a whole, from its own rows, to the project as it is.
+- **What the second part does with a step of the first, on an action and on a next step of the first part.**
+
+  ```json
+  "in_second_part": {"fate": "other_text", "step": 1, "to": "4.2.1"}
+  ```
+
+  `fate` is `same`, a step of the second part writes the same text; `other_text`, a step of the second writes
+  the text `to` to the value; or `not_needed`, no step of the second writes the value. `step` counts from 1.
+  `left` lists the copies that the step clears and the second part leaves.
+- **On a remaining copy:** `cleared_by_step_of_other_part` is the step of the other part that clears it.
+- **On the step of a forced route,** beside `misfits`: `clears`, the copies that the route cleared when it was
+  tried; `look`; and `looked`, how far the search for the value went on that side of the major line:
+
+  ```json
+  "looked": {"releases": 58, "ruled_out": 46, "tried": 5, "lowest": "3.6.1", "newest": "4.3.0"}
+  ```
+
+  Those that are neither ruled out nor tried were not looked at, and one of them can fit.
+- **A plan that is a chain** carries `"chain": true`: each action and step of a part was tried on top of those before it,
   in the order of the lists ([D-36](README.md#shared-design-and-decisions)).
 - **How a Maven plan uses the records that exist** ([D-18](README.md#shared-design-and-decisions)). This slice
   fixes the mapping, 38e fills it:
@@ -155,6 +203,7 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   | A step that pins a version | Each copy that the pin clears is among the plan's remaining copies, with one next step `override`: the package, the target, `resolves_status` `clears`, the changes and what else moves |
   | A release clears a copy and does not fit | A remaining copy with the reason `fix_does_not_fit` and one next step `upgrade-blocked`: the package, the target, the changes that would force it, and `misfits` |
   | Nothing clears | A remaining copy with the step `replace` or `upgrade-blocked` and its reason, as today |
+  | The second part of a plan | `across_line` on the plan, with the same four forms for its own steps and its own left copies. A value that both parts raise is one recommendation with an action in each part |
 
   Why `upgrade-blocked` for a forced route: the step means today that a clearing release exists and cannot be
   installed as things are. The route order gives it the last rank, so the digest leaves the copy and shows the
@@ -205,16 +254,40 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   | With `also_moves` | Also moves 32 other packages and brings in 2. 1 crosses a major version: `org.flywaydb:flyway-core` 6.4.4 to 8.5.13 in `app` |
   | With `adds_advisories` | `tomcat-embed-core` stays open and gets 9 advisories that it did not have |
   | A later row for a value that an earlier row wrote | In `pom.xml`, under `dependencies`, set the version of `commons-io:commons-io` from `2.14.0` to `2.19.0`. The `from` is what step 2 wrote |
-  | A companion, apart, across a major line | And set `slf4j-log4j12` from `1.7.7` to `2.0.20`, to go with `slf4j-api`. **Major version** |
+  | With `crosses_major_line` | **Crosses a major line:** `spring-boot-starter-parent` `2.3.1.RELEASE` to `4.2.1`; `slf4j-log4j12` `1.7.7` to `2.0.20`; `spring-boot-devtools` `2.3.1.RELEASE` to `4.2.1` (by `springboot.version`). Such a step can need changes of the code |
+  | A package that a step takes out | `log4j:log4j` `1.2.17`, no longer brought in. Never "no longer needed": Audit does not know what the code needs |
+  | `in_second_part`, on a row of the first part | The same, in step 2. Or: Step 1 writes `4.2.1` there. Or: Not needed there: take it back before the second part |
   | A forced route, on a left copy | A change clears this copy and does not fit: it holds `spring-boot` at `3.0.0` where `spring-boot-autoconfigure 4.0.7` asks for `4.0.7`. Not counted as cleared |
-  | The head of a plan with misfits counted | 5 places where a library does not get the version it asks for before the plan, 3 after it. A step of the plan adds no such place |
-  | The head of a plan with `orders` | In the usual order, the small changes first, the plan leaves 21 vulnerable packages. With `spring-boot-starter-parent` first, at `4.2.1`, it leaves 8: that is this plan. `keycloak-saml-core` does not fit the project as it is, so no plan begins with it |
+  | With `looked`, on a forced route | The search tried 5 of 58 releases on that side, from `4.3.0` down to `3.6.1`. The facts rule out 46. 7 were not looked at, and one of them can fit |
+  | A route with too many companions | A change clears this copy with 17 further changes, and a step has at most 16. Then the list of them |
+  | The head of a plan: the counts | 33 vulnerable packages. 13 cleared inside the major line by 9 steps. 12 more only by steps that cross a major line and can need code changes, in a second plan of 5 steps that clears 25. 8 left; for 6 of those a change would clear it and is no step |
+  | The head of a plan: the claim | The text of `claim`, whole |
+  | The head of a plan: how to use it | First part: make the steps in their order; you can stop after any step. Second part: a plan of its own for the project as it is now; make it as a whole, in its order. On a project that has the first part already: take back the steps that the second part does not need, then make the rows of the second part |
+  | The head of a plan: the fit | 5 places where a library does not get the version it asks for before the plan, 4 with the first part, 3 with the second. A step adds no such place |
+  | A plan that ended by its time | Two runs can give different plans when the time ends the search |
 
   The words come from the fields, not from the ecosystem. A section that the writer does not know is printed as
   "set `<name>` under `<section>`". A list that was cut ends with "and n more".
-- **Where a person sees the orders.** The orders and the two counts of misfits are in the head of the project's
-  plan, in `digest.md`, `report.html` and `summary.md`: they say which plan this is. A plan whose first step
-  crosses a major line, where another order stayed inside it, says so there.
+- **How a plan in two parts is shown.** The claim, the counts and "how to use it" are the head of the project's
+  plan. Then the parts follow, each as the table that a plan has today:
+
+  | Output | The two parts |
+  |---|---|
+  | `digest.md` | The head; "First part: inside the major line", with a column "In the second part"; "Second part: across a major line"; the advisories that the steps clear, by part and step; "Left open": the copies that neither part clears, with the reasons of the second part, the forced routes and how far the search looked; and the copies that the first part alone leaves, each with the step of the second part that clears it |
+  | `report.html` | "Proposed changes" has the head and the two parts as two groups, the first open and the second marked "crosses a major line". The decision sections read the first part, as they read a plan today |
+  | `summary.md` | The sentence of the counts, and the first sentence of the claim with a pointer to the rest |
+  | `dependencies.jsonl` | Each record of a row carries `part`: `inside_line` or `across_line`. A package with a row in both parts has two records |
+  | `audit query deps` | The rows of both parts, with a column for the part. `dep` shows a row with its `in_second_part`. `residual` lists what both parts leave, and what only the first leaves with the step of the second that clears it |
+
+  Counts are never added across the parts: the second part is a plan for the same project, not more of the
+  first. A plan of one part has no second table, no column "In the second part" and no "how to use it" for a
+  second part; the claim and the fit stay.
+- **The hint that code can change** on a row comes from the step ([38e](38e-maven-plan.md), the records): likely
+  for a step with `crosses_major_line` or with a package in `also_moves.major`, with those entries as what it
+  cites; unlikely for a step that stays inside the line with all that it writes and moves; unknown where a size
+  cannot be told.
+- **The balance of the digest is held for each part:** every copy that a part's plan covers has a row in that
+  part, or no digest is written.
 - **No row names a misfit that a step makes larger.** Such a step gets a companion or is not in the plan
   ([D-38](README.md#shared-design-and-decisions)). What a reader sees of it is the companion on the row.
 - **A release that is too new** shows its publish time and when the wait ends, by the code that shows it for a
@@ -230,52 +303,68 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   today; the list of changes follows that form;
 - whether a controller location that names no node passes every place that looks a location up;
 - how `order.go` is told to keep an order, and whether one field on the plan is enough;
-- which template of `internal/report` prints a row's commands and a left copy's route.
+- which template of `internal/report` prints a row's commands and a left copy's route;
+- whether a plan of the remediation schema can take a second plan beside its lists, and a recommendation an
+  action in each part, without a new schema version;
+- where the digest's hint for code changes is built, and whether it can cite a list in place of one package.
 
 ## 5. Acceptance criteria
 
 Tests are in `audit/internal/digest` unless a package is named. "The plan by hand" is the fixture. Its copies
 are those of the probe run; its `candidates` part is written by hand and need not be a plan that Maven would
-confirm. It holds, as a chain: a declared version of an affected package, patch; a property with two affected
-copies, minor; an import with three, major, whose action has a companion for a lost version, `also_moves` with
-34 packages, one across a major version, `adds_advisories` for one copy, and a companion `apart` that crosses a major line; a later
-action that changes, as a companion, a value that an earlier action wrote; `orders` with three entries and the
-two counts of misfits on the plan; one package with a copy in each of
-two modules whose `override` steps add a managed version in two files, one of them with a classifier, a scope
-and an exclusion; one copy left with `fix_does_not_fit` and a forced route with two misfits; one with
-`replace`; and one with `upgrade-blocked` for a release that is too new. Where the probe has too few affected
-copies for this, the session adds copies to the fixture by hand and says so in the pull request.
+confirm. It is a plan in two parts, with a claim and counts.
 
-1. The digest of the plan by hand has: one dependency row for each recommendation, with the classes `bump`,
-   `bump` and `major`; an override set with one member package; and three copies left with their route classes.
-   Each row and the member carry the changes of the companion, no command, and `template_not_implemented`.
-   `TestManifestChangeRows`.
-2. Counts balance: the copies that rows clear plus the copies left equal the affected copies; each row's
-   affected count is the number of copies that its recommendation names; for the member, the `copies` of its
-   changes add up to the copies it clears. The copy with the forced route is among the left. `TestManifestChangeRows`.
+- **The first part,** as a chain: a declared version of an affected package, patch; a property with two affected
+  copies, minor, with `adds_advisories` for one copy; a later action that changes, as a companion, a value that
+  an earlier action wrote; one package with a copy in each of two modules whose `override` steps add a managed
+  version in two files, one of them with a classifier, a scope and an exclusion. Its actions carry
+  `in_second_part` with each of the three fates.
+- **The second part:** an import raised across a major line, which clears three more copies, with a companion
+  for a lost version, `crosses_major_line` with two entries, and `also_moves` with 34 packages, one across a
+  major version; then the steps of the first part that it still needs.
+- **Left by both:** one copy with `fix_does_not_fit` and a forced route with two misfits, `clears` and `looked`;
+  one with `replace`; and one with `upgrade-blocked` for a release that is too new. One copy that the first
+  part leaves names the step of the second that clears it.
+
+Where the probe has too few affected copies for this, the session adds copies to the fixture by hand and says
+so in the pull request.
+
+1. The digest of the plan by hand has two parts. The first: one dependency row for each recommendation, with
+   the classes `bump` and `bump`, and an override set with one member package. The second: the row of the
+   import, with the class `major`, then the rows that it still needs. Three copies are left by both, with their
+   route classes. Each row and the member carry the changes of the companion, no command, and
+   `template_not_implemented`. `TestManifestChangeRows`.
+2. **The counts are apart and balance.** For each part: the copies that its rows clear plus the copies that it
+   leaves equal the affected copies. The counts of the plan say: cleared by the first part, cleared only by the
+   second, left by both, and the three add up to the affected copies. No number in any output adds the two
+   parts. Each row's affected count is the number of copies that its recommendation names; for the member, the
+   `copies` of its changes add up to the copies it clears. The copy with the forced route is among the left of
+   both. `TestManifestChangeRows`, `TestCountsOfTwoParts`.
 3. The row of the property has the property's name as its name, the property's text as declared, `properties`
    as its section, and the version of the first copy as installed. The row of the import has no installed
    version and the class `major`. `TestValueSubjects`.
 4. **One package, three files.** A companion written in the test, with the shape of the case `modules`: five
    copies of one package in five modules, and `override` steps with three changes. The override set has one
    member; its record lists three changes with the copies 3, 1 and 1. `TestMemberWithSeveralChanges`.
-5. **The order of a chain.** The rows of the plan by hand are in the order of the plan, although the row of the
-   import clears the most copies. With `chain` taken out of the same companion, the rows are in the order of
-   today. `TestRowsKeepThePlansOrder`.
+5. **The order of a chain.** The rows of each part of the plan by hand are in the order of that part, although
+   another row of it clears more copies. With `chain` taken out of the same companion, the rows are in the
+   order of today. `TestRowsKeepThePlansOrder`.
 6. **The text holds what the edit needs.** For every entry of every `manifest_changes` list of the fixture, the
    line of the row names the file, the section, the name, both texts, and the type, the classifier, the scope
    and each exclusion where the entry has them. The row of the later action names, as its `from`, the text that
    the earlier action wrote, and no line. `TestRowTextIsComplete`.
 7. The same companions under a made-up ecosystem name give the same rows and the same texts.
    `TestRowsDoNotAskForTheEcosystem`.
-8. `digest.md` prints the sentences of section 4 for the companion, for what else moves, for the copy that got
-   advisories, for the companion across a major line, for the forced route and for the release that is
-   too new, and each change of the override set once. The head of the project's plan prints the two counts of
-   misfits and the orders. `dependencies.jsonl` validates against the dependency schema. `summary.md` and
-   `report.html` show the same. The new goldens are under `audit/testdata/maven/plan-by-hand/`. `TestManifestChangeInReports` in
-   `audit/cli`.
-9. `audit query deps`, `dep` and `residual` on the fixture show the changes of each row, what else moves, what
-   the companions of a step, and the forced route of the left copy. `TestManifestChangeInQueries` in `audit/cli`.
+8. `digest.md` prints the sentences of section 4: in the head the counts, the claim whole, how to use the
+   plan, and the fit; on the rows the companion, what else moves, the copy that got advisories, what a step
+   writes across a major line, and what the second part does with each step of the first; for the left copies
+   the forced route, how far the search looked, and the release that is too new; and each change of the
+   override set once. `dependencies.jsonl` validates against the dependency schema, and each record of a row
+   names its part. `summary.md` and `report.html` show the same. The new goldens are under
+   `audit/testdata/maven/plan-by-hand/`. `TestManifestChangeInReports` in `audit/cli`.
+9. `audit query deps`, `dep` and `residual` on the fixture show the rows of both parts with their part, the
+   changes of each row, what else moves, what the second part does with a row of the first, and the forced
+   route of a left copy. `TestManifestChangeInQueries` in `audit/cli`.
 10. Both schemas accept the fields and refuse an unknown key inside them; the mirrors are equal; every new
     property has a description.
 11. A companion in which the plan covers a copy that no recommendation names writes no digest, with
@@ -283,6 +372,11 @@ copies for this, the session adds copies to the fixture by hand and says so in t
 12. The goldens of the existing ecosystems pass without `-update`. `git diff --stat <base> -- audit/testdata`
     lists only `audit/testdata/maven/plan-by-hand/`.
 13. The pull request shows `report.html` of the fixture, light and dark.
+14. **A plan of one part.** The same fixture without `across_line`: the digest has one table, no column for a
+    second part and no sentence about one; the claim and the fit stay in the head. `TestPlanOfOnePart`.
+15. **The hint that code can change.** The row of the import in the second part has the hint "likely" and cites
+    the two entries of `crosses_major_line` and the package of `also_moves.major`; the rows of the first part
+    have "unlikely". `TestCodeChangeHintOfAStep`.
 
 ## 6. Test strategy
 
@@ -301,8 +395,10 @@ copies for this, the session adds copies to the fixture by hand and says so in t
 2. The fixture's `candidates` part.
 3. The rows: the value subject, what it reaches, the step's changes. Criteria 1 to 3 and 11.
 4. The member with several changes; the order of a chain. Criteria 4 and 5.
-5. The text of the digest, then the reports and the queries. Criteria 6 to 9, with the goldens.
-6. The screenshots.
+5. The two parts: the fields of the plan, the rows of the second part, the counts. Criteria 2 and 14.
+6. The text of the digest, then the reports and the queries, and the hint. Criteria 6 to 9 and 15, with the
+   goldens.
+7. The screenshots.
 
 ## 8. Halt conditions
 
@@ -315,7 +411,7 @@ copies for this, the session adds copies to the fixture by hand and says so in t
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 13 pass, and the gates of the [plan](README.md#how-to-build-from-here).
+- [ ] Criteria 1 to 15 pass, and the gates of the [plan](README.md#how-to-build-from-here).
 - [ ] The pull request lists the places of the digest that changed, each with the reason that it is general.
 - [ ] The review passes have ended with no finding that needs a change.
 
@@ -350,3 +446,20 @@ hold:
 | 3: a misfit that a step widens | Now part of the rule of 38e, so no row names one. `widens` is gone from the fields, the texts and the criteria. A misfit `apart` has a size. A companion `apart` can cross a major line; the row marks it (`breaking`, section 4, criterion 8) |
 | 1, 2: the orders that were tried | `orders` and the two counts of misfits on the plan, and their sentences in the head of the plan (section 4, criterion 8) |
 | The fields of a misfit | They are those of the search now: `module`, `from`, `to`, `kind`, `size`, `asked`, `gets`. One shape, no mapping |
+
+**Review pass 3, 2026-12-26, and the plan in two parts.** The search was revised, built and measured; this
+page carries and shows what it gives.
+
+The rows of earlier passes describe the revision of their day. Where one of them names the order rule, a list
+of orders, `widens`, "the best plan" or a criterion by its number, this entry replaces it.
+
+| Finding or point | Outcome |
+|---|---|
+| 1, boulder: only the plan that starts with a migration reached the reader | A plan has two parts, each with its own rows: `claim`, `counts`, `inside_line`, `across_line`; `in_second_part` on a row of the first part; how the digest, the report, the summary and the queries show two parts, with the counts apart (section 4, criteria 1, 2, 8, 9 and 14). `orders` and the two counts on the plan are gone |
+| 3, rock: how far the search looked | `looked` on a forced route, with its sentence |
+| 5, rock: what "fits" claims | The claim is a field of the plan and stands whole in the head of every output; criterion 8 |
+| 7, pebble: the bound on companions | The row text of a route with too many companions |
+| 11, pebble: the code-change hint | What a Maven row gets, from `crosses_major_line` and `also_moves.major`; criterion 15. The mark `breaking` on a companion is gone: the step names every value that crosses |
+| Sand | "No longer brought in"; a plan that ended by its time says that two runs can differ |
+| Fields of the search | `look` on a step in place of the list of trials; `clears` and `look` on a forced route; `cleared_by_step_of_other_part` on a remaining copy |
+

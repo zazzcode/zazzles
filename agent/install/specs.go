@@ -38,6 +38,8 @@ var (
 	documentQueries []byte
 	//go:embed standards/text-output.md
 	textOutput []byte
+	//go:embed standards/python-imports.md
+	pythonImports []byte
 	//go:embed standards/writing-tests.md
 	writingTests []byte
 	//go:embed standards/writing-tests-javascript.md
@@ -75,6 +77,7 @@ var starters = []starter{
 	{".zazzles/standards/query-binding.md", queryBinding},
 	{".zazzles/standards/document-queries.md", documentQueries},
 	{".zazzles/standards/text-output.md", textOutput},
+	{".zazzles/standards/python-imports.md", pythonImports},
 	{".zazzles/standards/writing-tests.md", writingTests},
 	{".zazzles/standards/writing-tests-javascript.md", writingTestsJavaScript},
 	{".zazzles/standards/writing-tests-python.md", writingTestsPython},

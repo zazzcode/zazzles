@@ -230,7 +230,9 @@ index `index.md`. `references/ecosystems/` holds one card per package manager,
 their index and the rules for supervised trials. A Code Scan packet names each item's card by its path
 under the skill directory. Cards are managed files: a refresh updates them
 and refuses to overwrite a local edit. Put project rules in
-`.zazzles/standards/` instead. The installer refuses any directory
+`.zazzles/standards/` instead. The skill reads their index by itself. For other
+coding agents, add the line from the [standards README](../../agent/install/standards/README.md#let-every-coding-agent-read-them)
+to your `AGENTS.md` or `CLAUDE.md`: the installer does not change those files. The installer refuses any directory
 below `references/` other than these two.
 
 ```sh

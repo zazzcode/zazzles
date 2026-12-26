@@ -12,6 +12,7 @@ import (
 const (
 	queryStandard        = ".zazzles/standards/query-binding.md"
 	textStandard         = ".zazzles/standards/text-output.md"
+	importsStandard      = ".zazzles/standards/python-imports.md"
 	testsStandard        = ".zazzles/standards/writing-tests.md"
 	testsJavaScript      = ".zazzles/standards/writing-tests-javascript.md"
 	testsPython          = ".zazzles/standards/writing-tests-python.md"
@@ -27,7 +28,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 	source, target := filepath.Join("..", ".."), fixtureTarget(t)
 	preview := invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".zazzles")
-	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, preferredFieldPolicy} {
+	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, importsStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, preferredFieldPolicy} {
 		if !strings.Contains(preview, "would add "+file) {
 			t.Errorf("preview omitted %s", file)
 		}
@@ -72,7 +73,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 			routed[rule.File] = true
 		}
 	}
-	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard} {
+	for _, file := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, importsStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard} {
 		if readFixture(t, target, file) == "" {
 			t.Errorf("empty standard %s", file)
 		}
@@ -80,6 +81,8 @@ func TestInstallRemediationStandards(t *testing.T) {
 			t.Errorf("no activity route to %s", file)
 		}
 	}
+	requirePhrases(t, "standards README", readFixture(t, target, standardsReadme), "`AGENTS.md` or `CLAUDE.md`",
+		"read `"+preferencesStandard+"`", "`"+standardsIndex+"`, and each standard")
 	standard := readFixture(t, target, loggingStandard)
 	for _, word := range []string{"[REDACTED]", "Social Security", "tax", "username", "password", "approved_event", "logging_privacy", "MUST", "caller"} {
 		if !strings.Contains(standard, word) {
@@ -94,7 +97,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 }
 
 func TestOwnerStandardsSurviveInstallation(t *testing.T) {
-	for _, owner := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, preferredFieldPolicy} {
+	for _, owner := range []string{loggingStandard, validationPath, queryStandard, documentStandard, textStandard, importsStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, standardsIndex, projectSettings, fieldPolicy, preferredFieldPolicy} {
 		t.Run(filepath.Base(owner), func(t *testing.T) {
 			source, target := fixtureSource(t), fixtureTarget(t)
 			missing := loggingStandard
@@ -132,7 +135,7 @@ func TestOwnerStandardsSurviveInstallation(t *testing.T) {
 }
 
 func TestStandardsRejectUnsafePaths(t *testing.T) {
-	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, validationPath, queryStandard, documentStandard, textStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, projectSettings, fieldPolicy, preferredFieldPolicy} {
+	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, validationPath, queryStandard, documentStandard, textStandard, importsStandard, testsStandard, testsJavaScript, testsPython, testsPHP, preferencesStandard, standardsReadme, projectSettings, fieldPolicy, preferredFieldPolicy} {
 		t.Run(p, func(t *testing.T) {
 			source, target, other := fixtureSource(t), fixtureTarget(t), t.TempDir()
 			full := filepath.Join(target, p)

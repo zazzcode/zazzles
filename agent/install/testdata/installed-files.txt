@@ -123,6 +123,7 @@
 .zazzles/standards/index.yaml
 .zazzles/standards/input-validation.md
 .zazzles/standards/project-preferences.md
+.zazzles/standards/python-imports.md
 .zazzles/standards/query-binding.md
 .zazzles/standards/sensitive-data-logging.md
 .zazzles/standards/text-output.md

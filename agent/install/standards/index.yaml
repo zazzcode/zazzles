@@ -46,6 +46,13 @@ standards:
         - Repairing reflected text or changing a shared renderer
         - Verifying template escaping and interactive text output
     purpose: Preserve literal text in the intended output context.
+  - file: python-imports.md
+    applies_to:
+      paths: []
+      activities:
+        - Adding or changing Python code
+        - Reviewing Python code with an import inside a try, an if or a function
+    purpose: Imports at the top of the file, and conditional ones only for a technical reason.
   - file: writing-tests.md
     applies_to:
       paths: []

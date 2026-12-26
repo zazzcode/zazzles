@@ -36,9 +36,16 @@ func (f *phpFlow) mapCode() parse.MapCode {
 
 // phpSteps are the statements of PHP that parse.MapCode.Steps asks for.
 var phpSteps = map[string]parse.Step{
-	"return_statement": parse.Leaves, "exit_statement": parse.Leaves, "break_statement": parse.Breaks,
-	"for_statement": parse.Loops, "foreach_statement": parse.Loops, "while_statement": parse.Loops, "do_statement": parse.Loops,
-	"switch_statement": parse.Switches, "try_statement": parse.Tries, "else_clause": parse.Arm, "else_if_clause": parse.Arm,
+	"compound_statement": parse.Block, "colon_block": parse.Block, "expression_statement": parse.Block, "catch_clause": parse.Block,
+	"if_statement": parse.Branch,
+	"else_clause":  parse.Arm, "else_if_clause": parse.Arm,
+	"for_statement": parse.Loop, "foreach_statement": parse.Loop, "while_statement": parse.Loop, "do_statement": parse.Loop,
+	"switch_statement": parse.Switch,
+	"try_statement":    parse.Try,
+	"finally_clause":   parse.Finally,
+	"return_statement": parse.Leaves, "throw_expression": parse.Leaves, "exit_statement": parse.Leaves,
+	"break_statement": parse.Breaks, "goto_statement": parse.Breaks,
+	"continue_statement": parse.Again,
 }
 
 // phpPath is a variable with the fields behind it: $this->view->q and $this->view['q'] are $this, view, q.

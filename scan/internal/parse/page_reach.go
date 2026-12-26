@@ -1,96 +1,281 @@
 package parse
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	"slices"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
 
 // One function often shows a page in each of its branches, and every branch gives the page its own values. A line of a branch that
 // has ended cannot reach the page call of a later one. Asked about such a line, the model often answered that its value arrives, so
 // this is decided here.
 //
-// It is about one run of the function (PageMaps.runsAgain has the others), and it needs all loops, switches and try statements of a
-// language in MapCode.Steps: one that is not there holds a value that can arrive. For every other gap in it the model is asked.
+// For one page call, reachable goes through the function from its end to its start and notes for each part whether the program can
+// still get to the call from there. It is about one run of the function (runsAgain has the others). Each doubt is a way to the call,
+// and the model is asked: a condition can have any value, every line of a try can fail, a jump to a label can lead anywhere, and so can
+// each statement with lines in it that MapCode.Steps does not name.
 
-// Step says how the program goes on from a node.
+// Step says how the program goes through a node.
 type Step int
 
 const (
-	Leaves   Step = iota + 1 // it leaves the function: return, throw
-	Breaks                   // it goes on behind the loop or the switch around it
-	Loops                    // what stands in it can run again
-	Switches                 // its cases run into each other, and Breaks leaves it
-	Tries                    // an error can end the code in it at every place
-	Arm                      // it runs instead of the siblings before it: else, a case of match
+	Block   Step = iota + 1 // its lines, one after the other
+	Branch                  // an if: a condition and its lines, then the Arms
+	Arm                     // runs instead of the ones before it: elif, else, a case of match
+	Loop                    // can run again, or not at all
+	Switch                  // each case can run after the one before it
+	Try                     // the first part can fail at each line, and then another part runs
+	Finally                 // runs after all other parts of a Try, whatever happened there
+	Leaves                  // return, throw
+	Breaks                  // goes on behind the Loop or Switch around it
+	Again                   // goes on with the next turn of the Loop: continue
 )
 
+// part is a node that has a Step, with the parts in it. The code of a part that belongs to none of its parts is its own code.
+type part struct {
+	step Step // 0: nobody knows how the program goes through it
+	stretch
+	parts []*part
+	other bool // an Arm without a condition: else
+	jumps bool // the program can get from it to a place that is not known here
+
+	// For the present page call, whether the program can get there: from the start, from its own code (of a Block: from its end), and
+	// from everywhere in it.
+	start, own, all bool
+}
+
+// ways says for the places where the program can go on from a part whether it can get from there to the page call.
+// When fails is set, every place of the part can lead there.
+type ways struct{ next, breaks, again, fails bool }
+
+func (w ways) any() bool { return w.next || w.breaks || w.again || w.fails }
+
+// reach has the parts of one function, and the page call for which they are noted.
+type reach struct {
+	root *part
+	call stretch
+}
+
 // reaches reports that the program can get from one place to a later one in the same function.
-func (c MapCode) reaches(from, to *sitter.Node) bool {
-	target := stretchOf(to)
-	for n := from; n.Parent() != nil; {
-		around := n.Parent()
-		if isField(around, "condition", n) || isField(around, "guard", n) {
-			for n = around; c.Steps[n.Kind()] == Arm && n.Parent() != nil; { // every part of the statement can run next
-				n = n.Parent()
-			}
-			if stretchOf(n).has(target) {
-				return true
-			}
-			continue
+func (m *PageMaps) reaches(c MapCode, from, to *sitter.Node) bool {
+	fn := c.functionAround(to)
+	key := functionPlace{c.File, stretchOf(fn)}
+	r := m.reach[key]
+	if r == nil {
+		if r = (&reach{root: c.block(fn, Children(fn))}); m.reach == nil {
+			m.reach = map[functionPlace]*reach{}
 		}
-		var end *sitter.Node // the first statement from n on that ends this way
-		last := n            // the sibling that has the later place
-		for s := n; s != nil && end == nil; s = s.NextNamedSibling() {
-			if last = s; stretchOf(s).has(target) {
-				break
-			}
-			if step := c.Steps[s.Kind()]; step == Leaves || step == Breaks {
-				end = s
-			}
-		}
-		switch {
-		case end != nil && c.Steps[end.Kind()] == Leaves:
-			return c.caught(n, target)
-		case end != nil && end.NamedChildCount() > 0: // break outer; break 2;
-			return true
-		case end != nil:
-			before := n
-			for n = around; n.Parent() != nil && c.Steps[n.Kind()] != Loops && c.Steps[n.Kind()] != Switches; {
-				n = n.Parent()
-			}
-			if stretchOf(n).has(target) {
-				return c.repeats(n) || c.caught(before, target)
-			}
-			// The next turn looks at what stands behind the loop or the switch.
-		case stretchOf(around).has(target):
-			return c.Steps[last.Kind()] != Arm || c.Steps[around.Kind()] == Tries || c.repeats(around)
-		default:
-			n = around
-		}
+		m.reach[key] = r
 	}
-	return true
+	if call := stretchOf(to); r.call != call {
+		r.call = call
+		r.from(r.root, ways{})
+	}
+	return r.after(stretchOf(from))
 }
 
-// caught reports a try that has a statement but not, in the same part, the later place: an error before the statement leads there.
-func (c MapCode) caught(n *sitter.Node, target stretch) bool {
-	for n = n.Parent(); n != nil && !stretchOf(n).has(target); n = n.Parent() {
-		if c.Steps[n.Kind()] == Tries {
-			return true
+// part returns the part of a node, or nil when the program goes through it without a turn.
+func (c MapCode) part(n *sitter.Node) *part {
+	if c.Function(n) {
+		return nil // it runs at another time
+	}
+	children := slices.DeleteFunc(Children(n), func(child *sitter.Node) bool { return child.IsExtra() }) // comments
+	p := &part{step: c.Steps[n.Kind()], stretch: stretchOf(n)}
+	if p.step != 0 && p.step < Leaves && len(children) == 0 {
+		return nil // broken code
+	}
+	switch p.step {
+	case Block, Finally:
+		p.parts = c.block(n, children).parts
+		if len(p.parts) > 0 && p.parts[0].step == Arm {
+			p.step = Branch // the cases of match
+		}
+	case Branch, Arm:
+		last, lines := children[0], 0 // what runs, after the condition
+		var arms []*part
+		for _, child := range children {
+			if c.Steps[child.Kind()] == Arm {
+				arms = append(arms, c.part(child))
+				continue
+			}
+			if lines > 0 && c.part(last) != nil {
+				p.step = 0 // lines where the condition should be: an else that is no Arm
+			}
+			last, lines = child, lines+1
+		}
+		if p.step == 0 {
+			break
+		}
+		body := c.block(last, []*sitter.Node{last})
+		if p.step == Arm {
+			p.parts, p.other = []*part{body}, lines == 1
+			break
+		}
+		p.parts = append([]*part{{step: Arm, stretch: stretch{p.stretch.start, body.end}, parts: []*part{body}, jumps: body.jumps}}, arms...)
+	case Switch:
+		for _, child := range Children(children[len(children)-1]) {
+			one := c.block(child, Children(child))
+			if value := child.ChildByFieldName("value"); value != nil {
+				one.stretch.start = value.EndByte()
+			}
+			p.parts = append(p.parts, one)
 		}
 	}
-	return n != nil && c.Steps[n.Kind()] == Tries
+	if p.step == 0 || p.step == Loop || p.step == Try {
+		if p.parts = c.block(n, children).parts; len(p.parts) == 0 {
+			return nil
+		}
+	}
+	for _, one := range p.parts {
+		p.jumps = p.jumps || one.jumps
+	}
+	switch p.step {
+	case Breaks, Again:
+		p.jumps = len(children) > 0 // break outer; break 2;
+	case Finally:
+		p.jumps = p.jumps || p.turns()
+	}
+	return p
 }
 
-// repeats reports that a node is a loop or stands in one.
-func (c MapCode) repeats(n *sitter.Node) bool {
-	for ; n != nil; n = n.Parent() {
-		if c.Steps[n.Kind()] == Loops {
+// block is a part with these lines.
+func (c MapCode) block(n *sitter.Node, lines []*sitter.Node) *part {
+	p := &part{step: Block, stretch: stretchOf(n)}
+	for _, line := range lines {
+		if one := c.part(line); one != nil {
+			p.parts = append(p.parts, one)
+			p.jumps = p.jumps || one.jumps
+		}
+	}
+	return p
+}
+
+// turns reports a part in which the program can turn away from the line that comes next.
+func (p *part) turns() bool {
+	for _, one := range p.parts {
+		if one.step >= Leaves || one.turns() {
 			return true
 		}
 	}
 	return false
 }
 
-func isField(parent *sitter.Node, name string, n *sitter.Node) bool {
-	field := parent.ChildByFieldName(name)
-	return field != nil && field.Id() == n.Id()
+// from notes for a part and all parts in it whether the program can get to the call, and reports it for the start of the part.
+func (r *reach) from(p *part, w ways) bool {
+	inside := p.has(r.call)
+	p.all, p.own, p.start = w.fails, w.next, false
+	switch p.step {
+	case Block, Finally:
+		p.start = r.lines(p, w)
+	case Branch, Arm:
+		p.start = r.arms(p, w)
+	case Loop:
+		p.own = w.next || p.jumps || inside
+		p.start = p.own
+		for _, one := range p.parts {
+			r.from(one, ways{next: p.own, breaks: w.next, again: p.own, fails: w.fails})
+		}
+	case Switch:
+		next := w.next
+		p.own = next || inside
+		for i := len(p.parts) - 1; i >= 0; i-- {
+			next = r.from(p.parts[i], ways{next: next, breaks: w.next, again: w.again || w.next, fails: w.fails}) // continue is break in a switch of PHP
+			p.own = p.own || next
+		}
+		p.start = p.own
+	case Try:
+		p.start = r.try(p, w)
+		p.own = p.start
+	case Leaves, Breaks, Again:
+		p.own = p.jumps || p.step == Breaks && w.breaks || p.step == Again && w.again
+		p.start = p.own || inside
+	default:
+		p.all = w.any() || inside || p.jumps
+	}
+	p.start = p.start || p.all
+	return p.start
+}
+
+// lines goes through the lines of a Block, the last one first.
+func (r *reach) lines(p *part, w ways) bool {
+	end := p.end
+	for i := len(p.parts) - 1; i >= 0; i-- {
+		one := p.parts[i]
+		w.next = w.next || one.end <= r.call.start && r.call.start < end
+		w.next = r.from(one, w)
+		end = one.stretch.start
+	}
+	return w.next || p.stretch.start <= r.call.start && r.call.start < end
+}
+
+// arms goes through the parts that run instead of each other. The condition of each runs when no part before it did.
+func (r *reach) arms(p *part, w ways) bool {
+	if p.step == Arm {
+		body := p.parts[0]
+		p.own = r.from(body, w)
+		return p.own || r.call.start < body.stretch.start && p.has(r.call)
+	}
+	none := w.next // no part ran
+	for i := len(p.parts) - 1; i >= 0; i-- {
+		one := p.parts[i]
+		start := r.from(one, w)
+		if !one.other {
+			one.own, start = one.own || none, start || none
+		}
+		none = start
+	}
+	p.own = none
+	return none
+}
+
+// try goes through a part that can fail at each line.
+func (r *reach) try(p *part, w ways) bool {
+	first, others := p.parts[0], p.parts[1:]
+	if n := len(others); n > 0 && others[n-1].step == Finally {
+		last := others[n-1]
+		others = others[:n-1]
+		r.from(last, ways{next: w.any(), breaks: w.breaks, again: w.again, fails: w.fails})
+		if last.has(r.call) || last.jumps {
+			w.fails = true // return and break lead there too
+		}
+	}
+	after := w // of the first part
+	for _, one := range others {
+		if start := r.from(one, w); one.step == Arm {
+			after.next = start // else: when nothing failed
+		} else {
+			after.fails = after.fails || start
+		}
+	}
+	return r.from(first, after)
+}
+
+// after reports what was noted for the place behind some code.
+func (r *reach) after(code stretch) bool {
+	p := r.root
+	for deeper := true; deeper; {
+		if p.all {
+			return true
+		}
+		deeper = false
+		for _, one := range p.parts {
+			if one.has(code) {
+				p, deeper = one, true
+				break
+			}
+		}
+	}
+	next, can := p.end, p.own
+	for _, one := range p.parts {
+		if one.stretch.start >= code.end {
+			next = one.stretch.start
+			if p.step == Block {
+				can = one.start
+			}
+			break
+		}
+	}
+	return can || code.end <= r.call.start && r.call.start < next
 }
 
 func stretchOf(n *sitter.Node) stretch { return stretch{n.StartByte(), n.EndByte()} }

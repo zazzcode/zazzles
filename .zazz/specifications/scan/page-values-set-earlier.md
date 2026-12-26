@@ -56,8 +56,9 @@ The rules of page calls stay, except where one is changed here.
    when both do not fit, the question points to the other one. When the request is still too large, the finding stays in Review. Next to the code are the lines that say the name again or name the variable of the object.
    They are found as text and only point: the question says that other lines can matter too. The scanner draws no conclusion from any of it.
 5. **Held in Review, without a question**, because the answer is known or the request would not hold the data for it:
-   - the program cannot get from the line to the page call: after the line, its branch returns, throws or breaks, or the page call stands in another arm of the same `if` or `match` (`parse/page_reach.go`). A loop around both and a `try` can lead there, and
-     so can the next run of a function inside another one, when the object comes from outside: `rows.forEach((row) => { … view.show('list') })`. Then the model is asked. Such an object in a function that stands in no other one,
+   - the program cannot get from the line to the page call in one run of the function: its branch returns, throws or breaks first, or the page call stands in another arm of the same `if` or `match`. `parse/page_reach.go` follows every way
+     through branches, loops, `switch` and `try`. What it cannot decide counts as a way, and the model is asked: each condition can have any value, each line of a `try` can fail, and a jump to a label or an unknown statement can lead anywhere;
+   - not so in a function inside another one that uses an object from outside, as in `rows.forEach((row) => { … view.show('list') })`: its next run can show the value, so the model is asked. Such an object in a function that stands in no other one,
      `this.view` or a variable of the file, stays in Review;
    - a name inside of other data next to a text that names no page: `set('user', { q })` and `ctx.state = { q }`. Whether the page gets `q` or `user.q` differs between libraries. `user` itself is asked about;
    - the code between the two lines uses the object itself and does not only call it or write to it: `prepare(view)`, `w = view`, `[view]`;
@@ -89,6 +90,10 @@ such as `const w = keep(v)` and a function that clears a module variable. The re
 - Smaller: of more than 30 values the nearest are asked about, and a value given in the condition of an `elif` or under a `try` with `finally` is asked about.
 
 **Changed after review pass 5, 2026-12-25.** The repair for a `try` with `finally` also asked about a value in a `try` that had ended before the `break` of its case. Only a `try` around the `break` counts now.
+
+**Changed after review pass 6, 2026-12-25.** For the third time a review found a form that `parse/page_reach.go` decided wrongly: a `break` in a condition between the value and a `return`. The code looked for signs that a branch has ended.
+The owner decided to replace it with a full analysis of how a function runs. It starts from the page call and marks from where the program can still get there, so a form that was forgotten costs a question and hides nothing
+([how it works and how it was checked](../../learnings/page-calls/values-of-earlier-lines.md#a-branch-that-has-ended)).
 
 ## 2. Goals and pass rules, fixed before the build
 
@@ -124,7 +129,7 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 | # | Proof |
 | --- | --- |
 | 1 | The three safe forms of the issue, and the weak ones, in each reader: a call, a field, a field further in (`TestValueSetEarlier` in `langjs`, `langpy`, `langphp`) |
-| 2 | Each case of rule 5 is held (same tests), and each condition is removed once and a test fails |
+| 2 | Each case of rule 5 is held (same tests), and each condition is removed once and a test fails. A statement that is missing in the table of a language costs a question and holds nothing back (`TestValueSetEarlierUnknownStep`) |
 | 3 | The question, each answer with its status, replay, a saved report, and hand-built records with files of Java and Go (`judge/page_value_test.go`) |
 | 4 | The sample applications lose no record, and all other requests keep their bytes (free comparison) |
 | 5 | The pass rule above, then sealed set C |

@@ -57,7 +57,8 @@ type MapCode struct {
 	// Object is a variable with the fields behind it, as ctx and state in ctx.state, or nil for any other node. A key
 	// that is a fixed text is a field.
 	Object func(n *sitter.Node) []string
-	// Steps are the kinds of nodes after which the program does not go on with the next line (page_reach.go).
+	// Steps say how the program goes through each kind of statement (page_reach.go). A kind that is missing here only costs a question,
+	// except one that jumps: break, continue and goto must be here.
 	Steps map[string]Step
 }
 
@@ -66,6 +67,7 @@ type PageMaps struct {
 	files   map[string]map[string][]mention
 	objects map[functionPlace][]objectUse
 	texts   map[functionPlace]analysis.Evidence
+	reach   map[functionPlace]*reach
 }
 
 type mention struct {

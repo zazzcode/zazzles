@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -511,6 +512,60 @@ func TestValueSetEarlier(t *testing.T) {
 		"switch (b) { case 1: try { v.put('q', a); b(); } catch (e) { b(e); } break; case 2: v.show('list'); }":                      "held",
 		"if (b) { while (v.put('q', a)) { b(); } return; } return v.show('list');":                                                   "held",
 		"if (b) { if (v.put('q', a)) { b(); } } return v.show('list');":                                                              "q",
+		"for (const x of b) { v.put('q', a); if (x) { break; } return; } return v.show('list');":                                     "q",
+		"while (b) { if (v.put('q', a)) { break; } return; } return v.show('list');":                                                 "q",
+		"for (const x of b) { if (x.n) { v.put('q', a); if (x) { continue; } return; } v.show('list'); }":                            "q",
+		"for (const x of b) { if (x) { v.put('q', a); return; } v.show('list'); }":                                                   "held",
+		"if (b) { for (const x of b) { v.put('q', a); } return; } return v.show('list');":                                            "held",
+		"if (b) { for (const x of b) { v.put('q', a); break; } return; } return v.show('list');":                                     "held",
+		"try { for (const x of b) { v.put('q', a); } return; } finally { v.show('list'); }":                                          "q",
+		"switch (b) { case 1: v.put('q', a); if (a) { break; } return; } return v.show('list');":                                     "q",
+		"switch (b) { case v.put('q', a): return; case 2: return v.show('list'); }":                                                  "q",
+		"switch (b) { case 1: v.put('q', a); return; case v.show('list'): b(); }":                                                    "held",
+		"switch (b) { case 1: v.put('q', a); return; case 2: return v.show('list'); }":                                               "held",
+		"if (b) { switch (b) { case 1: v.put('q', a); } return; } return v.show('list');":                                            "held",
+		"out: { v.put('q', a); if (b) { break out; } return; } return v.show('list');":                                               "q",
+		"one: for (const x of b) { for (const y of x) { v.put('q', a); continue one; } return; } return v.show('list');":             "q",
+		"one: for (const x of b) { v.put('q', a); return; } return v.show('list');":                                                  "held",
+		"with (b) { v.put('q', a); return; } return v.show('list');":                                                                 "q",
+		"v.put('q', a); if (b) { return; } else if (a) { return; } return v.show('list');":                                           "q",
+		"v.put('q', a); const f = () => { return; }; return v.show('list');":                                                         "q",
+		"if (b) return v.put('q', a); return v.show('list');":                                                                        "held",
+		"if (b) v.put('q', a); else v.show('list');":                                                                                 "held",
+		"if (v.put('q', a) && v.show('list')) { return; }":                                                                           "q",
+		"if (b) { b(); } else if (v.put('q', a)) { return; } return v.show('list');":                                                 "q",
+		"if (b) { v.put('q', a); } else if (v.show('list')) { return; }":                                                             "held",
+		"try { v.put('q', a); return; } catch (e) { return; } return v.show('list');":                                                "held",
+		"try { b(); } catch (e) { v.put('q', a); return; } return v.show('list');":                                                   "held",
+		"try { v.put('q', a); return; } finally { b(); } return v.show('list');":                                                     "held",
+		"try { v.put('q', a); return; } finally { v.show('list'); }":                                                                 "q",
+		"try { b(); } catch (e) { v.put('q', a); return; } finally { v.show('list'); }":                                              "q",
+		"try { try { v.put('q', a); return; } finally { b(); } } catch (e) { v.show('list'); }":                                      "q",
+		"for (const x of b) { try { v.put('q', a); return; } finally { if (x) { break; } } } return v.show('list');":                 "q",
+		"try { b(); } finally { v.put('q', a); } return v.show('list');":                                                             "q",
+		"if (b) { try { b(); } finally { v.put('q', a); } return; } return v.show('list');":                                          "held",
+		"if (b) { v.put('q', a); { return; } } return v.show('list');":                                                               "held",
+		"if (b) { v.put('q', a); if (a) { return; } else { return; } } return v.show('list');":                                       "held",
+		"if (b) { v.put('q', a); const f = () => { one: for (;;) { break one; } }; return; } return v.show('list');":                 "held",
+		"if (b) { v.put('q', a); } /* c */ else { return v.show('list'); }":                                                          "held",
+		"if (b) { try { v.put('q', a); } /* c */ catch (e) { return; } return; } return v.show('list');":                             "held",
+		"for (const x of b) { v.put('q', a); with (x) { break; } return; } return v.show('list');":                                   "q",
+		"with (b) { for (const x of b) { v.put('q', a); } } return v.show('list');":                                                  "q",
+		"out: { v.put('q', a); for (const x of b) { break out; } return; } return v.show('list');":                                   "q",
+		"out: { v.put('q', a); for (const x of b) { if (x) { break out; } } return; } return v.show('list');":                        "q",
+		"for (const x of b) { if (x) { v.put('q', a); break; } v.show('list'); }":                                                    "held",
+		"for (const x of b) { switch (x) { case 1: v.put('q', a); continue; } return; } return v.show('list');":                      "q",
+		"switch (b) { case v.put('q', a): return; case v.show('list'): b(); }":                                                       "q",
+		"if (b) { with (b) { v.put('q', a); if (a) { return; } v.show('list'); } return; }":                                          "q",
+		"out: { if (b) { with (b) { v.put('q', a); break out; } return; } return; } return v.show('list');":                          "q",
+		"v.put('q', a); if (a) { b(); } v.show('list'); if (a) { b(); } return;":                                                     "q",
+		"v.put('q', a); if (b) { b(); } else if (v.show('list')) { return; } return;":                                                "q",
+		"for (const x of b) { try { break; } finally { v.put('q', a); } return; } return v.show('list');":                            "q",
+		"for (;;) { if (b) { v.put('q', a); return; } v.show('list'); }":                                                             "held",
+		"while (b) { if (b.x) { v.put('q', a); return; } v.show('list'); }":                                                          "held",
+		"do { if (b) { v.put('q', a); return; } v.show('list'); } while (b);":                                                        "held",
+		"if (b) { one: for (const x of b) { v.put('q', a); } return; } return v.show('list');":                                       "held",
+		"for (const x of b) { switch (x) { case v.put('q', a): continue; } return; } return v.show('list');":                         "q",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"b.forEach((x) => { if (!x) { v.put('q', a); return; } v.show('list'); });":                                                "q",
 		"b.forEach((x) => { if (x) { v.put('q', a); } else { v.show('list'); } });":                                                "q",
@@ -527,6 +582,40 @@ func TestValueSetEarlier(t *testing.T) {
 			t.Errorf("%s: %s, want %s", body, got, want)
 		}
 	}
+}
+
+// TestValueSetEarlierUnknownStep: a kind of statement that is missing in the table of a language costs a question. It never holds a
+// value that arrives.
+func TestValueSetEarlierUnknownStep(t *testing.T) {
+	check := func(change string) {
+		for _, body := range []string{
+			"if (b) { v.put('q', a); } else { return; } return v.show('list');",
+			"if (b) { b(); } else { v.put('q', a); } return v.show('list');",
+			"try { return b(); } catch (e) { v.put('q', a); } return v.show('list');",
+			"try { v.put('q', a); return; } finally { v.show('list'); }",
+			"switch (b) { case 1: v.put('q', a); case 2: v.show('list'); }",
+			"for (const x of b) { if (x) { v.put('q', a); } else { v.show('list'); } }",
+			"while (b) { if (b.x) { v.put('q', a); } else { v.show('list'); } }",
+			"out: { v.put('q', a); if (b) { break out; } return; } return v.show('list');",
+			"for (const x of b) { if (x) { v.put('q', a); break; } else { b(); } return; } return v.show('list');",
+		} {
+			_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+				"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res); " + body + " };"})
+			if got := recordTexts(uses); got != "q" {
+				t.Errorf("%s: %s: %s", change, body, got)
+			}
+		}
+	}
+	for kind, step := range maps.Clone(jsSteps) {
+		if step != parse.Breaks && step != parse.Again {
+			delete(jsSteps, kind)
+			check("without " + kind)
+			jsSteps[kind] = step
+		}
+	}
+	jsSteps["else_clause"] = parse.Block // as in a language without a node for else
+	check("else as a block")
+	jsSteps["else_clause"] = parse.Arm
 }
 
 // TestPageValueCode: the record keeps the code from the value to the page call and the code of the function before it, both without

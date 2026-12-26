@@ -66,7 +66,7 @@ type objectUse struct {
 // prepare(view). shown is the object that the page call is on.
 func (m *PageMaps) Asked(c MapCode, given, show *sitter.Node, object, shown PageObject) bool {
 	from, to := given.EndByte(), show.StartByte()
-	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode || !c.reaches(given, show) && !m.runsAgain(c, given, object) {
+	if object.Unread || show.EndByte() > given.StartByte()+maxPageCode || !m.reaches(c, given, show) && !m.runsAgain(c, given, object) {
 		return false
 	}
 	uses := m.objectUses(c, show)

@@ -39,9 +39,16 @@ func (f *flow) mapCode() parse.MapCode {
 
 // jsSteps are the statements of JavaScript that parse.MapCode.Steps asks for.
 var jsSteps = map[string]parse.Step{
-	"return_statement": parse.Leaves, "throw_statement": parse.Leaves, "break_statement": parse.Breaks,
-	"for_statement": parse.Loops, "for_in_statement": parse.Loops, "while_statement": parse.Loops, "do_statement": parse.Loops,
-	"switch_statement": parse.Switches, "try_statement": parse.Tries, "else_clause": parse.Arm,
+	"labeled_statement": parse.Block, "statement_block": parse.Block, "catch_clause": parse.Block,
+	"if_statement":  parse.Branch,
+	"else_clause":   parse.Arm,
+	"for_statement": parse.Loop, "for_in_statement": parse.Loop, "while_statement": parse.Loop, "do_statement": parse.Loop,
+	"switch_statement": parse.Switch,
+	"try_statement":    parse.Try,
+	"finally_clause":   parse.Finally,
+	"return_statement": parse.Leaves, "throw_statement": parse.Leaves,
+	"break_statement":    parse.Breaks,
+	"continue_statement": parse.Again,
 }
 
 // jsPath is a variable or this with the fields behind it: ctx.state.q and ctx.state['q'] are ctx, state, q.

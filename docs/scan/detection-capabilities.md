@@ -32,7 +32,7 @@ A clean report says nothing about a weakness, language, framework or form that i
 | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) | [CWE-918](https://cwe.mitre.org/data/definitions/918.html) | `ssrf` | JS/TS, Python, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) · [API7:2023 SSRF](https://api-security.owasp.org/editions/2023/en/0xa7-server-side-request-forgery/) |
 | [Code injection](detection-capabilities/code-injection.md) | [CWE-95](https://cwe.mitre.org/data/definitions/95.html) | `code` | JS/TS, Python, PHP, Java | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [Server-side template injection](detection-capabilities/template-injection.md) | [CWE-1336](https://cwe.mitre.org/data/definitions/1336.html) | `code` | JS/TS, Python, PHP, Java | — |
-| [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) | [CWE-502](https://cwe.mitre.org/data/definitions/502.html) | `deserialization` | JS/TS, Python, PHP | — |
+| [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) | [CWE-502](https://cwe.mitre.org/data/definitions/502.html) | `deserialization` | JS/TS, Python, PHP, Java | — |
 | [Information exposure](detection-capabilities/information-exposure.md) | [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-215](https://cwe.mitre.org/data/definitions/215.html) | `exposure` | JS/TS, PHP | [A02:2025 Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) |
 | [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records) | [CWE-201](https://cwe.mitre.org/data/definitions/201.html) | `authorization` | JS/TS | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Mass assignment](detection-capabilities/mass-assignment.md) | [CWE-915](https://cwe.mitre.org/data/definitions/915.html) | `mass-assignment` | JS/TS, PHP | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
@@ -107,7 +107,8 @@ a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable), 
 [call with SQL text](detection-capabilities/sql-injection.md#java-handlers), a
 [process argument](analysis/command-injection.md#java-process-arguments),
 [Java script source](analysis/code-injection.md#java-script-source),
-[inline template source](analysis/code-injection.md#java-inline-templates) or a
+[inline template source](analysis/code-injection.md#java-inline-templates),
+[a Java object decoder](analysis/deserialization.md#java-http-strings) or a
 [servlet redirect](analysis/open-redirect.md#java-servlet-destinations). Each can occur directly
 or in one same-class helper. See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 

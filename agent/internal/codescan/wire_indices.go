@@ -1,6 +1,10 @@
 package codescan
 
-import "github.com/zazzcode/zazzles/internal/scanreceipt"
+import (
+	"slices"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
+)
 
 type savedControlEdge struct {
 	From evidence `json:"from"`
@@ -51,6 +55,10 @@ type savedUploadFacts struct {
 	TypeControls []savedUploadControl `json:"type_controls"`
 }
 type savedDeserializationFacts struct {
+	Capability string `json:"capability"`
+	OptionGap  string `json:"option_gap"`
+	Version    string `json:"version"`
+	Option     string `json:"option"`
 	controlFacts
 	Controls []savedDeserializationControl `json:"controls"`
 }
@@ -196,6 +204,11 @@ func validateNativeUseIndices(u scanUse) error {
 			}
 		}
 	}
+	if u.Deserialization != nil || u.Kind == "deserialization_candidate" {
+		if problem := checkSavedDecoder(u); problem != "" {
+			return referenceError(problem)
+		}
+	}
 	if f := u.Deserialization; f != nil {
 		for _, c := range f.Controls {
 			if !validIndex(c.Context, context) {
@@ -319,4 +332,43 @@ func checkSavedCode(u scanUse) string {
 		return scanreceipt.CheckCode(c, u.Context, nil, javaSite)
 	}
 	return scanreceipt.CheckCode(c, u.Context, u.Completeness.Evidence, javaSite)
+}
+
+func checkSavedDecoder(u scanUse) string {
+	d := scanreceipt.Decoder{Sink: javaSite(u.Sink), Kind: u.Kind,
+		FindingStatus: u.Assessment.FindingStatus, AssessmentProtection: u.Assessment.Protection,
+		Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		d.API, d.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if f := u.Deserialization; f != nil {
+		d.Operation, d.Contract, d.Paths = f.Operation, f.Contract, len(f.Paths)
+		d.Capability, d.OptionGap, d.Option, d.Version = f.Capability, f.OptionGap, f.Option, f.Version
+		if len(f.Paths) > 0 {
+			p := f.Paths[0]
+			d.Dependency = -1
+			if p.Dependency != nil {
+				d.Dependency = *p.Dependency
+			}
+			d.Operand, d.Protection, d.Controls = p.Operand, p.Protection, len(p.Controls)+len(f.Controls)
+		}
+		if len(u.Dependencies) > 0 {
+			dep := u.Dependencies[0]
+			d.SinkSlot, d.Source = dep.SinkSlot, javaSite(dep.Source)
+			if len(dep.Transfers) > 0 {
+				d.Transfer = javaSite(dep.Transfers[len(dep.Transfers)-1])
+			}
+		}
+	}
+	var roles map[string][]evidence
+	if c := u.Completeness; c != nil {
+		roles = c.Evidence
+		for _, g := range u.Gaps {
+			if g.Kind == "java_deserialization_type_policy" && g.At == u.Sink.Span && g.Detail != "" {
+				d.TypePolicyGap = slices.Contains(c.Blockers, g) && slices.Contains(c.Coverage, g)
+				break
+			}
+		}
+	}
+	return scanreceipt.CheckDecoder(d, u.Context, roles, javaSite)
 }

@@ -25,45 +25,15 @@ var scriptBinding = codeBinding{
 // A method name identifies a candidate. The sole string operand and the
 // declaration of its receiver must independently support the binding.
 func (f *invocation) recordCode(m *method, call *sitter.Node, args []argument, b codeBinding) {
-	s := m.class.src
-	gap := func(kind, detail string) {
-		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(s.file.Span.File, call), Detail: detail})
-	}
 	unresolved := "java_code_unresolved"
 	if b.kind == analysispacks.TemplateKind {
 		unresolved = "java_template_unresolved"
 	}
-	if len(args) != 1 {
-		gap(unresolved, "Java "+b.operation+" requires one bound string operand.")
+	binding, helper, ok := f.stringOperand(m, call, args, b.receiver, b.operation, unresolved)
+	if !ok {
 		return
 	}
 	arg := args[0]
-	if call.EndByte()-call.StartByte() > maxExcerptBytes || f.handlerEvidence.Kind == "" {
-		gap("work_limit", "Java "+b.operation+" evidence exceeds the excerpt limit.")
-		return
-	}
-	binding, ok := f.fieldBinding(m, call, b.receiver)
-	if !ok {
-		gap(unresolved, "Java "+b.operation+" receiver is unresolved.")
-		return
-	}
-	if arg.node.Kind() == "string_literal" {
-		return
-	}
-	// A fixed actual has the same formal name as a request argument on
-	// another invocation. Only this visit's binding distinguishes them.
-	if actual := f.values[s.text(arg.node)].node; arg.key == "" && actual != nil && actual.Kind() == "string_literal" {
-		return
-	}
-	if arg.key == "" || arg.dep.Source.Kind != "input_source" {
-		gap(unresolved, "Java "+b.operation+" lacks a bound HTTP input.")
-		return
-	}
-	helper, ok := f.helperEvidence(m)
-	if !ok || arg.dep.Source.Span.EndByte-arg.dep.Source.Span.StartByte > maxExcerptBytes {
-		gap("work_limit", "Java "+b.operation+" evidence exceeds the excerpt limit.")
-		return
-	}
 	f.addCode(call, arg, b, binding, helper)
 }
 

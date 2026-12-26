@@ -126,6 +126,20 @@ also own nested types. When testing Go selectors, include two packages with the 
 local import name, a local shadow and a promoted method. Retain a located gap when
 the evidence cannot establish the receiver. An unambiguous spelling alone is insufficient.
 
+### Preserve uncertainty in the report
+
+A Java field can identify an [object decoder](../../../docs/scan/analysis/deserialization.md#java-http-strings)
+while leaving its version and type permissions unknown. The shared glossary used to
+describe an impact that the Java call did not establish. Test the glossary for one
+operation, mixed operations in both orders and a subsequent selection without that
+operation. The last case must reproduce the earlier text exactly.
+
+For Go, make the zero-argument case explicit when a parser returns a slice and a success
+flag. Java returned a nil slice both for a successfully read empty list and for an argument
+it could not bind. Checking the slice alone dropped a previously visible redirect gap.
+Include an empty list, a comment-only list and an unresolved expression in each dispatch
+comparison. Check the gaps as well as the operations.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.

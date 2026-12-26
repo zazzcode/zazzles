@@ -190,7 +190,9 @@ func interpreterDescriptors(name string) []Component {
 		if name == "redirect" && language == lang.Java {
 			g.Body += " The declared servlet response is the receiver. The single argument supplies the destination. Follow the actual and formal parameters of this invocation. Keep earlier unresolved input checks visible."
 		}
-		if name == "deserialization" {
+		if name == "deserialization" && language == lang.Java {
+			g.Body += " " + interpreterQuestions(name)[2].Instructions + " Follow the string to this caller's data operand. A declared decoder leaves version and type permissions unresolved. Keep those gaps even when the data path is clear."
+		} else if name == "deserialization" {
 			g.Body += " " + interpreterQuestions(name)[2].Instructions + " Prefer plain-data parsing for untrusted bytes. Format checks and unkeyed hashes leave integrity unestablished. Report PHP object injection in terms of available classes."
 		}
 		out = append(out, base(languageID(f, language), "language_guidance", encoded(g), langs))
@@ -199,6 +201,10 @@ func interpreterDescriptors(name string) []Component {
 		model := familyContract(f, id)
 		v := base("api."+id, "api_contract", encoded(model), []string{model.Library})
 		v.CompiledOwner = compiled
+		if id == JavaDeserializationContract {
+			v.CompiledOwner = "internal/langjava/deserialization.go"
+			v.Tests = []string{"TestJavaDeserializationData", "TestJavaDeserializationSelection"}
+		}
 		if id == JavaTemplateContract {
 			v.CompiledOwner = "internal/langjava/template.go"
 			v.Tests = []string{"TestJavaTemplateSource", "TestJavaTemplateSelection"}

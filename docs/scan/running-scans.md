@@ -206,6 +206,8 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
+- The scan can also save [a Java method handed to another object](how-it-works/middleware-by-language.md#java)
+  in `shared_code.registrations`. A registration alone adds no route, check or judgment.
 - A selected Java HTTP entry gives the `java` coverage event state `partial`. Its row is `unknown` with reason
   `partial_analysis`. With no selected Java entry, the event is `syntax_only` and the row is `unsupported` with reason
   `syntax_only`. Both rows are incomplete. Neither event carries an entry, invocation or check ID.

@@ -88,7 +88,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
 | Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance and the Java file-read contract |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
-| Language interpretation | `scan/internal/guidelines`: `javascript.md`, `python.md`, `php.md`, and family documents for command, path, SSRF and logging | Families select named sections. Go guidance does not establish Go support |
+| Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
 | Questions and answer choices | The family's file in `scan/internal/analysispacks` | The text that is sent. The judge encodes and decodes it |
 | Required evidence | The family's roles in the catalog, plus the core roles in the judge's policy | Obligations can only be added, never removed |
@@ -142,7 +142,8 @@ lossless compaction. Excess material or a still-oversize body remains unresolved
 required content is never truncated. Measurements of November 2026 are in the [migration
 results](../evaluation/analysis-pack-migration-results.md).
 
-Fresh analysis JSON uses schema 4 and model-facing evidence version 8. The protocol of each family is in the
+Fresh analysis JSON uses schema 4 and model-facing evidence version 9, which the run manifest records. Version 9 changed only the SQL text request, so the
+body that the other families share still carries `evidence_version` 8. The protocol of each family is in the
 [analyzer table](#current-implementation-status); a record outside every family uses `candidate-use-v11`. Resolution questions carry their own
 versions (`flow-gap-v2`, `stored-origin-v2`, `witness-citation-v2`, `bypass-citation-v2`,
 `needed-evidence-v1`); a change to one bumps its family protocol.

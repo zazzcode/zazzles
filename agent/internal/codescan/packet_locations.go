@@ -43,11 +43,16 @@ type evidenceKey struct {
 }
 
 // useEvidence lists the cited evidence of a use in a fixed order, drops
-// repeats of an earlier role, kind and span, and keeps the first entries.
+// repeats of an earlier role, kind and span, and keeps the first entries. A source_excerpt
+// without text is left out: in the report it only names what the scan did not send of a
+// file, so its place is no evidence.
 func useEvidence(u scanUse) ([]packetEvidence, int) {
 	var rows []packetEvidence
 	seen := map[evidenceKey]bool{}
 	add := func(role string, dependency *int, e evidence) {
+		if e.Kind == "source_excerpt" && e.Text == "" {
+			return
+		}
 		key := evidenceKey{role, e.Kind, e.Span.File, e.Span.StartByte, e.Span.EndByte}
 		if seen[key] {
 			return

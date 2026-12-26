@@ -17,6 +17,7 @@ type handler struct {
 }
 
 type controllerInfo struct {
+	mark                        *sitter.Node
 	namespace, prefix, instance string
 }
 
@@ -103,7 +104,7 @@ func readController(c *class) *controllerInfo {
 	if controller == nil {
 		return &controllerInfo{}
 	}
-	info := &controllerInfo{namespace: namespace, instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
+	info := &controllerInfo{mark: controller, namespace: namespace, instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
 	if prefix != nil {
 		path, ok := mappingPath(s, prefix)
 		if !ok {

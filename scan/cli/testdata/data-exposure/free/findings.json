@@ -552,8 +552,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:fa277bd94855979aa9106643b07d7256f2bb9fe4818e20bd8c2327933614953a",
-      "use_id": "candidate:v1:fa277bd94855979aa9106643b07d7256f2bb9fe4818e20bd8c2327933614953a",
+      "id": "finding:candidate:v1:872c28bece8728989e002922db6ae1fe701d2d0ae02959f9b0cefa9d7a255ea0",
+      "use_id": "candidate:v1:872c28bece8728989e002922db6ae1fe701d2d0ae02959f9b0cefa9d7a255ea0",
       "entry_id": "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
       "invocation_context_id": "invocation:v1:0e649d9dd2941b17827f2a3788bdafa1f90700e5fc9102bf073b03f4d61b22f4",
       "record_type": "finding",
@@ -4120,7 +4120,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:fa277bd94855979aa9106643b07d7256f2bb9fe4818e20bd8c2327933614953a",
+      "id": "candidate:v1:872c28bece8728989e002922db6ae1fe701d2d0ae02959f9b0cefa9d7a255ea0",
       "entry_id": "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
       "invocation_context_id": "invocation:v1:0e649d9dd2941b17827f2a3788bdafa1f90700e5fc9102bf073b03f4d61b22f4",
       "function_id": "fn:v1:bffff5ee843b9a742e4b90dd03a8241cc34ad418b5cd8e3963822b66f8b39dd6",
@@ -4231,13 +4231,50 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express = require('express');\nconst mysql = require('mysql2');\nconst { trace } = require('./trace');\nconst worker = require('./worker');\nconst app = express();\nconst db = mysql.createConnection({});\n\napp.get('/one', (req, res) =\u003e { trace(req); res.end(); });\napp.get('/two', (req, res) =\u003e { trace(req); res.end(); });\napp.get('/present', (req, res) =\u003e { console.log('signed in', Boolean(req.headers.authorization)); res.end(); });\napp.post('/body', (req, res) =\u003e { console.log(req.body); res.end(); });\napp.get('/state', (req, res) =\u003e { res.json(process.memoryUsage()); });\napp.get('/find', (req, res) =\u003e { db.query(\"SELECT name FROM item WHERE id = \" + req.query.id); res.end(); });\napp.listen(8080, worker.ready);\n",
+          "text": "const express = require('express');\nconst mysql = require('mysql2');",
           "span": {
             "file": "server.js",
             "start_line": 1,
-            "end_line": 15,
+            "end_line": 2,
             "start_byte": 0,
-            "end_byte": 722
+            "end_byte": 68
+          },
+          "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "const worker = require('./worker');\nconst app = express();\nconst db = mysql.createConnection({});",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 6,
+            "start_byte": 107,
+            "end_byte": 204
+          },
+          "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "app.get('/find', (req, res) =\u003e { db.query(\"SELECT name FROM item WHERE id = \" + req.query.id); res.end(); });\napp.listen(8080, worker.ready);",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 14,
+            "start_byte": 580,
+            "end_byte": 721
+          },
+          "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+        },
+        {
+          "model_text": "[not shown in full in this file: trace, GET /one, GET /two, GET /present, POST /body, GET /state]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "server.js",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 509,
+            "end_byte": 509
           },
           "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
         }

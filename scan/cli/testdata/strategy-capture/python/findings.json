@@ -204,8 +204,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
-      "use_id": "candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
+      "id": "finding:candidate:v1:cb444e8a17f80fa10c6113ea37273e0de6d33859139203214fab3d350105b51d",
+      "use_id": "candidate:v1:cb444e8a17f80fa10c6113ea37273e0de6d33859139203214fab3d350105b51d",
       "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
       "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
       "record_type": "finding",
@@ -1751,13 +1751,38 @@
           },
           {
             "kind": "source_excerpt",
-            "text": "import os\nimport sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')\n@app.route('/ping')\ndef ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'\n@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())\n",
+            "text": "import sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')",
             "span": {
               "file": "app.py",
-              "start_line": 1,
-              "end_line": 13,
-              "start_byte": 0,
-              "end_byte": 343
+              "start_line": 2,
+              "end_line": 5,
+              "start_byte": 10,
+              "end_byte": 110
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "source_excerpt",
+            "text": "@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+            "span": {
+              "file": "app.py",
+              "start_line": 10,
+              "end_line": 12,
+              "start_byte": 214,
+              "end_byte": 342
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "model_text": "[not shown in full in this file: os, ping]",
+            "kind": "source_excerpt",
+            "text": "",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 111,
+              "end_byte": 111
             },
             "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
           }
@@ -2072,7 +2097,7 @@
         ],
         "scope": "Bounded Python source-to-operation flow; SQL statement text recognized without a driver contract; SQL text and bound parameters have separate roles."
       },
-      "id": "candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
+      "id": "candidate:v1:cb444e8a17f80fa10c6113ea37273e0de6d33859139203214fab3d350105b51d",
       "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
       "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
       "function_id": "fn:v1:61c2173afc2b509dffdb017eff65b3b1fdb00037bbe09c2d53df739c2612926e",
@@ -2195,13 +2220,38 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "import os\nimport sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')\n@app.route('/ping')\ndef ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'\n@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())\n",
+          "text": "import sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')",
           "span": {
             "file": "app.py",
-            "start_line": 1,
-            "end_line": 13,
-            "start_byte": 0,
-            "end_byte": 343
+            "start_line": 2,
+            "end_line": 5,
+            "start_byte": 10,
+            "end_byte": 110
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 12,
+            "start_byte": 214,
+            "end_byte": 342
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "model_text": "[not shown in full in this file: os, ping]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 111,
+            "end_byte": 111
           },
           "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
         }
@@ -2231,7 +2281,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "7be3d3d7943c2bd6efb7124e0d82b6816728a834191cb538dc651871e7943264",
+        "request_digest": "571f08dadf3ddf804816fba588e86ee98996c09b6fe4595b8f08581cdf5cdf0c",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

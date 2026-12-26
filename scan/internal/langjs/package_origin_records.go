@@ -62,7 +62,7 @@ func (f *flow) recordStore(n, args *sitter.Node, values []value) {
 		gaps = append(gaps, f.gap("query_document_unvalidated", "request-controlled value enters a query, update, or insert document without a modeled type constraint", n))
 	}
 	gaps = append(gaps, f.gap("sink_binding_unverified", "candidate API shape; library binding/argument roles require review", n))
-	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, n.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: kind, Sink: f.module.evidence(kind, n), Dependencies: v.deps, Context: append([]analysis.Evidence{}, f.context...), Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
+	f.addUse(analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, n.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: kind, Sink: f.module.evidence(kind, n), Dependencies: v.deps, Context: append([]analysis.Evidence{}, f.context...), Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
 }
 
 // storeHardBlockers are the limits that still fix the outcome of a database

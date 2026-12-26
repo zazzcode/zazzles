@@ -66,6 +66,7 @@ func (f *flow) componentProps(n *sitter.Node) (value, bool) {
 	child.context = append(append([]analysis.Evidence{}, f.context...), res.module.evidence("handler", res.fn.ChildByFieldName("body")))
 	if moduleDirective(res.module) == "use client" {
 		f.noteNextBoundary("client_props", n, props)
+		child.path = nil
 		child.client = &clientContext{entry: browserEntry(res.module, res.module.evidence("browser_source_slice", res.fn), res.module.file, "component"), react: true, state: map[string]value{}, setters: map[string]string{}, events: f.set.browserEventsFor(f.report, res.module)}
 	}
 	bindComponentProps(&child, res.fn, props)
@@ -107,6 +108,7 @@ func (f *flow) pageEffect(call, fn, args *sitter.Node) bool {
 	child.uses = nil
 	child.returns = nil
 	child.env = copyValues(f.env)
+	child.path = nil
 	child.client = &clientContext{events: f.set.browserEventsFor(f.report, f.module), entry: browserEntry(f.module, f.module.evidence("browser_source_slice", call), f.module.file, "component"), react: true, state: map[string]value{}, setters: map[string]string{}}
 	child.context = append(append([]analysis.Evidence{}, f.context...), f.module.evidence("handler", args.NamedChild(0).ChildByFieldName("body")))
 	child.statements(args.NamedChild(0).ChildByFieldName("body"))

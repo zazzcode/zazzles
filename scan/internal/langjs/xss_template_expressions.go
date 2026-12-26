@@ -48,7 +48,7 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 		}
 		return nil
 	}
-	m := &sourceModule{file: file.Span.File, src: []byte(file.Text), hash: file.SHA256, tree: tree,
+	m := &sourceModule{source: &sourceCache{}, file: file.Span.File, src: []byte(file.Text), hash: file.SHA256, tree: tree,
 		funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}}
 	f.set.modules[m.file] = m
 	return m

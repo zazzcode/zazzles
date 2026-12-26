@@ -7,6 +7,7 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Specification 21: a call that passes SQL statement text is recorded whatever the
@@ -266,9 +267,9 @@ func TestSQLTextRecordBlockersAndJudgedLimits(t *testing.T) {
 	})
 }
 
-// A dependency whose evidence lies in another file gets a source_excerpt of that
-// file only when no context evidence of an allowed kind covers it; here the helper
-// definition does, so the record carries the one excerpt of the sink's file.
+// A dependency whose evidence lies in another file is covered by context evidence
+// of an allowed kind: here the helper definition and what it depends on in its
+// file, never the rest of that file.
 func TestSQLTextRecordExcerptOfAnotherFile(t *testing.T) {
 	files := sqlTextHandler(`await db.run("SELECT * FROM users WHERE name = '" + norm(req.query.name) + "'")`)
 	files["server.js"] = "const { norm } = require('./helpers')\n" + files["server.js"]
@@ -278,44 +279,41 @@ func TestSQLTextRecordExcerptOfAnotherFile(t *testing.T) {
 		t.Fatalf("records %d", len(uses))
 	}
 	u := uses[0]
-	excerpts := 0
 	for _, e := range u.Context {
-		if e.Kind == "source_excerpt" {
-			excerpts++
+		if e.Kind == "source_excerpt" && strings.Contains(e.Text, "padding line") {
+			t.Errorf("an excerpt of %s holds lines that the record does not depend on", e.Span.File)
 		}
-	}
-	if excerpts != 1 {
-		t.Errorf("source_excerpt evidence %d, want 1", excerpts)
 	}
 	for _, d := range u.Dependencies {
 		for _, e := range append([]analysis.Evidence{d.Source}, d.Transfers...) {
-			if e.Span.File != u.Sink.Span.File && !sqlTextCovered(u.Context, e.Span) {
+			if e.Span.File != u.Sink.Span.File && !parse.SQLTextCovered(u.Context, e.Span) {
 				t.Errorf("evidence in %s is covered by no context evidence", e.Span.File)
 			}
 		}
 	}
 }
 
-// A file larger than the whole-file limit is excerpted as a window around the call.
+// A file larger than the whole-file limit: one excerpt holds the call, and no
+// excerpt holds lines that the record does not depend on.
 func TestSQLTextRecordExcerptWindow(t *testing.T) {
 	pad := strings.Repeat("// padding line to make the file larger than the whole-file limit\n", 400)
 	files := map[string]string{"server.js": "const express=require('express');const app=express();\n" + pad +
 		"app.get('/x', async (req, res) => {\n  await db.run(\"SELECT * FROM users WHERE name = '\" + req.query.name + \"'\")\n})\n" + pad}
 	u := sqlTextAnalyze(t, files)[0]
+	holds := false
 	for _, e := range u.Context {
 		if e.Kind != "source_excerpt" {
 			continue
 		}
 		sp := u.Sink.Span
-		if e.Span.File != sp.File || e.Span.StartByte > sp.StartByte || e.Span.EndByte < sp.EndByte {
-			t.Fatalf("excerpt %+v does not contain the sink %+v", e.Span, sp)
+		holds = holds || e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte
+		if strings.Contains(e.Text, "padding line") {
+			t.Fatalf("an excerpt holds lines that the record does not depend on: %+v", e.Span)
 		}
-		if len(e.Text) >= len(files["server.js"]) {
-			t.Fatalf("the excerpt is the whole large file")
-		}
-		return
 	}
-	t.Fatal("no source_excerpt")
+	if !holds {
+		t.Fatal("no source_excerpt holds the sink")
+	}
 }
 
 // D-1: the record of a method named query that no contract binds becomes a text

@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -135,6 +136,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		entry:          f.entry, invocation: f.invocation,
 		env:        map[string]value{},
 		context:    append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		path:       append(slices.Clip(f.path), f.module.evidence("helper_call", call)),
 		gaps:       append(append([]analysis.Gap{}, f.gaps...), byName...),
 		depth:      f.depth + 1,
 		helpers:    f.helpers,

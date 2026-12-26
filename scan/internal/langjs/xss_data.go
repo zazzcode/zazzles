@@ -23,7 +23,7 @@ func (f *flow) recordProducer(node *sitter.Node, v value) {
 
 func (f *flow) recordXSSData(node *sitter.Node, v value, context, kind string) {
 	f.recordProducer(node, v)
-	f.uses = append(f.uses, analysis.CandidateUse{
+	f.addUse(analysis.CandidateUse{
 		ID:      fmt.Sprintf("render-data:%s:%s:%d", f.invocation.ID, f.module.file, node.StartByte()),
 		EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "xss_data_candidate", Sink: f.module.evidence("rendering_data", node),
 		Dependencies: v.deps, Context: append([]analysis.Evidence{}, f.context...), Gaps: append([]analysis.Gap{}, v.gaps...),

@@ -13,13 +13,16 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
-	raw       []byte
-	file      analysis.Evidence
-	fields    *sensitivefields.List
-	imports   map[string]importBinding
-	masked    []byte
-	remaining int
-	pending   []pendingRead
+	raw           []byte
+	file          analysis.Evidence
+	fields        *sensitivefields.List
+	imports       map[string]importBinding
+	masked        []byte
+	remaining     int
+	registrations *registrationCollector
+	// Invocations grouped by top-level declaration, only for files with method references.
+	invocations map[uint][]*sitter.Node
+	pending     []pendingRead
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -171,6 +174,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			byStart[def.Definition.Span.StartByte] = def
 		}
 	}
+	if s.invocations != nil {
+		s.registrations.collect(s, root, byStart)
+	}
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
 			continue
@@ -206,6 +212,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if routes != nil {
 				*routes = append(*routes, h.route)
 				continue
+			}
+			if s.registrations != nil {
+				s.registrations.handler(m, h)
 			}
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)

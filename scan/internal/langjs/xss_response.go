@@ -258,7 +258,7 @@ func (f *flow) recordXSS(sink analysis.Evidence, v value, context, contentType s
 	if f.client != nil {
 		kind, entryKind, identity = "dom", "client", f.client.entry.ID
 	}
-	f.uses = append(f.uses, analysis.CandidateUse{
+	f.addUse(analysis.CandidateUse{
 		ID: fmt.Sprintf("xss:%s:%s:%d", identity, sink.Span.File, sink.Span.StartByte), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, EntryKind: f.entry.Kind,
 		Kind: "xss_candidate", Sink: sink, Dependencies: v.deps, Context: ctx, Gaps: gaps,
 		XSS: &analysis.XSSFacts{Type: kind, EntryKind: entryKind, OutputContext: context, OriginResolved: kind == "reflected" || kind == "dom",

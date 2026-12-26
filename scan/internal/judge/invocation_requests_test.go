@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
@@ -291,55 +292,10 @@ func checkDiscrepancies(t *testing.T, name string, got, known []string) {
 
 // knownInvocationDiscrepancies is what the scanner does today. It is not the
 // expected behavior: that is in the programs. Delete an entry when it is repaired.
-var knownInvocationDiscrepancies = withTypeScript(map[string][]string{
-	"A1b-py": {
-		"request 1 is ambiguous: the question fits name and shelf",
-		"missing name -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing shelf -> store.py:5 [binding to recorded use: a record holds the call at app.py:8, no SQL record has its input]",
-	},
-	"A1b-reversed-py": {
-		"request 1 is ambiguous: the question fits name and shelf",
-		"missing shelf -> store.py:5 [assembly: the record holds the input at app.py:7, the preview is ambiguous]",
-		"missing name -> store.py:5 [binding to recorded use: a record holds the call at app.py:8, no SQL record has its input]",
-	},
-	"A1b-variant-py": {
-		"request 1 is ambiguous: the question fits rack and title",
-		"missing rack -> store.py:4 [assembly: the record holds the input at app.py:6, the preview is ambiguous]",
-		"missing title -> store.py:4 [binding to recorded use: a record holds the call at app.py:9, no SQL record has its input]",
-	},
-	"A1b-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names shelf",
-		"request 2 is a duplicate of request 1: shelf -> store.js:4",
-		"missing name -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on shelf at app.js:7]",
-	},
-	"A1b-reversed-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names name",
-		"request 2 is a duplicate of request 1: name -> store.js:4",
-		"missing shelf -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on name at app.js:7]",
-	},
-	"A1b-variant-js": {
-		"request 1 is misattributed: its record is for the call at app.js:6, its question names title",
-		"request 2 is a duplicate of request 1: title -> store.js:4",
-		"missing rack -> store.js:4 [binding to recorded use: a record holds the call at app.js:6, no SQL record has its input; that record depends on title at app.js:7]",
-	},
-	"B2a-js": {
-		"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]",
-	},
-})
-
-// withTypeScript adds the TypeScript entries. Today they equal the JavaScript
-// ones apart from the file names; split them when only one language is repaired.
-func withTypeScript(known map[string][]string) map[string][]string {
-	for name, list := range known {
-		if base, ok := strings.CutSuffix(name, "-js"); ok {
-			var ts []string
-			for _, d := range list {
-				ts = append(ts, strings.ReplaceAll(d, ".js", ".ts"))
-			}
-			known[base+"-ts"] = ts
-		}
-	}
-	return known
+var knownInvocationDiscrepancies = map[string][]string{
+	// A literal false argument does not rule out the branch it skips.
+	"B2a-js": {"request 4 is extra: section -> store.js:6 is not reachable [discovery to recorded use: a record already joins them]"},
+	"B2a-ts": {"request 4 is extra: section -> store.ts:6 is not reachable [discovery to recorded use: a record already joins them]"},
 }
 
 func TestInvocationRequests(t *testing.T) {
@@ -364,17 +320,17 @@ var invUnused = map[string]string{
 	"ts": "\nfunction unused_label_%03d(text: string): string {\n  const trimmed = text.trim()\n  return trimmed.toUpperCase()\n}\n",
 }
 
-// padStore appends unused functions to the helper file until it first reaches size.
-func padStore(t *testing.T, p *invProgram, size int) *invProgram {
+// padStore appends functions of a form to the helper file until it first reaches size.
+func padStore(t *testing.T, p *invProgram, form, name string, size int) *invProgram {
 	t.Helper()
 	app, store := p.calls[0].call.file, p.helper.file
 	src := p.files[store]
 	var unused []string
 	for len(src) < size {
-		src += fmt.Sprintf(invUnused[p.lang], len(unused))
-		unused = append(unused, fmt.Sprintf("unused_label_%03d", len(unused)))
+		src += fmt.Sprintf(form, len(unused))
+		unused = append(unused, fmt.Sprintf(name+"_%03d", len(unused)))
 	}
-	padded, err := deriveProgram(fmt.Sprintf("%s-%d", p.name, size), p.lang, map[string]string{app: p.files[app], store: src}, len(p.ops), invTwoHandlers)
+	padded, err := deriveProgram(fmt.Sprintf("%s-%s-%d", p.name, name, size), p.lang, map[string]string{app: p.files[app], store: src}, len(p.ops), invTwoHandlers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +341,7 @@ func padStore(t *testing.T, p *invProgram, size int) *invProgram {
 	return padded
 }
 
-// unusedShown counts the added functions that the question supplies.
+// unusedShown counts the added functions whose code the question supplies.
 func unusedShown(p *invProgram, q invQuestion) int {
 	n := 0
 	for _, name := range p.unused {
@@ -396,15 +352,61 @@ func unusedShown(p *invProgram, q invQuestion) int {
 	return n
 }
 
-// knownFocusDiscrepancies is what the scanner does today: up to 16,000 bytes the
-// whole helper file is sent, above that a window of lines.
-var knownFocusDiscrepancies = map[string][]string{
-	"A1a-py-14500": {"request 1 holds 173 unused functions", "request 2 holds 173 unused functions"},
-	"A1a-py-17500": {"request 1 holds 15 unused functions", "request 2 holds 15 unused functions"},
-	"A1a-js-14500": {"request 1 holds 146 unused functions", "request 2 holds 146 unused functions"},
-	"A1a-js-17500": {"request 1 holds 12 unused functions", "request 2 holds 12 unused functions"},
-	"A1a-ts-14500": {"request 1 holds 126 unused functions", "request 2 holds 126 unused functions"},
-	"A1a-ts-17500": {"request 1 holds 12 unused functions", "request 2 holds 12 unused functions"},
+// invShared is a function per language that uses the receiver of the operation.
+var invShared = map[string]string{
+	"py": "\ndef count_%03d():\n    # how many\n    return db.total_changes\n",
+	"js": "\nfunction count_%03d() {\n  // how many\n  return db.threadId\n}\n",
+	"ts": "\nfunction count_%03d(): number {\n  // how many\n  return db.threadId\n}\n",
+}
+
+// TestInvocationRequestSharedReceiver: functions beside the operation that use its
+// receiver are named, whatever their number, up to the limit of the names. What the
+// operation depends on stays, and the request grows by the names only.
+func TestInvocationRequestSharedReceiver(t *testing.T) {
+	for _, control := range invocationPrograms(t) {
+		if control.name != "A1a-"+control.lang {
+			continue
+		}
+		first := map[int]int{} // the bytes of the first request
+		for _, n := range []int{0, 20, 50, 100, 140, 150, 300, 900} {
+			t.Run(fmt.Sprintf("%s-%d", control.name, n), func(t *testing.T) {
+				app, store := control.calls[0].call.file, control.helper.file
+				src, names := control.files[store], []string{}
+				for i := range n {
+					src += fmt.Sprintf(invShared[control.lang], i)
+					names = append(names, fmt.Sprintf("count_%03d", i))
+				}
+				p, err := deriveProgram(control.name+"-shared", control.lang, map[string]string{app: control.files[app], store: src}, len(control.ops), invTwoHandlers)
+				if err != nil {
+					t.Fatal(err)
+				}
+				p.unused = names
+				o := observeTwice(t, p)
+				checkDiscrepancies(t, p.name, discrepancies(t, p, o), nil)
+				for i, s := range o.sql {
+					if unusedShown(p, s.question) != 0 {
+						t.Errorf("request %d shows %d of the functions", i+1, unusedShown(p, s.question))
+					}
+					if n > 0 && n <= 150 && !namesAll(p, s.question) {
+						t.Errorf("request %d does not name the %d functions", i+1, n)
+					}
+				}
+				first[n] = len(o.sql[0].question.body)
+				t.Logf("SHARED %s: %d functions, request %d bytes", control.name, n, first[n])
+			})
+		}
+		// The name, its separator, and once the wrapper and the sentence of the task.
+		if grows := first[900] - first[0]; grows > parse.SQLTextNamesLimit+600 || first[300]-first[150] > 700 || first[900]-first[300] > 5 {
+			t.Errorf("%s: the request grows by %d bytes: %v", control.name, grows, first)
+		}
+	}
+}
+
+// namesAll reports a line of names of the helper file that ends with all added functions.
+func namesAll(p *invProgram, q invQuestion) bool {
+	return slices.ContainsFunc(q.source, func(e invExcerpt) bool {
+		return e.File == p.helper.file && strings.HasPrefix(e.Text, parse.SQLTextNotShown) && strings.HasSuffix(e.Text, strings.Join(p.unused, ", ")+"]")
+	})
 }
 
 func TestInvocationRequestFocus(t *testing.T) {
@@ -412,12 +414,19 @@ func TestInvocationRequestFocus(t *testing.T) {
 		if control.name != "A1a-"+control.lang {
 			continue
 		}
-		small, large := padStore(t, control, 14500), padStore(t, control, 17500)
-		store := control.helper.file
-		if a, b := len(small.files[store]), len(large.files[store]); a < 14500 || a >= 16000 || b <= 16000 {
-			t.Fatalf("%s: sizes %d and %d do not straddle 16000", control.name, a, b)
+		programs, store := []*invProgram{control}, control.helper.file
+		for _, form := range []struct {
+			name string
+			text map[string]string
+		}{{"unused_label", invUnused}, {"count", invShared}} {
+			small, large := padStore(t, control, form.text[control.lang], form.name, 14500), padStore(t, control, form.text[control.lang], form.name, 17500)
+			if a, b := len(small.files[store]), len(large.files[store]); a < 14500 || a >= 16000 || b <= 16000 {
+				t.Fatalf("%s: sizes %d and %d do not straddle 16000", control.name, a, b)
+			}
+			programs = append(programs, small, large)
 		}
-		for _, p := range []*invProgram{control, small, large} {
+		large := programs[2]
+		for _, p := range programs {
 			t.Run(p.name, func(t *testing.T) {
 				o := observeTwice(t, p)
 				got := discrepancies(t, p, o)
@@ -426,10 +435,18 @@ func TestInvocationRequestFocus(t *testing.T) {
 					for _, e := range s.question.source {
 						excerpt += len(e.Text)
 					}
+					if task := fmt.Sprint(s.question.fields["task"]); !strings.Contains(task, parse.SQLTextNotShown) {
+						t.Errorf("request %d does not explain its mark: %s", i+1, task)
+					}
+					if !slices.ContainsFunc(s.question.source, func(e invExcerpt) bool {
+						return e.File == store && strings.HasPrefix(e.Text, parse.SQLTextNotShown) && strings.Contains(e.Text, strings.Join(p.unused[:min(len(p.unused), 90)], ", "))
+					}) && p != control {
+						t.Errorf("request %d does not name the first 90 functions", i+1)
+					}
 					t.Logf("FOCUS %s: request %d, store file %d bytes, %d unused functions added, %d shown, excerpts %d bytes, request %d bytes",
 						p.name, i+1, len(p.files[store]), len(p.unused), unusedShown(p, s.question), excerpt, len(s.question.body))
 				}
-				checkDiscrepancies(t, p.name, got, knownFocusDiscrepancies[p.name])
+				checkDiscrepancies(t, p.name, got, nil)
 			})
 		}
 		t.Run(control.name+"-dropped-definition", func(t *testing.T) { testDroppedDefinition(t, large) })
@@ -486,5 +503,15 @@ func dumpQuestions(t *testing.T, program string, sends []invSend) {
 		if err := os.WriteFile(name, []byte(b.String()), 0o600); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestNotShownLineIsKept: the line of names stands where a statement begins, which can
+// be inside another excerpt. It is no part of that one.
+func TestNotShownLineIsKept(t *testing.T) {
+	line := analysis.Evidence{ModelText: parse.SQLTextNotShown + "read]", Span: analysis.Span{File: "a.py", StartByte: 4, EndByte: 4}}
+	window := analysis.Evidence{Text: "x = 1\n", Span: analysis.Span{File: "a.py", EndByte: 6}}
+	if kept := sqlTextDedupe([]analysis.Evidence{window, line}); len(kept) != 2 {
+		t.Errorf("kept %+v", kept)
 	}
 }

@@ -66,7 +66,7 @@ func TestJavaEnclosingMethod(t *testing.T) {
 	})
 	t.Run("route listing", func(t *testing.T) {
 		var routes []analysis.Route
-		r, err := run(inventory(t, src), "", &routes)
+		r, err := run(inventory(t, src), "", &routes, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -7,6 +7,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
+	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
 
 const unknownEcosystem = "zz-unknown"
@@ -76,6 +77,14 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 		for ecosystem, want := range map[string]string{unknownEcosystem: "", "composer": "repo.packagist.org", "python": "pypi.org"} {
 			if got := foreignRelease(facts.Node{Ecosystem: ecosystem}, freshness.CandidateRelease{Artifact: "a"}); got.Source != want {
 				t.Errorf("%s: source %q, want %q", ecosystem, got.Source, want)
+			}
+		}
+	})
+	t.Run("lockfile coverage", func(t *testing.T) {
+		b := bundle{Manifest: manifest{Projects: []projectRun{{}}}}
+		for ecosystem, want := range map[string]bool{unknownEcosystem: false, "": false, "php": true} {
+			if _, covered := b.coversLock(0, sbom.Input{Ecosystem: ecosystem, Data: []byte("{}")}, nil, nil, false); covered != want {
+				t.Errorf("%q: covered %v", ecosystem, covered)
 			}
 		}
 	})

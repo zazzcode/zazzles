@@ -270,9 +270,11 @@ func (b bundle) coversLock(i int, in sbom.Input, rows []model.LockedPackage, pub
 		entries, err = yarn.LockedEntries(in.Data, in.Declarations)
 	case "python":
 		entries, err = python.LockedEntries(in.Source, in.Data)
-	default:
+	case "php":
 		// The inventory of composer.lock is its entries as written.
 		return nil, true
+	default:
+		return nil, false
 	}
 	covered = err == nil
 	if model.NodeEcosystem(in.Ecosystem) {

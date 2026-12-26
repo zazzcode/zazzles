@@ -140,7 +140,7 @@ func TestMavenRunFailures(t *testing.T) {
 			if err := os.Rename(filepath.Join(target, "lib"), filepath.Join(target, "l:b")); err != nil {
 				t.Fatal(err)
 			}
-		}, raw: scan, exit: 1, reason: []string{"Module l:b of pom.xml has a colon"}},
+		}, raw: scan, exit: 1, reason: []string{"Module l:b of pom.xml has a path that a saved run cannot hold"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")

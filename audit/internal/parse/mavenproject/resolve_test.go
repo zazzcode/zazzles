@@ -401,9 +401,10 @@ func TestParentsNotTaken(t *testing.T) {
 		{Path: "other/pom.xml", State: inventory.Read, SHA256: hex.EncodeToString(digest[:])},
 		{Path: "pom.xml", State: inventory.Absent},
 		{Path: "x/up/pom.xml", State: inventory.Absent},
+		{Path: "x/win/pom.xml", State: inventory.Absent}, // a backslash is a slash, as for Maven
 	}
-	// The colon and the two backslashes. No path of a run can hold them.
-	if !slices.Equal(i.Files, want) || i.FilesNotNamed != 3 {
+	// The colon. No path of a run can hold it. The second path with backslashes leaves the target.
+	if !slices.Equal(i.Files, want) || i.FilesNotNamed != 1 {
 		t.Errorf("files %+v, %d not named", i.Files, i.FilesNotNamed)
 	}
 	if _, err := inventory.Encode(i); err != nil {

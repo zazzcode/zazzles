@@ -443,8 +443,9 @@ Gradle files only is `unsupported`.
 
 The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
-the module. It is also `failed` when Maven would refuse a `pom.xml` of the project, for example for a
-closing tag too many. The reason names the file.
+the module. It is also `failed` when a `pom.xml` of the project cannot be read as a project, for example for a
+closing tag too many. The reason names the file. Audit does not check whether Maven would build the file: a file
+that Maven refuses for another reason is read as far as it can be.
 
 **What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
 in the target.

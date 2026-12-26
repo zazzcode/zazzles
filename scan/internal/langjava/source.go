@@ -13,6 +13,8 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
+	root          *sitter.Node
+	sqlSource     *parse.SourceFile
 	raw           []byte
 	file          analysis.Evidence
 	fields        *sensitivefields.List
@@ -22,7 +24,7 @@ type source struct {
 	registrations *registrationCollector
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
-	pending     []pendingRead
+	pending     []pendingCall
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -165,6 +167,7 @@ func (s *source) resolve(name string) string {
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	s.root = root
 	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
@@ -227,7 +230,8 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			m.analyze(out, ctx, members)
 		}
 	}
-	s.resumeReads(out)
+	s.resume(out, fileReads)
+	s.resume(out, statementsSQL)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

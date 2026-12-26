@@ -138,7 +138,7 @@ Specifications live in [`scan/`](scan/).
 |---:|---|---|---|---|
 | 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
 | 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | In review |
-| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
+| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | In review |
 | 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
 | 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |

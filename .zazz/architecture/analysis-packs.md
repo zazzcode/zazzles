@@ -21,7 +21,7 @@ pages say so.
 
 | Analyzer | Family | Languages | Pack and protocols | Analysis guide |
 | --- | --- | --- | --- | --- |
-| SQL Injection | `sql` | All | `pack.sql`: `sql-components-v4`; `sql-text-operation-v1` for a call that no driver contract records | [Database injection](../../docs/scan/analysis/database-injection.md) |
+| SQL Injection | `sql` | All plus Java (statement text only) | `pack.sql`: `sql-components-v4`; `sql-text-operation-v1` for a call that no driver contract records | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | NoSQL Injection | `nosql` | JS/TS | `pack.nosql`: `nosql-components-v2`; `document-operation-v3` for native MongoDB calls | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | XSS (reflected, stored, client-side) | `xss` | All | `pack.xss`: `xss-components-v4` | [XSS](../../docs/scan/analysis/xss.md) |
 | Command Injection, with argument injection | `command` | All | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance and the Java file-read contract |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, the Java file-read contract and statement text |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -132,6 +132,19 @@ The model receives selected interpretation and the actual trace. Compiled-owner 
 regression labels/test names and unrelated catalog entries are metadata, not model instructions.
 No catalog-wide list or expected result is sent. Existing source deduplication and lossless compact
 wire encoding are retained; neither removes controls or obligations.
+
+### Java statement text
+
+The [Java reader](../specifications/scan/java-sql-text.md) supplies ordered literal pieces and value
+positions to the shared statement test. Only `sql-text-v1` on a Java HTTP entry selects this binding.
+The component selection includes [Java SQL guidance](../../scan/internal/guidelines/sql_java.md).
+The existing question sends query-language notes and the source excerpts. It does not send a new Java
+prompt. The file index is built once on demand. Each record retains its own call, source ranges and
+relationship to the incoming invocation.
+
+The reader finishes existing logging and file-read work before spending the remaining file budget on
+statement text. It inserts resumed calls at their recorded positions. An unsupported nested expression
+ends that prefix. An earlier operation on the same request field still matters to a later read.
 
 ## Bounds and compatibility
 

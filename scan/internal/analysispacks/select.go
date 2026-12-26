@@ -48,6 +48,9 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if contract == nil || !reflect.DeepEqual(contract, use.APIModel) {
 			return nil, fmt.Errorf("unsupported or conflicting verified %s API contract", family.Label)
 		}
+		if family.Name == "sql" && language == lang.Java && contract.ID != SQLTextContract {
+			return nil, fmt.Errorf("Java supports only statement text")
+		}
 		if family.Name == "path" && (language == lang.Java) != (contract.ID == JavaReadStringContract) {
 			return nil, fmt.Errorf("path contract and Java source language disagree")
 		}

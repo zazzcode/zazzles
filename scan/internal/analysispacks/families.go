@@ -123,7 +123,7 @@ func Families() []Family {
 		{Name: "xss", Label: "XSS", Kinds: []string{"xss_candidate"}, QuestionNames: xssQuestionNames(), Languages: []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}, Pack: "pack.xss", Claim: "claim.xss", Evidence: "evidence.xss", PolicyOwner: "internal/judge/xss.go"},
 		{
 			Name: "sql", Label: "SQL", Kinds: []string{"sql_query_candidate"}, QuestionNames: sqlQuestionNames(),
-			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP},
+			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP, lang.Java},
 			Entries:        []string{"entry.http", "entry.graphql", "entry.grpc"},
 			RequiresAPI:    true,
 			PythonHTTPOnly: true,

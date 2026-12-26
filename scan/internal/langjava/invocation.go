@@ -47,7 +47,7 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
 	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
-	frame.visit(m, codeChildren(m.body), false)
+	frame.visit(m, codeChildren(m.body), ordinaryCalls)
 }
 
 // The transfer names alone do not show which actual filled each formal.
@@ -68,16 +68,31 @@ func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
 	}, true
 }
 
-// A nested argument used to end the traversal. Keep that boundary for the
-// first pass, so reads can only spend work left after the original calls.
-type pendingRead struct {
+// Preserve earlier results under the file limit. Each extension spends
+// only the work remaining after the preceding traversal. A single ordered
+// queue keeps calls in their original positions across handlers and helpers.
+type pass uint8
+
+const (
+	ordinaryCalls pass = iota
+	fileReads
+	statementsSQL
+)
+
+type pendingCall struct {
+	phase      pass
+	sql        *sitter.Node
 	frame      invocation
 	method     *method
 	statements []*sitter.Node
 	at         int
 }
 
-func (s *source) resumeReads(out *analysis.AnalysisReport) {
+func (s *source) resume(out *analysis.AnalysisReport, phase pass) {
+	// A file with only SQL work need not copy or reorder any suffix in the file-read pass.
+	if phase == fileReads && !slices.ContainsFunc(s.pending, func(p pendingCall) bool { return p.phase == fileReads }) {
+		return
+	}
 	pending := s.pending
 	s.pending = nil
 	if len(pending) == 0 || s.remaining < 0 {
@@ -95,12 +110,22 @@ func (s *source) resumeReads(out *analysis.AnalysisReport) {
 		n := p.at - start
 		out.Uses = append(out.Uses, tail[:n]...)
 		tail, start = tail[n:], p.at
-		p.frame.visit(p.method, p.statements, true)
+		if p.phase > phase {
+			p.at = len(out.Uses)
+			s.pending = append(s.pending, p)
+			continue
+		}
+		if p.sql != nil && !p.frame.recordSQLText(p.method, p.sql, len(p.statements) > 0) {
+			continue
+		}
+		if len(p.statements) > 0 {
+			p.frame.visit(p.method, p.statements, phase)
+		}
 	}
 	out.Uses = append(out.Uses, tail...)
 }
 
-func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool) {
+func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 	src := m.class.src
 	if src.remaining < 0 {
 		return
@@ -118,13 +143,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool)
 		call := children[0]
 		args, ok := src.arguments(call, f.values)
 		if !ok {
-			if !extending {
-				if src.text(call.ChildByFieldName("name")) == "readString" {
-					src.pending = append(src.pending, pendingRead{*f, m, statements[i:], len(f.out.Uses)})
-				}
-				return
-			}
-			if !f.recordPath(m, call) || stmt.Kind() == "return_statement" || src.remaining < 0 {
+			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
@@ -137,7 +156,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool)
 					if bound := target.bind(args); bound != nil {
 						child := *f
 						child.values, child.via = bound, call
-						child.visit(target, codeChildren(target.body), extending)
+						child.visit(target, codeChildren(target.body), phase)
 					}
 				}
 			}
@@ -146,6 +165,11 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool)
 				return
 			}
 			f.recordLog(m, call, args)
+			// With ordinary arguments a statement needs at least one
+			// fixed piece and one request value in separate positions.
+			if receiver.Kind() == "identifier" && mixedArguments(args) {
+				f.statement(m, call, nil, phase)
+			}
 		}
 		if stmt.Kind() == "return_statement" || src.remaining < 0 {
 			return
@@ -253,4 +277,58 @@ func (m *method) bind(args []argument) map[string]argument {
 		bound[name] = a
 	}
 	return bound
+}
+
+func mixedArguments(args []argument) bool {
+	for i := 1; i < len(args); i++ {
+		if (args[i].key == "") != (args[0].key == "") {
+			return true
+		}
+	}
+	return false
+}
+
+// A nested expression used to end the prefix. Only a verified read or
+// statement with fully understood arguments can reopen its continuation.
+func (f *invocation) nestedCall(m *method, call *sitter.Node, rest []*sitter.Node, phase pass) bool {
+	s := m.class.src
+	if s.text(call.ChildByFieldName("name")) == "readString" {
+		if phase < fileReads {
+			s.pending = append(s.pending, pendingCall{phase: fileReads, frame: *f, method: m, statements: rest, at: len(f.out.Uses)})
+			return false
+		}
+		if f.recordPath(m, call) {
+			return true
+		}
+		if s.remaining < 0 {
+			return false
+		}
+		// A different receiver can have the same method name. Retain
+		// the path gap. A nested method argument rules out SQL as well.
+		for _, operand := range codeChildren(call.ChildByFieldName("arguments")) {
+			if operand.Kind() == "method_invocation" {
+				return false
+			}
+		}
+	}
+	receiver := call.ChildByFieldName("object")
+	if receiver == nil || receiver.Kind() != "identifier" {
+		return false
+	}
+	tail := rest[1:]
+	if rest[0].Kind() == "return_statement" {
+		tail = nil
+	}
+	return f.statement(m, call, tail, phase)
+}
+
+// A nil tail records only the call. Its ordinary arguments already
+// updated the earlier-call evidence in visit. Never replay those effects.
+func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node, phase pass) bool {
+	if phase == statementsSQL {
+		return f.recordSQLText(m, call, len(tail) > 0)
+	}
+	s := m.class.src
+	s.pending = append(s.pending, pendingCall{phase: statementsSQL, frame: *f, method: m, sql: call, statements: tail, at: len(f.out.Uses)})
+	return false
 }

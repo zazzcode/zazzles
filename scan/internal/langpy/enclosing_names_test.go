@@ -241,7 +241,10 @@ func TestEnclosingImports(t *testing.T) {
 		checkEntries(t, around(aroundFlask, "", "    from markupsafe import escape\n", page, ""), "GET /v0 xss=encoded")
 	})
 	t.Run("one of two functions", func(t *testing.T) {
-		checkEntries(t, around(aroundFlask, "", "    try:\n        from markupsafe import escape\n    except ImportError:\n        from m import raw as escape\n", page, ""), "GET /v0 xss=unknown")
+		const escaping, other = "from markupsafe import escape", "from m import raw as escape"
+		for _, two := range [][2]string{{escaping, other}, {other, escaping}} {
+			checkEntries(t, around(aroundFlask, "", "    try:\n        "+two[0]+"\n    except ImportError:\n        "+two[1]+"\n", page, ""), "GET /v0 xss=unknown")
+		}
 	})
 }
 
@@ -267,6 +270,7 @@ func TestEnclosingLogger(t *testing.T) {
 		{"a logger of a package", "import structlog\nlog = structlog.get_logger()\n", "log", "", "log"},
 		{"the application as the parameter", "", "app", "", "app.logger"},
 		{"the application of the function", "", "", "    app = Flask(__name__)\n", "app.logger"},
+		{"an application that only the function has", "", "", "    site = Flask(__name__)\n", "site.logger"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			body := "        " + tt.object + ".info('pw %s', request.form['password'])\n        return 'x'\n"

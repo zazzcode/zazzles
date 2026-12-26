@@ -369,16 +369,17 @@ func TestJavaTemplateSourceUnresolved(t *testing.T) {
 	const call = "engine.compileInline(name)"
 	for _, tc := range []struct {
 		name, prefix, route string
-		contexts            int
+		unread              int
 	}{
-		{"non-string input", templateClass, strings.Replace(templateRoute, "String name", "int name", 1), 0},
-		{"superclass", strings.Replace(templateClass, "class C", "class C extends Base", 1), templateRoute, 1},
-		{"interface", strings.Replace(templateClass, "class C", "class C implements View", 1), templateRoute, 1},
+		{"non-string input", templateClass, strings.Replace(templateRoute, "String name", "int name", 1), 1},
+		{"superclass", strings.Replace(templateClass, "class C", "class C extends Base", 1), templateRoute, 0},
+		{"interface", strings.Replace(templateClass, "class C", "class C implements View", 1), templateRoute, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := tc.prefix + tc.route + call + "; } }"
 			r := httpReport(t, src)
-			if len(r.InvocationContexts) != tc.contexts || len(r.Uses) != 0 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "java_template_unresolved" || r.Gaps[0].At != registrationSpan(t, src, call) {
+			gaps, unread := splitUnread(r.Gaps)
+			if len(r.InvocationContexts) != 1 || len(unread) != tc.unread || len(r.Uses) != 0 || len(gaps) != 1 || gaps[0].Kind != "java_template_unresolved" || gaps[0].At != registrationSpan(t, src, call) {
 				t.Fatal(r.InvocationContexts, r.Uses, r.Gaps)
 			}
 		})

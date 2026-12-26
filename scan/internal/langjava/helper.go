@@ -21,7 +21,7 @@ func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, 
 		return false
 	}
 	child := *f
-	child.values, child.via = bound, call
+	child.values, child.hidden, child.via = bound, nil, call
 	child.visit(target, codeChildren(target.body), phase)
 	return true
 }

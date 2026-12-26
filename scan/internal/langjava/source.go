@@ -225,6 +225,8 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	if s.invocations != nil {
 		s.registrations.collect(s, root, byStart)
 	}
+	firstUse, firstGap := len(out.Uses), len(out.Gaps)
+	var unbound []*method
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
 			continue
@@ -258,6 +260,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if !ok {
 				continue
 			}
+			if len(h.hidden) > 0 {
+				unbound = append(unbound, m)
+			}
 			if routes != nil {
 				*routes = append(*routes, h.route)
 				continue
@@ -265,12 +270,13 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if s.registrations != nil {
 				s.registrations.handler(m, h)
 			}
+			out.Gaps = append(out.Gaps, h.gaps...)
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
 			if members == nil {
 				members = indexFields(c)
 			}
-			m.analyze(out, ctx, members, h.response)
+			m.analyze(out, ctx, members, h)
 		}
 	}
 	s.resume(out, fileReads)
@@ -278,6 +284,20 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	s.resume(out, launches)
 	s.resume(out, responseHandlers)
 	s.resume(out, fixedHandlers)
+	if len(unbound) > 0 {
+		// The walk can stop before an operation, and without inputs it
+		// reports outbound calls only.
+		reported := map[analysis.Span]bool{}
+		for _, u := range out.Uses[firstUse:] {
+			reported[u.Sink.Span] = true
+		}
+		for _, g := range out.Gaps[firstGap:] {
+			reported[g.At] = true
+		}
+		for _, m := range unbound {
+			m.unboundOperations(out, reported)
+		}
+	}
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

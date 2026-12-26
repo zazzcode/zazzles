@@ -245,9 +245,16 @@ to obtain their contents.
 
 ## Java handlers
 
-Code Scan recognizes a top-level controller with explicit imports or qualified annotations. Use a literal GET or POST
-path, optionally with a literal controller prefix. The public method can take up to 16 explicitly named string query
-or header parameters. For example, this method in a controller passes the query field `token` into a helper.
+Code Scan recognizes a top-level controller with explicit imports or qualified annotations. The public method has
+one GET or POST mapping with a literal path, optionally with a literal controller prefix. Other annotations on the
+class, the method or a parameter, and other arguments of the mapping such as `consumes`, do not change that.
+
+A `String` parameter with a query or header annotation is an input. A query parameter without a name in its
+annotation, as in `@RequestParam String token`, takes the name of the parameter; a header needs its name in the
+annotation. Every other parameter, such as a number, a request body or a model object, is not read: the handler
+stays an entry and the report has a gap `java_http_parameter_unread` at that parameter. A method with a PUT,
+DELETE or PATCH mapping, a `RequestMapping` on the method, a path with a variable or in a constant, and a servlet
+give no entry. For example, this method in a controller passes the query field `token` into a helper.
 
 ```java
 private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("demo");

@@ -292,15 +292,16 @@ func TestJavaCodeBudget(t *testing.T) {
 func TestJavaCodeUnbound(t *testing.T) {
 	for _, tc := range []struct {
 		params, body, method string
-		gaps                 int
+		gaps, unread         int
 	}{
-		{`@RequestParam("q") String name, javax.script.ScriptEngine engine`, "engine.eval(name);", "", 1},
-		{`@RequestParam("q") String name`, "eval(name);", "private void eval(String value){}", 0},
-		{`@RequestParam("q") String name`, "this.eval(name);", "private void eval(String value){}", 0},
-		{`@RequestParam("q") String name`, "eval(name);", "", 1},
+		{`@RequestParam("q") String name, javax.script.ScriptEngine engine`, "engine.eval(name);", "", 1, 1},
+		{`@RequestParam("q") String name`, "eval(name);", "private void eval(String value){}", 0, 0},
+		{`@RequestParam("q") String name`, "this.eval(name);", "private void eval(String value){}", 0, 0},
+		{`@RequestParam("q") String name`, "eval(name);", "", 1, 0},
 	} {
 		r := httpReport(t, httpImports+`@RestController class C { @GetMapping("/page") public void page(`+tc.params+"){"+tc.body+"}"+tc.method+"}")
-		if len(r.Uses) != 0 || len(r.Gaps) != tc.gaps || tc.gaps > 0 && r.Gaps[0].Kind != "java_code_unresolved" {
+		gaps, unread := splitUnread(r.Gaps)
+		if len(r.Uses) != 0 || len(unread) != tc.unread || len(gaps) != tc.gaps || tc.gaps > 0 && gaps[0].Kind != "java_code_unresolved" {
 			t.Fatalf("%s: %d uses, gaps %v", tc.body, len(r.Uses), r.Gaps)
 		}
 	}

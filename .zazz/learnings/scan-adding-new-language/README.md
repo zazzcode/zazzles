@@ -303,6 +303,18 @@ it could not bind. Checking the slice alone dropped a previously visible redirec
 Include an empty list, a comment-only list and an unresolved expression in each dispatch
 comparison. Check the gaps as well as the operations.
 
+### Scan real applications before the second analyzer
+
+The Java reader took a handler only in one exact form, and dropped it, or its whole class, for one annotation
+or parameter that it did not know. Fixtures written for that form passed for weeks. The first offline scan of
+three real applications found 4 handlers of about 350 in one and none in the other two, and no record of any
+analyzer. Keeping the entry and recording a gap for what is not read gave 245 entries with a small change to five files.
+
+For Go, scan two real applications offline as soon as the first entry form works, and count entries, inputs and
+records. Count each early return of the reader, so that the largest reason is the next piece of work. An
+unknown thing beside a known one is ignored when it cannot change the answer and is a gap when it can; it is
+never a reason to drop what is known.
+
 ### Check who triggers the walk
 
 A Java handler with no request fields appeared in the route list, but the reader

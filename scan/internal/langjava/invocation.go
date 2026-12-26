@@ -36,10 +36,13 @@ type invocation struct {
 	// Every formal has a binding, even when the actual is a fixed literal.
 	// A helper visit replaces both the bindings and their incoming call.
 	values map[string]argument
+	// Handler parameters without a binding. A helper has none of them.
+	hidden map[string]bool
 	via    *sitter.Node
 }
 
-func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields, response *sitter.Node) {
+func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields, h handler) {
+	response := h.response
 	values := map[string]argument{}
 	for _, in := range ctx.Inputs {
 		part := "query"
@@ -48,13 +51,13 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		}
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
-	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
+	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values, hidden: h.hidden}
 	s := m.class.src
 	params := m.node.ChildByFieldName("parameters")
 	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
 		frame.handlerEvidence = s.rangeEvidence("invoked_callable", m.node, params)
 	}
-	if response == nil && len(ctx.Inputs) != 0 {
+	if response == nil && len(ctx.Inputs) != 0 && len(h.hidden) == 0 {
 		frame.visit(m, codeChildren(m.body), ordinaryCalls)
 		return
 	}
@@ -89,7 +92,7 @@ func (f *invocation) staticBinding(m *method, call, operation *sitter.Node, qual
 		return nil, false
 	}
 	first, _, _ := strings.Cut(raw, ".")
-	if _, shadowed := f.values[first]; shadowed {
+	if _, shadowed := f.values[first]; shadowed || f.hidden[first] {
 		return nil, false
 	}
 	// The field index includes non-logger declarations and duplicate names.
@@ -366,8 +369,9 @@ func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node
 
 // A mapped method can have a response type or signature we cannot bind.
 // Inspect only direct calls in its straight-line prefix. Keep the location,
-// without creating an HTTP invocation or inferring a destination.
-func (m *method) unboundOperations(out *analysis.AnalysisReport) {
+// without creating an HTTP invocation or inferring a destination. Skip a
+// call that the walk of the handler has already recorded.
+func (m *method) unboundOperations(out *analysis.AnalysisReport, reported map[analysis.Span]bool) {
 	s := m.class.src
 	for _, stmt := range codeChildren(m.body) {
 		if stmt.Kind() != "expression_statement" && stmt.Kind() != "return_statement" {
@@ -378,17 +382,21 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 			return
 		}
 		call := children[0]
+		gap := analysis.Gap{At: parse.Span(s.file.Span.File, call)}
 		switch s.text(call.ChildByFieldName("name")) {
 		case "headForHeaders":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_outbound_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the client and its destination."})
+			gap.Kind, gap.Detail = "java_outbound_unresolved", "Java HTTP signature cannot establish the client and its destination."
 		case "fromXML":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_deserialization_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the object decoder and its data."})
+			gap.Kind, gap.Detail = "java_deserialization_unresolved", "Java HTTP signature cannot establish the object decoder and its data."
 		case "compileInline":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_template_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish a template compiler and its input."})
+			gap.Kind, gap.Detail = "java_template_unresolved", "Java HTTP signature cannot establish a template compiler and its input."
 		case "eval":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_code_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the script receiver and its input."})
+			gap.Kind, gap.Detail = "java_code_unresolved", "Java HTTP signature cannot establish the script receiver and its input."
 		case "sendRedirect":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_redirect_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the redirect receiver and its input."})
+			gap.Kind, gap.Detail = "java_redirect_unresolved", "Java HTTP signature cannot establish the redirect receiver and its input."
+		}
+		if gap.Kind != "" && !reported[gap.At] {
+			out.Gaps = append(out.Gaps, gap)
 		}
 		if stmt.Kind() == "return_statement" {
 			return

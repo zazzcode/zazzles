@@ -128,6 +128,8 @@ func TestRuntimeSnapshotGenerated(t *testing.T) {
 			{"php-facts.json", `"security_end": "2027-12-31"`, `"security_end": "2027-12-30"`, "php 8.3"},
 			{"php-facts.json", `"date": "2024-11-21"`, `"date": "2024-11-22"`, "php 8.4 date override"},
 			{"php-facts.json", `"security": "2019-01-10"`, `"security": "2023-01-10"`, "php 7.0 security override"},
+			{"java-facts.json", `"17", "21", "25"]`, `"17", "21", "35"]`, "long-term line 35"},
+			{"java-facts.json", `"release": "2026-09-15"`, `"release": "2027-01-15"`, "java 27"},
 		} {
 			files := sourceFS(t)
 			data := bytes.Replace(files[tc.file].Data, []byte(tc.old), []byte(tc.new), 1)

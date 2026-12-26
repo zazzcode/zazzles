@@ -1,0 +1,257 @@
+package lifecycle
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
+)
+
+const (
+	updatesPage = "https://openjdk.org/projects/jdk-updates/"
+	jdk8uPage   = "https://wiki.openjdk.org/display/jdk8u/Main"
+	modelPage   = "https://openjdk.org/projects/jdk/"
+)
+
+// captureJava discovers one Java project of a target on disk and derives its rows. It also checks
+// that the saved object validates and derives the same rows again.
+func captureJava(t *testing.T, ecosystem string, at time.Time, tree map[string]string, levels ...maven.JavaLevel) (Raw, model.Runtimes) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range tree {
+		file := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _, _, sites := platform.DiscoverRuntimes(dir)
+	s := freshness.Embedded()
+	raw, err := Discover(Input{Projects: []model.Project{{Dir: ".", Ecosystem: ecosystem}}, Steps: sites.Steps, Unreadable: sites.Unreadable,
+		JavaLevels: map[int][]maven.JavaLevel{0: levels}, Files: files(tree), Schedule: s, AssessedAt: at, CapturedBy: "run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(raw, raw.Projects, s); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Derive(raw, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows.Summary {
+		if r.Vendor != "not_read" || len(r.Sources) == 0 || r.Suggested != "" {
+			t.Errorf("%s row states its vendor, its page and no suggestion: %+v", r.Environment, r)
+		}
+		for _, page := range r.Sources {
+			if !strings.HasPrefix(page.URL, "https://openjdk.org/") && !strings.HasPrefix(page.URL, "https://wiki.openjdk.org/") || page.Retrieved == "" {
+				t.Errorf("%s row links %+v", r.Environment, page)
+			}
+		}
+	}
+	return raw, rows
+}
+
+func rowLines(r model.RuntimeRow) []string {
+	lines := []string{}
+	for _, l := range r.Lines {
+		lines = append(lines, l.Line)
+	}
+	return lines
+}
+
+func compilerLevel(text string) maven.JavaLevel {
+	return maven.JavaLevel{File: "pom.xml", Line: 9, Field: "properties.maven.compiler.release", Text: text}
+}
+
+func TestJavaRowStatus(t *testing.T) {
+	later := time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		level, status, reason, page string
+		at                          time.Time
+		lines                       []string
+	}{
+		{"8", "supported", "upstream_only", jdk8uPage, assessed, []string{"8"}},
+		{"26", "eol", "not_long_term", modelPage, later, []string{"26"}},
+		{"22", "eol", "upstream_retired", updatesPage, assessed, []string{"22"}},
+		{"41", "unknown", "line_newer_than_schedule", updatesPage, assessed, []string{"41"}},
+		{"${corp.jdk}", "unknown", "unresolved", updatesPage, assessed, []string{}},
+		{"", "unknown", "unresolved", updatesPage, assessed, []string{}},
+	} {
+		_, rows := captureJava(t, "maven", tc.at, nil, compilerLevel(tc.level))
+		if len(rows.Summary) != 1 {
+			t.Fatalf("level %q: %d rows", tc.level, len(rows.Summary))
+		}
+		r := row(t, rows, ".", "project")
+		if r.Runtime != "java" || r.Status != tc.status || !slices.Equal(r.Reasons, []string{tc.reason}) ||
+			!slices.Equal(rowLines(r), tc.lines) || r.Sources[0].URL != tc.page || !slices.Contains(r.Limits, "image_java_not_read") {
+			t.Errorf("level %q: %+v", tc.level, r)
+		}
+	}
+	_, rows := captureJava(t, "maven", assessed, nil)
+	if r := row(t, rows, ".", "project"); r.Status != "unknown" || !slices.Equal(r.Reasons, []string{"no_declaration"}) {
+		t.Errorf("no declaration: %+v", r)
+	}
+	// Modules of two levels are two floors: both lines, and no conflict.
+	module := maven.JavaLevel{File: "worker/pom.xml", Line: 4, Field: "properties.java.version", Text: "21"}
+	raw, rows := captureJava(t, "maven", assessed, nil, compilerLevel("1.8"), module, module)
+	if r := row(t, rows, ".", "project"); r.Conflict || r.Governing != "floor" || !slices.Equal(rowLines(r), []string{"8", "21"}) || len(raw.Declarations) != 2 {
+		t.Errorf("two modules: %+v", r)
+	}
+}
+
+// TestJavaDeclarationForms: a form that Audit reads names its line, and any other states none,
+// with the reason.
+func TestJavaDeclarationForms(t *testing.T) {
+	for _, tc := range []struct {
+		source, text, kind string
+		lines              []string
+		limit              string
+	}{
+		{"maven_compiler", "1.8", "floor", []string{"8"}, ""},
+		{"maven_compiler", "8", "floor", []string{"8"}, ""},
+		{"maven_compiler", "8.0", "floor", []string{"8"}, ""},
+		{"maven_compiler", "${corp.jdk}", "unresolved", nil, "variable_unresolved"},
+		{"maven_compiler", "latest", "unsupported_syntax", nil, "unsupported_syntax"},
+		{"gradle_toolchain", "JavaLanguageVersion.of(21)", "line", []string{"21"}, ""},
+		{"gradle_toolchain", `JavaLanguageVersion.of("17")`, "line", []string{"17"}, ""},
+		{"gradle_toolchain", "JavaLanguageVersion.of(libs.versions.jdk.get())", "unresolved", nil, "variable_unresolved"},
+		{"gradle_compatibility", "JavaVersion.VERSION_1_8", "floor", []string{"8"}, ""},
+		{"gradle_compatibility", "JavaVersion.VERSION_11", "floor", []string{"11"}, ""},
+		{"gradle_compatibility", "'1.8'", "floor", []string{"8"}, ""},
+		{"gradle_compatibility", "JavaVersion.current()", "unresolved", nil, "variable_unresolved"},
+		{"java_version_file", "latest", "floating", nil, ""},
+		{"java_version_file", "temurin-17.0.9+9", "exact", []string{"17"}, ""},
+		{"sdkmanrc", "11.0.21-zulu", "exact", []string{"11"}, ""},
+		{"setup_java", "8 11 17", "unsupported_syntax", nil, "unsupported_syntax"},
+		{"azure_task", "1.17", "line", []string{"17"}, ""},
+		{"azure_task", "$(jdk)", "unresolved", nil, "variable_unresolved"},
+		{"azure_task", "default", "floating", nil, ""},
+	} {
+		n, known := normalizeText("java", tc.source, "", tc.text, freshness.Embedded())
+		if !known || n.kind != tc.kind || !slices.Equal(n.lines, tc.lines) || tc.limit != "" && !slices.Contains(n.limits, tc.limit) {
+			t.Errorf("%s %q: %+v, want %s %v %s", tc.source, tc.text, n, tc.kind, tc.lines, tc.limit)
+		}
+	}
+}
+
+func TestJavaPipelines(t *testing.T) {
+	_, rows := captureJava(t, "maven", assessed, map[string]string{
+		".github/workflows/verify.yaml": `
+jobs:
+  compile:
+    strategy:
+      matrix:
+        jdk: [17, 21]
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: ${{ matrix.jdk }}
+`}, compilerLevel("17"))
+	if r := row(t, rows, ".", "ci"); r.Conflict || r.Status != "supported" || !slices.Equal(rowLines(r), []string{"17", "21"}) || r.Governing != "exact" {
+		t.Errorf("matrix: %+v", r)
+	}
+	raw, rows := captureJava(t, "maven", assessed, map[string]string{
+		".github/workflows/file.yml": "jobs:\n  a:\n    steps:\n      - uses: actions/setup-java@v5\n        with: {java-version-file: .java-version}\n",
+		".github/workflows/list.yml": "jobs:\n  b:\n    steps:\n      - uses: actions/setup-java@v5\n        with:\n          java-version: |\n            8\n            11\n",
+		"ci/azure-pipelines.yml": `
+stages:
+- stage: Build
+  jobs:
+  - job: Package
+    steps:
+    - task: Gradle@3
+      inputs: {jdkVersionOption: '1.11'}
+    - task: Maven@4
+      inputs: {javaHomeOption: Path, jdkVersionOption: '1.7'}
+    - task: Bash@3
+      inputs: {jdkVersionOption: '1.6'}
+`,
+		"azure-pipelines-nightly.yml": "steps: [\n"})
+	want := map[string][]string{"file_reference": {}, "unsupported_syntax": {}, "upstream_only": {"11"}}
+	for _, r := range rows.Summary {
+		if r.Environment != "ci" {
+			continue
+		}
+		lines, ok := want[r.Reasons[0]]
+		if !ok || !slices.Equal(rowLines(r), lines) {
+			t.Errorf("%s: %+v", r.Context, r)
+		}
+		delete(want, r.Reasons[0])
+	}
+	if len(want) != 0 {
+		t.Errorf("rows missing: %v", want)
+	}
+	if !slices.Contains(raw.Limits, "runtime_declaration_unreadable:azure-pipelines-nightly.yml") {
+		t.Errorf("limits %v", raw.Limits)
+	}
+	if i := slices.IndexFunc(raw.Declarations, func(d model.RuntimeDeclaration) bool { return d.Source == "azure_task" }); i < 0 ||
+		raw.Declarations[i].Context != "ci/azure-pipelines.yml#Package" || raw.Declarations[i].Field != "inputs.jdkVersionOption" {
+		t.Errorf("Azure task: %+v", raw.Declarations)
+	}
+}
+
+func TestJavaVersionFiles(t *testing.T) {
+	raw, rows := captureJava(t, "maven", assessed, map[string]string{
+		".sdkmanrc": "# tools\njava=21.0.2-tem\nmaven=3.9.6\n", ".tool-versions": "nodejs 22.1.0\njava corretto-17.0.9.8.1 zulu-11\n"})
+	if r := row(t, rows, ".", "local"); !r.Conflict || !slices.Equal(rowLines(r), []string{"17", "21"}) {
+		t.Errorf("two tools that disagree: %+v", r)
+	}
+	if d := raw.Declarations[0]; d.File != ".sdkmanrc" || d.Line != 2 || d.Declaration != "21.0.2-tem" {
+		t.Errorf("declaration %+v", d)
+	}
+	// A file of other tools states nothing.
+	_, rows = captureJava(t, "maven", assessed, map[string]string{".tool-versions": "python 3.12.1\n", ".sdkmanrc": "gradle=8.5\n"})
+	if len(rows.Summary) != 1 {
+		t.Errorf("rows without a Java version: %+v", rows.Summary)
+	}
+}
+
+func TestGradleLevels(t *testing.T) {
+	raw, rows := captureJava(t, "jvm", assessed, map[string]string{"build.gradle.kts": `
+// sourceCompatibility = JavaVersion.VERSION_1_7
+/* toolchain { languageVersion = JavaLanguageVersion.of(6) } */
+tasks.test { include("**/*Spec.class") }
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(24))
+    }
+    targetCompatibility = JavaVersion.VERSION_11
+}
+val launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(26) }
+`})
+	r := row(t, rows, ".", "project")
+	if r.Status != "eol" || r.Governing != "exact" || !slices.Equal(rowLines(r), []string{"24"}) ||
+		!slices.Equal(r.Listed, []model.RuntimeListed{{Line: "11", Kind: "floor"}}) || raw.Declarations[0].Line != 7 {
+		t.Errorf("toolchain and level: %+v %+v", r, raw.Declarations)
+	}
+	_, rows = captureJava(t, "gradle", assessed, map[string]string{"build.gradle": "sourceCompatibility = '1.8'\ntargetCompatibility 11 // later\n" +
+		"include '**/*.java'\n"})
+	if r := row(t, rows, ".", "project"); r.Conflict || r.Governing != "floor" || !slices.Equal(rowLines(r), []string{"8", "11"}) {
+		t.Errorf("two levels: %+v", r)
+	}
+	_, rows = captureJava(t, "gradle", assessed, map[string]string{"build.gradle": "java { toolchain { languageVersion = JavaLanguageVersion.of(rootProject.jdk) } }\n"})
+	if r := row(t, rows, ".", "project"); r.Status != "unknown" || !slices.Contains(r.Limits, "variable_unresolved") {
+		t.Errorf("expression: %+v", r)
+	}
+}
+
+// TestJavaNeedsItsSchedule: on a snapshot without Java, as older bundles hold, a Java project has
+// no rows, and another project beside it keeps its own.
+func TestJavaNeedsItsSchedule(t *testing.T) {
+	raw := capture(t, []model.Project{{Dir: ".", Ecosystem: "maven"}, {Dir: "web", Ecosystem: "npm"}},
+		map[string]string{"web/.nvmrc": "24", ".java-version": "8"}, harness(t))
+	if len(raw.Projects) != 1 || raw.Projects[0].Ecosystem != "npm" || len(raw.Declarations) != 1 {
+		t.Errorf("projects %+v declarations %+v", raw.Projects, raw.Declarations)
+	}
+}

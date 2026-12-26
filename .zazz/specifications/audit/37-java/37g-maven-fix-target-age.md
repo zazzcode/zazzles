@@ -50,17 +50,24 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 
 ## 4. Decisions
 
-- **Two facts, one rule.** Each is a time at or after the publication. (a) The list's time: every release in the list was
+- **Two facts about time.** Each is a time at or after the publication. (a) The list's time: every release in the list was
   published before it, so when it is older than the minimum, no release of the package is young and nothing else is asked. It
   comes with the document that the run reads anyway. (b) The time of a release's folder page, read only when (a) is younger or not known.
   Why not `lastUpdated`: it says the same, two of 53 packages lack it, and it needs a second reader.
-- **Which releases are asked.** The target; when it is too young, the next target without it; and so on. **Bound:** ten
-  releases for a package. At the bound the next target's time is "not known", and the report says that. A package without a recent change costs no request.
-- **A read that fails** gives "not known" and ends the questions about that package. It does not fail the project: the findings are complete without it.
-  The registry client tries a transient failure four times, so a failure costs 14 seconds of waiting for a package whose list changed in the last day.
-- **The choice.** `publishedFix` is asked again without each release that is too young, until its target is old enough, is of unknown
-  age, or is none. The first young target is kept as `fix.too_new`. An older release that clears only a part of the
+- **The choice, one rule: a release that is too young does not change the answer among the others.** Every answer of `publishedFix`
+  rests on a few releases, and without any other release it is the same: on the target, or, without one, on the lowest release that clears each
+  deciding advisory. While the answer rests on a release that is too young, that release is taken out and the question is asked again. Why not the target alone: a young
+  release can make a second advisory decide that no older release clears together with the first, and so take away an old target.
+- **What is kept.** `fix.too_new` lists each release that was taken out and clears an advisory that none before it in the list clears. Two releases can each clear
+  another advisory, so one entry would lose the second. An older release that clears only a part of the
   advisories becomes the target with the rest unresolved: the framework's Option A beside its Option B.
+- **Which releases are asked.** Those that the answer rests on, one after the other. **Bound:** ten
+  releases for a package, over all its installed versions. At the bound the next time is "not known", and the report says that. A package without a recent change costs no request.
+- **A read that fails** does not fail the project: the findings are complete without it. The time is "not known", and the run asks for no other release after it.
+  One read has 30 seconds, with every retry and every wait that the server asks for. So a registry that does not answer costs a run 30 seconds. One that answers slowly costs at most
+  30 seconds for each release asked. The reads of the required documents do not change.
+- **"No target" while an age is unknown.** A release of unknown age stays in the question. When no release clears all deciding advisories and that rests on a release
+  of unknown age, there is no target and `age_reason` says so: were that release too young, an older one could be the target. Without `age_reason`, "no target" holds whatever the other releases are.
 - **An unknown age** keeps the target and marks it `release_age_unknown`. Why not take it away: a registry hiccup would then
   remove the fixes of a report.
 - **The minimum** is `--min-release-age`, 24 hours by default, also without `--remediation-facts`, because the target of a Java project does not
@@ -72,13 +79,16 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
   An inventory without `releases_at` is of an earlier build: no age was asked, and its reports keep their bytes.
 - **The run's own minimum decides,** also after `audit enrich` with another one: the times were read for it.
 - **A supplied inventory needs no field.** The release lists come from the run and not from the supplied file, so the times do too, for Gradle as for Maven.
-- **Findings.** `fix.too_new` has `target`, `change`, `published`, `installable_at` and `clears`; `fix.age_reason` is `release_age_unknown`.
+- **Findings.** Each entry of `fix.too_new` has `target`, `change`, `published`, `installable_at` and `clears`; `fix.age_reason` is `release_age_unknown`.
   A target without either was old enough when `options.min_release_age` is above zero.
 - **Reports.** One text for the page and the digest. The digest has the list "Fixes too new to install" and one of fix targets of
-  unknown age; `summary.md` prints the digest's conditions. A new limit counts the packages whose only clearing release is too young.
-- **The "later release"** that the page can name for advisories that stay open is no target. Its age is not asked. When the
-  list of its package changed too recently to tell, the page says that its age was not checked.
-- **SBOM and `audit compare`** do not change. The SBOM holds no fix. A comparison already reports two runs with another `min_release_age`.
+  unknown age; `summary.md` prints the digest's conditions, which state the minimum in the words of the npm projects. The texts give the size of both steps, so that a reader can choose
+  to wait a day for the smaller one. A new limit counts the packages without a target for which a young release clears at least one advisory.
+- **The "later release"** that the page can name for advisories that stay open is no target. Its age is not asked. The page
+  says what the saved times tell: nothing for one that is old enough, that it is too young, or that its age is not known.
+- **`audit compare`** reads the minimum where it decides: for a project with saved times as that project's release-age policy, from the run itself, and for the
+  recommendations as `min_release_age`, as before. So an `enrich` step without a minimum is no change of the policy of a Java project.
+- **The SBOM** holds no fix and does not change.
 
 ## 5. Scope
 
@@ -90,13 +100,14 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 | Choice | `internal/parse/maveninv/age.go` (new), `maveninv.go` | The loop, for the capture and for the replay |
 | Run | `cli/maven.go`, `cli/run.go`, `cli/run_record.go`, `cli/enrich.go`, `internal/model/run_record.go` | The capture and the saved minimum |
 | Findings | `internal/model/findings.go`, `fix_age.go` (new), `inventory_limits.go`, `internal/report/json.go`, the schemas of the findings and the run, and mirrors | The fields, their words, the limit |
-| Reports | `internal/report/not_built.go`, `report.html`, `internal/digest/source.go`, `header.go`, `cli/digest_output.go`, `cli/runtime_notes.go` | The texts |
+| Reports | `internal/report/not_built.go`, `report.html`, `internal/digest/source.go`, `header.go`, `cli/digest_output.go`, `cli/runtime_notes.go`, `internal/model/release_age.go` | The texts |
+| Comparison | `cli/compare.go` | The minimum of a Java project |
 | Guides | `docs/audit/`: `rules.md`, `reference/rules/candidates.md`, `reference/rules/ecosystems.md`, `reference/manifest.md`, `reference/commands.md`, `findings-schema.md`, `guides/recommendations.md`, `how-it-works.md` | What a reader needs |
 
 **Golden files.** The saved minimum and the times change the evidence, so these are written again, and nothing else in them changes
-than the digest of the inventory, the times, and the line "24h0m0s" where the page said "Unrecorded":
+than the digest of the inventory, the times, the line "24h0m0s" where the page said "Unrecorded", and the release-age condition of the project:
 
-- `audit/testdata/maven/golden/`: `probe.digest.md`, `probe.summary.md`, `probe.report.html`, `supplied.report.html`;
+- `audit/testdata/maven/golden/`: the digest, the summary and the page of `probe` and of `supplied`;
 - the saved runs that the Agent's tests read, `agent/internal/intake/testdata/maven-{probe,parents,projects}-run/`.
 
 **Out of scope:** the age of packages that a target brings in; a floor for Python and Composer; the planner; the plan
@@ -114,14 +125,16 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 | 3 | An older release clears a part: it is the target, the rest is unresolved, and the text says what only the young one clears | `TestAgedFix`, `TestMavenFixTooYoung` |
 | 4 | An unknown time marks the target, also when the read fails; the project stays `audited` | `TestMavenFixTooYoung`, `TestAgedFix` |
 | 5 | A list older than the minimum: no request for a release | `TestMavenOldListAsksNoTime` |
-| 6 | At most ten times are read for a package, and the report then says "not known" | `TestReadTimesBound` in `internal/parse/maveninv` |
+| 6 | At most ten times are read for a package, and the report then says "not known" | `TestReadTimesBound`, `TestReadTimesOfTwoVersions` in `internal/parse/maveninv` |
 | 7 | A replay, and a replay of the replay, give equal findings and reports without network | `TestMavenFixAgeReplay` |
 | 8 | `--min-release-age` applies without remediation facts and is recorded; `0` reads no time and says nothing | `TestMavenMinReleaseAge` |
 | 9 | A Gradle project with a supplied inventory follows the same rule | `TestGradleFixTooYoung` |
 | 10 | An inventory without `releases_at` gives the findings that it gave before | the golden and replay tests, unchanged |
 | 11 | The saved inventory refuses times that are not in one form, not sorted, or of a release that is not listed | `TestReleaseTimes` in `internal/inventory` |
-
-| 12 | The reason beside a package does not say that no release clears what the young one clears, and the text about it stays short | `TestFixReasonBesideYoungRelease` in `internal/report`, `TestTooNewRowIsBounded` in `internal/model` |
+| 12 | The reason beside a package does not say that no release clears what the young one clears, and the text about it stays short | `TestFixReasonBesideYoungRelease` in `internal/report`, `TestTooNewRowsAreBounded` in `internal/model`, `TestMavenNextReleaseAge` |
+| 13 | A release that is too young does not change the answer among the others, on random ranges; the times that were read are enough to give it again | `TestYoungReleasesChangeNothing` in `internal/parse/maveninv`, `TestMavenYoungReleaseTakesNoTarget` |
+| 14 | An `enrich` step changes no target of a Java project, and a comparison reports no change of its minimum | `TestMavenMinimumAfterEnrich` |
+| 15 | After the first failed read, no other release is asked | `TestMavenFailedTimeEndsTheQuestions` |
 
 ## 7. Halt conditions
 

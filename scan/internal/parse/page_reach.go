@@ -27,7 +27,13 @@ func (c MapCode) reaches(from, to *sitter.Node) bool {
 	for n := from; n.Parent() != nil; {
 		around := n.Parent()
 		if isField(around, "condition", n) || isField(around, "guard", n) {
-			return true // the part that runs next is not known
+			for n = around; c.Steps[n.Kind()] == Arm && n.Parent() != nil; { // every part of the statement can run next
+				n = n.Parent()
+			}
+			if stretchOf(n).has(target) {
+				return true
+			}
+			continue
 		}
 		var end *sitter.Node // the first statement from n on that ends this way
 		last := n            // the sibling that has the later place
@@ -45,11 +51,12 @@ func (c MapCode) reaches(from, to *sitter.Node) bool {
 		case end != nil && end.NamedChildCount() > 0: // break outer; break 2;
 			return true
 		case end != nil:
+			before := n
 			for n = around; n.Parent() != nil && c.Steps[n.Kind()] != Loops && c.Steps[n.Kind()] != Switches; {
 				n = n.Parent()
 			}
 			if stretchOf(n).has(target) {
-				return c.repeats(n) || c.caught(from, target)
+				return c.repeats(n) || c.caught(before, target)
 			}
 			// The next turn looks at what stands behind the loop or the switch.
 		case stretchOf(around).has(target):

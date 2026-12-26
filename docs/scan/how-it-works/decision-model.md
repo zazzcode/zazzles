@@ -32,7 +32,9 @@ view.show('list')
 Whether the page `list` shows `q` or `all` depends on the library, and the scanner does not decide it. It makes one finding for each value that one line gives, shows all code from that line to the page call, and asks the model whether this value is still there when the page is shown. Only then can the finding be Confirmed. Here the
 answer is `replaced`, and the finding stays Review. The same holds for a field, as in `ctx.state.q = q; ctx.render('list')`.
 
-Nothing is asked when the program cannot get from the line to the page call, because the line stands in a branch that has ended, or when the code does not show enough:
+Nothing is asked when the program cannot get from the line to the page call, because the line stands in a branch that has ended, or when the code does not show enough. A function such as `rows.forEach((row) => { … })` runs again, so an ended branch in it is asked about when the object comes from outside of it.
+
+The code does not show enough when:
 
 - other code gets the object in between, `prepare(view)`, or the scanner cannot follow the object to a variable, `load(id).view`;
 - there is too much code between the two lines, or more than 30 such values reach one page call;

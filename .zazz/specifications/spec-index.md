@@ -122,7 +122,6 @@ Specifications live in [`scan/`](scan/).
 | 78.16 | [A finding with an unread helper function is sent to the decision model](scan/unread-helper-functions.md) | Findings held back by an unread helper are judged, and a redirect to the request's own path is told from one that the sender steers | 2026-12-22 | In work |
 | 78.17 | [A finding whose page output was not read is sent to the decision model](scan/unread-page-output.md) | Findings held back because the scanner did not read what a page does with a value are judged with the source of the page | 2026-12-22 | In work |
 | 78.18 | [A call that names a page is recorded, and the decision model says whether it renders](scan/page-calls.md) | A page output is found although no reader knows the call that renders the page, in every language | 2026-12-23 | In work |
-| 78.21 | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | A page that gets its values on one line and is shown on another is judged value by value, in every language | 2026-12-25 | In work |
 | 78.19 | [A page is found when its name does not stand in the call](scan/pages-named-elsewhere.md) | A page is connected to its call when a constant, a function made earlier or a class names it, in every language | 2026-12-24 | In work |
 | 78.20 | [Which arguments contain a collected use?](scan/argument-use-containment.md) | Compare one byte-range rule across Python, JS, typed TS and PHP | 2026-12-25 | Pilot |
 | 78.21 | [Runner names and single-entry reports](scan/runner-ownership.md) | Align recorded scope with runner slots and share single-entry bookkeeping | 2026-12-25 | In work |
@@ -130,6 +129,7 @@ Specifications live in [`scan/`](scan/).
 | 78.23 | [Java HTTP context](scan/java-http-context.md) | Keep route, method, invocation and positional binding evidence together | 2026-12-25 | In work |
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
+| 78.27 | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | A page that gets its values on one line and is shown on another is judged value by value, in every language | 2026-12-25 | In work |
 
 ### Planned
 

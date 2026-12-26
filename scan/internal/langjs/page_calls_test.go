@@ -508,11 +508,16 @@ func TestValueSetEarlier(t *testing.T) {
 		"try { if (b) { v.put('q', a); return; } v.show('list'); } catch (e) { b(e); }":                                              "held",
 		"switch (b) { case 1: try { v.put('q', a); break; } finally { v.show('list'); } }":                                           "q",
 		"if (b) { this.v.put('q', a); return; } return this.v.show('list');":                                                         "held",
+		"switch (b) { case 1: try { v.put('q', a); b(); } catch (e) { b(e); } break; case 2: v.show('list'); }":                      "held",
+		"if (b) { while (v.put('q', a)) { b(); } return; } return v.show('list');":                                                   "held",
+		"if (b) { if (v.put('q', a)) { b(); } } return v.show('list');":                                                              "q",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"b.forEach((x) => { if (!x) { v.put('q', a); return; } v.show('list'); });":                                                "q",
 		"b.forEach((x) => { if (x) { v.put('q', a); } else { v.show('list'); } });":                                                "q",
 		"b.forEach((x) => { if (!x) { this.v.put('q', a); return; } this.v.show('list'); });":                                      "q",
 		"b.forEach((x) => { const w = pages.open(x); if (!x) { w.put('q', a); return; } w.show('list'); });":                       "held",
+		"b.forEach((x) => { if (!x.n) { this.v.put('q', x); return; } this.v.show('list'); });":                                    "q",
+		"b.forEach((w) => { if (a.n) { (w).put('q', a); return; } w.show('list'); });":                                             "held",
 		"b.forEach((w) => { if (a.n) { w.put('q', a); return; } w.show('list'); });":                                               "held",
 		"b.forEach((x) => { const w = pages.open(x); x.forEach((y) => { if (y) { w.put('q', a); return; } w.show('list'); }); });": "q",
 	} {

@@ -88,6 +88,8 @@ such as `const w = keep(v)` and a function that clears a module variable. The re
 - A function that runs for each row was taken for one that runs once, so a value of the row before was held. It is asked about now (rule 5).
 - Smaller: of more than 30 values the nearest are asked about, and a value given in the condition of an `elif` or under a `try` with `finally` is asked about.
 
+**Changed after review pass 5, 2026-12-25.** The repair for a `try` with `finally` also asked about a value in a `try` that had ended before the `break` of its case. Only a `try` around the `break` counts now.
+
 ## 2. Goals and pass rules, fixed before the build
 
 **Goals** on sealed set C: at least 60 % of the weak places Confirmed, at most 10 % of the safe ones, none that is weak Protected. The set was written on 2026-12-25 by an author (Claude Opus) who did not see the scanner, and nobody

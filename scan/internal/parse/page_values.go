@@ -95,7 +95,7 @@ func (m *PageMaps) runsAgain(c MapCode, given *sitter.Node, object PageObject) b
 
 // variableOf is the place in a node that names a variable, or nil: this is no variable, and no function owns it.
 func (c MapCode) variableOf(n *sitter.Node, name string) *sitter.Node {
-	if path := c.Object(n); len(path) == 1 && path[0] == name && c.Mention(n).Name != "" {
+	if path := c.Object(n); path != nil && path[0] == name && c.Mention(n).Name != "" {
 		return n
 	}
 	for _, child := range Children(n) {

@@ -63,6 +63,7 @@ Two functions in each of three languages, each with a page in six branches (6 pr
   A statement that leaves and is missing in it, such as a `throw` that PHP writes as an expression, only costs a question. A loop, a `switch` or a `try` that is missing holds a value that can arrive, so all of them must be there.
 - **The walk is about one run of a function.** `rows.forEach((row) => { if (!row.ok) { view.set('q', q); return; } view.show('list'); })` shows the value in the next run. So the walk decides nothing in a function inside another one when the object comes from outside.
   A handler inside `module.exports = (app) => { … }` gets its object as a parameter and keeps the rule.
+  The price: a function that runs only once, such as a PHP route `function () use ($view) { … }` inside another function, is asked about its ended branches too. 12 branches with two values each give 156 records there and 35 elsewhere.
 
 ## What it does not do
 

@@ -119,6 +119,8 @@ gradle cyclonedxDirectBom --init-script /path/to/cyclonedx.init.gradle
   a test package. With these two classpaths, the packages without the mark were exactly those of
   `runtimeClasspath`. Without the line the file also holds the tools of the build, such as Checkstyle. Most of
   them are marked as no test package, so they are reported as production packages of the application.
+- **Packages for compiling only are not in the file.** With these two classpaths, a package that is only on a
+  compile classpath, such as one declared with `compileOnly`, is missing from the file, so it is not audited.
 - **What was tested.** Gradle 8.5 with plugin 3.6.1 on a build with one project, where the task `cyclonedxBom` ran
   `cyclonedxDirectBom` first and both files had the same packages and dependencies. **Not tested:**
   `cyclonedxDirectBom` run by itself, a build with several projects, a Kotlin build script and other Gradle
@@ -135,8 +137,9 @@ mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -Dout
 you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
 file of `makeAggregateBom`: it mixes the versions of all modules.
 
-This file does not mark the packages of the tests, so all are reported as production. For production only, use
-`-DincludeTestScope=false`.
+This file does not mark the packages of the tests, so all are reported as production. With
+`-DincludeTestScope=false` the plugin leaves most test packages out, but not always all: the file can still
+hold some, for example one that a production package also names, and Audit reports them as production too.
 
 ### The flag and its limits
 

@@ -80,7 +80,7 @@ inventory for a specific project; recommendations; the Agent.
   | A component with a package URL of type `maven` | A package: `group:name`, version, scope `compile`, or `test` for a development package |
   | A component with a Maven package URL without a usable group, name or version | Left out; counted in the limit `packages_without_version`. It is a gap: a clean result names it |
   | Any other component | Left out; counted in the limit `components_not_maven` |
-  | The property `cdx:maven:package:test` of a component | Development, when its value is `true` |
+  | The property `cdx:maven:package:test` of a component | Development, when its value is `true`. Only the exact values `true` and `false` on a Maven package are a mark; more than one value on one component gives production |
   | `dependencies[].ref` and `dependsOn`, matched by `bom-ref` | Edges. An edge from the root makes a package direct |
   | Two components with one name and version (two classifiers) | One package; development when both are |
   | A component inside another component, also inside `metadata.component` | Read like any other |
@@ -92,10 +92,10 @@ inventory for a specific project; recommendations; the Agent.
 
 - **One module, `.`.** A multi-module build supplies one inventory per module directory, each its own flag and its
   own project. Why: an aggregate inventory is wrong per module (step 0).
-- **Scope.** One rule, which names no build tool. When at least one component has the property
+- **Scope.** One rule, which names no build tool. When at least one Maven package has the mark
   `cdx:maven:package:test`, a component with the value `true` is development, and all others are production. The
   limit `scope_from_mark` says that the split comes from the mark of the build. When no component has it, every
-  package is production, and the limit `scope_not_split` says: "the supplied inventory carries no development mark;
+  package is production, and the limit `scope_not_split` says: "the supplied inventory has no development mark that Audit can use;
   all packages are reported as production". Why a limit of its own and not silence: the mark is only as right as
   the configuration of the plugin. Step 0 found 39 of 40 build tools marked as no test package when `includeConfigs`
   was missing, so the guide says what to configure and that listed build tools are reported.
@@ -108,6 +108,10 @@ inventory for a specific project; recommendations; the Agent.
   where that is every package, and one with a gap: a path through a component that was left out, or through a
   reference that no component has. Why: an inventory without a graph still finds every vulnerable package, and
   "transitive" would be a guess.
+- **A path in a production audit** leads through production packages where there is such a path. Where only a
+  development package brings a production package in, the path leads through that one. So a package has its path
+  in every scope, or `paths_unknown` says why it has none. Why not a limit for this case: the document has the
+  path, and a reader needs it to repair the package.
 - **Limits of every such project:** `supplied` ("the inventory `<file>` was supplied by the owner, SHA-256
   `<digest>`; Audit cannot tell whether it belongs to this revision"), one of the two for the scope, plus those above
   where they apply. `<file>` is the base name.
@@ -228,3 +232,9 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
 - **2026-12-26, merge of 37d.** The run saves the `osv-scanner.toml` that the scanner used, also with a supplied
   inventory. The limit is still written by the run and not read from the saved file as in 37d, because it names the
   build file, which only the target can tell (`build.gradle` or `build.gradle.kts`).
+- **2026-12-26, review pass 2** (head `cf8b0d3ff`: 4 pebbles, 2 sand). (1) Fixed: only `true` and `false` on a Maven
+  package are a mark, and different values on one component give production: `TestDevelopmentMark`. (2) Fixed: a
+  production package that only a development package brings in has its path with `--scope prod`:
+  `TestPathThroughDevelopment`, `TestSuppliedInventoryPathThroughTests`. (3) and (4) Fixed: the guide says that
+  `-DincludeTestScope=false` can leave test packages in the file, and that packages for compiling only are missing
+  from the Gradle file. (5) and (6), sand, stay as they are.

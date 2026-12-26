@@ -19,7 +19,7 @@ const (
 // scope. A development audit leaves them, and their advisories, out.
 const (
 	LimitNoScopeSplit  = "TOML lockfiles report all packages as production; development dependencies were not told apart"
-	LimitSuppliedScope = "the supplied inventory carries no development mark; all packages are reported as production"
+	LimitSuppliedScope = "the supplied inventory has no development mark that Audit can use; all packages are reported as production"
 	LimitUnreached     = " locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production"
 	LimitNotRegistry   = " vulnerable packages are not registry copies; their scope and paths are not known"
 )

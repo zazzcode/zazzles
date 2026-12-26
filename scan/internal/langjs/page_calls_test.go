@@ -568,6 +568,9 @@ func TestValueSetEarlier(t *testing.T) {
 		"for (const x of b) { switch (x) { case v.put('q', a): continue; } return; } return v.show('list');":                         "q",
 		"if (b) { v.put('q', a); return v.show('error'); } return v.show('list');":                                                   "q held",
 		"if (b) { return v.show('error'); } v.put('q', a); return v.show('list');":                                                   "q",
+		"v.put('q', a); try { } catch (e) { return; } return v.show('list');":                                                        "q",
+		"v.put('q', a); try { /* c */ } catch (e) { return; } finally { b(); } return v.show('list');":                               "q",
+		"out: { try { if (b) { break out; } } finally { v.put('q', a); } return; } return v.show('list');":                           "q",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"b.forEach((x) => { if (!x) { v.put('q', a); return; } v.show('list'); });":                                                "q",
 		"b.forEach((x) => { if (x) { v.put('q', a); } else { v.show('list'); } });":                                                "q",

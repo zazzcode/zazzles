@@ -16,7 +16,7 @@ import (
 // each statement with lines in it that MapCode.Step does not know.
 
 // Step says how the program goes through a node. A language whose syntax tree has another shape than the one named here, or whose
-// switch does not go on with the next case, needs a Step of its own. Compare a new language with programs that really run.
+// switch does not go on with the next case, needs a Step of its own. Compare the table of a new language with all small programs, really run (values-of-earlier-lines.md).
 type Step int
 
 const (
@@ -83,7 +83,8 @@ func (c MapCode) part(n *sitter.Node) *part {
 	children := slices.DeleteFunc(Children(n), func(child *sitter.Node) bool { return child.IsExtra() }) // comments
 	p := &part{step: c.Step(n), stretch: stretchOf(n)}
 	if p.step != 0 && p.step < Leaves && len(children) == 0 {
-		return nil // broken code
+		p.step = Block // an empty part keeps its place: the first part of a Try is never the catch
+		return p
 	}
 	switch p.step {
 	case Block, Finally:
@@ -122,7 +123,7 @@ func (c MapCode) part(n *sitter.Node) *part {
 		if p.parts = c.block(n, children).parts; len(p.parts) == 0 {
 			return nil
 		}
-		if p.step == Try && slices.ContainsFunc(children, func(child *sitter.Node) bool { return c.Step(child) == 0 }) {
+		if slices.ContainsFunc(p.parts, func(one *part) bool { return one.step == 0 }) {
 			p.step = 0 // nobody knows when this part runs
 		}
 	}
@@ -238,7 +239,7 @@ func (r *reach) try(p *part, w ways) bool {
 	if n := len(others); n > 0 && others[n-1].step == Finally {
 		last := others[n-1]
 		others = others[:n-1]
-		r.from(last, ways{next: w.any(), breaks: w.breaks, again: w.again, fails: w.fails})
+		r.from(last, ways{next: w.any() || p.jumps, breaks: w.breaks, again: w.again, fails: w.fails})
 		if last.has(r.call) || last.jumps {
 			w.fails = true // return and break lead there too
 		}

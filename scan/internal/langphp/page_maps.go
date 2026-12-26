@@ -31,8 +31,8 @@ func (f *phpFlow) mapCode() parse.MapCode {
 		},
 		Object: f.phpPath,
 		Step: func(n *sitter.Node) parse.Step {
-			if phpExitCall(f.module, n) {
-				return parse.Leaves // die("x")
+			if phpExitCall(f.module, n) || n.Kind() == "expression_statement" && strings.EqualFold(phpText(f.module, n.NamedChild(0)), "die") {
+				return parse.Leaves // die("x"); die;
 			}
 			return phpSteps[n.Kind()]
 		},

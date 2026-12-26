@@ -477,6 +477,8 @@ func TestValueSetEarlier(t *testing.T) {
 		"if ($b) { try { $v->put('q', $a); return; } finally { b(); } } $v->show('list.tpl');":                                "held",
 		"if ($b) { $v->put('q', $a); die('x'); } $v->show('list.tpl');":                                                       "held",
 		"if ($b) { $v->put('q', $a); $v->show('error.tpl'); return; } $v->show('list.tpl');":                                  "q held",
+		"if ($b) { $v->put('q', $a); Die; } $v->show('list.tpl');":                                                            "held",
+		"$v->put('q', $a); try { } catch (E $e) { return; } $v->show('list.tpl');":                                            "q",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"array_map(function ($x) use ($v, $a) { if (!$x) { $v->put('q', $a); return; } $v->show('list.tpl'); }, $b);":                         "q",
 		"array_map(function ($x) use ($a) { if (!$x) { $this->v->put('q', $a); return; } $this->v->show('list.tpl'); }, $b);":                 "q",

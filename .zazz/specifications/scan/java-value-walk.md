@@ -1,0 +1,171 @@
+# Java: follow a request value through a handler body
+
+## Outcome
+
+In a Java HTTP handler, the scanner follows a request value through local variables, assignments, string
+building, branches, `try` blocks, loops and methods of the same class, to the call that uses it. Code that it
+cannot read does not end the walk: the value keeps its origin, is marked as not fully read, and the report has
+a gap there. The first analyzer on the new walk is SQL text.
+
+This is step 3 of the [Java MVP order](../../project/scan-language-foundation.md#java-mvp-order-and-finish-line).
+It replaces, analyzer by analyzer, the straight-line walk of [Java HTTP entries](java-http-context.md),
+acceptance step 2.
+
+## Why
+
+After [handlers in their ordinary forms](java-handler-forms.md) the scanner finds 259 HTTP entries and 191
+inputs in WebGoat-test and still records no Java operation. The walk of a handler body follows only a statement
+that is one bare call whose arguments are handler parameters. On WebGoat-test it stops at a local variable
+declaration in 108 handlers, at an `if` in 59 and at a `try` in 8. So `String q = "SELECT …" + name;
+statement.executeQuery(q);` gives nothing.
+
+A design investigation compared four ways on. The JavaScript, Python and PHP readers each have their own value
+walk: an ordered set of local values, one function that every expression passes through, and branches that are
+copied and joined. There is no shared walk to reuse; `scan/internal/parse` holds shared recognizers. Java was
+built without one by choice, and nothing in the syntax tree stands in the way. A throwaway prototype of such a
+walk reached 9 SQL executions on WebGoat-test; following only declarations, assignments and `if` reached none.
+
+## Required reading
+
+[Design principles](../../standards/design-principles.md), [tracing](../../standards/tracing.md),
+[the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
+[what was tried and dropped](../../learnings/tried-and-dropped.md) under "Finding the weak code",
+[Java SQL text](java-sql-text.md), [handlers in their ordinary forms](java-handler-forms.md),
+[what the readers check](../../architecture/saved-results.md#what-the-readers-check).
+
+The walks to learn from, not to copy: JavaScript `scan/internal/langjs/flow.go` and `flow_expressions.go`;
+Python `scan/internal/langpy/control.go`, `values.go`, `flow.go` and `calls.go`; PHP
+`scan/internal/langphp/control.go` and `flow.go`. The prototype and its hit lists are in
+`.zazz/ephemeral/scan-language-foundation/walk-design/` (not tracked; evidence only, do not adopt its code
+without reading it against this contract).
+
+## The five questions
+
+1. **Pattern.** A value that comes from a request reaches an operation through names and expressions of the
+   method that received it.
+2. **Rule.** Every expression has a value: the request inputs that it can hold, and whether all of it was read.
+   A statement changes the values of names, in order. Three cases: a query built in a local and executed in a
+   `try` with resources; a value passed to a protected method of the same class that builds and executes the
+   query; a query prepared in the initializer of a declaration after two early returns.
+3. **Languages.** The same rule as the three other readers. Java needs its own reader of statements and
+   expressions, because the syntax differs; the result has the same meaning. The recognizers of SQL text are
+   the shared ones.
+4. **Simplest version.** One environment of names, one `eval`, one walk of statements, a join for branches.
+   No types, no aliasing of objects, no fields of other classes. Lost: values that leave through another
+   class, a superclass or a collection.
+5. **How it fails.** It can say that a value reaches a call that it does not reach at run time, for example
+   after a check that the walk does not understand. That is a record for the decision model, with the gap
+   beside it. It can miss a value that leaves the method. Then there is no record, and a missing record never
+   means safe.
+
+## Decisions
+
+1. **Values.** A value holds the request inputs it can carry, each with the evidence of its handler parameter
+   and the steps that carried it, and a mark that part of it was not read. A literal carries no input. Bound
+   the number of inputs and steps per value; past the bound, keep the first ones and add a `work_limit` gap.
+2. **Expressions.** One function evaluates every expression. A name gives its value. `+` on strings, a
+   parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A call that
+   the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
+   `java_call_unread` at the call when that join holds an input. An expression kind that the function does
+   not know evaluates its children, joins them, and is marked the same way. No expression ends the walk.
+3. **Statements.** A local declaration and an assignment set the value of the name; a later assignment
+   replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
+   walked: each branch starts from a copy of the values and the copies are joined after it. A loop body is
+   walked once and joined with the state before it. A `return` or `throw` ends its path. A statement kind that
+   the walk does not know is walked for the expressions inside it and gives one gap `java_statement_unread`.
+4. **Methods of the same class.** A call without a receiver, or on `this`, to a method name that the class
+   declares exactly once is entered, whatever its modifiers, with the values of its arguments bound to its
+   parameters, to a depth of three. Its result is the join of the values that it returns. When the method can
+   be overridden (not private, final or static, in a class that is not final), add one gap
+   `java_method_overridable` at the call. Two methods of one name, recursion past the depth, and the work limit
+   of the file give a gap and the join of the arguments as the result.
+5. **Unread parameters and fields.** A handler parameter that is not read as request text
+   ([Decision 4 there](java-handler-forms.md#decisions)) is a name with no input, as today. A field holds no
+   input in this change.
+6. **SQL text on the new walk.** A call whose argument is SQL statement text, by the
+   [shared recognizer](../../../scan/internal/parse) and the rules of [Java SQL text](java-sql-text.md), is
+   recorded when a value with an input is inside the statement text or in a separate argument. The record
+   keeps the two apart as today. The receiver decides nothing: the rule is the statement text
+   ([one rule, three languages, no driver named](../../standards/design-principles.md#desired-)). Text that only
+   looks like SQL and goes to a page or a log is still a record of this family when the call takes statement
+   text; a string that is never passed to a call is not.
+7. **Nothing lost, and one walk in the end.** Every record and gap that the Java reader writes today on the
+   tests and the samples is still written, with the same ID where the evidence is the same. In this change
+   only SQL text moves. The straight-line walk stays for the analyzers that have not moved and is removed with
+   the last of them; until then both run and the work limit of a file covers both.
+8. **Saved readers.** No new record shape and no reader change. A use keeps the kinds that
+   `internal/scanreceipt` and both readers accept for Java SQL today. If a report of a sample is refused, find
+   the rule and bring it to the lead before changing a reader.
+9. **Cost.** Work is bounded per file as today. The scan of each sample takes at most twice the time of the
+   base.
+
+## Scope and files
+
+One pull request, on `scan-java-value-walk`, stacked on [#755](https://github.com/zazzcode/zazzles/pull/755).
+Estimated 12–18 files.
+
+| Action | Files | What |
+|---|---|---|
+| Add | `scan/internal/langjava/values.go`, `flow.go`, `flow_expressions.go`, `flow_calls.go` (names may differ; keep each file to one responsibility) | Decisions 1 to 5 |
+| Edit | `scan/internal/langjava/sql_text.go`, `sql_source.go`, `source.go`, `invocation.go` | Decision 6 and the hand-over between the two walks |
+| Add | `scan/internal/langjava/flow_test.go`, `sql_flow_test.go` | Acceptance steps 1 and 2 |
+| Edit | existing `*_test.go` only where a case now gets a record or a gap that this contract asks for | Listed in the pull request |
+| Edit | `docs/scan/detection-capabilities/sql-injection.md`, `docs/scan/analysis/` page for SQL, `docs/scan/detection-capabilities/sensitive-data-logging.md` | What is followed and what is not |
+| Edit | `.zazz/specifications/spec-index.md`, `.zazz/project/scan-language-foundation.md`, `.zazz/learnings/scan-adding-new-language/README.md`, `.zazz/architecture/analysis-packs.md` if its Java row changes | Numbers after the change; the lesson |
+
+Out of scope: every analyzer but SQL text; servlets; calls into another class or a superclass; fields that
+hold a request value; collections; lambdas and inner classes as values; types; the decision model's questions.
+
+## Acceptance
+
+1. **The walk.** `TestJavaValueWalk`, table-driven on small handlers, asserts for a marked call which inputs
+   reach which argument and which gaps are written:
+   - declaration, reassignment, `+=`, concatenation, a cast, a conditional expression;
+   - a name set to a literal after it held an input: no input reaches the call;
+   - `if` without `else`, `if`/`else` where one branch sets a literal, a value set in both branches;
+   - `try` with resources, `catch`, `finally`; a `for`, an enhanced `for` and a `while`; a `switch`;
+   - an early `return` before the call on one path;
+   - an unknown call on the value (`value.trim()`, `URLDecoder.decode(value, "UTF-8")`): the input is kept, the
+     value is marked, one `java_call_unread`;
+   - a statement kind outside the list: `java_statement_unread`, and the call after it is still reached;
+   - a same-class method that is private, protected and public; one that returns its parameter; two of one
+     name; recursion; depth four;
+   - two handlers that pass different inputs to one method: each record has its own input;
+   - a parameter and a local of the same name in two methods do not mix;
+   - an unread handler parameter carries no input.
+2. **SQL.** `TestJavaSQLValueWalk` has the three cases of question 2 as inert sources shaped like
+   `SqlInjectionAdvancedBlindArticle`, `SqlInjectionLesson5a` and `Assignment5` of WebGoat, each also with
+   renamed variables and methods and with an invented driver type. Each gives one record with the input in the
+   statement text. Controls: a `?` statement with the input as a separate argument is recorded as a separate
+   argument; a query from literals only gives no record; SQL-looking text that is only returned gives none.
+3. **Nothing lost.** Every existing test passes. A changed expectation is listed in the pull request with its
+   reason. On the three samples every record and gap of the base is in the head report.
+4. **Samples.** Scan WebGoat-test `06a8609b3`, BenchmarkJava-test `86d670ff5` and VulnerableApp-test `694994d26`
+   offline, base and head. Report: Java records by kind, with the file and line of each SQL record of
+   WebGoat-test and whether the call executes or prepares a statement or writes text; Java gaps by kind; the
+   time of two runs each. WebGoat-test has at least the nine SQL executions that the prototype reached, or the
+   report says for each missing one what stops it. Every record whose file is not a `.java` file is identical.
+5. **Readers.** For each sample, a saved run passes `--validate-run` and the Agent's `scan-inspect`.
+6. **Requests.** For the WebGoat-test records, build the offline request preview that the scanner makes for a
+   decision model, without sending it, and report its size and one example. No live call.
+7. **Gates.** `gofmt -l agent scan internal` prints nothing; `go vet ./...`; `go test -count=1 ./...`;
+   `go test ./tools/docguard`; `go run ./tools/prsize -base scan-java-handler-forms`.
+
+Stay offline. Write nothing into a sample application. Keep scan output under `.zazz/ephemeral/`.
+
+## What must not be claimed
+
+A record is no vulnerability: the walk reaches safe code too, and the decision model has not judged Java on
+real applications. A missing record does not mean safe. Commands and paths do not work on WebGoat-test with
+this change. The counts of the prototype are no scanner results.
+
+## Review
+
+[At most four passes](../../standards/pr-process.md#review-passes-run-in-series). A pass asks: does a record
+name the input that really reaches the call; is every record and gap of the base still there; does unread code
+leave a gap and keep the walk going; do both readers accept the reports of the samples; is the cost bounded.
+
+## Change log
+
+2026-12-26. Initial contract, after the design investigation of the Java body walk. Owner approval of the
+approach the same day.

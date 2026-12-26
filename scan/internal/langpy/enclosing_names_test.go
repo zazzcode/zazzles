@@ -504,6 +504,18 @@ func TestEnclosingProjectImport(t *testing.T) {
 	}
 }
 
+// TestEnclosingPath pins that a route has no entry when its path uses a name which the followed
+// function sets by a statement that is not read. The report has a gap at the registration.
+func TestEnclosingPath(t *testing.T) {
+	const page = "def page():\n    return '<p>' + request.args['q']\nwire()\n"
+	register := "    for start in ['/a']:\n        app.add_url_rule(start + P, 'x', page)\n"
+	checkEntries(t, aroundFlask+"P = '/file'\ndef wire():\n"+register+page, "GET /a/file xss=raw")
+	r := checkEntries(t, aroundFlask+"P = '/file'\ndef wire():\n    with open('p') as P:\n        pass\n"+register+page)
+	if !gapKind(r.Gaps, "python_dynamic_unresolved") {
+		t.Errorf("no gap for the path: %v", r.Gaps)
+	}
+}
+
 // TestEnclosingUse holds the forms of a use that leave the gap, and that a name which the
 // function around gives an object of a package leaves none.
 func TestEnclosingUse(t *testing.T) {

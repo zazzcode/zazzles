@@ -22,18 +22,7 @@ var skippedDirs = []string{".zazzles", "node_modules", "vendor", ".git", ".venv"
 func EcosystemKnown(s string) bool { return model.AuditEcosystemKnown(s) }
 
 // LockName returns the lockfile name for a supported audit tool.
-func LockName(tool string) string {
-	switch tool {
-	case "npm":
-		return "package-lock.json"
-	case "pnpm":
-		return "pnpm-lock.yaml"
-	case Composer:
-		return "composer.lock"
-	default:
-		return ""
-	}
-}
+func LockName(tool string) string { return model.ToolLockName(tool) }
 
 // Discovery contains the project inventory and any incomplete coverage from the walk.
 type Discovery struct {
@@ -356,12 +345,9 @@ func fail(p *model.Project, reason string) {
 
 func project(dir, ecosystem, language string) model.Project {
 	var tool model.Tool
-	switch {
-	case LockName(ecosystem) != "":
-		tool.Name = ecosystem
-	case ecosystem == model.EcosystemYarn:
-		// Yarn is never run: OSV-Scanner reads its lockfile (D-3).
-		tool.Name = OSVScanner
+	// The inputs of a Python project decide which of its tools runs.
+	if tools := model.EcosystemOf(ecosystem).Tools; len(tools) == 1 {
+		tool.Name = tools[0]
 	}
 	p := model.Project{Dir: dir, Name: dir, Language: language, Ecosystem: ecosystem,
 		Workspaces: []string{"."}, Tool: tool, Inputs: []model.Input{}, Libraries: []model.Library{}}

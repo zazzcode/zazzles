@@ -386,6 +386,4 @@ func (c *RunCache) Valid() bool {
 }
 
 // AuditEcosystemKnown reports whether the walker recognizes an ecosystem.
-func AuditEcosystemKnown(value string) bool {
-	return slices.Contains([]string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}, value)
-}
+func AuditEcosystemKnown(value string) bool { return EcosystemOf(value).Name != "" }

@@ -1,15 +1,128 @@
 package model
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
-// Node package managers. These helpers are the only place that lists them: a check that means
-// "a Node project" or "a location is a name and version" asks a helper, not a manager's name.
-// A check that means one manager's own command or lockfile detail keeps its name.
+// Node package managers. A check that means "a Node project" or "a location is a name and version"
+// asks a helper of this file, not a manager's name. A check that means one manager's own command or
+// lockfile detail keeps its name.
 const (
 	EcosystemNPM  = "npm"
 	EcosystemPNPM = "pnpm"
 	EcosystemYarn = "yarn"
 )
+
+// Ecosystem is what Audit knows about one ecosystem. An empty cell means that Audit cannot do that
+// for the ecosystem, and a reader then refuses or says that it did not evaluate.
+type Ecosystem struct {
+	Name string
+	// GraphName is the name in lockfile graph nodes and registry lookups, where it is another one.
+	// No project carries it.
+	GraphName string
+	// OSV and PackageURL are the OSV ecosystem and the package URL type of the packages.
+	OSV, PackageURL string
+	// Lockfile is the one lockfile that is read. Python has several, which run.PythonLock lists.
+	Lockfile string
+	// Tools are the audit tools. A Python project's inputs decide which of its two runs.
+	Tools []string
+	// AuditCommand is how a report names the tool, where that is not the tool's own name.
+	AuditCommand string
+	// Manifest is the file that declares the dependencies when no other one is known.
+	Manifest string
+	// Feed is GitHub's name of the ecosystem and Registry the name of its public registry.
+	Feed, Registry string
+	// KeepsFailed is set when a failed project keeps the libraries that were found.
+	KeepsFailed bool
+	// Versions reads and orders versions.
+	Versions *VersionScheme
+}
+
+// VersionScheme is how the versions of an ecosystem are read and ordered.
+type VersionScheme struct {
+	Compare func(a, b string) int
+	Valid   func(version string) bool
+	// Minimum returns the lowest version that a range text names, or "" when it names none.
+	Minimum func(rng string) string
+	// Change returns the size of the change between two versions, "unknown" when it cannot.
+	Change func(from, to string) string
+}
+
+var semanticVersions = &VersionScheme{Compare: CompareVersions, Valid: IsVersion, Minimum: ExactMinimum, Change: VersionChange}
+
+// ecosystems is the one table of ecosystems. The rows without tools are recognized and not audited.
+var ecosystems = []Ecosystem{
+	{Name: EcosystemNPM, OSV: "npm", PackageURL: "npm", Lockfile: "package-lock.json", Tools: []string{"npm"}, AuditCommand: "npm audit",
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+	{Name: EcosystemPNPM, OSV: "npm", PackageURL: "npm", Lockfile: "pnpm-lock.yaml", Tools: []string{"pnpm"}, AuditCommand: "pnpm audit",
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+	{Name: "python", OSV: "PyPI", PackageURL: "pypi", Tools: []string{"pip-audit", "osv-scanner"},
+		Manifest: "requirements.txt", Feed: "pip", Registry: "PyPI", KeepsFailed: true, Versions: semanticVersions},
+	// Yarn is never run: OSV-Scanner reads its lockfile.
+	{Name: EcosystemYarn, OSV: "npm", PackageURL: "npm", Lockfile: "yarn.lock", Tools: []string{"osv-scanner"},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions},
+	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
+		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
+	{Name: "bun", Manifest: "package.json"},
+	{Name: "go"},
+	{Name: "rust"},
+	{Name: "ruby"},
+	{Name: "jvm"},
+	{Name: "dotnet"},
+}
+
+// Ecosystems returns the rows of the table in its order.
+func Ecosystems() []Ecosystem { return slices.Clone(ecosystems) }
+
+// EcosystemOf returns the row of a project's ecosystem, or an empty row for an unknown name.
+func EcosystemOf(name string) Ecosystem {
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.Name == name }); i >= 0 {
+		return ecosystems[i]
+	}
+	return Ecosystem{}
+}
+
+// ProjectEcosystem returns the ecosystem that a graph node or a saved name stands for, as a project
+// names it. An empty name means npm: Node graphs leave it empty, and so did the first Audit versions.
+// Only a reader that took it for npm asks this function; to the others an empty name is unknown.
+func ProjectEcosystem(name string) string {
+	if name == "" {
+		return EcosystemNPM
+	}
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.GraphName == name }); i >= 0 {
+		return ecosystems[i].Name
+	}
+	return name
+}
+
+// NPMPackages reports whether the packages come from the npm registry and follow its rules.
+func NPMPackages(ecosystem string) bool { return NodeEcosystem(ProjectEcosystem(ecosystem)) }
+
+// VersionsOf returns the version scheme of an ecosystem, named as a project, a graph node or OSV
+// names it. It is nil for an ecosystem whose versions Audit cannot order.
+func VersionsOf(name string) *VersionScheme {
+	name = ProjectEcosystem(name)
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.Name == name || strings.EqualFold(e.OSV, name) }); i >= 0 {
+		return ecosystems[i].Versions
+	}
+	return nil
+}
+
+// ToolLockName returns the lockfile of the one ecosystem that a tool audits, or "" when it audits
+// several or has no single lockfile.
+func ToolLockName(tool string) string {
+	name, found := "", 0
+	for _, e := range ecosystems {
+		if slices.Contains(e.Tools, tool) {
+			name, found = e.Lockfile, found+1
+		}
+	}
+	if found != 1 {
+		return ""
+	}
+	return name
+}
 
 // NodeEcosystem reports whether a project's ecosystem is a Node package manager.
 func NodeEcosystem(ecosystem string) bool {
@@ -28,22 +141,17 @@ func KeyedLayout(ecosystem string) bool {
 
 // NodeLockName returns the lockfile name of a Node manager, or "" for another ecosystem.
 func NodeLockName(ecosystem string) string {
-	switch ecosystem {
-	case EcosystemNPM:
-		return "package-lock.json"
-	case EcosystemPNPM:
-		return "pnpm-lock.yaml"
-	case EcosystemYarn:
-		return "yarn.lock"
+	if !NodeEcosystem(ecosystem) {
+		return ""
 	}
-	return ""
+	return EcosystemOf(ecosystem).Lockfile
 }
 
 // NodeLockEcosystem returns the Node manager whose lockfile has this file name, or "" for none.
 func NodeLockEcosystem(name string) string {
-	for _, ecosystem := range []string{EcosystemNPM, EcosystemPNPM, EcosystemYarn} {
-		if NodeLockName(ecosystem) == name {
-			return ecosystem
+	for _, e := range ecosystems {
+		if name != "" && NodeLockName(e.Name) == name {
+			return e.Name
 		}
 	}
 	return ""
@@ -54,29 +162,16 @@ func NodeLockEcosystem(name string) string {
 func ComposerEcosystem(ecosystem string) bool { return ecosystem == "php" }
 
 // OSVEcosystem returns the OSV ecosystem name of a project's packages, or "" when unknown.
-func OSVEcosystem(ecosystem string) string {
-	switch {
-	case NodeEcosystem(ecosystem):
-		return "npm"
-	case ecosystem == "python":
-		return "PyPI"
-	case ecosystem == "php":
-		return "Packagist"
-	}
-	return ""
-}
+func OSVEcosystem(ecosystem string) string { return EcosystemOf(ecosystem).OSV }
 
 // PackageURLType returns the package URL type of a project's packages, or "" when unknown.
-func PackageURLType(ecosystem string) string {
-	switch {
-	case NodeEcosystem(ecosystem):
-		return "npm"
-	case ecosystem == "python":
-		return "pypi"
-	case ecosystem == "php":
-		return "composer"
-	}
-	return ""
+func PackageURLType(ecosystem string) string { return EcosystemOf(ecosystem).PackageURL }
+
+// SameRegistry reports whether the packages of two ecosystems come from one registry, so that one
+// name is one package. An unknown ecosystem shares a registry with none.
+func SameRegistry(a, b string) bool {
+	kind := PackageURLType(a)
+	return kind != "" && kind == PackageURLType(b)
 }
 
 // RangeMatcher reports whether a version satisfies an npm range, and whether the range was

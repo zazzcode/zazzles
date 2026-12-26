@@ -45,6 +45,65 @@ func TestNodeEcosystems(t *testing.T) {
 	}
 }
 
+// The table gives what the helpers and lists gave before it. The values are written out, so that a
+// changed cell fails here.
+func TestEcosystemTableKeepsValues(t *testing.T) {
+	type values struct {
+		node, keyed, composer, known bool
+		lock, toolLock, osv, purl    string
+		manifest, feed, registry     string
+		keepsFailed                  bool
+	}
+	for name, want := range map[string]values{
+		"npm":    {true, false, false, true, "package-lock.json", "package-lock.json", "npm", "npm", "package.json", "npm", "npm registry", false},
+		"pnpm":   {true, true, false, true, "pnpm-lock.yaml", "pnpm-lock.yaml", "npm", "npm", "package.json", "npm", "npm registry", false},
+		"yarn":   {true, true, false, true, "yarn.lock", "", "npm", "npm", "package.json", "npm", "npm registry", true},
+		"python": {false, false, false, true, "", "", "PyPI", "pypi", "requirements.txt", "pip", "PyPI", true},
+		"php":    {false, false, true, true, "", "", "Packagist", "composer", "composer.json", "composer", "Packagist", true},
+		// "composer" names a tool and graph nodes, never a project.
+		"composer": {toolLock: "composer.lock"},
+		"bun":      {known: true, manifest: "package.json"},
+		"go":       {known: true}, "rust": {known: true}, "ruby": {known: true}, "jvm": {known: true}, "dotnet": {known: true},
+		"": {}, "zz-unknown": {}, "pip-audit": {}, "osv-scanner": {},
+	} {
+		row := EcosystemOf(name)
+		got := values{NodeEcosystem(name), KeyedLayout(name), ComposerEcosystem(name), AuditEcosystemKnown(name),
+			NodeLockName(name), ToolLockName(name), OSVEcosystem(name), PackageURLType(name),
+			row.Manifest, row.Feed, row.Registry, row.KeepsFailed}
+		if got != want {
+			t.Errorf("%q:\n got %+v\nwant %+v", name, got, want)
+		}
+	}
+	for name, manager := range map[string]string{"package-lock.json": "npm", "pnpm-lock.yaml": "pnpm", "yarn.lock": "yarn", "composer.lock": ""} {
+		if got := NodeLockEcosystem(name); got != manager {
+			t.Errorf("NodeLockEcosystem(%q) = %q", name, got)
+		}
+	}
+	for name, project := range map[string]string{"": "npm", "composer": "php", "pnpm": "pnpm", "zz-unknown": "zz-unknown"} {
+		if got := ProjectEcosystem(name); got != project {
+			t.Errorf("ProjectEcosystem(%q) = %q", name, got)
+		}
+	}
+	// Every audited ecosystem reads versions as npm does, under each of its names.
+	for _, name := range []string{"npm", "pnpm", "yarn", "python", "php", "composer", "", "PyPI", "Packagist"} {
+		if v := VersionsOf(name); v == nil || v.Compare("1.10.0", "1.9.0") != 1 || !v.Valid("1.2.3-rc.1") || v.Valid("2.9.10.8") ||
+			v.Minimum(">=1.2.3") != "1.2.3" || v.Change("1.0.0", "1.2.0") != "minor" {
+			t.Errorf("%q reads versions in another way than before", name)
+		}
+	}
+}
+
+func TestUnknownEcosystemIsRefused(t *testing.T) {
+	for _, name := range []string{"zz-unknown", "jvm"} {
+		if VersionsOf(name) != nil || SameRegistry(name, name) || SameRegistry(name, "npm") || NPMPackages(name) {
+			t.Errorf("%q has the versions or the registry of another ecosystem", name)
+		}
+	}
+	if SameRegistry("", "") || !SameRegistry("npm", "yarn") || SameRegistry("npm", "php") || !NPMPackages("") || !NPMPackages("pnpm") || NPMPackages("php") {
+		t.Error("a known ecosystem has another registry than before")
+	}
+}
+
 // rangeMatch holds the ranges "<X", "<=X" and ">=A <B" closely enough for the NodeFix cases.
 func rangeMatch(version, rng string) (bool, bool) {
 	for part := range strings.SplitSeq(rng, "||") {
